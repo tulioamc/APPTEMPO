@@ -531,3 +531,21 @@ html.v3 body .notice-row .btn:not(.primary):not(.solid):not(.ghost):not(.on):not
 
 /* Bloco clicado vai para a frente (27/11) — fica acima das rotinas e dos outros blocos até clicar em outro */
 html.v3 .pl-grade > .pl-frente:not(.pl-prazo) { z-index: 80 !important; }
+
+/* Relatórios: produção × reunião × retrabalho por cliente (V3.00.31) */
+.rep-leg { display: flex; gap: 14px; margin-bottom: 10px; color: var(--fg-2, #565C6B); }
+.rep-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.rep-cli-l { display: grid; grid-template-columns: 180px 1fr 170px; align-items: center; gap: 12px; padding: 5px 0; }
+.rep-cli-l .mono { text-align: right; }
+.rep-pilha { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--surface-2, #F2F3F6); }
+.rep-pilha i { display: block; height: 100%; }
+/* Meses fortes e fracos (V3.00.31) */
+.fm-graf { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 150px; padding-bottom: 20px; }
+.fm-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; }
+.fm-bar { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+.fm-bar i { display: block; width: 100%; border-radius: 6px 6px 3px 3px; }
+.fm-col span { position: absolute; bottom: 0; font-size: 11px; color: var(--fg-2, #8A909F); transform: translateY(0); }
+.fm-col { position: relative; }
+.fm-col span { left: 50%; transform: translateX(-50%); bottom: -18px; position: absolute; }
+.fm-sep { width: 1px; align-self: stretch; margin: 0 4px; background: var(--surface-2, #ECEEF2); }
+.fm-media { position: absolute; left: 0; right: 0; bottom: calc(20px + (100% - 20px) * var(--fm-media) / 100); border-top: 1.5px dashed #8A909F; pointer-events: auto; z-index: 1; }

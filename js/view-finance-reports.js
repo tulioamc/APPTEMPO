@@ -27,6 +27,7 @@ VIEWS.finance = () => {
   </div>
   ${finFlowHTML()}
   ${finCaixaHTML()}
+  ${finMesesHTML()}
   ${contadorHTML()}
   <div class="panel"><div class="panel-h"><h3>Projetos</h3><span class="grow"></span>${colsBtn('finance')}<button class="btn sm" data-act="csv-copy" data-kind="finance">${icon('copy')} Copiar CSV</button></div><div class="panel-b tight">${list.length ? gridTable({ id: 'finance', cls: 'fin', cols: FCOLS, rows: list, defHidden: ['status'], defSort: null, rowAttrs: p => `data-act="fin-open" data-id="${p.id}"`, rowById: (id) => db.get('tempo_projects', id) }) : `<div class="empty">${icon('money')}<b>Nenhum projeto com esses filtros</b></div>`}</div></div>`;
   return { title: 'Financeiro PJ', actions: '', html };
@@ -43,6 +44,27 @@ function finPrevisto(futuros) {
     if (m in prev) prev[m] += r;
   });
   return { prev, semPrazo };
+}
+/* Meses fortes e fracos: o que entrou em cada um dos últimos 12 meses contra a média; e a previsão dos próximos 3 (mesma conta do fluxo de caixa). */
+function finMesesHTML() {
+  const hoje = new Date(); const MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const mesAdd = (n) => { const d = new Date(hoje.getFullYear(), hoje.getMonth() + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  const lab = (ym) => `${MES[Number(ym.slice(5, 7)) - 1]}/${ym.slice(2, 4)}`;
+  const ms = Array.from({ length: 12 }, (_, i) => mesAdd(i - 12));   // 12 meses fechados (sem o atual)
+  const v = Object.fromEntries(ms.map(m => [m, 0])); db.all('tempo_payments').forEach(x => { const m = (x.date || '').slice(0, 7); if (m in v) v[m] += Number(x.amount) || 0; });
+  const com = ms.filter(m => v[m] > 0); if (com.length < 3) return '';
+  const media = com.reduce((t, m) => t + v[m], 0) / com.length; const ord = [...com].sort((a, b) => v[b] - v[a]);
+  const fortes = new Set(ord.slice(0, 3)), fracos = new Set(ord.slice(-3));
+  const fut = [0, 1, 2].map(mesAdd); const { prev } = finPrevisto(fut);
+  const maxV = Math.max(1, ...ms.map(m => v[m]), ...fut.map(m => prev[m]));
+  const col = (m, val, tipo) => { const h = Math.max(2, val / maxV * 100); const cor = tipo === 'prev' ? 'var(--v3-manteiga, #F6E3A1)' : fortes.has(m) ? 'var(--v3-menta, #BFE6CF)' : fracos.has(m) ? 'var(--v3-pessego, #F7C9B5)' : 'var(--surface-2, #ECEEF2)';
+    const tip = tipo === 'prev' ? `${lab(m)}: previsão ${fmtMoney0(val)} (a receber pelas previsões e prazos)` : `${lab(m)}: ${fmtMoney0(val)}${fortes.has(m) ? ' · mês forte' : fracos.has(m) ? ' · mês fraco' : ''} (${media ? Math.round(val / media * 100) : 0}% da média)`;
+    return `<div class="fm-col" data-tip="${esc(tip)}"><div class="fm-bar"><i style="height:${h.toFixed(1)}%;background:${cor}${tipo === 'prev' ? ';box-shadow:inset 0 0 0 1.5px #C9A93C' : ''}"></i></div><span>${lab(m).slice(0, 3)}</span></div>`; };
+  const linhaMedia = (media / maxV * 100).toFixed(1);
+  return `<div class="panel"><div class="panel-h"><h3>Meses fortes e fracos</h3><span class="grow"></span><span class="small muted">últimos 12 meses + previsão de 3</span></div><div class="panel-b">
+    <div class="fm-graf" style="--fm-media:${linhaMedia}"><div class="fm-media" data-tip="Média dos meses com entrada: ${fmtMoney0(media)}"></div>${ms.map(m => col(m, v[m])).join('')}<div class="fm-sep"></div>${fut.map(m => col(m, prev[m], 'prev')).join('')}</div>
+    <div class="small muted" style="margin-top:10px">Média ${fmtMoney0(media)}/mês. Fortes: ${ord.slice(0, 3).map(lab).join(', ')}. Fracos: ${ord.slice(-3).reverse().map(lab).join(', ')}. Previsão: ${fut.map(m => `${lab(m)} ${fmtMoney0(prev[m])}`).join(' · ')}.</div>
+  </div></div>`;
 }
 /* Fluxo de caixa dos próximos 3 meses: entradas previstas − contas a pagar com vencimento − DAS (estimado sobre o que entra no mês anterior). Atrasadas entram no 1º mês. */
 function finCaixaHTML() {
@@ -214,9 +236,30 @@ VIEWS.reports = () => {
       ${cycle.map(([lab, v, n]) => `<div class="row between small"><span class="muted">${lab}</span><span class="mono">${v === null ? '—' : v.toFixed(1).replace('.', ',') + ' dias'} <span class="faint">(${n})</span></span></div>`).join('')}
     </div></div>
   </div>
-  <div class="panel"><div class="panel-h"><h3>Clientes com mais revisões</h3></div><div class="panel-b">${revRows.length ? `<div class="bars">${revRows.map(x => `<div class="bar-row"><span class="lab">${esc(x.c.name)}</span><div class="bar-track"><div class="bar-fill fill" style="--tb:${corGraf(hexOf('orange'))};width:${x.n / revRows[0].n * 100}%"></div></div><span class="val">${x.n} rodada(s) · ${fmtDur(x.ms)}</span></div>`).join('')}</div>` : '<div class="muted small">Nenhuma rodada de revisão registrada.</div>'}</div></div>`;
+  <div class="panel"><div class="panel-h"><h3>Clientes com mais revisões</h3></div><div class="panel-b">${revRows.length ? `<div class="bars">${revRows.map(x => `<div class="bar-row"><span class="lab">${esc(x.c.name)}</span><div class="bar-track"><div class="bar-fill fill" style="--tb:${corGraf(hexOf('orange'))};width:${x.n / revRows[0].n * 100}%"></div></div><span class="val">${x.n} rodada(s) · ${fmtDur(x.ms)}</span></div>`).join('')}</div>` : '<div class="muted small">Nenhuma rodada de revisão registrada.</div>'}</div></div>
+  ${repClientesHTML(d)}`;
   return { title: 'Receita PJ', actions: `<button class="btn" data-act="csv-copy" data-kind="entries">${icon('copy')} Copiar sessões (CSV)</button>`, html };
 };
+/* Por cliente, no período do relatório: produção × reunião × retrabalho (horas líquidas).
+   Reunião = tarefa fixa "Reuniões" (tipo reunião) ou tipo de trabalho Reunião. Retrabalho = registro ligado a uma rodada de revisão
+   ou feito depois de o projeto ser concluído/entregue. */
+function repClientesHTML(d) {
+  const wtR = workTypes().find(w => /reuni/i.test(w.name || ''))?.id;
+  const cl = {};
+  d.entries.forEach(e => { const x = entryPath(e); const k = x.client?.id || '_'; const o = cl[k] ||= { c: x.client, tot: 0, reu: 0, ret: 0 }; const ms = entryMs(e); o.tot += ms;
+    const t = e.task_id ? db.get('tempo_tasks', e.task_id) : null; const reu = (t && ehReuniaoTk(t)) || (wtR && (e.work_type_id || t?.work_type_id) === wtR);
+    const fim = x.project?.completed_at; const ret = !reu && (e.revision_id || (fim && entryStart(e) && entryStart(e) > fim));
+    if (reu) o.reu += ms; else if (ret) o.ret += ms; });
+  const rows = Object.values(cl).filter(o => o.tot >= 36e5).sort((a, b) => b.tot - a.tot).slice(0, 12);
+  if (!rows.length) return '';
+  const pc = (v, t) => t ? Math.round(v / t * 100) : 0;
+  const barra = (o) => { const prod = o.tot - o.reu - o.ret; const seg = (v, cor, tip) => v > 0 ? `<i style="width:${(v / o.tot * 100).toFixed(1)}%;background:${cor}" data-tip="${tip}: ${fmtDur(v)} (${pc(v, o.tot)}%)"></i>` : '';
+    return `<div class="rep-pilha">${seg(prod, corGraf(hexOf('blue')), 'Produção')}${seg(o.reu, corGraf(hexOf('yellow')), 'Reunião')}${seg(o.ret, corGraf(hexOf('red')), 'Retrabalho')}</div>`; };
+  return `<div class="panel"><div class="panel-h"><h3>Produção, reunião e retrabalho por cliente</h3><span class="grow"></span><span class="small muted" data-tip="Retrabalho = registro ligado a uma rodada de revisão ou feito depois de o projeto ser concluído. Reunião = tarefa Reuniões do projeto ou tipo de trabalho Reunião.">no período · horas líquidas</span></div><div class="panel-b">
+    <div class="rep-leg small"><span><i style="background:${corGraf(hexOf('blue'))}"></i>Produção</span><span><i style="background:${corGraf(hexOf('yellow'))}"></i>Reunião</span><span><i style="background:${corGraf(hexOf('red'))}"></i>Retrabalho</span></div>
+    ${rows.map(o => `<div class="rep-cli-l"><span class="lab">${o.c ? tag(o.c.name, o.c.color || 'gray') : '<span class="muted">Sem cliente</span>'}</span>${barra(o)}<span class="mono small" data-tip="Total líquido · reunião · retrabalho">${fmtDur(o.tot)} · <span data-tip="Reunião">${pc(o.reu, o.tot)}%</span> · <span data-tip="Retrabalho"${pc(o.ret, o.tot) >= 20 ? ' style="color:var(--danger)"' : ''}>${pc(o.ret, o.tot)}%</span></span></div>`).join('')}
+  </div></div>`;
+}
 function profitCols(med) {
   return {
     name: { label: 'Projeto', ico: 'text', w: 280, cls: 'name', sort: x => x.p.name, cell: x => `${esc(x.p.name)}<span class="sub">${esc(clientOf(x.p)?.name || '')}</span>` },

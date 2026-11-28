@@ -265,16 +265,16 @@ function planoVsReal(dia) {
 /* Resumo da sexta: planejado (foto da manhã de cada dia) × registrado, por projeto, de segunda a sexta da semana de `hoje`. */
 function planoResumoSemana(hoje) {
   const b = parseYmd(hoje); const seg = new Date(b); seg.setDate(b.getDate() - ((b.getDay() + 6) % 7));
-  const porP = {}; let dias = 0;
+  const porP = {}; let dias = 0, total = 0;
   for (let i = 0; i < 5; i++) {
-    const d = new Date(seg); d.setDate(seg.getDate() + i); const dia = ymd(d); const foto = planoFotos()[dia]; if (!foto || !foto.length) continue;
+    const d = new Date(seg); d.setDate(seg.getDate() + i); const dia = ymd(d); total += planoFeitosDoDia(dia).reduce((t, f) => t + (f.fim - f.ini), 0); const foto = planoFotos()[dia]; if (!foto || !foto.length) continue;
     dias++; const feitos = planoFeitosDoDia(dia); const plan = {};
     foto.forEach(x => { plan[x.pid] = (plan[x.pid] || 0) + (x.fim - x.ini); });
     Object.keys(plan).forEach(pid => { const real = feitos.filter(f => f.pid === pid).reduce((t, f) => t + (f.fim - f.ini), 0); const o = porP[pid] ||= { pid, plan: 0, feito: 0 }; o.plan += plan[pid]; o.feito += Math.min(plan[pid], real); });
   }
   const lista = Object.values(porP).sort((a, c) => c.plan - a.plan); if (!lista.length) return null;
   const plan = lista.reduce((t, x) => t + x.plan, 0), feito = lista.reduce((t, x) => t + x.feito, 0);
-  return { dias, plan, feito, pct: plan ? Math.round(feito / plan * 100) : 0, lista };
+  return { dias, plan, feito, total, pct: plan ? Math.round(feito / plan * 100) : 0, lista };
 }
 /* Itens de um dia na grade, todos no mesmo formato: { a, b (horas), k (tipo), ... }.
    Tipos: fixo (rotina), evento (bloqueio/Google), todo, feito (registro), plano (planejado). */

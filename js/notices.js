@@ -5,7 +5,7 @@
    são registradas para sempre e aparecem na aba Avisos, ordenadas por data.
    ===================================================================== */
 
-const NOTICE_KINDS = { longo: ['Cronômetro esquecido?', 'clock'], semreg: ['Dia sem registro', 'clock'], sessao: ['Sessão aberta', 'clock'], conta: ['Conta a pagar', 'money'], pause: ['Pausa', 'alert'], prazo: ['Prazo', 'clock'], cobranca: ['Cobrança', 'money'], orcamento: ['Orçamento', 'doc'], reminder: ['Lembrete', 'bell'], todo: ['To-do', 'check'], reembolso: ['Reembolso', 'money'], nfse: ['Nota ou comprovante', 'money'], semana: ['Resumo da semana', 'clock'] };
+const NOTICE_KINDS = { longo: ['Cronômetro esquecido?', 'clock'], semreg: ['Dia sem registro', 'clock'], sessao: ['Sessão aberta', 'clock'], conta: ['Conta a pagar', 'money'], pause: ['Pausa', 'alert'], prazo: ['Prazo', 'clock'], cobranca: ['Cobrança', 'money'], orcamento: ['Orçamento', 'doc'], reminder: ['Lembrete', 'bell'], todo: ['To-do', 'check'], reembolso: ['Reembolso', 'money'], nfse: ['Nota ou comprovante', 'money'], semana: ['Resumo da semana', 'clock'], horas: ['Horas do projeto', 'clock'] };
 const noticeKind = (k) => NOTICE_KINDS[k] || [k, 'bell'];
 
 /* Cria um aviso pendente. A chave evita duplicar o mesmo aviso (ex.: mesmo prazo no mesmo dia). */
@@ -352,6 +352,18 @@ function scanAlerts() {
   const today = ymd(new Date());
   FERIAS_HOJE = emFerias(today);
   SCAN_SEEN = new Set(); SCAN_CHANGED = false;
+  /* Horas do projeto: avisa em 80% e em 100% das horas estimadas (projeto em andamento) */
+  db.all('tempo_projects').filter(p => !p.archived && Number(p.estimated_hours) > 0 && ['todo', 'active'].includes(statusCat(p.status_id))).forEach(p => {
+    const feito = projectMs(p.id) / 36e5, est = Number(p.estimated_hours), pc = feito / est; if (pc < 0.8) return;
+    const marco = pc >= 1 ? 100 : 80; const hh = (h) => fmtH(h * 36e5).replace(':', 'h');
+    addNotice({ kind: 'horas', key: `horas:${p.id}:${marco}:${est}`, title: marco === 100 ? `Horas estouradas: ${p.name}` : `80% das horas: ${p.name}`, body: `${hh(feito)} de ${hh(est)} estimadas (${Math.round(pc * 100)}%).${marco === 100 ? ' Ajuste a estimativa ou converse com o cliente sobre o escopo.' : ' Ainda dá para replanejar o que falta.'}`, entity: 'project', entity_id: p.id, project_id: p.id, data: { pct: Math.round(pc * 100) } }, true);
+  });
+  /* Hora real abaixo do mínimo: projeto com 5 h ou mais e R$/hora abaixo de 70% do seu valor da hora (ajustável em horaMinPct) */
+  try { const hora = typeof precoBase === 'function' ? Number(precoBase().hora) || 0 : 0; const minPct = Number(db.setting('horaMinPct', 70)) || 70;
+    if (hora > 0) db.all('tempo_projects').filter(p => !p.archived && ['todo', 'active'].includes(statusCat(p.status_id)) && projectMs(p.id) >= 5 * 36e5).forEach(p => {
+      const r = effectiveRate(p); if (!r || r >= hora * minPct / 100) return;
+      addNotice({ kind: 'horas', key: `hmin:${p.id}`, title: `Hora abaixo do mínimo: ${p.name}`, body: `Está saindo ${fmtMoney0(r)}/h (orçamento ÷ horas feitas); seu valor é ${fmtMoney0(hora)}/h e o mínimo é ${minPct}% disso (${fmtMoney0(hora * minPct / 100)}).`, entity: 'project', entity_id: p.id, project_id: p.id, data: {} }, true);
+    }); } catch (e) { console.warn('hora mínima', e); }
   /* DAS: avisa da semana antes do vencimento até pagar (reaparece como atrasado depois do dia 20) */
   try { if (typeof nfDasProximo === 'function') { const d = nfDasProximo(today); const f = daysBetween(today, d.vence);
     if (!d.pago && f !== null && f <= 7 && f >= (d.temConta ? 0 : -30))   /* atrasado com a conta lançada: o aviso "Conta vencida" já cuida */ addNotice({ kind: 'conta', key: `das:${d.ym}`, title: f < 0 ? `DAS atrasado (${d.ym.split('-').reverse().join('/')})` : `DAS vence ${f === 0 ? 'hoje' : f === 1 ? 'amanhã' : 'em ' + f + ' dias'}`, body: `Competência ${d.ym.split('-').reverse().join('/')}, vence em ${fmtDate(d.vence)}. ${d.estimado ? 'Valor estimado' : 'Valor da declaração'}: ${fmtMoney(d.valor)}. Quando pagar, marque a conta "Imposto Simples" como Paga (Despesas) e o aviso sai.`, data: { vence: d.vence } }, true); } } catch (e) { console.warn('das', e); }
@@ -359,7 +371,7 @@ function scanAlerts() {
   try { const dt = new Date(); if (dt.getDay() === 5 && typeof planoResumoSemana === 'function') { const r = planoResumoSemana(today); if (r) {
     const hh = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
     const linhas = r.lista.slice(0, 6).map(x => `${db.get('tempo_projects', x.pid)?.name || 'Projeto'}: ${hh(x.feito)} de ${hh(x.plan)}`).join(' · ');
-    addNotice({ kind: 'semana', key: `semana:${today}`, title: `Semana: ${r.pct}% do plano (${hh(r.feito)} de ${hh(r.plan)})`, body: `${linhas}${r.lista.length > 6 ? ' · …' : ''}. Ficou para a próxima semana o que sobrou do plano; abra o Calendário no modo "Não rolou" para ver dia a dia.`, data: { pct: r.pct } }, true); } } } catch (e) { console.warn('resumo da semana', e); }
+    addNotice({ kind: 'semana', key: `semana:${today}`, title: `Semana: ${r.pct}% do plano (${hh(r.feito)} de ${hh(r.plan)})`, body: `${linhas}${r.lista.length > 6 ? ' · …' : ''}. Ficou para a próxima semana o que sobrou do plano; abra o Calendário no modo "Não rolou" para ver dia a dia.${r.total > Number(db.setting('semanaPesadaH', 45)) ? ` Semana pesada: ${hh(r.total)} registradas de segunda a sexta (acima de ${db.setting('semanaPesadaH', 45)}h).` : ''}`, data: { pct: r.pct } }, true); } } } catch (e) { console.warn('resumo da semana', e); }
   db.all('tempo_projects').filter(p => !p.archived && p.deadline && !['Concluído', 'Cancelado', 'Enviado'].includes(statusName(p.status_id)) && !['done', 'cancelled'].includes(statusCat(p.status_id))).forEach(p => {
     const d = daysBetween(today, p.deadline); // positivo = faltam dias
     if (d === null || d > 2) return;
