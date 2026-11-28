@@ -5,7 +5,7 @@
    são registradas para sempre e aparecem na aba Avisos, ordenadas por data.
    ===================================================================== */
 
-const NOTICE_KINDS = { longo: ['Cronômetro esquecido?', 'clock'], semreg: ['Dia sem registro', 'clock'], sessao: ['Sessão aberta', 'clock'], conta: ['Conta a pagar', 'money'], pause: ['Pausa', 'alert'], prazo: ['Prazo', 'clock'], cobranca: ['Cobrança', 'money'], orcamento: ['Orçamento', 'doc'], reminder: ['Lembrete', 'bell'], todo: ['To-do', 'check'], reembolso: ['Reembolso', 'money'], nfse: ['Nota ou comprovante', 'money'] };
+const NOTICE_KINDS = { longo: ['Cronômetro esquecido?', 'clock'], semreg: ['Dia sem registro', 'clock'], sessao: ['Sessão aberta', 'clock'], conta: ['Conta a pagar', 'money'], pause: ['Pausa', 'alert'], prazo: ['Prazo', 'clock'], cobranca: ['Cobrança', 'money'], orcamento: ['Orçamento', 'doc'], reminder: ['Lembrete', 'bell'], todo: ['To-do', 'check'], reembolso: ['Reembolso', 'money'], nfse: ['Nota ou comprovante', 'money'], semana: ['Resumo da semana', 'clock'] };
 const noticeKind = (k) => NOTICE_KINDS[k] || [k, 'bell'];
 
 /* Cria um aviso pendente. A chave evita duplicar o mesmo aviso (ex.: mesmo prazo no mesmo dia). */
@@ -352,6 +352,14 @@ function scanAlerts() {
   const today = ymd(new Date());
   FERIAS_HOJE = emFerias(today);
   SCAN_SEEN = new Set(); SCAN_CHANGED = false;
+  /* DAS: avisa da semana antes do vencimento até pagar (reaparece como atrasado depois do dia 20) */
+  try { if (typeof nfDasProximo === 'function') { const d = nfDasProximo(today); const f = daysBetween(today, d.vence);
+    if (!d.pago && f !== null && f <= 7 && f >= (d.temConta ? 0 : -30))   /* atrasado com a conta lançada: o aviso "Conta vencida" já cuida */ addNotice({ kind: 'conta', key: `das:${d.ym}`, title: f < 0 ? `DAS atrasado (${d.ym.split('-').reverse().join('/')})` : `DAS vence ${f === 0 ? 'hoje' : f === 1 ? 'amanhã' : 'em ' + f + ' dias'}`, body: `Competência ${d.ym.split('-').reverse().join('/')}, vence em ${fmtDate(d.vence)}. ${d.estimado ? 'Valor estimado' : 'Valor da declaração'}: ${fmtMoney(d.valor)}. Quando pagar, marque a conta "Imposto Simples" como Paga (Despesas) e o aviso sai.`, data: { vence: d.vence } }, true); } } catch (e) { console.warn('das', e); }
+  /* Resumo da sexta: planejado × feito da semana, uma vez por semana */
+  try { const dt = new Date(); if (dt.getDay() === 5 && typeof planoResumoSemana === 'function') { const r = planoResumoSemana(today); if (r) {
+    const hh = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
+    const linhas = r.lista.slice(0, 6).map(x => `${db.get('tempo_projects', x.pid)?.name || 'Projeto'}: ${hh(x.feito)} de ${hh(x.plan)}`).join(' · ');
+    addNotice({ kind: 'semana', key: `semana:${today}`, title: `Semana: ${r.pct}% do plano (${hh(r.feito)} de ${hh(r.plan)})`, body: `${linhas}${r.lista.length > 6 ? ' · …' : ''}. Ficou para a próxima semana o que sobrou do plano; abra o Calendário no modo "Não rolou" para ver dia a dia.`, data: { pct: r.pct } }, true); } } } catch (e) { console.warn('resumo da semana', e); }
   db.all('tempo_projects').filter(p => !p.archived && p.deadline && !['Concluído', 'Cancelado', 'Enviado'].includes(statusName(p.status_id)) && !['done', 'cancelled'].includes(statusCat(p.status_id))).forEach(p => {
     const d = daysBetween(today, p.deadline); // positivo = faltam dias
     if (d === null || d > 2) return;

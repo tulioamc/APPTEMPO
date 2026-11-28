@@ -26,10 +26,46 @@ VIEWS.finance = () => {
     <div class="panel"><div class="panel-h"><h3>Pagamentos recebidos</h3><span class="grow"></span><span class="mono small">${fmtMoney0(pays.reduce((s, x) => s + Number(x.amount), 0))}</span></div><div class="panel-b tight" style="max-height:260px;overflow:auto">${pays.length ? gridTable({ id: 'finpays', cls: 'fin', cols: PAYCOLS, rows: pays, defSort: null, sortable: false, footer: false, rowAttrs: x => `data-act="fin-open" data-id="${x.project_id}"`, rowById: (id) => db.get('tempo_payments', id) }) : '<div class="empty small">Nenhum pagamento no período.</div>'}</div></div>
   </div>
   ${finFlowHTML()}
+  ${finCaixaHTML()}
   ${contadorHTML()}
   <div class="panel"><div class="panel-h"><h3>Projetos</h3><span class="grow"></span>${colsBtn('finance')}<button class="btn sm" data-act="csv-copy" data-kind="finance">${icon('copy')} Copiar CSV</button></div><div class="panel-b tight">${list.length ? gridTable({ id: 'finance', cls: 'fin', cols: FCOLS, rows: list, defHidden: ['status'], defSort: null, rowAttrs: p => `data-act="fin-open" data-id="${p.id}"`, rowById: (id) => db.get('tempo_projects', id) }) : `<div class="empty">${icon('money')}<b>Nenhum projeto com esses filtros</b></div>`}</div></div>`;
   return { title: 'Financeiro PJ', actions: '', html };
 };
+/* A receber nos próximos meses, pelas previsões das propostas aprovadas e, no que não tem previsão, pelo prazo do projeto (vencido entra no 1º mês). Fonte única do "A receber" e do fluxo de caixa. */
+function finPrevisto(futuros) {
+  const ymOf = (d) => d.slice(0, 7); const prev = Object.fromEntries(futuros.map(m => [m, 0])); let semPrazo = 0;
+  const comPrev = new Set();
+  (db.setting('previsoes', []) || []).filter(v => !v.recebido).forEach(v => { comPrev.add(v.project_id); let m = ymOf(v.data); if (m < futuros[0]) m = futuros[0]; if (m in prev) prev[m] += Number(v.valor) || 0; });
+  db.all('tempo_projects').filter(p => !p.archived && !comPrev.has(p.id)).forEach(p => {
+    const r = remainingOf(p) || 0; if (r <= 0) return;
+    if (!p.deadline) { semPrazo += r; return; }
+    let m = ymOf(p.deadline); if (m < futuros[0]) m = futuros[0];
+    if (m in prev) prev[m] += r;
+  });
+  return { prev, semPrazo };
+}
+/* Fluxo de caixa dos próximos 3 meses: entradas previstas − contas a pagar com vencimento − DAS (estimado sobre o que entra no mês anterior). Atrasadas entram no 1º mês. */
+function finCaixaHTML() {
+  const hoje = new Date(); const MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const mesAdd = (n) => { const d = new Date(hoje.getFullYear(), hoje.getMonth() + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+  const lab = (ym) => `${MES[Number(ym.slice(5, 7)) - 1]}/${ym.slice(2, 4)}`;
+  const ms = [0, 1, 2].map(mesAdd); const { prev } = finPrevisto(ms);
+  const abertas = db.all('tempo_expenses').filter(r => r.kind !== 'in' && !(typeof nfEhDas === 'function' && nfEhDas(r)) && r.due_date && !['Pago', 'Recebido', 'Não teve'].includes(r.status));
+  const saidas = Object.fromEntries(ms.map(m => [m, 0])); const qtd = Object.fromEntries(ms.map(m => [m, 0]));
+  abertas.forEach(r => { let m = r.due_date.slice(0, 7); if (m < ms[0]) { if (r.due_date < ymd(new Date(Date.now() - 90 * 864e5))) return; m = ms[0]; } if (!(m in saidas)) return; saidas[m] += Number(r.amount ?? r.amount_sug) || 0; qtd[m]++; });
+  const pct = (() => { const med = typeof nfMediaImposto3m === 'function' ? nfMediaImposto3m() : null; return med ? med.pct : Number(db.setting('impostoPct', 6)) || 6; })();
+  const recebidoMes = (ym) => db.all('tempo_payments').filter(x => (x.date || '').slice(0, 7) === ym).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+  const das = {}; ms.forEach((m, i) => { const ant = mesAdd(i - 1); const base = i === 0 ? recebidoMes(ant) : (i === 1 ? recebidoMes(ms[0]) + prev[ms[0]] : prev[ms[1]]);
+    let v = base * pct / 100; if (i === 0 && typeof nfDasProximo === 'function') { const d = nfDasProximo(ymd(new Date())); v = d.pago ? 0 : d.valor; } das[m] = v; });
+  let acum = 0; const linhas = ms.map(m => { const ent = prev[m], sai = saidas[m] + das[m], saldo = ent - sai; acum += saldo;
+    return { m, ent, sai, saldo, acum, conta: saidas[m], das: das[m], n: qtd[m] }; });
+  const fmtS = (v) => `<span style="color:var(${v >= 0 ? '--ok' : '--danger'})">${fmtMoney0(v)}</span>`;
+  const maxV = Math.max(1, ...linhas.map(l => Math.max(l.ent, l.sai)));
+  const tr = linhas.map(l => `<tr><td><b>${lab(l.m)}</b></td><td class="money" data-tip="A receber nos projetos (previsão das propostas ou prazo do projeto)">${fmtMoney0(l.ent)}</td><td class="money" data-tip="${l.n} conta(s) em aberto com vencimento no mês${l.m === ms[0] ? ' (inclui as atrasadas dos últimos 90 dias)' : ''}">${fmtMoney0(l.conta)}</td><td class="money" data-tip="DAS estimado: ${String(pct.toFixed(1)).replace('.', ',')}% do que entra no mês anterior; no mês atual vale o da declaração, se já foi lida">${fmtMoney0(l.das)}</td><td class="money"><b>${fmtS(l.saldo)}</b></td><td class="money" data-tip="Soma dos meses até aqui">${fmtS(l.acum)}</td></tr>`).join('');
+  return `<div class="panel"><div class="panel-h"><h3>Fluxo de caixa · próximos 3 meses</h3><span class="grow"></span><span class="small muted">previsão, não é extrato</span></div><div class="panel-b">
+    <table class="grid static compact"><thead><tr><th>Mês</th><th class="money">Entra</th><th class="money">Contas</th><th class="money">DAS</th><th class="money">Sobra</th><th class="money">Acumulado</th></tr></thead><tbody>${tr}</tbody></table>
+    <div class="small muted" style="margin-top:8px">Entra = o que falta receber pelas previsões e prazos. Contas = despesas em aberto pelo vencimento. Não conta o que você ainda vai gastar sem lançar (cartão, mercado etc.).</div></div></div>`;
+}
 /* Fluxo de entradas (bruto × líquido), previsão do que falta receber pelo prazo e concentração de receita por cliente.
    Usa só os pagamentos dos projetos; o imposto é a reserva de ~6% (ajustável em impostoPct). Não depende dos filtros acima. */
 function finFlowHTML() {
@@ -43,17 +79,7 @@ function finFlowHTML() {
   const passados = [-5, -4, -3, -2, -1, 0].map(mesAdd);
   const porMes = Object.fromEntries(passados.map(m => [m, 0]));
   pays.forEach(x => { const m = ymOf(x.date); if (m in porMes) porMes[m] += Number(x.amount); });
-  // a receber nos próximos 3 meses, pelo prazo do projeto (vencido entra no mês atual)
-  const futuros = [0, 1, 2].map(mesAdd); const prev = Object.fromEntries(futuros.map(m => [m, 0])); let semPrazo = 0;
-  // previsões de pagamento (das propostas aprovadas) valem no lugar do prazo do projeto
-  const comPrev = new Set();
-  (db.setting('previsoes', []) || []).filter(v => !v.recebido).forEach(v => { comPrev.add(v.project_id); let m = ymOf(v.data); if (m < futuros[0]) m = futuros[0]; if (m in prev) prev[m] += Number(v.valor) || 0; });
-  db.all('tempo_projects').filter(p => !p.archived && !comPrev.has(p.id)).forEach(p => {
-    const r = remainingOf(p) || 0; if (r <= 0) return;
-    if (!p.deadline) { semPrazo += r; return; }
-    let m = ymOf(p.deadline); if (m < futuros[0]) m = futuros[0];
-    if (m in prev) prev[m] += r;
-  });
+  const futuros = [0, 1, 2].map(mesAdd); const { prev, semPrazo } = finPrevisto(futuros);
   const maxV = Math.max(1, ...Object.values(porMes), ...Object.values(prev));
   const barra = (v, cor) => `<div class="ap-bar" style="flex:1"><i style="width:${(v / maxV * 100).toFixed(1)}%${cor ? ';background:' + cor : ''}"></i></div>`;
   const linhaPass = passados.map(m => { const b = porMes[m]; return `<div class="row gap-s small" style="align-items:center"><span style="width:52px">${lab(m)}</span>${barra(b)}<span class="mono" style="width:190px;text-align:right">${fmtMoney0(b)} <span class="faint">· líq. ${fmtMoney0(b * (1 - taxa / 100))}</span></span></div>`; }).join('');

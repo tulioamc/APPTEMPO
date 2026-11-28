@@ -257,6 +257,29 @@ function nfMediaImposto3m() {
   const das = ms.reduce((t, m) => t + Number(m.das), 0), rec = ms.reduce((t, m) => t + Number(m.declarado), 0);
   return rec ? { pct: das / rec * 100, meses: ms.map(m => m.ym) } : null;
 }
+/* DAS do mês: a competência de ontem-mês vence no dia 20 do mês seguinte (fim de semana passa para o dia útil seguinte).
+   Valor: o da declaração (PGDAS) se já foi lida; senão estimativa = o que entrou na competência × imposto médio dos últimos 3 meses (ou a reserva de impostoPct). */
+const nfEhDas = (x) => x && x.kind !== 'in' && /simples|\bdas\b/i.test(x.name || '');
+function nfDasVence(ym) {
+  const [y, m] = ym.split('-').map(Number); const d = new Date(y, m, 20, 12);   // m (1-12) vira o mês seguinte
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  return ymd(d);
+}
+function nfDasProximo(hoje) {
+  const base = parseYmd(hoje || ymd(new Date())); const ant = new Date(base.getFullYear(), base.getMonth() - 1, 1);
+  const ym = `${ant.getFullYear()}-${nfPad(ant.getMonth() + 1)}`; 
+  const venceEm = nfDasVence(ym).slice(0, 7);
+  /* a conta "Imposto Simples" do mês do vencimento (Despesas) decide: Pago ou Não teve = resolvido */
+  const pago = db.all('tempo_expenses').filter(x => nfEhDas(x) && (((x.due_date || '').slice(0, 7) === venceEm && ['Pago', 'Não teve'].includes(x.status)) || ((x.paid_on || '').slice(0, 7) === venceEm && x.amount))).length;
+  const s = db.setting('simples', {}) || {}; let valor = (s.das || {})[ym] != null ? Number(s.das[ym]) : null, estimado = false;
+  if (valor == null) {
+    const entrou = db.all('tempo_payments').filter(x => (x.date || '').slice(0, 7) === ym).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+    const med = typeof nfMediaImposto3m === 'function' ? nfMediaImposto3m() : null; const pct = med ? med.pct : Number(db.setting('impostoPct', 6)) || 6;
+    valor = entrou * pct / 100; estimado = true;
+  }
+  const temConta = db.all('tempo_expenses').some(x => nfEhDas(x) && (x.due_date || '').slice(0, 7) === venceEm);
+  return { ym, vence: nfDasVence(ym), valor, estimado, pago: pago > 0, temConta };
+}
 const NF_EDITA = new Set();   // notas com agência/cliente abertos para trocar (o resto mostra só os chips)
 ACTIONS['nf-edita'] = (el) => { const id = el.dataset.id; if (NF_EDITA.has(id)) NF_EDITA.delete(id); else NF_EDITA.add(id); render(); };
 function nfFaltando() {
