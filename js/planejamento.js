@@ -1404,3 +1404,22 @@ if (typeof document !== 'undefined') {
     if (alvo) alvo.classList.add('pl-frente');
   }, true);
 }
+
+/* Bom dia às 9h (dias úteis, só de manhã): o plano de hoje, prazos do dia e, se sobrar tempo livre, sugestão de projeto pessoal (case do Behance).
+   Também tira a foto do plano do dia, para o resumo da sexta funcionar mesmo sem abrir o Calendário. */
+function planoBomDia(today) {
+  const n = new Date(); if (n.getHours() < 9 || n.getHours() >= 12 || !planoDiaUtil(today) || (typeof emFerias === 'function' && emFerias(today))) return;
+  if (db.all('tempo_notices').some(x => x.key === 'bomdia:' + today)) return;
+  let porDia = {}; try { porDia = planejar(planoProjetos(), new Date(), 14).porDia || {}; planoFotoDoDia(porDia); } catch (e) { console.warn('bom dia', e); }
+  const hh = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
+  const bl = porDia[today]?.blocos || []; const porP = {}; bl.forEach(b => { porP[b.pid] = (porP[b.pid] || 0) + (b.fim - b.ini); });
+  const plan = Object.entries(porP).sort((a, b) => b[1] - a[1]).map(([pid, h]) => `${db.get('tempo_projects', pid)?.name || 'Projeto'} ${hh(h)}`);
+  const prazos = projects().filter(p => !p.archived && p.deadline === today && ['todo', 'active'].includes(statusCat(p.status_id))).map(p => p.name);
+  const tarefas = db.all('tempo_tasks').filter(t => t.deadline === today && !['done', 'cancelled'].includes(statusCat(t.status_id))).map(t => t.name);
+  const livre = planoLivres(today, porDia).reduce((t, [a, b]) => t + (b - a), 0);
+  const partes = [plan.length ? `Plano de hoje: ${plan.join(' · ')}.` : 'Nada planejado para hoje.'];
+  if (prazos.length || tarefas.length) partes.push(`Vence hoje: ${[...prazos, ...tarefas].slice(0, 6).join(', ')}.`);
+  if (livre >= 2) { const prox = (typeof bhCases === 'function' ? bhCases() : []).find(c => !c.publicado_em && !c.feito && !c.recusado);
+    partes.push(`Sobram ${hh(livre)} livres: bom momento para um projeto pessoal${prox ? ` (próximo case do Behance: ${prox.nome})` : ''}.`); }
+  addNotice({ kind: 'bomdia', key: 'bomdia:' + today, title: `Bom dia! ${plan.length ? hh(Object.values(porP).reduce((a, b) => a + b, 0)) + ' planejadas hoje' : 'Dia livre no plano'}`, body: partes.join(' '), data: {} }, true);
+}

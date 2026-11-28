@@ -5,7 +5,7 @@
    são registradas para sempre e aparecem na aba Avisos, ordenadas por data.
    ===================================================================== */
 
-const NOTICE_KINDS = { longo: ['Cronômetro esquecido?', 'clock'], semreg: ['Dia sem registro', 'clock'], sessao: ['Sessão aberta', 'clock'], conta: ['Conta a pagar', 'money'], pause: ['Pausa', 'alert'], prazo: ['Prazo', 'clock'], cobranca: ['Cobrança', 'money'], orcamento: ['Orçamento', 'doc'], reminder: ['Lembrete', 'bell'], todo: ['To-do', 'check'], reembolso: ['Reembolso', 'money'], nfse: ['Nota ou comprovante', 'money'], semana: ['Resumo da semana', 'clock'], horas: ['Horas do projeto', 'clock'], ferias: ['Férias', 'cal'], behance: ['Behance', 'target'] };
+const NOTICE_KINDS = { longo: ['Cronômetro esquecido?', 'clock'], semreg: ['Dia sem registro', 'clock'], sessao: ['Sessão aberta', 'clock'], conta: ['Conta a pagar', 'money'], pause: ['Pausa', 'alert'], prazo: ['Prazo', 'clock'], cobranca: ['Cobrança', 'money'], orcamento: ['Orçamento', 'doc'], reminder: ['Lembrete', 'bell'], todo: ['To-do', 'check'], reembolso: ['Reembolso', 'money'], nfse: ['Nota ou comprovante', 'money'], semana: ['Resumo da semana', 'clock'], horas: ['Horas do projeto', 'clock'], ferias: ['Férias', 'cal'], behance: ['Behance', 'target'], bomdia: ['Bom dia', 'calendar'] };
 const noticeKind = (k) => NOTICE_KINDS[k] || [k, 'bell'];
 
 /* Cria um aviso pendente. A chave evita duplicar o mesmo aviso (ex.: mesmo prazo no mesmo dia). */
@@ -55,6 +55,7 @@ const noticeBtnsBase = (n) => {
   if (n.kind === 'nfse' && n.data?.entrada) return `<div class="row gap-s">${n.data.linha ? `<button class="btn sm primary" data-act="nfse-entrada-usar" data-id="${n.id}" data-tip="Marca a linha de Entradas como Recebido, usa o valor do comprovante e deixa o link do arquivo na Anotação">Ligar à entrada</button>` : ''}<button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}" data-tip="Não é desta entrada: descarta o aviso">Ignorar</button></div>`;
   if (n.kind === 'nfse') return `<div class="row gap-s"><button class="btn sm primary" data-act="nfse-usar" data-id="${n.id}">${n.data?.tipo === 'comprovante' ? 'Marcar como Pago' : 'Usar valor da nota'}</button><button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}">Ignorar</button></div>`;
   if (n.kind === 'behance' && n.data?.origem) return `<div class="row gap-s"><button class="btn sm primary" data-act="bh-sim" data-id="${n.id}" data-tip="Cria a tarefa do case no projeto Behance com o checklist">Sim, vira case</button><button class="btn sm" data-act="bh-nao" data-id="${n.id}" data-tip="Não pergunta mais deste projeto">Não</button></div>`;
+  if (n.kind === 'orcamento' && n.data?.rodx) return `<div class="row gap-s"><button class="btn sm primary" data-act="rodx-cobrar" data-id="${n.id}" data-tip="Cria o to-do de cobrar a rodada extra do cliente">Cobrar a extra</button><button class="btn sm" data-act="notice-ignore" data-id="${n.id}" data-tip="Esta rodada fica sem cobrança">Não cobrar</button></div>`;
   if (n.kind === 'alice') return `<div class="row gap-s"><button class="btn sm primary" data-act="alice-sim" data-id="${n.id}">Sim</button><button class="btn sm" data-act="alice-nao" data-id="${n.id}">Não</button></div>`;
   if (n.kind === 'wa') return `<div class="row gap-s"><button class="btn sm primary" data-act="wa-abrir">Classificar agora</button><button class="btn sm ghost" data-act="notice-snooze" data-id="${n.id}" title="Escolher em quantos dias ou em que data o aviso volta">Adiar…</button></div>`;
   if (n.kind === 'sessao') return `<div class="row gap-s"><button class="btn sm primary" data-act="notice-cut" data-id="${n.id}">Cortar às ${fmtTime(n.data?.cut)}</button><button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}">Manter aberta</button></div>`;
@@ -365,7 +366,15 @@ function scanAlerts() {
       const r = effectiveRate(p); if (!r || r >= hora * minPct / 100) return;
       addNotice({ kind: 'horas', key: `hmin:${p.id}`, title: `Hora abaixo do mínimo: ${p.name}`, body: `Está saindo ${fmtMoney0(r)}/h (orçamento ÷ horas feitas); seu valor é ${fmtMoney0(hora)}/h e o mínimo é ${minPct}% disso (${fmtMoney0(hora * minPct / 100)}).`, entity: 'project', entity_id: p.id, project_id: p.id, data: {} }, true);
     }); } catch (e) { console.warn('hora mínima', e); }
+  try { if (typeof planoBomDia === 'function') planoBomDia(today); } catch (e) { console.warn('bom dia', e); }
   try { if (typeof feriasAvisos === 'function') feriasAvisos(today); if (typeof behanceAvisos === 'function') behanceAvisos(today); } catch (e) { console.warn('férias/behance', e); }
+  /* Rodada de alteração além das incluídas no projeto: pergunta se cobra a extra (uma vez por rodada) */
+  db.all('tempo_projects').filter(p => !p.archived && p.revisions_included != null && statusCat(p.status_id) !== 'cancelled').forEach(p => {
+    const revs = db.where('tempo_revisions', r => r.project_id === p.id).sort((a, b) => (a.number || 0) - (b.number || 0)); const inc = Number(p.revisions_included) || 0;
+    if (revs.length <= inc) return; const ult = revs[revs.length - 1]; if (!ult.requested_at || daysBetween(ymd(new Date(ult.requested_at)), today) > 30) return;   /* só rodada recente (até 30 dias) */
+    const n = revs.length; const q = p.quote_id ? db.get('tempo_quotes', p.quote_id) : null; const preco = Number(q?.extra_revision_price) || 0;
+    addNotice({ kind: 'orcamento', key: `rodx:${p.id}:${n}`, title: `${n}ª rodada, fora do escopo: ${p.name}`, body: `O projeto inclui ${inc} rodada(s) de alteração e esta é a ${n}ª.${preco ? ` Preço da rodada extra na proposta: ${fmtMoney(preco)}.` : ''} Cobrar a extra?`, entity: 'project', entity_id: p.id, project_id: p.id, data: { rodx: n, preco } }, true);
+  });
   /* DAS: avisa da semana antes do vencimento até pagar (reaparece como atrasado depois do dia 20) */
   try { if (typeof nfDasProximo === 'function') { const d = nfDasProximo(today); const f = daysBetween(today, d.vence);
     if (!d.pago && f !== null && f <= 7 && f >= (d.temConta ? 0 : -30))   /* atrasado com a conta lançada: o aviso "Conta vencida" já cuida */ addNotice({ kind: 'conta', key: `das:${d.ym}`, title: f < 0 ? `DAS atrasado (${d.ym.split('-').reverse().join('/')})` : `DAS vence ${f === 0 ? 'hoje' : f === 1 ? 'amanhã' : 'em ' + f + ' dias'}`, body: `Competência ${d.ym.split('-').reverse().join('/')}, vence em ${fmtDate(d.vence)}. ${d.estimado ? 'Valor estimado' : 'Valor da declaração'}: ${fmtMoney(d.valor)}. Quando pagar, marque a conta "Imposto Simples" como Paga (Despesas) e o aviso sai.`, data: { vence: d.vence } }, true); } } catch (e) { console.warn('das', e); }
@@ -1016,3 +1025,6 @@ function todoRelatorioHTML(all) {
 }
 ACTIONS['todo-rel-per'] = (el) => { db.setSetting('todoRelPer', el.dataset.v); render(); };
 ACTIONS['todo-rel-fds'] = (el) => { db.setSetting('todoRelSemFds', !!el.checked); render(); };
+
+ACTIONS['rodx-cobrar'] = (el) => { const n = db.get('tempo_notices', el.dataset.id); const p = n && db.get('tempo_projects', n.project_id || n.entity_id); if (!n || !p) return;
+  todoOnce(`Cobrar rodada extra (${n.data.rodx}ª) · ${p.name}${n.data.preco ? ' · ' + fmtMoney(n.data.preco) : ''}`); decideNotice(n, 'accepted', 'Cobrar a rodada extra (to-do criado)'); toast('To-do criado'); render(); };
