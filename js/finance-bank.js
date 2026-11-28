@@ -28,7 +28,7 @@ async function bankFetchAll(build) {
   return out;
 }
 async function bankLoadRaw() {
-  const cl = db.adapter.client;
+  const cl = db.adapter?.client; if (!cl) return;   /* sem banco (modo de teste): nada a carregar */
   const sorted = (q) => q.order('posted_on', { ascending: false }).order('id');
   for (const entity of ['pf', 'pj']) {
     BANK.txns[entity] = await bankFetchAll(() => sorted(cl.from('tempo_bank_txns').select('*').eq('entity', entity).eq('review_status', BANK.mode[entity])));

@@ -569,3 +569,27 @@ html.v3 .pl-grade > .pl-frente:not(.pl-prazo) { z-index: 80 !important; }
 .ax-campo > .row { display: grid !important; grid-template-columns: 1fr auto; gap: 6px; flex-wrap: nowrap; }
 .ax-campo > .row > .small { white-space: nowrap; }
 .ax-kpis .kpi .v { white-space: nowrap; font-size: 22px; }
+
+/* ===== Padronização (V3.00.35): um tamanho por tipo de controle em todo o app =====
+   Botão normal 38px · 13px | botão pequeno 30px · 12px | botão-ícone 38 ou 30px | ícone no botão 15px (pequeno 14px)
+   Caixa de seleção: bolinha de 18px (no Calendário, dentro do bloco, 16px) — mesmo desenho: cinza/branca vazia, preta com check branco */
+html.v3 .btn:not(.sm):not(.icon) { height: 38px; min-height: 38px; font-size: 13px !important; }
+html.v3 .btn.sm:not(.icon), html.v3 .seg > button, html.v3 .seg > .btn { font-size: 12px !important; }
+html.v3 .btn.sm:not(.icon) { height: 30px; min-height: 30px; }
+html.v3 .btn.icon:not(.sm) { width: 38px; height: 38px; }
+html.v3 .btn.sm.icon { width: 30px; height: 30px; }
+html.v3 .btn:not(.sm) > svg, html.v3 .btn:not(.sm) > .ico svg { width: 15px; height: 15px; }
+html.v3 .btn.sm > svg, html.v3 .btn.sm > .ico svg { width: 14px; height: 14px; }
+html.v3 .timer-actions .btn:not(.icon) { height: 38px; min-height: 38px; font-size: 13px !important; }
+/* botões mínimos dentro de linhas de lista (play do to-do, prazos): ícone legível */
+html.v3 .btn[data-act="todo-play"] svg { width: 12px !important; height: 12px !important; }
+/* caixas de seleção: todas 18px e com o mesmo desenho */
+html.v3 .todo input[type=checkbox] { width: 18px !important; height: 18px !important; }
+html.v3 .hj-ck { width: 18px; height: 18px; border: 0; background: rgba(18,18,18,.12); color: #fff; }
+html.v3 .hj-panel .hj-ck, html.v3 .side-panel .hj-ck { background: #fff; }
+html.v3 .hj-ck:hover { background: rgba(18,18,18,.2); border: 0; }
+html.v3 .hj-ck.ok, html.v3 .hj-panel .hj-ck.ok { background: var(--fg); border: 0; color: #fff; }
+html.v3 .hj-ck svg { width: 11px; height: 11px; }
+html.v3 .hj-ck.rodando::after { background: var(--fg); }
+html.v3 .btn > svg, html.v3 button > svg { flex: none; }   /* ícone nunca encolhe quando o texto aperta */
+html.v3 .hj-panel .hj-bt-prazos { width: auto; }
