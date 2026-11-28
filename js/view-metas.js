@@ -38,21 +38,29 @@ ACTIONS['meta-fin-save'] = () => {
 };
 
 function metasPortfolioHTML() {
-  const now = new Date();
-  const meses = [];
+  /* Meta: publicar pelo menos 1 case no Behance por mês (concluir trabalho de cliente não conta). Conta a subtarefa "Publicação no Behance" concluída ou o botão manual. */
+  const now = new Date(); const meses = [];
   for (let i = 5; i >= 0; i--) meses.push(new Date(now.getFullYear(), now.getMonth() - i, 1));
-  const projetos = db.all('tempo_projects').filter(p => !p.archived);
-  const contagem = meses.map(d => {
-    const a = d.getTime(), b = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
-    return { d, n: projetos.filter(p => { const t = new Date(p.created_at).getTime(); return t >= a && t < b; }).length };
-  });
+  const contagem = meses.map(d => { const mk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; return { d, n: typeof bhPublicadosPorMes === 'function' ? bhPublicadosPorMes(mk) : 0 }; });
   const max = Math.max(1, ...contagem.map(x => x.n));
   const atual = contagem[contagem.length - 1];
   const bars = contagem.map(x => `<div class="meta-col"><div class="meta-bar"><span style="height:${Math.round(x.n / max * 100)}%"></span></div><span class="small">${x.d.toLocaleDateString('pt-BR', { month: 'short' })}</span><b class="mono small">${x.n}</b></div>`).join('');
   const mk = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const info = mk < META_PORTFOLIO_INICIO ? 'A meta de 1 projeto novo por mês começa em novembro de 2026.'
-    : atual.n >= 1 ? `Meta do mês batida: ${atual.n} projeto(s) novo(s).` : 'Falta 1 projeto novo neste mês.';
-  return `<div class="panel"><div class="panel-h"><h3>Portfólio</h3><span class="small muted">⭐ ${metasEstrelasMes(mk)} neste mês · projetos novos por mês (últimos 6)</span></div><div class="panel-b stack"><div class="meta-cols">${bars}</div><div class="small">${info}</div></div></div>`;
+  if (atual.n >= 1) metasAward('mes:' + mk, 'portfolio', 2, 'Case do mês no Behance');
+  const info = mk < META_PORTFOLIO_INICIO ? 'A meta de 1 case por mês começa em novembro de 2026.'
+    : atual.n >= 1 ? `Meta do mês batida: ${atual.n} case(s) publicado(s).` : 'Falta 1 case publicado no Behance neste mês.';
+  return `<div class="panel"><div class="panel-h"><h3>Portfólio</h3><span class="small muted">⭐ ${metasEstrelasMes(mk)} neste mês · cases publicados no Behance (últimos 6 meses)</span><span class="grow"></span><button class="btn sm" data-act="bh-manual" data-tip="Publicou um case fora da fila? Marca 1 case publicado neste mês">Marcar case publicado</button></div><div class="panel-b stack"><div class="meta-cols">${bars}</div><div class="small">${info}</div>${bhFilaHTML()}</div></div>`;
+}
+
+/* Fila de cases do Behance, por categoria: chip por case (cinza = na fila, lilás = em andamento, verde = publicado) e "Começar" cria a tarefa com o checklist. */
+function bhFilaHTML() {
+  if (typeof bhCases !== 'function') return '';
+  const todos = bhCases().map((c, i) => ({ ...c, i })).filter(c => !c.recusado); if (!todos.length) return '<div class="small muted">Fila vazia. Quando um projeto de cliente for concluído, o app pergunta se ele vira case.</div>';
+  const cats = [...new Set(todos.map(c => c.cat || 'Projetos concluídos'))];
+  const chip = (c) => { const pub = c.publicado_em || c.feito; const and = !pub && c.task_id; const tip = pub ? 'Publicado' : and ? 'Em andamento: a tarefa está no projeto Behance' : 'Na fila: clique para começar (cria a tarefa com o checklist)';
+    return `<button type="button" class="bh-chip${pub ? ' pub' : and ? ' and' : ''}"${!pub && !and ? ` data-act="bh-comecar" data-i="${c.i}"` : ''} data-tip="${esc(tip + (c.nota ? '\nNota: ' + c.nota : ''))}">${pub ? icon('ok') : ''}${esc(c.nome)}${c.nota && !pub ? `<em>${esc(c.nota.split(';')[0])}</em>` : ''}</button>`; };
+  const nPub = todos.filter(c => c.publicado_em || c.feito).length;
+  return `<div class="lbl" style="margin-top:6px">Fila de cases · ${todos.length - nPub} a fazer · ${nPub} publicado(s)</div>${cats.map(cat => `<div class="bh-cat"><span class="small muted">${esc(cat)}</span><div class="bh-chips">${todos.filter(c => (c.cat || 'Projetos concluídos') === cat).map(chip).join('')}</div></div>`).join('')}`;
 }
 
 VIEWS.metas = () => ({

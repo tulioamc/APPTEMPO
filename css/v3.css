@@ -549,3 +549,13 @@ html.v3 .pl-grade > .pl-frente:not(.pl-prazo) { z-index: 80 !important; }
 .fm-col span { left: 50%; transform: translateX(-50%); bottom: -18px; position: absolute; }
 .fm-sep { width: 1px; align-self: stretch; margin: 0 4px; background: var(--surface-2, #ECEEF2); }
 .fm-media { position: absolute; left: 0; right: 0; bottom: calc(20px + (100% - 20px) * var(--fm-media) / 100); border-top: 1.5px dashed #8A909F; pointer-events: auto; z-index: 1; }
+/* Metas · fila de cases do Behance (V3.00.32) */
+.bh-cat { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: start; padding: 6px 0; }
+.bh-cat > .small { padding-top: 5px; }
+.bh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bh-chip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 11px; border-radius: 999px; border: 0; background: var(--surface-2, #F2F3F6); color: var(--fg, #15171C); font: inherit; font-size: 12.5px; cursor: pointer; }
+.bh-chip:hover { background: var(--v3-lilas, #DCD6F7); }
+.bh-chip em { font-style: normal; font-size: 11px; color: #8A909F; }
+.bh-chip.and { background: var(--v3-lilas, #DCD6F7); cursor: default; }
+.bh-chip.pub { background: var(--v3-menta, #BFE6CF); cursor: default; }
+.bh-chip svg { width: 12px; height: 12px; }
