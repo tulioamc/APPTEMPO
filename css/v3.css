@@ -559,3 +559,13 @@ html.v3 .pl-grade > .pl-frente:not(.pl-prazo) { z-index: 80 !important; }
 .bh-chip.and { background: var(--v3-lilas, #DCD6F7); cursor: default; }
 .bh-chip.pub { background: var(--v3-menta, #BFE6CF); cursor: default; }
 .bh-chip svg { width: 12px; height: 12px; }
+/* Análises: abas calculadas na hora (V3.00.34) */
+.an-abas-sep { display: inline-block; width: 1px; height: 20px; background: var(--surface-2, #E6E8EC); margin: 0 6px; vertical-align: middle; }
+.ax-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.ax-campo { display: flex; flex-direction: column; gap: 4px; }
+.ax-campo input { width: 100%; }
+.ax-proj { display: grid; grid-template-columns: 1fr 80px 100px 90px 30px; gap: 8px; align-items: center; }
+.ax-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ax-campo > .row { display: grid !important; grid-template-columns: 1fr auto; gap: 6px; flex-wrap: nowrap; }
+.ax-campo > .row > .small { white-space: nowrap; }
+.ax-kpis .kpi .v { white-space: nowrap; font-size: 22px; }

@@ -442,8 +442,11 @@ ACTIONS['an-pdf'] = () => {
 if (window.TempoBridge) window.TempoBridge.pdfDone = (ok) => toast(ok ? 'PDF salvo no iCloud, na pasta Tempo' : 'Não consegui gerar o PDF.');
 
 VIEWS.analises = () => {
+  const extra = typeof AX_ABAS !== 'undefined' ? AX_ABAS : [];
+  const abaX = extra.find(x => x.id === AN.tipo);
+  const abas = `<div class="an-abas" role="tablist">${AN_TIPOS.map(x => `<button class="btn sm ${x.id === AN.tipo || (!abaX && x.id === anAtual().t.id) ? '' : 'ghost'}" role="tab" aria-selected="${x.id === AN.tipo}" data-act="an-tipo" data-tipo="${x.id}">${x.label}</button>`).join('')}<span class="an-abas-sep"></span>${extra.map(x => `<button class="btn sm ${x.id === AN.tipo ? '' : 'ghost'}" role="tab" aria-selected="${x.id === AN.tipo}" data-act="an-tipo" data-tipo="${x.id}" data-tip="Calculado na hora com os seus dados">${x.label}</button>`).join('')}</div>`;
+  if (abaX) { clearTimeout(AN.timer); return { title: 'Análises', actions: '', html: `<div class="stack" style="gap:14px">${abas}${abaX.html()}</div>` }; }
   const { t, lista, item } = anAtual();
-  const abas = `<div class="an-abas" role="tablist">${AN_TIPOS.map(x => `<button class="btn sm ${x.id === t.id ? '' : 'ghost'}" role="tab" aria-selected="${x.id === t.id}" data-act="an-tipo" data-tipo="${x.id}">${x.label}</button>`).join('')}</div>`;
   const periodo = lista.length ? `<select class="input sm" data-on="an-periodo" aria-label="Período">${lista.map(x => `<option value="${esc(x.key)}" ${item && x.key === item.key ? 'selected' : ''}>${esc(anData(anIni(x.v)))} a ${esc(anData(anFim(x.v)))}</option>`).join('')}</select>` : '';
   // comparar com outra análise do mesmo tipo (a anterior vem sugerida primeiro)
   const outras = item ? lista.filter(x => x.key !== item.key) : [];

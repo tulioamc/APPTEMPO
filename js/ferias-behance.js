@@ -77,7 +77,8 @@ function behanceAvisos(today) {
   bhSemear(); const bh = bhProjeto(); if (!bh) return;
   const ja = new Set(bhCases().map(c => c.origem)); const desde = '2026-11-01';
   projects().filter(p => p.id !== bh.id && statusCat(p.status_id) === 'done' && !ja.has(p.id) && (p.completed_at || p.updated_at || '').slice(0, 10) >= desde).forEach(p => {
-    const cl = clientOf(p); if (cl && /pessoal|behance/i.test(cl.name || '')) return;
+    const cl = clientOf(p); const ag = cl?.agency_id ? db.get('tempo_agencies', cl.agency_id) : null;
+    if ((cl && /pessoal|behance/i.test(cl.name || '')) || (ag && /pessoal/i.test(ag.name || ''))) return;   /* projetos da agência PESSOAL não viram case */
     addNotice({ kind: 'behance', key: `bhcand:${p.id}`, title: `Vira case no Behance? ${p.name}`, body: `${cl ? cl.name + ' · ' : ''}projeto concluído. Sim cria a tarefa do case no projeto Behance, com o checklist (${BH_CHECK.join(', ').toLowerCase()}).`, entity: 'project', entity_id: p.id, project_id: p.id, data: { origem: p.id } }, true);
   });
   /* publicação: a subtarefa "Publicação no Behance" concluída marca o case como publicado (vale para a meta do mês) */
