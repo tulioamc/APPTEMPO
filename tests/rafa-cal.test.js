@@ -1,0 +1,53 @@
+// Calendário do Rafa (etapa 1): demandas, responsáveis, choques, lados e migração do M.
+const test = require('node:test'), assert = require('node:assert');
+const { load } = require('./helpers');
+const setup = () => {
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/view-rafa.js', 'js/rafa-cal.js'],
+    ['db', 'rcDemandas', 'rcChoques', 'rcSemQuem', 'rcStatsMes', 'rcMigrarM', 'rcFixosTulio', 'rcLado', 'rcBaseComHistorico', 'rafaCount'],
+    { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
+  m.db.data = m.db.empty(); m.db.loaded = true; return m;
+};
+const seg = '2026-12-07'; // segunda
+test('lados: Tulio/Adélia/Alice são do Tulio; Amanda/Buba/Fernanda/Niegile da Amanda', () => {
+  const m = setup(); ['T', 'AD', 'AL'].forEach(i => assert.equal(m.rcLado(i), 'T')); ['A', 'BU', 'FE', 'NI'].forEach(i => assert.equal(m.rcLado(i), 'A'));
+});
+test('compromisso sem responsável é apontado e vira horas do lado certo', () => {
+  const m = setup();
+  m.db.setSetting('rafaComp', [{ id: 'c1', titulo: 'Terapia', dia: seg, ini: '10:00', fim: '11:00', precisa: true, quem: '' }, { id: 'c2', titulo: 'Médico', dia: seg, ini: '14:00', fim: '15:30', precisa: true, quem: 'FE' }]);
+  assert.equal(m.rcSemQuem(seg).length, 1);
+  const s = m.rcStatsMes('2026-12'); assert.equal(s.h.A, 1.5); assert.equal(s.h.T, 0);
+});
+test('choque: mesma pessoa com menos de 30 min (10 se online)', () => {
+  const m = setup();
+  m.db.setSetting('rafaComp', [{ id: 'a', titulo: 'A', dia: seg, ini: '09:00', fim: '10:00', quem: 'T' }, { id: 'b', titulo: 'B', dia: seg, ini: '10:20', fim: '11:00', quem: 'T' }]);
+  assert.equal(m.rcChoques(seg).length, 1);
+  m.db.setSetting('rafaComp', [{ id: 'a', titulo: 'A', dia: seg, ini: '09:00', fim: '10:00', quem: 'T' }, { id: 'b', titulo: 'B', dia: seg, ini: '10:20', fim: '11:00', quem: 'T', modo: 'online' }]);
+  assert.equal(m.rcChoques(seg).length, 0);
+  m.db.setSetting('rafaComp', [{ id: 'a', titulo: 'A', dia: seg, ini: '09:00', fim: '10:00', quem: 'T' }, { id: 'b', titulo: 'B', dia: seg, ini: '10:30', fim: '11:00', quem: 'A' }]);
+  assert.equal(m.rcChoques(seg).length, 0);
+});
+test('rotina por período sobrepõe ou corre junto; fora do período vale a Normal', () => {
+  const m = setup();
+  const it = (id, t) => ({ id, titulo: t, dias: [0, 1, 2, 3, 4], ini: '07:30', fim: '08:00', quem: 'T', precisa: true });
+  m.db.setSetting('rafaRotina', { base: [it('b1', 'Escola')], alt: [{ id: 'f', nome: 'Férias', ini: '2026-12-07', fim: '2026-12-11', modo: 'sobrepoe', itens: [it('f1', 'Colônia')] }] });
+  assert.deepEqual(m.rcDemandas('2026-12-08').map(d => d.titulo), ['Colônia']);
+  assert.deepEqual(m.rcDemandas('2026-12-14').map(d => d.titulo), ['Escola']);
+  const r = m.db.setting('rafaRotina'); r.alt[0].modo = 'paralelo'; m.db.setSetting('rafaRotina', r);
+  assert.equal(m.rcDemandas('2026-12-08').length, 2);
+});
+test('o que é do Tulio entra no Calendário dele; do Adélia/Amanda não', () => {
+  const m = setup();
+  m.db.setSetting('rafaComp', [{ id: 'a', titulo: 'Terapia', dia: seg, ini: '09:00', fim: '10:00', quem: 'T' }, { id: 'b', titulo: 'Médico', dia: seg, ini: '11:00', fim: '12:00', quem: 'AD' }]);
+  const f = m.rcFixosTulio(seg); assert.equal(f.length, 1); assert.equal(f[0][2], 'Rafa: Terapia'); assert.equal(f[0][0], 9);
+});
+test('M vira T (migração e contagem)', () => {
+  const m = setup();
+  m.db.insert('tempo_rafa_days', { day: '2026-12-02', who: 'M' }, true);
+  assert.equal(m.rafaCount(m.db.all('tempo_rafa_days')).T, 1);
+  m.rcMigrarM(); assert.equal(m.db.all('tempo_rafa_days')[0].who, 'T');
+});
+test('mexer na rotina Normal vale de hoje em diante (antigo termina ontem)', () => {
+  const m = setup(); const o = [{ id: 'x', titulo: 'Escola', dias: [0], ini: '07:00', fim: '08:00', quem: 'T', precisa: true, desde: '2026-01-01', ate: null }];
+  const r = m.rcBaseComHistorico(o, [{ ...o[0], quem: 'A' }], '2026-12-10');
+  assert.equal(r.length, 2); assert.equal(r[0].ate, '2026-12-09'); assert.equal(r[1].desde, '2026-12-10'); assert.equal(r[1].quem, 'A');
+});

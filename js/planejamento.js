@@ -89,7 +89,7 @@ function planoFixosDoDia(dia) {
     let real = false;
     if (r.flex && !a) { const x = planoFlexAjusta(dia, ini, fim); if (!x) return null; real = x[0] !== ini || x[1] !== fim; [ini, fim] = x; }
     return [ini, fim, r.nome, { grupo: r.grupo, rid: r.id, ajustado: !!a, flex: !!r.flex, real, pin: planoRotinaPin(r) }];
-  }).filter(Boolean).sort((x, y) => x[0] - y[0]);
+  }).filter(Boolean).concat(typeof rcFixosTulio === 'function' ? rcFixosTulio(dia) : []).sort((x, y) => x[0] - y[0]);   /* + o que é do Tulio no Calendário do Rafa */
 }
 /* Início do trabalho no dia: 9h, ou antes se a rotina da manhã acaba antes disso (ex.: volta às 8h40 → trabalha 8h40). */
 function planoInicioDia(dia, cfg = planoCfg()) {

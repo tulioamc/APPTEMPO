@@ -74,7 +74,7 @@ function rafaMap() {
 
 function rafaCount(rows) {
   const c = { T: 0, A: 0, M: 0, X: 0, vazio: 0 };
-  rows.forEach(r => { if (r.who && c[r.who] !== undefined) c[r.who]++; else c.vazio++; });
+  rows.forEach(r => { const w = r.who === 'M' ? 'T' : r.who; if (w && c[w] !== undefined) c[w]++; else c.vazio++; });   /* M (Maria Adélia) virou T */
   return c;
 }
 
@@ -84,7 +84,7 @@ function rafaByWeekday(rows) {
   rows.forEach(r => {
     if (!r.who) return;
     const [y, m, d] = r.day.split('-').map(Number);
-    out[rafaWd(y, m, d)][r.who]++;
+    out[rafaWd(y, m, d)][r.who === 'M' ? 'T' : r.who]++;
   });
   return out;
 }
@@ -95,14 +95,15 @@ ACTIONS['rafa-open'] = (el) => {
   const row = db.all('tempo_rafa_days').find(x => x.day === iso) || {};
   const [y, m, d] = iso.split('-').map(Number);
   const titulo = `${RF_WD[rafaWd(y, m, d)]}, ${d} de ${RF_MES[m - 1]} de ${y}`;
-  const cur = row.who || '';
+  const cur = row.who === 'M' ? 'T' : (row.who || '');
   const btn = (who, rot) => `<button type="button" class="rf-pick rf-pk-${who || 'none'}${cur === who ? ' on' : ''}" data-act="rafa-pick" data-who="${who}" aria-pressed="${cur === who}">${rot}</button>`;
   openLayer({
     html: `<div class="dh"><h2>${esc(titulo)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db">
       <div class="small muted" style="margin-bottom:6px">Quem fica com o Rafa</div>
-      <div class="rf-picks">${btn('T', 'T')}${btn('A', 'A')}${btn('M', 'M')}${btn('X', 'T/A')}${btn('', 'Limpar')}</div>
+      <div class="rf-picks">${btn('T', 'T')}${btn('A', 'A')}${btn('X', 'T/A')}${btn('', 'Limpar')}</div>
       <input type="hidden" id="rf-who" value="${esc(cur)}">
+      ${typeof rcDiaHTML === 'function' ? rcDiaHTML(iso) : ''}
       <div class="field" style="margin-top:14px"><span class="lbl">Horário</span>
         <input id="rf-hora" class="input" value="${esc(row.horario || '')}" placeholder="ex.: 8h às 18h"></div>
       <div class="field" style="margin-top:10px"><span class="lbl">Notas do dia <span class="faint">(aparecem também no Calendário)</span></span>
@@ -132,6 +133,7 @@ ACTIONS['rafa-save'] = (el) => {
   const notas = [...document.querySelectorAll('#rf-notas .rf-nota')].map(l => ({ t: l.querySelector('textarea').value.trim(), q: l.dataset.q || 'N' })).filter(n => n.t);
   patch.note = notas.map(n => n.t).join(' · ') || null;
   rafaMarcar(iso, patch);
+  if (typeof rcDiaSalvar === 'function') rcDiaSalvar(iso);
   const todas = { ...(db.setting('diaNotas', {}) || {}) };
   if (notas.length) todas[iso] = notas; else delete todas[iso];
   db.setSetting('diaNotas', todas);
@@ -160,6 +162,7 @@ ACTIONS['rafa-nav'] = (el) => {
 ACTIONS['rafa-today'] = () => { RF.ym = ymd(new Date()).slice(0, 7); render(); };
 
 VIEWS.rafa = () => {
+  if (typeof rcMigrarM === 'function') rcMigrarM();
   rafaAutoPreencher();
   const ym = RF.ym || ymd(new Date()).slice(0, 7);
   RF.ym = ym;
@@ -183,43 +186,44 @@ VIEWS.rafa = () => {
     const iso = ymd(dt);
     const inMes = dt.getMonth() === m - 1;
     const r = map[iso] || {};
-    const who = r.who || null;
+    const who = r.who === 'M' ? 'T' : (r.who || null);
     const we = rafaWd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()) >= 5 ? ' rf-we' : '';
     const off = inMes ? '' : ' rf-off';
     const tip = [who ? RF_NOME[who] : 'Sem marcação', r.auto && who ? 'marcado pelo app' : '', r.horario, r.note].filter(Boolean).join(' · ');
-    return `<button type="button" class="rf-cell rf-${who || 'none'}${we}${off}${r.auto && who ? ' rf-auto' : ''}" data-act="rafa-open" data-day="${iso}" title="${esc(tip + (who ? ' · arraste para outro dia para trocar' : ''))}"${who ? ' draggable="true"' : ''} data-rf-drag="${iso}">
+    return `<button type="button" class="rf-cell rf-${who || 'none'}${we}${off}${r.auto && who ? ' rf-auto' : ''}${typeof rcCelulaCls === 'function' ? rcCelulaCls(iso) : ''}" data-act="rafa-open" data-day="${iso}" title="${esc(tip + (who ? ' · arraste para outro dia para trocar' : ''))}"${who ? ' draggable="true"' : ''} data-rf-drag="${iso}">
       <span class="rf-top"><span class="rf-n">${dt.getDate()}</span>${r.horario ? `<span class="rf-hr">${esc(r.horario)}</span>` : ''}</span>
       <span class="rf-w">${who === 'X' ? 'T/A' : (who || '·')}</span>
-      ${rafaNotas(iso).map(n => `<span class="rf-obs nq-${n.q || 'N'}">${esc(n.t)}</span>`).join('')}</button>`;
+      ${rafaNotas(iso).map(n => `<span class="rf-obs nq-${n.q || 'N'}">${esc(n.t)}</span>`).join('')}${typeof rcCelulaExtra === 'function' ? rcCelulaExtra(iso) : ''}</button>`;
   };
 
   const weekRows = weeks.map(w => {
     const rows = w.map(dt => map[ymd(dt)]).filter(r => r && r.who);
     const c = rafaCount(rows);
-    const lab = (c.T || c.A || c.M || c.X) ? `<span class="rf-t">T${c.T}</span> <span class="rf-a">A${c.A}</span>${c.M ? ` <span class="rf-m">M${c.M}</span>` : ''}${c.X ? ` <span class="rf-x">T/A${c.X}</span>` : ''}` : '<span class="faint">—</span>';
+    const lab = (c.T || c.A || c.X) ? `<span class="rf-t">T${c.T}</span> <span class="rf-a">A${c.A}</span>${c.X ? ` <span class="rf-x">T/A${c.X}</span>` : ''}` : '<span class="faint">—</span>';
     return `<div class="rf-row">${w.map(cellHTML).join('')}<div class="rf-sum">${lab}</div></div>`;
   }).join('');
 
   /* totais do mês (só dias do próprio mês) */
   const monthRows = Object.values(map).filter(r => r.day.startsWith(ym));
   const mc = rafaCount(monthRows);
-  const mwe = { T: 0, A: 0, M: 0 };
+  const mwe = { T: 0, A: 0 };
   monthRows.forEach(r => {
     const [yy, mm, dd] = r.day.split('-').map(Number);
-    if (r.who && rafaWd(yy, mm, dd) >= 5 && mwe[r.who] !== undefined) mwe[r.who]++;
+    const w = r.who === 'M' ? 'T' : r.who;
+    if (w && rafaWd(yy, mm, dd) >= 5 && mwe[w] !== undefined) mwe[w]++;
   });
 
   /* totais do ano */
   const yearRows = Object.values(map).filter(r => r.day.startsWith(String(y)));
   const yc = rafaCount(yearRows);
   const wdRows = rafaByWeekday(yearRows);
-  const wdTable = RF_WD.map((nome, i) => `<tr><td>${nome}</td><td class="mono" style="text-align:right">${wdRows[i].T}</td><td class="mono" style="text-align:right">${wdRows[i].A}</td><td class="mono" style="text-align:right">${wdRows[i].M}</td><td class="mono" style="text-align:right">${wdRows[i].X}</td></tr>`).join('');
+  const wdTable = RF_WD.map((nome, i) => `<tr><td>${nome}</td><td class="mono" style="text-align:right">${wdRows[i].T}</td><td class="mono" style="text-align:right">${wdRows[i].A}</td><td class="mono" style="text-align:right">${wdRows[i].X}</td></tr>`).join('');
 
   const byMonth = RF_MES.map((nome, i) => {
     const rows = yearRows.filter(r => Number(r.day.slice(5, 7)) === i + 1);
     if (!rows.length) return '';
     const c = rafaCount(rows);
-    return `<tr><td>${nome}</td><td class="mono" style="text-align:right">${c.T}</td><td class="mono" style="text-align:right">${c.A}</td><td class="mono" style="text-align:right">${c.M}</td><td class="mono" style="text-align:right">${c.X}</td><td class="mono" style="text-align:right">${c.vazio}</td></tr>`;
+    return `<tr><td>${nome}</td><td class="mono" style="text-align:right">${c.T}</td><td class="mono" style="text-align:right">${c.A}</td><td class="mono" style="text-align:right">${c.X}</td><td class="mono" style="text-align:right">${c.vazio}</td></tr>`;
   }).join('');
 
   const mesTitulo = `${RF_MES[m - 1][0].toUpperCase()}${RF_MES[m - 1].slice(1)} de ${y}`;
@@ -234,7 +238,7 @@ VIEWS.rafa = () => {
   <div class="panel"><div class="panel-b">
     <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
       <b>${mesTitulo}</b>
-      <span class="small muted">T = Túlio (azul) · A = Amanda (rosa) · M = Maria Adélia (verde) · T/A = troca no dia · mais claro = preenchido pelo app (seg/qua T, ter/qui A, sexta alterna) · clique num dia para editar</span>
+      <span class="small muted">Letra = com quem ele dorme: T = Túlio · A = Amanda · T/A = troca no dia · bolinhas = quem leva e busca (cores em "Pessoas e cores") · amarelo = falta responsável · vermelho = choque de horário · mais claro = preenchido pelo app (seg/qua T, ter/qui A, sexta alterna) · clique num dia para editar</span>
     </div>
     <div class="rf-head">${RF_WD.map(d => `<div>${d}</div>`).join('')}<div>Semana</div></div>
     ${weekRows}
@@ -242,17 +246,15 @@ VIEWS.rafa = () => {
 
   <div class="grid2" style="margin-top:14px">
     <div class="panel"><div class="panel-h"><h3>Este mês</h3></div><div class="panel-b">
-      <div class="row between"><span>Túlio</span><span class="mono">${mc.T} dias</span></div>
-      <div class="row between"><span>Amanda</span><span class="mono">${mc.A} dias</span></div>
-      <div class="row between"><span>Maria Adélia</span><span class="mono">${mc.M} dias</span></div>
+      <div class="row between"><span>Túlio</span><span class="mono">${mc.T} ${mc.T === 1 ? 'dia' : 'dias'}</span></div>
+      <div class="row between"><span>Amanda</span><span class="mono">${mc.A} ${mc.A === 1 ? 'dia' : 'dias'}</span></div>
       <div class="row between"><span>Troca no dia</span><span class="mono">${mc.X}</span></div>
-      <div class="row between"><span>Sem marcação</span><span class="mono">${total - (mc.T + mc.A + mc.M + mc.X)}</span></div>
-      <div class="row between small muted" style="margin-top:8px"><span>Fim de semana: Túlio ${mwe.T} · Amanda ${mwe.A} · M. Adélia ${mwe.M}</span></div>
+      <div class="row between"><span>Sem marcação</span><span class="mono">${total - (mc.T + mc.A + mc.X)}</span></div>
+      <div class="row between small muted" style="margin-top:8px"><span>Fim de semana: Túlio ${mwe.T} · Amanda ${mwe.A}</span></div>
     </div></div>
     <div class="panel"><div class="panel-h"><h3>Ano ${y}</h3></div><div class="panel-b">
       <div class="row between"><span>Túlio</span><span class="mono">${yc.T} dias</span></div>
       <div class="row between"><span>Amanda</span><span class="mono">${yc.A} dias</span></div>
-      <div class="row between"><span>Maria Adélia</span><span class="mono">${yc.M} dias</span></div>
       <div class="row between"><span>Troca no dia</span><span class="mono">${yc.X}</span></div>
       <div class="row between"><span>Sem marcação</span><span class="mono">${yc.vazio}</span></div>
     </div></div>
@@ -260,12 +262,12 @@ VIEWS.rafa = () => {
 
   <div class="grid2" style="margin-top:14px">
     <div class="panel"><div class="panel-h"><h3>Por dia da semana (ano)</h3></div><div class="panel-b">
-      <table class="rf-tbl"><thead><tr><th>Dia</th><th style="text-align:right">Túlio</th><th style="text-align:right">Amanda</th><th style="text-align:right">M. Adélia</th><th style="text-align:right">Troca</th></tr></thead><tbody>${wdTable}</tbody></table>
+      <table class="rf-tbl"><thead><tr><th>Dia</th><th style="text-align:right">Túlio</th><th style="text-align:right">Amanda</th><th style="text-align:right">Troca</th></tr></thead><tbody>${wdTable}</tbody></table>
     </div></div>
     <div class="panel"><div class="panel-h"><h3>Por mês (ano)</h3></div><div class="panel-b">
-      <table class="rf-tbl"><thead><tr><th>Mês</th><th style="text-align:right">Túlio</th><th style="text-align:right">Amanda</th><th style="text-align:right">M. Adélia</th><th style="text-align:right">Troca</th><th style="text-align:right">Vazio</th></tr></thead><tbody>${byMonth}</tbody></table>
+      <table class="rf-tbl"><thead><tr><th>Mês</th><th style="text-align:right">Túlio</th><th style="text-align:right">Amanda</th><th style="text-align:right">Troca</th><th style="text-align:right">Vazio</th></tr></thead><tbody>${byMonth}</tbody></table>
     </div></div>
-  </div>` };
+  </div>${typeof rcPaineisHTML === 'function' ? rcPaineisHTML(ym) : ''}` };
 };
 
 /* Arrastar um dia para cima de outro troca quem fica com o Rafa nos dois (A ↔ T). Horário e nota ficam em cada dia. */
