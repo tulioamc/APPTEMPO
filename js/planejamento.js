@@ -25,7 +25,15 @@ const PLANO_ROTINA_PADRAO = [
   { grupo: 'jantar', nome: 'Jantar', ini: 20, fim: 21, dias: [1, 2, 3, 4, 5], flex: true },
 ];
 const PL_MIGRA = { acordar: { dias: [1, 2, 3, 4, 5], rafa: 'manha' }, escola: { dias: [1, 2, 3, 4, 5], rafa: 'manha' }, academia: { dias: [1, 2, 3, 4, 5], rafa: 'manha', flex: true }, volta: { dias: [1, 2, 3, 4, 5], rafa: 'manha' }, 'rafa-mae': { dias: [1, 3, 5], rafa: 'T' }, almoco: { flex: true }, 'almoco-seg': { flex: true }, jantar: { flex: true } };
-function planoRotina() {
+/* Rotinas por período (28/11): além da Normal, rotinas extras (ex.: "Férias do Rafa") com os próprios blocos e um ou mais períodos
+   (início e fim). Fora dos períodos ficam guardadas, sem valer, para reusar depois (julho, fim do ano). 'planoRotinasAlt' = [{ id, nome, periodos: [{ inicio, fim }], regras: [...] }] */
+const planoRotinasAlt = () => db.setting('planoRotinasAlt', []) || [];
+const planoRotinaAltDoDia = (dia) => planoRotinasAlt().find(a => (a.periodos || []).some(pr => pr.inicio && pr.fim && dia >= pr.inicio && dia <= pr.fim)) || null;
+/* Os blocos que valem num dia: os da rotina extra em vigor naquele dia, ou os da Normal */
+function planoRotinaDoDia(dia) { const a = planoRotinaAltDoDia(dia); return a ? (a.regras || []) : planoRotinaBase(); }
+/* A lista que está aberta para editar no painel Rotina (PLANO.rotEdit = id da rotina extra; vazio = Normal) */
+function planoRotina() { const a = PLANO.rotEdit ? planoRotinasAlt().find(x => x.id === PLANO.rotEdit) : null; return a ? (a.regras || []) : planoRotinaBase(); }
+function planoRotinaBase() {
   const r = db.setting('planoRotina', null);
   if (Array.isArray(r)) {
     // rotina salva antes da ligação com o Dias de Rafa: ajusta os blocos padrão (a sexta alternada vem do Rafa agora)
@@ -69,7 +77,7 @@ function planoFlexAjusta(dia, ini, fim) {
 /* Blocos fixos do dia: [ini, fim, nome, { grupo, rid, ajustado, flex }] com os ajustes daquele dia. */
 function planoFixosDoDia(dia) {
   const aj = planoRotinaDia()[dia] || {};
-  return planoRotina().filter(r => planoRegraVale(r, dia)).map(r => {
+  return planoRotinaDoDia(dia).filter(r => planoRegraVale(r, dia)).map(r => {
     const a = aj[r.grupo]; if (a && a.off) return null;
     let ini = a ? Number(a.ini) : Number(r.ini), fim = a ? Number(a.fim) : Number(r.fim);
     let real = false;
@@ -650,7 +658,7 @@ function planoMesCelHTML(dia, porDia, hoje, cfg) {
   const semanaAtual = dia >= semIni && dia <= (() => { const f = new Date(semIni + 'T12:00:00'); f.setDate(f.getDate() + 6); return ymd(f); })();
   const previstos = dia >= hoje && verTrab ? Object.keys(plan).filter(k => plan[k] > 0.001).sort((a, b) => plan[b] - plan[a]) : [];
   const horarios = [
-    ...(verRot && semanaAtual ? planoFixosDoDia(dia).filter(f => planoRotina().find(r => r.id === f[3]?.rid)?.mes).map(f => ({ ini: f[0], titulo: f[2], cls: 'fixo' })) : []),
+    ...(verRot && semanaAtual ? planoFixosDoDia(dia).filter(f => planoRotinaDoDia(dia).find(r => r.id === f[3]?.rid)?.mes).map(f => ({ ini: f[0], titulo: f[2], cls: 'fixo' })) : []),
     ...ev.filter(e => !e.diaTodo && (verTodo || e.origem !== 'todo')).map(e => ({ ini: e.ini, titulo: e.titulo, cls: e.origem + (e.feito ? ' feito' : '') }))
   ].sort((x, y) => x.ini - y.ini);
   const proj = pids.map(pid => { const p = db.get('tempo_projects', pid);
@@ -962,13 +970,14 @@ ACTIONS['pl-sexta'] = (el) => {
   const dia = el.dataset.dia; const novo = planoSextaRafa(dia) ? 'A' : 'T';
   if (typeof rafaMarcar === 'function') { rafaMarcar(dia, { who: novo }); db.emit(); toast(`Sexta ${fmtDate(dia)}: ${novo === 'T' ? 'com o Rafa' : 'com a Amanda'} (só esta sexta)`); }
 };
-const planoRotinaSalvar = (l) => db.setSetting('planoRotina', l);
+const planoRotinaSalvar = (l) => { if (PLANO.rotEdit && planoRotinasAlt().some(a => a.id === PLANO.rotEdit)) planoRotinasAltSalvar(planoRotinasAlt().map(a => a.id === PLANO.rotEdit ? { ...a, regras: l } : a)); else db.setSetting('planoRotina', l); };
+const planoRotinasAltSalvar = (l) => db.setSetting('planoRotinasAlt', l);
 /* Mudar a rotina "de hoje em diante": a versão em vigor termina ontem e a nova começa hoje (o passado fica como era). */
 function planoRotinaMudar(id, patch) {
   const hoje = ymd(new Date()); const ontem = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return ymd(d); })();
   const l = planoRotina().slice(); const i = l.findIndex(r => r.id === id); if (i < 0) return;
   const r = l[i];
-  if ((r.desde || '') >= hoje) l[i] = { ...r, ...patch };
+  if (PLANO.rotEdit || (r.desde || '') >= hoje) l[i] = { ...r, ...patch };
   else { l[i] = { ...r, ate: ontem }; l.push({ ...r, ...patch, id: uid(), desde: hoje, ate: null }); }
   planoRotinaSalvar(l);
 }
@@ -976,7 +985,8 @@ const planoHoraDe = (v) => { const [a, b] = String(v || '').split(':').map(Numbe
 /* Painel "Rotina fixa": os blocos em vigor de hoje em diante, com dia, horário e repetição. */
 function planoRotinaHTML() {
   const hoje = ymd(new Date()); const SEM = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-  const ativos = planoRotina().filter(r => !r.ate || r.ate >= hoje).sort((a, b) => a.ini - b.ini);
+  const alt = PLANO.rotEdit ? planoRotinasAlt().find(a => a.id === PLANO.rotEdit) : null; if (!alt) PLANO.rotEdit = null;
+  const ativos = planoRotina().filter(r => alt || !r.ate || r.ate >= hoje).sort((a, b) => a.ini - b.ini);
   const linha = (r) => `<div class="pl-rot-l">
     <input class="input sm" value="${esc(r.nome)}" data-on="pl-rot" data-id="${r.id}" data-f="nome" aria-label="Nome">
     <span class="pl-rot-dias">${SEM.map((l, wd) => `<button type="button" class="${(r.dias || []).includes(wd) ? 'on' : ''}" data-act="pl-rot-dia" data-id="${r.id}" data-wd="${wd}" title="${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][wd]}">${l}</button>`).join('')}</span>
@@ -988,8 +998,14 @@ function planoRotinaHTML() {
     <label class="check small" title="Mostrar este bloco no Mês, só na semana atual (desmarcado não aparece no Mês; Semana e Dia mostram sempre)"><input type="checkbox" data-on="pl-rot" data-id="${r.id}" data-f="mes" ${r.mes ? 'checked' : ''}> No mês</label>
     <select class="input sm" data-on="pl-rot" data-id="${r.id}" data-f="repete" aria-label="Repete"><option value="semanal" ${r.repete !== 'quinzenal' ? 'selected' : ''}>Toda semana</option><option value="quinzenal" ${r.repete === 'quinzenal' ? 'selected' : ''}>A cada 2 semanas</option></select>
     <button class="btn sm ghost icon" data-act="pl-rot-del" data-id="${r.id}" title="Tirar da rotina de hoje em diante" aria-label="Tirar">${icon('x')}</button></div>`;
-  return `<div class="panel"><div class="panel-h"><h3>Rotina fixa</h3><span class="small muted">mudanças valem de hoje em diante; o passado não muda. Para mexer num dia só, arraste ou puxe o bloco no calendário. "Rafa" liga o bloco ao Dias de Rafa.</span><span class="grow"></span><button class="btn sm" data-act="pl-rot-novo">${icon('plus')} Bloco fixo</button></div>
-    <div class="panel-b"><div class="pl-rot-cab small muted"><span>Bloco</span><span>Dias</span><span>Começa</span><span>Termina</span><span>Rafa</span><span>Acompanha</span><span title="Pin = inegociável; sem pin = maleável (o plano pode passar por cima)">Fixo</span><span>Mês</span><span>Repete</span><span></span></div>${ativos.map(linha).join('')}</div></div>`;
+  const emVigor = planoRotinaAltDoDia(hoje);
+  const abas = `<div class="pl-rot-abas"><div class="seg" role="tablist">${[{ id: '', nome: 'Normal' }, ...planoRotinasAlt()].map(a => { const ativa = a.id ? emVigor?.id === a.id : !emVigor; return `<button type="button" class="${(PLANO.rotEdit || '') === a.id ? 'on' : ''}" data-act="pl-rot-aba" data-id="${a.id}" data-tip="${esc(a.id ? `${a.nome}: ${planoRotPeriodosTxt(a)}` : 'Rotina de sempre: vale nos dias fora dos períodos das outras rotinas')}">${esc(a.nome)}${ativa ? ' <span class="pl-rot-vigor" aria-label="em vigor hoje"></span>' : ''}</button>`; }).join('')}</div><button type="button" class="btn sm" data-act="pl-rot-alt-nova" data-tip="Cria uma rotina para um período (ex.: férias do Rafa), começando com uma cópia dos blocos da Normal">${icon('plus')} Rotina por período</button></div>`;
+  const cabAlt = alt ? `<div class="pl-rot-alt"><input class="input sm" value="${esc(alt.nome)}" data-on="pl-rot-alt-nome" aria-label="Nome da rotina" style="max-width:220px">
+      <div class="pl-rot-per">${(alt.periodos || []).map((pr, i) => `<span class="pl-rot-per-l"><input type="date" class="input sm" value="${pr.inicio || ''}" data-on="pl-rot-per" data-i="${i}" data-f="inicio" aria-label="Começo"><span class="small muted">a</span><input type="date" class="input sm" value="${pr.fim || ''}" data-on="pl-rot-per" data-i="${i}" data-f="fim" aria-label="Fim"><button type="button" class="btn sm ghost icon" data-act="pl-rot-per-del" data-i="${i}" data-tip="Tirar este período (a rotina continua guardada)">${icon('x')}</button></span>`).join('') || '<span class="small muted">Sem período: guardada, sem valer em nenhum dia.</span>'}
+      <button type="button" class="btn sm" data-act="pl-rot-per-add" data-tip="Usar esta rotina em outro período (ex.: julho)">${icon('plus')} Período</button></div>
+      <span class="small ${emVigor?.id === alt.id ? '' : 'muted'}">${emVigor?.id === alt.id ? 'Em vigor hoje.' : 'Fora do período hoje: guardada.'}</span><span class="grow"></span><button type="button" class="btn sm ghost" data-act="pl-rot-alt-del" data-tip="Apaga esta rotina por período (a Normal não muda)">Apagar rotina</button></div>` : '';
+  return `<div class="panel"><div class="panel-h"><h3>Rotina fixa</h3><span class="small muted">${alt ? `Blocos de "${esc(alt.nome)}": valem só nos dias dos períodos abaixo; nos outros dias vale a Normal.` : 'mudanças valem de hoje em diante; o passado não muda. Para mexer num dia só, arraste ou puxe o bloco no calendário. "Rafa" liga o bloco ao Dias de Rafa.'}</span><span class="grow"></span><button class="btn sm" data-act="pl-rot-novo">${icon('plus')} Bloco fixo</button></div>
+    <div class="panel-b">${abas}${cabAlt}<div class="pl-rot-cab small muted"><span>Bloco</span><span>Dias</span><span>Começa</span><span>Termina</span><span>Rafa</span><span>Acompanha</span><span title="Pin = inegociável; sem pin = maleável (o plano pode passar por cima)">Fixo</span><span>Mês</span><span>Repete</span><span></span></div>${ativos.map(linha).join('')}</div></div>`;
 }
 CHANGES['pl-rot'] = (el) => {
   const f = el.dataset.f; let v = f === 'flex' || f === 'mes' ? el.checked : el.value;
@@ -1001,13 +1017,14 @@ CHANGES['pl-rot'] = (el) => {
 };
 ACTIONS['pl-rot-dia'] = (el) => { const r = planoRotina().find(x => x.id === el.dataset.id); if (!r) return; const wd = Number(el.dataset.wd); const dias = (r.dias || []).includes(wd) ? r.dias.filter(x => x !== wd) : [...(r.dias || []), wd].sort(); planoRotinaMudar(r.id, { dias }); render(); };
 ACTIONS['pl-rot-del'] = (el) => { const ontem = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return ymd(d); })(); const hoje = ymd(new Date());
-  planoRotinaSalvar(planoRotina().flatMap(r => r.id !== el.dataset.id ? [r] : (r.desde || '') >= hoje ? [] : [{ ...r, ate: ontem }])); render(); toast('Bloco tirado da rotina de hoje em diante'); };
-ACTIONS['pl-rot-novo'] = () => { planoRotinaSalvar([...planoRotina(), { id: uid(), grupo: uid(), nome: 'Novo bloco', ini: 15, fim: 16, dias: [1, 2, 3, 4, 5], repete: 'semanal', rafa: '', flex: false, pin: true, desde: ymd(new Date()), ate: null }]); render(); };
+  planoRotinaSalvar(planoRotina().flatMap(r => r.id !== el.dataset.id ? [r] : (PLANO.rotEdit || (r.desde || '') >= hoje) ? [] : [{ ...r, ate: ontem }])); render(); toast('Bloco tirado da rotina de hoje em diante'); };
+ACTIONS['pl-rot-novo'] = () => { planoRotinaSalvar([...planoRotina(), { id: uid(), grupo: uid(), nome: 'Novo bloco', ini: 15, fim: 16, dias: [1, 2, 3, 4, 5], repete: 'semanal', rafa: '', flex: false, pin: true, desde: PLANO.rotEdit ? null : ymd(new Date()), ate: null }]); render(); };
 /* Pin da rotina: inegociável × maleável. É a natureza do bloco (não muda horário), então vale para todas as versões dele. */
 ACTIONS['pl-rot-pin'] = (el) => {
-  const l = planoRotina(); const r = l.find(x => x.id === el.dataset.rid) || l.find(x => x.grupo === el.dataset.g); if (!r) return;
-  const novo = !planoRotinaPin(r);
-  planoMudar(novo ? `${r.nome}: inegociável` : `${r.nome}: maleável`, () => planoRotinaSalvar(l.map(x => x.grupo === r.grupo ? { ...x, pin: novo } : x)));
+  const alt = planoRotinasAlt().find(a => (a.regras || []).some(x => x.id === el.dataset.rid));
+  const l = alt ? alt.regras : planoRotinaBase(); const r = l.find(x => x.id === el.dataset.rid) || l.find(x => x.grupo === el.dataset.g); if (!r) return;
+  const novo = !planoRotinaPin(r); const novaL = l.map(x => x.grupo === r.grupo ? { ...x, pin: novo } : x);
+  planoMudar(novo ? `${r.nome}: inegociável` : `${r.nome}: maleável`, () => { if (alt) planoRotinasAltSalvar(planoRotinasAlt().map(a => a.id === alt.id ? { ...a, regras: novaL } : a)); else db.setSetting('planoRotina', novaL); });
 };
 /* Ajuste de um dia só: tirar o bloco fixo daquele dia, ou voltar ao padrão. */
 ACTIONS['pl-fixo-off'] = (el) => { const m = { ...planoRotinaDia() }; m[el.dataset.dia] = { ...(m[el.dataset.dia] || {}), [el.dataset.g]: { off: true } }; planoMudar('Tirado só deste dia', () => db.setSetting('planoRotinaDia', m)); };
@@ -1436,3 +1453,29 @@ function planoBomDia(today) {
   horasAv.forEach(n => decideNotice(n, 'accepted', 'Resumido no Bom dia'));
   addNotice({ kind: 'bomdia', key: 'bomdia:' + today, title: `Bom dia! ${plan.length ? hh(Object.values(porP).reduce((a, b) => a + b, 0)) + ' planejadas hoje' : 'Dia livre no plano'}`, body: partes.join(' '), data: {} }, true);
 }
+
+/* ---------- Rotinas por período ---------- */
+function planoRotPeriodosTxt(a) { const ps = (a.periodos || []).filter(p => p.inicio && p.fim); return ps.length ? ps.map(p => `${fmtDate(p.inicio)} a ${fmtDate(p.fim)}`).join(' · ') : 'sem período (guardada)'; }
+const planoRotAltMudar = (fn) => planoMudar('Rotina por período', () => planoRotinasAltSalvar(planoRotinasAlt().map(a => a.id === PLANO.rotEdit ? fn({ ...a, periodos: (a.periodos || []).slice() }) : a)), false);
+ACTIONS['pl-rot-aba'] = (el) => { PLANO.rotEdit = el.dataset.id || null; render(); };
+ACTIONS['pl-rot-alt-nova'] = () => {
+  const prox = new Date(); prox.setDate(prox.getDate() + ((8 - prox.getDay()) % 7 || 7));
+  const l = openLayer({ html: `<div class="dh"><h2>Nova rotina por período</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+    <div class="db stack" style="gap:10px"><div class="field"><label for="rn-n">Nome</label><input id="rn-n" class="input" value="Férias do Rafa"></div>
+      <div class="row" style="gap:10px"><div class="field grow"><label for="rn-i">Começa</label><input id="rn-i" type="date" class="input" value="${ymd(prox)}"></div><div class="field grow"><label for="rn-f">Termina</label><input id="rn-f" type="date" class="input"></div></div>
+      <div class="small muted">Começa com uma cópia dos blocos da rotina Normal; depois você muda o que for diferente. Fora do período, ela fica guardada para usar de novo.</div></div>
+    <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-rn="ok">Criar</button></div>` });
+  l.box.addEventListener('click', (e) => { if (!e.target.closest('[data-rn]')) return;
+    const nome = l.box.querySelector('#rn-n').value.trim() || 'Rotina', ini = l.box.querySelector('#rn-i').value, fim = l.box.querySelector('#rn-f').value;
+    if (!ini || !fim || fim < ini) return toast('Escolha o começo e o fim (o fim depois do começo).');
+    const hoje = ymd(new Date()); const base = planoRotinaBase().filter(r => !r.ate || r.ate >= hoje).map(r => ({ ...r, id: uid(), desde: null, ate: null }));
+    const nova = { id: uid(), nome, periodos: [{ inicio: ini, fim }], regras: base };
+    PLANO.rotEdit = nova.id; l.close(); planoMudar(`Rotina "${nome}" criada`, () => planoRotinasAltSalvar([...planoRotinasAlt(), nova])); });
+};
+CHANGES['pl-rot-alt-nome'] = (el) => planoRotAltMudar(a => ({ ...a, nome: el.value.trim() || 'Rotina' }));
+CHANGES['pl-rot-per'] = (el) => planoRotAltMudar(a => { a.periodos[Number(el.dataset.i)] = { ...a.periodos[Number(el.dataset.i)], [el.dataset.f]: el.value }; return a; });
+ACTIONS['pl-rot-per-add'] = () => planoRotAltMudar(a => ({ ...a, periodos: [...a.periodos, { inicio: '', fim: '' }] }));
+ACTIONS['pl-rot-per-del'] = (el) => planoRotAltMudar(a => { a.periodos.splice(Number(el.dataset.i), 1); return a; });
+ACTIONS['pl-rot-alt-del'] = async () => { const a = planoRotinasAlt().find(x => x.id === PLANO.rotEdit); if (!a) return;
+  if (!(await confirmBox({ title: `Apagar "${esc(a.nome)}"?`, body: 'Os dias dos períodos dela voltam para a rotina Normal.', ok: 'Apagar', danger: true }))) return;
+  PLANO.rotEdit = null; planoMudar('Rotina apagada', () => planoRotinasAltSalvar(planoRotinasAlt().filter(x => x.id !== a.id))); };

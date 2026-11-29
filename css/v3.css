@@ -595,3 +595,19 @@ html.v3 .btn > svg, html.v3 button > svg { flex: none; }   /* ícone nunca encol
 html.v3 .hj-panel .hj-bt-prazos { width: auto; }
 /* Calendário: faixa do melhor horário (V3.00.36) — bem leve, atrás de tudo */
 html.v3 .pl-grade > .pl-melhor { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: auto; background: repeating-linear-gradient(135deg, rgba(126, 200, 160, .10) 0 6px, transparent 6px 12px); border-left: 3px solid rgba(126, 200, 160, .55); }
+/* Calendário › Rotina: rotinas por período (V3.00.37) */
+.pl-rot-abas { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.pl-rot-vigor { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok, #2E9E5B); margin-left: 4px; vertical-align: 1px; }
+.pl-rot-alt { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 14px; border-radius: 16px; background: var(--v3-manteiga, #FBF1CF); }
+.pl-rot-alt .input { background: #fff !important; }
+.pl-rot-per { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pl-rot-per-l { display: inline-flex; align-items: center; gap: 6px; }
+.pl-rot-alt .btn:not(.primary) { background: #fff; }
+/* Rotina: colunas fixas, cabeçalho alinhado às linhas e horários inteiros */
+html.v3 .pl-rot-cab, html.v3 .pl-rot-l { grid-template-columns: 170px 172px 92px 92px 140px 86px 30px 86px 120px 28px !important; column-gap: 8px; }
+html.v3 .pl-rot-l input[type=time] { width: 92px; min-width: 92px; padding-left: 10px; padding-right: 8px; }
+html.v3 .pl-rot-l > select, html.v3 .pl-rot-l > input { width: 100%; }
+html.v3 .pl-rot-l .pl-rot-dias { display: inline-flex; gap: 3px; }
+html.v3 .pl-rot-l .pl-rot-pin { justify-self: center; }
+html.v3 .pl-rot-cab > span:nth-child(7) { text-align: center; }
+html.v3 .panel-b:has(> .pl-rot-cab) { overflow-x: auto; }
