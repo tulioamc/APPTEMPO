@@ -1466,17 +1466,18 @@ function planoRotPeriodosTxt(a) { const ps = (a.periodos || []).filter(p => p.in
 const planoRotAltMudar = (fn) => planoMudar('Rotina por período', () => planoRotinasAltSalvar(planoRotinasAlt().map(a => a.id === PLANO.rotEdit ? fn({ ...a, periodos: (a.periodos || []).slice() }) : a)), false);
 ACTIONS['pl-rot-aba'] = (el) => { PLANO.rotEdit = el.dataset.id || null; render(); };
 ACTIONS['pl-rot-alt-nova'] = () => {
-  const prox = new Date(); prox.setDate(prox.getDate() + ((8 - prox.getDay()) % 7 || 7));
   const l = openLayer({ html: `<div class="dh"><h2>Nova rotina por período</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
-    <div class="db stack" style="gap:10px"><div class="field"><label for="rn-n">Nome</label><input id="rn-n" class="input" value="Férias do Rafa"></div>
-      <div class="row" style="gap:10px"><div class="field grow"><label for="rn-i">Começa</label><input id="rn-i" type="date" class="input" value="${ymd(prox)}"></div><div class="field grow"><label for="rn-f">Termina</label><input id="rn-f" type="date" class="input"></div></div>
-      <div class="small muted">Começa com uma cópia dos blocos da rotina Normal; depois você muda o que for diferente. Fora do período, ela fica guardada para usar de novo.</div></div>
+    <div class="db stack" style="gap:10px"><div class="field"><label for="rn-n">Nome</label><input id="rn-n" class="input" placeholder="Ex.: férias, viagem, fim de ano" autocomplete="off"></div>
+      <div class="row" style="gap:10px"><div class="field grow"><label for="rn-i">Começa</label><input id="rn-i" type="date" class="input"></div><div class="field grow"><label for="rn-f">Termina</label><input id="rn-f" type="date" class="input"></div></div>
+      <div class="small muted">Começa com uma cópia dos blocos da rotina Normal; depois você muda o que for diferente. Datas e nome dá para mudar depois. Sem datas, ela fica guardada sem valer.</div></div>
     <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-rn="ok">Criar</button></div>` });
+  setTimeout(() => l.box.querySelector('#rn-n')?.focus(), 30);
   l.box.addEventListener('click', (e) => { if (!e.target.closest('[data-rn]')) return;
-    const nome = l.box.querySelector('#rn-n').value.trim() || 'Rotina', ini = l.box.querySelector('#rn-i').value, fim = l.box.querySelector('#rn-f').value;
-    if (!ini || !fim || fim < ini) return toast('Escolha o começo e o fim (o fim depois do começo).');
+    const nome = l.box.querySelector('#rn-n').value.trim(), ini = l.box.querySelector('#rn-i').value, fim = l.box.querySelector('#rn-f').value;
+    if (!nome) { l.box.querySelector('#rn-n').focus(); return toast('Dê um nome para a rotina.'); }
+    if ((ini && !fim) || (!ini && fim) || (ini && fim < ini)) return toast('Escolha o começo e o fim (o fim depois do começo), ou deixe os dois vazios.');
     const hoje = ymd(new Date()); const base = planoRotinaBase().filter(r => !r.ate || r.ate >= hoje).map(r => ({ ...r, id: uid(), desde: null, ate: null }));
-    const nova = { id: uid(), nome, periodos: [{ inicio: ini, fim }], regras: base };
+    const nova = { id: uid(), nome, periodos: ini ? [{ inicio: ini, fim }] : [], regras: base };
     PLANO.rotEdit = nova.id; l.close(); planoMudar(`Rotina "${nome}" criada`, () => planoRotinasAltSalvar([...planoRotinasAlt(), nova])); });
 };
 CHANGES['pl-rot-alt-nome'] = (el) => planoRotAltMudar(a => ({ ...a, nome: el.value.trim() || 'Rotina' }));
