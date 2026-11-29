@@ -30,7 +30,13 @@ const PL_MIGRA = { acordar: { dias: [1, 2, 3, 4, 5], rafa: 'manha' }, escola: { 
 const planoRotinasAlt = () => db.setting('planoRotinasAlt', []) || [];
 const planoRotinaAltDoDia = (dia) => planoRotinasAlt().find(a => (a.periodos || []).some(pr => pr.inicio && pr.fim && dia >= pr.inicio && dia <= pr.fim)) || null;
 /* Os blocos que valem num dia: os da rotina extra em vigor naquele dia, ou os da Normal */
-function planoRotinaDoDia(dia) { const a = planoRotinaAltDoDia(dia); return a ? (a.regras || []) : planoRotinaBase(); }
+function planoRotinaDoDia(dia) {
+  const a = planoRotinaAltDoDia(dia); if (!a) return planoRotinaBase();
+  if (a.modo !== 'paralelo') return a.regras || [];   // sobrepõe: só os blocos dela valem no período
+  /* em paralelo: vale junto com a Normal; o bloco que ela também tem (mesmo bloco, editado) fica na versão dela */
+  const gs = new Set((a.regras || []).map(r => r.grupo));
+  return [...planoRotinaBase().filter(r => !gs.has(r.grupo)), ...(a.regras || [])];
+}
 /* A lista que está aberta para editar no painel Rotina (PLANO.rotEdit = id da rotina extra; vazio = Normal) */
 function planoRotina() { const a = PLANO.rotEdit ? planoRotinasAlt().find(x => x.id === PLANO.rotEdit) : null; return a ? (a.regras || []) : planoRotinaBase(); }
 function planoRotinaBase() {
@@ -1003,8 +1009,9 @@ function planoRotinaHTML() {
   const cabAlt = alt ? `<div class="pl-rot-alt"><input class="input sm" value="${esc(alt.nome)}" data-on="pl-rot-alt-nome" aria-label="Nome da rotina" style="max-width:220px">
       <div class="pl-rot-per">${(alt.periodos || []).map((pr, i) => `<span class="pl-rot-per-l"><input type="date" class="input sm" value="${pr.inicio || ''}" data-on="pl-rot-per" data-i="${i}" data-f="inicio" aria-label="Começo"><span class="small muted">a</span><input type="date" class="input sm" value="${pr.fim || ''}" data-on="pl-rot-per" data-i="${i}" data-f="fim" aria-label="Fim"><button type="button" class="btn sm ghost icon" data-act="pl-rot-per-del" data-i="${i}" data-tip="Tirar este período (a rotina continua guardada)">${icon('x')}</button></span>`).join('') || '<span class="small muted">Sem período: guardada, sem valer em nenhum dia.</span>'}
       <button type="button" class="btn sm" data-act="pl-rot-per-add" data-tip="Usar esta rotina em outro período (ex.: julho)">${icon('plus')} Período</button></div>
+      <div class="seg" role="group" aria-label="Como vale"><button type="button" class="${alt.modo !== 'paralelo' ? 'on' : ''}" data-act="pl-rot-modo" data-m="sobrepoe" data-tip="No período, só os blocos desta rotina valem: a Normal para de valer">Sobrepõe a Normal</button><button type="button" class="${alt.modo === 'paralelo' ? 'on' : ''}" data-act="pl-rot-modo" data-m="paralelo" data-tip="No período, esta rotina vale junto com a Normal: os blocos dela se somam aos da Normal, e um bloco que existe nas duas fica com o horário desta">Junto com a Normal</button></div>
       <span class="small ${emVigor?.id === alt.id ? '' : 'muted'}">${emVigor?.id === alt.id ? 'Em vigor hoje.' : 'Fora do período hoje: guardada.'}</span><span class="grow"></span><button type="button" class="btn sm ghost" data-act="pl-rot-alt-del" data-tip="Apaga esta rotina por período (a Normal não muda)">Apagar rotina</button></div>` : '';
-  return `<div class="panel"><div class="panel-h"><h3>Rotina fixa</h3><span class="small muted">${alt ? `Blocos de "${esc(alt.nome)}": valem só nos dias dos períodos abaixo; nos outros dias vale a Normal.` : 'mudanças valem de hoje em diante; o passado não muda. Para mexer num dia só, arraste ou puxe o bloco no calendário. "Rafa" liga o bloco ao Dias de Rafa.'}</span><span class="grow"></span><button class="btn sm" data-act="pl-rot-novo">${icon('plus')} Bloco fixo</button></div>
+  return `<div class="panel"><div class="panel-h"><h3>Rotina fixa</h3><span class="small muted">${alt ? `Blocos de "${esc(alt.nome)}": valem só nos dias dos períodos abaixo, ${alt.modo === 'paralelo' ? 'junto com a Normal' : 'no lugar da Normal'}; nos outros dias vale só a Normal.` : 'mudanças valem de hoje em diante; o passado não muda. Para mexer num dia só, arraste ou puxe o bloco no calendário. "Rafa" liga o bloco ao Dias de Rafa.'}</span><span class="grow"></span><button class="btn sm" data-act="pl-rot-novo">${icon('plus')} Bloco fixo</button></div>
     <div class="panel-b">${abas}${cabAlt}<div class="pl-rot-cab small muted"><span>Bloco</span><span>Dias</span><span>Começa</span><span>Termina</span><span>Rafa</span><span>Acompanha</span><span title="Pin = inegociável; sem pin = maleável (o plano pode passar por cima)">Fixo</span><span>Mês</span><span>Repete</span><span></span></div>${ativos.map(linha).join('')}</div></div>`;
 }
 CHANGES['pl-rot'] = (el) => {
@@ -1479,3 +1486,5 @@ ACTIONS['pl-rot-per-del'] = (el) => planoRotAltMudar(a => { a.periodos.splice(Nu
 ACTIONS['pl-rot-alt-del'] = async () => { const a = planoRotinasAlt().find(x => x.id === PLANO.rotEdit); if (!a) return;
   if (!(await confirmBox({ title: `Apagar "${esc(a.nome)}"?`, body: 'Os dias dos períodos dela voltam para a rotina Normal.', ok: 'Apagar', danger: true }))) return;
   PLANO.rotEdit = null; planoMudar('Rotina apagada', () => planoRotinasAltSalvar(planoRotinasAlt().filter(x => x.id !== a.id))); };
+
+ACTIONS['pl-rot-modo'] = (el) => planoRotAltMudar(a => ({ ...a, modo: el.dataset.m }));
