@@ -162,7 +162,7 @@ VIEWS.rendimentos = () => {
   }).join('');
   const painelCx = `<div class="panel"><div class="panel-h"><h3>Caixinhas hoje</h3><span class="grow"></span><button class="btn sm primary" data-act="rend-print" data-tip="Digite os saldos do print mais recente. O app compara com o que tinha previsto e recomeça a previsão daqui.">Atualizar com o print</button></div>
     <div class="panel-b tight"><table class="grid compact fin"><thead><tr><th>Caixinha</th><th class="num">% do CDI</th><th class="num">Saldo</th><th class="num">Rende/mês</th><th class="num">Tempo parado</th><th class="num">Meta</th></tr></thead><tbody>${linhas}
-      <tr><td><b>Total</b></td><td></td><td class="num"><b>${fmtMoney0(totalHoje)}</b></td><td class="num"><b>${fmtMoney0(cxs.reduce((s, c) => s + (sn.saldos[c.id] || 0) * (Math.pow(1 + rendTaxaDia(o.cdi, c.pct), 21) - 1) * (1 - rendIrPct(c.idade)), 0))}</b></td><td></td><td></td></tr></tbody></table></div></div>`;
+      <tr><td><b>Total</b></td><td></td><td class="num"><b>${fmtMoney0(totalHoje)}</b></td><td class="num"><b>${fmtMoney0(cxs.reduce((s, c) => s + (sn.saldos[c.id] || 0) * (Math.pow(1 + rendTaxaDia(o.cdi, c.pct), 21) - 1) * (1 - rendIrPct(c.idade)), 0))}</b></td><td></td><td></td></tr></tbody></table>${typeof finSobraHTML === 'function' ? `<div style="padding:10px 14px">${finSobraHTML(true)}</div>` : ''}</div></div>`;
 
   /* Previsão */
   const seg = `<div class="seg"><button class="${!escolha ? 'on' : ''}" data-act="rend-cx" data-v="todas">Todas</button>${cxs.map(c => `<button class="${escolha?.id === c.id ? 'on' : ''}" data-act="rend-cx" data-v="${c.id}">${esc(c.nome.split(' ')[0])}</button>`).join('')}</div>`;

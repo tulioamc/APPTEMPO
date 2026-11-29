@@ -593,3 +593,5 @@ html.v3 .hj-ck svg { width: 11px; height: 11px; }
 html.v3 .hj-ck.rodando::after { background: var(--fg); }
 html.v3 .btn > svg, html.v3 button > svg { flex: none; }   /* ícone nunca encolhe quando o texto aperta */
 html.v3 .hj-panel .hj-bt-prazos { width: auto; }
+/* Calendário: faixa do melhor horário (V3.00.36) — bem leve, atrás de tudo */
+html.v3 .pl-grade > .pl-melhor { position: absolute; left: 0; right: 0; z-index: 0; pointer-events: auto; background: repeating-linear-gradient(135deg, rgba(126, 200, 160, .10) 0 6px, transparent 6px 12px); border-left: 3px solid rgba(126, 200, 160, .55); }

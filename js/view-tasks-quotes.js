@@ -306,6 +306,7 @@ function openQuote(id, preset = {}) {
   const resumoCalc = (c) => `<div class="panel qf-resumo"><div class="panel-h"><h3>Resumo</h3><span class="grow"></span><b class="mono" data-tot-topo>${M$(c.total)}</b></div><div class="panel-b stack" style="gap:12px">${calcSummaryHTML(c, st)}
       <div class="row between small" style="flex-wrap:wrap;gap:6px">${st.moeda ? `<span class="muted">Em ${MOEDAS[st.moeda.cod].nome.toLowerCase()} · cotação de ${fmtDate(st.moeda.data)}: 1 ${st.moeda.cod} = ${fmtMoney(st.moeda.taxa)}</span><button type="button" class="btn sm ghost" data-moeda="BRL">Voltar para reais</button>` : '<span></span>'}<button type="button" class="btn sm" data-moeda-escolher>${icon('money')} Converter para outra moeda</button></div>
       <div data-parecidos>${parecidosHTML(q.name, st.modelo, c.total, x?.id)}</div>
+      <div data-cli-hist>${typeof cliHistHTML === 'function' ? cliHistHTML(q.client_id) : ''}</div>
       <div class="small" data-agenda>${agendaTxt()}</div>
       <div class="field"><label for="cc-final">Total final da proposta</label><div class="row" style="flex-wrap:nowrap;gap:8px"><input id="cc-final" class="input mono" data-st="alvo" ${moneyAttrs(st.alvo)} placeholder="${c.total ? fmtMoney(c.total) : 'R$ 0,00'}">${Number(st.alvo) > 0 ? '<button type="button" class="btn sm" data-limpa-alvo>Voltar ao calculado</button>' : ''}</div><span class="hint">Digitando o total, só a sua parte se ajusta (entre as etapas); terceirizado fica igual e BV e imposto são refeitos.</span></div>
     </div></div>`;
@@ -327,6 +328,7 @@ function openQuote(id, preset = {}) {
     <div class="df">${x ? `<button class="btn danger left" data-x="del">${icon('trash')}</button>` : ''}
       ${linked ? `<button class="btn" data-x="sync-proj">${icon('arrowR')} Atualizar projeto</button><button class="btn" data-x="open-proj">${icon('folder')} Abrir projeto</button>` : x ? `<button class="btn" data-x="convert">${icon('arrowR')} Converter em projeto</button>` : ''}
       ${x ? `<button class="btn" data-x="dup" title="Nova proposta igual a esta, com número novo">${icon('copy')} Duplicar</button>` : ''}
+      <button type="button" class="btn" data-act="qt-ese" data-n="${esc(q.name || 'Esta proposta')}" data-h="${modo === 'calc' ? Math.round(c.h || 0) : ''}" data-v="${modo === 'calc' ? Math.round(c.total || 0) : ''}" data-tip="Abre o simulador E se… com esta proposta: efeito na meta do mês e se cabe nas horas livres dos próximos 30 dias">E se eu aceitar?</button>
       <button class="btn" data-x="pdf">${icon('doc')} Criar PDF da proposta</button>
       <button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-x="save">Salvar</button></div>`;
   };
@@ -424,6 +426,8 @@ function openQuote(id, preset = {}) {
     const rt = $('[data-rate-txt]', l.box); if (rt) rt.innerHTML = calcRateTxt();
     const tt = $('[data-tot-topo]', l.box); if (tt) tt.textContent = M$(c.total);
     const pa = $('[data-parecidos]', l.box); if (pa) pa.innerHTML = parecidosHTML(q.name, st.modelo, c.total, x?.id);
+    const ch = $('[data-cli-hist]', l.box); if (ch && typeof cliHistHTML === 'function') ch.innerHTML = cliHistHTML(q.client_id);
+    const qe = $('[data-act="qt-ese"]', l.box); if (qe) { qe.dataset.h = Math.round(c.h || 0); qe.dataset.v = Math.round(c.total || 0); }
     const fin = $('#cc-final', l.box); if (fin) fin.placeholder = c.total ? fmtMoney(c.total) : 'R$ 0,00';
     const ht = $('[data-h-txt]', l.box); if (ht) ht.innerHTML = horasTxt(c);
     const ut = $('[data-urg-txt]', l.box); if (ut) ut.innerHTML = urgTxt(c);

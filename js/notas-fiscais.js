@@ -266,7 +266,8 @@ function nfDasVence(ym) {
   return ymd(d);
 }
 function nfDasProximo(hoje) {
-  const base = parseYmd(hoje || ymd(new Date())); const ant = new Date(base.getFullYear(), base.getMonth() - 1, 1);
+  const hj = hoje || ymd(new Date()); const base = parseYmd(hj); let ant = new Date(base.getFullYear(), base.getMonth() - 1, 1);
+  if (hj > nfDasVence(`${ant.getFullYear()}-${nfPad(ant.getMonth() + 1)}`)) ant = new Date(base.getFullYear(), base.getMonth(), 1);   /* o do mês passado já venceu: o próximo é o deste mês (o atrasado fica com o aviso de conta vencida) */
   const ym = `${ant.getFullYear()}-${nfPad(ant.getMonth() + 1)}`; 
   const venceEm = nfDasVence(ym).slice(0, 7);
   /* a conta "Imposto Simples" do mês do vencimento (Despesas) decide: Pago ou Não teve = resolvido */

@@ -569,7 +569,7 @@ function planoColHTML(dia, porDia, { alt = PL_ALT, unico = false, linhasTopo = 0
   const topo = linhasTopo ? `<div class="pl-topo" style="height:${linhasTopo * 20}px">${todoDia.map(e => e.origem === 'todo'
     ? `<button class="pl-chip todo${e.feito ? ' feito' : ''}" data-act="todo-modal" data-id="${e.id}" title="To-do do dia (sem hora)">${icon('ok')}${esc(e.titulo)}</button>`
     : `<span class="pl-chip ${e.origem}" title="Dia todo">${esc(e.titulo)}</span>`).join('')}</div>` : '';
-  return `<div class="pl-dia${planoMostra('naofeito') ? ' nr-on' : ''}${dia === hoje ? ' hoje' : ''}${!util ? ' off' : ''}${(v?.cap || 0) > cfg.horasDia + 0.05 ? ' esticado' : ''}${wd === 1 ? ' pl-segunda' : ''}" data-pl-col="${dia}">${cab}${topo}<div class="pl-grade" style="height:${24 * alt}px">${livres}${itens}${agora}</div></div>`;
+  return `<div class="pl-dia${planoMostra('naofeito') ? ' nr-on' : ''}${dia === hoje ? ' hoje' : ''}${!util ? ' off' : ''}${(v?.cap || 0) > cfg.horasDia + 0.05 ? ' esticado' : ''}${wd === 1 ? ' pl-segunda' : ''}" data-pl-col="${dia}">${cab}${topo}<div class="pl-grade" style="height:${24 * alt}px">${(() => { const mh = util && typeof melhorHorario === 'function' ? melhorHorario() : null; return mh ? `<div class="pl-melhor" style="top:${mh.ini * alt}px;height:${3 * alt}px" data-tip="Seu melhor horário (das ${mh.ini}h às ${mh.fim}h): quando mais sai trabalho nos últimos 90 dias. Bom para criação; evite reunião e administrativo aqui."></div>` : ''; })()}${livres}${itens}${agora}</div></div>`;
 }
 const planoRegua = (alt = PL_ALT) => `<div class="pl-horas" style="height:${24 * alt}px">${Array.from({ length: 24 }, (_, h) => `<div class="pl-h" style="top:${h * alt}px">${String(h).padStart(2, '0')}h</div>`).join('')}</div>`;
 
@@ -1295,7 +1295,7 @@ function planoCriarMenu(dia, a, b, fim) {
   const projs = projects().filter(p => ['todo', 'active'].includes(statusCat(p.status_id))).sort((x, y) => String(x.name).localeCompare(String(y.name), 'pt-BR'));
   const l = openLayer({
     html: `<div class="dh"><h2>${fmtDate(dia)} · ${planoHora(a)}–${planoHora(b)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
-    <div class="db stack" style="gap:10px">
+    <div class="db stack" style="gap:10px">${(() => { const mh = typeof melhorHorario === 'function' ? melhorHorario() : null; return mh && a < mh.fim && b > mh.ini ? `<div class="subtle-box small">Esse horário cai no seu melhor horário (${mh.ini}h–${mh.fim}h). Bom para bloco de projeto; para reunião ou to-do, prefira outro.</div>` : ''; })()}
       <div class="field"><label for="pn-t">Nome</label><input id="pn-t" class="input" placeholder="Para bloqueio ou to-do" autocomplete="off"></div>
       <div class="field"><label for="pn-p">Projeto (para bloco de trabalho)</label><select id="pn-p" class="input"><option value="">—</option>${projs.map(p => `<option value="${p.id}">${esc(p.name)}${clientOf(p) ? ' · ' + esc(clientOf(p).name) : ''}</option>`).join('')}</select></div>
     </div>
@@ -1417,9 +1417,22 @@ function planoBomDia(today) {
   const prazos = projects().filter(p => !p.archived && p.deadline === today && ['todo', 'active'].includes(statusCat(p.status_id))).map(p => p.name);
   const tarefas = db.all('tempo_tasks').filter(t => t.deadline === today && !['done', 'cancelled'].includes(statusCat(t.status_id))).map(t => t.name);
   const livre = planoLivres(today, porDia).reduce((t, [a, b]) => t + (b - a), 0);
+  /* um aviso só de manhã (28/11): o que antes vinha em avisos soltos entra aqui */
+  const mh = typeof melhorHorario === 'function' ? melhorHorario() : null;
+  const evs = mh ? planoEventos(today).filter(e => !e.diaTodo && e.ini < mh.fim && e.fim > mh.ini) : [];
+  const todosHoje = db.all('tempo_notices').filter(n => n.kind === 'todo' && n.status !== 'done' && (n.data?.due || '').slice(0, 10) === today).map(n => n.title);
+  const das = typeof nfDasProximo === 'function' ? nfDasProximo(today) : null; const dasF = das && !das.pago ? daysBetween(today, das.vence) : null;
+  const horasAv = db.all('tempo_notices').filter(n => n.kind === 'horas' && n.status === 'pending');
+  const cobr = db.all('tempo_notices').filter(n => n.kind === 'cobranca' && n.status === 'pending').length;
   const partes = [plan.length ? `Plano de hoje: ${plan.join(' · ')}.` : 'Nada planejado para hoje.'];
   if (prazos.length || tarefas.length) partes.push(`Vence hoje: ${[...prazos, ...tarefas].slice(0, 6).join(', ')}.`);
+  if (mh) partes.push(`Melhor horário: ${mh.ini}h–${mh.fim}h${evs.length ? ` (atenção: ${evs.map(e => e.titulo).slice(0, 3).join(', ')} cai nele; dá para mudar?)` : ', livre para criação'}.`);
+  if (todosHoje.length) partes.push(`To-dos de hoje: ${todosHoje.slice(0, 5).join(', ')}${todosHoje.length > 5 ? '…' : ''}.`);
+  if (horasAv.length) partes.push(horasAv.map(n => n.title).slice(0, 4).join('; ') + '.');
+  if (dasF != null && dasF >= 0 && dasF <= 7) partes.push(`DAS vence ${dasF === 0 ? 'hoje' : dasF === 1 ? 'amanhã' : 'em ' + dasF + ' dias'} (${fmtMoney0(das.valor)}${das.estimado ? ', estimado' : ''}).`);
+  if (cobr) partes.push(`${cobr} cobrança(s) em aberto nos Avisos.`);
   if (livre >= 2) { const prox = (typeof bhCases === 'function' ? bhCases() : []).find(c => !c.publicado_em && !c.feito && !c.recusado);
     partes.push(`Sobram ${hh(livre)} livres: bom momento para um projeto pessoal${prox ? ` (próximo case do Behance: ${prox.nome})` : ''}.`); }
+  horasAv.forEach(n => decideNotice(n, 'accepted', 'Resumido no Bom dia'));
   addNotice({ kind: 'bomdia', key: 'bomdia:' + today, title: `Bom dia! ${plan.length ? hh(Object.values(porP).reduce((a, b) => a + b, 0)) + ' planejadas hoje' : 'Dia livre no plano'}`, body: partes.join(' '), data: {} }, true);
 }

@@ -112,6 +112,7 @@ function openRelatorioCliente(cid, mk) {
     <div class="db rel-print">
       <div class="stack" style="gap:4px"><b style="font-size:18px">${esc(cli.name)}</b><span class="small muted">Período: ${esc(mesNome)}</span></div>
       <div class="row between" style="flex-wrap:wrap;gap:8px"><span>Horas trabalhadas no mês</span><b class="mono">${fmtDur(totalMes)}</b></div>
+      ${(() => { const u = typeof feeUsoMes === 'function' ? feeUsoMes(cid, mk) : null; if (!u || !u.lim) return ''; const pc = u.usedH / u.lim * 100; return `<div class="row between" style="flex-wrap:wrap;gap:8px"><span>Horas do fee mensal${u.k.startsWith('agency') ? ' (' + esc(u.nome) + ')' : ''}</span><b class="mono">${fmtH(u.usedH * 36e5).replace(':', 'h')} de ${String(u.lim).replace('.', ',')} h (${Math.round(pc)}%)</b></div>${pc > 100 ? `<div class="small">Passou ${fmtH((u.usedH - u.lim) * 36e5).replace(':', 'h')} do limite do fee neste mês.</div>` : ''}`; })()}
       <table class="tbl"><thead><tr><th>Projeto</th><th>Horas no mês</th><th>Horas no total</th><th>Previsto</th><th>Rodadas de alteração</th></tr></thead><tbody>${linhasHTML}</tbody></table>
       <span class="small muted">Gerado em ${esc(new Date().toLocaleDateString('pt-BR'))}. Horas são tempo líquido de trabalho, sem pausas.</span>
     </div>` });

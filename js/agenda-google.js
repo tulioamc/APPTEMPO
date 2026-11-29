@@ -48,6 +48,11 @@ function aggItens(agora = new Date()) {
       });
     });
   }
+  // férias e folgas: um evento de dia todo por período (ocupa a agenda; quem marcar reunião vê)
+  (db.setting('ferias', []) || []).filter(f => f && f.inicio && f.fim && f.fim >= lim0 && f.inicio <= lim1).forEach(f => {
+    const d2 = new Date(f.fim + 'T12:00:00'); d2.setDate(d2.getDate() + 1);
+    itens.push({ key: 'ferias:' + f.inicio, titulo: f.nome ? `Férias · ${f.nome}` : 'Férias', diaTodo: true, dia: f.inicio, ini: f.inicio + 'T00:00:00-03:00', fim: ymd(d2) + 'T00:00:00-03:00', descricao: 'Período de férias/folga cadastrado no Tempo', livre: false });
+  });
   return { itens, desde: new Date(lim0 + 'T00:00:00').toISOString(), ate: new Date(lim1 + 'T23:59:59').toISOString() };
 }
 
