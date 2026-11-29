@@ -57,7 +57,7 @@ const rcMargem = (a, b) => (a.modo === 'online' || b.modo === 'online') ? 10 : 3
 function rcChoques(dia, lista) {
   const ds = (lista || rcDemandas(dia)).filter(d => d.quem); const por = {}; const out = [];
   ds.forEach(d => (por[d.quem] = por[d.quem] || []).push(d));
-  Object.entries(por).forEach(([quem, l]) => { l.sort((a, b) => a.ini - b.ini); for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i]; const m = rcMargem(a, b); if ((b.ini - a.fim) * 60 < m - 1e-6) out.push({ quem, a, b, margem: m, sobrepoe: b.ini < a.fim }); } });
+  Object.entries(por).forEach(([quem, l]) => { l.sort((a, b) => a.ini - b.ini); for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i]; if (a.fonte === 'r' && b.fonte === 'r') continue;   /* dois itens da rotina: já foram pensados com a distância certa */ const m = rcMargem(a, b); if ((b.ini - a.fim) * 60 < m - 1e-6) out.push({ quem, a, b, margem: m, sobrepoe: b.ini < a.fim }); } });
   return out;
 }
 const rcChoqueTxt = (c) => `${rcNome(c.quem) || 'Alguém'}: "${c.a.titulo}" (${rcFh(c.a.ini)}–${rcFh(c.a.fim)}) e "${c.b.titulo}" (${rcFh(c.b.ini)}–${rcFh(c.b.fim)}) ${c.sobrepoe ? 'se sobrepõem' : `têm menos de ${c.margem} min entre eles`}`;

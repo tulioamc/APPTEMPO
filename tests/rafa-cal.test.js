@@ -51,3 +51,10 @@ test('mexer na rotina Normal vale de hoje em diante (antigo termina ontem)', () 
   const r = m.rcBaseComHistorico(o, [{ ...o[0], quem: 'A' }], '2026-12-10');
   assert.equal(r.length, 2); assert.equal(r[0].ate, '2026-12-09'); assert.equal(r[1].desde, '2026-12-10'); assert.equal(r[1].quem, 'A');
 });
+test('choque ignora dois itens da rotina, mas vale para compromisso novo contra a rotina', () => {
+  const m = setup(); const it = (id, ini, fim) => ({ id, titulo: id, dias: [0], ini, fim, quem: 'T', precisa: true });
+  m.db.setSetting('rafaRotina', { base: [it('r1', '08:00', '09:00'), it('r2', '09:05', '10:00')], alt: [] });
+  assert.equal(m.rcChoques(seg).length, 0);
+  m.db.setSetting('rafaComp', [{ id: 'c', titulo: 'Novo', dia: seg, ini: '10:10', fim: '11:00', quem: 'T' }]);
+  assert.equal(m.rcChoques(seg).length, 1);
+});
