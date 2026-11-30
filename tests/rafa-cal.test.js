@@ -89,3 +89,10 @@ test('levar na escola: quem dormiu com ele na noite anterior', () => {
   assert.equal(m.rcDemandas('2026-12-08')[0].quem, 'T');
   assert.equal(m.rcFixosTulio('2026-12-08').length, 0);   // o seu Calendário já tem "Levar o Rafa à escola"
 });
+test('compromisso do Rafa com outra pessoa aparece na agenda do Tulio sem ocupar; rotina não', () => {
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/view-rafa.js', 'js/rafa-cal.js'], ['db', 'rcEventosTulio'], { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
+  m.db.data = m.db.empty(); m.db.loaded = true;
+  m.db.setSetting('rafaComp', [{ id: 'd', titulo: 'Dentista', dia: '2026-12-18', ini: '09:00', fim: '10:00', quem: 'A' }]);
+  m.db.setSetting('rafaRotina', { base: [{ id: 'r', titulo: 'Aloma', dias: [4], ini: '14:00', fim: '14:50', quem: 'AD' }], alt: [] });
+  const ev = m.rcEventosTulio('2026-12-18'); assert.equal(ev.length, 1); assert.equal(ev[0].ocupa, false); assert.match(ev[0].titulo, /Dentista \(Amanda\)/);
+});
