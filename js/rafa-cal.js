@@ -418,7 +418,7 @@ VIEWS.rafacal = () => {
     ${RC.vista === 'semana' ? `<button class="btn sm${RC.resumo ? ' on' : ''}" data-act="rc-resumo" aria-pressed="${!!RC.resumo}" data-tip="${RC.resumo ? 'Voltar para a grade com os horários (mostra os horários vagos)' : 'Resumo: lista dos dias com os compromissos e os horários livres entre eles'}">${RC.resumo ? 'Grade' : 'Resumo'}</button>` : ''}
     <button class="btn sm" data-act="rc-comp-novo" data-day="${RC.dia}" data-tip="Marca terapia, médico, escola ou outro compromisso do Rafa">${icon('plus')} Compromisso</button></div>
   <div class="panel"><div class="panel-b">
-    <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><b>${esc(titulo)}</b><span class="small muted rc-legenda">cor do bloco = quem está com ele · contorno amarelo = falta responsável · vermelho = choque de horário · letra = com quem ele dorme</span></div>
+    <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><b>${esc(titulo)}</b><span class="small muted rc-legenda">cor do bloco = quem está com ele · preto = sem responsável · contorno amarelo = falta responsável · vermelho = choque de horário · letra = com quem ele dorme</span></div>
     ${corpo}
   </div></div>${rcPaineisHTML(ym)}` };
 };
@@ -517,7 +517,7 @@ ACTIONS['rc-melhor'] = () => {
 
 /* ---------- blocos coloridos (cor de quem está com ele) ---------- */
 function rcTextoSobre(hex) { const h = String(hex || '').replace('#', ''); if (h.length < 6) return '#111'; const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? '#111' : '#fff'; }
-function rcBlocoEstilo(d) { if (!d.quem) return d.precisa ? 'background:transparent;color:inherit;box-shadow:inset 0 0 0 2px #EAB308' : 'background:var(--surface-3, #ddd);color:inherit'; const c = rcCor(d.quem); return `background:${c};color:${rcTextoSobre(c)}`; }
+function rcBlocoEstilo(d) { if (!d.quem) return d.precisa ? 'background:#111;color:#fff;box-shadow:inset 0 0 0 2px #EAB308' : 'background:#111;color:#fff';   /* sem responsável: preto (com contorno amarelo quando precisa de alguém) */ const c = rcCor(d.quem); return `background:${c};color:${rcTextoSobre(c)}`; }
 const rcQuemCurto = (d) => d.quem ? esc(rcNome(d.quem).split(' (')[0]) : d.precisa ? 'sem responsável' : '';
 const rcBlocoTip = (d) => esc(`${rcFh(d.ini)}–${rcFh(d.fim)} ${d.titulo}${d.modo === 'online' ? ' (online)' : ''}\n${d.quem ? 'Com ' + rcNome(d.quem) : d.precisa ? 'Sem responsável' : 'Não precisa de ninguém'}\nClique para escolher quem vai${d.fonte === 'c' ? ' ou editar' : ''}`);
 
