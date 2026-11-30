@@ -150,17 +150,17 @@ ACTIONS['rc-comp-edit'] = (el) => { const c = rcComps().find(x => x.id === el.da
 /* ---------- rotina do Rafa (Normal + por período) ---------- */
 const rcItemNovo = () => ({ id: uid(), titulo: 'Novo item', dias: [0, 1, 2, 3, 4], ini: '07:30', fim: '08:00', quem: '', precisa: true, modo: 'pres', desde: null, ate: null });
 const rcCopia = (o) => JSON.parse(JSON.stringify(o));
-function rcRotAbrir() {
-  const r = rcRotina(); const hoje = ymd(new Date());
-  RC.orig = rcCopia(r); RC.rot = { base: rcCopia(r.base).filter(i => !i.ate || i.ate >= hoje), alt: rcCopia(r.alt) }; RC.aba = '';
-  const l = openLayer({ html: `<div class="dh"><h2>Rotina do Rafa</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
-    <div class="db"><div id="rc-rot-corpo"></div></div>
-    <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-act="rc-rot-salvar" data-tip="Guarda a rotina. Na Normal, a mudança vale de hoje em diante e o passado não muda">Salvar</button></div>`, wide: true });
-  rcRotRender();
-  return l;
+function rcRotCarregar() { const r = rcRotina(); const hoje = ymd(new Date()); RC.orig = rcCopia(r); RC.rot = { base: rcCopia(r.base).filter(i => !i.ate || i.ate >= hoje), alt: rcCopia(r.alt) }; if (RC.aba && !RC.rot.alt.some(a => a.id === RC.aba)) RC.aba = ''; }
+/* Cada mudança na área de edição grava na hora (como a Rotina fixa do seu Calendário). Na Normal vale de hoje em diante. */
+function rcRotMudou() {
+  const ruim = RC.rot.alt.find(a => (a.ini && !a.fim) || (!a.ini && a.fim) || (a.ini && a.fim < a.ini));
+  if (ruim) { rcRotRender(); return toast(`"${ruim.nome}": escolha o começo e o fim (o fim depois do começo), ou deixe os dois vazios.`); }
+  rcRotSalvar({ base: rcBaseComHistorico(RC.orig.base, RC.rot.base, ymd(new Date())), alt: RC.rot.alt });
+  RC.rot = null; db.emit();
 }
-function rcRotRender() {
-  const box = document.getElementById('rc-rot-corpo'); if (!box || !RC.rot) return;
+function rcRotCorpoHTML() { rcRotCarregar(); const d = document.createElement('div'); d.id = 'rc-rot-corpo-tmp'; rcRotRender(d); return d.innerHTML; }
+function rcRotRender(alvo) {
+  if (!RC.rot) rcRotCarregar(); const box = alvo || document.getElementById('rc-rot-corpo'); if (!box) return;
   const alt = RC.aba ? RC.rot.alt.find(a => a.id === RC.aba) : null; const itens = alt ? (alt.itens = alt.itens || []) : RC.rot.base;
   const abas = `<div class="pl-rot-abas"><div class="seg" role="tablist">${[{ id: '', nome: 'Normal' }, ...RC.rot.alt].map(a => `<button type="button" class="${RC.aba === a.id ? 'on' : ''}" data-act="rc-rot-aba" data-id="${a.id}" data-tip="${esc(a.id ? `${a.nome}: ${a.ini && a.fim ? `${fmtDate(a.ini)} a ${fmtDate(a.fim)}` : 'guardada, sem datas'}` : 'Rotina de sempre: vale nos dias fora dos períodos das outras')}">${esc(a.nome)}</button>`).join('')}</div>
     <button type="button" class="btn sm" data-act="rc-rot-alt-nova" data-tip="Cria uma rotina para um período (ex.: férias), começando com uma cópia da Normal">${icon('plus')} Rotina por período</button></div>`;
@@ -177,24 +177,24 @@ function rcRotRender() {
     <button type="button" class="btn sm ghost icon" data-act="rc-it-del" data-i="${i}" data-tip="Tirar este item da rotina">${icon('x')}</button></div>`;
   box.innerHTML = `${abas}${cab}<div class="rc-rot-cab small muted"><span>Item</span><span>Dias</span><span>Começa</span><span>Termina</span><span>Quem leva e busca</span><span>Como</span><span title="Precisa de alguém">Precisa</span><span></span></div>${itens.map(linha).join('') || '<div class="small muted" style="padding:10px 0">Nenhum item ainda.</div>'}
     <button type="button" class="btn sm" data-act="rc-it-novo" style="margin-top:8px" data-tip="Adiciona um item à rotina (ex.: levar na escola, buscar, terapia fixa)">${icon('plus')} Item</button>
-    <div class="small muted" style="margin-top:10px">${alt ? 'Rotina por período: vale só entre as datas, e some quando o período acaba (fica guardada para usar de novo).' : 'Na Normal, a mudança vale de hoje em diante e o passado não muda.'} Cada item aparece no calendário do mês; o que for seu entra também no seu Calendário.</div>`;
+    <div class="small muted" style="margin-top:10px">${alt ? 'Rotina por período: vale só entre as datas, e some quando o período acaba (fica guardada para usar de novo).' : 'Na Normal, a mudança vale de hoje em diante e o passado não muda.'} Cada mudança é guardada na hora. Cada item aparece no calendário acima; o que for seu entra também no seu Calendário.</div>`;
 }
 const rcLista = () => RC.aba ? RC.rot.alt.find(a => a.id === RC.aba)?.itens : RC.rot.base;
-ACTIONS['rc-rot-abrir'] = () => rcRotAbrir();
-ACTIONS['rc-rot-aba'] = (el) => { RC.aba = el.dataset.id || ''; rcRotRender(); };
-ACTIONS['rc-it-novo'] = () => { const l = rcLista(); if (l) { l.push(rcItemNovo()); rcRotRender(); } };
-ACTIONS['rc-it-del'] = (el) => { const l = rcLista(); if (l) { l.splice(Number(el.dataset.i), 1); rcRotRender(); } };
-ACTIONS['rc-it-dia'] = (el) => { const it = rcLista()?.[Number(el.dataset.i)]; if (!it) return; const k = Number(el.dataset.k); it.dias = (it.dias || []).includes(k) ? it.dias.filter(x => x !== k) : [...(it.dias || []), k].sort(); rcRotRender(); };
-CHANGES['rc-it-f'] = (el) => { const it = rcLista()?.[Number(el.dataset.i)]; if (!it) return; const f = el.dataset.f; it[f] = f === 'precisa' ? el.checked : el.value; if (f === 'titulo') it.titulo = it.titulo.trim() || 'Item'; };
-CHANGES['rc-alt-f'] = (el) => { const a = RC.rot.alt.find(x => x.id === RC.aba); if (!a) return; a[el.dataset.f] = el.dataset.f === 'nome' ? (el.value.trim() || 'Rotina') : el.value; if (el.dataset.f === 'nome') rcRotRender(); };
-ACTIONS['rc-alt-modo'] = (el) => { const a = RC.rot.alt.find(x => x.id === RC.aba); if (a) { a.modo = el.dataset.m; rcRotRender(); } };
-ACTIONS['rc-alt-del'] = async () => { const a = RC.rot.alt.find(x => x.id === RC.aba); if (!a) return;
+ACTIONS['rc-rot-abrir'] = () => document.getElementById('rc-rot-painel')?.scrollIntoView({ behavior: 'smooth' });
+ACTIONS['rc-rot-aba'] = (el) => { RC.aba = el.dataset.id || ''; render(); };
+ACTIONS['rc-it-novo'] = () => { if (!RC.rot) rcRotCarregar(); const l = rcLista(); if (l) { l.push(rcItemNovo()); rcRotMudou(); } };
+ACTIONS['rc-it-del'] = (el) => { if (!RC.rot) rcRotCarregar(); const l = rcLista(); if (l) { l.splice(Number(el.dataset.i), 1); rcRotMudou(); } };
+ACTIONS['rc-it-dia'] = (el) => { if (!RC.rot) rcRotCarregar(); const it = rcLista()?.[Number(el.dataset.i)]; if (!it) return; const k = Number(el.dataset.k); it.dias = (it.dias || []).includes(k) ? it.dias.filter(x => x !== k) : [...(it.dias || []), k].sort(); rcRotMudou(); };
+CHANGES['rc-it-f'] = (el) => { if (!RC.rot) rcRotCarregar(); const it = rcLista()?.[Number(el.dataset.i)]; if (!it) return; const f = el.dataset.f; it[f] = f === 'precisa' ? el.checked : el.value; if (f === 'titulo') it.titulo = it.titulo.trim() || 'Item'; rcRotMudou(); };
+CHANGES['rc-alt-f'] = (el) => { if (!RC.rot) rcRotCarregar(); const a = RC.rot.alt.find(x => x.id === RC.aba); if (!a) return; a[el.dataset.f] = el.dataset.f === 'nome' ? (el.value.trim() || 'Rotina') : el.value; rcRotMudou(); };
+ACTIONS['rc-alt-modo'] = (el) => { if (!RC.rot) rcRotCarregar(); const a = RC.rot.alt.find(x => x.id === RC.aba); if (a) { a.modo = el.dataset.m; rcRotMudou(); } };
+ACTIONS['rc-alt-del'] = async () => { if (!RC.rot) rcRotCarregar(); const a = RC.rot.alt.find(x => x.id === RC.aba); if (!a) return;
   if (!(await confirmBox({ title: `Apagar "${a.nome}"?`, body: 'Os dias dela voltam para a rotina Normal.', ok: 'Apagar', danger: true }))) return;
-  RC.rot.alt = RC.rot.alt.filter(x => x.id !== a.id); RC.aba = ''; rcRotRender(); };
+  RC.rot.alt = RC.rot.alt.filter(x => x.id !== a.id); RC.aba = ''; rcRotMudou(); };
 ACTIONS['rc-rot-alt-nova'] = () => {
-  const hoje = ymd(new Date());
+  if (!RC.rot) rcRotCarregar(); const hoje = ymd(new Date());
   const nova = { id: uid(), nome: 'Nova rotina', ini: '', fim: '', modo: 'sobrepoe', itens: RC.rot.base.filter(i => !i.ate || i.ate >= hoje).map(i => ({ ...rcCopia(i), id: uid(), desde: null, ate: null })) };
-  RC.rot.alt.push(nova); RC.aba = nova.id; rcRotRender();
+  RC.rot.alt.push(nova); RC.aba = nova.id; rcRotMudou();
   setTimeout(() => document.querySelector('#rc-rot-corpo .rc-alt input')?.select(), 30);
 };
 const rcCampos = ['titulo', 'dias', 'ini', 'fim', 'quem', 'precisa', 'modo'];
@@ -315,17 +315,17 @@ function rcPaineisHTML(ym) {
       <div class="rc-kpi${s.semQuem ? ' att' : ''}"><span class="small muted">Sem responsável</span><b class="mono">${s.semQuem}</b><span class="small muted">daqui para frente</span></div>
       <div class="rc-kpi${s.choques ? ' neg' : ''}"><span class="small muted">Choques de horário</span><b class="mono">${s.choques}</b><span class="small muted">margem de 30 min</span></div>
     </div></div></div>` : ''}
+  ${`<div class="panel" style="margin-top:14px" id="rc-rot-painel"><div class="panel-h"><h3>Rotina do Rafa</h3><span class="small muted">itens fixos da semana: escola, terapias, levar e buscar</span></div><div class="panel-b"><div id="rc-rot-corpo">${rcRotCorpoHTML()}</div></div></div>`}
   ${grid(`<div class="panel"><div class="panel-h"><h3>Compromissos</h3><span class="grow"></span><button class="btn sm" data-act="rc-comp-novo" data-tip="Marca terapia, médico, escola ou outro compromisso do Rafa">${icon('plus')} Compromisso</button></div><div class="panel-b stack" style="gap:2px">${compHTML}</div></div>`,
-    `<div class="panel"><div class="panel-h"><h3>Rotina do Rafa</h3><span class="grow"></span><button class="btn sm" data-act="rc-rot-abrir" data-tip="Itens fixos da semana (escola, terapias…), com rotina Normal e rotinas por período">Editar rotina</button></div><div class="panel-b">${rcRotSemanaHTML(hoje)}<div class="row between" style="margin-top:10px"><span>Normal</span><span class="mono" data-tip="Itens da rotina Normal">${nBase} item(ns)</span></div>${r.alt.map(a => `<div class="row between"><span>${esc(a.nome)}${emVigor?.id === a.id ? ' <span class="small" style="color:var(--pos)">em vigor hoje</span>' : ''}</span><span class="small muted">${a.ini && a.fim ? `${esc(fmtDate(a.ini))} a ${esc(fmtDate(a.fim))}` : 'guardada'} · ${a.modo === 'paralelo' ? 'junto' : 'sobrepõe'}</span></div>`).join('')}<div class="small muted" style="margin-top:8px">${nBase || r.alt.length ? '' : 'Ainda sem itens. '}O que tem responsável aparece nos dias do calendário; o que é seu entra no seu Calendário.</div></div></div>`)}
-  ${grid(`<div class="panel"><div class="panel-h"><h3>Remédios</h3><span class="grow"></span><button class="btn sm" data-act="rc-rem-novo" data-tip="Cadastra um remédio fixo ou de doença">${icon('plus')} Remédio</button></div><div class="panel-b stack" style="gap:2px">${remHTML}${remSemana}</div></div>`,
-    `<div class="panel"><div class="panel-h"><h3>Ficha do Rafa</h3><span class="grow"></span><button class="btn sm" data-act="rc-ficha" data-tip="Edita os dados do Rafa (plano, escola, pediatra, alergias…)">Editar ficha</button></div><div class="panel-b stack" style="gap:4px">${fichaHTML}</div></div>`)}
-  ${grid(`<div class="panel"><div class="panel-h"><h3>Qual melhor horário?</h3><span class="small muted">escreva quando dá, uma possibilidade por linha</span></div><div class="panel-b stack" style="gap:10px">
+    `<div class="panel"><div class="panel-h"><h3>Remédios</h3><span class="grow"></span><button class="btn sm" data-act="rc-rem-novo" data-tip="Cadastra um remédio fixo ou de doença">${icon('plus')} Remédio</button></div><div class="panel-b stack" style="gap:2px">${remHTML}${remSemana}</div></div>`)}
+  ${grid(`<div class="panel"><div class="panel-h"><h3>Ficha do Rafa</h3><span class="grow"></span><button class="btn sm" data-act="rc-ficha" data-tip="Edita os dados do Rafa (plano, escola, pediatra, alergias…)">Editar ficha</button></div><div class="panel-b stack" style="gap:4px">${fichaHTML}</div></div>`,
+    `<div class="panel"><div class="panel-h"><h3>Pessoas e cores</h3><span class="grow"></span><button class="btn sm" data-act="rc-pes-nova" data-tip="Cadastra outra pessoa que leva ou busca o Rafa">${icon('plus')} Outro</button></div><div class="panel-b rc-pes-grid">${pesHTML}</div></div>`)}
+  ${`<div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Qual melhor horário?</h3><span class="small muted">escreva quando dá, uma possibilidade por linha</span></div><div class="panel-b stack" style="gap:10px">
       <textarea id="rc-m-txt" class="input" rows="4" placeholder="Dia 21/12 a partir das 10h&#10;Dia 23/12 às 9h&#10;Entre 10 e 23 de novembro, terças, às 9h&#10;Quartas ou quintas, em novembro, pela manhã&#10;Terça à tarde">${esc(db.setting('rafaMelhorTxt', '') || '')}</textarea>
       <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="rc-m-dur" class="input sm" aria-label="Duração" data-tip="Quanto tempo dura o compromisso"><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 h</option><option value="90">1 h 30</option><option value="120">2 h</option></select>
         <select id="rc-m-quem" class="input sm" aria-label="Quem vai" data-tip="Quem vai estar com o Rafa: o horário tem de estar livre para essa pessoa">${rcPessoas().map(p => `<option value="${p.id}">${esc(p.nome.split(' (')[0])}</option>`).join('')}</select>
         <label class="rc-ck" data-tip="Online: a margem entre compromissos cai de 30 para 10 min"><input id="rc-m-on" type="checkbox"> Online</label><span class="grow"></span><button class="btn sm primary" data-act="rc-melhor" data-tip="Lê as possibilidades, tira o que bate com a agenda da pessoa (com a margem) e ordena do melhor para o pior">Sugerir</button></div>
-      <div id="rc-m-res" class="stack" style="gap:4px"></div></div></div>`,
-    `<div class="panel"><div class="panel-h"><h3>Pessoas e cores</h3><span class="grow"></span><button class="btn sm" data-act="rc-pes-nova" data-tip="Cadastra outra pessoa que leva ou busca o Rafa">${icon('plus')} Outro</button></div><div class="panel-b rc-pes-grid">${pesHTML}</div></div>`)}`;
+      <div id="rc-m-res" class="stack" style="gap:4px"></div></div></div>`}`;
 }
 
 /* ---------- tela própria: Calendário do Rafa (menu Filho) ---------- */
