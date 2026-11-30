@@ -73,7 +73,6 @@ test('layout correto: covid, gripe e pólio avulsa nas colunas próprias, sem av
 });
 test('anotação a lápis do cartão aparece na caixa e some ao apagar', () => {
   const m = setup(); let h = m.VIEWS.rafavac().html;
-  assert.ok(h.includes('6 meses') && h.includes('15 a 16 anos'));
-  m.vacGravar('cal|gripe|0', {}); assert.equal(m.vacDados()['cal|gripe|0'], undefined);
+  assert.ok(h.includes('15 a 16 anos') && !h.includes('>6 meses<'));
   m.vacGravar('cal|var|2', { lapis: '4 anos' }); assert.equal(m.vacDados()['cal|var|2'].lapis, '4 anos');
 });

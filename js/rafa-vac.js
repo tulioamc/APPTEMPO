@@ -51,9 +51,9 @@ const VAC_SEED = {
   'cal|hepa': [_vac('29/10/2014', 'Havrix', 'UB745AT', '02/16', 'Roberto'), _vac('21/11/2015', 'Havrix', 'B815AV', '02/17', 'Thalita'), null, null, null],
   /* HPV: o nome da vacina não está escrito no cartão (a data e o lote estão na coluna do HPV); o COVID de 28/11/2026 foi escrito nesta coluna. */
   'cal|hpv': [_vac('28/04/2023', 'HPV', '220004', '03/24', 'ASE?', { inc: true }), null, null, null, _vac('28/11/2026', 'COVID', 'RC2646', '03/27', 'Rosilene (Riomar)')],
-  'cal|gripe': [{ lapis: '6 meses', inc: true }, _vac('24/04/2015', 'Influenza (Abbott)', 'K07R', '12/15', 'Juliana'), _vac('19/05/2016', 'Influenza', '', '', '(carimbo)'), _vac('09/05/2017', 'Gripe', '', '03/18', '(carimbo)'), _vac('24/04/2019', 'Fluarix Tetra', 'BA358AA', '12/19', 'Roberto')],
+  'cal|gripe': [null, _vac('24/04/2015', 'Influenza (Abbott)', 'K07R', '12/15', 'Juliana'), _vac('19/05/2016', 'Influenza', '', '', '(carimbo)'), _vac('09/05/2017', 'Gripe', '', '03/18', '(carimbo)'), _vac('24/04/2019', 'Fluarix Tetra', 'BA358AA', '12/19', 'Roberto')],
   /* escritas como "gripe" nesta coluna no cartão (2018 e 2022) */
-  'cal|tet': [{ lapis: '15 a 16 anos', inc: true }, null, null, _vac('07/05/2018', 'Gripe', '', '', '(carimbo)'), _vac('26/04/2022', 'Gripe (Fluarix Tetra)', 'AFLBA636AA', '12/2022', 'Macenir')],
+  'cal|tet': [{ lapis: '15 a 16 anos' }, null, null, _vac('07/05/2018', 'Gripe', '', '', '(carimbo)'), _vac('26/04/2022', 'Gripe (Fluarix Tetra)', 'AFLBA636AA', '12/2022', 'Macenir')],
   'cal|mq': [_vac('21/11/2015', 'Nimenrix', 'FA128A', '03/17', 'Thalita'), _vac('26/04/2022', 'Menveo', 'AMXA567A', '31/03/2023', 'Macenir'), _vac('30/04/2024', 'Meningo ACWY', '230VML035?', '09/25', 'Sheyla (US J09)'), _vac('20/04/2024', 'Q Denga (dengue)', '548219', '01/25', 'Marisa', { inc: true }), _vac('12/08/2024', '', '', '', '', { inc: true })],
   'cal|camp': [_vac('28/04/2023', 'Gripe', '230068', '02/24', '(riscado)'), _vac('13/04/2024', 'Influenza', '2400753', '01/25', ''), null, _vac('29/07/2025', 'Dengue', '564694', '06/26', 'Sheyla (US J09)'), _vac('29/07/2025', 'Gripe', '2501149', '02/26', 'Sheyla (US J09)')],
   'esp|raiva': [null, null, null, null, null],
