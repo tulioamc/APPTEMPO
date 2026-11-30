@@ -196,7 +196,7 @@ function reportPanelHTML(day) {
       ${p === 'dia' ? `<button class="btn sm icon" data-act="ts-shift" data-d="1" aria-label="Próximo dia" data-tip="Próximo dia">${icon('chevR')}</button>` : ''}
     </div>
     <div class="panel-b stack" style="gap:16px">
-      <div class="row" style="flex-wrap:wrap;gap:8px">${seg(periodos, p, 'data-tsp')}<button class="btn sm icon" data-act="ts-periodo-mais" aria-label="Mais períodos" data-tip="Mais períodos: 3 meses, 6 meses, ano ou de um dia a outro">${icon('plus')}</button></div>
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">${seg(periodos, p, 'data-tsp')}<button class="btn icon" data-act="ts-periodo-mais" aria-label="Mais períodos" data-tip="Mais períodos: 3 meses, 6 meses, ano ou de um dia a outro">${icon('plus')}</button></div>
       <div class="rep-hero">
         <div data-tip="Trabalho do período (líquido, sem pausas)"><div class="rep-hl">Trabalho</div><div class="rep-big mono" ${p === 'dia' ? `data-tick-day="${S.tsDay}"` : ''}>${fmtDur(net)}</div></div>
         <div class="rep-sub">
