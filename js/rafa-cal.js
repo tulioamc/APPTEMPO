@@ -361,7 +361,7 @@ ACTIONS['rc-resumo'] = () => { RC.resumo = !RC.resumo; render(); };
 ACTIONS['rc-hoje'] = () => { RC.dia = ymd(new Date()); RF.ym = RC.dia.slice(0, 7); render(); };
 ACTIONS['rc-ir-dia'] = (el) => { RC.dia = el.dataset.day; RC.vista = 'dia'; render(); };
 /* um compromisso do mês: bloco na cor de quem vai, com o nome do compromisso e de quem vai */
-const rcMiniBloco = (d) => `<span class="rc-mb" style="${rcBlocoStyle(d)}" data-tip="${rcBlocoTip(d)}"><b>${rcFh(d.ini)} ${esc(d.titulo)}</b><span>${rcQuemCurto(d)}</span></span>`;
+const rcMiniBloco = (d) => `<span class="rc-mb" style="${rcBlocoStyle(d)}" data-tip="${rcBlocoTip(d)}"><span class="rc-l1"><b>${esc(d.titulo)}</b><span class="rc-hi">${rcFh(d.ini)}</span></span>${rcQuemCurto(d) ? `<span class="rc-qm">${rcQuemCurto(d)}</span>` : ''}</span>`;
 const rcBlocoStyle = rcBlocoEstilo;
 /* colunas com horário (semana e dia): blocos posicionados pela hora, lado a lado quando se sobrepõem */
 function rcColunaHTML(dia) {
@@ -369,7 +369,7 @@ function rcColunaHTML(dia) {
   const lanes = []; const pos = ds.map(d => { let k = lanes.findIndex(f => f <= d.ini + 1e-6); if (k < 0) { k = lanes.length; lanes.push(0); } lanes[k] = d.fim; return k; });
   const n = Math.max(1, lanes.length);
   const blocos = ds.map((d, i) => { const top = (Math.max(d.ini, RC_H0) - RC_H0) * rcPx(), h = Math.max(18, (Math.min(d.fim, RC_H1) - Math.max(d.ini, RC_H0)) * rcPx() - 2);
-    return `<div class="rc-bl${comChoque.has(d.id) ? ' choque' : ''}" style="top:${top}px;height:${h}px;left:calc(${pos[i] * 100 / n}% + 2px);width:calc(${100 / n}% - 4px);${rcBlocoEstilo(d)}" data-act="rc-dia" data-day="${dia}" data-tip="${rcBlocoTip(d)}${comChoque.has(d.id) ? esc('\n' + ch.filter(c => c.a.id === d.id || c.b.id === d.id).map(rcChoqueTxt).join('\n')) : ''}"><b>${esc(d.titulo)}</b><span>${rcQuemCurto(d)}</span>${h > 44 ? `<span class="rc-bl-h">${rcFh(d.ini)}–${rcFh(d.fim)}</span>` : ''}</div>`; }).join('');
+    return `<div class="rc-bl${comChoque.has(d.id) ? ' choque' : ''}" style="top:${top}px;height:${h}px;left:calc(${pos[i] * 100 / n}% + 2px);width:calc(${100 / n}% - 4px);${rcBlocoEstilo(d)}" data-act="rc-dia" data-day="${dia}" data-tip="${rcBlocoTip(d)}${comChoque.has(d.id) ? esc('\n' + ch.filter(c => c.a.id === d.id || c.b.id === d.id).map(rcChoqueTxt).join('\n')) : ''}"><span class="rc-l1"><b>${esc(d.titulo)}</b><span class="rc-hi">${rcFh(d.ini)}</span></span>${rcQuemCurto(d) ? `<span class="rc-qm">${rcQuemCurto(d)}</span>` : ''}</div>`; }).join('');
   const agora = new Date(); const nowH = agora.getHours() + agora.getMinutes() / 60;
   const linhaAgora = dia === ymd(agora) && nowH >= RC_H0 && nowH <= RC_H1 ? `<div class="rc-agora" style="top:${(nowH - RC_H0) * rcPx()}px"></div>` : '';
   return `<div class="rc-col" style="height:${(RC_H1 - RC_H0) * rcPx()}px" data-act="rc-dia" data-day="${dia}">${Array.from({ length: RC_H1 - RC_H0 }, (_, k) => `<div class="rc-hl" style="top:${k * rcPx()}px"></div>`).join('')}${linhaAgora}${blocos}</div>`;

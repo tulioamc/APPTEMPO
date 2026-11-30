@@ -2988,3 +2988,8 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 /* celular (em pé ou deitado): sem a moldura escura de 8 px em volta da tela */
 @media (max-width: 860px) { body { margin: 0; } }
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { body { margin: 0; } }
+/* bloco do Rafa: nome + hora de início na 1ª linha (hora à direita; se não couber, desce), quem leva embaixo */
+.rc-l1 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; min-width: 0; }
+.rc-l1 b { flex: 0 1 auto; min-width: 0; overflow: visible !important; white-space: normal !important; overflow-wrap: anywhere; }
+.rc-l1 .rc-hi { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; opacity: .9; overflow: visible !important; }
+.rc-bl .rc-qm, .rc-mb .rc-qm { opacity: .85; }
