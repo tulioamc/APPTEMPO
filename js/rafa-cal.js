@@ -322,8 +322,7 @@ function rcPaineisHTML(ym) {
   ${`<div class="panel" style="margin-top:14px" id="rc-rot-painel"><div class="panel-h"><h3>Rotina do Rafa</h3><span class="small muted">itens fixos da semana: escola, terapias, levar e buscar</span></div><div class="panel-b"><div id="rc-rot-corpo">${rcRotCorpoHTML()}</div></div></div>`}
   ${grid(`<div class="panel"><div class="panel-h"><h3>Compromissos</h3><span class="grow"></span><button class="btn sm" data-act="rc-comp-novo" data-tip="Marca terapia, médico, escola ou outro compromisso do Rafa">${icon('plus')} Compromisso</button></div><div class="panel-b stack" style="gap:2px">${compHTML}</div></div>`,
     `<div class="panel"><div class="panel-h"><h3>Remédios</h3><span class="grow"></span><button class="btn sm" data-act="rc-rem-novo" data-tip="Cadastra um remédio fixo ou de doença">${icon('plus')} Remédio</button></div><div class="panel-b stack" style="gap:2px">${remHTML}${remSemana}</div></div>`)}
-  ${grid(`<div class="panel"><div class="panel-h"><h3>Ficha do Rafa</h3><span class="grow"></span><button class="btn sm" data-act="rc-ficha" data-tip="Edita os dados do Rafa (plano, escola, pediatra, alergias…)">Editar ficha</button></div><div class="panel-b stack" style="gap:4px">${fichaHTML}</div></div>`,
-    `<div class="panel"><div class="panel-h"><h3>Pessoas e cores</h3><span class="grow"></span><button class="btn sm" data-act="rc-pes-nova" data-tip="Cadastra outra pessoa que leva ou busca o Rafa">${icon('plus')} Outro</button></div><div class="panel-b rc-pes-grid">${pesHTML}</div></div>`)}
+  ${`<div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Pessoas e cores</h3><span class="grow"></span><button class="btn sm" data-act="rc-pes-nova" data-tip="Cadastra outra pessoa que leva ou busca o Rafa">${icon('plus')} Outro</button></div><div class="panel-b rc-pes-grid">${pesHTML}</div></div>`}
   ${`<div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Qual melhor horário?</h3><span class="small muted">escreva quando dá, uma possibilidade por linha</span></div><div class="panel-b stack" style="gap:10px">
       <textarea id="rc-m-txt" class="input" rows="4" placeholder="Dia 21/12 a partir das 10h&#10;Dia 23/12 às 9h&#10;Entre 10 e 23 de novembro, terças, às 9h&#10;Quartas ou quintas, em novembro, pela manhã&#10;Terça à tarde">${esc(db.setting('rafaMelhorTxt', '') || '')}</textarea>
       <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="rc-m-dur" class="input sm" aria-label="Duração" data-tip="Quanto tempo dura o compromisso"><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 h</option><option value="90">1 h 30</option><option value="120">2 h</option></select>
@@ -596,4 +595,23 @@ ACTIONS['rc-fi-abrir'] = async (el) => {
   if (/^https?:\/\//i.test(p)) { window.open(p, '_blank', 'noopener'); return; }   // link (Dropbox, Drive…): abre no navegador
   if (typeof isMacApp === 'function' && isMacApp()) { try { window.webkit.messageHandlers.tempo.postMessage({ type: 'open', path: p, abrir: true }); } catch (e) { toast('Não consegui abrir.'); } return; }
   try { await navigator.clipboard.writeText(p); toast('Caminho copiado. No app do Mac abre com um clique.'); } catch (e) { toast('Abra pelo app do Mac para abrir a pasta.'); }
+};
+
+/* ---------- Ficha do Rafa: tela própria (menu Filho) ---------- */
+VIEWS.rafaficha = () => {
+  const f = rcFicha(); const dados = f.filter(x => !x.link), docs = f.filter(x => x.link);
+  const abrir = (x) => `<button type="button" class="btn sm" data-act="rc-fi-abrir" data-path="${esc(x.link)}" data-tip="${esc(/^https?:/i.test(x.link) ? 'Abrir o arquivo (' + (x.link.split('/')[2] || 'link') + ')' : 'Abrir a pasta no iCloud (no app do Mac abre com um clique; fora dele copia o caminho)')}">${icon(/^https?:/i.test(x.link) ? 'doc' : 'folder')} Abrir</button>`;
+  const nome = (f.find(x => /nome completo/i.test(x.k)) || {}).v || 'Rafael';
+  const nasc = (f.find(x => /nascimento/i.test(x.k) && x.v) || {}).v;
+  let idade = '';
+  if (nasc && /^\d{2}\/\d{2}\/\d{4}$/.test(nasc)) { const [d, m, y] = nasc.split('/').map(Number); const h = new Date(); let a = h.getFullYear() - y; if (h.getMonth() + 1 < m || (h.getMonth() + 1 === m && h.getDate() < d)) a--; idade = `${a} anos`; }
+  const rems = typeof rcRemedios === 'function' ? rcRemedios().filter(r => rcRemVale(r, ymd(new Date()))) : [];
+  return { title: 'Ficha do Rafa', html: `
+  <div class="row" style="gap:8px;align-items:center;margin-bottom:14px"><span class="grow"></span><button class="btn sm" data-act="rc-ficha" data-tip="Edita os campos da ficha: valores e links dos documentos">${icon('edit')} Editar ficha</button></div>
+  <div class="panel"><div class="panel-b rc-fi-topo"><div><div class="rc-fi-nome">${esc(nome)}</div><div class="small muted">${[nasc ? 'nasceu em ' + esc(nasc) : '', idade].filter(Boolean).join(' · ')}</div></div></div></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="panel"><div class="panel-h"><h3>Dados</h3></div><div class="panel-b stack" style="gap:2px">${dados.filter(x => !/nome completo|^nascimento/i.test(x.k)).map(x => `<div class="rc-fi-dl"><span class="muted">${esc(x.k)}</span><span class="${x.v ? '' : 'faint'}">${x.v ? esc(x.v) : '—'}</span></div>`).join('')}</div></div>
+    <div class="panel"><div class="panel-h"><h3>Documentos</h3><span class="small muted">abrem no Dropbox ou na pasta</span></div><div class="panel-b stack" style="gap:6px">${docs.map(x => `<div class="rc-fi-doc"><span class="rc-fi-ic">${icon(/^https?:/i.test(x.link) ? 'doc' : 'folder')}</span><span class="grow"><b>${esc(x.k)}</b>${x.v ? `<br><span class="small muted mono">${esc(x.v)}</span>` : ''}</span>${abrir(x)}</div>`).join('') || '<div class="small muted">Nenhum documento com link.</div>'}</div></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Remédios em uso</h3><span class="grow"></span><button class="btn sm" data-act="rc-rem-novo" data-tip="Cadastra um remédio fixo ou de doença">${icon('plus')} Remédio</button></div><div class="panel-b stack" style="gap:2px">${rems.map(x => `<button type="button" class="rc-comp-l rc-rem-l" data-act="rc-rem-edit" data-id="${x.id}" data-tip="Editar este remédio"><span class="rc-tt"><b>${esc(x.nome)}</b> ${esc(x.dose)} <span class="faint">${esc(x.horarios)}</span></span><span class="small muted">${x.tipo === 'doenca' ? 'até ' + esc(fmtDate(x.fim)) : 'uso contínuo'}</span></button>`).join('') || '<div class="small muted">Nenhum remédio em uso.</div>'}</div></div>` };
 };

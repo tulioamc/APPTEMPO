@@ -3017,3 +3017,10 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-zoom button svg { width: 18px; height: 18px; }
 .rc-zoom b { width: 1px; height: 16px; background: var(--line-strong, var(--line)); }
 .rc-grade-wrap, .rc-grade { touch-action: pan-x pan-y; }
+.rc-fi-nome { font-size: 1.5em; font-weight: 700; }
+.rc-fi-dl { display: grid; grid-template-columns: 160px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--surface-2, var(--line)); }
+.rc-fi-dl:last-child { border-bottom: 0; }
+.rc-fi-doc { display: flex; align-items: center; gap: 10px; background: var(--surface-2, var(--surface)); border-radius: 12px; padding: 10px 12px; }
+.rc-fi-ic svg { width: 20px; height: 20px; }
+.rc-fi-doc .btn { background: var(--surface) !important; }
+@media (max-width: 760px) { .rc-fi-dl { grid-template-columns: 1fr; gap: 2px; } }
