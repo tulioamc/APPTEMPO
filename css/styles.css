@@ -3176,6 +3176,11 @@ html.v3 .rf-cell.rf-auto:not(.rf-none) { border: 1.5px dashed rgba(255,255,255,.
 .vc-cell { text-align: left; border: 0; border-radius: 10px; padding: 7px 9px; min-height: 76px; display: flex; flex-direction: column; gap: 2px; font: inherit; color: var(--fg); position: relative; background: color-mix(in srgb, var(--surface-2) 45%, transparent); cursor: pointer; }
 .vc-cell.cheio { background: var(--surface-2); }
 .vc-cell:hover { background: var(--accent-soft); }
+.vc-cell.vc-fora { opacity: .2; }
+.vc-cell.vc-fora:hover { opacity: .6; }
+.vc-cell.vc-sem { opacity: .35; }
+.vc-cell.vc-achou { box-shadow: 0 0 0 2px var(--accent); }
+.vc-cell.vc-foco { box-shadow: 0 0 0 3px var(--accent), 0 0 0 7px var(--accent-soft); }
 .vc-d { font-weight: 700; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .vc-v { font-size: 12.5px; line-height: 1.2; }
 .vc-s { margin-top: auto; font-size: 10px; line-height: 1.25; color: var(--fg-3); }
