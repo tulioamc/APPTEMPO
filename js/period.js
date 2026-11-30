@@ -1,7 +1,10 @@
 /* Relatório do Time Sheet (caixa principal da tela inicial): o dia de hoje e o resumo de semana, 15 dias ou mês
    no mesmo painel. Abas: Tudo (projetos e pausas), Projetos (só os registrados), Tipos, Pausas, Programas e Arquivos (rosca + lista). Arrastar sobre a linha do tempo faz zoom. */
 
-const TS_PERIODS = [['dia', 'Dia'], ['semana', 'Semana'], ['q15', '15 dias'], ['mes', 'Mês']];
+const TS_PERIODS = [['dia', 'Dia'], ['semana', 'Semana'], ['q15', '15 dias'], ['mes', 'Mês'], ['m3', '3 meses'], ['m6', '6 meses'], ['ano', 'Ano']];
+const TS_PERIOD_TIP = 'Período do relatório. Semana e Mês são a semana e o mês do dia aberto; 15 dias, 3 meses e 6 meses terminam no dia aberto; Ano é o ano do dia aberto.';
+/* Períodos longos: as barras somam por semana (3 e 6 meses) ou por mês (ano). */
+const TS_BUCKET = { m3: 'semana', m6: 'semana', ano: 'mes' };
 const TS_VIEWS = [['tudo', 'Tudo'], ['projetos', 'Projetos'], ['tipos', 'Tipos'], ['pausas', 'Pausas'], ['programas', 'Programas'], ['arquivos', 'Arquivos']];
 const TS_VIEW_TIP = { tudo: 'Tudo: o bruto do período dividido entre projetos (inclusive sem projeto) e pausas', projetos: 'Só os projetos registrados', tipos: 'Divisão do tempo por tipo de trabalho', pausas: 'Divisão das pausas por motivo; a linha do dia mostra só as pausas', programas: 'Divisão do tempo por programa ou site; a linha do dia mostra só os programas', arquivos: 'Divisão do tempo por arquivo ou página; a linha do dia mostra só os arquivos' };
 const PAUSE_LABEL = { mac: 'Ocioso (mouse e teclado)', sono: 'Computador fechado / dormiu', suspenso: 'Página parada', ocioso: 'Ociosidade (navegador)', app: 'WhatsApp / Telegram', WhatsApp: 'WhatsApp Distração', manual: 'Intervalo manual' };
@@ -13,6 +16,8 @@ function tsPeriodRange(day, p) {
   if (p === 'semana') { const s = new Date(d0); s.setDate(s.getDate() - ((s.getDay() + 6) % 7)); return [s, new Date(s.getFullYear(), s.getMonth(), s.getDate() + 6)]; }
   if (p === 'q15') return [new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - 14), d0];
   if (p === 'mes') return [new Date(d0.getFullYear(), d0.getMonth(), 1), new Date(d0.getFullYear(), d0.getMonth() + 1, 0)];
+  if (p === 'm3' || p === 'm6') return [new Date(d0.getFullYear(), d0.getMonth() - (p === 'm3' ? 3 : 6), d0.getDate() + 1), d0];
+  if (p === 'ano') return [new Date(d0.getFullYear(), 0, 1), new Date(d0.getFullYear(), 11, 31)];
   return [d0, d0];
 }
 
@@ -96,14 +101,25 @@ function reportPanelHTML(day) {
   const [a, b] = tsPeriodRange(day, p);
   const days = [];
   for (let d = new Date(a); d <= b; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) days.push(new Date(d));
-  const es = days.flatMap(d => entriesOn(d));
-  const net = es.reduce((s, e) => s + entryMs(e), 0);
+  const msOf = (en) => en.reduce((t, e) => t + entryMs(e), 0);
+  const dayList = days.map(d => { const en = entriesOn(d); return { d, en, ms: msOf(en) }; });
+  const es = dayList.flatMap(x => x.en);
+  const net = msOf(es);
   const bruto = unionBrutoMs(es);
 
-  // barras dos dias: no modo dia, a semana do dia; nos outros, os dias do período
+  // barras: no modo dia, a semana do dia; nos períodos longos, uma barra por semana ou por mês; nos outros, os dias do período
   const ws = new Date(day); ws.setHours(0, 0, 0, 0); ws.setDate(ws.getDate() - ((ws.getDay() + 6) % 7));
-  const chartDays = p === 'dia' ? [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); return d; }) : days;
-  const chart = chartDays.map(d => ({ d, ms: entriesOn(d).reduce((s, e) => s + entryMs(e), 0) }));
+  const bucket = TS_BUCKET[p];
+  let chart;
+  if (p === 'dia') chart = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); return { d, ms: msOf(entriesOn(d)) }; });
+  else if (bucket) {
+    const groups = new Map();
+    dayList.forEach(x => {
+      const k = bucket === 'mes' ? `${x.d.getFullYear()}-${x.d.getMonth()}` : ymd(new Date(x.d.getFullYear(), x.d.getMonth(), x.d.getDate() - ((x.d.getDay() + 6) % 7)));
+      const g = groups.get(k) || { d: x.d, to: x.d, ms: 0 }; g.to = x.d; g.ms += x.ms; groups.set(k, g);
+    });
+    chart = [...groups.values()].map(g => ({ ...g, bucket, label: bucket === 'mes' ? g.d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') : String(g.d.getDate()), tip: bucket === 'mes' ? g.d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : `Semana de ${fmtDate(ymd(g.d))} a ${fmtDate(ymd(g.to))}` }));
+  } else chart = dayList.map(x => ({ d: x.d, ms: x.ms }));
   const chartSum = chart.reduce((s, x) => s + x.ms, 0);
   const maxW = Math.max(3600000, ...chart.map(x => x.ms));
 
@@ -137,12 +153,12 @@ function reportPanelHTML(day) {
   const dayTip = (x) => esc(`${WEEKDAYS[x.d.getDay()]} ${fmtDate(ymd(x.d))}\nTrabalho: ${fmtDur(x.ms)}\n${Math.round(x.ms / (metaH * 36e5) * 100)}% da meta do dia (${metaH} h)\nClique para abrir o dia`);
   const weekHTML = `<div class="rep-wk" aria-label="Semana">${chart.map(x => { const on = ymd(x.d) === S.tsDay; return `<button class="btn sm rep-wk-d${on ? ' primary' : ''}" data-act="ts-day" data-day="${ymd(x.d)}" data-tip="${dayTip(x)}"><span>${WEEKDAYS[x.d.getDay()]}</span><b>${x.ms > 0 ? fmtDur(x.ms) : '–'}</b></button>`; }).join('')}</div>`;
   const chartHTML = () => `<div class="stack" style="gap:6px">
-      <div class="row between"><span class="lbl">Dias do período</span><span class="mono small" data-tip="${esc(`Total ${fmtDur(chartSum)}\nTrabalho somado dos dias mostrados.\nMédia por dia com registro: ${fmtDur(chartSum / Math.max(1, chart.filter(x => x.ms > 0).length))}`)}">${fmtDur(chartSum)}</span></div>
+      <div class="row between"><span class="lbl">${bucket === 'mes' ? 'Meses do período' : bucket ? 'Semanas do período' : 'Dias do período'}</span><span class="mono small" data-tip="${esc(`Total ${fmtDur(chartSum)}\nTrabalho somado ${bucket === 'mes' ? 'dos meses' : bucket ? 'das semanas' : 'dos dias'} mostrados.\nMédia por ${bucket === 'mes' ? 'mês' : bucket ? 'semana' : 'dia'} com registro: ${fmtDur(chartSum / Math.max(1, chart.filter(x => x.ms > 0).length))}`)}">${fmtDur(chartSum)}</span></div>
       <div style="display:grid;grid-template-columns:repeat(${chart.length},1fr);gap:${chart.length > 8 ? 3 : 6}px;align-items:end;height:70px">
-        ${chart.map(x => `<button data-act="ts-day" data-day="${ymd(x.d)}" data-agg-day="${ymd(x.d)}" data-tip="${dayTip(x)}" style="border:0;background:none;padding:0;min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;height:100%;gap:4px"><span style="display:block;height:${Math.max(3, x.ms / maxW * 46)}px;border-radius:3px;background:${ymd(x.d) === S.tsDay ? 'var(--accent)' : 'var(--surface-3)'}"></span><span class="small ${ymd(x.d) === S.tsDay ? '' : 'faint'}" style="text-align:center;font-size:11px">${chart.length <= 7 ? WEEKDAYS[x.d.getDay()] : x.d.getDate()}</span></button>`).join('')}
+        ${chart.map(x => `<button data-act="${bucket ? 'ts-bucket' : 'ts-day'}" data-day="${ymd(x.d)}" ${bucket ? `data-p="${bucket}"` : `data-agg-day="${ymd(x.d)}"`} data-tip="${bucket ? esc(`${x.tip}\nTrabalho: ${fmtDur(x.ms)}\nClique para abrir ${bucket === 'mes' ? 'o mês' : 'a semana'}`) : dayTip(x)}" style="border:0;background:none;padding:0;min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;height:100%;gap:4px"><span style="display:block;height:${Math.max(3, x.ms / maxW * 46)}px;border-radius:3px;background:${bucket || ymd(x.d) !== S.tsDay ? 'var(--surface-3)' : 'var(--accent)'}"></span><span class="small faint" style="text-align:center;font-size:11px">${x.label || (chart.length <= 7 ? WEEKDAYS[x.d.getDay()] : x.d.getDate())}</span></button>`).join('')}
       </div>
-      <div class="ts-agg-box" id="ts-agg-box" data-agg-cur="${ymd(day)}">${dayAggHTML(day)}</div>
-      <div hidden id="ts-agg-store-html">${chart.map(x => `<span data-store="${ymd(x.d)}">${dayAggHTML(x.d)}</span>`).join('')}</div>
+      ${bucket ? '' : `<div class="ts-agg-box" id="ts-agg-box" data-agg-cur="${ymd(day)}">${dayAggHTML(day)}</div>
+      <div hidden id="ts-agg-store-html">${chart.map(x => `<span data-store="${ymd(x.d)}">${dayAggHTML(x.d)}</span>`).join('')}</div>`}
     </div>`;
 
   // abas Projetos, Tipos, Pausas, Programas, Arquivos: rosca + lista
@@ -173,7 +189,7 @@ function reportPanelHTML(day) {
       ${p === 'dia' ? `<button class="btn sm icon" data-act="ts-shift" data-d="1" aria-label="Próximo dia" data-tip="Próximo dia">${icon('chevR')}</button>` : ''}
     </div>
     <div class="panel-b stack" style="gap:16px">
-      <div class="row" style="flex-wrap:wrap;gap:8px">${seg(TS_PERIODS, p, 'data-tsp')}</div>
+      <div class="row"><select class="input sm" data-on="ts-period" aria-label="Período do relatório" data-tip="${esc(TS_PERIOD_TIP)}">${TS_PERIODS.map(([k, l]) => `<option value="${k}"${p === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="rep-hero">
         <div data-tip="Trabalho do período (líquido, sem pausas)"><div class="rep-hl">Trabalho</div><div class="rep-big mono" ${p === 'dia' ? `data-tick-day="${S.tsDay}"` : ''}>${fmtDur(net)}</div></div>
         <div class="rep-sub">
@@ -207,10 +223,11 @@ function repAbaHTML(list, cLbl, cVal, cSub) {
   </div>`;
 }
 
-/* Troca o período ou o filtro: ficam salvos (db.setting 'tsPeriod' e 'tsReportView') e a tela é redesenhada. */
+/* Troca o período (lista) ou a aba: ficam salvos (db.setting 'tsPeriod' e 'tsReportView') e a tela é redesenhada. */
+CHANGES['ts-period'] = (el) => { db.setSetting('tsPeriod', el.value); db.emit(); };
+/* Clicar numa barra de semana ou de mês abre aquela semana ou aquele mês. */
+ACTIONS['ts-bucket'] = (el) => { db.setSetting('tsPeriod', el.dataset.p); S.tsDay = el.dataset.day; render(); };
 document.addEventListener('click', (ev) => {
-  const p = ev.target.closest?.('[data-tsp]');
-  if (p) { db.setSetting('tsPeriod', p.dataset.tsp); db.emit(); return; }
   const v = ev.target.closest?.('[data-tsv]');
   if (v) { db.setSetting('tsReportView', v.dataset.tsv); db.emit(); }
 });
