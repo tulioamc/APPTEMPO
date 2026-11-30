@@ -59,6 +59,7 @@
    - Cliente direto (sem agência): só o bloco do cliente.
 
 ## Ideias para o futuro (lembrar o Tulio ao planejar próximas etapas)
+- **Desempenho (adiado em 30/11/2026, pedido do Tulio):** continuar deixando o app mais leve, sem mudar nada que atrapalhe o uso. Próximas telas mais pesadas (teste com processador 4x mais lento): Planejamento/Calendário (~100 ms para montar, a maior parte no cálculo da fila de tarefas), Projetos e Produtividade. Medir uma a uma e só mexer no que der ganho sem alterar o resultado.
 - F1. **Fee mensal** — valor fixo recebido por mês de um cliente, cobrindo vários projetos ao mesmo tempo. Conta diferente no balanço do mês (como distribuir entre projetos / R$ por hora ainda a definir pelo Tulio).
 - F2. **Gastos fixos** — programas, Dropbox, hospedagem etc. (entram no balanço mensal e no cálculo de rentabilidade).
 - F3. **To-do list** do dia / da semana / geral, gerada a partir de tarefas, prazos e pendências.
