@@ -2971,3 +2971,8 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
   .rc-grade[style*="--n:7"] .rc-horas { position: sticky; left: 0; z-index: 3; background: var(--surface, #fff); }
 }
 @media (max-width: 760px) { .rc-grade[style*="--n:7"] { width: max-content; } .rc-grade[style*="--n:7"] > div:first-child { position: sticky; left: 0; z-index: 3; background: var(--surface, #fff); } }
+/* celular deitado: semana inteira, linha do tempo mais baixa para caber mais horas */
+@media (max-height: 500px) and (orientation: landscape) {
+  .rc-grade { grid-template-columns: 34px repeat(var(--n), minmax(0, 1fr)) !important; width: auto !important; }
+  .rc-cab { padding: 4px 6px; font-size: .8em; }
+}

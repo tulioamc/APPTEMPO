@@ -548,3 +548,22 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   const rolarHoje = () => { const w = document.querySelector('.rc-grade-wrap'); const h = w && w.querySelector('.rc-cab.hoje'); if (w && h && w.scrollWidth > w.clientWidth && !w.dataset.rolou) { w.dataset.rolou = '1'; w.scrollLeft = Math.max(0, h.offsetLeft - 34); } };
   if (typeof MutationObserver !== 'undefined') new MutationObserver(() => rolarHoje()).observe(document.documentElement, { childList: true, subtree: true });
 }
+/* Semana/Dia: puxar para o lado além da borda passa para a próxima semana (ou dia); para o outro lado, a anterior.
+   Celular: arrastar com o dedo quando a rolagem já chegou ao fim. Mac: rolagem lateral do trackpad na borda. */
+if (typeof document !== 'undefined' && document.addEventListener) {
+  const bordas = (w) => ({ ini: !w || w.scrollLeft <= 2, fim: !w || w.scrollLeft + w.clientWidth >= w.scrollWidth - 2 });
+  const virar = (d) => { if (RC.vista !== 'semana' && RC.vista !== 'dia') return; RC.rolarFim = d < 0; ACTIONS['rc-nav']({ dataset: { d } }); };
+  let tq = null;
+  document.addEventListener('touchstart', (e) => { const g = e.target.closest && e.target.closest('.rc-grade-wrap, .rc-agenda'); if (!g || e.touches.length !== 1) { tq = null; return; } const w = g.closest('.rc-grade-wrap'); tq = { x: e.touches[0].clientX, y: e.touches[0].clientY, b: bordas(w) }; }, { passive: true });
+  document.addEventListener('touchend', (e) => { if (!tq) return; const t = e.changedTouches[0]; const dx = t.clientX - tq.x, dy = t.clientY - tq.y; const b = tq.b; tq = null;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0 && b.fim) virar(1); else if (dx > 0 && b.ini) virar(-1); }, { passive: true });
+  let acc = 0, trava = 0;
+  document.addEventListener('wheel', (e) => { if (e.ctrlKey) return; const w = e.target.closest && e.target.closest('.rc-grade-wrap'); if (!w || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    const b = bordas(w); if ((e.deltaX > 0 && !b.fim) || (e.deltaX < 0 && !b.ini)) { acc = 0; return; }
+    if (Date.now() < trava) return; acc += e.deltaX; if (Math.abs(acc) > 160) { trava = Date.now() + 900; const d = acc > 0 ? 1 : -1; acc = 0; virar(d); } }, { passive: true });
+  /* ao voltar para a semana anterior, abre no fim dela */
+  if (typeof MutationObserver !== 'undefined') new MutationObserver(() => { if (!RC.rolarFim) return; const w = document.querySelector('.rc-grade-wrap'); if (!w) return; RC.rolarFim = false; w.dataset.rolou = '1'; w.scrollLeft = w.scrollWidth; }).observe(document.documentElement, { childList: true, subtree: true });
+}
+/* Girar o celular: ao passar de em pé para deitado (e vice-versa), a tela se redesenha no layout certo. Deitado vale o layout largo (semana inteira). */
+if (typeof window !== 'undefined' && window.matchMedia) { try { window.matchMedia('(max-width: 760px)').addEventListener('change', () => { if (document.querySelector('.rc-grade, .rc-agenda, .rc-cel')) render(); }); } catch (e) { /* navegador antigo */ } }
