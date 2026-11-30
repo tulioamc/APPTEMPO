@@ -401,7 +401,7 @@ function rcCabDia(dia) {
 }
 function rcGradeHTML(dias) {
   const horas = Array.from({ length: RC_H1 - RC_H0 }, (_, k) => `<div class="rc-hr-l" style="top:${k * rcPx()}px">${RC_H0 + k}h</div>`).join('');
-  return `<div class="rc-grade-wrap"><div class="rc-grade" data-rc-zoom style="--n:${dias.length};--fs:${rcFonteBlocos(dias).toFixed(1)}px"><div></div>${dias.map(rcCabDia).join('')}<div class="rc-horas" style="height:${(RC_H1 - RC_H0) * rcPx()}px">${horas}</div>${dias.map(rcColunaHTML).join('')}</div></div>`;
+  return `<div class="rc-grade-wrap"><div class="rc-grade${dias.length === 7 ? ' rc-g7' : ''}" data-rc-zoom style="--n:${dias.length};--fs:${rcFonteBlocos(dias).toFixed(1)}px"><div></div>${dias.map(rcCabDia).join('')}<div class="rc-horas" style="height:${(RC_H1 - RC_H0) * rcPx()}px">${horas}</div>${dias.map(rcColunaHTML).join('')}</div></div>`;
 }
 VIEWS.rafacal = () => {
   if (typeof rcMigrarM === 'function') rcMigrarM();
@@ -583,7 +583,7 @@ function rcVirarSemana(d) {
   if (RC.vista !== 'semana' && RC.vista !== 'dia') return;
   const g0 = document.querySelector('.rc-grade');
   const troca = () => {
-    RC.animar = 0; RC.rolarIni = false; RC.rolarFim = false; RC._virando = d;
+    RC.animar = 0; RC.rolarIni = false; RC.rolarFim = false; RC._virando = d; setTimeout(() => { RC._virando = 0; }, 900);   /* trava de segurança */
     ACTIONS['rc-nav']({ dataset: { d } });
     /* depois de redesenhar: posiciona a rolagem e faz a semana nova entrar deslizando */
     const entra = (tent = 0) => { const w = document.querySelector('.rc-grade-wrap'), g = w && w.querySelector('.rc-grade'); if (!g) { if (tent < 10) requestAnimationFrame(() => entra(tent + 1)); return; }
@@ -605,7 +605,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     if (tq.xBorda == null && ((vai > 0 && b.fim) || (vai < 0 && b.ini))) { tq.xBorda = t.clientX; tq.dir = vai; }
     if (tq.xBorda == null) return;
     const puxa = (tq.xBorda - t.clientX) * tq.dir; if (puxa <= 0) { const g = tq.w.querySelector('.rc-grade'); if (g) g.style.transform = ''; return; }
-    e.preventDefault(); const g = tq.w.querySelector('.rc-grade'); if (g) { g.style.transition = 'none'; g.style.transform = `translateX(${-tq.dir * Math.min(puxa * 0.6, 140)}px)`; g.style.opacity = String(1 - Math.min(puxa, 200) / 500); }
+    if (e.cancelable) e.preventDefault(); const g = tq.w.querySelector('.rc-grade'); if (g) { g.style.transition = 'none'; g.style.transform = `translateX(${-tq.dir * Math.min(puxa * 0.6, 140)}px)`; g.style.opacity = String(1 - Math.min(puxa, 200) / 500); }
   }, { passive: false });
   document.addEventListener('touchend', (e) => { if (!tq) return; const q = tq; tq = null; if (q.xBorda == null) return; const t = e.changedTouches[0]; const puxa = (q.xBorda - t.clientX) * q.dir; const g = q.w.querySelector('.rc-grade');
     if (puxa > 70) { rcVirarSemana(q.dir); return; }

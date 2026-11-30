@@ -2958,7 +2958,7 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-ag-livre { border: 1px dashed var(--line-strong, var(--line)); border-radius: 12px; padding: 8px 12px; color: var(--muted); font-size: .9em; cursor: pointer; }
 .rc-ag-livre:hover { background: var(--surface-2, var(--surface)); }
 @media (max-width: 760px) {
-  .rc-grade[style*="--n:7"] { grid-template-columns: 30px repeat(7, 92px); overflow-x: auto; }
+  .rc-grade.rc-g7 { grid-template-columns: 30px repeat(7, 92px); overflow-x: auto; }
   .panel-b:has(> .rc-grade) { overflow-x: auto; }
 }
 .rc-grade { transform-origin: top; }
@@ -2966,11 +2966,11 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-bl .rc-bl-h { font-size: 1em !important; }
 @media (max-width: 760px) {
   .rc-grade-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
-  .rc-grade[style*="--n:7"] { grid-template-columns: 30px repeat(7, calc((100vw - 92px) / 2.5)); overflow: visible; }
-  .rc-grade[style*="--n:7"] .rc-cab { scroll-snap-align: start; }
-  .rc-grade[style*="--n:7"] .rc-horas { position: sticky; left: 0; z-index: 3; background: var(--surface, #fff); }
+  .rc-grade.rc-g7 { grid-template-columns: 30px repeat(7, calc((100vw - 92px) / 2.5)); overflow: visible; }
+  .rc-grade.rc-g7 .rc-cab { scroll-snap-align: start; }
+  .rc-grade.rc-g7 .rc-horas { position: sticky; left: 0; z-index: 3; background: var(--surface, #fff); }
 }
-@media (max-width: 760px) { .rc-grade[style*="--n:7"] { width: max-content; } .rc-grade[style*="--n:7"] > div:first-child { position: sticky; left: 0; z-index: 3; background: var(--surface, #fff); } }
+@media (max-width: 760px) { .rc-grade.rc-g7 { width: max-content; } .rc-grade.rc-g7 > div:first-child { position: sticky; left: 0; z-index: 3; background: var(--surface, #fff); } }
 /* celular deitado: sem a barra lateral escura (menu pelo botão, como em pé); calendário do Rafa com seg a sex na tela e sáb/dom ao lado, puxando */
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   .app, html.v3 .app { grid-template-columns: minmax(0,1fr) !important; padding: 0 !important; }
@@ -2981,9 +2981,9 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
   html.v3 .main { border-radius: 0; }
   .content { padding-left: max(16px, env(safe-area-inset-left,0px)); padding-right: max(16px, env(safe-area-inset-right,0px)); }
   .rc-grade-wrap { overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
-  .rc-grade[style*="--n:7"] { grid-template-columns: 34px repeat(7, calc((100vw - 34px - 2 * max(16px, env(safe-area-inset-left,0px)) - 40px - 24px) / 5)) !important; width: max-content !important; }
-  .rc-grade[style*="--n:7"] .rc-cab { scroll-snap-align: start; padding: 4px 6px; font-size: .8em; }
-  .rc-grade[style*="--n:7"] .rc-horas, .rc-grade[style*="--n:7"] > div:first-child { position: sticky; left: 0; z-index: 3; background: var(--surface, #fff); }
+  .rc-grade.rc-g7 { grid-template-columns: 34px repeat(7, calc((100vw - 34px - 2 * max(16px, env(safe-area-inset-left,0px)) - 40px - 24px) / 5)) !important; width: max-content !important; }
+  .rc-grade.rc-g7 .rc-cab { scroll-snap-align: start; padding: 4px 6px; font-size: .8em; }
+  .rc-grade.rc-g7 .rc-horas, .rc-grade.rc-g7 > div:first-child { position: sticky; left: 0; z-index: 3; background: var(--surface, #fff); }
 }
 /* celular (em pé ou deitado): sem a moldura escura de 8 px em volta da tela */
 @media (max-width: 860px) { body { margin: 0; } }
@@ -2996,11 +2996,11 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 /* rolagem lateral da semana: a coluna de horas fica parada à esquerda; o encaixe dos dias para logo depois dela (segunda não fica escondida) */
 .rc-grade-wrap { scroll-padding-left: 40px; }
 @media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  .rc-grade[style*="--n:7"] { grid-template-columns: 36px repeat(7, calc((100vw - 98px) / 2.5)) !important; }
-  .rc-grade[style*="--n:7"] .rc-horas, .rc-grade[style*="--n:7"] > div:first-child { box-shadow: 4px 0 6px -4px rgba(0,0,0,.15); }
+  .rc-grade.rc-g7 { grid-template-columns: 36px repeat(7, calc((100vw - 98px) / 2.5)) !important; }
+  .rc-grade.rc-g7 .rc-horas, .rc-grade.rc-g7 > div:first-child { box-shadow: 4px 0 6px -4px rgba(0,0,0,.15); }
 }
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  .rc-grade[style*="--n:7"] { grid-template-columns: 36px repeat(7, calc((100vw - 36px - 2 * max(16px, env(safe-area-inset-left,0px)) - 40px - 24px) / 5)) !important; }
+  .rc-grade.rc-g7 { grid-template-columns: 36px repeat(7, calc((100vw - 36px - 2 * max(16px, env(safe-area-inset-left,0px)) - 40px - 24px) / 5)) !important; }
 }
 .rc-circ { width: 34px; min-width: 34px; height: 34px; min-height: 34px !important; padding: 0 !important; border-radius: 50% !important; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1em; background: var(--surface) !important; }
 .rc-pill { border-radius: 999px !important; background: var(--surface) !important; }
@@ -3076,7 +3076,7 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-rem b { overflow: hidden; text-overflow: ellipsis; font-weight: 600; min-width: 0; }
 .rc-rem span { margin-left: auto; padding-left: 3px; font-variant-numeric: tabular-nums; }
 /* coluna de horas parada: cobre também a folga à esquerda, para os blocos do dia anterior não aparecerem atrás dela */
-.rc-grade[style*="--n:7"] .rc-horas, .rc-grade[style*="--n:7"] > div:first-child { box-shadow: -8px 0 0 var(--surface, #fff), 4px 0 6px -4px rgba(0,0,0,.15); }
+.rc-grade.rc-g7 .rc-horas, .rc-grade.rc-g7 > div:first-child { box-shadow: -8px 0 0 var(--surface, #fff), 4px 0 6px -4px rgba(0,0,0,.15); }
 /* remédio na lista: cartão clicável com ícone e lápis */
 .rc-comp-l.rc-rem-bt { grid-template-columns: 18px 1fr auto 16px !important; background: var(--surface-2); border-radius: 12px; padding: 10px 12px; margin-bottom: 6px; }
 .rc-comp-l.rc-rem-bt > svg:first-child { width: 18px; height: 18px; }
@@ -3105,9 +3105,9 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-grade-wrap { margin: 0 !important; padding: 0 !important; scroll-padding-left: 32px; }
 .rc-hr-l { left: 0; right: auto !important; text-align: left; }
 .rc-grade { grid-template-columns: 32px repeat(var(--n), minmax(0, 1fr)); }
-@media (max-width: 760px) { .rc-grade[style*="--n:7"] { grid-template-columns: 32px repeat(7, calc((100vw - 32px - 64px) / 2.5)) !important; } }
-@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .rc-grade[style*="--n:7"] { grid-template-columns: 32px repeat(7, calc((100vw - 32px - 2 * max(16px, env(safe-area-inset-left,0px)) - 40px - 24px) / 5)) !important; } }
-.rc-grade[style*="--n:7"] .rc-horas, .rc-grade[style*="--n:7"] > div:first-child { box-shadow: 4px 0 6px -4px rgba(0,0,0,.15) !important; }
+@media (max-width: 760px) { .rc-grade.rc-g7 { grid-template-columns: 32px repeat(7, calc((100vw - 32px - 64px) / 2.5)) !important; } }
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .rc-grade.rc-g7 { grid-template-columns: 32px repeat(7, calc((100vw - 32px - 2 * max(16px, env(safe-area-inset-left,0px)) - 40px - 24px) / 5)) !important; } }
+.rc-grade.rc-g7 .rc-horas, .rc-grade.rc-g7 > div:first-child { box-shadow: 4px 0 6px -4px rgba(0,0,0,.15) !important; }
 .rc-resp-m { min-width: 120px; text-align: center; text-transform: capitalize; }
 .panel.rc-fechado .rc-resp-nav, .panel.rc-fechado > .panel-h > .small.muted { display: none !important; }   /* fechado: some o mês e a legenda */
 /* janela do dia: cada item é um bloco na cor de quem vai, todos da mesma altura (lista) */
@@ -3128,3 +3128,4 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 /* sem ninguém: só o bloco preto; a escolha aparece ao tocar no bloco */
 .rc-dbl:not(.aberto) .rc-qd.vazio { display: none; }
 .rc-dbl-q:empty { display: none; }
+.rc-grade-wrap { overscroll-behavior-x: contain; }
