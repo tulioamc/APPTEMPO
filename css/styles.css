@@ -2993,3 +2993,12 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-l1 b { flex: 0 1 auto; min-width: 0; overflow: visible !important; white-space: normal !important; overflow-wrap: anywhere; }
 .rc-l1 .rc-hi { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; opacity: .9; overflow: visible !important; }
 .rc-bl .rc-qm, .rc-mb .rc-qm { opacity: .85; }
+/* rolagem lateral da semana: a coluna de horas fica parada à esquerda; o encaixe dos dias para logo depois dela (segunda não fica escondida) */
+.rc-grade-wrap { scroll-padding-left: 40px; }
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .rc-grade[style*="--n:7"] { grid-template-columns: 36px repeat(7, calc((100vw - 98px) / 2.5)) !important; }
+  .rc-grade[style*="--n:7"] .rc-horas, .rc-grade[style*="--n:7"] > div:first-child { box-shadow: 4px 0 6px -4px rgba(0,0,0,.15); }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .rc-grade[style*="--n:7"] { grid-template-columns: 36px repeat(7, calc((100vw - 36px - 2 * max(16px, env(safe-area-inset-left,0px)) - 40px - 24px) / 5)) !important; }
+}

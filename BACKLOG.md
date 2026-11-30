@@ -1026,3 +1026,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.00.51 — Celular deitado: sem a barra lateral escura (menu pelo botão, como em pé) e sem a moldura escura em volta (também em pé). Calendário do Rafa deitado: semana com seg a sex na tela e sáb/dom ao lado, puxando; no sábado ou domingo já abre mostrando o fim de semana.
 - V3.00.52 — Calendário do Rafa: bloco com nome + hora de início na primeira linha (hora alinhada à direita; se não couber, desce para a linha de baixo) e quem leva embaixo.
 - V3.00.53 — Calendário do Rafa: bloco sem responsável em preto (antes cinza quase igual ao fundo); quando precisa de alguém, preto com contorno amarelo.
+- V3.00.54 — Calendário do Rafa no celular: a segunda-feira não fica mais escondida atrás da coluna de horas (o encaixe da rolagem para logo depois dela); coluna de horas um pouco mais larga, com sombra leve.
