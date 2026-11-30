@@ -82,7 +82,7 @@ function rcStatsMes(ym) {
   }
   return s;
 }
-const rcFh1 = (h) => (Math.round(h * 10) / 10).toString().replace('.', ',') + ' h';
+const rcFh1 = (h) => { const t = Math.round(h * 60), H = Math.floor(t / 60), M = t % 60; return M ? `${H}h${String(M).padStart(2, '0')}min` : `${H}h`; };   /* 1h30min, não 1,5 h */
 
 /* O que o Tulio tem de fazer entra no Calendário dele (bloco fixo "Rafa: …") */
 function rcFixosTulio(dia) {
@@ -326,9 +326,9 @@ function rcPaineisHTML(ym) {
       <button type="button" class="rc-kpi rc-kpi-bt${s.semQuem ? ' att' : ''}" data-act="rc-semquem" data-ym="${rym}" data-tip="Compromissos que já passaram sem dizer quem foi. Clique para ver e escolher o responsável"><span class="small muted">Sem responsável</span><b class="mono">${s.semQuem}</b><span class="small muted">já passaram, falta dizer quem foi</span></button>
       <div class="rc-kpi${s.choques ? ' neg' : ''}"><span class="small muted">Choques de horário</span><b class="mono">${s.choques}</b><span class="small muted">margem de 30 min</span></div>
     </div></div></div>` : ''}
-  ${`<div class="panel" style="margin-top:14px" id="rc-rot-painel"><button type="button" class="panel-h rc-rot-h" data-act="rc-rot-toggle" aria-expanded="${rcRotAberta()}" data-tip="${rcRotAberta() ? 'Fechar a rotina' : 'Abrir a rotina para ver e editar'}"><h3>Rotina do Rafa</h3><span class="small muted">${rcRotina().base.filter(i => !i.ate || i.ate >= ymd(new Date())).length} itens</span><span class="grow"></span><span class="rc-rot-chev">${icon(rcRotAberta() ? 'chevD' : 'chevR')}</span></button>${rcRotAberta() ? `<div class="panel-b"><div id="rc-rot-corpo">${rcRotCorpoHTML()}</div></div>` : ''}</div>`}
   ${grid(`<div class="panel"><div class="panel-h"><h3>Compromissos</h3><span class="grow"></span><button class="btn sm" data-act="rc-comp-novo" data-tip="Marca terapia, médico, escola ou outro compromisso do Rafa">${icon('plus')} Compromisso</button></div><div class="panel-b stack" style="gap:2px">${compHTML}</div></div>`,
     `<div class="panel"><div class="panel-h"><h3>Remédios</h3><span class="grow"></span><button class="btn sm" data-act="rc-rem-novo" data-tip="Cadastra um remédio fixo ou de doença">${icon('plus')} Remédio</button></div><div class="panel-b stack" style="gap:2px">${remHTML}</div></div>`)}
+  ${`<div class="panel" style="margin-top:14px" id="rc-rot-painel"><button type="button" class="panel-h rc-rot-h" data-act="rc-rot-toggle" aria-expanded="${rcRotAberta()}" data-tip="${rcRotAberta() ? 'Fechar a rotina' : 'Abrir a rotina para ver e editar'}"><h3>Rotina do Rafa</h3><span class="small muted">${rcRotina().base.filter(i => !i.ate || i.ate >= ymd(new Date())).length} itens</span><span class="grow"></span><span class="rc-rot-chev">${icon(rcRotAberta() ? 'chevD' : 'chevR')}</span></button>${rcRotAberta() ? `<div class="panel-b"><div id="rc-rot-corpo">${rcRotCorpoHTML()}</div></div>` : ''}</div>`}
   ${`<div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Qual melhor horário?</h3><span class="small muted">escreva quando dá, uma possibilidade por linha</span></div><div class="panel-b stack" style="gap:10px">
       <textarea id="rc-m-txt" class="input" rows="4" placeholder="Dia 21/12 a partir das 10h&#10;Dia 23/12 às 9h&#10;Entre 10 e 23 de novembro, terças, às 9h&#10;Quartas ou quintas, em novembro, pela manhã&#10;Terça à tarde">${esc(db.setting('rafaMelhorTxt', '') || '')}</textarea>
       <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="rc-m-dur" class="input sm" aria-label="Duração" data-tip="Quanto tempo dura o compromisso"><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 h</option><option value="90">1 h 30</option><option value="120">2 h</option></select>
