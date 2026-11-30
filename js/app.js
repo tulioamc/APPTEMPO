@@ -158,9 +158,19 @@ function restoreScroll(k) {
   k.anc.forEach(([e, t]) => { e.scrollTop = t; });
   const content = $('.content');
   if (content) [...content.querySelectorAll('[style*="overflow"]')].forEach((e, i) => { if (k.inner[i]) e.scrollTop = k.inner[i]; });
-  window.scrollTo(0, k.win);
+  if (Math.abs(window.scrollY - k.win) > 1) window.scrollTo(0, k.win);
 }
+/* Celular: redesenhar a tela no meio da rolagem (dados chegando do banco, relógio, sincronização) faz o app devolver a rolagem
+   para onde estava e a tela "vai e volta". Enquanto o dedo/embalo da rolagem está ativo, o redesenho espera uns instantes. */
+let _rolouEm = 0, _rdEspera = 0;
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('scroll', () => { _rolouEm = Date.now(); }, { passive: true, capture: true });
+  window.addEventListener('touchmove', () => { _rolouEm = Date.now(); }, { passive: true });
+}
+const _tocando = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches && Date.now() - _rolouEm < 450;
 function render() {
+  if (_tocando()) { if (!_rdEspera) _rdEspera = Date.now(); if (Date.now() - _rdEspera < 4000) { clearTimeout(render._rolando); render._rolando = setTimeout(render, 220); return; } }
+  _rdEspera = 0;
   /* 27/11: com um bloco sendo arrastado no Calendário, redesenhar a tela no meio cortava o arrasto (sumia a animação); espera soltar */
   if (document.body && document.body.classList.contains('pl-arrastando')) { clearTimeout(render.adiado); render.adiado = setTimeout(render, 250); return; }
   try { faixaCoresAplicar(); } catch (e) { /* antes do activity.js carregar */ }

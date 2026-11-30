@@ -765,3 +765,13 @@ html.v3 .panel-b:has(> .pl-rot-cab) { overflow-x: auto; }
   html.v3 .content .bank-gcols .bg-m > svg { padding: 5px; box-sizing: border-box; }
   html.v3 .content .bank-group .ex-head { padding-left: 4px; padding-right: 4px; }
 }
+
+@media (max-width: 760px) {
+  /* Extrato: etiquetas alinhadas pela direita, junto do valor; as grandes demais encolhem com reticências */
+  html.v3 .content .bank-row { grid-template-columns: minmax(0, 1fr) auto 84px; }
+  html.v3 .content .bank-row > :nth-child(7) { display: flex !important; justify-content: flex-end; align-items: center; gap: 4px; max-width: 46vw; min-width: 0; overflow: hidden; }
+  html.v3 .content .bank-row > :nth-child(7) > * { min-width: 0; flex: 0 1 auto; }
+  html.v3 .content .bank-row > :nth-child(7) .tag { display: block; max-width: 26vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.v3 .content .bank-row > :nth-child(4) { text-align: right; }
+  html.v3 .content .bank-row > :nth-child(4) .tag { display: none; }
+}
