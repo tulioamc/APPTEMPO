@@ -39,12 +39,16 @@ test('vacina fora do lugar ou fora de ordem fica sinalizada e aparece nos avulso
   assert.equal(flags['cal|tet|3'].tipo, 'lugar'); assert.equal(flags['cal|tet|4'].tipo, 'lugar');   // gripe na coluna do tétano
   assert.ok(/Fora do lugar/.test(flags['cal|mq|3'].motivo) && /Fora de ordem/.test(flags['cal|mq|3'].motivo));   // dengue na coluna do meningo, antes da data anterior
   assert.equal(flags['cal|gripe|1'], undefined); assert.equal(flags['cal|camp|0'], undefined);   // gripe e campanhas no lugar certo não esmaecem
-  assert.deepEqual(grupos.map(g => g.id), ['covid', 'gripe', 'outras']);
+  assert.deepEqual(grupos.map(g => g.id), ['covid', 'gripe', 'dengue', 'outras']);
   const datas = (g) => g.itens.map(e => e.d.split('/').reverse().join(''));
   grupos.forEach(g => assert.deepEqual(datas(g), [...datas(g)].sort()));
   assert.ok(grupos[0].itens.some(e => e.d === '28/11/2026'));    // a covid do HPV está junto das outras covid
   assert.equal(grupos[1].itens.filter(e => e.d === '24/04/2015').length, 1);   // gripe de 2015 não repete
   assert.ok(grupos[1].itens.some(e => e.d === '07/05/2018') && grupos[1].itens.some(e => e.d === '29/07/2025'));
+  assert.deepEqual(grupos[2].itens.map(e => e.d), ['20/04/2024', '29/07/2025']);   // as dengues juntas
+  const an = x.vacAnalise(x.vacDados());
+  assert.ok(an.links['cal|gripe|1'] && an.links['cal|camp|0'] && an.links['cal|camp|3']);   // gripe e dengue no lugar certo também levam aos avulsos
+  assert.equal(an.links['cal|bcg|0'], undefined);
 });
 test('busca por nome, doença ou data', () => {
   const x = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-vac.js'], ['vacBate'], { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
