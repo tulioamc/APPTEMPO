@@ -287,7 +287,7 @@ ACTIONS['rc-rem-novo'] = () => rcRemModal({});
 ACTIONS['rc-rem-edit'] = (el) => { const r = rcRemedios().find(x => x.id === el.dataset.id); if (r) rcRemModal(r); };
 
 /* ---------- ficha do Rafa ---------- */
-const RC_FICHA_PAD = ['Nascimento', 'CPF', 'RG', 'Plano de saúde', 'Carteirinha do plano', 'Tipo sanguíneo', 'Contato de emergência'];
+const RC_FICHA_PAD = ['Nascimento', 'CPF', 'RG', 'Plano de saúde', 'Carteirinha do plano', 'Tipo sanguíneo'];
 const rcFicha = () => { const l = db.setting('rafaFicha', null); return Array.isArray(l) ? l : RC_FICHA_PAD.map(k => ({ k, v: '' })); };
 ACTIONS['rc-ficha'] = () => {
   const dados = rcFicha().map(x => ({ ...x }));
