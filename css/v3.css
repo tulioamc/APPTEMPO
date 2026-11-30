@@ -656,21 +656,19 @@ html.v3 .panel-b:has(> .pl-rot-cab) { overflow-x: auto; }
   html.v3 .timer-card .recent { display: flex; flex-wrap: wrap; gap: 6px; }
   html.v3 .timer-card .recent .btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   html.v3 .side-panel .card { padding: 14px; }
-  /* ordem no celular: cronômetro e relatório › tarefas de hoje › to-do e avisos › projetos › registros */
-  html.v3 .home-grid { display: flex; flex-direction: column; gap: 12px; }
+  /* ordem no celular: resumo do dia (planejado e to-do com hora › Rafa hoje › to-do e avisos) › depois o Time Sheet (cronômetro e relatório › projetos › registros) */
+  html.v3 .home-grid { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
   html.v3 .home-main { display: contents; }
-  html.v3 .home-main > * { order: 4; }
-  html.v3 .home-main > .ts-hero { order: 1; }
-  html.v3 .home-main > .hj-panel { order: 2; }
+  html.v3 .home-main > * { order: 5; }
+  html.v3 .home-main > .hj-panel { order: 1; }
+  html.v3 .home-main > .rf-hoje { order: 2; }
   html.v3 .home-grid > .side-panel { order: 3; }
+  html.v3 .home-main > .ts-hero { order: 4; }
   /* Tarefas de hoje: hora, tarefa e play na 1ª linha; cliente e duração embaixo do nome */
   html.v3 .hj-panel .hj-l { grid-template-columns: 18px 38px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 3px; padding: 7px 12px; }
   html.v3 .hj-panel .hj-l > :nth-child(5) { grid-column: 3; grid-row: 2; justify-self: start; max-width: 100%; overflow: hidden; }
   html.v3 .hj-panel .hj-l > :nth-child(6) { grid-column: 4; grid-row: 2; justify-self: end; white-space: nowrap; }
   html.v3 .hj-panel .hj-l .hj-est { display: none; }
-  /* barra do cronômetro no rodapé: na própria tela do cronômetro ela repetia o cartão de cima */
-  html.v3 body:has(.home-grid .timer-card) .mobile-timer { display: none; }
-  html.v3 .content:has(.home-grid .timer-card) { padding-bottom: 32px; }
 
   /* nada de rolagem dentro da rolagem: listas que tinham altura fixa crescem e a página rola de uma vez só */
   html.v3 .content .pf-meses-rol, html.v3 .content .bank-rol { max-height: none !important; overflow: visible !important; }
@@ -694,18 +692,6 @@ html.v3 .panel-b:has(> .pl-rot-cab) { overflow-x: auto; }
   html.v3 .content .panel-b:has(> table), html.v3 .content .panel-b:has(> .table-wrap), html.v3 .content .table-wrap { overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
   html.v3 .content .table-wrap { max-height: none !important; overflow-y: visible !important; }
 
-  /* Extratos: cada lançamento em duas linhas curtas — data, nome e valor; embaixo só o que for diferente do comum */
-  html.v3 .content table.bank-ext, html.v3 .content table.bank-ext tbody { display: block; }
-  html.v3 .content table.bank-ext tr { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--surface-2); }
-  html.v3 .content table.bank-ext td { padding: 0 !important; border: 0 !important; background: none !important; }
-  html.v3 .content table.bank-ext td:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  html.v3 .content table.bank-ext tr { grid-template-columns: 36px minmax(0, 1fr) auto auto; }
-  html.v3 .content table.bank-ext td:nth-child(4) { grid-column: 2 / -1; grid-row: 2; white-space: normal; }
-  html.v3 .content table.bank-ext td:nth-child(5) { grid-column: 4; grid-row: 1; max-width: 30vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  html.v3 .content table.bank-ext td:nth-child(5) .btn { min-height: 20px !important; height: 20px; padding: 0 8px !important; font-size: 10.5px !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 20px; }
-  html.v3 .content table.bank-ext td:nth-child(5) .tag { font-size: 9.5px; }
-  html.v3 .content table.bank-ext td:nth-child(4) .tag:not([style]) { display: none; }
-  html.v3 .content table.bank-ext td:nth-child(4):not(:has(.tag[style])), html.v3 .content table.bank-ext td:empty { display: none; }
 
   /* Financeiro: mês fechado mostra só Entradas, Saídas e Saldo numa linha (o resto aparece ao abrir o mês) */
   html.v3 .content .bank-gcols { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 10px; padding: 8px 12px; }
@@ -715,20 +701,6 @@ html.v3 .panel-b:has(> .pl-rot-cab) { overflow-x: auto; }
   html.v3 .content .bank-gcols .bg-l { font-size: 9.5px; }
   html.v3 .content .bank-group + .bank-group { margin-top: 6px; }
 
-  /* Extrato do mês: duas linhas por lançamento — nome e valor em cima; categoria, meio e PF/PJ embaixo */
-  html.v3 .content .bank-head { display: none; }
-  html.v3 .content .bank-row { grid-template-columns: 18px 34px minmax(0, 1fr) auto auto; gap: 2px 6px; padding: 5px 2px; font-size: 11.5px; }
-  html.v3 .content .bank-row > :nth-child(1) { grid-row: 1 / 3; }
-  html.v3 .content .bank-row > :nth-child(3) { grid-column: 3; min-width: 0; }
-  html.v3 .content .bank-row > :nth-child(4) { grid-column: 5; text-align: right; white-space: nowrap; }
-  html.v3 .content .bank-row > :nth-child(7) { grid-column: 3; grid-row: 2; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  html.v3 .content .bank-row > :nth-child(5) { grid-column: 4; grid-row: 1; font-size: 10px; white-space: nowrap; justify-self: end; }
-  html.v3 .content .bank-row > :nth-child(6) { grid-column: 5; grid-row: 2; justify-self: end; }
-  html.v3 .content .bank-row > :nth-child(8) { grid-column: 4; grid-row: 2; justify-self: end; max-width: 34vw; }
-  html.v3 .content .bank-row > :nth-child(8) .btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 20px; }
-  html.v3 .content .bank-row > :nth-child(8):empty { display: none; }
-  html.v3 .content .bank-row .tag, html.v3 .content .bank-row .chip { font-size: 10px; padding: 0 6px; }
-  html.v3 .content .bank-row .btn.sm { min-height: 20px !important; height: 20px; padding: 0 8px !important; font-size: 10.5px !important; }
 
   /* Avisos: texto em cima, botões embaixo (o título não pode ficar espremido numa coluna fina) */
   html.v3 .content .notice-row { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 14px; }
@@ -739,4 +711,45 @@ html.v3 .panel-b:has(> .pl-rot-cab) { overflow-x: auto; }
   html.v3 .content { gap: 12px; }
   html.v3 .content .panel { border-radius: 20px; }
   html.v3 .content .banner { padding: 10px 14px; font-size: 12.5px; }
+}
+
+/* Extrato: título do dia e janela de detalhes. No computador o título do dia fica escondido (a data já vem na linha). */
+.bank-dia, .bank-dia-tr { display: none; }
+.bd { display: grid; gap: 8px; }
+.bd-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-val { font-size: 26px; font-weight: 700; font-family: var(--font-mono); letter-spacing: -.01em; }
+.bd-l { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--surface-2); font-size: 13px; }
+.bd-r { color: var(--fg-3); }
+.bd-v { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.bd-x { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 4px; }
+
+@media (max-width: 760px) {
+  /* Extrato no celular: dia como título; cada lançamento numa linha só (nome · categoria · valor). Toque abre os detalhes e o "Vincular". */
+  html.v3 .content .bank-dia { display: block; padding: 10px 2px 3px; font-size: 10.5px; font-weight: 600; color: var(--fg-3); text-transform: uppercase; letter-spacing: .05em; }
+  html.v3 .content .bank-head { display: none; }
+  html.v3 .content .bank-row { grid-template-columns: minmax(0, 1fr) 92px auto; gap: 8px; padding: 7px 2px; font-size: 12px; cursor: pointer; align-items: center; }
+  html.v3 .content .bank-row > :nth-child(1), html.v3 .content .bank-row > :nth-child(2), html.v3 .content .bank-row > :nth-child(5), html.v3 .content .bank-row > :nth-child(6), html.v3 .content .bank-row > :nth-child(8) { display: none; }
+  html.v3 .content .bank-row > :nth-child(3) { grid-column: 1; grid-row: 1; min-width: 0; }
+  html.v3 .content .bank-row > :nth-child(7) { grid-column: 2; grid-row: 1; min-width: 0; max-width: 34vw; overflow: hidden; white-space: nowrap; }
+  html.v3 .content .bank-row > :nth-child(4) { grid-column: 3; grid-row: 1; text-align: right; white-space: nowrap; }
+  html.v3 .content .bank-row .bank-cat-btn, html.v3 .content .bank-row .btn { pointer-events: none; padding: 0; min-height: 0; background: none; border: 0; font-size: 11px; }
+  html.v3 .content .bank-row .bank-cat-btn .small, html.v3 .content .bank-row .bn .bank-cat-btn { display: none; }
+  html.v3 .content .bank-row .tag { font-size: 10px; padding: 1px 7px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  /* Extratos pendentes (tabela): mesmo desenho, nome e valor */
+  html.v3 .content table.bank-ext, html.v3 .content table.bank-ext tbody { display: block; }
+  html.v3 .content table.bank-ext tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 2px; border-bottom: 1px solid var(--surface-2); cursor: pointer; }
+  html.v3 .content table.bank-ext td { padding: 0 !important; border: 0 !important; background: none !important; }
+  html.v3 .content table.bank-ext td:nth-child(1), html.v3 .content table.bank-ext td:nth-child(4), html.v3 .content table.bank-ext td:nth-child(5) { display: none; }
+  html.v3 .content table.bank-ext td:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.v3 .content table.bank-ext tr.bank-dia-tr { display: block; padding: 10px 2px 3px; border: 0; cursor: default; }
+  html.v3 .content table.bank-ext tr.bank-dia-tr td { display: block; font-size: 10.5px; font-weight: 600; color: var(--fg-3); text-transform: uppercase; letter-spacing: .05em; }
+}
+
+.rf-hoje { display: none; }
+@media (max-width: 760px) {
+  html.v3 .content .rf-hoje { display: block; }
+  html.v3 .rf-hl { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--surface-2); padding: 9px 14px; font: inherit; color: inherit; cursor: pointer; }
+  html.v3 .rf-hl:last-child { border-bottom: 0; }
+  html.v3 .rf-hl b { font-size: 12.5px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.v3 .rf-hl.feita { opacity: .45; }
 }

@@ -117,6 +117,7 @@ VIEWS.timesheet = () => {
   </div>
   ${metaMesStripHTML()}
   ${hojeTarefasHTML(a)}
+  ${rafaHojeHTML()}
   ${activeProjectsHTML(a)}
   <div class="panel">
     <div class="panel-h">
@@ -334,6 +335,16 @@ function metaMesStripHTML() {
     <button class="btn sm icon ghost" data-act="meta-olho" aria-label="Mostrar ou esconder valores" title="Mostrar ou esconder valores">${icon(aberto ? 'eye' : 'eyeOff')}</button></div></div>`;
 }
 ACTIONS['meta-olho'] = () => { db.setSetting('metaOlho', !db.setting('metaOlho', false)); render(); };
+/* Celular: "Rafa hoje" — o que sobra para o Tulio fazer com o Rafa hoje (levar, buscar, terapia). Escondido no computador (CSS). */
+function rafaHojeHTML() {
+  if (typeof rcDemandas !== 'function') return '';
+  let ds = []; try { ds = rcDemandas(ymd(new Date())).filter(d => d.quem === 'T' && !d.dorme && !d.auto).sort((a, b) => a.ini - b.ini); } catch (e) { return ''; }
+  if (!ds.length) return '';
+  const h = (x) => planoHora(x).replace(':', 'h');
+  const agora = new Date().getHours() + new Date().getMinutes() / 60;
+  return `<div class="panel rf-hoje"><div class="panel-h"><h3>Rafa hoje</h3><span class="small muted">com você</span><span class="grow"></span><button class="btn sm" data-act="go" data-route="rafacal" data-tip="Abrir o Calendário do Rafa">Calendário</button></div>
+    <div class="panel-b tight">${ds.map(d => `<button class="rf-hl${d.fim <= agora ? ' feita' : ''}" data-act="go" data-route="rafacal"><span class="hj-h mono">${h(d.ini)}</span><b>${esc(d.titulo)}</b><span class="small muted">até ${h(d.fim)}</span></button>`).join('')}</div></div>`;
+}
 /* Tarefas do dia: o que o planejamento pôs hoje (de agora em diante), na ordem, e os to-dos com hora de hoje. */
 function hojeTarefasHTML(cur) {
   if (typeof planejar !== 'function' || typeof planoProjetos !== 'function') return '';

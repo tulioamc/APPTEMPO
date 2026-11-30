@@ -648,6 +648,7 @@ function bankSummaryHTML(entity) {
   const originOf = (t) => (/d660$/.test(t.account_tail || '') ? 'cartao' : 'conta');
   const f = BANK.f || {};
   const catOf = (t) => t.category || catBy[cbk(t)] || null;
+  BANK_CATOF = catOf;
   const passes = (t) => {
     if (origin !== 'all' && originOf(t) !== origin) return false;
     const k = t.counterpart || '—';
@@ -675,7 +676,7 @@ function bankSummaryHTML(entity) {
     if (t.counterpart_doc) bankCnpjLookup(t.counterpart_doc);
     const info = t.counterpart_doc && cnpjCache()[String(t.counterpart_doc).replace(/\D/g, '')];
     const eff = t.biz_entity || t.entity;
-    return `<div class="bank-row">
+    return `<div class="bank-row" data-bid="${t.id}">
       <span><input type="checkbox" data-on="bank-sel" data-id="${t.id}" ${BANK.sel && BANK.sel[t.id] ? 'checked' : ''} aria-label="Selecionar lançamento"></span>
       <span class="mono small">${fmtDateShort(t.posted_on)}</span>
       <span class="bn" title="${esc(info?.nome || k)}">${esc(k)}${alias(k) ? ` <span class="faint">· ${esc(alias(k))}</span>` : ''} <button class="bank-cat-btn faint small" data-act="bank-alias" data-cp="${esc(k)}" title="Dar apelido">✎</button></span>
@@ -722,7 +723,7 @@ function bankSummaryHTML(entity) {
         col('', 'Reembolso de terapia recebido no mês. Outros reembolsos contam como entrada normal', 'Reembolso', reimbM ? fmtMoney0(reimbM) : '—')}${
         col('int', 'Resgates e aplicações (RDB, caixinha, investimentos) e transferências entre as suas contas: não entram nos totais', 'Interno', trf ? fmtMoney0(trf) : '—')}</button>
       ${open && entity === 'pf' ? bankNotasMesHTML(m, real) : ''}
-      ${open ? (() => { const exo = (BANK.exOpen || {})[m] === true; return `<div class="gg-head ex-head small muted" data-act="bank-extoggle" data-m="${m}" data-tip="${exo ? 'Recolher' : 'Abrir'} o extrato do mês (todos os lançamentos)"><button class="btn sm ghost gg-tg" data-act="bank-extoggle" data-m="${m}" aria-expanded="${exo}" data-tip="${exo ? 'Recolher' : 'Abrir'} o extrato do mês">${icon(exo ? 'chevD' : 'chevR')}</button><span class="ex-t">Extrato do mês</span><span data-tip="Lançamentos do mês, sem as transferências internas">(${real.length})</span></div>${exo ? `<div class="bank-rows bank-head"><span></span><span>Data</span><span>Descrição</span><span>Valor</span><span>Meio</span><span>Conta</span><span>Categoria</span><span>Onde foi</span></div>${items.map(rowHTML).join('')}` : ''}`; })() : ''}
+      ${open ? (() => { const exo = (BANK.exOpen || {})[m] === true; return `<div class="gg-head ex-head small muted" data-act="bank-extoggle" data-m="${m}" data-tip="${exo ? 'Recolher' : 'Abrir'} o extrato do mês (todos os lançamentos)"><button class="btn sm ghost gg-tg" data-act="bank-extoggle" data-m="${m}" aria-expanded="${exo}" data-tip="${exo ? 'Recolher' : 'Abrir'} o extrato do mês">${icon(exo ? 'chevD' : 'chevR')}</button><span class="ex-t">Extrato do mês</span><span data-tip="Lançamentos do mês, sem as transferências internas">(${real.length})</span></div>${exo ? `<div class="bank-rows bank-head"><span></span><span>Data</span><span>Descrição</span><span>Valor</span><span>Meio</span><span>Conta</span><span>Categoria</span><span>Onde foi</span></div>${items.map((t, i) => (i === 0 || items[i - 1].posted_on !== t.posted_on ? bankDiaHTML(t.posted_on) : '') + rowHTML(t)).join('')}` : ''}`; })() : ''}
     </div>`;
   }).join('');
   const sum = (arr, fn) => arr.reduce((acc, x) => { const k = fn(x); acc[k] = (acc[k] || 0) + Math.abs(Number(x.amount)); return acc; }, {});
@@ -1067,6 +1068,42 @@ function bankCatDialog(cp, bulk, flow) {
   });
 }
 // Apelido: um nome amigável (ex.: "Diogo Oliveira" → "Kinay") mostrado em cor mais clara ao lado do nome original.
+/* ---------- celular: dia como título e lançamento numa linha só; toque abre os detalhes ---------- */
+let BANK_CATOF = null;
+const BANK_DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+function bankDiaTxt(iso) { const d = new Date(iso + 'T12:00:00'); return `${BANK_DIAS[d.getDay()]}, ${fmtDateShort(iso)}`; }
+const bankDiaHTML = (iso) => `<div class="bank-dia">${bankDiaTxt(iso)}</div>`;
+function bankDetalheHTML(t) {
+  const cat = (BANK_CATOF ? BANK_CATOF(t) : t.category) || null; const k = t.counterpart || '—'; const eff = t.biz_entity || t.entity;
+  const linha = (rot, v) => `<div class="bd-l"><span class="bd-r">${rot}</span><span class="bd-v">${v}</span></div>`;
+  const entra = t.scope === 'interna' ? 'var(--accent)' : t.flow === 'in' ? 'var(--ok)' : 'var(--danger)';
+  const extra = typeof bankRowExtra === 'function' ? bankRowExtra(t) : '';
+  return `<div class="dh"><div class="bd-t"><b>${esc(k)}</b>${alias(k) ? ` <span class="faint">· ${esc(alias(k))}</span>` : ''}</div><span class="grow"></span><button class="btn sm ghost" data-act="bank-alias" data-cp="${esc(k)}" data-tip="Dar um apelido a este nome">Apelido</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar">${icon('x')}</button></div>
+    <div class="db bd">
+      <div class="bd-val" style="color:${entra}">${t.flow === 'in' ? '+ ' : '− '}${fmtMoney(Math.abs(Number(t.amount)))}</div>
+      ${linha('Data', esc(fmtDate(t.posted_on)))}
+      ${linha('Meio', esc(bankMethod(t)))}
+      ${linha('Tipo', t.scope === 'interna' ? 'Interna' : t.scope === 'cartao' ? 'Cartão' : 'Externa')}
+      ${linha('Conta', `<button class="bank-cat-btn" data-act="bank-biz" data-id="${t.id}" data-tip="Trocar entre PF e PJ">${accTag(eff)}</button>`)}
+      ${linha('Categoria', cat ? `<button class="bank-cat-btn" data-act="bank-cat" data-entity="${t.entity}" data-cp="${esc(k)}" data-flow="${t.flow}">${catTag(cat)}${subTag(t)}</button>` : `<button class="btn sm" data-act="bank-cat" data-entity="${t.entity}" data-cp="${esc(k)}" data-flow="${t.flow}">Definir categoria</button>`)}
+      ${t.tag ? linha('Etiqueta', `<span class="tag tg" style="${cssTb(TAG_COLOR[t.tag] || '#8a8f98')}">${esc(t.tag)}</span>`) : ''}
+      ${t.memo && t.memo !== k ? linha('Descrição', esc(t.memo)) : ''}
+      ${extra ? `<div class="bd-x">${extra}</div>` : ''}
+    </div>`;
+}
+function bankDetalhe(id) {
+  const t = (BANK.every || []).concat(BANK.all.pf || [], BANK.all.pj || [], BANK.txns.pf || [], BANK.txns.pj || []).find(x => x.id === id); if (!t) return;
+  const l = openLayer({ kind: 'modal', render: () => bankDetalheHTML(t) });
+  /* qualquer botão de dentro faz sua ação e a janela fecha (a tela atrás se atualiza) */
+  l.box.addEventListener('click', (e) => { if (e.target.closest('[data-act]')) setTimeout(() => l.close(), 0); });
+}
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', (e) => {
+  if (!window.matchMedia || !window.matchMedia('(max-width: 760px)').matches) return;
+  const r = e.target.closest && e.target.closest('.content .bank-row[data-bid], .content table.bank-ext tr[data-bid]'); if (!r) return;
+  if (e.target.closest('input, a, [data-act]')) return;
+  bankDetalhe(r.dataset.bid);
+});
+
 const alias = (cp) => (db.setting('bankAliases', {}) || {})[cp] || '';
 ACTIONS['bank-alias'] = (el) => {
   const cp = el.dataset.cp, cur = alias(cp);
@@ -1331,7 +1368,7 @@ function bankPanel(entity) {
     : `<div class="panel-b small muted" style="padding:8px 16px">Conecte o Gmail que recebe os extratos da Nubank. Nada entra no Financeiro sem você revisar.</div>`;
   const rows = BANK.txns[entity] || [];
   const body = rows.length
-    ? `<table class="grid compact fin bank-ext"><tbody>${rows.map(t => `<tr><td class="mono small">${fmtDateShort(t.posted_on)}</td><td>${esc(t.counterpart || t.memo)}</td><td class="num">${fmtMoney(t.amount)}</td><td>${t.scope === 'interna' ? '<span class="tag tg" style="background:var(--surface-2);color:var(--fg-3)">Interna</span>' : t.scope === 'cartao' ? '<span class="tag tg" style="background:var(--surface-2);color:var(--fg-3)">Cartão</span>' : '<span class="tag tg">Externa</span>'}</td><td>${bankRowExtra(t)}</td></tr>`).join('')}</tbody></table>`
+    ? `<table class="grid compact fin bank-ext"><tbody>${rows.map((t, i) => `${i === 0 || rows[i - 1].posted_on !== t.posted_on ? `<tr class="bank-dia-tr"><td colspan="5">${bankDiaTxt(t.posted_on)}</td></tr>` : ''}<tr data-bid="${t.id}"><td class="mono small">${fmtDateShort(t.posted_on)}</td><td>${esc(t.counterpart || t.memo)}</td><td class="num">${fmtMoney(t.amount)}</td><td>${t.scope === 'interna' ? '<span class="tag tg" style="background:var(--surface-2);color:var(--fg-3)">Interna</span>' : t.scope === 'cartao' ? '<span class="tag tg" style="background:var(--surface-2);color:var(--fg-3)">Cartão</span>' : '<span class="tag tg">Externa</span>'}</td><td>${bankRowExtra(t)}</td></tr>`).join('')}</tbody></table>`
     : `<div class="empty small">${reviewedNow ? 'Nenhuma movimentação revisada.' : 'Nenhuma movimentação nova.'}</div>`;
   const reviewed = BANK.mode[entity] === 'revisado';
   const foot = `<div class="panel-b" style="padding:8px 16px;display:flex;gap:8px;justify-content:flex-end"><button class="btn sm ghost" data-act="bank-mode" data-entity="${entity}">${reviewed ? 'Ver novas' : 'Ver revisadas'}</button>${rows.length && !reviewed ? `<button class="btn sm" data-act="bank-review-all" data-entity="${entity}">Marcar como revisadas</button>` : ''}</div>`;
