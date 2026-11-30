@@ -753,3 +753,15 @@ html.v3 .panel-b:has(> .pl-rot-cab) { overflow-x: auto; }
   html.v3 .rf-hl b { font-size: 12.5px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   html.v3 .rf-hl.feita { opacity: .45; }
 }
+
+@media (max-width: 760px) {
+  /* Resumo do mês alinhado à esquerda; grandes gastos só o título (a lista abre em janela); setas dentro de círculo */
+  html.v3 .content .bank-notas { padding: 6px 4px; }
+  html.v3 .content .bank-notas .mn-view, html.v3 .content .bank-notas .mn-edit { padding-left: 4px; padding-right: 4px; }
+  html.v3 .content .bank-notas .mn-h { font-size: 1.2em; }
+  html.v3 .content .bank-notas .gg-head { margin: 0; padding: 8px 4px; }
+  html.v3 .content .bank-notas .gg-head > .tag, html.v3 .content .bank-notas .gg-head > .faint { display: none; }
+  html.v3 .content .bank-gcols .bg-m > svg, html.v3 .content .bank-notas .gg-tg, html.v3 .content .bank-group .ex-head .gg-tg { width: 24px; height: 24px; min-height: 24px; border-radius: 50%; background: var(--surface); border: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  html.v3 .content .bank-gcols .bg-m > svg { padding: 5px; box-sizing: border-box; }
+  html.v3 .content .bank-group .ex-head { padding-left: 4px; padding-right: 4px; }
+}

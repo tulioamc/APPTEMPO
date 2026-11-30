@@ -839,7 +839,17 @@ CHANGES['gg-pessoa'] = async (el) => {
   if (error) return toast('Erro: ' + error.message);
   await bankLoadTxns(); render();
 };
-ACTIONS['bank-ggtoggle'] = (el) => { BANK.ggOpen = BANK.ggOpen || {}; BANK.ggOpen[el.dataset.m] = BANK.ggOpen[el.dataset.m] !== true; bankUiSave(); render(); };
+/* celular: grandes gastos abrem numa janela (só o que serve para conferir: dia, nome, valor e classe) */
+function bankGgModal(m) {
+  const notas = grandesNotas();
+  const real = (BANK.every || []).filter(t => (t.posted_on || '').slice(0, 7) === m && t.scope !== 'interna');
+  const lista = bankGrandesDoMes(real);
+  const tot = lista.reduce((a, t) => a + Math.abs(Number(t.amount)), 0);
+  openLayer({ kind: 'modal', html: `<div class="dh"><h2>Grandes gastos</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar">${icon('x')}</button></div>
+    <div class="db bd"><div class="bd-val">${fmtMoney0(tot)}</div>${lista.map(t => { const n = notas[t.id] || {}; const c = n.classe || catLabel(t.category) || '';
+      return `<div class="bd-l"><span class="bd-r mono">${fmtDateShort(t.posted_on)}</span><span class="bd-v" style="flex:1;text-align:left"><b>${esc(t.counterpart || '—')}</b>${n.nota ? `<div class="small muted">${esc(n.nota)}</div>` : ''}${c ? `<span class="tag tg" style="${cssTb(exColor(exKeyOf(c)))}">${esc(catLabel(c))}</span>` : ''}</span><span class="mono">${fmtMoney0(Math.abs(Number(t.amount)))}</span></div>`; }).join('') || '<div class="empty small">Nenhum grande gasto.</div>'}</div>` });
+}
+ACTIONS['bank-ggtoggle'] = (el) => { if (window.matchMedia && window.matchMedia('(max-width: 760px)').matches) return bankGgModal(el.dataset.m); BANK.ggOpen = BANK.ggOpen || {}; BANK.ggOpen[el.dataset.m] = BANK.ggOpen[el.dataset.m] !== true; bankUiSave(); render(); };
 ACTIONS['bank-extoggle'] = (el) => { BANK.exOpen = BANK.exOpen || {}; BANK.exOpen[el.dataset.m] = BANK.exOpen[el.dataset.m] !== true; bankUiSave(); render(); };
 CHANGES['bank-mnota'] = (el) => { const box = el.closest('.mn-edit'); const h = box.querySelector('.mn-hi').value.trim(), sb = box.querySelector('.mn-si').value.trim(); const all = { ...(db.setting('monthNotes', {}) || {}) }; const v = [h, sb].filter(Boolean).join('\n'); if (v) all[el.dataset.m] = v; else delete all[el.dataset.m]; db.setSetting('monthNotes', all); };
 ACTIONS['bank-medit'] = (el) => { BANK.mnEdit = BANK.mnEdit || {}; BANK.mnEdit[el.dataset.m] = !BANK.mnEdit[el.dataset.m]; render(); };
