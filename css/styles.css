@@ -3002,3 +3002,18 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   .rc-grade[style*="--n:7"] { grid-template-columns: 36px repeat(7, calc((100vw - 36px - 2 * max(16px, env(safe-area-inset-left,0px)) - 40px - 24px) / 5)) !important; }
 }
+.rc-circ { width: 34px; min-width: 34px; height: 34px; min-height: 34px !important; padding: 0 !important; border-radius: 50% !important; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1em; background: var(--surface) !important; }
+.rc-pill { border-radius: 999px !important; background: var(--surface) !important; }
+.rc-legenda2 { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px; font-size: .82em; color: var(--muted); align-items: center; }
+.rc-lg { display: inline-flex; align-items: center; gap: 6px; }
+.rc-lg i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.rc-lg i.rc-lg-ch { background: transparent; box-shadow: inset 0 0 0 2px #DC2626; border-radius: 3px; }
+.rc-lg b { color: #A100FF; font-weight: 800; }
+.rc-lg b.rf-a { color: #DF6788; }
+.rc-kpi-bt { border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.rc-sq { grid-template-columns: auto 1fr auto !important; }
+.rc-zoom { display: inline-flex; align-items: center; height: 34px; padding: 0 4px; border-radius: 999px; background: var(--surface); }
+.rc-zoom button { background: none; border: 0; padding: 0 6px; height: 100%; display: inline-flex; align-items: center; cursor: pointer; color: var(--fg); }
+.rc-zoom button svg { width: 18px; height: 18px; }
+.rc-zoom b { width: 1px; height: 16px; background: var(--line-strong, var(--line)); }
+.rc-grade-wrap, .rc-grade { touch-action: pan-x pan-y; }

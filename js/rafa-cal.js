@@ -54,6 +54,7 @@ function rcDemandas(dia) {
   const ov = db.setting('rafaQuemDia', {}) || {}; const out = [];
   rcItensDoDia(dia).forEach(it => out.push({ id: it.id, fonte: 'r', titulo: it.titulo || 'Rotina', ini: rcHora(it.ini), fim: rcHora(it.fim), dorme: it.quem === RC_DORME, quem: rcQuemReal((ov[dia + '|' + it.id] !== undefined ? ov[dia + '|' + it.id] : it.quem) || '', dia), precisa: it.precisa !== false, modo: it.modo || 'pres', tipo: 'rotina' }));
   rcComps().filter(c => c.dia === dia).forEach(c => out.push({ id: c.id, fonte: 'c', titulo: c.titulo || 'Compromisso', ini: rcHora(c.ini), fim: rcHora(c.fim), quem: c.quem || '', precisa: c.precisa !== false, modo: c.modo || 'pres', tipo: c.tipo || 'outro' }));
+  out.forEach(d => { d.dia = dia; });
   return out.filter(d => d.ini != null && d.fim != null && d.fim > d.ini).sort((a, b) => a.ini - b.ini || a.fim - b.fim);
 }
 const rcMargem = (a, b) => (a.modo === 'online' || b.modo === 'online') ? 10 : 30;
@@ -65,15 +66,18 @@ function rcChoques(dia, lista) {
   return out;
 }
 const rcChoqueTxt = (c) => `${rcNome(c.quem) || 'Alguém'}: "${c.a.titulo}" (${rcFh(c.a.ini)}–${rcFh(c.a.fim)}) e "${c.b.titulo}" (${rcFh(c.b.ini)}–${rcFh(c.b.fim)}) ${c.sobrepoe ? 'se sobrepõem' : `têm menos de ${c.margem} min entre eles`}`;
-const rcSemQuem = (dia) => rcDemandas(dia).filter(d => d.precisa && !d.quem);
+/* Responsável não é obrigatório antes: só depois que o horário passa sem ninguém marcado é que pede para dizer quem foi. */
+function rcPassou(d) { const hoje = ymd(new Date()); if (d.dia < hoje) return true; if (d.dia > hoje) return false; const n = new Date(); return d.fim <= n.getHours() + n.getMinutes() / 60; }
+const rcFalta = (d) => d.precisa && !d.quem && rcPassou(d);
+const rcSemQuem = (dia) => rcDemandas(dia).filter(rcFalta);
 
 /* Números do mês: horas por lado (Tulio+Adélia+Alice × Amanda+Buba+Fernanda+Niegile+…), dias com algo de cada lado, o que está sem responsável e choques. */
 function rcStatsMes(ym) {
   const [y, m] = ym.split('-').map(Number); const n = new Date(y, m, 0).getDate(); const hoje = ymd(new Date());
-  const s = { h: { T: 0, A: 0 }, dias: { T: new Set(), A: new Set() }, semQuem: 0, choques: 0, qtd: 0 };
+  const s = { h: { T: 0, A: 0 }, dias: { T: new Set(), A: new Set() }, semQuem: 0, semQuemL: [], choques: 0, qtd: 0 };
   for (let d = 1; d <= n; d++) {
     const dia = `${ym}-${String(d).padStart(2, '0')}`; const ds = rcDemandas(dia);
-    ds.forEach(x => { s.qtd++; const l = rcLado(x.quem); if (l) { s.h[l] += x.fim - x.ini; s.dias[l].add(dia); } if (x.precisa && !x.quem && dia >= hoje) s.semQuem++; });
+    ds.forEach(x => { s.qtd++; const l = rcLado(x.quem); if (l) { s.h[l] += x.fim - x.ini; s.dias[l].add(dia); } if (rcFalta(x)) { s.semQuem++; s.semQuemL.push(x); } });
     s.choques += rcChoques(dia, ds).length;
   }
   return s;
@@ -92,7 +96,7 @@ function rcEventosTulio(dia) {
 /* ---------- células do mês ---------- */
 function rcCelulaCls(iso) {
   const ds = rcDemandas(iso); if (!ds.length) return '';
-  return (iso >= ymd(new Date()) && ds.some(d => d.precisa && !d.quem) ? ' rc-sem' : '') + (rcChoques(iso, ds).length ? ' rc-choque' : '');
+  return (ds.some(rcFalta) ? ' rc-sem' : '') + (rcChoques(iso, ds).length ? ' rc-choque' : '');
 }
 
 /* ---------- janela do dia: responsáveis ---------- */
@@ -312,7 +316,7 @@ function rcPaineisHTML(ym) {
     <div class="rc-kpis">
       <div class="rc-kpi"><span class="small muted">Horas do Tulio</span><b class="mono">${rcFh1(s.h.T)}</b><span class="small muted">${s.dias.T.size} dia(s)</span></div>
       <div class="rc-kpi"><span class="small muted">Horas da Amanda</span><b class="mono">${rcFh1(s.h.A)}</b><span class="small muted">${s.dias.A.size} dia(s)</span></div>
-      <div class="rc-kpi${s.semQuem ? ' att' : ''}"><span class="small muted">Sem responsável</span><b class="mono">${s.semQuem}</b><span class="small muted">daqui para frente</span></div>
+      <button type="button" class="rc-kpi rc-kpi-bt${s.semQuem ? ' att' : ''}" data-act="rc-semquem" data-ym="${ym}" data-tip="Compromissos que já passaram sem dizer quem foi. Clique para ver e escolher o responsável"><span class="small muted">Sem responsável</span><b class="mono">${s.semQuem}</b><span class="small muted">já passaram, falta dizer quem foi</span></button>
       <div class="rc-kpi${s.choques ? ' neg' : ''}"><span class="small muted">Choques de horário</span><b class="mono">${s.choques}</b><span class="small muted">margem de 30 min</span></div>
     </div></div></div>` : ''}
   ${`<div class="panel" style="margin-top:14px" id="rc-rot-painel"><div class="panel-h"><h3>Rotina do Rafa</h3><span class="small muted">itens fixos da semana: escola, terapias, levar e buscar</span></div><div class="panel-b"><div id="rc-rot-corpo">${rcRotCorpoHTML()}</div></div></div>`}
@@ -344,9 +348,11 @@ const rcDeitado = () => typeof window !== 'undefined' && window.matchMedia && wi
 const rcCel = () => typeof window !== 'undefined' && window.matchMedia && (window.matchMedia('(max-width: 760px)').matches || rcDeitado());
 const RC_H0 = 6, RC_H1 = 22;
 /* Zoom da linha do tempo: altura de 1 hora em px (botões − / +, Ctrl + rolagem no Mac, pinça no celular). Guardado por aparelho. */
-const RC_ZOOM = [24, 32, 40, 52, 64, 80, 100, 124];
-const rcPx = () => { let v; try { v = Number(localStorage.getItem('rafaZoom')); } catch (e) { v = 0; } return v >= 20 && v <= 140 ? v : (rcCel() ? 52 : 40); };
-function rcZoomPara(px) { px = Math.max(24, Math.min(124, Math.round(px))); try { localStorage.setItem('rafaZoom', String(px)); } catch (e) { /* sem storage */ } render(); }
+const RC_ZOOM = [24, 32, 40, 44, 52, 64, 80, 100, 124];
+/* zoom guardado separado para celular em pé, celular deitado e computador; padrão do celular em pé = 44 px por hora */
+const rcZoomChave = () => 'rafaZoom-' + (rcDeitado() ? 'h' : rcCel() ? 'v' : 'd');
+const rcPx = () => { let v; try { v = Number(localStorage.getItem(rcZoomChave())); } catch (e) { v = 0; } return v >= 20 && v <= 140 ? v : (rcDeitado() ? 32 : rcCel() ? 44 : 40); };
+function rcZoomPara(px) { px = Math.max(24, Math.min(124, Math.round(px))); try { localStorage.setItem(rcZoomChave(), String(px)); } catch (e) { /* sem storage */ } render(); }
 ACTIONS['rc-zoom'] = (el) => { const v = rcPx(), d = Number(el.dataset.d); const prox = d > 0 ? RC_ZOOM.find(z => z > v) : [...RC_ZOOM].reverse().find(z => z < v); if (prox) rcZoomPara(prox); };
 /* tamanho de letra único para todos os blocos: o que cabe no bloco mais curto da tela (2 linhas) */
 function rcFonteBlocos(dias) { const px = rcPx(); const durs = dias.flatMap(d => rcDemandas(d).map(x => Math.min(x.fim, RC_H1) - Math.max(x.ini, RC_H0))).filter(x => x > 0); const h = (durs.length ? Math.min(...durs) : 1) * px - 6; return Math.max(7, Math.min(13, h / 2.5)); }
@@ -402,7 +408,7 @@ VIEWS.rafacal = () => {
     const rows = []; for (let cur = new Date(start); cur <= end;) { const w = []; for (let i = 0; i < 7; i++) { w.push(new Date(cur)); cur.setDate(cur.getDate() + 1); } rows.push(w); }
     const cel = (dt) => {
       const iso = ymd(dt), ds = rcDemandas(iso), ch = rcChoques(iso, ds); const who = rafaQuem(iso) === 'M' ? 'T' : rafaQuem(iso);
-      const sem = iso >= hoje && ds.some(x => x.precisa && !x.quem);
+      const sem = ds.some(rcFalta);
       return `<div class="rf-cell rc-cel rf-none${dt.getMonth() === m - 1 ? '' : ' rf-off'}${rafaWd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()) >= 5 ? ' rf-we' : ''}${sem ? ' rc-sem' : ''}${ch.length ? ' rc-choque' : ''}" data-act="rc-dia" data-day="${iso}"><span class="rf-top"><button type="button" class="rf-n rc-n" data-act="rc-ir-dia" data-day="${iso}" data-tip="Ver o dia com horários">${dt.getDate()}</button>${who ? `<span class="rc-dorme rc-d-${who}" data-tip="Dorme com ${esc(RF_NOME[who] || '')}">${who === 'X' ? 'T/A' : who}</span>` : ''}${ch.length ? `<span class="rc-ch" data-tip="${esc(ch.map(rcChoqueTxt).join('\n'))}">!</span>` : ''}</span>${rcCel() ? `<span class="rc-barras">${ds.map(d => `<i style="${rcBlocoEstilo(d)}"></i>`).join('')}</span>` : ds.slice(0, 4).map(rcMiniBloco).join('') + (ds.length > 4 ? `<span class="small muted">+${ds.length - 4}</span>` : '')}</div>`;
     };
     const sumSem = (w) => { let t = 0, a = 0; w.forEach(dt => rcDemandas(ymd(dt)).forEach(x => { const l = rcLado(x.quem); if (l === 'T') t += x.fim - x.ini; else if (l === 'A') a += x.fim - x.ini; })); return t || a ? `<span class="rf-t" data-tip="Horas com o lado do Tulio na semana">${rcFh1(t)}</span> <span class="rf-a" data-tip="Horas com o lado da Amanda na semana">${rcFh1(a)}</span>` : '<span class="faint">—</span>'; };
@@ -413,13 +419,14 @@ VIEWS.rafacal = () => {
   const ant = RC.vista === 'mes' ? 'Mês anterior' : RC.vista === 'semana' ? 'Semana anterior' : 'Dia anterior', prox = RC.vista === 'mes' ? 'Próximo mês' : RC.vista === 'semana' ? 'Próxima semana' : 'Próximo dia';
   return { title: 'Calendário do Rafa', html: `
   <div class="row" style="gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap">${vistas}<span class="grow"></span>
-    <button class="btn sm ghost" data-act="rc-nav" data-d="-1" data-tip="${ant}">‹</button><button class="btn sm ghost" data-act="rc-hoje" data-tip="Voltar para hoje">Hoje</button><button class="btn sm ghost" data-act="rc-nav" data-d="1" data-tip="${prox}">›</button>
-    ${RC.vista !== 'mes' && !(RC.vista === 'semana' && RC.resumo) ? `<span class="seg" role="group" aria-label="Zoom"><button type="button" data-act="rc-zoom" data-d="-1" data-tip="Diminuir o zoom da linha do tempo (no Mac: Ctrl + rolagem; no celular: pinça)">−</button><button type="button" data-act="rc-zoom" data-d="1" data-tip="Aumentar o zoom da linha do tempo">+</button></span>` : ''}
+    <button class="btn sm rc-circ" data-act="rc-nav" data-d="-1" data-tip="${ant}" aria-label="${ant}">‹</button><button class="btn sm rc-pill" data-act="rc-hoje" data-tip="Voltar para hoje">Hoje</button><button class="btn sm rc-circ" data-act="rc-nav" data-d="1" data-tip="${prox}" aria-label="${prox}">›</button>
+    
     ${RC.vista === 'semana' ? `<button class="btn sm${RC.resumo ? ' on' : ''}" data-act="rc-resumo" aria-pressed="${!!RC.resumo}" data-tip="${RC.resumo ? 'Voltar para a grade com os horários (mostra os horários vagos)' : 'Resumo: lista dos dias com os compromissos e os horários livres entre eles'}">${RC.resumo ? 'Grade' : 'Resumo'}</button>` : ''}
-    <button class="btn sm" data-act="rc-comp-novo" data-day="${RC.dia}" data-tip="Marca terapia, médico, escola ou outro compromisso do Rafa">${icon('plus')} Compromisso</button></div>
+    <button class="btn sm" data-act="rc-comp-novo" data-day="${RC.dia}" data-tip="Marca terapia, médico, escola ou outro compromisso do Rafa">${icon('plus')} Compromisso</button>${RC.vista !== 'mes' && !(RC.vista === 'semana' && RC.resumo) ? `<span class="rc-zoom" role="group" aria-label="Zoom"><button type="button" data-act="rc-zoom" data-d="-1" aria-label="Diminuir zoom" data-tip="Diminuir o zoom da linha do tempo (no Mac: Ctrl + rolagem; no celular: pinça)">${icon('zoomout')}</button><b></b><button type="button" data-act="rc-zoom" data-d="1" aria-label="Aumentar zoom" data-tip="Aumentar o zoom da linha do tempo">${icon('zoomin')}</button></span>` : ''}</div>
   <div class="panel"><div class="panel-b">
-    <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><b>${esc(titulo)}</b><span class="small muted rc-legenda">cor do bloco = quem está com ele · preto = sem responsável · contorno amarelo = falta responsável · vermelho = choque de horário · letra = com quem ele dorme</span></div>
+    <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><b>${esc(titulo)}</b></div>
     ${corpo}
+    ${rcLegendaHTML()}
   </div></div>${rcPaineisHTML(ym)}` };
 };
 
@@ -517,8 +524,8 @@ ACTIONS['rc-melhor'] = () => {
 
 /* ---------- blocos coloridos (cor de quem está com ele) ---------- */
 function rcTextoSobre(hex) { const h = String(hex || '').replace('#', ''); if (h.length < 6) return '#111'; const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? '#111' : '#fff'; }
-function rcBlocoEstilo(d) { if (!d.quem) return d.precisa ? 'background:#111;color:#fff;box-shadow:inset 0 0 0 2px #EAB308' : 'background:#111;color:#fff';   /* sem responsável: preto (com contorno amarelo quando precisa de alguém) */ const c = rcCor(d.quem); return `background:${c};color:${rcTextoSobre(c)}`; }
-const rcQuemCurto = (d) => d.quem ? esc(rcNome(d.quem).split(' (')[0]) : d.precisa ? 'sem responsável' : '';
+function rcBlocoEstilo(d) { if (!d.quem) return rcFalta(d) ? 'background:#111;color:#fff;box-shadow:inset 0 0 0 2px #EAB308' : 'background:#111;color:#fff';   /* sem responsável: preto (com contorno amarelo quando precisa de alguém) */ const c = rcCor(d.quem); return `background:${c};color:${rcTextoSobre(c)}`; }
+const rcQuemCurto = (d) => d.quem ? esc(rcNome(d.quem).split(' (')[0]) : rcFalta(d) ? 'quem foi?' : '';
 const rcBlocoTip = (d) => esc(`${rcFh(d.ini)}–${rcFh(d.fim)} ${d.titulo}${d.modo === 'online' ? ' (online)' : ''}\n${d.quem ? 'Com ' + rcNome(d.quem) : d.precisa ? 'Sem responsável' : 'Não precisa de ninguém'}\nClique para escolher quem vai${d.fonte === 'c' ? ' ou editar' : ''}`);
 
 /* Semana no celular: lista de dias, um embaixo do outro, com os compromissos em cartões grandes na cor de quem vai. */
@@ -542,6 +549,8 @@ function rcRotSemanaHTML(hoje) {
 /* Zoom com Ctrl + rolagem (Mac) e pinça (celular) na linha do tempo; no celular, a semana abre rolada no dia de hoje. */
 if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('wheel', (e) => { if (!e.ctrlKey || !e.target.closest || !e.target.closest('[data-rc-zoom]')) return; e.preventDefault(); clearTimeout(rcZoomPara._t); const alvo = rcPx() * (e.deltaY < 0 ? 1.12 : 0.89); rcZoomPara._t = setTimeout(() => rcZoomPara(alvo), 60); }, { passive: false });
+  /* Safari: a pinça na linha do tempo é o zoom do calendário, não o zoom da página (que deslocava a barra do cronômetro) */
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, (e) => { if (e.target.closest && e.target.closest('[data-rc-zoom], .rc-grade-wrap')) e.preventDefault(); }, { passive: false }));
   let pinca = null;
   const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   document.addEventListener('touchstart', (e) => { if (e.touches.length === 2 && e.target.closest && e.target.closest('[data-rc-zoom]')) pinca = { d: dist(e.touches), px: rcPx() }; }, { passive: true });
@@ -569,3 +578,14 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 }
 /* Girar o celular: ao passar de em pé para deitado (e vice-versa), a tela se redesenha no layout certo. Deitado vale o layout largo (semana inteira). */
 if (typeof window !== 'undefined' && window.matchMedia) { try { ['(max-width: 760px)', RC_DEITADO].forEach(q => window.matchMedia(q).addEventListener('change', () => { if (document.querySelector('.rc-grade, .rc-agenda, .rc-cel')) render(); })); } catch (e) { /* navegador antigo */ } }
+
+/* Legenda no fim do calendário: cada pessoa com a sua cor, mais os sinais. */
+function rcLegendaHTML() {
+  return `<div class="rc-legenda2">${rcPessoas().map(p => `<span class="rc-lg"><i style="background:${p.cor}"></i>${esc(p.nome.split(' (')[0])}</span>`).join('')}<span class="rc-lg"><i style="background:#111"></i>Sem responsável</span><span class="rc-lg rc-lg-t"><i class="rc-lg-ch"></i>Vermelho = choque de horário</span><span class="rc-lg rc-lg-t"><b>T</b>/<b class="rf-a">A</b>&nbsp;Letra = com quem ele dorme</span></div>`;
+}
+/* Lista do que passou sem responsável (no mês): clicar abre o dia para escolher quem foi. */
+ACTIONS['rc-semquem'] = (el) => {
+  const l = rcStatsMes(el.dataset.ym || RF.ym).semQuemL;
+  openLayer({ html: `<div class="dh"><h2>Falta dizer quem foi</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+    <div class="db stack" style="gap:6px">${l.length ? l.map(d => `<button type="button" class="rc-comp-l rc-sq" data-act="rc-dia" data-day="${d.dia}" data-tip="Abrir o dia para escolher quem foi"><span class="mono">${esc(fmtDate(d.dia))} ${rcFh(d.ini)}</span><span class="rc-tt">${esc(d.titulo)}</span><span class="small rc-alert">escolher</span></button>`).join('') : '<div class="small muted">Nada pendente neste mês.</div>'}</div>` });
+};

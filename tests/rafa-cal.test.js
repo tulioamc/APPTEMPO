@@ -13,9 +13,10 @@ test('lados: Tulio/Adélia/Alice são do Tulio; Amanda/Buba/Fernanda/Niegile da 
 });
 test('compromisso sem responsável é apontado e vira horas do lado certo', () => {
   const m = setup();
-  m.db.setSetting('rafaComp', [{ id: 'c1', titulo: 'Terapia', dia: seg, ini: '10:00', fim: '11:00', precisa: true, quem: '' }, { id: 'c2', titulo: 'Médico', dia: seg, ini: '14:00', fim: '15:30', precisa: true, quem: 'FE' }]);
-  assert.equal(m.rcSemQuem(seg).length, 1);
-  const s = m.rcStatsMes('2026-12'); assert.equal(s.h.A, 1.5); assert.equal(s.h.T, 0);
+  m.db.setSetting('rafaComp', [{ id: 'c1', titulo: 'Terapia', dia: seg, ini: '10:00', fim: '11:00', precisa: true, quem: '' }, { id: 'c2', titulo: 'Médico', dia: seg, ini: '14:00', fim: '15:30', precisa: true, quem: 'FE' }, { id: 'c0', titulo: 'Passado', dia: '2020-01-06', ini: '10:00', fim: '11:00', precisa: true, quem: '' }]);
+  assert.equal(m.rcSemQuem(seg).length, 0);   // futuro sem responsável: ainda não cobra
+  assert.equal(m.rcSemQuem('2020-01-06').length, 1);   // passou sem dizer quem foi: cobra
+  const s = m.rcStatsMes(seg.slice(0, 7)); assert.equal(s.h.A, 1.5); assert.equal(s.h.T, 0);
 });
 test('choque: mesma pessoa com menos de 30 min (10 se online)', () => {
   const m = setup();
