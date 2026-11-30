@@ -572,7 +572,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('touchstart', (e) => { if (e.touches.length === 2 && e.target.closest && e.target.closest('[data-rc-zoom]')) pinca = { d: dist(e.touches), px: rcPx() }; }, { passive: true });
   document.addEventListener('touchmove', (e) => { if (!pinca || e.touches.length !== 2) return; e.preventDefault(); const g = e.target.closest('.rc-grade'); if (g) g.style.transform = `scaleY(${dist(e.touches) / pinca.d})`; }, { passive: false });
   document.addEventListener('touchend', (e) => { if (!pinca || e.touches.length) return; const g = document.querySelector('.rc-grade'); const esc = g && g.style.transform ? Number(/scaleY\(([\d.]+)\)/.exec(g.style.transform)?.[1] || 1) : 1; const px = pinca.px * esc; pinca = null; if (g) g.style.transform = ''; rcZoomPara(px); });
-  const rolarHoje = () => { const w = document.querySelector('.rc-grade-wrap'); const h = w && w.querySelector('.rc-cab.hoje'); if (w && h && w.scrollWidth > w.clientWidth && !w.dataset.rolou) { w.dataset.rolou = '1'; if (rcDeitado()) { if (rcWd(h.dataset.day) >= 5) w.scrollLeft = w.scrollWidth; } else w.scrollLeft = Math.max(0, h.offsetLeft - 32); } };   /* deitado: abre de seg a sex; no fim de semana, já mostra sáb e dom */
+  const rolarHoje = () => { const w = document.querySelector('.rc-grade-wrap'); const h = w && w.querySelector('.rc-cab.hoje'); const sem = w && w.querySelector('.rc-cab')?.dataset.day; if (w && h && w.scrollWidth > w.clientWidth && !w.dataset.rolou && RC.semRolada !== sem) { w.dataset.rolou = '1'; RC.semRolada = sem;   /* só na primeira vez que a semana aparece; redesenhos depois não mexem na rolagem */ if (rcDeitado()) { if (rcWd(h.dataset.day) >= 5) w.scrollLeft = w.scrollWidth; } else w.scrollLeft = Math.max(0, h.offsetLeft - 32); } };   /* deitado: abre de seg a sex; no fim de semana, já mostra sáb e dom */
   if (typeof MutationObserver !== 'undefined') new MutationObserver(() => rolarHoje()).observe(document.documentElement, { childList: true, subtree: true });
 }
 /* Semana/Dia: puxar para o lado além da borda passa para a próxima semana (ou dia); para o outro lado, a anterior.
@@ -587,7 +587,7 @@ function rcVirarSemana(d) {
     ACTIONS['rc-nav']({ dataset: { d } });
     /* depois de redesenhar: posiciona a rolagem e faz a semana nova entrar deslizando */
     const entra = (tent = 0) => { const w = document.querySelector('.rc-grade-wrap'), g = w && w.querySelector('.rc-grade'); if (!g) { if (tent < 10) requestAnimationFrame(() => entra(tent + 1)); return; }
-      w.dataset.rolou = '1'; w.scrollLeft = d > 0 ? 0 : w.scrollWidth;
+      w.dataset.rolou = '1'; RC.semRolada = w.querySelector('.rc-cab')?.dataset.day; w.scrollLeft = d > 0 ? 0 : w.scrollWidth;
       g.style.transition = 'none'; g.style.transform = `translateX(${d > 0 ? 35 : -35}%)`; g.style.opacity = '0.2'; void g.offsetWidth;
       g.style.transition = 'transform .32s cubic-bezier(.2,.8,.2,1), opacity .32s ease'; g.style.transform = ''; g.style.opacity = '';
       setTimeout(() => { g.style.transition = ''; RC._virando = 0; }, 360); };
