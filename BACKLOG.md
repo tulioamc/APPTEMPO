@@ -2,6 +2,7 @@
 
 ## DIRETRIZ PERMANENTE — mesma linguagem visual no app todo (pedido do Tulio, 30/11/2026)
 - **Sempre reaproveitar os componentes e padrões que já existem no app; nunca criar um jeito novo de fazer a mesma coisa.** Botões = pílula (`.btn`, `.seg`); setas/chevron de abrir e fechar = dentro de círculo (`.btn.icon`); itens com cor (projeto, cliente, tipo, pausa) = pílula colorida com o nome dentro (`.act-chip`, com `.act-sig` para o cliente), nunca "bolinha + nome"; cada categoria mantém sempre a mesma cor; tudo alinhado com os blocos de cima e de baixo; dica (hover) em botões e números soltos.
+- **Alinhamento visual (30/11/2026):** elementos lado a lado têm a mesma altura (ex.: botão redondo ao lado de um grupo de pílulas = mesma altura do grupo), a mesma linha de base e as bordas alinhadas com os blocos de cima e de baixo. Conferir isso em toda tela nova ou alterada, antes de publicar.
 - Antes de desenhar uma tela ou peça nova, procurar no app onde isso já existe e copiar o padrão. Sem gambiarras: se faltar um componente, criar um só e usar nos outros lugares também.
 - **Passagem de chat (obrigatório):** ao abrir um chat novo, a primeira resposta avisa o Tulio desta diretriz; ao encerrar/gerar o texto para colar no próximo chat, incluí-la e pedir ao Tulio que repita o aviso nos chats seguintes.
 
