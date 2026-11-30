@@ -86,6 +86,17 @@ function options(list, selected, { empty, emptyLabel = '—', label = (x) => x.n
 }
 const swatchPicker = colorPicker;
 
+/* ---------- toque que segura a rolagem ----------
+   Um "touchmove" que pode cancelar a rolagem (não passivo) preso no documento inteiro faz o celular esperar o
+   JavaScript a cada movimento do dedo, em qualquer tela: a rolagem engasga. Por isso esses ouvintes ficam só nos
+   elementos que precisam (grade do calendário, tarefa arrastável), ligados sozinhos quando aparecem na tela. */
+const TOQUES = [];
+function toqueAtivo(sel, fn) { TOQUES.push({ sel, fn, k: '_tq' + TOQUES.length }); ligaToquesLogo(); }
+function ligaToques() { TOQUES.forEach(t => document.querySelectorAll(t.sel).forEach(el => { if (el[t.k]) return; el[t.k] = 1; el.addEventListener('touchmove', t.fn, { passive: false }); })); }
+let _tqPend = false;
+function ligaToquesLogo() { if (_tqPend || typeof requestAnimationFrame === 'undefined') return; _tqPend = true; requestAnimationFrame(() => { _tqPend = false; ligaToques(); }); }
+if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.documentElement) new MutationObserver(() => { if (TOQUES.length) ligaToquesLogo(); }).observe(document.documentElement, { childList: true, subtree: true });
+
 /* ---------- modal / drawer ---------- */
 const layers = [];
 function openLayer({ kind = 'modal', wide = false, html, onMount, onClose, render }) {

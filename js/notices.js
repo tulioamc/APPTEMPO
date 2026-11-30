@@ -918,7 +918,7 @@ const endTouchDrag = (e) => {
 };
 document.addEventListener('pointerup', endTouchDrag);
 document.addEventListener('pointercancel', (e) => { if (e.pointerType === 'touch') { clearTouchDrag(); tActive = false; document.querySelectorAll('.todo.dragging, .todo.drop-before').forEach(x => x.classList.remove('dragging', 'drop-before')); } });
-document.addEventListener('touchmove', (e) => { if (tActive) e.preventDefault(); }, { passive: false });
+if (typeof toqueAtivo === 'function') toqueAtivo('.todo[data-tid]', (e) => { if (tActive) e.preventDefault(); });
 
 /* Alarme no Mac: o app de Mac cria um lembrete no app Lembretes (sincroniza com o iPhone).
    Só roda dentro do app de Mac; marca cada item como criado para não repetir.

@@ -583,10 +583,10 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   let pinca = null;
   const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   document.addEventListener('touchstart', (e) => { if (e.touches.length === 2 && e.target.closest && e.target.closest('[data-rc-zoom]')) pinca = { d: dist(e.touches), px: rcPx() }; }, { passive: true });
-  document.addEventListener('touchmove', (e) => { if (!pinca || e.touches.length !== 2) return; e.preventDefault(); const g = e.target.closest('.rc-grade'); if (g) g.style.transform = `scaleY(${dist(e.touches) / pinca.d})`; }, { passive: false });
+  if (typeof toqueAtivo === 'function') toqueAtivo('.rc-grade-wrap', (e) => { if (!pinca || e.touches.length !== 2) return; e.preventDefault(); const g = e.target.closest('.rc-grade'); if (g) g.style.transform = `scaleY(${dist(e.touches) / pinca.d})`; });
   document.addEventListener('touchend', (e) => { if (!pinca || e.touches.length) return; const g = document.querySelector('.rc-grade'); const esc = g && g.style.transform ? Number(/scaleY\(([\d.]+)\)/.exec(g.style.transform)?.[1] || 1) : 1; const px = pinca.px * esc; pinca = null; if (g) g.style.transform = ''; rcZoomPara(px); });
   const rolarHoje = () => { const w = document.querySelector('.rc-grade-wrap'); const h = w && w.querySelector('.rc-cab.hoje'); const sem = w && w.querySelector('.rc-cab')?.dataset.day; if (w && h && w.scrollWidth > w.clientWidth && !w.dataset.rolou && RC.semRolada !== sem) { w.dataset.rolou = '1'; RC.semRolada = sem;   /* só na primeira vez que a semana aparece; redesenhos depois não mexem na rolagem */ if (rcDeitado()) { if (rcWd(h.dataset.day) >= 5) w.scrollLeft = w.scrollWidth; } else w.scrollLeft = Math.max(0, h.offsetLeft - 32); } };   /* deitado: abre de seg a sex; no fim de semana, já mostra sáb e dom */
-  if (typeof MutationObserver !== 'undefined') new MutationObserver(() => rolarHoje()).observe(document.documentElement, { childList: true, subtree: true });
+  if (typeof MutationObserver !== 'undefined') new MutationObserver(() => { if (typeof S === 'undefined' || S.route === 'rafacal') rolarHoje(); }).observe(document.documentElement, { childList: true, subtree: true });
 }
 /* Semana/Dia: puxar para o lado além da borda passa para a próxima semana (ou dia); para o outro lado, a anterior.
    Celular: quando a rolagem chega ao fim, a grade acompanha o dedo; soltando depois de ~70 px ela sai de lado e a nova
@@ -611,7 +611,7 @@ function rcVirarSemana(d) {
 if (typeof document !== 'undefined' && document.addEventListener) {
   let tq = null;
   document.addEventListener('touchstart', (e) => { const w = e.target.closest && e.target.closest('.rc-grade-wrap'); if (!w || e.touches.length !== 1 || RC._virando) { tq = null; return; } tq = { w, x: e.touches[0].clientX, y: e.touches[0].clientY, xBorda: null, dir: 0, horiz: null }; }, { passive: true });
-  document.addEventListener('touchmove', (e) => { if (!tq || e.touches.length !== 1) return; const t = e.touches[0]; const dx = t.clientX - tq.x, dy = t.clientY - tq.y;
+  if (typeof toqueAtivo === 'function') toqueAtivo('.rc-grade-wrap', (e) => { if (!tq || e.touches.length !== 1) return; const t = e.touches[0]; const dx = t.clientX - tq.x, dy = t.clientY - tq.y;
     if (tq.horiz == null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) tq.horiz = Math.abs(dx) > Math.abs(dy);
     if (!tq.horiz) return;
     const b = rcBordas(tq.w); const vai = t.clientX < (tq.lastX ?? tq.x) ? 1 : -1; tq.lastX = t.clientX;
@@ -619,7 +619,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     if (tq.xBorda == null) return;
     const puxa = (tq.xBorda - t.clientX) * tq.dir; if (puxa <= 0) { const g = tq.w.querySelector('.rc-grade'); if (g) g.style.transform = ''; return; }
     if (e.cancelable) e.preventDefault(); const g = tq.w.querySelector('.rc-grade'); if (g) { g.style.transition = 'none'; g.style.transform = `translateX(${-tq.dir * Math.min(puxa * 0.6, 140)}px)`; g.style.opacity = String(1 - Math.min(puxa, 200) / 500); }
-  }, { passive: false });
+  });
   document.addEventListener('touchend', (e) => { if (!tq) return; const q = tq; tq = null; if (q.xBorda == null) return; const t = e.changedTouches[0]; const puxa = (q.xBorda - t.clientX) * q.dir; const g = q.w.querySelector('.rc-grade');
     if (puxa > 70) { rcVirarSemana(q.dir); return; }
     if (g) { g.style.transition = 'transform .22s ease, opacity .22s ease'; g.style.transform = ''; g.style.opacity = ''; setTimeout(() => { g.style.transition = ''; }, 240); } }, { passive: true });
