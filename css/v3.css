@@ -611,3 +611,19 @@ html.v3 .pl-rot-l .pl-rot-dias { display: inline-flex; gap: 3px; }
 html.v3 .pl-rot-l .pl-rot-pin { justify-self: center; }
 html.v3 .pl-rot-cab > span:nth-child(7) { text-align: center; }
 html.v3 .panel-b:has(> .pl-rot-cab) { overflow-x: auto; }
+
+/* Celular: navegação mais leve — abas e filtros numa linha só (rola para o lado em vez de quebrar), letra menor;
+   cartões de números e tabelas mais compactos (Financeiro PF e demais telas). */
+@media (max-width: 760px) {
+  html.v3 .content .seg { flex-wrap: nowrap !important; overflow-x: auto; max-width: 100%; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  html.v3 .content .seg::-webkit-scrollbar { display: none; }
+  html.v3 .content .seg > button, html.v3 .content .seg > a { font-size: 12px !important; padding: 5px 10px !important; min-height: 28px !important; white-space: nowrap; flex: 0 0 auto; }
+  html.v3 .content .panel-h { padding: 12px 14px !important; gap: 6px; }
+  html.v3 .content .panel-h h3 { font-size: 15px; }
+  html.v3 .content .panel-b { padding: 12px 14px !important; }
+  html.v3 .content table { font-size: 12px; }
+  html.v3 .content table td, html.v3 .content table th { padding-left: 6px; padding-right: 6px; }
+  html.v3 .content .kpi b, html.v3 .content .kpi .v, html.v3 .content .kpi-v { font-size: 1.35em !important; }
+  html.v3 .content .kpi { padding: 12px 14px !important; }
+  html.v3 .content .tag, html.v3 .content .chip { font-size: 11px; }
+}
