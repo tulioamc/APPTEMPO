@@ -2918,3 +2918,35 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-mel-n { width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2, var(--surface)); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85em; flex: 0 0 24px; }
 .rc-mel-n.top { background: var(--pos, #16A34A); color: #fff; }
 .rc-pt { width: 5px !important; height: 20px !important; border-radius: 3px !important; }
+.rf-head.rc-sem-horas, .rf-row.rc-sem-horas { grid-template-columns: repeat(7, minmax(0,1fr)); }
+.rc-barras { display: flex; flex-direction: column; gap: 2px; width: 100%; margin-top: 3px; }
+.rc-barras i { display: block; height: 6px; border-radius: 3px; }
+.rc-agenda { display: flex; flex-direction: column; gap: 12px; }
+.rc-ag-dia { display: flex; flex-direction: column; gap: 6px; }
+.rc-ag-dia .rc-cab { margin: 0; font-size: 1em; padding: 10px 12px; }
+.rc-ag-bl { border-radius: 12px; padding: 10px 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: baseline; cursor: pointer; }
+.rc-ag-bl.choque { outline: 2px solid #DC2626; outline-offset: 1px; }
+.rc-ag-bl .rc-ag-h { grid-row: span 2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rc-ag-bl b { font-size: 1.05em; }
+.rc-ag-bl span:last-child { opacity: .85; }
+.rc-ag-vazio { background: none; border: 1px dashed var(--line); border-radius: 12px; padding: 10px; color: var(--muted); font: inherit; text-align: left; }
+@media (max-width: 760px) {
+  .rc-legenda { display: none; }
+  .rc-cel { min-height: 56px !important; padding: 4px !important; }
+  .rc-cel .rf-top { font-size: .95em; }
+  .rc-cel .rc-dorme { font-size: .75em; }
+  .rc-grade { grid-template-columns: 34px repeat(var(--n), minmax(0, 1fr)); }
+  .rc-bl { font-size: .95em; padding: 6px 8px; }
+  .rc-cab { font-size: 1em; padding: 10px; }
+  .rc-dem { grid-template-columns: 6px 1fr; row-gap: 4px; }
+  .rc-dem .rc-hr { grid-column: 2; }
+  .rc-dem .rc-tt { grid-column: 2; white-space: normal; }
+  .rc-dem select, .rc-dem .small { grid-column: 2; }
+  .rc-dem > button { grid-column: 2; justify-self: start; }
+  .rc-rot-cab { display: none; }
+  .rc-rot-l { grid-template-columns: 1fr 1fr; background: var(--surface-2, var(--surface)); border-radius: 12px; padding: 8px; }
+  .rc-rot-l > input:first-child, .rc-rot-l .rc-dias { grid-column: 1 / -1; }
+  .rc-dias button { width: 34px; height: 32px; font-size: .9em; }
+  .rc-kpis { grid-template-columns: 1fr 1fr; }
+}
+.rf-head.rc-sem-horas > div:last-child { display: block !important; }

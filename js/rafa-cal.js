@@ -299,14 +299,14 @@ function rcPaineisHTML(ym) {
   const ficha = rcFicha().filter(x => x.v);
   const fichaHTML = ficha.length ? ficha.map(x => `<div class="row between"><span class="muted">${esc(x.k)}</span><span>${esc(x.v)}</span></div>`).join('') : '<div class="small muted">Ficha vazia: nascimento, plano de saúde, escola, pediatra, alergias…</div>';
   const grid = (a, b) => `<div class="grid2" style="margin-top:14px">${a}${b}</div>`;
-  return `
+  return `${rcVeHoras() ? `
   <div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Responsabilidades do mês</h3><span class="small muted">horas de Tulio, Adélia e Alice contam como do Tulio · as das demais, como da Amanda</span></div><div class="panel-b">
     <div class="rc-kpis">
       <div class="rc-kpi"><span class="small muted">Horas do Tulio</span><b class="mono">${rcFh1(s.h.T)}</b><span class="small muted">${s.dias.T.size} dia(s)</span></div>
       <div class="rc-kpi"><span class="small muted">Horas da Amanda</span><b class="mono">${rcFh1(s.h.A)}</b><span class="small muted">${s.dias.A.size} dia(s)</span></div>
       <div class="rc-kpi${s.semQuem ? ' att' : ''}"><span class="small muted">Sem responsável</span><b class="mono">${s.semQuem}</b><span class="small muted">daqui para frente</span></div>
       <div class="rc-kpi${s.choques ? ' neg' : ''}"><span class="small muted">Choques de horário</span><b class="mono">${s.choques}</b><span class="small muted">margem de 30 min</span></div>
-    </div></div></div>
+    </div></div></div>` : ''}
   ${grid(`<div class="panel"><div class="panel-h"><h3>Compromissos</h3><span class="grow"></span><button class="btn sm" data-act="rc-comp-novo" data-tip="Marca terapia, médico, escola ou outro compromisso do Rafa">${icon('plus')} Compromisso</button></div><div class="panel-b stack" style="gap:2px">${compHTML}</div></div>`,
     `<div class="panel"><div class="panel-h"><h3>Rotina do Rafa</h3><span class="grow"></span><button class="btn sm" data-act="rc-rot-abrir" data-tip="Itens fixos da semana (escola, terapias…), com rotina Normal e rotinas por período">Editar rotina</button></div><div class="panel-b"><div class="row between"><span>Normal</span><span class="mono">${nBase} item(ns)</span></div>${r.alt.map(a => `<div class="row between"><span>${esc(a.nome)}${emVigor?.id === a.id ? ' <span class="small" style="color:var(--pos)">em vigor hoje</span>' : ''}</span><span class="small muted">${a.ini && a.fim ? `${esc(fmtDate(a.ini))} a ${esc(fmtDate(a.fim))}` : 'guardada'} · ${a.modo === 'paralelo' ? 'junto' : 'sobrepõe'}</span></div>`).join('')}<div class="small muted" style="margin-top:8px">${nBase || r.alt.length ? '' : 'Ainda sem itens. '}O que tem responsável aparece nos dias do calendário; o que é seu entra no seu Calendário.</div></div></div>`)}
   ${grid(`<div class="panel"><div class="panel-h"><h3>Remédios</h3><span class="grow"></span><button class="btn sm" data-act="rc-rem-novo" data-tip="Cadastra um remédio fixo ou de doença">${icon('plus')} Remédio</button></div><div class="panel-b stack" style="gap:2px">${remHTML}${remSemana}</div></div>`,
@@ -328,7 +328,10 @@ ACTIONS['rc-dia'] = (el) => {
     <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-act="rc-dia-salvar" data-day="${iso}">Salvar</button></div>` });
 };
 ACTIONS['rc-dia-salvar'] = (el) => { rcDiaSalvar(el.dataset.day); document.querySelector('[data-act="close-layer"]')?.click(); db.emit(); };
-RC.vista = 'mes'; RC.dia = null;
+RC.vista = null; RC.dia = null;
+/* Contador de horas (Tulio × Amanda): só para o Tulio. Quando a área for compartilhada (etapa 2), quem entra como convidado não vê. */
+const rcVeHoras = () => !(typeof window !== 'undefined' && window.RAFA_CONVIDADO);
+const rcCel = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 760px)').matches;
 const RC_H0 = 6, RC_H1 = 22, RC_PX = 40;
 ACTIONS['rc-vista'] = (el) => { RC.vista = el.dataset.v; RC.dia = RC.dia || ymd(new Date()); render(); };
 ACTIONS['rc-nav'] = (el) => {
@@ -363,7 +366,7 @@ function rcGradeHTML(dias) {
 }
 VIEWS.rafacal = () => {
   if (typeof rcMigrarM === 'function') rcMigrarM();
-  const hoje = ymd(new Date()); RC.dia = RC.dia || hoje;
+  const hoje = ymd(new Date()); RC.dia = RC.dia || hoje; if (!RC.vista) RC.vista = rcCel() ? 'semana' : 'mes';
   const ym = RF.ym || hoje.slice(0, 7); RF.ym = ym;
   const [y, m] = ym.split('-').map(Number); const total = new Date(y, m, 0).getDate();
   let titulo, corpo;
@@ -372,7 +375,7 @@ VIEWS.rafacal = () => {
     const [yy, mm, dd] = RC.dia.split('-').map(Number);
     titulo = RC.vista === 'dia' ? `${RF_WD[rafaWd(yy, mm, dd)]}, ${dd} de ${RF_MES[mm - 1]} de ${yy}` : `Semana de ${fmtDateShort(dias[0])} a ${fmtDateShort(dias[6])}`;
     let t = 0, a = 0; dias.forEach(dia => rcDemandas(dia).forEach(x => { const l = rcLado(x.quem); if (l === 'T') t += x.fim - x.ini; else if (l === 'A') a += x.fim - x.ini; }));
-    corpo = `<div class="row" style="gap:12px;margin-bottom:8px"><span class="small"><span class="rf-t" data-tip="Horas com o lado do Tulio (Tulio, Adélia, Alice)">Tulio ${rcFh1(t)}</span> · <span class="rf-a" data-tip="Horas com o lado da Amanda">Amanda ${rcFh1(a)}</span></span></div>${rcGradeHTML(dias)}`;
+    corpo = (rcCel() && RC.vista === 'semana') ? rcAgendaHTML(dias) : `${rcVeHoras() ? `<div class="row" style="gap:12px;margin-bottom:8px"><span class="small"><span class="rf-t" data-tip="Horas com o lado do Tulio (Tulio, Adélia, Alice)">Tulio ${rcFh1(t)}</span> · <span class="rf-a" data-tip="Horas com o lado da Amanda">Amanda ${rcFh1(a)}</span></span></div>` : ''}${rcGradeHTML(dias)}`;
   } else {
     titulo = `${RF_MES[m - 1][0].toUpperCase()}${RF_MES[m - 1].slice(1)} de ${y}`;
     const first = new Date(y, m - 1, 1), last = new Date(y, m - 1, total);
@@ -382,10 +385,11 @@ VIEWS.rafacal = () => {
     const cel = (dt) => {
       const iso = ymd(dt), ds = rcDemandas(iso), ch = rcChoques(iso, ds); const who = rafaQuem(iso) === 'M' ? 'T' : rafaQuem(iso);
       const sem = iso >= hoje && ds.some(x => x.precisa && !x.quem);
-      return `<div class="rf-cell rc-cel rf-none${dt.getMonth() === m - 1 ? '' : ' rf-off'}${rafaWd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()) >= 5 ? ' rf-we' : ''}${sem ? ' rc-sem' : ''}${ch.length ? ' rc-choque' : ''}" data-act="rc-dia" data-day="${iso}"><span class="rf-top"><button type="button" class="rf-n rc-n" data-act="rc-ir-dia" data-day="${iso}" data-tip="Ver o dia com horários">${dt.getDate()}</button>${who ? `<span class="rc-dorme rc-d-${who}" data-tip="Dorme com ${esc(RF_NOME[who] || '')}">${who === 'X' ? 'T/A' : who}</span>` : ''}${ch.length ? `<span class="rc-ch" data-tip="${esc(ch.map(rcChoqueTxt).join('\n'))}">!</span>` : ''}</span>${ds.slice(0, 4).map(rcMiniBloco).join('')}${ds.length > 4 ? `<span class="small muted">+${ds.length - 4}</span>` : ''}</div>`;
+      return `<div class="rf-cell rc-cel rf-none${dt.getMonth() === m - 1 ? '' : ' rf-off'}${rafaWd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()) >= 5 ? ' rf-we' : ''}${sem ? ' rc-sem' : ''}${ch.length ? ' rc-choque' : ''}" data-act="rc-dia" data-day="${iso}"><span class="rf-top"><button type="button" class="rf-n rc-n" data-act="rc-ir-dia" data-day="${iso}" data-tip="Ver o dia com horários">${dt.getDate()}</button>${who ? `<span class="rc-dorme rc-d-${who}" data-tip="Dorme com ${esc(RF_NOME[who] || '')}">${who === 'X' ? 'T/A' : who}</span>` : ''}${ch.length ? `<span class="rc-ch" data-tip="${esc(ch.map(rcChoqueTxt).join('\n'))}">!</span>` : ''}</span>${rcCel() ? `<span class="rc-barras">${ds.map(d => `<i style="${rcBlocoEstilo(d)}"></i>`).join('')}</span>` : ds.slice(0, 4).map(rcMiniBloco).join('') + (ds.length > 4 ? `<span class="small muted">+${ds.length - 4}</span>` : '')}</div>`;
     };
     const sumSem = (w) => { let t = 0, a = 0; w.forEach(dt => rcDemandas(ymd(dt)).forEach(x => { const l = rcLado(x.quem); if (l === 'T') t += x.fim - x.ini; else if (l === 'A') a += x.fim - x.ini; })); return t || a ? `<span class="rf-t" data-tip="Horas com o lado do Tulio na semana">${rcFh1(t)}</span> <span class="rf-a" data-tip="Horas com o lado da Amanda na semana">${rcFh1(a)}</span>` : '<span class="faint">—</span>'; };
-    corpo = `<div class="rf-head">${RF_WD.map(d => `<div>${d}</div>`).join('')}<div>Horas</div></div>${rows.map(w => `<div class="rf-row">${w.map(cel).join('')}<div class="rf-sum">${sumSem(w)}</div></div>`).join('')}`;
+    const sh = rcVeHoras() && !rcCel();
+    corpo = `<div class="rf-head${sh ? '' : ' rc-sem-horas'}">${RF_WD.map(d => `<div>${rcCel() ? d[0] : d}</div>`).join('')}${sh ? '<div>Horas</div>' : ''}</div>${rows.map(w => `<div class="rf-row${sh ? '' : ' rc-sem-horas'}">${w.map(cel).join('')}${sh ? `<div class="rf-sum">${sumSem(w)}</div>` : ''}</div>`).join('')}`;
   }
   const vistas = `<div class="seg" role="tablist">${[['mes', 'Mês'], ['semana', 'Semana'], ['dia', 'Dia']].map(([k, n]) => `<button type="button" class="${RC.vista === k ? 'on' : ''}" data-act="rc-vista" data-v="${k}">${n}</button>`).join('')}</div>`;
   const ant = RC.vista === 'mes' ? 'Mês anterior' : RC.vista === 'semana' ? 'Semana anterior' : 'Dia anterior', prox = RC.vista === 'mes' ? 'Próximo mês' : RC.vista === 'semana' ? 'Próxima semana' : 'Próximo dia';
@@ -394,7 +398,7 @@ VIEWS.rafacal = () => {
     <button class="btn sm ghost" data-act="rc-nav" data-d="-1" data-tip="${ant}">‹</button><button class="btn sm ghost" data-act="rc-hoje" data-tip="Voltar para hoje">Hoje</button><button class="btn sm ghost" data-act="rc-nav" data-d="1" data-tip="${prox}">›</button>
     <button class="btn sm" data-act="rc-comp-novo" data-day="${RC.dia}" data-tip="Marca terapia, médico, escola ou outro compromisso do Rafa">${icon('plus')} Compromisso</button></div>
   <div class="panel"><div class="panel-b">
-    <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><b>${esc(titulo)}</b><span class="small muted">cor do bloco = quem está com ele · contorno amarelo = falta responsável · vermelho = choque de horário · letra = com quem ele dorme</span></div>
+    <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><b>${esc(titulo)}</b><span class="small muted rc-legenda">cor do bloco = quem está com ele · contorno amarelo = falta responsável · vermelho = choque de horário · letra = com quem ele dorme</span></div>
     ${corpo}
   </div></div>${rcPaineisHTML(ym)}` };
 };
@@ -496,3 +500,10 @@ function rcTextoSobre(hex) { const h = String(hex || '').replace('#', ''); if (h
 function rcBlocoEstilo(d) { if (!d.quem) return d.precisa ? 'background:transparent;color:inherit;box-shadow:inset 0 0 0 2px #EAB308' : 'background:var(--surface-3, #ddd);color:inherit'; const c = rcCor(d.quem); return `background:${c};color:${rcTextoSobre(c)}`; }
 const rcQuemCurto = (d) => d.quem ? esc(rcNome(d.quem).split(' (')[0]) : d.precisa ? 'sem responsável' : 'só aviso';
 const rcBlocoTip = (d) => esc(`${rcFh(d.ini)}–${rcFh(d.fim)} ${d.titulo}${d.modo === 'online' ? ' (online)' : ''}\n${d.quem ? 'Com ' + rcNome(d.quem) : d.precisa ? 'Sem responsável' : 'Não precisa de ninguém'}\nClique para escolher quem vai${d.fonte === 'c' ? ' ou editar' : ''}`);
+
+/* Semana no celular: lista de dias, um embaixo do outro, com os compromissos em cartões grandes na cor de quem vai. */
+function rcAgendaHTML(dias) {
+  const hoje = ymd(new Date());
+  return `<div class="rc-agenda">${dias.map(dia => { const ds = rcDemandas(dia), ch = rcChoques(dia, ds); const comCh = new Set(ch.flatMap(c => [c.a.id, c.b.id]));
+    return `<div class="rc-ag-dia${dia === hoje ? ' hoje' : ''}">${rcCabDia(dia)}${ds.length ? ds.map(d => `<div class="rc-ag-bl${comCh.has(d.id) ? ' choque' : ''}" style="${rcBlocoEstilo(d)}" data-act="rc-dia" data-day="${dia}" data-tip="${rcBlocoTip(d)}"><span class="rc-ag-h">${rcFh(d.ini)}–${rcFh(d.fim)}</span><b>${esc(d.titulo)}</b><span>${rcQuemCurto(d)}</span></div>`).join('') : `<button type="button" class="rc-ag-vazio" data-act="rc-dia" data-day="${dia}">Nada marcado</button>`}</div>`; }).join('')}</div>`;
+}
