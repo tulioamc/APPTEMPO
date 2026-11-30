@@ -99,8 +99,65 @@ function pauseBucketsOf(items) {
 }
 const pauseBucketChip = (b) => `<span class="act-chip act-chip-total" data-hl="pk:${b.kind}" style="--tb:${b.color}" data-tip="${esc((b.kind === 'whatsapp' && (b.detail || []).length ? 'Conversas que mais tomaram tempo\n' : '') + (b.detail || []).join('\n'))}"><i></i>${b.kind === 'other' ? `Pausa <span class="act-more">+${b.n}</span>` : esc(b.label)} <span class="faint">${fmtDur(b.ms)}</span></span>`;
 
+/* Seletor do topo da caixa: Relatório (como era) ou Resumo do dia. Fica salvo em 'tsModo'. */
+const repModoSeg = (cur) => `<div class="seg" style="display:flex;gap:6px;flex-wrap:wrap">${[['relatorio', 'Relatório', 'Gráficos e listas do período: projetos, tipos, pausas, programas e arquivos'], ['resumo', 'Resumo do dia', 'O dia escolhido em poucas linhas: trabalho, projetos, tarefas, to-dos e compromissos']].map(([k, l, tp]) => `<button type="button" class="btn sm ${cur === k ? 'primary' : ''}" data-act="ts-modo" data-modo="${k}" data-tip="${esc(tp)}">${l}</button>`).join('')}</div>`;
+ACTIONS['ts-modo'] = (el) => { db.setSetting('tsModo', el.dataset.modo === 'resumo' ? 'resumo' : 'relatorio'); db.emit(); };
+
+/* Resumo do dia: o dia aberto no Time Sheet em texto curto e listas (sem gráficos). */
+function resumoDiaPanelHTML(day) {
+  const hhmm = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const es = entriesOn(day), net = es.reduce((t, e) => t + entryMs(e), 0), bruto = unionBrutoMs(es), pausaMs = Math.max(0, bruto - net);
+  const dia = ymd(day);
+  // semana: os mesmos botões do relatório
+  const ws = new Date(day); ws.setHours(0, 0, 0, 0); ws.setDate(ws.getDate() - ((ws.getDay() + 6) % 7));
+  const metaH = Number(db.setting('metaDia', 6)) || 6;
+  const semana = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); const ms = entriesOn(d).reduce((t, e) => t + entryMs(e), 0); const on = ymd(d) === S.tsDay;
+    return `<button class="btn sm rep-wk-d${on ? ' primary' : ''}" data-act="ts-day" data-day="${ymd(d)}" data-tip="${esc(`${WEEKDAYS[d.getDay()]} ${fmtDate(ymd(d))}\nTrabalho: ${fmtDur(ms)}\n${Math.round(ms / (metaH * 36e5) * 100)}% da meta do dia (${metaH} h)\nClique para abrir o dia`)}"><span>${WEEKDAYS[d.getDay()]}</span><b>${ms > 0 ? fmtDur(ms) : '–'}</b></button>`; }).join('');
+  // projetos e tarefas do dia
+  const proj = new Map(), tarefas = new Map();
+  es.forEach(e => { const ms = entryMs(e); proj.set(e.project_id || '_', (proj.get(e.project_id || '_') || 0) + ms); if (e.task_id) { const t = db.get('tempo_tasks', e.task_id); const top = t && t.parent_id ? db.get('tempo_tasks', t.parent_id) || t : t; if (top) tarefas.set(top.id, { t: top, ms: (tarefas.get(top.id)?.ms || 0) + ms }); } });
+  const projItens = [...proj.entries()].map(([k, ms]) => { const pr = db.get('tempo_projects', k); const c = pr ? clientOf(pr) : null; return { label: pr?.name || 'Sem projeto', cli: c ? c.name : '', ms, color: corGraf(hexOf((c && c.color) || (pr && agOfProject(pr)?.color) || 'gray')) || GRAF_CORES[0] }; }).sort((x, y) => y.ms - x.ms);
+  const chip = (i) => `<span class="act-chip${i.cli ? ' act-chip-cli' : ''}" style="--tb:${i.color}"><i></i>${i.cli ? `<span class="act-sig">${esc(i.cli)}</span>` : ''}${esc(i.label)}</span>`;
+  const linha = (a, b) => `<div class="rep-li">${a}<b class="mono">${b}</b></div>`;
+  // to-dos e compromissos do dia
+  const todos = db.all('tempo_notices').filter(n => n.kind === 'todo' && n.data?.due && n.data.due.slice(0, 10) === dia);
+  const feitos = todos.filter(n => n.status === 'done'), abertos = todos.filter(n => n.status !== 'done');
+  const compromissos = typeof planoEventos === 'function' ? planoEventos(dia).filter(ev => ev.origem !== 'todo') : [];
+  const hora = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+  const ini = es.map(e => entryStart(e)).filter(Boolean).sort()[0];
+  const fim = es.flatMap(e => (e.segments || []).map(sg => sg.e || null)).filter(Boolean).sort().slice(-1)[0];
+  const frase = es.length
+    ? `${fmtDur(net)} de trabalho em ${projItens.length} ${projItens.length === 1 ? 'projeto' : 'projetos'}${ini ? `, das ${hhmm(ini)}${fim ? ' às ' + hhmm(fim) : ''}` : ''}. Bruto ${fmtDur(bruto)}, pausas ${fmtDur(pausaMs)}.`
+    : 'Nenhum registro de tempo neste dia.';
+  const bloco = (titulo, corpo) => `<div class="stack" style="gap:6px"><span class="lbl">${titulo}</span>${corpo}</div>`;
+  return `<div class="panel report-panel">
+    <div class="panel-h">
+      ${repModoSeg('resumo')}<span class="grow"></span>
+      <button class="btn sm icon" data-act="ts-shift" data-d="-1" aria-label="Dia anterior" data-tip="Dia anterior">${icon('chevL')}</button>
+      <span class="small muted" data-tip="Dia mostrado">${fmtDate(dia)}</span>
+      <button class="btn sm icon" data-act="ts-shift" data-d="1" aria-label="Próximo dia" data-tip="Próximo dia">${icon('chevR')}</button>
+    </div>
+    <div class="panel-b stack" style="gap:16px">
+      <div class="rep-hero">
+        <div data-tip="Trabalho do dia (líquido, sem pausas)"><div class="rep-hl">Trabalho</div><div class="rep-big mono">${fmtDur(net)}</div></div>
+        <div class="rep-sub">
+          <div data-tip="${esc(`Bruto ${fmtDur(bruto)}\nDo início ao fim das sessões, sem contar duas vezes o mesmo horário. Inclui as pausas.`)}"><div class="rep-hl">Bruto</div><b class="mono">${fmtDur(bruto)}</b></div>
+          <div data-tip="${esc(`Pausas ${fmtDur(pausaMs)}`)}"><div class="rep-hl">Pausas</div><b class="mono">${fmtDur(pausaMs)}</b></div>
+        </div>
+      </div>
+      <div class="rep-wk" aria-label="Semana">${semana}</div>
+      <div>${esc(frase)}</div>
+      ${projItens.length ? bloco('Onde foi o tempo', `<div class="rep-list">${projItens.map(i => linha(chip(i), fmtDur(i.ms))).join('')}</div>`) : ''}
+      ${tarefas.size ? bloco('Tarefas trabalhadas', `<div class="rep-list">${[...tarefas.values()].sort((x, y) => y.ms - x.ms).map(x => linha(`<span>${esc(x.t.name)}</span>`, fmtDur(x.ms))).join('')}</div>`) : ''}
+      ${todos.length ? bloco(`To-dos do dia · ${feitos.length} de ${todos.length} feitos`, `<div class="rep-list">${[...abertos, ...feitos].map(n => linha(`<span${n.status === 'done' ? ' class="muted" style="text-decoration:line-through"' : ''}>${esc(n.title)}</span>`, n.status === 'done' ? 'feito' : (n.data?.semHora ? '—' : n.data.due.slice(11, 16)))).join('')}</div>`) : ''}
+      ${compromissos.length ? bloco('Compromissos', `<div class="rep-list">${compromissos.map(ev => linha(`<span>${esc(ev.titulo)}</span>`, ev.diaTodo ? 'dia todo' : `${hora(ev.ini)}–${hora(ev.fim)}`)).join('')}</div>`) : ''}
+    </div>
+  </div>`;
+}
+
 /* Caixa "Relatório do Time Sheet". */
 function reportPanelHTML(day) {
+  if (db.setting('tsModo', 'relatorio') === 'resumo') return resumoDiaPanelHTML(day);
   const p = db.setting('tsPeriod', 'dia');
   const v = db.setting('tsReportView', 'tudo');
   const [a, b] = tsPeriodRange(day, p);
@@ -190,7 +247,7 @@ function reportPanelHTML(day) {
 
   return `<div class="panel report-panel">
     <div class="panel-h">
-      <h3>Relatório do Time Sheet</h3><span class="grow"></span>
+      ${repModoSeg('relatorio')}<span class="grow"></span>
       ${p === 'dia' ? `<button class="btn sm icon" data-act="ts-shift" data-d="-1" aria-label="Dia anterior" data-tip="Dia anterior">${icon('chevL')}</button>` : ''}
       <span class="small muted" data-tip="Período mostrado">${fmtDate(ymd(a))}${ymd(a) !== ymd(b) ? ' a ' + fmtDate(ymd(b)) : ''}</span>
       ${p === 'dia' ? `<button class="btn sm icon" data-act="ts-shift" data-d="1" aria-label="Próximo dia" data-tip="Próximo dia">${icon('chevR')}</button>` : ''}

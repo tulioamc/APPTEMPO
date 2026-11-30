@@ -1096,3 +1096,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.01.10 — Vacinas do Rafa: dTpa a lápis confirmada (15 a 16 anos, sem ?) e a anotação de gripe (6 meses) descartada.
 - V3.01.11 — Vacinas do Rafa: avisos de próxima dose nos Avisos com botão "Criar to-do" (gripe do ano a partir de 1º de abril; dTpa aos 15 anos pela data de nascimento da Ficha).
 - V3.01.12 — Notas fiscais: o que chega pela conversa da Alyne (Fênix) no WhatsApp passa a alimentar as Notas fiscais emitidas (mesma leitura da pasta do iCloud), sem duplicar; as notas de reembolso continuam como antes.
+- V3.01.13 — Relatório do Time Sheet: no topo da caixa, botões "Relatório" (como era) e "Resumo do dia" (trabalho, bruto e pausas, projetos, tarefas trabalhadas, to-dos feitos e a fazer, compromissos do dia). A escolha fica salva.
