@@ -775,3 +775,15 @@ html.v3 .panel-b:has(> .pl-rot-cab) { overflow-x: auto; }
   html.v3 .content .bank-row > :nth-child(4) { text-align: right; }
   html.v3 .content .bank-row > :nth-child(4) .tag { display: none; }
 }
+
+@media (max-width: 760px) {
+  /* Extrato: coluna do valor com largura fixa (bolinha à esquerda, valor à direita) para tudo alinhar; etiqueta longa termina em reticências */
+  html.v3 .content .bank-row { grid-template-columns: minmax(0, 1fr) auto 104px; }
+  html.v3 .content .bank-row > :nth-child(4) { display: flex !important; justify-content: space-between; align-items: center; width: 104px; }
+  html.v3 .content .bank-row > :nth-child(4) > span:first-child { margin-right: 0 !important; flex: none; }
+  html.v3 .content .bank-row > :nth-child(7) .bank-cat-btn { display: block; min-width: 0; max-width: 100%; overflow: hidden; }
+  html.v3 .content .bank-row > :nth-child(7) .bank-cat-btn .tag { max-width: 100%; }
+  /* rolagem fluida: o navegador só desenha as linhas que estão na tela (evitava os blocos pretos ao rolar) */
+  html.v3 .content .bank-row, html.v3 .content .bank-dia { content-visibility: auto; contain-intrinsic-size: auto 42px; }
+  html.v3 .content .bank-dia { contain-intrinsic-size: auto 28px; }
+}
