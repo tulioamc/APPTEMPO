@@ -86,12 +86,6 @@ function rcCelulaCls(iso) {
   const ds = rcDemandas(iso); if (!ds.length) return '';
   return (iso >= ymd(new Date()) && ds.some(d => d.precisa && !d.quem) ? ' rc-sem' : '') + (rcChoques(iso, ds).length ? ' rc-choque' : '');
 }
-function rcCelulaExtra(iso) {
-  const ds = rcDemandas(iso); if (!ds.length) return '';
-  const ch = rcChoques(iso, ds);
-  const dots = ds.map(d => `<span class="rc-dot${d.precisa && !d.quem ? ' sem' : ''}" style="--c:${d.quem ? rcCor(d.quem) : 'transparent'}" data-tip="${esc(`${rcFh(d.ini)}–${rcFh(d.fim)} ${d.titulo}${d.modo === 'online' ? ' (online)' : ''}\n${d.quem ? rcNome(d.quem) : d.precisa ? 'Sem responsável' : 'Não precisa de ninguém'}`)}"></span>`).join('');
-  return `<span class="rc-dots">${dots}${ch.length ? `<span class="rc-ch" data-tip="${esc(ch.map(rcChoqueTxt).join('\n'))}">!</span>` : ''}</span>`;
-}
 
 /* ---------- janela do dia: responsáveis ---------- */
 const rcQuemOpts = (sel) => `<option value="">Ninguém ainda</option>` + ['T', 'A'].map(l => `<optgroup label="Lado ${RC_LADO[l]}">${rcPessoas().filter(p => p.lado === l).map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</optgroup>`).join('');
@@ -290,26 +284,6 @@ ACTIONS['rc-ficha'] = () => {
   });
 };
 
-/* ---------- qual melhor horário? ---------- */
-ACTIONS['rc-melhor'] = () => {
-  const dur = Number(document.getElementById('rc-m-dur').value) / 60, quem = document.getElementById('rc-m-quem').value, online = document.getElementById('rc-m-on').checked;
-  const m = (online ? 10 : 30) / 60; const hoje = ymd(new Date()); const agora = new Date().getHours() + new Date().getMinutes() / 60;
-  const ach = [];
-  for (let i = 0; i < 21 && ach.length < 6; i++) {
-    const dia = rcAddDias(hoje, i); if (rcWd(dia) >= 5) continue;
-    const ocup = rcDemandas(dia).filter(x => x.quem === quem).map(x => [x.ini, x.fim]);
-    if (quem === 'T' && typeof planoFixosDoDia === 'function') { try { planoFixosDoDia(dia).forEach(f => ocup.push([f[0], f[1]])); } catch (e) { /* sem rotina */ } }
-    let pegou = 0;
-    for (let h = 8; h + dur <= 18 + 1e-6 && pegou < 2; h += 0.5) {
-      if (dia === hoje && h < agora + 1) continue;
-      if (ocup.some(([a, b]) => h < b + m - 1e-6 && h + dur > a - m + 1e-6)) continue;
-      ach.push({ dia, h }); pegou++; h += dur;
-    }
-  }
-  const box = document.getElementById('rc-m-res'); if (!box) return;
-  box.innerHTML = ach.length ? ach.map(a => `<div class="row between rc-mel-l"><span>${esc(fmtDate(a.dia))} · ${RF_WD[rcWd(a.dia)]} · ${rcFh(a.h)}–${rcFh(a.h + dur)}</span><button type="button" class="btn sm" data-act="rc-comp-novo" data-day="${a.dia}" data-ini="${rcHM(a.h)}" data-fim="${rcHM(a.h + dur)}" data-quem="${quem}" data-tip="Cria o compromisso neste horário">${icon('plus')} Marcar</button></div>`).join('') : '<div class="small muted">Não achei horário livre nas próximas 3 semanas (8h às 18h, dias úteis).</div>';
-};
-
 /* ---------- painéis da tela ---------- */
 function rcPaineisHTML(ym) {
   const hoje = ymd(new Date()); const s = rcStatsMes(ym);
@@ -337,10 +311,11 @@ function rcPaineisHTML(ym) {
     `<div class="panel"><div class="panel-h"><h3>Rotina do Rafa</h3><span class="grow"></span><button class="btn sm" data-act="rc-rot-abrir" data-tip="Itens fixos da semana (escola, terapias…), com rotina Normal e rotinas por período">Editar rotina</button></div><div class="panel-b"><div class="row between"><span>Normal</span><span class="mono">${nBase} item(ns)</span></div>${r.alt.map(a => `<div class="row between"><span>${esc(a.nome)}${emVigor?.id === a.id ? ' <span class="small" style="color:var(--pos)">em vigor hoje</span>' : ''}</span><span class="small muted">${a.ini && a.fim ? `${esc(fmtDate(a.ini))} a ${esc(fmtDate(a.fim))}` : 'guardada'} · ${a.modo === 'paralelo' ? 'junto' : 'sobrepõe'}</span></div>`).join('')}<div class="small muted" style="margin-top:8px">${nBase || r.alt.length ? '' : 'Ainda sem itens. '}O que tem responsável aparece nos dias do calendário; o que é seu entra no seu Calendário.</div></div></div>`)}
   ${grid(`<div class="panel"><div class="panel-h"><h3>Remédios</h3><span class="grow"></span><button class="btn sm" data-act="rc-rem-novo" data-tip="Cadastra um remédio fixo ou de doença">${icon('plus')} Remédio</button></div><div class="panel-b stack" style="gap:2px">${remHTML}${remSemana}</div></div>`,
     `<div class="panel"><div class="panel-h"><h3>Ficha do Rafa</h3><span class="grow"></span><button class="btn sm" data-act="rc-ficha" data-tip="Edita os dados do Rafa (plano, escola, pediatra, alergias…)">Editar ficha</button></div><div class="panel-b stack" style="gap:4px">${fichaHTML}</div></div>`)}
-  ${grid(`<div class="panel"><div class="panel-h"><h3>Qual melhor horário?</h3><span class="small muted">acha vaga para um compromisso novo</span></div><div class="panel-b stack" style="gap:10px">
-      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="rc-m-dur" class="input sm" aria-label="Duração"><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 h</option><option value="90">1 h 30</option><option value="120">2 h</option></select>
-        <select id="rc-m-quem" class="input sm" aria-label="Quem vai">${rcPessoas().map(p => `<option value="${p.id}">${esc(p.nome.split(' (')[0])}</option>`).join('')}</select>
-        <label class="rc-ck"><input id="rc-m-on" type="checkbox"> Online</label><button class="btn sm primary" data-act="rc-melhor" data-tip="Procura nas próximas 3 semanas (8h às 18h, dias úteis) um horário livre para essa pessoa, com a margem de choque">Sugerir</button></div>
+  ${grid(`<div class="panel"><div class="panel-h"><h3>Qual melhor horário?</h3><span class="small muted">escreva quando dá, uma possibilidade por linha</span></div><div class="panel-b stack" style="gap:10px">
+      <textarea id="rc-m-txt" class="input" rows="4" placeholder="Dia 21/12 a partir das 10h&#10;Dia 23/12 às 9h&#10;Entre 10 e 23 de novembro, terças, às 9h&#10;Quartas ou quintas, em novembro, pela manhã&#10;Terça à tarde">${esc(db.setting('rafaMelhorTxt', '') || '')}</textarea>
+      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="rc-m-dur" class="input sm" aria-label="Duração" data-tip="Quanto tempo dura o compromisso"><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 h</option><option value="90">1 h 30</option><option value="120">2 h</option></select>
+        <select id="rc-m-quem" class="input sm" aria-label="Quem vai" data-tip="Quem vai estar com o Rafa: o horário tem de estar livre para essa pessoa">${rcPessoas().map(p => `<option value="${p.id}">${esc(p.nome.split(' (')[0])}</option>`).join('')}</select>
+        <label class="rc-ck" data-tip="Online: a margem entre compromissos cai de 30 para 10 min"><input id="rc-m-on" type="checkbox"> Online</label><span class="grow"></span><button class="btn sm primary" data-act="rc-melhor" data-tip="Lê as possibilidades, tira o que bate com a agenda da pessoa (com a margem) e ordena do melhor para o pior">Sugerir</button></div>
       <div id="rc-m-res" class="stack" style="gap:4px"></div></div></div>`,
     `<div class="panel"><div class="panel-h"><h3>Pessoas e cores</h3><span class="grow"></span><button class="btn sm" data-act="rc-pes-nova" data-tip="Cadastra outra pessoa que leva ou busca o Rafa">${icon('plus')} Outro</button></div><div class="panel-b rc-pes-grid">${pesHTML}</div></div>`)}`;
 }
@@ -353,29 +328,171 @@ ACTIONS['rc-dia'] = (el) => {
     <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-act="rc-dia-salvar" data-day="${iso}">Salvar</button></div>` });
 };
 ACTIONS['rc-dia-salvar'] = (el) => { rcDiaSalvar(el.dataset.day); document.querySelector('[data-act="close-layer"]')?.click(); db.emit(); };
+RC.vista = 'mes'; RC.dia = null;
+const RC_H0 = 6, RC_H1 = 22, RC_PX = 40;
+ACTIONS['rc-vista'] = (el) => { RC.vista = el.dataset.v; RC.dia = RC.dia || ymd(new Date()); render(); };
+ACTIONS['rc-nav'] = (el) => {
+  const n = Number(el.dataset.d); RC.dia = RC.dia || ymd(new Date());
+  if (RC.vista === 'mes') { const [y, m] = (RF.ym || ymd(new Date()).slice(0, 7)).split('-').map(Number); RF.ym = ymd(new Date(y, m - 1 + n, 1)).slice(0, 7); RC.dia = RF.ym + '-01'; }
+  else { RC.dia = rcAddDias(RC.dia, RC.vista === 'semana' ? 7 * n : n); RF.ym = RC.dia.slice(0, 7); }
+  render();
+};
+ACTIONS['rc-hoje'] = () => { RC.dia = ymd(new Date()); RF.ym = RC.dia.slice(0, 7); render(); };
+ACTIONS['rc-ir-dia'] = (el) => { RC.dia = el.dataset.day; RC.vista = 'dia'; render(); };
+/* um compromisso do mês: bloco na cor de quem vai, com o nome do compromisso e de quem vai */
+const rcMiniBloco = (d) => `<span class="rc-mb" style="${rcBlocoStyle(d)}" data-tip="${rcBlocoTip(d)}"><b>${rcFh(d.ini)} ${esc(d.titulo)}</b><span>${rcQuemCurto(d)}</span></span>`;
+const rcBlocoStyle = rcBlocoEstilo;
+/* colunas com horário (semana e dia): blocos posicionados pela hora, lado a lado quando se sobrepõem */
+function rcColunaHTML(dia) {
+  const ds = rcDemandas(dia); const ch = rcChoques(dia, ds); const comChoque = new Set(ch.flatMap(c => [c.a.id, c.b.id]));
+  const lanes = []; const pos = ds.map(d => { let k = lanes.findIndex(f => f <= d.ini + 1e-6); if (k < 0) { k = lanes.length; lanes.push(0); } lanes[k] = d.fim; return k; });
+  const n = Math.max(1, lanes.length);
+  const blocos = ds.map((d, i) => { const top = (Math.max(d.ini, RC_H0) - RC_H0) * RC_PX, h = Math.max(18, (Math.min(d.fim, RC_H1) - Math.max(d.ini, RC_H0)) * RC_PX - 2);
+    return `<div class="rc-bl${comChoque.has(d.id) ? ' choque' : ''}" style="top:${top}px;height:${h}px;left:calc(${pos[i] * 100 / n}% + 2px);width:calc(${100 / n}% - 4px);${rcBlocoEstilo(d)}" data-act="rc-dia" data-day="${dia}" data-tip="${rcBlocoTip(d)}${comChoque.has(d.id) ? esc('\n' + ch.filter(c => c.a.id === d.id || c.b.id === d.id).map(rcChoqueTxt).join('\n')) : ''}"><b>${esc(d.titulo)}</b><span>${rcQuemCurto(d)}</span>${h > 44 ? `<span class="rc-bl-h">${rcFh(d.ini)}–${rcFh(d.fim)}</span>` : ''}</div>`; }).join('');
+  const agora = new Date(); const nowH = agora.getHours() + agora.getMinutes() / 60;
+  const linhaAgora = dia === ymd(agora) && nowH >= RC_H0 && nowH <= RC_H1 ? `<div class="rc-agora" style="top:${(nowH - RC_H0) * RC_PX}px"></div>` : '';
+  return `<div class="rc-col" style="height:${(RC_H1 - RC_H0) * RC_PX}px" data-act="rc-dia" data-day="${dia}">${Array.from({ length: RC_H1 - RC_H0 }, (_, k) => `<div class="rc-hl" style="top:${k * RC_PX}px"></div>`).join('')}${linhaAgora}${blocos}</div>`;
+}
+function rcCabDia(dia) {
+  const who = rafaQuem(dia) === 'M' ? 'T' : rafaQuem(dia); const [y, m, d] = dia.split('-').map(Number);
+  return `<button type="button" class="rc-cab${dia === ymd(new Date()) ? ' hoje' : ''}" data-act="rc-ir-dia" data-day="${dia}" data-tip="Abrir este dia"><span>${RF_WD[rafaWd(y, m, d)]} ${d}/${m}</span>${who ? `<span class="rc-dorme rc-d-${who}" data-tip="Dorme com ${esc(RF_NOME[who] || '')}">${who === 'X' ? 'T/A' : who}</span>` : ''}</button>`;
+}
+function rcGradeHTML(dias) {
+  const horas = Array.from({ length: RC_H1 - RC_H0 }, (_, k) => `<div class="rc-hr-l" style="top:${k * RC_PX}px">${RC_H0 + k}h</div>`).join('');
+  return `<div class="rc-grade" style="--n:${dias.length}"><div></div>${dias.map(rcCabDia).join('')}<div class="rc-horas" style="height:${(RC_H1 - RC_H0) * RC_PX}px">${horas}</div>${dias.map(rcColunaHTML).join('')}</div>`;
+}
 VIEWS.rafacal = () => {
   if (typeof rcMigrarM === 'function') rcMigrarM();
-  const ym = RF.ym || ymd(new Date()).slice(0, 7); RF.ym = ym;
-  const [y, m] = ym.split('-').map(Number); const total = new Date(y, m, 0).getDate(); const hoje = ymd(new Date());
-  const first = new Date(y, m - 1, 1), last = new Date(y, m - 1, total);
-  const start = new Date(first); start.setDate(first.getDate() - rafaWd(y, m, 1));
-  const end = new Date(last); end.setDate(last.getDate() + (6 - rafaWd(y, m, total)));
-  const rows = [];
-  for (let cur = new Date(start); cur <= end;) { const w = []; for (let i = 0; i < 7; i++) { w.push(new Date(cur)); cur.setDate(cur.getDate() + 1); } rows.push(w); }
-  const cel = (dt) => {
-    const iso = ymd(dt), ds = rcDemandas(iso), ch = rcChoques(iso, ds); const who = rafaQuem(iso) === 'M' ? 'T' : rafaQuem(iso);
-    const sem = iso >= hoje && ds.some(x => x.precisa && !x.quem);
-    const evs = ds.slice(0, 4).map(x => `<span class="rc-ev" data-tip="${esc(`${rcFh(x.ini)}–${rcFh(x.fim)} ${x.titulo}${x.modo === 'online' ? ' (online)' : ''}\n${x.quem ? rcNome(x.quem) : x.precisa ? 'Sem responsável' : 'Não precisa de ninguém'}`)}"><i class="rc-dot${x.precisa && !x.quem ? ' sem' : ''}" style="--c:${x.quem ? rcCor(x.quem) : 'transparent'}"></i><span>${rcFh(x.ini)} ${esc(x.titulo)}</span></span>`).join('') + (ds.length > 4 ? `<span class="small muted">+${ds.length - 4}</span>` : '');
-    return `<button type="button" class="rf-cell rf-none${dt.getMonth() === m - 1 ? '' : ' rf-off'}${rafaWd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()) >= 5 ? ' rf-we' : ''}${sem ? ' rc-sem' : ''}${ch.length ? ' rc-choque' : ''}" data-act="rc-dia" data-day="${iso}" data-tip="Quem leva e busca neste dia; compromissos"><span class="rf-top"><span class="rf-n">${dt.getDate()}</span>${who ? `<span class="rc-dorme rc-d-${who}" data-tip="Dorme com ${esc(RF_NOME[who] || '')}">${who === 'X' ? 'T/A' : who}</span>` : ''}${ch.length ? `<span class="rc-ch" data-tip="${esc(ch.map(rcChoqueTxt).join('\n'))}">!</span>` : ''}</span>${evs}</button>`;
-  };
-  const sumSem = (w) => { let t = 0, a = 0; w.forEach(dt => rcDemandas(ymd(dt)).forEach(x => { const l = rcLado(x.quem); if (l === 'T') t += x.fim - x.ini; else if (l === 'A') a += x.fim - x.ini; })); return t || a ? `<span class="rf-t" data-tip="Horas do Tulio na semana">${rcFh1(t)}</span> <span class="rf-a" data-tip="Horas da Amanda na semana">${rcFh1(a)}</span>` : '<span class="faint">—</span>'; };
-  const mesTitulo = `${RF_MES[m - 1][0].toUpperCase()}${RF_MES[m - 1].slice(1)} de ${y}`;
+  const hoje = ymd(new Date()); RC.dia = RC.dia || hoje;
+  const ym = RF.ym || hoje.slice(0, 7); RF.ym = ym;
+  const [y, m] = ym.split('-').map(Number); const total = new Date(y, m, 0).getDate();
+  let titulo, corpo;
+  if (RC.vista === 'semana' || RC.vista === 'dia') {
+    const seg = rcAddDias(RC.dia, -rcWd(RC.dia)); const dias = RC.vista === 'dia' ? [RC.dia] : Array.from({ length: 7 }, (_, i) => rcAddDias(seg, i));
+    const [yy, mm, dd] = RC.dia.split('-').map(Number);
+    titulo = RC.vista === 'dia' ? `${RF_WD[rafaWd(yy, mm, dd)]}, ${dd} de ${RF_MES[mm - 1]} de ${yy}` : `Semana de ${fmtDateShort(dias[0])} a ${fmtDateShort(dias[6])}`;
+    let t = 0, a = 0; dias.forEach(dia => rcDemandas(dia).forEach(x => { const l = rcLado(x.quem); if (l === 'T') t += x.fim - x.ini; else if (l === 'A') a += x.fim - x.ini; }));
+    corpo = `<div class="row" style="gap:12px;margin-bottom:8px"><span class="small"><span class="rf-t" data-tip="Horas com o lado do Tulio (Tulio, Adélia, Alice)">Tulio ${rcFh1(t)}</span> · <span class="rf-a" data-tip="Horas com o lado da Amanda">Amanda ${rcFh1(a)}</span></span></div>${rcGradeHTML(dias)}`;
+  } else {
+    titulo = `${RF_MES[m - 1][0].toUpperCase()}${RF_MES[m - 1].slice(1)} de ${y}`;
+    const first = new Date(y, m - 1, 1), last = new Date(y, m - 1, total);
+    const start = new Date(first); start.setDate(first.getDate() - rafaWd(y, m, 1));
+    const end = new Date(last); end.setDate(last.getDate() + (6 - rafaWd(y, m, total)));
+    const rows = []; for (let cur = new Date(start); cur <= end;) { const w = []; for (let i = 0; i < 7; i++) { w.push(new Date(cur)); cur.setDate(cur.getDate() + 1); } rows.push(w); }
+    const cel = (dt) => {
+      const iso = ymd(dt), ds = rcDemandas(iso), ch = rcChoques(iso, ds); const who = rafaQuem(iso) === 'M' ? 'T' : rafaQuem(iso);
+      const sem = iso >= hoje && ds.some(x => x.precisa && !x.quem);
+      return `<div class="rf-cell rc-cel rf-none${dt.getMonth() === m - 1 ? '' : ' rf-off'}${rafaWd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()) >= 5 ? ' rf-we' : ''}${sem ? ' rc-sem' : ''}${ch.length ? ' rc-choque' : ''}" data-act="rc-dia" data-day="${iso}"><span class="rf-top"><button type="button" class="rf-n rc-n" data-act="rc-ir-dia" data-day="${iso}" data-tip="Ver o dia com horários">${dt.getDate()}</button>${who ? `<span class="rc-dorme rc-d-${who}" data-tip="Dorme com ${esc(RF_NOME[who] || '')}">${who === 'X' ? 'T/A' : who}</span>` : ''}${ch.length ? `<span class="rc-ch" data-tip="${esc(ch.map(rcChoqueTxt).join('\n'))}">!</span>` : ''}</span>${ds.slice(0, 4).map(rcMiniBloco).join('')}${ds.length > 4 ? `<span class="small muted">+${ds.length - 4}</span>` : ''}</div>`;
+    };
+    const sumSem = (w) => { let t = 0, a = 0; w.forEach(dt => rcDemandas(ymd(dt)).forEach(x => { const l = rcLado(x.quem); if (l === 'T') t += x.fim - x.ini; else if (l === 'A') a += x.fim - x.ini; })); return t || a ? `<span class="rf-t" data-tip="Horas com o lado do Tulio na semana">${rcFh1(t)}</span> <span class="rf-a" data-tip="Horas com o lado da Amanda na semana">${rcFh1(a)}</span>` : '<span class="faint">—</span>'; };
+    corpo = `<div class="rf-head">${RF_WD.map(d => `<div>${d}</div>`).join('')}<div>Horas</div></div>${rows.map(w => `<div class="rf-row">${w.map(cel).join('')}<div class="rf-sum">${sumSem(w)}</div></div>`).join('')}`;
+  }
+  const vistas = `<div class="seg" role="tablist">${[['mes', 'Mês'], ['semana', 'Semana'], ['dia', 'Dia']].map(([k, n]) => `<button type="button" class="${RC.vista === k ? 'on' : ''}" data-act="rc-vista" data-v="${k}">${n}</button>`).join('')}</div>`;
+  const ant = RC.vista === 'mes' ? 'Mês anterior' : RC.vista === 'semana' ? 'Semana anterior' : 'Dia anterior', prox = RC.vista === 'mes' ? 'Próximo mês' : RC.vista === 'semana' ? 'Próxima semana' : 'Próximo dia';
   return { title: 'Calendário do Rafa', html: `
-  <div class="row" style="gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap"><span class="grow"></span>
-    <button class="btn sm ghost" data-act="rafa-nav" data-d="-1" data-tip="Mês anterior">‹</button><button class="btn sm ghost" data-act="rafa-today" data-tip="Voltar para este mês">Hoje</button><button class="btn sm ghost" data-act="rafa-nav" data-d="1" data-tip="Próximo mês">›</button></div>
+  <div class="row" style="gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap">${vistas}<span class="grow"></span>
+    <button class="btn sm ghost" data-act="rc-nav" data-d="-1" data-tip="${ant}">‹</button><button class="btn sm ghost" data-act="rc-hoje" data-tip="Voltar para hoje">Hoje</button><button class="btn sm ghost" data-act="rc-nav" data-d="1" data-tip="${prox}">›</button>
+    <button class="btn sm" data-act="rc-comp-novo" data-day="${RC.dia}" data-tip="Marca terapia, médico, escola ou outro compromisso do Rafa">${icon('plus')} Compromisso</button></div>
   <div class="panel"><div class="panel-b">
-    <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><b>${mesTitulo}</b><span class="small muted">bolinha = quem leva e busca (cor da pessoa) · letra = com quem ele dorme · amarelo = falta responsável · vermelho = choque de horário · clique num dia para escolher os responsáveis</span></div>
-    <div class="rf-head">${RF_WD.map(d => `<div>${d}</div>`).join('')}<div>Horas</div></div>
-    ${rows.map(w => `<div class="rf-row">${w.map(cel).join('')}<div class="rf-sum">${sumSem(w)}</div></div>`).join('')}
+    <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><b>${esc(titulo)}</b><span class="small muted">cor do bloco = quem está com ele · contorno amarelo = falta responsável · vermelho = choque de horário · letra = com quem ele dorme</span></div>
+    ${corpo}
   </div></div>${rcPaineisHTML(ym)}` };
 };
+
+/* ---------- Qual melhor horário? (texto livre) ----------
+   Cada linha é uma possibilidade: datas (dia 21/12, 21 de dezembro, entre 10 e 23 de novembro, em novembro), dias da semana
+   (segundas e terças, quartas ou quintas) e horário (às 9h, a partir das 10h, entre 15h e 17h, pela manhã, à tarde, à noite).
+   Sem data: próximas 4 semanas. Sem horário: 8h às 18h. "Às 9h" = começa às 9h; os outros são janelas. */
+const RC_MES_SA = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const RC_SEM = [['segunda', 0], ['terca', 1], ['quarta', 2], ['quinta', 3], ['sexta', 4], ['sabado', 5], ['domingo', 6]];
+const rcSemAcento = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function rcAnoDe(mes, dia, hoje) {   /* próxima ocorrência da data a partir de hoje */
+  const y = Number(hoje.slice(0, 4)); const iso = (yy) => `${yy}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+  return iso(y) >= rcAddDias(hoje, -1) ? iso(y) : iso(y + 1);
+}
+const rcHr = (h, m) => Number(h) + (m ? Number(m) / 60 : 0);
+function rcLerLinha(linha, hoje = ymd(new Date())) {
+  let t = ' ' + rcSemAcento(linha).replace(/\s+/g, ' ') + ' ';
+  const out = { datas: null, dias: null, ini: 8, fim: 18, exato: null, txt: linha.trim() };
+  const MES = '(' + RC_MES_SA.join('|') + ')';
+  const H = '(\\d{1,2})(?:[h:](\\d{2}))?';
+  let m;
+  /* horário */
+  if ((m = new RegExp(`(?:entre|das?|de) ${H}\\s*h?\\s*(?:e|as|a|ate) (?:as )?${H}\\s*h`).exec(t))) { out.ini = rcHr(m[1], m[2]); out.fim = rcHr(m[3], m[4]); t = t.replace(m[0], ' '); }
+  else if ((m = new RegExp(`(?:a partir d[ae]s?|depois d[ae]s?|apos as) ${H}\\s*h?`).exec(t))) { out.ini = rcHr(m[1], m[2]); out.fim = Math.max(out.ini + 1, 19); t = t.replace(m[0], ' '); }
+  else if ((m = new RegExp(`(?:ate as|antes d[ae]s?) ${H}\\s*h?`).exec(t))) { out.fim = rcHr(m[1], m[2]); out.ini = Math.min(7, out.fim - 1); t = t.replace(m[0], ' '); }
+  else if ((m = new RegExp(`(?:as|a|para as|pras) ${H}\\s*h\\b|\\b${H.replace('(?:[h:](\\d{2}))?', 'h(\\d{2})?')}\\b`).exec(t))) { const h = m[1] ?? m[3], mm = m[2] ?? m[4]; out.exato = rcHr(h, mm); t = t.replace(m[0], ' '); }
+  if (/\bmanha\b/.test(t)) { out.ini = 7; out.fim = 12; } else if (/\btarde\b/.test(t)) { out.ini = 12; out.fim = 18; } else if (/\bnoite\b/.test(t)) { out.ini = 18; out.fim = 21; }
+  /* datas */
+  const intervalo = (a, b) => { const l = []; for (let d = a; d <= b && l.length < 120; d = rcAddDias(d, 1)) l.push(d); return l; };
+  if ((m = new RegExp(`(?:entre|de|do dia|dos dias) (?:o dia |os dias )?(\\d{1,2}) (?:e|a|ate) (?:o dia )?(\\d{1,2}) (?:de ${MES}|\\/(\\d{1,2}))`).exec(t))) {
+    const mes = m[3] ? RC_MES_SA.indexOf(m[3]) + 1 : Number(m[4]); const a = rcAnoDe(mes, m[1], hoje); let b = rcAnoDe(mes, m[2], hoje); if (b < a) b = `${Number(a.slice(0, 4))}-${b.slice(5)}`;
+    out.datas = intervalo(a, b); t = t.replace(m[0], ' ');
+  } else if ((m = /(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/.exec(t))) {
+    const l = []; const re = /(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/g; let k;
+    while ((k = re.exec(t))) l.push(k[3] ? `${k[3].length === 2 ? '20' + k[3] : k[3]}-${k[2].padStart(2, '0')}-${k[1].padStart(2, '0')}` : rcAnoDe(Number(k[2]), k[1], hoje));
+    out.datas = l; t = t.replace(re, ' ');
+  } else if ((m = new RegExp(`(?:dia |dias )?(\\d{1,2})(?: (?:e|ou) (\\d{1,2}))? de ${MES}`).exec(t))) {
+    const mes = RC_MES_SA.indexOf(m[3]) + 1; out.datas = [rcAnoDe(mes, m[1], hoje), ...(m[2] ? [rcAnoDe(mes, m[2], hoje)] : [])]; t = t.replace(m[0], ' ');
+  } else if ((m = new RegExp(`(?:em|no mes de|durante|todo) (?:o mes de )?${MES}`).exec(t))) {
+    const mes = RC_MES_SA.indexOf(m[1]) + 1; const a = rcAnoDe(mes, 1, hoje.slice(0, 8) + '01'); const y = Number(a.slice(0, 4)); const n = new Date(y, mes, 0).getDate();
+    out.datas = intervalo(a, `${y}-${String(mes).padStart(2, '0')}-${n}`); t = t.replace(m[0], ' ');
+  } else if (/\bhoje\b/.test(t)) out.datas = [hoje]; else if (/\bamanha\b/.test(t)) out.datas = [rcAddDias(hoje, 1)];
+  else if (/proxima semana|semana que vem/.test(t)) { const seg = rcAddDias(hoje, 7 - rcWd(hoje)); out.datas = intervalo(seg, rcAddDias(seg, 6)); }
+  /* dias da semana */
+  const ds = RC_SEM.filter(([n]) => new RegExp(`\\b${n}`).test(t)).map(([, k]) => k);
+  if (ds.length) out.dias = ds; else if (/dias uteis|semana\b/.test(t) && !out.datas) out.dias = [0, 1, 2, 3, 4];
+  return out;
+}
+function rcOcupado(quem, dia) {
+  const l = rcDemandas(dia).filter(x => x.quem === quem).map(x => ({ a: x.ini, b: x.fim, t: x.titulo, online: x.modo === 'online' }));
+  if (quem === 'T' && typeof planoFixosDoDia === 'function') { try { planoFixosDoDia(dia).filter(f => !(f[3] && f[3].rafaCal)).forEach(f => l.push({ a: f[0], b: f[1], t: f[2] })); } catch (e) { /* sem rotina */ } }
+  if (quem === 'T' && typeof planoEventos === 'function') { try { planoEventos(dia, true).filter(e => !e.diaTodo && e.ocupa !== false).forEach(e => l.push({ a: e.ini, b: e.fim, t: e.titulo })); } catch (e) { /* sem agenda */ } }
+  return l;
+}
+/* Nota de cada horário: folga até o compromisso mais perto (quanto mais, melhor, até 2 h), dia sem nada da pessoa ganha,
+   cedo demais ou tarde demais perde um pouco, e datas mais próximas ganham levemente. */
+function rcMelhores(txt, dur, quem, online, agoraMs = Date.now()) {
+  const hoje = ymd(new Date(agoraMs)); const agoraH = new Date(agoraMs).getHours() + new Date(agoraMs).getMinutes() / 60;
+  const margem = (online ? 10 : 30) / 60; const cands = []; const semVaga = [];
+  String(txt || '').split(/\n|;/).map(x => x.trim()).filter(Boolean).forEach(linha => {
+    const r = rcLerLinha(linha, hoje); let datas = r.datas || Array.from({ length: 28 }, (_, i) => rcAddDias(hoje, i));
+    if (r.dias) datas = datas.filter(d => r.dias.includes(rcWd(d)));
+    else if (!r.datas) datas = datas.filter(d => rcWd(d) < 5);
+    datas = datas.filter(d => d >= hoje); let achou = 0;
+    datas.forEach(dia => {
+      const oc = rcOcupado(quem, dia); const starts = [];
+      if (r.exato != null) starts.push(r.exato); else for (let h = r.ini; h + dur <= r.fim + 1e-6; h += 0.25) starts.push(h);
+      starts.forEach(h => {
+        if (dia === hoje && h < agoraH + 1) return;
+        const m2 = (o) => o.online || online ? 10 / 60 : margem;
+        if (oc.some(o => h < o.b + m2(o) - 1e-6 && h + dur > o.a - m2(o) + 1e-6)) return;
+        const gaps = oc.map(o => o.b <= h ? h - o.b : o.a - (h + dur)).filter(g => g >= 0);
+        const folga = gaps.length ? Math.min(...gaps) : 3;
+        const dist = Math.round((new Date(dia + 'T12:00:00') - new Date(hoje + 'T12:00:00')) / 864e5);
+        const nota = Math.min(folga, 2) * 10 + (oc.length ? 0 : 6) - (h < 8 ? 4 : 0) - (h + dur > 19 ? 4 : 0) - dist * 0.15 + (r.exato != null ? 3 : 0);
+        cands.push({ dia, h, nota, folga, livre: !oc.length, linha: r.txt }); achou++;
+      });
+    });
+    if (!achou) semVaga.push(r.txt);
+  });
+  /* o melhor horário de cada dia, do melhor para o pior */
+  const porDia = {}; cands.forEach(c => { if (!porDia[c.dia] || c.nota > porDia[c.dia].nota) porDia[c.dia] = c; });
+  return { lista: Object.values(porDia).sort((a, b) => b.nota - a.nota).slice(0, 8), semVaga };
+}
+ACTIONS['rc-melhor'] = () => {
+  const txt = document.getElementById('rc-m-txt').value; db.setSetting('rafaMelhorTxt', txt);
+  const dur = Number(document.getElementById('rc-m-dur').value) / 60, quem = document.getElementById('rc-m-quem').value, online = document.getElementById('rc-m-on').checked;
+  const box = document.getElementById('rc-m-res'); if (!box) return;
+  if (!txt.trim()) { box.innerHTML = '<div class="small muted">Escreva quando dá (ex.: "terças de manhã" ou "dia 21/12 a partir das 10h").</div>'; return; }
+  const { lista, semVaga } = rcMelhores(txt, dur, quem, online);
+  const motivo = (c) => c.livre ? `${esc(rcNome(quem).split(' (')[0])} sem nada nesse dia` : c.folga >= 2 ? 'longe de outros compromissos' : `${rcFh(c.folga)} de folga até o compromisso mais perto`;
+  box.innerHTML = (lista.length ? lista.map((c, i) => `<div class="row rc-mel-l" style="gap:10px;align-items:center"><span class="rc-mel-n${i === 0 ? ' top' : ''}" data-tip="${i === 0 ? 'Melhor opção' : 'Posição na lista'}">${i + 1}</span><span class="grow"><b>${RF_WD[rcWd(c.dia)]}, ${esc(fmtDate(c.dia))} · ${rcFh(c.h)}–${rcFh(c.h + dur)}</b><br><span class="small muted">${motivo(c)} · ${esc(c.linha)}</span></span><button type="button" class="btn sm" data-act="rc-comp-novo" data-day="${c.dia}" data-ini="${rcHM(c.h)}" data-fim="${rcHM(c.h + dur)}" data-quem="${quem}" data-tip="Cria o compromisso neste horário">${icon('plus')} Marcar</button></div>`).join('') : '<div class="small muted">Nenhum horário livre nessas possibilidades.</div>')
+    + (semVaga.length ? `<div class="small rc-alert" style="margin-top:6px">Sem vaga: ${semVaga.map(esc).join(' · ')}</div>` : '');
+};
+
+/* ---------- blocos coloridos (cor de quem está com ele) ---------- */
+function rcTextoSobre(hex) { const h = String(hex || '').replace('#', ''); if (h.length < 6) return '#111'; const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? '#111' : '#fff'; }
+function rcBlocoEstilo(d) { if (!d.quem) return d.precisa ? 'background:transparent;color:inherit;box-shadow:inset 0 0 0 2px #EAB308' : 'background:var(--surface-3, #ddd);color:inherit'; const c = rcCor(d.quem); return `background:${c};color:${rcTextoSobre(c)}`; }
+const rcQuemCurto = (d) => d.quem ? esc(rcNome(d.quem).split(' (')[0]) : d.precisa ? 'sem responsável' : 'só aviso';
+const rcBlocoTip = (d) => esc(`${rcFh(d.ini)}–${rcFh(d.fim)} ${d.titulo}${d.modo === 'online' ? ' (online)' : ''}\n${d.quem ? 'Com ' + rcNome(d.quem) : d.precisa ? 'Sem responsável' : 'Não precisa de ninguém'}\nClique para escolher quem vai${d.fonte === 'c' ? ' ou editar' : ''}`);

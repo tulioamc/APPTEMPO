@@ -2895,3 +2895,26 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-dorme { font-size: .7em; font-weight: 800; color: #DF6788; margin-left: auto; }
 .rc-dorme.rc-d-T { color: #A100FF; }
 .rc-dorme.rc-d-X { color: #8E6BD8; }
+.rc-cel { cursor: pointer; }
+.rc-n { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; font-weight: 600; }
+.rc-n:hover { text-decoration: underline; }
+.rc-mb { display: flex; flex-direction: column; width: 100%; min-width: 0; border-radius: 6px; padding: 2px 5px; font-size: .66em; line-height: 1.25; margin-top: 2px; }
+.rc-mb b, .rc-mb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-mb b { font-weight: 600; }
+.rc-mb span { opacity: .85; }
+.rc-grade { display: grid; grid-template-columns: 44px repeat(var(--n), minmax(0, 1fr)); gap: 0 4px; }
+.rc-cab { display: flex; justify-content: space-between; align-items: center; gap: 4px; background: var(--surface-2, var(--surface)); border: 0; border-radius: 10px; padding: 6px 8px; margin-bottom: 6px; font: inherit; font-size: .85em; cursor: pointer; color: inherit; }
+.rc-cab.hoje { background: color-mix(in srgb, var(--accent, #A100FF) 18%, var(--surface-2, var(--surface))); font-weight: 700; }
+.rc-horas { position: relative; }
+.rc-hr-l { position: absolute; right: 6px; font-size: .7em; color: var(--muted); transform: translateY(-6px); }
+.rc-col { position: relative; background: var(--surface-2, var(--surface)); border-radius: 10px; cursor: pointer; }
+.rc-hl { position: absolute; left: 0; right: 0; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.rc-agora { position: absolute; left: 0; right: 0; border-top: 2px solid #DC2626; z-index: 2; }
+.rc-bl { position: absolute; border-radius: 8px; padding: 3px 6px; font-size: .74em; line-height: 1.25; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; z-index: 1; }
+.rc-bl b, .rc-bl span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-bl b { font-weight: 600; }
+.rc-bl .rc-bl-h { opacity: .8; font-size: .9em; }
+.rc-bl.choque { outline: 2px solid #DC2626; outline-offset: 1px; }
+.rc-mel-n { width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2, var(--surface)); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85em; flex: 0 0 24px; }
+.rc-mel-n.top { background: var(--pos, #16A34A); color: #fff; }
+.rc-pt { width: 5px !important; height: 20px !important; border-radius: 3px !important; }

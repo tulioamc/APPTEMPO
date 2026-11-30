@@ -68,3 +68,15 @@ test('sessão aberta com o computador mudo há mais de 1 h encerra no último re
   const e2 = m.db.insert('tempo_time_entries', { state: 'running', segments: [{ s: '2026-12-01T10:00:00Z', e: null }], edits: [] }, true);
   assert.equal(m.semSinalAutoEnd(e2, new Date('2026-12-01T14:00:00Z').getTime()), null);   // sem registro do Mac: sessão manual, não mexe
 });
+test('qual melhor horário: lê datas, dias da semana e horários em texto', () => {
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/view-rafa.js', 'js/rafa-cal.js'], ['db', 'rcLerLinha', 'rcMelhores'], { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
+  m.db.data = m.db.empty(); m.db.loaded = true; const H = '2026-11-29';
+  let r = m.rcLerLinha('Dia 21/12 a partir das 10h', H); assert.deepEqual(r.datas, ['2026-12-21']); assert.equal(r.ini, 10);
+  r = m.rcLerLinha('Dia 23/12 às 9h', H); assert.equal(r.exato, 9);
+  r = m.rcLerLinha('Dia 25/12 entre 15h e 17h', H); assert.equal(r.ini, 15); assert.equal(r.fim, 17);
+  r = m.rcLerLinha('segundas e terças entre 10 e 15 de dezembro', H); assert.deepEqual(r.dias, [0, 1]); assert.equal(r.datas.length, 6);
+  r = m.rcLerLinha('quartas ou quintas, em dezembro, pela manhã', H); assert.deepEqual(r.dias, [2, 3]); assert.equal(r.fim, 12); assert.equal(r.datas.length, 31);
+  m.db.setSetting('rafaComp', [{ id: 'a', titulo: 'X', dia: '2026-12-21', ini: '10:00', fim: '12:00', quem: 'A' }]);
+  const res = m.rcMelhores('Dia 21/12 a partir das 10h', 1, 'A', false, new Date('2026-11-29T23:00:00Z').getTime());
+  assert.equal(res.lista[0].h >= 12.5, true);   // 10h–12h ocupado + 30 min de margem
+});
