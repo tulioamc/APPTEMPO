@@ -229,7 +229,9 @@ function tkMotor(agora = new Date(), dias = 120, opts = null) {
   ativos.forEach(p => {
     const entDe = typeof projEntregaDasTarefas === 'function' ? projEntregaDasTarefas(p.id) : {};
     const todas = db.where('tempo_tasks', t => t.project_id === p.id && !t.parent_id && t.tipo !== 'reuniao' && !['done', 'cancelled'].includes(statusCat(t.status_id)));   // a tarefa fixa de reuniões fica fora do plano
-    const abertas = todas.filter(t => !statusParado(t.status_id));   // esperando cliente/aprovação: fora da fila
+    // projeto Behance (cases): as tarefas ficam na fila de tarefas, mas só entram no Calendário quando você fixa um bloco delas à mão
+    const soFixadas = typeof bhProjeto === 'function' && (bhProjeto() || {}).id === p.id; const fixadas = soFixadas ? new Set(planoPins().map(pn => pn.tid).filter(Boolean)) : null;
+    const abertas = todas.filter(t => !statusParado(t.status_id) && (!soFixadas || fixadas.has(t.id)));   // esperando cliente/aprovação: fora da fila
     if (todas.length && !abertas.length) return;
     if (abertas.length) abertas.forEach(t => {
       const pv = tkPrev(t); const feito = Math.max(0, taskMs(t.id) - (hojeMs.t[t.id] || 0)) / 60e3;   // até ontem

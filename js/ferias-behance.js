@@ -71,7 +71,7 @@ ACTIONS['bh-comecar'] = (el) => {
   const orig = c.origem ? db.get('tempo_projects', c.origem) : projects().find(p => (p.name || '').toLowerCase().includes(c.nome.toLowerCase()) || (clientOf(p)?.name || '').toLowerCase() === c.nome.toLowerCase());
   const pai = db.insert('tempo_tasks', { project_id: bh.id, parent_id: null, name: 'Case: ' + c.nome, status_id: st?.id || null, status_inherited: false, sem_pressa: true, deadline: null, notes: [[c.cat, c.nota].filter(Boolean).join(' · '), orig ? bhRascunho(orig) : ''].filter(Boolean).join('\n\n'), order: 0, depends_on: [], owner: null });
   BH_CHECK.forEach((nome, k) => db.insert('tempo_tasks', { project_id: bh.id, parent_id: pai.id, name: nome, status_id: st?.id || null, status_inherited: false, deadline: null, notes: '', order: k, depends_on: [], owner: null }));
-  lista[i] = { ...c, task_id: pai.id }; db.setSetting('behanceCases', lista); toast('Case começado no projeto Behance'); render();
+  lista[i] = { ...c, task_id: pai.id }; db.setSetting('behanceCases', lista); toast('Case virou tarefa no projeto Behance. Ela não entra no Calendário até você colocar'); render();
 };
 /* Projeto de cliente concluído (não pessoal, não o próprio Behance) → pergunta se vira case. Uma vez por projeto. */
 function behanceAvisos(today) {
@@ -85,7 +85,7 @@ function behanceAvisos(today) {
   projects().filter(p => p.id !== bh.id && statusCat(p.status_id) === 'done' && !ja.has(p.id) && (p.completed_at || p.updated_at || '').slice(0, 10) >= desde).forEach(p => {
     const cl = clientOf(p); const ag = cl?.agency_id ? db.get('tempo_agencies', cl.agency_id) : null;
     if ((cl && /pessoal|behance/i.test(cl.name || '')) || (ag && /pessoal/i.test(ag.name || ''))) return;   /* projetos da agência PESSOAL não viram case */
-    addNotice({ kind: 'behance', key: `bhcand:${p.id}`, title: `Vira case no Behance? ${p.name}`, body: `${cl ? cl.name + ' · ' : ''}projeto concluído. Sim cria a tarefa do case no projeto Behance, com o checklist (${BH_CHECK.join(', ').toLowerCase()}).`, entity: 'project', entity_id: p.id, project_id: p.id, data: { origem: p.id } }, true);
+    addNotice({ kind: 'behance', key: `bhcand:${p.id}`, title: `Vira case no Behance? ${p.name}`, body: `${cl ? cl.name + ' · ' : ''}projeto concluído. Sim coloca na lista de cases a fazer (Metas → Portfólio); a tarefa só nasce quando você começar o case.`, entity: 'project', entity_id: p.id, project_id: p.id, data: { origem: p.id } }, true);
   });
   /* publicação: a subtarefa "Publicação no Behance" concluída marca o case como publicado (vale para a meta do mês) */
   let mudou = false; const lista = bhCases().map(c => {
@@ -119,12 +119,10 @@ function bhRascunho(p) {
     'Para o texto: o desafio do cliente, a ideia central, as escolhas de forma (cor, tipo, movimento) e o resultado.'].filter(Boolean).join('\n');
 }
 ACTIONS['bh-sim'] = (el) => {
-  const n = db.get('tempo_notices', el.dataset.id); const p = n && db.get('tempo_projects', n.data?.origem); const bh = bhProjeto(); if (!n || !p || !bh) return;
-  const st = statuses('work').find(s => s.category === 'todo') || statuses('work')[0];
-  const pai = db.insert('tempo_tasks', { project_id: bh.id, parent_id: null, name: 'Case: ' + p.name, status_id: st?.id || null, status_inherited: false, sem_pressa: true, deadline: null, notes: bhRascunho(p), order: 0, depends_on: [], owner: null });
-  BH_CHECK.forEach((nome, i) => db.insert('tempo_tasks', { project_id: bh.id, parent_id: pai.id, name: nome, status_id: st?.id || null, status_inherited: false, deadline: null, notes: '', order: i, depends_on: [], owner: null }));
-  db.setSetting('behanceCases', [...bhCases(), { nome: p.name, origem: p.id, task_id: pai.id, criado_em: ymd(new Date()), publicado_em: null }]);
-  decideNotice(n, 'accepted', 'Case criado no projeto Behance'); toast('Case criado no projeto Behance'); render();
+  const n = db.get('tempo_notices', el.dataset.id); const p = n && db.get('tempo_projects', n.data?.origem); if (!n || !p) return;
+  /* Só entra na lista de cases a fazer (Metas → Portfólio). A tarefa só nasce quando você clicar em "Começar" na lista. */
+  db.setSetting('behanceCases', [...bhCases(), { nome: p.name, cat: 'Projetos concluídos', origem: p.id, task_id: null, criado_em: ymd(new Date()), publicado_em: null }]);
+  decideNotice(n, 'accepted', 'Case adicionado à lista de cases a fazer'); toast('Case adicionado à lista (Metas → Portfólio)'); render();
 };
 ACTIONS['bh-nao'] = (el) => {
   const n = db.get('tempo_notices', el.dataset.id); if (!n) return;
