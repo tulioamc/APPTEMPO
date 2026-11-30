@@ -5,7 +5,7 @@
    data e vacina em destaque e lote, validade e vacinador pequenos.
    Os dados vêm do cartão (transcrição de 30/11/2026). Ao editar a primeira caixa, o cartão inteiro passa a
    ficar salvo em tempo_settings.rafaVacinas ({ 'cal|coluna|bloco': { d, v, l, val, q, inc } }); até lá vale a transcrição.
-   Fora desta tela: os cartões avulsos (COVID, VOP, gripe de 2026) ainda não entraram.
+   No fim da tela ficam os cartões avulsos (gripe 2015, VOP 2015, Coronavac 2022, Pfizer 2023, gripe 2026), em ordem de data.
    ===================================================================== */
 const VAC_BLOCOS = ['1ª Dose', '2ª Dose', '3ª Dose', '1º Reforço', '2º Reforço'];
 const VAC_COLS = [
@@ -129,6 +129,19 @@ ACTIONS['vac-limpar'] = async (el) => {
   toast('Caixa limpa');
 };
 
+const VAC_AVULSOS = [
+  { d: '24/04/2015', v: 'Gripe (Influenza, Abbott)', l: 'K07R', val: '12/2015', q: 'Juliana', c: 'Etiqueta de gripe (também no cartão verde)' },
+  { d: '18/08/2015', v: 'VOP (pólio oral) · Campanha', q: '(rubrica)', c: 'Cartão PNI-Recife' },
+  { d: '06/02/2022', v: 'COVID-19 Coronavac · 1ª dose', l: '210480', val: '09/2022', q: 'Unicap', c: 'Cartão Recife Contra a Covid-19' },
+  { d: '06/03/2022', v: 'COVID-19 Coronavac · 2ª dose', l: '210527', val: '10/2022', q: 'Unicap', c: 'Cartão Recife Contra a Covid-19' },
+  { d: '22/04/2023', v: 'COVID-19 Pfizer pediátrica · 3ª dose', l: 'GG3661', val: '06/2023', q: 'Shopping RioMar', c: 'Cartão Recife Contra a Covid-19 (azul)' },
+  { d: '02/04/2026', v: 'Gripe (Influenza)', l: '2600940', val: '02/2027', q: 'Unid. 103', c: 'Comprovante PNI Recife Cuida' }
+];
+const vacAvulsosHTML = () => `<div class="vc-wrap"><div class="vc-grid" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr));min-width:0">${VAC_AVULSOS.map(e => {
+  const peq = [e.l ? 'lote ' + e.l : '', e.val ? 'val. ' + e.val : '', e.q || '', e.c || ''].filter(Boolean).join(' · ');
+  return `<div class="vc-cell cheio" style="cursor:default"><div class="vc-d">${e.d}</div><div class="vc-v">${e.v}</div><div class="vc-s">${peq}</div></div>`;
+}).join('')}</div></div>`;
+
 VIEWS.rafavac = () => {
   const dados = vacDados();
   const n = Object.keys(dados).filter(k => { const e = dados[k]; return e && (e.d || e.v); }).length;
@@ -140,7 +153,8 @@ VIEWS.rafavac = () => {
   </div></div>
   <div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Situações Especiais</h3></div><div class="panel-b">
     ${vacGrade('esp', VAC_ESP, dados, ['1º', '2º', '3º', '4º', '5º'])}
-  </div></div>` };
+  </div></div>
+  <div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Cartões avulsos</h3><span class="grow"></span><span class="small muted" data-tip="Cartões e comprovantes soltos, fora da caderneta verde">${VAC_AVULSOS.length} registros</span></div><div class="panel-b">${vacAvulsosHTML()}</div></div>` };
 };
 
 /* ---------- Fonte: as fotos originais do cartão, guardadas como registro ----------

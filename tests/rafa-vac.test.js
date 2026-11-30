@@ -26,3 +26,8 @@ test('mexer numa caixa incerta tira a marca de incerteza', () => {
   const m = setup(); assert.ok(m.vacDados()['cal|hpv|0'].inc);
   m.vacGravar('cal|hpv|0', { d: '28/04/2023', v: 'HPV' }); assert.ok(!m.vacDados()['cal|hpv|0'].inc);
 });
+test('cartões avulsos aparecem ao final da tela', () => {
+  const m = setup(); const h = m.VIEWS.rafavac().html;
+  const i = h.indexOf('Cartões avulsos'); assert.ok(i > h.indexOf('Situações Especiais'));
+  ['Coronavac', 'Pfizer pediátrica', 'VOP', '02/04/2026'].forEach(t => assert.ok(h.slice(i).includes(t), t));
+});
