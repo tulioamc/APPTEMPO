@@ -1,0 +1,212 @@
+/* =====================================================================
+   VACINAS DO RAFA — versão digital do cartão físico (caderneta verde "Calendário da Criança e Adolescente"
+   + página "Situações Especiais"). Mesmo layout e mesmas posições do cartão, inclusive as caixas em branco:
+   uma coluna por vacina, um bloco por dose (1ª, 2ª, 3ª dose, 1º e 2º reforço) e, dentro de cada caixa,
+   data e vacina em destaque e lote, validade e vacinador pequenos.
+   Os dados vêm do cartão (transcrição de 30/11/2026). Ao editar a primeira caixa, o cartão inteiro passa a
+   ficar salvo em tempo_settings.rafaVacinas ({ 'cal|coluna|bloco': { d, v, l, val, q, inc } }); até lá vale a transcrição.
+   Fora desta tela: os cartões avulsos (COVID, VOP, gripe de 2026) ainda não entraram.
+   ===================================================================== */
+const VAC_BLOCOS = ['1ª Dose', '2ª Dose', '3ª Dose', '1º Reforço', '2º Reforço'];
+const VAC_COLS = [
+  { id: 'bcg', n: 'BCG', s: 'Tuberculose' },
+  { id: 'hepb', n: 'Hepatite B' },
+  { id: 'polio', n: 'Poliomielite', s: 'OPV ou IPV' },
+  { id: 'dtp', n: 'DTP', s: 'Difteria, Tétano e Coqueluche' },
+  { id: 'hib', n: 'Haemophilus B', s: 'Hib' },
+  { id: 'rota', n: 'Rotavírus' },
+  { id: 'pn13', n: 'Pneumo Conjugada', s: '13V' },
+  { id: 'menc', n: 'Meningo C Conjugada' },
+  { id: 'var', n: 'Varicela', s: 'Catapora' },
+  { id: 'tri', n: 'Tríplice Viral', s: 'Sarampo, Rubéola e Caxumba' },
+  { id: 'hepa', n: 'Hepatite A' },
+  { id: 'hpv', n: 'HPV' },
+  { id: 'gripe', n: 'Gripe', s: 'Influenza' },
+  { id: 'tet', n: 'Tétano / dTpa' },
+  { id: 'mq', n: 'Meningo Quadrivalente Conjugada' },
+  { id: 'camp', n: 'Campanhas' },
+];
+const VAC_ESP = [{ id: 'raiva', n: 'Raiva' }, { id: 'pn23', n: 'Pneumo 23V' }, { id: 'menb', n: 'Meningo B' }];
+
+/* d = data, v = vacina, l = lote, val = validade, q = vacinador; inc = leitura incerta; imp = texto impresso no cartão; head = título impresso */
+const _vac = (d, v, l = '', val = '', q = '', x = {}) => ({ d, v, l, val, q, ...x });
+const _HEXA1 = ['17/06/2013', 'Infanrix Hexa', 'A21FB568A', '03/2015', 'Suely'];
+const _INF2 = ['22/08/2013', 'Infanrix', 'A20FA841A', '06/14', 'Roberto'];
+const _HEXA3 = ['06/11/2013', 'Infanrix Hexa', 'A21CB734A', '04/15', 'Sheila'];
+const _PED4 = ['02/10/2014', 'Pediacel', 'C4416AB', '08/15', 'Roberto'];
+const _TET5 = ['30/07/2018', 'Tetraxim', 'N1G051M?', '03/19', 'Roberto'];
+const VAC_SEED = {
+  'cal|bcg': [_vac('10/05/2013', 'BCG', '03P?', '08/14', 'Itala'), null, { imp: 'PPD · Teste de Mantoux' }, null, null],
+  'cal|hepb': [_vac('10/05/2013', 'Engerix', 'AHBVC157B3?', '09/14', 'Itala'), _vac('17/06/2013', 'Infanrix Hexa', 'A21FB568A', '03/2015', 'Suely'), _vac(..._HEXA3), null, null],
+  'cal|polio': [_vac(..._HEXA1), _vac(..._INF2), _vac(..._HEXA3), _vac(..._PED4), _vac(..._TET5)],
+  'cal|dtp': [_vac(..._HEXA1), _vac(..._INF2), _vac(..._HEXA3), _vac(..._PED4), _vac(..._TET5)],
+  'cal|hib': [_vac(..._HEXA1), _vac(..._INF2), _vac(..._HEXA3), _vac(..._PED4), null],
+  'cal|rota': [_vac('17/06/2013', 'Rotateq', 'H019493', '10/08/2014?', 'Suely'), _vac('22/08/2013', 'Rotateq', '1002640?', '10/14', 'Roberto'), _vac('06/11/2013', 'Rotateq', '5002554?', '11/14', 'Sheila'), null, null],
+  'cal|pn13': [_vac('17/06/2013', 'Prevenar', '919554', '02/14', 'Suely'), _vac('22/08/2013', 'Prevenar 13', '920182', '04/14', 'Roberto'), _vac('06/11/2013', 'Prevenar', '920182', '04/14', 'Sheila'), _vac('02/10/2014', 'Prevenar', '922539', '05/15', 'Roberto'), null],
+  'cal|menc': [_vac('30/07/2013', 'Menjugate', '726011', '06/15', 'Roberto'), _vac('02/10/2013', 'Meningite C', 'G71146?', '07/15', 'Roberto'), _vac('29/10/2014', 'Menjugate', '814011', '01/16', 'Roberto'), null, null],
+  'cal|var': [_vac('09/10/2014', 'Varivax', '379590', '03/16', 'Roberto'), _vac('31/01/2015', 'Varivax', '387778', '04/16', 'Roberto'), null, null, null],
+  'cal|tri': [_vac('19/12/2013', 'Priorix', '920473', '05/14', 'Roberto'), _vac('09/10/2014', 'MMR', '391522', '05/16', 'Roberto'), _vac('31/01/2015', 'MMR', '391522', '05/16', 'Roberto'), null, null],
+  'cal|hepa': [_vac('29/10/2014', 'Havrix', 'UB745AT', '02/16', 'Roberto'), _vac('21/11/2015', 'Havrix', 'B815AV', '02/17', 'Thalita'), null, null, null],
+  /* HPV: o nome da vacina não está escrito no cartão (a data e o lote estão na coluna do HPV); o COVID de 28/11/2026 foi escrito nesta coluna. */
+  'cal|hpv': [_vac('28/04/2023', 'HPV', '220004', '03/24', 'ASE?', { inc: true }), null, null, null, _vac('28/11/2026', 'COVID', 'RC2646', '03/27', 'Rosilene (Riomar)')],
+  'cal|gripe': [null, _vac('24/04/2015', 'Influenza (Abbott)', 'K07R', '12/15', 'Juliana'), _vac('19/05/2016', 'Influenza', '', '', '(carimbo)'), _vac('09/05/2017', 'Gripe', '', '03/18', '(carimbo)'), _vac('24/04/2019', 'Fluarix Tetra', 'BA358AA', '12/19', 'Roberto')],
+  /* escritas como "gripe" nesta coluna no cartão (2018 e 2022) */
+  'cal|tet': [null, null, null, _vac('07/05/2018', 'Gripe', '', '', '(carimbo)'), _vac('26/04/2022', 'Gripe (Fluarix Tetra)', 'AFLBA636AA', '12/2022', 'Macenir')],
+  'cal|mq': [_vac('21/11/2015', 'Nimenrix', 'FA128A', '03/17', 'Thalita'), _vac('26/04/2022', 'Menveo', 'AMXA567A', '31/03/2023', 'Macenir'), _vac('30/04/2024', 'Meningo ACWY', '230VML035?', '09/25', 'Sheyla (US J09)'), _vac('20/04/2024', 'Q Denga (dengue)', '548219', '01/25', 'Marisa', { inc: true }), _vac('12/08/2024', '', '', '', '', { inc: true })],
+  'cal|camp': [_vac('28/04/2023', 'Gripe', '230068', '02/24', '(riscado)'), _vac('13/04/2024', 'Influenza', '2400753', '01/25', ''), null, _vac('29/07/2025', 'Dengue', '564694', '06/26', 'Sheyla (US J09)'), _vac('29/07/2025', 'Gripe', '2501149', '02/26', 'Sheyla (US J09)')],
+  'esp|raiva': [null, null, null, null, null],
+  'esp|pn23': [null, null, { head: 'Febre Amarela' }, _vac('28/11/2026', 'Febre Amarela', '258VFA060S?', '08/28', 'Riomar'), null],
+  'esp|menb': [_vac('30/07/2018', 'Bexsero', '16H601?', '12/18', 'Roberto'), _vac('07/03/2019', 'Bexsero', 'ABX744AA', '02/20', 'Roberto'), { head: 'Febre Tifóide' }, null, null],
+};
+const vacSeedMapa = () => {
+  const m = {};
+  Object.entries(VAC_SEED).forEach(([k, l]) => l.forEach((e, b) => { if (e) m[`${k}|${b}`] = { ...e }; }));
+  return m;
+};
+const vacDados = () => { const s = db.setting('rafaVacinas', null); return s && typeof s === 'object' && !Array.isArray(s) ? s : vacSeedMapa(); };
+
+/* Grava uma caixa (e = { d, v, l, val, q }); tudo vazio = caixa limpa. Mexer na caixa tira a marca de "leitura incerta". */
+function vacGravar(chave, e) {
+  const dados = { ...vacDados() };
+  const limpo = { d: (e.d || '').trim(), v: (e.v || '').trim(), l: (e.l || '').trim(), val: (e.val || '').trim(), q: (e.q || '').trim() };
+  if (!limpo.d && !limpo.v && !limpo.l && !limpo.val && !limpo.q) delete dados[chave]; else dados[chave] = limpo;
+  db.setSetting('rafaVacinas', dados);
+}
+
+function vacCaixa(sec, col, nomeCol, b, e) {
+  const chave = `${sec}|${col}|${b}`;
+  const lugar = `${nomeCol} · ${sec === 'cal' ? VAC_BLOCOS[b] : 'Registro ' + (b + 1)}`;
+  if (e && e.head) return `<div class="vc-cell vc-head" data-tip="Título impresso no cartão, sem registro">${esc(e.head)}</div>`;
+  if (e && e.imp) return `<div class="vc-cell vc-imp" data-tip="Texto impresso no cartão, sem registro">${esc(e.imp)}</div>`;
+  const cheio = !!(e && (e.d || e.v || e.l || e.val || e.q));
+  const pequeno = cheio ? [e.l && 'Lote ' + e.l, e.val && 'val. ' + e.val, e.q].filter(Boolean).join(' · ') : '';
+  const tip = cheio ? [lugar, [e.v, e.d && 'em ' + e.d].filter(Boolean).join(' '), e.l && 'Lote: ' + e.l, e.val && 'Validade: ' + e.val, e.q && 'Vacinador: ' + e.q, e.inc ? 'Leitura incerta: conferir no cartão físico' : ''].filter(Boolean).join('\n') : `${lugar}\nSem registro no cartão. Clique para preencher.`;
+  return `<button type="button" class="vc-cell${cheio ? ' cheio' : ''}" data-act="vac-edit" data-sec="${sec}" data-col="${col}" data-b="${b}" data-tip="${esc(tip)}" aria-label="${esc(lugar)}">
+    ${cheio ? `<span class="vc-d">${esc(e.d || '—')}</span><span class="vc-v">${esc(e.v || '')}</span>${pequeno ? `<span class="vc-s">${esc(pequeno)}</span>` : ''}${e.inc ? '<span class="vc-q" aria-hidden="true">?</span>' : ''}` : ''}
+  </button>`;
+}
+
+function vacGrade(sec, cols, dados, rotulos) {
+  const topo = cols.map(c => `<div class="vc-h" data-tip="${esc(c.n + (c.s ? ' (' + c.s + ')' : ''))}"><span>${esc(c.n)}</span>${c.s ? `<small>${esc(c.s)}</small>` : ''}</div>`).join('');
+  const linhas = rotulos.map((rot, b) => `<div class="vc-rot" data-tip="${esc(sec === 'cal' ? rot + ' de cada vacina' : 'Registro ' + (b + 1))}">${esc(rot)}</div>${cols.map(c => vacCaixa(sec, c.id, c.n, b, dados[`${sec}|${c.id}|${b}`])).join('')}`).join('');
+  return `<div class="vc-wrap"><div class="vc-grid" style="grid-template-columns:76px repeat(${cols.length}, minmax(138px, 1fr))"><div class="vc-h vc-h0" data-tip="Dose ou reforço">Vacinas</div>${topo}${linhas}</div></div>`;
+}
+
+ACTIONS['vac-edit'] = (el) => {
+  const { sec, col } = el.dataset, b = Number(el.dataset.b);
+  const cols = sec === 'cal' ? VAC_COLS : VAC_ESP;
+  const nomeCol = (cols.find(c => c.id === col) || {}).n || col;
+  const e = vacDados()[`${sec}|${col}|${b}`] || {};
+  const lugar = sec === 'cal' ? VAC_BLOCOS[b] : 'Registro ' + (b + 1);
+  const campo = (id, rot, val, ph, extra = '') => `<div class="field"${extra}><label for="${id}">${rot}</label><input id="${id}" class="input" value="${esc(val || '')}" placeholder="${esc(ph)}" autocomplete="off"></div>`;
+  openLayer({
+    html: `<div class="dh"><h2>${esc(nomeCol)} · ${esc(lugar)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar">${icon('x')}</button></div>
+    <div class="db stack" style="gap:10px">
+      ${campo('vc-d', 'Data', e.d, 'dd/mm/aaaa')}
+      ${campo('vc-v', 'Vacina', e.v, 'ex.: Infanrix Hexa')}
+      <div class="small muted" style="margin-top:2px">Detalhes</div>
+      ${campo('vc-l', 'Lote', e.l, '')}${campo('vc-val', 'Validade', e.val, 'mm/aa')}${campo('vc-q', 'Vacinador', e.q, '')}
+    </div>
+    <div class="df">${(e.d || e.v || e.l || e.val || e.q) ? `<button class="btn" data-act="vac-limpar" data-key="${sec}|${col}|${b}" data-tip="Deixa a caixa em branco, como no cartão">Limpar caixa</button><span class="grow"></span>` : ''}<button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-act="vac-save" data-key="${sec}|${col}|${b}">Salvar</button></div>`,
+  });
+  setTimeout(() => document.getElementById('vc-d')?.focus(), 30);
+};
+
+ACTIONS['vac-save'] = async (el) => {
+  const v = (id) => (document.getElementById(id)?.value || '').trim();
+  const e = { d: v('vc-d'), v: v('vc-v'), l: v('vc-l'), val: v('vc-val'), q: v('vc-q') };
+  try { if (typeof db.refresh === 'function') await db.refresh(); } catch (x) { /* segue com o que tem */ }
+  vacGravar(el.dataset.key, e);
+  db.emit();
+  document.querySelector('[data-act="close-layer"]')?.click();
+  toast('Vacina salva');
+};
+ACTIONS['vac-limpar'] = async (el) => {
+  try { if (typeof db.refresh === 'function') await db.refresh(); } catch (x) { /* segue com o que tem */ }
+  vacGravar(el.dataset.key, {});
+  db.emit();
+  document.querySelector('[data-act="close-layer"]')?.click();
+  toast('Caixa limpa');
+};
+
+VIEWS.rafavac = () => {
+  const dados = vacDados();
+  const n = Object.keys(dados).filter(k => { const e = dados[k]; return e && (e.d || e.v); }).length;
+  const incertas = Object.values(dados).filter(e => e && e.inc).length;
+  return { title: 'Vacinas do Rafa', html: `
+  <div class="panel"><div class="panel-h"><h3>Calendário da Criança e Adolescente</h3><span class="grow"></span><button type="button" class="btn sm" data-act="vac-fonte" data-tip="Fotos originais do cartão, guardadas como registro (baixe com um clique)">${icon('doc')} Fonte</button><span class="small muted" data-tip="Quantidade de caixas com data ou vacina preenchidas">${n} ${n === 1 ? 'registro' : 'registros'}</span></div><div class="panel-b">
+    <div class="small muted" style="margin-bottom:10px">Mesmo layout e mesmas posições do cartão físico: cada caixa mostra a data e a vacina, e embaixo, pequeno, lote, validade e vacinador. Caixa mais clara = em branco no cartão. Clique numa caixa para editar${incertas ? ` · <span class="vc-q vc-q-i" aria-hidden="true">?</span> ${incertas === 1 ? 'leitura incerta' : incertas + ' leituras incertas'}, para conferir no cartão físico` : ''}.</div>
+    ${vacGrade('cal', VAC_COLS, dados, VAC_BLOCOS)}
+  </div></div>
+  <div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Situações Especiais</h3></div><div class="panel-b">
+    ${vacGrade('esp', VAC_ESP, dados, ['1º', '2º', '3º', '4º', '5º'])}
+  </div></div>` };
+};
+
+/* ---------- Fonte: as fotos originais do cartão, guardadas como registro ----------
+   Ficam na tabela tempo_vacina_fontes (fora da sincronização geral, por causa do tamanho das imagens, como a fila de ajustes).
+   Não aparecem na tela: só o botão "Fonte" abre a lista, e cada foto é baixada por um clique. */
+const VAC_FONTES_NOMES = {
+  IMG_8926: 'Caderneta verde: Situações Especiais', IMG_8927: 'COVID: Pfizer pediátrica, 3ª dose (2023)', IMG_8928: 'COVID: Coronavac, 2 doses (2022)',
+  IMG_8929: 'Etiqueta de gripe (2015)', IMG_8930: 'Cartão PNI-Recife: VOP (2015)', IMG_8931: 'Caderneta verde: página esquerda',
+  IMG_8932: 'Caderneta verde: página direita', IMG_8933: 'Comprovante de gripe (2026)',
+};
+const VF = { lista: null, erro: '', ly: null };
+const vfCli = () => db.adapter && db.adapter.client;
+const vfNomeDe = (arq) => VAC_FONTES_NOMES[String(arq || '').replace(/\.[a-z]+$/i, '')] || String(arq || 'Foto').replace(/\.[a-z]+$/i, '');
+const vfNomeArq = (nome) => nome.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'foto';
+function vfReduz(src) {   /* mantém boa qualidade: lado maior 2400 px, JPEG 0,9 */
+  return new Promise((ok) => {
+    const im = new Image();
+    im.onload = () => { const k = Math.min(1, 2400 / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.9)); };
+    im.onerror = () => ok(null); im.src = src;
+  });
+}
+const vfLer = (f) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(f); });
+async function vfCarregar() {
+  const cli = vfCli(); if (!cli) { VF.erro = 'Sem conexão com o banco agora.'; VF.lista = []; return; }
+  const { data, error } = await cli.from('tempo_vacina_fontes').select('id,nome,arquivo,ordem,created_at').order('ordem').order('created_at');
+  if (error) { VF.erro = /relation|does not exist|schema cache/i.test(error.message || '') ? 'A tabela das fotos ainda não foi criada no banco.' : 'Não consegui ler as fotos: ' + (error.message || 'erro'); VF.lista = []; return; }
+  VF.erro = ''; VF.lista = data || [];
+}
+function vfHTML() {
+  const l = VF.lista;
+  const linhas = l === null ? '<div class="small muted">Carregando…</div>' : l.length ? l.map(f => `<div class="vf-lin"><span class="grow">${esc(f.nome || 'Foto')}</span><button type="button" class="btn sm" data-act="vf-baixar" data-id="${f.id}" data-tip="Baixar a foto original (JPEG)">${icon('doc')} Baixar</button><button type="button" class="btn sm ghost" data-act="vf-del" data-id="${f.id}" data-nome="${esc(f.nome || 'Foto')}" data-tip="Remover esta foto do registro">${icon('trash')}</button></div>`).join('') : '<div class="small muted">Nenhuma foto guardada ainda.</div>';
+  return `<div class="dh"><h2>Fonte: fotos do cartão</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar">${icon('x')}</button></div>
+    <div class="db stack" style="gap:8px">${VF.erro ? `<div class="banner info">${esc(VF.erro)}</div>` : ''}${linhas}</div>
+    <div class="df"><label class="btn" data-tip="Guarda fotos novas como fonte. Os nomes IMG_8926 a IMG_8933 já ganham o título certo.">${icon('plus')} Anexar fotos<input type="file" accept="image/*" multiple hidden data-vf-arq></label>${VF.lista && VF.lista.length > 1 ? `<button type="button" class="btn" data-act="vf-baixar-todas" data-tip="Baixa todas as fotos, uma depois da outra">${icon('doc')} Baixar todas</button>` : ''}<span class="grow"></span><button class="btn" data-act="close-layer">Fechar</button></div>`;
+}
+const vfPintar = () => { if (VF.ly && VF.ly.box) VF.ly.box.innerHTML = vfHTML(); };
+ACTIONS['vac-fonte'] = async () => {
+  VF.lista = null; VF.erro = '';
+  VF.ly = openLayer({ html: vfHTML() });
+  VF.ly.box.addEventListener('change', async (e) => {
+    const inp = e.target.closest('[data-vf-arq]'); if (!inp) return;
+    const arqs = [...inp.files]; inp.value = ''; const cli = vfCli(); if (!arqs.length) return;
+    if (!cli) return toast('Sem conexão com o banco agora');
+    let n = 0, ord = (VF.lista || []).length;
+    for (const f of arqs) {
+      const bruto = await vfLer(f); const img = bruto && await vfReduz(bruto); if (!img) { toast('Não consegui ler ' + f.name); continue; }
+      const { error } = await cli.from('tempo_vacina_fontes').insert({ nome: vfNomeDe(f.name), arquivo: f.name, imagem: img, ordem: ord++ });
+      if (error) { VF.erro = /relation|does not exist|schema cache/i.test(error.message || '') ? 'A tabela das fotos ainda não foi criada no banco.' : 'Não consegui guardar ' + f.name + ': ' + (error.message || 'erro'); vfPintar(); return; }
+      n++;
+    }
+    await vfCarregar(); vfPintar(); if (n) toast(n === 1 ? 'Foto guardada' : n + ' fotos guardadas');
+  });
+  await vfCarregar(); vfPintar();
+};
+async function vfBaixar(id) {
+  const cli = vfCli(); if (!cli) return toast('Sem conexão com o banco agora');
+  const { data, error } = await cli.from('tempo_vacina_fontes').select('nome,imagem').eq('id', id).single();
+  if (error || !data) return toast('Não consegui baixar a foto');
+  const a = document.createElement('a'); a.href = data.imagem; a.download = `vacina-rafa-${vfNomeArq(data.nome)}.jpg`; document.body.appendChild(a); a.click(); a.remove();
+}
+ACTIONS['vf-baixar'] = (el) => vfBaixar(el.dataset.id);
+ACTIONS['vf-baixar-todas'] = async () => { for (const f of (VF.lista || [])) { await vfBaixar(f.id); await new Promise(r => setTimeout(r, 400)); } };
+ACTIONS['vf-del'] = async (el) => {
+  if (!(await confirmBox({ title: 'Remover esta foto?', body: el.dataset.nome + ' sai do registro. Não dá para desfazer.', ok: 'Remover' }))) return;
+  const cli = vfCli(); if (!cli) return toast('Sem conexão com o banco agora');
+  const { error } = await cli.from('tempo_vacina_fontes').delete().eq('id', el.dataset.id);
+  if (error) return toast('Não consegui remover');
+  await vfCarregar(); vfPintar();
+};

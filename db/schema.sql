@@ -461,3 +461,18 @@ create policy own_rows on public.tempo_ajustes for all using (user_id = auth.uid
 create index if not exists tempo_ajustes_user_idx on public.tempo_ajustes(user_id, status, created_at);
 drop trigger if exists tempo_touch on public.tempo_ajustes;
 create trigger tempo_touch before update on public.tempo_ajustes for each row execute function public.tempo_touch();
+
+-- Fotos originais do cartão de vacina do Rafa (30/11/2026): registro/fonte, fora da sincronização geral (JPEG em data URL).
+create table if not exists public.tempo_vacina_fontes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  nome text not null default '',
+  arquivo text,
+  imagem text not null,
+  ordem int not null default 0,
+  created_at timestamptz not null default now()
+);
+alter table public.tempo_vacina_fontes enable row level security;
+drop policy if exists own_rows on public.tempo_vacina_fontes;
+create policy own_rows on public.tempo_vacina_fontes for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create index if not exists tempo_vacina_fontes_user_idx on public.tempo_vacina_fontes(user_id, ordem, created_at);
