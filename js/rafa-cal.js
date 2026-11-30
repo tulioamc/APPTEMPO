@@ -344,3 +344,38 @@ function rcPaineisHTML(ym) {
       <div id="rc-m-res" class="stack" style="gap:4px"></div></div></div>`,
     `<div class="panel"><div class="panel-h"><h3>Pessoas e cores</h3><span class="grow"></span><button class="btn sm" data-act="rc-pes-nova" data-tip="Cadastra outra pessoa que leva ou busca o Rafa">${icon('plus')} Outro</button></div><div class="panel-b rc-pes-grid">${pesHTML}</div></div>`)}`;
 }
+
+/* ---------- tela própria: Calendário do Rafa (menu Filho) ---------- */
+ACTIONS['rc-dia'] = (el) => {
+  const iso = el.dataset.day; const [y, m, d] = iso.split('-').map(Number);
+  openLayer({ html: `<div class="dh"><h2>${esc(`${RF_WD[rafaWd(y, m, d)]}, ${d} de ${RF_MES[m - 1]} de ${y}`)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+    <div class="db"><div class="small muted">Dorme com: <b>${esc(RF_NOME[rafaQuem(iso)] || 'sem marcação')}</b> <span class="faint">(muda em Dias de Rafa)</span></div>${rcDiaHTML(iso)}</div>
+    <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-act="rc-dia-salvar" data-day="${iso}">Salvar</button></div>` });
+};
+ACTIONS['rc-dia-salvar'] = (el) => { rcDiaSalvar(el.dataset.day); document.querySelector('[data-act="close-layer"]')?.click(); db.emit(); };
+VIEWS.rafacal = () => {
+  if (typeof rcMigrarM === 'function') rcMigrarM();
+  const ym = RF.ym || ymd(new Date()).slice(0, 7); RF.ym = ym;
+  const [y, m] = ym.split('-').map(Number); const total = new Date(y, m, 0).getDate(); const hoje = ymd(new Date());
+  const first = new Date(y, m - 1, 1), last = new Date(y, m - 1, total);
+  const start = new Date(first); start.setDate(first.getDate() - rafaWd(y, m, 1));
+  const end = new Date(last); end.setDate(last.getDate() + (6 - rafaWd(y, m, total)));
+  const rows = [];
+  for (let cur = new Date(start); cur <= end;) { const w = []; for (let i = 0; i < 7; i++) { w.push(new Date(cur)); cur.setDate(cur.getDate() + 1); } rows.push(w); }
+  const cel = (dt) => {
+    const iso = ymd(dt), ds = rcDemandas(iso), ch = rcChoques(iso, ds); const who = rafaQuem(iso) === 'M' ? 'T' : rafaQuem(iso);
+    const sem = iso >= hoje && ds.some(x => x.precisa && !x.quem);
+    const evs = ds.slice(0, 4).map(x => `<span class="rc-ev" data-tip="${esc(`${rcFh(x.ini)}–${rcFh(x.fim)} ${x.titulo}${x.modo === 'online' ? ' (online)' : ''}\n${x.quem ? rcNome(x.quem) : x.precisa ? 'Sem responsável' : 'Não precisa de ninguém'}`)}"><i class="rc-dot${x.precisa && !x.quem ? ' sem' : ''}" style="--c:${x.quem ? rcCor(x.quem) : 'transparent'}"></i><span>${rcFh(x.ini)} ${esc(x.titulo)}</span></span>`).join('') + (ds.length > 4 ? `<span class="small muted">+${ds.length - 4}</span>` : '');
+    return `<button type="button" class="rf-cell rf-none${dt.getMonth() === m - 1 ? '' : ' rf-off'}${rafaWd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()) >= 5 ? ' rf-we' : ''}${sem ? ' rc-sem' : ''}${ch.length ? ' rc-choque' : ''}" data-act="rc-dia" data-day="${iso}" data-tip="Quem leva e busca neste dia; compromissos"><span class="rf-top"><span class="rf-n">${dt.getDate()}</span>${who ? `<span class="rc-dorme rc-d-${who}" data-tip="Dorme com ${esc(RF_NOME[who] || '')}">${who === 'X' ? 'T/A' : who}</span>` : ''}${ch.length ? `<span class="rc-ch" data-tip="${esc(ch.map(rcChoqueTxt).join('\n'))}">!</span>` : ''}</span>${evs}</button>`;
+  };
+  const sumSem = (w) => { let t = 0, a = 0; w.forEach(dt => rcDemandas(ymd(dt)).forEach(x => { const l = rcLado(x.quem); if (l === 'T') t += x.fim - x.ini; else if (l === 'A') a += x.fim - x.ini; })); return t || a ? `<span class="rf-t" data-tip="Horas do Tulio na semana">${rcFh1(t)}</span> <span class="rf-a" data-tip="Horas da Amanda na semana">${rcFh1(a)}</span>` : '<span class="faint">—</span>'; };
+  const mesTitulo = `${RF_MES[m - 1][0].toUpperCase()}${RF_MES[m - 1].slice(1)} de ${y}`;
+  return { title: 'Calendário do Rafa', html: `
+  <div class="row" style="gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap"><span class="grow"></span>
+    <button class="btn sm ghost" data-act="rafa-nav" data-d="-1" data-tip="Mês anterior">‹</button><button class="btn sm ghost" data-act="rafa-today" data-tip="Voltar para este mês">Hoje</button><button class="btn sm ghost" data-act="rafa-nav" data-d="1" data-tip="Próximo mês">›</button></div>
+  <div class="panel"><div class="panel-b">
+    <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><b>${mesTitulo}</b><span class="small muted">bolinha = quem leva e busca (cor da pessoa) · letra = com quem ele dorme · amarelo = falta responsável · vermelho = choque de horário · clique num dia para escolher os responsáveis</span></div>
+    <div class="rf-head">${RF_WD.map(d => `<div>${d}</div>`).join('')}<div>Horas</div></div>
+    ${rows.map(w => `<div class="rf-row">${w.map(cel).join('')}<div class="rf-sum">${sumSem(w)}</div></div>`).join('')}
+  </div></div>${rcPaineisHTML(ym)}` };
+};

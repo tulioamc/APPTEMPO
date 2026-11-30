@@ -2889,3 +2889,9 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-pes-grid { grid-template-columns: 1fr !important; }
 .rc-alt { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--surface-2, var(--surface)); border-radius: 14px; padding: 10px 12px; margin: 10px 0; }
 .rc-alt input[type=date] { width: 150px; flex: 0 0 auto; }
+.rc-ev { display: flex; gap: 4px; align-items: center; font-size: .68em; width: 100%; min-width: 0; }
+.rc-ev span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-ev .rc-dot { flex: 0 0 8px; width: 8px; height: 8px; }
+.rc-dorme { font-size: .7em; font-weight: 800; color: #DF6788; margin-left: auto; }
+.rc-dorme.rc-d-T { color: #A100FF; }
+.rc-dorme.rc-d-X { color: #8E6BD8; }

@@ -103,7 +103,6 @@ ACTIONS['rafa-open'] = (el) => {
       <div class="small muted" style="margin-bottom:6px">Quem fica com o Rafa</div>
       <div class="rf-picks">${btn('T', 'T')}${btn('A', 'A')}${btn('X', 'T/A')}${btn('', 'Limpar')}</div>
       <input type="hidden" id="rf-who" value="${esc(cur)}">
-      ${typeof rcDiaHTML === 'function' ? rcDiaHTML(iso) : ''}
       <div class="field" style="margin-top:14px"><span class="lbl">Horário</span>
         <input id="rf-hora" class="input" value="${esc(row.horario || '')}" placeholder="ex.: 8h às 18h"></div>
       <div class="field" style="margin-top:10px"><span class="lbl">Notas do dia <span class="faint">(aparecem também no Calendário)</span></span>
@@ -133,7 +132,6 @@ ACTIONS['rafa-save'] = (el) => {
   const notas = [...document.querySelectorAll('#rf-notas .rf-nota')].map(l => ({ t: l.querySelector('textarea').value.trim(), q: l.dataset.q || 'N' })).filter(n => n.t);
   patch.note = notas.map(n => n.t).join(' · ') || null;
   rafaMarcar(iso, patch);
-  if (typeof rcDiaSalvar === 'function') rcDiaSalvar(iso);
   const todas = { ...(db.setting('diaNotas', {}) || {}) };
   if (notas.length) todas[iso] = notas; else delete todas[iso];
   db.setSetting('diaNotas', todas);
@@ -190,10 +188,10 @@ VIEWS.rafa = () => {
     const we = rafaWd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()) >= 5 ? ' rf-we' : '';
     const off = inMes ? '' : ' rf-off';
     const tip = [who ? RF_NOME[who] : 'Sem marcação', r.auto && who ? 'marcado pelo app' : '', r.horario, r.note].filter(Boolean).join(' · ');
-    return `<button type="button" class="rf-cell rf-${who || 'none'}${we}${off}${r.auto && who ? ' rf-auto' : ''}${typeof rcCelulaCls === 'function' ? rcCelulaCls(iso) : ''}" data-act="rafa-open" data-day="${iso}" title="${esc(tip + (who ? ' · arraste para outro dia para trocar' : ''))}"${who ? ' draggable="true"' : ''} data-rf-drag="${iso}">
+    return `<button type="button" class="rf-cell rf-${who || 'none'}${we}${off}${r.auto && who ? ' rf-auto' : ''}" data-act="rafa-open" data-day="${iso}" title="${esc(tip + (who ? ' · arraste para outro dia para trocar' : ''))}"${who ? ' draggable="true"' : ''} data-rf-drag="${iso}">
       <span class="rf-top"><span class="rf-n">${dt.getDate()}</span>${r.horario ? `<span class="rf-hr">${esc(r.horario)}</span>` : ''}</span>
       <span class="rf-w">${who === 'X' ? 'T/A' : (who || '·')}</span>
-      ${rafaNotas(iso).map(n => `<span class="rf-obs nq-${n.q || 'N'}">${esc(n.t)}</span>`).join('')}${typeof rcCelulaExtra === 'function' ? rcCelulaExtra(iso) : ''}</button>`;
+      ${rafaNotas(iso).map(n => `<span class="rf-obs nq-${n.q || 'N'}">${esc(n.t)}</span>`).join('')}</button>`;
   };
 
   const weekRows = weeks.map(w => {
@@ -238,7 +236,7 @@ VIEWS.rafa = () => {
   <div class="panel"><div class="panel-b">
     <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
       <b>${mesTitulo}</b>
-      <span class="small muted">Letra = com quem ele dorme: T = Túlio · A = Amanda · T/A = troca no dia · bolinhas = quem leva e busca (cores em "Pessoas e cores") · amarelo = falta responsável · vermelho = choque de horário · mais claro = preenchido pelo app (seg/qua T, ter/qui A, sexta alterna) · clique num dia para editar</span>
+      <span class="small muted">Letra = com quem ele dorme: T = Túlio · A = Amanda · T/A = troca no dia · quem leva e busca fica no Calendário do Rafa · mais claro = preenchido pelo app (seg/qua T, ter/qui A, sexta alterna) · clique num dia para editar</span>
     </div>
     <div class="rf-head">${RF_WD.map(d => `<div>${d}</div>`).join('')}<div>Semana</div></div>
     ${weekRows}
@@ -267,7 +265,7 @@ VIEWS.rafa = () => {
     <div class="panel"><div class="panel-h"><h3>Por mês (ano)</h3></div><div class="panel-b">
       <table class="rf-tbl"><thead><tr><th>Mês</th><th style="text-align:right">Túlio</th><th style="text-align:right">Amanda</th><th style="text-align:right">Troca</th><th style="text-align:right">Vazio</th></tr></thead><tbody>${byMonth}</tbody></table>
     </div></div>
-  </div>${typeof rcPaineisHTML === 'function' ? rcPaineisHTML(ym) : ''}` };
+  </div>` };
 };
 
 /* Arrastar um dia para cima de outro troca quem fica com o Rafa nos dois (A ↔ T). Horário e nota ficam em cada dia. */
