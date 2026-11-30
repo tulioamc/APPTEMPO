@@ -3129,3 +3129,14 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-dbl:not(.aberto) .rc-qd.vazio { display: none; }
 .rc-dbl-q:empty { display: none; }
 .rc-grade-wrap { overscroll-behavior-x: contain; }
+/* Dias de Rafa: quadrado na cor de quem dorme (T roxo, A rosa, troca metade de cada); obs e compromissos em pílula branca com o texto na cor de quem colocou/vai */
+html.v3 .rf-cell.rf-T, .rf-cell.rf-T { background: #A100FF !important; }
+html.v3 .rf-cell.rf-A, .rf-cell.rf-A { background: #DF6788 !important; }
+html.v3 .rf-cell.rf-X, .rf-cell.rf-X { background: linear-gradient(135deg, #A100FF 50%, #DF6788 50%) !important; }
+.rf-cell.rf-T .rf-w, .rf-cell.rf-A .rf-w, .rf-cell.rf-X .rf-w, .rf-cell.rf-T .rf-n, .rf-cell.rf-A .rf-n, .rf-cell.rf-X .rf-n, .rf-cell.rf-T .rf-hr, .rf-cell.rf-A .rf-hr, .rf-cell.rf-X .rf-hr { color: #fff !important; }
+html.v3 .rf-cell.rf-auto:not(.rf-none) { border: 1.5px dashed rgba(255,255,255,.75) !important; }
+.rf-cell .rf-obs { background: #fff; border-radius: 999px; padding: 2px 7px; margin-top: 3px; font-weight: 600; color: #111; -webkit-line-clamp: 1; width: auto; max-width: 100%; white-space: nowrap; text-overflow: ellipsis; display: block; }
+.rf-cell .rf-obs.nq-T { color: #A100FF; }
+.rf-cell .rf-obs.nq-A { color: #DF6788; }
+.rf-cell .rf-obs.nq-N { color: #111; }
+.rf-cell.rf-none .rf-obs { box-shadow: inset 0 0 0 1px var(--line); }

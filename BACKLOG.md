@@ -1053,3 +1053,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.00.78 — Calendário do Rafa: Almoço automático em cada dia de escola, do fim da escola (e da busca logo depois) até a próxima atividade, no máximo até 14h. Quem dá é quem leva para a atividade seguinte (sem atividade, quem buscou); trocar quem dá ou o horário na janela do dia vale só naquele dia.
 - V3.00.79 — Calendário do Rafa: Almoço é bloco especial, na cor de quem dá com 50% de opacidade (texto escuro).
 - V3.00.80 — Almoço do Rafa com a cor de quem dá a 20%.
+- V3.00.81 — Dias de Rafa: quadrado do dia na cor de quem dorme (Tulio roxo, Amanda rosa, troca metade de cada), letra e número em branco; observações em pílula branca com o texto na cor de quem colocou; compromissos fora da rotina (do Calendário do Rafa) aparecem no dia também, em pílula branca com hora e nome, na cor de quem vai.
