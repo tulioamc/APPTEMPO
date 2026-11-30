@@ -685,7 +685,7 @@ function bankSummaryHTML(entity) {
       <span><button class="bank-cat-btn" data-act="bank-biz" data-id="${t.id}" title="Trocar entre PF e PJ">${accTag(eff)}</button></span>
       <span>${cat ? `<button class="bank-cat-btn" data-act="bank-cat" data-entity="${t.entity}" data-cp="${esc(k)}" data-flow="${t.flow}">${catTag(cat)}${subTag(t)}${autoCat[k] === cat ? ' <span class="faint small">sugerido</span>' : ''}</button>`
         : sug ? `<span class="bank-cat-btn" style="cursor:default">${catTag(sug)} <span class="faint small">sugerido</span></span>`
-        : `<button class="btn sm ghost" data-act="bank-cat" data-entity="${t.entity}" data-cp="${esc(k)}" data-flow="${t.flow}">Definir categoria</button>`}${t.tag ? ` <span class="tag tg" style="${cssTb(TAG_COLOR[t.tag] || '#8a8f98')}">${esc(t.tag)}</span>` : ''}</span>
+        : `<button class="btn sm ghost" data-act="bank-cat" data-entity="${t.entity}" data-cp="${esc(k)}" data-flow="${t.flow}"><span class="tg-f">Definir categoria</span><span class="tg-a">Definir</span></button>`}${t.tag ? ` <span class="tag tg" style="${cssTb(TAG_COLOR[t.tag] || '#8a8f98')}">${esc(t.tag)}</span>` : ''}</span>
       <span class="small muted bm">${bankRowExtra(t)}</span></div>`;
   };
   BANK.openM = BANK.openM || {};
@@ -755,18 +755,24 @@ function bankSummaryHTML(entity) {
   const inRep = bankInReportHTML(entity, ym, inBase, (t) => isExt(t) || (BANK.reemb !== true && isReimb(t)));
   const nSel = Object.keys(BANK.sel || {}).length;
   const selBar = nSel ? `<div class="row" style="gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;padding:8px 12px;background:var(--surface-2);border-radius:10px"><b class="small">${nSel} selecionado(s)</b><button class="btn sm primary" data-act="bank-bulk-cat">Mudar categoria</button><button class="btn sm danger" data-act="bank-bulk-del">Excluir</button><button class="btn sm ghost" data-act="bank-bulk-clear">Limpar seleção</button></div>` : '';
-  return `${bar}${selBar}<div class="kpis">
+  /* 30/11 celular: os cartões de totais ficam num bloco "Resumo" fechado; só são montados quando abre */
+  const celRes = !!(window.matchMedia && window.matchMedia('(max-width: 760px)').matches);
+  const resOpen = BANK.resOpen === true;
+  const kpisHTML = (!celRes || resOpen) ? `<div class="kpis">
     <div class="kpi tom-pos"><span class="k">${dot(GREEN)}Entradas</span><span class="v">${fmtMoney0(ent)}</span><span class="s">externas, sem reembolsos</span></div>
     <div class="kpi tom-neg"><span class="k">${dot(RED)}Saídas</span><span class="v">${fmtMoney0(Math.abs(sai))}</span><span class="s">${entity === 'pf' ? 'PF + PJ, sem terapias' : 'só PJ, sem terapias'}</span></div>
     <div class="kpi tom-neu"><span class="k">${dot(GREEN)}Reembolsos recebidos</span><span class="v">${fmtMoney0(reimbIn)}</span><span class="s">plano de saúde</span></div>
     <div class="kpi tom-cinza"><span class="k">${dot(RED)}Terapias pagas</span><span class="v">${fmtMoney0(ther)}</span><span class="s">pagas pelo PF</span></div>
     <div class="kpi ${ent + sai > 0 ? 'tom-pos' : ent + sai < 0 ? 'tom-neg' : 'tom-cinza'}"><span class="k">Sobra</span><span class="v">${fmtMoney0(ent + sai)}</span><span class="s">entradas − saídas</span></div>
     ${cartao ? `<div class="kpi tom-cinza"><span class="k">Fatura do cartão</span><span class="v">${fmtMoney0(cartao)}</span><span class="s">paga · conta uma vez, pelos itens</span></div>` : ''}
-  </div>
+  </div>` : '';
+  const resHead = `<div class="gg-head ex-head small muted bank-res-head" data-act="bank-restoggle" data-tip="${resOpen ? 'Fechar' : 'Abrir'} o resumo do mês (entradas, saídas, sobra…)"><button class="btn sm ghost gg-tg" data-act="bank-restoggle" aria-expanded="${resOpen}" data-tip="${resOpen ? 'Fechar' : 'Abrir'} o resumo">${icon(resOpen ? 'chevD' : 'chevR')}</button><span class="ex-t">Resumo</span></div>`;
+  const segsHTML = `<div style="display:flex;flex-wrap:wrap;gap:28px;align-items:center;margin-bottom:10px">${entity === 'pf' ? `<div class="seg">${[['all', 'Tudo'], ['conta', 'Conta'], ['cartao', 'Cartão']].map(([k, l]) => `<button class="${origin === k ? 'on' : ''}" data-act="bank-origin" data-v="${k}">${l}</button>`).join('')}</div>` : ''}${`<div class="seg">${[['entrada', 'Entrada', 'Dinheiro que entrou'], ['saida', 'Saída', 'Tudo que saiu, menos terapias'], ['terapia', 'Terapia', 'Pagamentos de terapia'], ['reembolso', 'Reembolso', 'Reembolso de terapia recebido'], ['interno', 'Interno', 'Resgates, aplicações e transferências entre as suas contas']].map(([k, l, tip]) => `<button class="${BANK.tipos[k] !== false ? 'on' : ''}" data-act="bank-tipo" data-v="${k}" data-tip="${tip}. Clique para ${BANK.tipos[k] !== false ? 'esconder' : 'mostrar'} na lista" aria-pressed="${BANK.tipos[k] !== false}">${l}</button>`).join('')}</div>`}</div>`;
+  return `${bar}${selBar}${resHead}${kpisHTML}
   <div class="bank-layout">
-    <div class="panel bank-list"><div class="panel-h"><h3>Saídas</h3><span class="small muted">${entity === 'pf' ? 'PF e PJ' : 'só PJ'} · por mês</span><span class="grow"></span><span class="row" style="gap:4px;align-items:center"><button class="btn sm ghost" data-act="bank-mprev" title="Mês anterior">‹</button><button class="btn sm" data-act="bank-mnow" style="min-width:150px">${rbLabel(ym)}</button><button class="btn sm ghost" data-act="bank-mnext" title="Próximo mês">›</button></span><button class="btn sm ${BANK.cmp ? 'on' : ''}" data-act="bank-cmp" style="margin-left:6px">${BANK.cmp ? 'Voltar ao mês' : 'Comparar meses'}</button><button class="btn sm ${fOn ? 'on' : ''}" data-act="bank-f-toggle" style="margin-left:6px">${icon('search')} Filtrar${bankFilterOn() ? ' · ativo' : ''}</button></div>
-      ${fOn ? bankFilterHTML(catBy) : ''}
-      <div class="panel-b"><div style="display:flex;flex-wrap:wrap;gap:28px;align-items:center;margin-bottom:10px">${entity === 'pf' ? `<div class="seg">${[['all', 'Tudo'], ['conta', 'Conta'], ['cartao', 'Cartão']].map(([k, l]) => `<button class="${origin === k ? 'on' : ''}" data-act="bank-origin" data-v="${k}">${l}</button>`).join('')}</div>` : ''}${`<div class="seg">${[['entrada', 'Entrada', 'Dinheiro que entrou'], ['saida', 'Saída', 'Tudo que saiu, menos terapias'], ['terapia', 'Terapia', 'Pagamentos de terapia'], ['reembolso', 'Reembolso', 'Reembolso de terapia recebido'], ['interno', 'Interno', 'Resgates, aplicações e transferências entre as suas contas']].map(([k, l, tip]) => `<button class="${BANK.tipos[k] !== false ? 'on' : ''}" data-act="bank-tipo" data-v="${k}" data-tip="${tip}. Clique para ${BANK.tipos[k] !== false ? 'esconder' : 'mostrar'} na lista" aria-pressed="${BANK.tipos[k] !== false}">${l}</button>`).join('')}</div>`}</div><div class="pf-meses-rol" style="max-height:65vh;overflow:auto">${groups || '<div class="empty small">Nenhum lançamento.</div>'}</div></div></div>
+    <div class="panel bank-list"><div class="panel-h"><h3>Saídas</h3><span class="small muted">${entity === 'pf' ? 'PF e PJ' : 'só PJ'} · por mês</span><span class="grow"></span><span class="row" style="gap:4px;align-items:center"><button class="btn sm ghost" data-act="bank-mprev" title="Mês anterior">‹</button><button class="btn sm" data-act="bank-mnow" style="min-width:150px">${rbLabel(ym)}</button><button class="btn sm ghost" data-act="bank-mnext" title="Próximo mês">›</button></span>${celRes && !BANK.cmp ? '' : `<button class="btn sm ${BANK.cmp ? 'on' : ''}" data-act="bank-cmp" style="margin-left:6px">${BANK.cmp ? 'Voltar ao mês' : 'Comparar meses'}</button>`}<button class="btn sm ${fOn ? 'on' : ''}" data-act="bank-f-toggle" style="margin-left:6px">${icon('search')} Filtrar${bankFilterOn() ? ' · ativo' : ''}</button></div>
+      ${fOn ? bankFilterHTML(catBy) : ''}${celRes && (fOn || origin !== 'all' || Object.values(BANK.tipos).some(v => v === false)) ? `<div class="panel-b bank-f-segs" style="padding-bottom:0">${segsHTML}</div>` : ''}
+      <div class="panel-b">${celRes ? '' : segsHTML}<div class="pf-meses-rol" style="max-height:65vh;overflow:auto">${groups || '<div class="empty small">Nenhum lançamento.</div>'}</div></div></div>
     ${report}
   </div>
   <div class="bank-layout bank-below">${inRep}${bankTrendChartHTML(entity, ym)}</div>${closeRow}`;
@@ -850,6 +856,7 @@ function bankGgModal(m) {
       return `<div class="bd-l"><span class="bd-r mono">${fmtDateShort(t.posted_on)}</span><span class="bd-v" style="flex:1;text-align:left"><b>${esc(t.counterpart || '—')}</b>${n.nota ? `<div class="small muted">${esc(n.nota)}</div>` : ''}${c ? `<span class="tag tg" style="${cssTb(exColor(exKeyOf(c)))}">${esc(catLabel(c))}</span>` : ''}</span><span class="mono">${fmtMoney0(Math.abs(Number(t.amount)))}</span></div>`; }).join('') || '<div class="empty small">Nenhum grande gasto.</div>'}</div>` });
 }
 ACTIONS['bank-ggtoggle'] = (el) => { if (window.matchMedia && window.matchMedia('(max-width: 760px)').matches) return bankGgModal(el.dataset.m); BANK.ggOpen = BANK.ggOpen || {}; BANK.ggOpen[el.dataset.m] = BANK.ggOpen[el.dataset.m] !== true; bankUiSave(); render(); };
+ACTIONS['bank-restoggle'] = () => { BANK.resOpen = BANK.resOpen !== true; render(); };
 ACTIONS['bank-extoggle'] = (el) => { BANK.exOpen = BANK.exOpen || {}; BANK.exOpen[el.dataset.m] = BANK.exOpen[el.dataset.m] !== true; bankUiSave(); render(); };
 CHANGES['bank-mnota'] = (el) => { const box = el.closest('.mn-edit'); const h = box.querySelector('.mn-hi').value.trim(), sb = box.querySelector('.mn-si').value.trim(); const all = { ...(db.setting('monthNotes', {}) || {}) }; const v = [h, sb].filter(Boolean).join('\n'); if (v) all[el.dataset.m] = v; else delete all[el.dataset.m]; db.setSetting('monthNotes', all); };
 ACTIONS['bank-medit'] = (el) => { BANK.mnEdit = BANK.mnEdit || {}; BANK.mnEdit[el.dataset.m] = !BANK.mnEdit[el.dataset.m]; render(); };
@@ -863,7 +870,8 @@ const exKeyOf = (name) => { for (const [g, subs] of Object.entries(EX_CATS)) if 
 const catLabel = (name) => String(name || '').replace(/^Reembolso Outros→/, 'Reembolso > ');
 // Cor da marcação de pessoa: Alice rosinha, Rafa azulzinha.
 const TAG_COLOR = { Alice: GRAF_CORES[4], Rafa: GRAF_CORES[0] };
-const catTag = (name) => (name ? `<span class="tag tg" style="${cssTb(exColor(exKeyOf(name)))}">${esc(catLabel(name))}</span>` : '');
+const catAbrev = (l) => { l = String(l || ''); if (/^reembolso/i.test(l)) return 'Reemb.'; if (/^assinaturas$/i.test(l)) return 'Ass.'; if (/^alimenta/i.test(l)) return 'Alim.'; if (/^transporte$/i.test(l)) return 'Transp.'; return l.length > 9 ? l.slice(0, 6) + '.' : l; };
+const catTag = (name) => { if (!name) return ''; const l = catLabel(name), a = catAbrev(l); return `<span class="tag tg" style="${cssTb(exColor(exKeyOf(name)))}">${a !== l ? `<span class="tg-f">${esc(l)}</span><span class="tg-a">${esc(a)}</span>` : esc(l)}</span>`; };
 const accTag = (acc) => `<span class="tag tg abbr" style="${cssTb(exColor(acc === 'pj' ? 'EMPRESA' : 'PESSOAL'))}">${acc === 'pj' ? 'PJ' : 'PF'}</span>`;
 const THER_LABEL = 'Terapia reembolsável';
 // Categorias que costumam ser da empresa (PJ) por padrão.

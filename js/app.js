@@ -199,7 +199,13 @@ function render() {
   v.after && v.after();
   if (fid) { const el = document.getElementById(fid); if (el) { if (fval != null && el.value !== fval) el.value = fval; el.focus(); if (sel && el.setSelectionRange) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
 }
-db.subscribe(() => { render(); layers.forEach(l => l.live && l.refresh(true)); });
+/* 30/11: várias mudanças de dados seguidas (carga, sincronização, gravações em sequência) viram um só redesenho por quadro */
+let _emRaf = 0;
+db.subscribe(() => {
+  if (_emRaf) return;
+  const rodar = () => { _emRaf = 0; render(); layers.forEach(l => l.live && l.refresh(true)); };
+  _emRaf = (typeof requestAnimationFrame === 'function') ? requestAnimationFrame(rodar) : (setTimeout(rodar, 0), 1);
+});
 
 ACTIONS['demo-clear'] = async () => {
   if (!await confirmBox({ title: 'Começar vazio?', body: 'Remove todos os clientes, projetos, sessões e valores de exemplo. Tipos de trabalho, status e lembretes padrão continuam.', ok: 'Limpar dados', danger: true })) return;
