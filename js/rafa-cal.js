@@ -625,7 +625,27 @@ VIEWS.rafaficha = () => {
     <div class="panel"><div class="panel-h"><h3>Dados</h3></div><div class="panel-b stack" style="gap:2px">${dados.filter(x => !/nome completo|^nascimento/i.test(x.k)).map(x => `<div class="rc-fi-dl"><span class="muted">${esc(x.k)}</span><span class="${x.v ? '' : 'faint'}">${x.v ? esc(x.v) : '—'}</span></div>`).join('')}</div></div>
     <div class="panel"><div class="panel-h"><h3>Documentos</h3><span class="small muted">abrem no Dropbox ou na pasta</span></div><div class="panel-b stack" style="gap:6px">${docs.map(x => `<div class="rc-fi-doc"><span class="rc-fi-ic">${icon(/^https?:/i.test(x.link) ? 'doc' : 'folder')}</span><span class="grow"><b>${esc(x.k)}</b>${x.v ? `<br><span class="small muted mono">${esc(x.v)}</span>` : ''}</span>${abrir(x)}</div>`).join('') || '<div class="small muted">Nenhum documento com link.</div>'}</div></div>
   </div>
-  <div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Remédios em uso</h3><span class="grow"></span><button class="btn sm" data-act="rc-rem-novo" data-tip="Cadastra um remédio fixo ou de doença">${icon('plus')} Remédio</button></div><div class="panel-b stack" style="gap:2px">${rems.map(x => `<button type="button" class="rc-comp-l rc-rem-l" data-act="rc-rem-edit" data-id="${x.id}" data-tip="Editar este remédio"><span class="rc-tt"><b>${esc(x.nome)}</b> ${esc(x.dose)} <span class="faint">${esc(x.horarios)}</span></span><span class="small muted">${x.tipo === 'doenca' ? 'até ' + esc(fmtDate(x.fim)) : 'uso contínuo'}</span></button>`).join('') || '<div class="small muted">Nenhum remédio em uso.</div>'}</div></div>` };
+  <div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Remédios em uso</h3><span class="grow"></span><button class="btn sm" data-act="rc-rem-novo" data-tip="Cadastra um remédio fixo ou de doença">${icon('plus')} Remédio</button></div><div class="panel-b stack" style="gap:2px">${rems.map(x => `<button type="button" class="rc-comp-l rc-rem-l" data-act="rc-rem-edit" data-id="${x.id}" data-tip="Editar este remédio"><span class="rc-tt"><b>${esc(x.nome)}</b> ${esc(x.dose)} <span class="faint">${esc(x.horarios)}</span></span><span class="small muted">${x.tipo === 'doenca' ? 'até ' + esc(fmtDate(x.fim)) : 'uso contínuo'}</span></button>`).join('') || '<div class="small muted">Nenhum remédio em uso.</div>'}</div></div>
+  <div style="margin-top:14px"><button class="btn sm" data-act="rc-fi-novo" data-tip="Adiciona um campo à ficha: título, informação e link (opcional)">${icon('plus')} Adicionar campo</button></div>` };
 };
 
 ACTIONS['rc-copiar'] = async (el) => { try { await navigator.clipboard.writeText(el.dataset.v); toast('Copiado: ' + el.dataset.v); } catch (e) { toast('Não consegui copiar.'); } };
+
+/* Novo campo da ficha: título, informação e link. Relê o banco antes de gravar, para não apagar o que mudou em outro lugar. */
+ACTIONS['rc-fi-novo'] = () => {
+  const l = openLayer({ html: `<div class="dh"><h2>Adicionar campo</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+    <div class="db stack" style="gap:10px">
+      <div class="field"><label for="fn-k">Título</label><input id="fn-k" class="input" placeholder="ex.: CPF, Cartão do SUS" autocomplete="off"></div>
+      <div class="field"><label for="fn-v">Informação</label><input id="fn-v" class="input" placeholder="ex.: o número" autocomplete="off"></div>
+      <div class="field"><label for="fn-l">Link <span class="faint">(opcional)</span></label><input id="fn-l" class="input" placeholder="link do documento (Dropbox, Drive…)" autocomplete="off"></div>
+      <div class="small muted">Título que começa com CPF, RG ou Carteirinha aparece em destaque, com Copiar e Abrir.</div></div>
+    <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-fn="ok">Adicionar</button></div>` });
+  setTimeout(() => l.box.querySelector('#fn-k')?.focus(), 30);
+  l.box.addEventListener('click', async (e) => { if (!e.target.closest('[data-fn]')) return;
+    const k = l.box.querySelector('#fn-k').value.trim(), v = l.box.querySelector('#fn-v').value.trim(), link = l.box.querySelector('#fn-l').value.trim();
+    if (!k) { l.box.querySelector('#fn-k').focus(); return toast('Escreva o título.'); }
+    if (!v && !link) { l.box.querySelector('#fn-v').focus(); return toast('Escreva a informação ou cole um link.'); }
+    try { if (typeof db.refresh === 'function') await db.refresh(); } catch (x) { /* segue com o que tem */ }
+    db.setSetting('rafaFicha', [...rcFicha(), { k, v, ...(link ? { link } : {}) }]); l.close(); db.emit(); toast('Campo adicionado');
+  });
+};
