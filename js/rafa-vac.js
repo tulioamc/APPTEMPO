@@ -264,15 +264,19 @@ function vacCelulaCorreta(it, col, q) {
 function vacGradeCorreta(dados, q) {
   const L = vacLayoutCorreto(dados);
   const rot = (b) => (b < VAC_BLOCOS.length ? VAC_BLOCOS[b] : 'Registro ' + (b + 1));
+  const esp = VAC_ESP.map(c => ({ ...c, s: 'Situação especial', esp: true }));
+  L.cols = [...L.cols, ...esp];
   const topo = L.cols.map(c => `<div class="vc-h" data-tip="${esc(c.n + (c.s ? ' (' + c.s + ')' : ''))}"><span>${esc(c.n)}</span>${c.s ? `<small>${esc(c.s)}</small>` : ''}</div>`).join('');
   const vazio = (c, b) => `<div class="vc-cell" data-tip="${esc(c.n + ' · ' + rot(b) + '\nSem registro')}"></div>`;
   const linhas = Array.from({ length: L.nLin }, (_, b) => `<div class="vc-rot" data-tip="${esc(b < VAC_BLOCOS.length ? rot(b) + ' de cada vacina (nas colunas de gripe, covid e dengue, a ordem é por data)' : 'Registro ' + (b + 1))}">${esc(rot(b))}</div>${L.cols.map(c => {
+    if (c.esp) return b < VAC_BLOCOS.length ? vacCaixa('esp', c.id, c.n, b, dados[`esp|${c.id}|${b}`], { q }) : vazio(c, b);
     if (L.porCol[c.id]) { const it = L.porCol[c.id][b]; return it ? vacCelulaCorreta(it, c, q) : vazio(c, b); }
     if (c.id === 'outras') { const it = L.extras[b]; return it ? vacCelulaCorreta(it, c, q) : vazio(c, b); }
     const lug = L.lugares[`${c.id}|${b}`]; if (lug) return vacCelulaCorreta(lug, c, q);
     return b < VAC_BLOCOS.length ? vacCaixa('cal', c.id, c.n, b, L.ficam[`cal|${c.id}|${b}`], { q }) : vazio(c, b);
   }).join('')}`).join('');
-  const nAchou = q ? [...Object.values(L.porCol).flat(), ...L.extras, ...Object.values(L.lugares)].filter(it => vacBate(q, vacTextoCaixa(it.e, null))).length : 0;
+  const nEsp = q ? VAC_ESP.reduce((t, c) => t + VAC_BLOCOS.filter((_, b) => { const e = dados[`esp|${c.id}|${b}`]; return e && e.v && vacBate(q, vacTextoCaixa(e, c)); }).length, 0) : 0;
+  const nAchou = nEsp + (q ? [...Object.values(L.porCol).flat(), ...L.extras, ...Object.values(L.lugares)].filter(it => vacBate(q, vacTextoCaixa(it.e, null))).length : 0);
   return { html: `<div class="vc-wrap"><div class="vc-grid" style="grid-template-columns:76px repeat(${L.cols.length}, minmax(138px, 1fr))"><div class="vc-h vc-h0" data-tip="Dose, reforço ou ordem do registro">Vacinas</div>${topo}${linhas}</div></div>`, nAchou, L };
 }
 
@@ -286,26 +290,25 @@ VIEWS.rafavac = () => {
   const incertas = Object.values(dados).filter(e => e && e.inc).length;
   const foraN = Object.keys(flags).length;
   const correta = lay === 'correto' ? vacGradeCorreta(dados, q) : null;
-  const nEsp = q ? VAC_ESP.reduce((t, c) => t + VAC_BLOCOS.filter((_, b) => { const e = dados[`esp|${c.id}|${b}`]; return e && e.v && vacBate(q, vacTextoCaixa(e, c)); }).length, 0) : 0;
   const nCartao = q && !correta ? [...VAC_COLS.map(c => ['cal', c]), ...VAC_ESP.map(c => ['esp', c])].reduce((t, [sec, c]) => t + VAC_BLOCOS.filter((_, b) => { const e = dados[`${sec}|${c.id}|${b}`]; return e && e.v && vacBate(q, vacTextoCaixa(e, c)); }).length, 0) : 0;
   const nAvulsos = q ? grupos.reduce((t, g) => t + g.itens.filter(e => vacBate(q, vacTextoCaixa(e, null) + ' ' + (e.c || ''))).length, 0) : 0;
   const contagem = !q ? '' : correta
-    ? `<span class="small muted" data-tip="Caixas do calendário e das situações especiais que combinam com a busca">${correta.nAchou + nEsp} encontradas</span>`
+    ? `<span class="small muted" data-tip="Caixas do calendário e das situações especiais que combinam com a busca">${correta.nAchou} encontradas</span>`
     : `<span class="small muted" data-tip="Caixas do cartão e cartões avulsos que combinam com a busca">${nCartao} no cartão · ${nAvulsos} nos avulsos</span>`;
   const layouts = [['fisico', 'Layout do cartão físico', 'Como está escrito no cartão de papel: cada vacina na posição em que foi anotada, e as de gripe, covid e dengue também reunidas nos cartões avulsos, embaixo'], ['correto', 'Layout correto', 'Covid, gripe e dengue em colunas próprias, em ordem de data, e a pólio avulsa na coluna de pólio. Nada fica solto embaixo']];
   const seg = `<div class="seg" style="display:flex;gap:6px;flex-wrap:wrap">${layouts.map(([k, l, tp]) => `<button type="button" class="btn sm ${lay === k ? 'primary' : ''}" data-act="vac-layout" data-v="${k}" data-tip="${esc(tp)}">${l}</button>`).join('')}</div>`;
   const aviso = correta
-    ? `Layout correto: covid, gripe e dengue ficam cada uma na sua coluna, em ordem de data (a linha mostra a ordem, não a dose). A pólio avulsa (VOP) entra na coluna de pólio. Clique numa caixa para editar${incertas ? ` · <span class="vc-q vc-q-i" aria-hidden="true">?</span> ${incertas === 1 ? 'leitura incerta' : incertas + ' leituras incertas'}, para conferir no cartão físico` : ''} · caixas que vieram de cartões avulsos não são editáveis aqui.`
+    ? `Layout correto: covid, gripe e dengue ficam cada uma na sua coluna, em ordem de data (a linha mostra a ordem, não a dose). A pólio avulsa (VOP) entra na coluna de pólio. As situações especiais (raiva, pneumo 23V, meningo B) ficam na mesma tabela, nas últimas colunas. Clique numa caixa para editar${incertas ? ` · <span class="vc-q vc-q-i" aria-hidden="true">?</span> ${incertas === 1 ? 'leitura incerta' : incertas + ' leituras incertas'}, para conferir no cartão físico` : ''} · caixas que vieram de cartões avulsos não são editáveis aqui.`
     : `Mesmo layout e mesmas posições do cartão físico: cada caixa mostra a data e a vacina, e embaixo, pequeno, lote, validade e vacinador. Caixa mais clara = em branco no cartão. Clique numa caixa para editar${incertas ? ` · <span class="vc-q vc-q-i" aria-hidden="true">?</span> ${incertas === 1 ? 'leitura incerta' : incertas + ' leituras incertas'}, para conferir no cartão físico` : ''}${foraN ? ` · ${foraN === 1 ? 'caixa esmaecida está' : foraN + ' caixas esmaecidas estão'} fora do lugar ou fora de ordem: clique nela para ver onde está a correta, nos cartões avulsos` : ''}${Object.keys(links).length ? ' · as de gripe e dengue levam aos cartões avulsos ao clicar (para editar, use o botão do aviso)' : ''}.`;
   return { title: 'Vacinas do Rafa', html: `
   <div class="filters" style="margin-bottom:12px">${seg}<input class="input search" placeholder="Buscar vacina, doença ou data" aria-label="Buscar vacina, doença ou data" value="${esc(S.vacQ || '')}" data-input="vac-busca" data-tip="Procura pelo nome da vacina, pela doença (ex.: gripe, covid, sarampo) ou pela data (ex.: 2024 ou 04/2024). As caixas que combinam ficam em destaque.">${contagem}${q ? `<button type="button" class="btn icon ghost" data-act="vac-busca-limpar" aria-label="Limpar busca" data-tip="Limpar a busca">${icon('x')}</button>` : ''}</div>
-  <div class="panel"><div class="panel-h"><h3>Calendário da Criança e Adolescente</h3><span class="grow"></span><button type="button" class="btn sm" data-act="vac-fonte" data-tip="Fotos originais do cartão, guardadas como registro (baixe com um clique)">${icon('doc')} Fonte</button><span class="small muted" data-tip="Quantidade de caixas com data ou vacina preenchidas">${n} ${n === 1 ? 'registro' : 'registros'}</span></div><div class="panel-b">
+  <div class="panel"><div class="panel-h"><h3>${correta ? 'Calendário da Criança e Adolescente e Situações Especiais' : 'Calendário da Criança e Adolescente'}</h3><span class="grow"></span><button type="button" class="btn sm" data-act="vac-fonte" data-tip="Fotos originais do cartão, guardadas como registro (baixe com um clique)">${icon('doc')} Fonte</button><span class="small muted" data-tip="Quantidade de caixas com data ou vacina preenchidas">${n} ${n === 1 ? 'registro' : 'registros'}</span></div><div class="panel-b">
     <div class="small muted" style="margin-bottom:10px">${aviso}</div>
     ${correta ? correta.html : vacGrade('cal', VAC_COLS, dados, VAC_BLOCOS, ctx)}
   </div></div>
-  <div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Situações Especiais</h3></div><div class="panel-b">
+  ${correta ? '' : `<div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Situações Especiais</h3></div><div class="panel-b">
     ${vacGrade('esp', VAC_ESP, dados, ['1º', '2º', '3º', '4º', '5º'], { q })}
-  </div></div>${correta ? '' : `
+  </div></div>
   <div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Cartões avulsos</h3><span class="grow"></span><span class="small muted" data-tip="Cartões soltos e as vacinas de gripe, dengue, campanhas e as fora do lugar do cartão, reunidas aqui em ordem de data (covid, gripe, dengue e depois as outras)">${grupos.reduce((t, g) => t + g.itens.length, 0)} registros</span></div><div class="panel-b">${vacAvulsosHTML(grupos, q)}</div></div>`}` };
 };
 

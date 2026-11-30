@@ -1090,3 +1090,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.01.04 — Vacinas do Rafa: botões no topo "Layout do cartão físico" (como estava) e "Layout correto" (covid, gripe e dengue em colunas próprias por data e a pólio avulsa VOP na coluna de pólio, sem cartões avulsos embaixo).
 - V3.01.05 — Behance: as tarefas "Case: …" (aviso "Vira case?" e fila de cases) nascem como "sem pressa" e vão depois do trabalho de cliente no Calendário; as já criadas são ajustadas uma vez.
 - V3.01.06 — Behance: "Sim, vira case" só adiciona à lista de cases a fazer (sem criar tarefa); "Começar" na lista cria a tarefa, que fica na fila de tarefas mas só entra no Calendário se um bloco for fixado à mão.
+- V3.01.07 — Vacinas do Rafa, layout correto: as situações especiais (raiva, pneumo 23V, meningo B) entram na mesma tabela, nas últimas colunas.
