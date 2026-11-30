@@ -11,6 +11,10 @@ const EX_CATS = {
   PESSOAL: ['Moradia', 'Contas da casa', 'Casa e serviços', 'Saúde', 'Educação', 'Cartão e dívidas', 'Renda', 'Filho', 'Alimentação', 'Transporte', 'Lazer', 'Viagem', 'Compras', 'Roupas', 'Assinaturas', 'Outros'],
   EMPRESA: ['Impostos', 'Contabilidade', 'Assinaturas e programas', 'Freelas']
 };
+/* Cores por posição: guardada ANTES de acrescentar tipos novos, para nenhum tipo antigo mudar de cor. Tipo novo entra no fim e tem cor fixa. */
+const EX_COR_ORDEM = Object.entries(EX_CATS).flatMap(([g, subs]) => subs.map(sub => `${g}/${sub}`));
+const EX_COR_FIXA = { 'PESSOAL/Livros': '#F5C9A0' };
+EX_CATS.PESSOAL.push('Livros');
 const EX_STATUS = { out: ['Não pago', 'Pago', 'Não teve'], in: ['Não recebido', 'Recebido', 'Não teve'] };
 const EX_DONE = { out: 'Pago', in: 'Recebido' };
 const EX_OPEN = { out: 'Não pago', in: 'Não recebido' };
@@ -250,7 +254,8 @@ const EX_GROUP_DEF = { PESSOAL: '#D6C1F2', EMPRESA: '#F4DE8C' };
 const exDefColor = (key) => {
   if (EX_GROUP_DEF[key]) return EX_GROUP_DEF[key];
   if (EX_IN_CATS.includes(key)) return '#AFCBF3';
-  const i = Object.entries(EX_CATS).flatMap(([g, subs]) => subs.map(sub => `${g}/${sub}`)).indexOf(key);
+  if (EX_COR_FIXA[key]) return EX_COR_FIXA[key];
+  const i = EX_COR_ORDEM.indexOf(key);
   return i >= 0 ? CAT_COLORS[i % CAT_COLORS.length] : '#E2E8F0';   // cor clara e diferente por tipo
 };
 const exColor = (key) => (db.setting('ex_colors', {}) || {})[key] || exDefColor(key);

@@ -861,11 +861,12 @@ const bankCats = () => [...new Set([...BANK_CATS, ...db.setting('bankCats', [])]
 // Sugestão automática pelo nome do estabelecimento. Só sugere; quem confirma é você.
 const CAT_RULES = [
   [/hudson|aluguel/i, 'Moradia'],
+  [/livrar|livro|leitura|kindle|estante virtual|saraiva|amazon.*(ebook|kindle)/i, 'Livros'],
   [/amazon|shopee|mercadolivre|mercado livre|magalu|magazine|shein|aliexpress|americanas|renner|c&a|zara|riachuelo|melimais/i, 'Compras'],
   [/mercad|supermerc|atacad|varej|hortifr|padaria|a[cç]ougue|sacol[aã]o|assa[ií]|carrefour|p[ãa]o de a[cç]|feira|multifood|ampm|am\/pm|conveni|biscuit|bisc|rosarinho|palato|recibom|maralco|clube portugues|minuto pa|bembom|benfica|gaivota|novo mercatto|bem mais|spress|freitas varejo|mercadinho/i, 'Alimentação'],
   [/ifd|ifood|rappi|uber ?eats|delivery|restaur|lanche|pizza|hamburg|burger|sushi|teppan|china in box|donut|popeyes|deli\b|frios|cafe|caf[eé]|sorvet|doceria|bistr|churr/i, 'Alimentação'],
   [/farma\b|medicament|drogasil|extra farma|dose certa|rd saude|tradicao medic/i, 'Remédios'],
-  [/\bbar\b|boteco|cervej|chopp|cinema|cinemark|ingresso|teatro|show|sympla|steam|playstation|playst|xbox|livrar|kaizen|barraca|esperanto|choribar|rosa e silva/i, 'Lazer'],
+  [/\bbar\b|boteco|cervej|chopp|cinema|cinemark|ingresso|teatro|show|sympla|steam|playstation|playst|xbox|kaizen|barraca|esperanto|choribar|rosa e silva/i, 'Lazer'],
   [/posto|gasolin|combust|ipiranga|shell|petrobras|petrocal|petroservice|multipostos|auto posto|estacion|uber(?! ?eats)|99app|\b99\b|cabify|pedagio|ped[aá]gio|estacionamento|park\b|parking|detran|cloudpark|pop \d|nutag/i, 'Transporte'],
   [/barbear|cabeleireir|beleza|perfum|cosm[eé]t|est[eé]tica|sal[aã]o|manicure|depila|kali/i, 'Estética'],
   [/farm[aá]c|drogaria|droga|raia|pacheco|laborat|consult[oó]rio|cl[ií]nica|hospital|academ|smart fit|dentist|fitness|assistencia dos funcion|caixa de assist/i, 'Saúde'],
