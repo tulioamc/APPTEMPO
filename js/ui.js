@@ -2,6 +2,7 @@
    INFRA DE INTERFACE — ícones, modais, toasts, confirmação, ações
    ===================================================================== */
 const ICONS = {
+  pilula: '<rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M9.2 9.2l5.6 5.6"/>',
   zoomin: '<circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6M7 10h6M10 7v6"/>',
   zoomout: '<circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6M7 10h6"/>',
   dots: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',

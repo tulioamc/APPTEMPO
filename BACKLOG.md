@@ -1038,3 +1038,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.00.63 — Aviso de copiado com o verde único do app (#77DB89).
 - V3.00.64 — Ficha do Rafa: campos podem ser agrupados (título maior); "Plano de Saúde" com Tipo (SulAmérica Clássico Apartamento), Produto (557) e Carteirinha (número completo, copiar e abrir).
 - V3.00.65 — Ficha do Rafa: nome e idade no topo do mesmo quadro, sem o título "Dados"; Nascimento, CPF, RG, Tipo sanguíneo e Plano de Saúde nessa ordem, todos com o título no estilo do Plano de Saúde e a informação embaixo; contato de emergência saiu.
+- V3.00.66 — Calendário do Rafa (Semana e Dia): remédio de doença aparece em cada horário (lido do campo Horários, ex.: "8h e 20h") como etiqueta branca com contorno preto, ícone de cápsula, nome e hora, por cima do bloco que estiver no horário ou sozinha; letra do mesmo tamanho dos blocos. Clicar abre o remédio.

@@ -384,7 +384,7 @@ function rcColunaHTML(dia) {
     return `<div class="rc-bl${comChoque.has(d.id) ? ' choque' : ''}" style="top:${top}px;height:${h}px;left:calc(${pos[i] * 100 / n}% + 2px);width:calc(${100 / n}% - 4px);${rcBlocoEstilo(d)}" data-act="rc-dia" data-day="${dia}" data-tip="${rcBlocoTip(d)}${comChoque.has(d.id) ? esc('\n' + ch.filter(c => c.a.id === d.id || c.b.id === d.id).map(rcChoqueTxt).join('\n')) : ''}"><span class="rc-l1"><b>${esc(d.titulo)}</b><span class="rc-hi">${rcFh(d.ini)}</span></span>${rcQuemCurto(d) ? `<span class="rc-qm">${rcQuemCurto(d)}</span>` : ''}</div>`; }).join('');
   const agora = new Date(); const nowH = agora.getHours() + agora.getMinutes() / 60;
   const linhaAgora = dia === ymd(agora) && nowH >= RC_H0 && nowH <= RC_H1 ? `<div class="rc-agora" style="top:${(nowH - RC_H0) * rcPx()}px"></div>` : '';
-  return `<div class="rc-col" style="height:${(RC_H1 - RC_H0) * rcPx()}px" data-act="rc-dia" data-day="${dia}">${Array.from({ length: RC_H1 - RC_H0 }, (_, k) => `<div class="rc-hl" style="top:${k * rcPx()}px"></div>`).join('')}${linhaAgora}${blocos}</div>`;
+  return `<div class="rc-col" style="height:${(RC_H1 - RC_H0) * rcPx()}px" data-act="rc-dia" data-day="${dia}">${Array.from({ length: RC_H1 - RC_H0 }, (_, k) => `<div class="rc-hl" style="top:${k * rcPx()}px"></div>`).join('')}${linhaAgora}${blocos}${rcRemMarcasHTML(dia)}</div>`;
 }
 function rcCabDia(dia) {
   const who = rafaQuem(dia) === 'M' ? 'T' : rafaQuem(dia); const [y, m, d] = dia.split('-').map(Number);
@@ -663,3 +663,10 @@ ACTIONS['rc-fi-novo'] = () => {
     db.setSetting('rafaFicha', [...rcFicha(), { k, v, ...(link ? { link } : {}) }]); l.close(); db.emit(); toast('Campo adicionado');
   });
 };
+
+/* Remédio de doença no calendário: uma marca em cada horário, por cima dos blocos (ou sozinha se não tiver nada). */
+function rcRemHoras(txt) { const out = []; const re = /(\d{1,2})\s*(?:h|:)\s*(\d{2})?/gi; let m; while ((m = re.exec(String(txt || '')))) { const h = Number(m[1]) + (m[2] ? Number(m[2]) / 60 : 0); if (h >= 0 && h < 24) out.push(h); } return out; }
+function rcRemMarcasHTML(dia) {
+  if (typeof rcRemedios !== 'function') return '';
+  return rcRemedios().filter(r => r.tipo === 'doenca' && rcRemVale(r, dia)).flatMap(r => rcRemHoras(r.horarios).filter(h => h >= RC_H0 && h < RC_H1).map(h => `<div class="rc-rem" style="top:calc(${(h - RC_H0) * rcPx()}px - (var(--fs, 12px) + 6px) / 2)" data-act="rc-rem-edit" data-id="${r.id}" data-tip="${esc(`Remédio às ${rcFh(h)}: ${r.nome}${r.dose ? ' · ' + r.dose : ''}${r.quem ? '\nQuem dá: ' + rcNome(r.quem) : ''}\naté ${fmtDate(r.fim)}`)}">${icon('pilula')}<b>${esc(r.nome)}</b><span>${rcFh(h)}</span></div>`)).join('');
+}
