@@ -1,10 +1,11 @@
 /* Relatório do Time Sheet (caixa principal da tela inicial): o dia de hoje e o resumo de semana, 15 dias ou mês
    no mesmo painel. Abas: Tudo (projetos e pausas), Projetos (só os registrados), Tipos, Pausas, Programas e Arquivos (rosca + lista). Arrastar sobre a linha do tempo faz zoom. */
 
-const TS_PERIODS = [['dia', 'Dia'], ['semana', 'Semana'], ['q15', '15 dias'], ['mes', 'Mês'], ['m3', '3 meses'], ['m6', '6 meses'], ['ano', 'Ano']];
-const TS_PERIOD_TIP = 'Período do relatório. Semana e Mês são a semana e o mês do dia aberto; 15 dias, 3 meses e 6 meses terminam no dia aberto; Ano é o ano do dia aberto.';
-/* Períodos longos: as barras somam por semana (3 e 6 meses) ou por mês (ano). */
-const TS_BUCKET = { m3: 'semana', m6: 'semana', ano: 'mes' };
+const TS_PERIODS = [['dia', 'Dia'], ['semana', 'Semana'], ['q15', '15 dias'], ['mes', 'Mês']];
+/* Períodos do botão "+": 3 meses e 6 meses terminam no dia aberto, Ano é o ano do dia aberto, "custom" é de um dia a outro. */
+const TS_PERIODS_MAIS = [['m3', '3 meses'], ['m6', '6 meses'], ['ano', 'Ano']];
+/* Períodos longos: as barras somam por semana ou por mês (de um dia a outro: dias até 31 dias, semanas até 200, depois meses). */
+const tsBucket = (p, a, b) => { if (p === 'm3' || p === 'm6') return 'semana'; if (p === 'ano') return 'mes'; if (p !== 'custom') return null; const n = Math.round((b - a) / 864e5) + 1; return n <= 31 ? null : n <= 200 ? 'semana' : 'mes'; };
 const TS_VIEWS = [['tudo', 'Tudo'], ['projetos', 'Projetos'], ['tipos', 'Tipos'], ['pausas', 'Pausas'], ['programas', 'Programas'], ['arquivos', 'Arquivos']];
 const TS_VIEW_TIP = { tudo: 'Tudo: o bruto do período dividido entre projetos (inclusive sem projeto) e pausas', projetos: 'Só os projetos registrados', tipos: 'Divisão do tempo por tipo de trabalho', pausas: 'Divisão das pausas por motivo; a linha do dia mostra só as pausas', programas: 'Divisão do tempo por programa ou site; a linha do dia mostra só os programas', arquivos: 'Divisão do tempo por arquivo ou página; a linha do dia mostra só os arquivos' };
 const PAUSE_LABEL = { mac: 'Ocioso (mouse e teclado)', sono: 'Computador fechado / dormiu', suspenso: 'Página parada', ocioso: 'Ociosidade (navegador)', app: 'WhatsApp / Telegram', WhatsApp: 'WhatsApp Distração', manual: 'Intervalo manual' };
@@ -18,6 +19,10 @@ function tsPeriodRange(day, p) {
   if (p === 'mes') return [new Date(d0.getFullYear(), d0.getMonth(), 1), new Date(d0.getFullYear(), d0.getMonth() + 1, 0)];
   if (p === 'm3' || p === 'm6') return [new Date(d0.getFullYear(), d0.getMonth() - (p === 'm3' ? 3 : 6), d0.getDate() + 1), d0];
   if (p === 'ano') return [new Date(d0.getFullYear(), 0, 1), new Date(d0.getFullYear(), 11, 31)];
+  if (p === 'custom') {
+    const f = parseYmd(db.setting('tsFrom', ymd(d0))), t = parseYmd(db.setting('tsTo', ymd(d0)));
+    return f <= t ? [f, t] : [t, f];
+  }
   return [d0, d0];
 }
 
@@ -109,7 +114,7 @@ function reportPanelHTML(day) {
 
   // barras: no modo dia, a semana do dia; nos períodos longos, uma barra por semana ou por mês; nos outros, os dias do período
   const ws = new Date(day); ws.setHours(0, 0, 0, 0); ws.setDate(ws.getDate() - ((ws.getDay() + 6) % 7));
-  const bucket = TS_BUCKET[p];
+  const bucket = tsBucket(p, a, b);
   let chart;
   if (p === 'dia') chart = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); return { d, ms: msOf(entriesOn(d)) }; });
   else if (bucket) {
@@ -146,6 +151,8 @@ function reportPanelHTML(day) {
     .sort((x, y) => y.ms - x.ms).map(f => ({ label: f.label, ms: f.ms, color: actColorMap()['a:' + `${f.app}|${f.doc || ''}`] || toolColor(toolAlias(f.app)) }));
 
   const seg = (list, cur, attr, tips = {}) => `<div class="seg" style="display:flex;gap:6px;flex-wrap:wrap">${list.map(([k, l]) => `<button class="btn sm ${cur === k ? 'primary' : ''}" ${attr}="${k}"${tips[k] ? ` data-tip="${esc(tips[k])}"` : ''}>${l}</button>`).join('')}</div>`;
+  const extra = p === 'custom' ? [['custom', `${fmtDate(ymd(a))} a ${fmtDate(ymd(b))}`]] : TS_PERIODS_MAIS.filter(x => x[0] === p);
+  const periodos = [...TS_PERIODS, ...extra];
   const stripHTML = p === 'dia' ? (['tudo', 'projetos', 'tipos'].includes(v) ? dayStrip(es, day) : reportStrip(es, day, v)) : '';
 
   // semana (modo dia): sete botões com o total de cada dia; nos outros períodos, as barras dos dias como antes
@@ -189,7 +196,7 @@ function reportPanelHTML(day) {
       ${p === 'dia' ? `<button class="btn sm icon" data-act="ts-shift" data-d="1" aria-label="Próximo dia" data-tip="Próximo dia">${icon('chevR')}</button>` : ''}
     </div>
     <div class="panel-b stack" style="gap:16px">
-      <div class="row"><select class="input sm" data-on="ts-period" aria-label="Período do relatório" data-tip="${esc(TS_PERIOD_TIP)}">${TS_PERIODS.map(([k, l]) => `<option value="${k}"${p === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="row" style="flex-wrap:wrap;gap:8px">${seg(periodos, p, 'data-tsp')}<button class="btn sm icon" data-act="ts-periodo-mais" aria-label="Mais períodos" data-tip="Mais períodos: 3 meses, 6 meses, ano ou de um dia a outro">${icon('plus')}</button></div>
       <div class="rep-hero">
         <div data-tip="Trabalho do período (líquido, sem pausas)"><div class="rep-hl">Trabalho</div><div class="rep-big mono" ${p === 'dia' ? `data-tick-day="${S.tsDay}"` : ''}>${fmtDur(net)}</div></div>
         <div class="rep-sub">
@@ -223,8 +230,37 @@ function repAbaHTML(list, cLbl, cVal, cSub) {
   </div>`;
 }
 
-/* Troca o período (lista) ou a aba: ficam salvos (db.setting 'tsPeriod' e 'tsReportView') e a tela é redesenhada. */
-CHANGES['ts-period'] = (el) => { db.setSetting('tsPeriod', el.value); db.emit(); };
+/* Troca o período ou a aba: ficam salvos (db.setting 'tsPeriod' e 'tsReportView') e a tela é redesenhada. */
+document.addEventListener('click', (ev) => {
+  const p = ev.target.closest?.('[data-tsp]');
+  if (p) { db.setSetting('tsPeriod', p.dataset.tsp); db.emit(); return; }
+  const v = ev.target.closest?.('[data-tsv]');
+  if (v) { db.setSetting('tsReportView', v.dataset.tsv); db.emit(); }
+});
+
+/* Botão "+": janela com 3 meses, 6 meses, ano ou de um dia a outro. */
+ACTIONS['ts-periodo-mais'] = () => {
+  const [a, b] = tsPeriodRange(parseYmd(S.tsDay), db.setting('tsPeriod', 'dia'));
+  const l = openLayer({
+    html: `<div class="dh"><h2>Período do relatório</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar">${icon('x')}</button></div>
+    <div class="db stack" style="gap:16px">
+      <div class="field"><label>Atalhos</label><div class="row" style="gap:6px;flex-wrap:wrap">${TS_PERIODS_MAIS.map(([k, t]) => `<button class="btn sm" data-pp="${k}" data-tip="${esc(k === 'ano' ? 'O ano do dia aberto' : `Os últimos ${k === 'm3' ? 3 : 6} meses, até o dia aberto`)}">${t}</button>`).join('')}</div></div>
+      <div class="field"><label>De um dia a outro</label><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input type="date" class="input sm" id="ts-de" value="${ymd(a)}" aria-label="Dia inicial" data-tip="Primeiro dia do período" style="width:auto"><span class="muted small">até</span><input type="date" class="input sm" id="ts-ate" value="${ymd(b)}" aria-label="Dia final" data-tip="Último dia do período" style="width:auto"></div></div>
+    </div>
+    <div class="df"><button class="btn" data-pp="">Cancelar</button><button class="btn primary" data-pp="custom" data-tip="Mostrar o relatório do primeiro ao último dia escolhidos">Aplicar</button></div>`,
+  });
+  l.box.addEventListener('click', (e) => {
+    const x = e.target.closest('[data-pp]'); if (!x) return;
+    const k = x.dataset.pp;
+    if (k === 'custom') {
+      const de = l.box.querySelector('#ts-de').value, ate = l.box.querySelector('#ts-ate').value;
+      if (!de || !ate) { toast('Escolha o dia inicial e o dia final'); return; }
+      db.setSetting('tsFrom', de); db.setSetting('tsTo', ate);
+    }
+    if (k) db.setSetting('tsPeriod', k);
+    l.close(); if (k) db.emit();
+  });
+};
 /* Clicar numa barra de semana ou de mês abre aquela semana ou aquele mês. */
 ACTIONS['ts-bucket'] = (el) => { db.setSetting('tsPeriod', el.dataset.p); S.tsDay = el.dataset.day; render(); };
 document.addEventListener('click', (ev) => {
