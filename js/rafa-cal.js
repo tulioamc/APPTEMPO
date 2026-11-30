@@ -52,7 +52,8 @@ function rcItensDoDia(dia) {
 }
 function rcDemandas(dia) {
   const ov = db.setting('rafaQuemDia', {}) || {}; const out = [];
-  rcItensDoDia(dia).forEach(it => out.push({ id: it.id, fonte: 'r', titulo: it.titulo || 'Rotina', ini: rcHora(it.ini), fim: rcHora(it.fim), dorme: it.quem === RC_DORME, quem: rcQuemReal((ov[dia + '|' + it.id] !== undefined ? ov[dia + '|' + it.id] : it.quem) || '', dia), precisa: it.precisa !== false, modo: it.modo || 'pres', tipo: 'rotina' }));
+  const ovh = db.setting('rafaRotDia', {}) || {};   /* horário mudado só num dia: { 'dia|id': { ini, fim } } */
+  rcItensDoDia(dia).forEach(it => { const h = ovh[dia + '|' + it.id] || {}; out.push({ id: it.id, fonte: 'r', titulo: it.titulo || 'Rotina', ini: rcHora(h.ini || it.ini), fim: rcHora(h.fim || it.fim), mudouHora: !!(h.ini || h.fim), dorme: it.quem === RC_DORME, quem: rcQuemReal((ov[dia + '|' + it.id] !== undefined ? ov[dia + '|' + it.id] : it.quem) || '', dia), precisa: it.precisa !== false, modo: it.modo || 'pres', tipo: 'rotina' }); });
   rcComps().filter(c => c.dia === dia).forEach(c => out.push({ id: c.id, fonte: 'c', titulo: c.titulo || 'Compromisso', ini: rcHora(c.ini), fim: rcHora(c.fim), quem: c.quem || '', precisa: c.precisa !== false, modo: c.modo || 'pres', tipo: c.tipo || 'outro' }));
   out.forEach(d => { d.dia = dia; });
   return out.filter(d => d.ini != null && d.fim != null && d.fim > d.ini).sort((a, b) => a.ini - b.ini || a.fim - b.fim);
@@ -103,16 +104,22 @@ function rcCelulaCls(iso) {
 const rcQuemOpts = (sel, comDorme) => `<option value="">Ninguém ainda</option>` + (comDorme ? `<option value="${RC_DORME}"${sel === RC_DORME ? ' selected' : ''}>Quem dormiu com ele (Dias de Rafa)</option>` : '') + ['T', 'A'].map(l => `<optgroup label="Lado ${RC_LADO[l]}">${rcPessoas().filter(p => p.lado === l).map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</optgroup>`).join('');
 function rcDiaHTML(iso) {
   const ds = rcDemandas(iso), ch = rcChoques(iso, ds);
-  const linhas = ds.map(d => `<div class="rc-dbl" style="${rcBlocoEstilo(d)}"><div class="rc-l1"><b>${esc(d.titulo)}</b><span class="rc-hi">${rcFh(d.ini)}–${rcFh(d.fim)}${d.modo === 'online' ? ' · online' : ''}</span></div><div class="rc-dbl-q">${d.precisa ? `<select class="rc-qd" data-fonte="${d.fonte}" data-id="${d.id}" aria-label="Quem leva e busca" data-tip="Quem leva e busca neste compromisso (só neste dia)">${rcQuemOpts(d.quem)}</select>` : '<span>não precisa de ninguém</span>'}${d.fonte === 'c' ? `<button type="button" class="rc-dbl-ed" data-act="rc-comp-edit" data-id="${d.id}" aria-label="Editar compromisso" data-tip="Editar este compromisso">${icon('edit')}</button>` : ''}</div></div>`).join('') || '<div class="small muted">Nada marcado neste dia (rotina ou compromisso).</div>';
+  const linhas = ds.map(d => `<div class="rc-dbl" style="${rcBlocoEstilo(d)}" data-fonte="${d.fonte}" data-id="${d.id}" data-tip="Toque para mudar o horário só neste dia"><div class="rc-l1"><b>${esc(d.titulo)}</b><span class="rc-hi">${rcFh(d.ini)}–${rcFh(d.fim)}${d.modo === 'online' ? ' · online' : ''}${d.mudouHora ? ' · só hoje' : ''}</span></div><div class="rc-dbl-h" hidden><input type="time" class="rc-dh" data-f="ini" value="${rcHM(d.ini)}" aria-label="Começa"><span>às</span><input type="time" class="rc-dh" data-f="fim" value="${rcHM(d.fim)}" aria-label="Termina"><span class="small">só neste dia</span></div><div class="rc-dbl-q">${d.precisa ? `<select class="rc-qd${d.quem ? '' : ' vazio'}" data-fonte="${d.fonte}" data-id="${d.id}" aria-label="Quem leva e busca" data-tip="Quem leva e busca neste compromisso (só neste dia)">${rcQuemOpts(d.quem)}</select>` : ''}${d.fonte === 'c' ? `<button type="button" class="rc-dbl-ed" data-act="rc-comp-edit" data-id="${d.id}" aria-label="Editar compromisso" data-tip="Editar este compromisso">${icon('edit')}</button>` : ''}</div></div>`).join('') || '<div class="small muted">Nada marcado neste dia (rotina ou compromisso).</div>';
   return `<div class="field" style="margin-top:12px"><span class="lbl">Quem leva e busca <span class="faint">(a letra acima é só com quem ele dorme)</span></span>
     <div class="rc-dems">${linhas}</div>
     ${ch.length ? `<div class="rc-aviso">${ch.map(c => esc(rcChoqueTxt(c))).join('<br>')}</div>` : ''}
     <button type="button" class="btn sm" data-act="rc-comp-novo" data-day="${iso}" style="align-self:flex-start;margin-top:4px" data-tip="Marca terapia, médico, escola ou outro compromisso do Rafa neste dia">${icon('plus')} Compromisso neste dia</button></div>`;
 }
 function rcDiaSalvar(iso) {
-  const sels = [...document.querySelectorAll('.rc-qd')]; if (!sels.length) return;
+  const sels = [...document.querySelectorAll('.rc-qd')]; if (!sels.length && !document.querySelector('.rc-dbl')) return;
   const ov = { ...(db.setting('rafaQuemDia', {}) || {}) }; const comps = rcComps().map(c => ({ ...c })); let mexeu = false;
   sels.forEach(s => { if (s.dataset.fonte === 'r') { ov[iso + '|' + s.dataset.id] = s.value; mexeu = true; } else { const c = comps.find(x => x.id === s.dataset.id); if (c && (c.quem || '') !== s.value) { c.quem = s.value; mexeu = true; } } });
+  /* horário mudado na janela do dia: rotina vale só neste dia; compromisso (que já é de um dia só) muda direto */
+  const ovh = { ...(db.setting('rafaRotDia', {}) || {}) }; let mexeuH = false;
+  document.querySelectorAll('.rc-dbl').forEach(bl => { const ini = bl.querySelector('.rc-dh[data-f="ini"]')?.value, fim = bl.querySelector('.rc-dh[data-f="fim"]')?.value; if (!ini || !fim || fim <= ini) return;
+    const d = rcDemandas(iso).find(x => x.id === bl.dataset.id && x.fonte === bl.dataset.fonte); if (!d || (rcHM(d.ini) === ini && rcHM(d.fim) === fim)) return;
+    if (bl.dataset.fonte === 'r') { ovh[iso + '|' + bl.dataset.id] = { ini, fim }; mexeuH = true; } else { const c = comps.find(x => x.id === bl.dataset.id); if (c) { c.ini = ini; c.fim = fim; mexeu = true; } } });
+  if (mexeuH) db.setSetting('rafaRotDia', ovh);
   if (!mexeu) return;
   Object.keys(ov).sort().slice(0, -400).forEach(k => delete ov[k]);
   db.setSetting('rafaQuemDia', ov); db.setSetting('rafaComp', comps);
@@ -710,4 +717,7 @@ function rcRetrateis(html) {
 ACTIONS['rc-resp-mes'] = (el) => { const d = Number(el.dataset.d); if (!d) { RC.respYm = null; return render(); } const base = RC.respYm || RF.ym || ymd(new Date()).slice(0, 7); const [y, m] = base.split('-').map(Number); RC.respYm = ymd(new Date(y, m - 1 + d, 1)).slice(0, 7); render(); };
 
 /* Janela do dia: trocar quem leva já pinta o bloco com a cor da pessoa */
-if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('change', (e) => { const sel = e.target.closest && e.target.closest('.rc-dbl .rc-qd'); if (!sel) return; const bl = sel.closest('.rc-dbl'); const c = sel.value ? rcCor(sel.value) : '#111'; bl.style.background = c; bl.style.color = sel.value ? rcTextoSobre(c) : '#fff'; bl.style.boxShadow = sel.value ? 'none' : ''; });
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('change', (e) => { const sel = e.target.closest && e.target.closest('.rc-dbl .rc-qd'); if (!sel) return; const bl = sel.closest('.rc-dbl'); sel.classList.toggle('vazio', !sel.value); const c = sel.value ? rcCor(sel.value) : '#111'; bl.style.background = c; bl.style.color = sel.value ? rcTextoSobre(c) : '#fff'; bl.style.boxShadow = sel.value ? 'none' : ''; });
+
+/* tocar no bloco da janela do dia abre o horário (começo e fim) para mudar só naquele dia */
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', (e) => { const bl = e.target.closest && e.target.closest('.rc-dbl'); if (!bl || e.target.closest('select, input, button')) return; const h = bl.querySelector('.rc-dbl-h'); if (h) { h.hidden = !h.hidden; bl.classList.toggle('aberto', !h.hidden); if (!h.hidden) h.querySelector('input')?.focus(); } });

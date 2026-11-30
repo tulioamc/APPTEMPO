@@ -97,3 +97,10 @@ test('compromisso do Rafa com outra pessoa aparece na agenda do Tulio sem ocupar
   m.db.setSetting('rafaRotina', { base: [{ id: 'r', titulo: 'Aloma', dias: [4], ini: '14:00', fim: '14:50', quem: 'AD' }], alt: [] });
   const ev = m.rcEventosTulio('2026-12-18'); assert.equal(ev.length, 1); assert.equal(ev[0].ocupa, false); assert.match(ev[0].titulo, /Dentista \(Amanda\)/);
 });
+test('horário mudado só num dia vale só naquele dia', () => {
+  const m = setup();
+  m.db.setSetting('rafaRotina', { base: [{ id: 'a', titulo: 'Aloma', dias: [0], ini: '14:00', fim: '14:50', quem: 'AD', precisa: true }], alt: [] });
+  m.db.setSetting('rafaRotDia', { '2026-12-07|a': { ini: '15:00', fim: '15:50' } });
+  assert.equal(m.rcDemandas('2026-12-07')[0].ini, 15);
+  assert.equal(m.rcDemandas('2026-12-14')[0].ini, 14);
+});
