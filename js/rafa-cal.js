@@ -621,13 +621,21 @@ VIEWS.rafaficha = () => {
   <div class="row" style="gap:8px;align-items:center;margin-bottom:14px"><span class="grow"></span><button class="btn sm" data-act="rc-ficha" data-tip="Edita os campos da ficha: valores e links dos documentos">${icon('edit')} Editar ficha</button></div>
   <div class="panel"><div class="panel-b rc-fi-topo"><div><div class="rc-fi-nome">${esc(nome)}</div><div class="small muted">${idade}</div></div></div></div>
   <div class="grid2" style="margin-top:14px">
-    <div class="panel"><div class="panel-h"><h3>Dados</h3></div><div class="panel-b stack" style="gap:2px">${dados.filter(x => !/nome completo/i.test(x.k)).map(x => `<div class="rc-fi-dl"><span class="muted">${esc(x.k)}</span><span class="rc-fi-v"><span class="${x.v ? (ehNum(x) ? 'mono' : '') : 'faint'}">${x.v ? esc(x.v) : '—'}</span>${ehNum(x) ? `<span class="rc-fi-bts"><button type="button" class="btn sm" data-act="rc-copiar" data-v="${esc(x.v)}" data-tip="Copia o número de ${esc(x.k)}">${icon('copy')} Copiar</button>${x.link ? abrir(x) : ''}</span>` : ''}</span></div>`).join('')}<button class="btn sm" data-act="rc-fi-novo" style="align-self:flex-start;margin-top:10px" data-tip="Adiciona um campo à ficha: título, informação e link (opcional)">${icon('plus')} Adicionar campo</button></div></div>
+    <div class="panel"><div class="panel-h"><h3>Dados</h3></div><div class="panel-b stack" style="gap:2px">${dados.filter(x => !/nome completo/i.test(x.k)).map(x => `<div class="rc-fi-dl"><span class="muted">${esc(x.k)}</span><span class="rc-fi-v"><span class="${x.v ? (ehNum(x) ? 'mono' : '') : 'faint'}">${x.v ? esc(x.v) : '—'}</span>${ehNum(x) ? `<span class="rc-fi-bts"><button type="button" class="rc-ic" data-act="rc-copiar" data-v="${esc(x.v)}" aria-label="Copiar ${esc(x.k)}" data-tip="Copiar o número de ${esc(x.k)}">${icon('copy')}</button>${x.link ? `<button type="button" class="rc-ic" data-act="rc-fi-abrir" data-path="${esc(x.link)}" aria-label="Abrir documento" data-tip="Abrir o documento de ${esc(x.k)}">${icon('doc')}</button>` : ''}</span>` : ''}</span></div>`).join('')}<button class="btn sm" data-act="rc-fi-novo" style="align-self:flex-start;margin-top:10px" data-tip="Adiciona um campo à ficha: título, informação e link (opcional)">${icon('plus')} Adicionar campo</button></div></div>
     <div class="panel"><div class="panel-h"><h3>Documentos</h3><span class="small muted">abrem no Dropbox ou na pasta</span></div><div class="panel-b stack" style="gap:6px">${docs.map(x => `<div class="rc-fi-doc"><span class="rc-fi-ic">${icon(/^https?:/i.test(x.link) ? 'doc' : 'folder')}</span><span class="grow"><b>${esc(x.k)}</b>${x.v ? `<br><span class="small muted mono">${esc(x.v)}</span>` : ''}</span>${abrir(x)}</div>`).join('') || '<div class="small muted">Nenhum documento com link.</div>'}</div></div>
   </div>
   <div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Remédios em uso</h3><span class="grow"></span><button class="btn sm" data-act="rc-rem-novo" data-tip="Cadastra um remédio fixo ou de doença">${icon('plus')} Remédio</button></div><div class="panel-b stack" style="gap:2px">${rems.map(x => `<button type="button" class="rc-comp-l rc-rem-l" data-act="rc-rem-edit" data-id="${x.id}" data-tip="Editar este remédio"><span class="rc-tt"><b>${esc(x.nome)}</b> ${esc(x.dose)} <span class="faint">${esc(x.horarios)}</span></span><span class="small muted">${x.tipo === 'doenca' ? 'até ' + esc(fmtDate(x.fim)) : 'uso contínuo'}</span></button>`).join('') || '<div class="small muted">Nenhum remédio em uso.</div>'}</div></div>` };
 };
 
-ACTIONS['rc-copiar'] = async (el) => { try { await navigator.clipboard.writeText(el.dataset.v); toast('Copiado: ' + el.dataset.v); } catch (e) { toast('Não consegui copiar.'); } };
+/* Copiar: aviso no centro da tela, some em 3 s ou ao tocar em qualquer lugar */
+function rcAvisoCentro(txt, sub) {
+  document.querySelector('.rc-pop')?.remove();
+  const d = document.createElement('div'); d.className = 'rc-pop'; d.setAttribute('role', 'status');
+  d.innerHTML = `<div class="rc-pop-c">${icon('check')}<b>${esc(txt)}</b>${sub ? `<span class="mono">${esc(sub)}</span>` : ''}</div>`;
+  const fora = () => { d.remove(); document.removeEventListener('pointerdown', fora, true); };
+  document.body.appendChild(d); setTimeout(fora, 3000); setTimeout(() => document.addEventListener('pointerdown', fora, true), 50);
+}
+ACTIONS['rc-copiar'] = async (el) => { try { await navigator.clipboard.writeText(el.dataset.v); rcAvisoCentro('Copiado', el.dataset.v); } catch (e) { toast('Não consegui copiar.'); } };
 
 /* Novo campo da ficha: título, informação e link. Relê o banco antes de gravar, para não apagar o que mudou em outro lugar. */
 ACTIONS['rc-fi-novo'] = () => {

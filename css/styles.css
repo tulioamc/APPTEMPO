@@ -3058,3 +3058,12 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-fi-dl { grid-template-columns: 140px 1fr; }
 .rc-fi-v > span.mono { white-space: nowrap; overflow-wrap: normal; }
 @media (max-width: 760px) { .rc-fi-dl { grid-template-columns: 1fr; } }
+.rc-ic { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--fg); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.rc-ic:hover { background: var(--fg); color: var(--surface); }
+.rc-ic svg { width: 16px; height: 16px; }
+.rc-pop { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 200; pointer-events: none; }
+.rc-pop-c { background: #111; color: #fff; border-radius: 18px; padding: 18px 26px; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 12px 40px rgba(0,0,0,.25); animation: rcPop .16s ease; }
+.rc-pop-c svg { width: 28px; height: 28px; color: #4ADE80; }
+.rc-pop-c b { font-size: 1.1em; }
+.rc-pop-c span { opacity: .8; font-size: .9em; }
+@keyframes rcPop { from { transform: scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
