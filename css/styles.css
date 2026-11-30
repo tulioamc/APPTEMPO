@@ -3084,3 +3084,5 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-comp-l.rc-rem-bt:hover { background: color-mix(in srgb, var(--surface-2) 80%, var(--fg) 8%); }
 .rc-comp-l.rc-rem-bt { text-align: left !important; } .rc-comp-l.rc-rem-bt .rc-tt { justify-self: start; }
 .rc-comp-l.rc-rem-bt { display: grid !important; column-gap: 10px; align-items: center; }
+.rc-rot-chev { display: inline-flex; color: var(--fg); }
+.rc-rot-chev svg { width: 20px; height: 20px; }
