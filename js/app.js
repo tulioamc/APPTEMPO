@@ -150,7 +150,7 @@ let lastRoute = null;
 /* Guarda a rolagem da página e das áreas com rolagem própria, para a tela não "subir" ao redesenhar. */
 function keepScroll() {
   const content = $('.content');
-  const anc = [...document.querySelectorAll('body *')].filter(e => e.scrollTop > 0 && !(content && content.contains(e))).map(e => [e, e.scrollTop]);
+  const anc = [...document.querySelectorAll(window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '.sidebar, .main, .app, .overlay, .overlay *' : 'body *')].filter(e => e.scrollTop > 0 && !(content && content.contains(e))).map(e => [e, e.scrollTop]);
   const inner = content ? [...content.querySelectorAll('[style*="overflow"]')].map(e => e.scrollTop) : [];
   return { win: window.scrollY, anc, inner };
 }
@@ -189,7 +189,10 @@ function render() {
   paint($('.top-actions'), (v.actions || '') + topTimerHTML(), fresh);
   const demo = db.setting('demo', false);
   const banner = demo ? `<div class="banner info">${icon('db', 'ico')}<span class="grow"><b>Dados fictícios</b> para testar as telas. Nada é salvo: ao recarregar, o app volta a este exemplo.</span><button class="btn sm" data-act="demo-clear">Começar vazio</button></div>` : '';
-  paint($('.content'), banner + v.html, fresh);
+  /* Celular: se o que seria desenhado é igual ao que já está na tela, não mexe (cada redesenho custa caro num telefone) */
+  const _html = banner + v.html;
+  if (!fresh && window.matchMedia && window.matchMedia('(pointer: coarse)').matches && render._ult === _html) { /* igual: nada a fazer */ }
+  else { paint($('.content'), _html, fresh); render._ult = _html; }
   paint($('.mobile-timer'), mobileTimerHTML());
   restoreScroll(scrollKeep);
   document.title = 'Tempo';

@@ -3,10 +3,18 @@
    tela de Finanças PF e avisos de Pix. Continuação de finance-bank.js.
    ===================================================================== */
 // Vínculos sugeridos: custo fixo (nome parecido + valor dentro da tolerância) e reembolso SulAmérica (lote com o mesmo valor).
+/* Conjunto de custos fixos já vinculados: guardado enquanto a lista e os dados não mudam (antes era refeito a cada lançamento da tela). */
+let _lkMemo = { ent: '', arr: null, n: -1, ver: -1, set: null };
+function bankLinkedSet(ent) {
+  const arr = BANK.all[ent] || [];
+  if (_lkMemo.ent === ent && _lkMemo.arr === arr && _lkMemo.n === arr.length && _lkMemo.ver === (db.ver || 0)) return _lkMemo.set;
+  const set = new Set(arr.map(x => x.expense_id).filter(Boolean));
+  _lkMemo = { ent, arr, n: arr.length, ver: db.ver || 0, set }; return set;
+}
 function bankFixedMatch(t) {
   if (t.expense_id || t.flow !== 'out' || !t.counterpart) return null;
   const amt = Math.abs(Number(t.amount)), cp = t.counterpart.toLowerCase();
-  const linked = new Set((BANK.all[t.entity] || []).map(x => x.expense_id).filter(Boolean));
+  const linked = bankLinkedSet(t.entity);
   const ym = (t.posted_on || '').slice(0, 7);
   const word = cp.split(/\s+/)[0];
   const meses = bankMonthsFor(ym);
