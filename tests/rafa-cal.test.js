@@ -104,3 +104,12 @@ test('horário mudado só num dia vale só naquele dia', () => {
   assert.equal(m.rcDemandas('2026-12-07')[0].ini, 15);
   assert.equal(m.rcDemandas('2026-12-14')[0].ini, 14);
 });
+test('almoço automático entre escola e terapia, até 14h no máximo, com quem leva para a terapia', () => {
+  const m = setup(); const R = (id, t, ini, fim, quem, precisa = true, dias = [0, 1, 2]) => ({ id, titulo: t, dias, ini, fim, quem, precisa });
+  m.db.setSetting('rafaRotina', { base: [R('e', 'Escola', '07:15', '11:45', '', false), R('b', 'Buscar na Escola', '11:45', '12:00', 'T'), R('a', 'Aloma', '14:00', '14:50', 'AD', true, [0]), R('i', 'Escola integral', '13:30', '15:00', 'AD', true, [2])], alt: [] });
+  const al = (d) => m.rcDemandas(d).find(x => x.id === 'almoco');
+  let a = al('2026-12-07'); assert.equal(a.ini, 12); assert.equal(a.fim, 14); assert.equal(a.quem, 'AD');   // seg: até a Aloma, com a Adélia
+  a = al('2026-12-08'); assert.equal(a.fim, 14); assert.equal(a.quem, 'T');                              // ter: sem terapia, até 14h, quem buscou
+  a = al('2026-12-09'); assert.equal(a.fim, 13.5);                                                         // qua: até a escola integral
+  m.db.setSetting('rafaQuemDia', { '2026-12-07|almoco': 'A' }); assert.equal(al('2026-12-07').quem, 'A'); assert.equal(al('2026-12-14').quem, 'AD');
+});

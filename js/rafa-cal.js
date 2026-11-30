@@ -55,6 +55,18 @@ function rcDemandas(dia) {
   const ovh = db.setting('rafaRotDia', {}) || {};   /* horário mudado só num dia: { 'dia|id': { ini, fim } } */
   rcItensDoDia(dia).forEach(it => { const h = ovh[dia + '|' + it.id] || {}; out.push({ id: it.id, fonte: 'r', titulo: it.titulo || 'Rotina', ini: rcHora(h.ini || it.ini), fim: rcHora(h.fim || it.fim), mudouHora: !!(h.ini || h.fim), dorme: it.quem === RC_DORME, quem: rcQuemReal((ov[dia + '|' + it.id] !== undefined ? ov[dia + '|' + it.id] : it.quem) || '', dia), precisa: it.precisa !== false, modo: it.modo || 'pres', tipo: 'rotina' }); });
   rcComps().filter(c => c.dia === dia).forEach(c => out.push({ id: c.id, fonte: 'c', titulo: c.titulo || 'Compromisso', ini: rcHora(c.ini), fim: rcHora(c.fim), quem: c.quem || '', precisa: c.precisa !== false, modo: c.modo || 'pres', tipo: c.tipo || 'outro' }));
+  /* Almoço automático: do fim da escola (e da busca logo depois) até a próxima atividade, no máximo até 14h.
+     Quem dá é quem leva para a atividade seguinte; trocar na janela do dia vale só naquele dia (horário também). */
+  const esc = out.filter(d => d.fonte === 'r' && /escola/i.test(d.titulo) && !/integral/i.test(d.titulo) && !d.precisa).sort((a, b) => b.fim - a.fim)[0];
+  if (esc && !out.some(d => /almo[cç]o/i.test(d.titulo))) {
+    let ini = esc.fim; out.filter(d => d !== esc && d.ini >= esc.fim - 1e-6 && d.ini <= esc.fim + 0.5).forEach(d => { ini = Math.max(ini, d.fim); });
+    const prox = out.filter(d => d !== esc && d.ini >= ini - 1e-6).sort((a, b) => a.ini - b.ini)[0];
+    const fim = prox && prox.ini <= 14 ? prox.ini : 14;
+    if (fim - ini >= 0.25) {
+      const k = dia + '|almoco'; const h = ovh[k] || {}; const q = ov[k] !== undefined ? ov[k] : (prox?.quem || out.filter(d => d.fim <= ini + 1e-6 && d.quem).sort((a, b) => b.fim - a.fim)[0]?.quem || '');
+      out.push({ id: 'almoco', fonte: 'r', titulo: 'Almoço', ini: h.ini ? rcHora(h.ini) : ini, fim: h.fim ? rcHora(h.fim) : fim, mudouHora: !!(h.ini || h.fim), quem: q, precisa: true, modo: 'pres', tipo: 'rotina', auto: true });
+    }
+  }
   out.forEach(d => { d.dia = dia; });
   return out.filter(d => d.ini != null && d.fim != null && d.fim > d.ini).sort((a, b) => a.ini - b.ini || a.fim - b.fim);
 }
@@ -87,7 +99,7 @@ const rcFh1 = (h) => { const t = Math.round(h * 60), H = Math.floor(t / 60), M =
 
 /* O que o Tulio tem de fazer entra no Calendário dele (bloco fixo "Rafa: …") */
 function rcFixosTulio(dia) {
-  return rcDemandas(dia).filter(d => d.quem === 'T' && !d.dorme).map(d => [d.ini, d.fim, 'Rafa: ' + d.titulo, { grupo: 'rafa-' + d.id, rid: 'rc-' + d.id, ajustado: false, flex: false, real: false, pin: true, rafaCal: true }]);
+  return rcDemandas(dia).filter(d => d.quem === 'T' && !d.dorme && !d.auto).map(d => [d.ini, d.fim, 'Rafa: ' + d.titulo, { grupo: 'rafa-' + d.id, rid: 'rc-' + d.id, ajustado: false, flex: false, real: false, pin: true, rafaCal: true }]);
 }
 
 /* Compromissos do Rafa (não rotina) com outra pessoa: aparecem no Calendário do Tulio, sem ocupar o horário dele. */
