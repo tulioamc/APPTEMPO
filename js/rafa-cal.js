@@ -287,7 +287,7 @@ ACTIONS['rc-rem-novo'] = () => rcRemModal({});
 ACTIONS['rc-rem-edit'] = (el) => { const r = rcRemedios().find(x => x.id === el.dataset.id); if (r) rcRemModal(r); };
 
 /* ---------- ficha do Rafa ---------- */
-const RC_FICHA_PAD = ['Nascimento', 'Plano de saúde', 'Escola', 'Pediatra', 'Alergias', 'Tipo sanguíneo', 'Contato de emergência'];
+const RC_FICHA_PAD = ['Nascimento', 'CPF', 'RG', 'Plano de saúde', 'Carteirinha do plano', 'Tipo sanguíneo', 'Contato de emergência'];
 const rcFicha = () => { const l = db.setting('rafaFicha', null); return Array.isArray(l) ? l : RC_FICHA_PAD.map(k => ({ k, v: '' })); };
 ACTIONS['rc-ficha'] = () => {
   const dados = rcFicha().map(x => ({ ...x }));
@@ -609,19 +609,23 @@ ACTIONS['rc-fi-abrir'] = async (el) => {
 
 /* ---------- Ficha do Rafa: tela própria (menu Filho) ---------- */
 VIEWS.rafaficha = () => {
-  const f = rcFicha(); const dados = f.filter(x => !x.link), docs = f.filter(x => x.link);
+  const f = rcFicha(); const ehNum = (x) => /^(cpf|rg|carteirinha)\b/i.test(x.k) && x.v;
+  const nums = f.filter(ehNum), dados = f.filter(x => !x.link && !ehNum(x)), docs = f.filter(x => x.link && !ehNum(x));
   const abrir = (x) => `<button type="button" class="btn sm" data-act="rc-fi-abrir" data-path="${esc(x.link)}" data-tip="${esc(/^https?:/i.test(x.link) ? 'Abrir o arquivo (' + (x.link.split('/')[2] || 'link') + ')' : 'Abrir a pasta no iCloud (no app do Mac abre com um clique; fora dele copia o caminho)')}">${icon(/^https?:/i.test(x.link) ? 'doc' : 'folder')} Abrir</button>`;
   const nome = (f.find(x => /nome completo/i.test(x.k)) || {}).v || 'Rafael';
   const nasc = (f.find(x => /nascimento/i.test(x.k) && x.v) || {}).v;
   let idade = '';
-  if (nasc && /^\d{2}\/\d{2}\/\d{4}$/.test(nasc)) { const [d, m, y] = nasc.split('/').map(Number); const h = new Date(); let a = h.getFullYear() - y; if (h.getMonth() + 1 < m || (h.getMonth() + 1 === m && h.getDate() < d)) a--; idade = `${a} anos`; }
+  if (nasc && /^\d{2}\/\d{2}\/\d{4}/.test(nasc)) { const [d, m, y] = nasc.slice(0, 10).split('/').map(Number); const h = new Date(); let a = h.getFullYear() - y; if (h.getMonth() + 1 < m || (h.getMonth() + 1 === m && h.getDate() < d)) a--; idade = `${a} anos`; }
   const rems = typeof rcRemedios === 'function' ? rcRemedios().filter(r => rcRemVale(r, ymd(new Date()))) : [];
   return { title: 'Ficha do Rafa', html: `
   <div class="row" style="gap:8px;align-items:center;margin-bottom:14px"><span class="grow"></span><button class="btn sm" data-act="rc-ficha" data-tip="Edita os campos da ficha: valores e links dos documentos">${icon('edit')} Editar ficha</button></div>
   <div class="panel"><div class="panel-b rc-fi-topo"><div><div class="rc-fi-nome">${esc(nome)}</div><div class="small muted">${[nasc ? 'nasceu em ' + esc(nasc) : '', idade].filter(Boolean).join(' · ')}</div></div></div></div>
+  ${nums.length ? `<div class="rc-nums">${nums.map(x => `<div class="rc-num"><span class="small muted">${esc(x.k)}</span><b class="mono">${esc(x.v)}</b><span class="row" style="gap:6px"><button type="button" class="btn sm" data-act="rc-copiar" data-v="${esc(x.v)}" data-tip="Copia o número de ${esc(x.k)}">${icon('copy')} Copiar</button>${x.link ? abrir(x) : ''}</span></div>`).join('')}</div>` : ''}
   <div class="grid2" style="margin-top:14px">
     <div class="panel"><div class="panel-h"><h3>Dados</h3></div><div class="panel-b stack" style="gap:2px">${dados.filter(x => !/nome completo|^nascimento/i.test(x.k)).map(x => `<div class="rc-fi-dl"><span class="muted">${esc(x.k)}</span><span class="${x.v ? '' : 'faint'}">${x.v ? esc(x.v) : '—'}</span></div>`).join('')}</div></div>
     <div class="panel"><div class="panel-h"><h3>Documentos</h3><span class="small muted">abrem no Dropbox ou na pasta</span></div><div class="panel-b stack" style="gap:6px">${docs.map(x => `<div class="rc-fi-doc"><span class="rc-fi-ic">${icon(/^https?:/i.test(x.link) ? 'doc' : 'folder')}</span><span class="grow"><b>${esc(x.k)}</b>${x.v ? `<br><span class="small muted mono">${esc(x.v)}</span>` : ''}</span>${abrir(x)}</div>`).join('') || '<div class="small muted">Nenhum documento com link.</div>'}</div></div>
   </div>
   <div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Remédios em uso</h3><span class="grow"></span><button class="btn sm" data-act="rc-rem-novo" data-tip="Cadastra um remédio fixo ou de doença">${icon('plus')} Remédio</button></div><div class="panel-b stack" style="gap:2px">${rems.map(x => `<button type="button" class="rc-comp-l rc-rem-l" data-act="rc-rem-edit" data-id="${x.id}" data-tip="Editar este remédio"><span class="rc-tt"><b>${esc(x.nome)}</b> ${esc(x.dose)} <span class="faint">${esc(x.horarios)}</span></span><span class="small muted">${x.tipo === 'doenca' ? 'até ' + esc(fmtDate(x.fim)) : 'uso contínuo'}</span></button>`).join('') || '<div class="small muted">Nenhum remédio em uso.</div>'}</div></div>` };
 };
+
+ACTIONS['rc-copiar'] = async (el) => { try { await navigator.clipboard.writeText(el.dataset.v); toast('Copiado: ' + el.dataset.v); } catch (e) { toast('Não consegui copiar.'); } };

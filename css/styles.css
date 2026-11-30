@@ -3043,3 +3043,7 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
   .rc-rot-l { grid-template-columns: 1fr 1fr !important; }
   .rc-rot-l > button.icon { justify-self: end; }
 }
+.rc-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 14px; }
+.rc-num { background: var(--surface); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.rc-num b { font-size: 1.35em; letter-spacing: .02em; }
+.rc-num .btn { background: var(--surface-2) !important; }
