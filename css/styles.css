@@ -3075,3 +3075,5 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-rem svg { width: 1em; height: 1em; flex: 0 0 1em; }
 .rc-rem b { overflow: hidden; text-overflow: ellipsis; font-weight: 600; min-width: 0; }
 .rc-rem span { margin-left: auto; padding-left: 3px; font-variant-numeric: tabular-nums; }
+/* coluna de horas parada: cobre também a folga à esquerda, para os blocos do dia anterior não aparecerem atrás dela */
+.rc-grade[style*="--n:7"] .rc-horas, .rc-grade[style*="--n:7"] > div:first-child { box-shadow: -8px 0 0 var(--surface, #fff), 4px 0 6px -4px rgba(0,0,0,.15); }
