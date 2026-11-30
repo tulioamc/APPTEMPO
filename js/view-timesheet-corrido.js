@@ -23,6 +23,7 @@ document.addEventListener('toggle', (e) => {
 }, true);
 ACTIONS['ts-cor-mode'] = (el) => { db.setSetting('resMode', el.dataset.m); render(); };
 
+const _fmtDm = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
 function corridoProjHTML(p) {
   const pr = db.get('tempo_projects', p.pid) || { name: 'Sem projeto' };
   const cl = pr.client_id ? clientOf(pr) : null;
@@ -54,7 +55,7 @@ function corridoProjHTML(p) {
   const firstMs = Math.min(...p.list.map(e => new Date(entryStart(e)).getTime()));
   const endOf = (e) => new Date(entryEnd(e) || entryStart(e)).getTime();
   const lastMs = Math.max(...p.list.map(endOf));
-  const dm = (ms) => new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const dm = (ms) => _fmtDm.format(ms);
   const when = dm(firstMs) === dm(lastMs) ? dm(firstMs) : `${dm(firstMs)}–${dm(lastMs)}`;
   const tags = [...new Set(p.list.map(e => e.work_type_id || ''))].map(id => wtTag(id || null)).join('');
   return `<details class="grp-det cor-proj" data-pid="${p.pid}" ${COR_OPEN.has(p.pid) ? 'open' : ''}>

@@ -7,6 +7,8 @@
 const tkHHMM = (min) => { const m = Math.max(0, Math.round(min)); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 const tkQuando = (d) => { const hoje = ymd(new Date()); const dia = ymd(d); const h = `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}`; return dia === hoje ? `hoje ${h}` : `${fmtDate(dia).slice(0, 5)} ${h}`; };
 /* "2", "2:30", "2h30", "1h", "90m", "1,5" → minutos */
+/* 30/11: formatador criado uma vez (criar um por bloco era o gasto maior do planejamento) */
+const _fmtEnt = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
 function tkLerMin(v) {
   const s = String(v || '').trim().toLowerCase().replace(',', '.'); if (!s) return null;
   let m;
@@ -444,7 +446,7 @@ function tkMotor(agora = new Date(), dias = 120, opts = null) {
     const v = porDia[b.dia] ||= { blocos: [], fixos: [], horas: 0, cap: capMin(b.dia) / 60 };
     const atr = !!(x.entrega && diaDe(b.dia, b.fim) > x.entrega);
     // por que está aqui (dica do bloco): a regra que o colocou neste horário
-    const ent = x.entrega ? `entrega ${x.entrega.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })} ${String(x.entrega.getHours()).padStart(2, '0')}h${String(x.entrega.getMinutes()).padStart(2, '0').replace(/^00$/, '')}` : 'sem entrega marcada';
+    const ent = x._ent ||= x.entrega ? `entrega ${_fmtEnt.format(x.entrega)} ${String(x.entrega.getHours()).padStart(2, '0')}h${String(x.entrega.getMinutes()).padStart(2, '0').replace(/^00$/, '')}` : 'sem entrega marcada';
     const porque = b.pin ? 'Você fixou este bloco aqui'
       : x.buraco ? `Encaixado num horário livre mais cedo (cabe inteiro) · ${ent}`
       : x.antes && x.deps.includes(x.antes.id) ? `Espera “${x.antes.name}” terminar · ${ent}`
