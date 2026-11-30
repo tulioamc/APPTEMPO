@@ -59,3 +59,13 @@ test('a tela abre com busca e destaca o que combina', () => {
   const m = setup(); const h = m.VIEWS.rafavac().html;
   assert.ok(h.includes('data-input="vac-busca"')); assert.ok(h.includes('vc-fora')); assert.ok(h.includes('COVID-19'));
 });
+test('layout correto: covid, gripe e pólio avulsa nas colunas próprias, sem avulsos embaixo', () => {
+  const m = setup(); m.db.setSetting('rafaVacLayout', 'correto');
+  const h = m.VIEWS.rafavac().html;
+  assert.ok(!h.includes('<h3>Cartões avulsos</h3>'));
+  ['COVID-19', 'Coronavac', '06/02/2022', '22/04/2023', '18/08/2015', '02/04/2026', '24/04/2015'].forEach(t => assert.ok(h.includes(t), t));
+  assert.ok(h.includes('Registro 6'), 'VOP avulsa na linha 6 da coluna de pólio');
+  assert.ok(h.indexOf('24/04/2015') < h.indexOf('02/04/2026'), 'gripe em ordem de data');
+  m.db.setSetting('rafaVacLayout', 'fisico');
+  assert.ok(m.VIEWS.rafavac().html.includes('<h3>Cartões avulsos</h3>'));
+});
