@@ -3067,3 +3067,4 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-pop-c b { font-size: 1.1em; }
 .rc-pop-c span { opacity: .8; font-size: .9em; }
 @keyframes rcPop { from { transform: scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+.rc-fi-g { font-weight: 700; font-size: 1.1em; margin: 16px 0 2px; }
