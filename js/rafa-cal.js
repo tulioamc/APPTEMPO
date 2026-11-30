@@ -339,7 +339,9 @@ ACTIONS['rc-dia-salvar'] = (el) => { rcDiaSalvar(el.dataset.day); document.query
 RC.vista = null; RC.dia = null;
 /* Contador de horas (Tulio × Amanda): só para o Tulio. Quando a área for compartilhada (etapa 2), quem entra como convidado não vê. */
 const rcVeHoras = () => !(typeof window !== 'undefined' && window.RAFA_CONVIDADO);
-const rcCel = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 760px)').matches;
+const RC_DEITADO = '(max-height: 500px) and (orientation: landscape) and (pointer: coarse)';
+const rcDeitado = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia(RC_DEITADO).matches;
+const rcCel = () => typeof window !== 'undefined' && window.matchMedia && (window.matchMedia('(max-width: 760px)').matches || rcDeitado());
 const RC_H0 = 6, RC_H1 = 22;
 /* Zoom da linha do tempo: altura de 1 hora em px (botões − / +, Ctrl + rolagem no Mac, pinça no celular). Guardado por aparelho. */
 const RC_ZOOM = [24, 32, 40, 52, 64, 80, 100, 124];
@@ -545,7 +547,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('touchstart', (e) => { if (e.touches.length === 2 && e.target.closest && e.target.closest('[data-rc-zoom]')) pinca = { d: dist(e.touches), px: rcPx() }; }, { passive: true });
   document.addEventListener('touchmove', (e) => { if (!pinca || e.touches.length !== 2) return; e.preventDefault(); const g = e.target.closest('.rc-grade'); if (g) g.style.transform = `scaleY(${dist(e.touches) / pinca.d})`; }, { passive: false });
   document.addEventListener('touchend', (e) => { if (!pinca || e.touches.length) return; const g = document.querySelector('.rc-grade'); const esc = g && g.style.transform ? Number(/scaleY\(([\d.]+)\)/.exec(g.style.transform)?.[1] || 1) : 1; const px = pinca.px * esc; pinca = null; if (g) g.style.transform = ''; rcZoomPara(px); });
-  const rolarHoje = () => { const w = document.querySelector('.rc-grade-wrap'); const h = w && w.querySelector('.rc-cab.hoje'); if (w && h && w.scrollWidth > w.clientWidth && !w.dataset.rolou) { w.dataset.rolou = '1'; w.scrollLeft = Math.max(0, h.offsetLeft - 34); } };
+  const rolarHoje = () => { const w = document.querySelector('.rc-grade-wrap'); const h = w && w.querySelector('.rc-cab.hoje'); if (w && h && w.scrollWidth > w.clientWidth && !w.dataset.rolou) { w.dataset.rolou = '1'; if (rcDeitado()) { if (rcWd(h.dataset.day) >= 5) w.scrollLeft = w.scrollWidth; } else w.scrollLeft = Math.max(0, h.offsetLeft - 34); } };   /* deitado: abre de seg a sex; no fim de semana, já mostra sáb e dom */
   if (typeof MutationObserver !== 'undefined') new MutationObserver(() => rolarHoje()).observe(document.documentElement, { childList: true, subtree: true });
 }
 /* Semana/Dia: puxar para o lado além da borda passa para a próxima semana (ou dia); para o outro lado, a anterior.
@@ -566,4 +568,4 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   if (typeof MutationObserver !== 'undefined') new MutationObserver(() => { if (!RC.rolarFim) return; const w = document.querySelector('.rc-grade-wrap'); if (!w) return; RC.rolarFim = false; w.dataset.rolou = '1'; w.scrollLeft = w.scrollWidth; }).observe(document.documentElement, { childList: true, subtree: true });
 }
 /* Girar o celular: ao passar de em pé para deitado (e vice-versa), a tela se redesenha no layout certo. Deitado vale o layout largo (semana inteira). */
-if (typeof window !== 'undefined' && window.matchMedia) { try { window.matchMedia('(max-width: 760px)').addEventListener('change', () => { if (document.querySelector('.rc-grade, .rc-agenda, .rc-cel')) render(); }); } catch (e) { /* navegador antigo */ } }
+if (typeof window !== 'undefined' && window.matchMedia) { try { ['(max-width: 760px)', RC_DEITADO].forEach(q => window.matchMedia(q).addEventListener('change', () => { if (document.querySelector('.rc-grade, .rc-agenda, .rc-cel')) render(); })); } catch (e) { /* navegador antigo */ } }

@@ -2971,8 +2971,20 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
   .rc-grade[style*="--n:7"] .rc-horas { position: sticky; left: 0; z-index: 3; background: var(--surface, #fff); }
 }
 @media (max-width: 760px) { .rc-grade[style*="--n:7"] { width: max-content; } .rc-grade[style*="--n:7"] > div:first-child { position: sticky; left: 0; z-index: 3; background: var(--surface, #fff); } }
-/* celular deitado: semana inteira, linha do tempo mais baixa para caber mais horas */
-@media (max-height: 500px) and (orientation: landscape) {
-  .rc-grade { grid-template-columns: 34px repeat(var(--n), minmax(0, 1fr)) !important; width: auto !important; }
-  .rc-cab { padding: 4px 6px; font-size: .8em; }
+/* celular deitado: sem a barra lateral escura (menu pelo botão, como em pé); calendário do Rafa com seg a sex na tela e sáb/dom ao lado, puxando */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .app, html.v3 .app { grid-template-columns: minmax(0,1fr) !important; padding: 0 !important; }
+  .sidebar, html.v3 .sidebar { position: fixed !important; left: 0; top: 0 !important; bottom: 0; height: 100% !important; z-index: 90; width: 270px; transform: translateX(-102%); transition: transform .2s ease; border-radius: 0 24px 24px 0; }
+  .app.nav-open .sidebar { transform: none; }
+  .app.nav-open .scrim { position: fixed; inset: 0; background: var(--overlay); z-index: 85; display: block; }
+  .menu-btn, .btn.menu-btn { display: inline-flex !important; }
+  html.v3 .main { border-radius: 0; }
+  .content { padding-left: max(16px, env(safe-area-inset-left,0px)); padding-right: max(16px, env(safe-area-inset-right,0px)); }
+  .rc-grade-wrap { overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+  .rc-grade[style*="--n:7"] { grid-template-columns: 34px repeat(7, calc((100vw - 34px - 2 * max(16px, env(safe-area-inset-left,0px)) - 40px - 24px) / 5)) !important; width: max-content !important; }
+  .rc-grade[style*="--n:7"] .rc-cab { scroll-snap-align: start; padding: 4px 6px; font-size: .8em; }
+  .rc-grade[style*="--n:7"] .rc-horas, .rc-grade[style*="--n:7"] > div:first-child { position: sticky; left: 0; z-index: 3; background: var(--surface, #fff); }
 }
+/* celular (em pé ou deitado): sem a moldura escura de 8 px em volta da tela */
+@media (max-width: 860px) { body { margin: 0; } }
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { body { margin: 0; } }
