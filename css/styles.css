@@ -3047,3 +3047,14 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-num { background: var(--surface); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
 .rc-num b { font-size: 1.35em; letter-spacing: .02em; }
 .rc-num .btn { background: var(--surface-2) !important; }
+.rc-fi-dl { align-items: center; }
+.rc-fi-v { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: space-between; }
+.rc-fi-bts { display: inline-flex; gap: 6px; }
+.rc-fi-bts .btn { background: var(--surface-2) !important; }
+.rc-fi-v { flex-wrap: nowrap; }
+.rc-fi-v > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.rc-fi-bts { flex: 0 0 auto; }
+@media (max-width: 760px) { .rc-fi-v { flex-wrap: wrap; } }
+.rc-fi-dl { grid-template-columns: 140px 1fr; }
+.rc-fi-v > span.mono { white-space: nowrap; overflow-wrap: normal; }
+@media (max-width: 760px) { .rc-fi-dl { grid-template-columns: 1fr; } }
