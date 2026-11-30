@@ -253,8 +253,10 @@ function suggestPause(fromMs, toMs, source, app) {
 }
 /* Tela bloqueada > 1 h: encerra a sessão ativa no começo do bloqueio (avisa). */
 function lockCheck() {
-  if (!isMacApp()) return null;
   const a = activeEntry(); if (!a) return null;
+  const mudo = semSinalAutoEnd(db.get('tempo_time_entries', a.id) || a);
+  if (mudo) { db.emit(); toast(`${icon('alert', 'ico')} Sessão encerrada às ${fmtTime(mudo)}: o computador ficou mais de 1 h sem mandar registro.`, { ms: 8000 }); return mudo; }
+  if (!isMacApp()) return null;
   const cut = lockAutoEnd(db.get('tempo_time_entries', a.id) || a); if (!cut) return null;
   db.emit(); toast(`${icon('alert', 'ico')} Sessão encerrada às ${fmtTime(cut)}: a tela ficou bloqueada por mais de 1 h.`, { ms: 8000 });
   notifyNative('Sessão encerrada', `Tela bloqueada por mais de 1 h; encerrada às ${fmtTime(cut)}.`);

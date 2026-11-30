@@ -573,6 +573,28 @@ function lockAutoEnd(e) {
   }
   return null;
 }
+/* Computador mudo > 1 h com a sessão aberta (tampa fechada, desligou, sem bateria): encerra no último registro do Mac.
+   Só vale para sessão que o Mac estava acompanhando (tem registro do Mac dentro dela); sessão manual pelo celular não muda. */
+function ultimoRegistroMac(desdeMs, ateMs) {
+  if (typeof logRecsDay !== 'function') return null; let ult = null;
+  for (let d = new Date(desdeMs); d.getTime() <= ateMs + 864e5; d.setDate(d.getDate() + 1)) {
+    (logRecsDay(ymd(d)) || []).forEach(r => { const t = new Date(r.to).getTime(); if (t >= desdeMs && t <= ateMs && (ult == null || t > ult)) ult = t; });
+  }
+  return ult;
+}
+function semSinalAutoEnd(e, agora = Date.now()) {
+  if (!e || e.state !== 'running') return null;
+  const segs = e.segments || []; const last = segs[segs.length - 1]; if (!last || last.e || !segs.length) return null;
+  const ini = new Date(segs[0].s).getTime(), ls = new Date(last.s).getTime();
+  if (agora - ls < LOCK_END_MS) return null;
+  const ult = ultimoRegistroMac(ini, agora); if (ult == null) return null;   // o Mac não acompanhou: não mexe
+  const corte = Math.max(ult, ls); if (agora - corte < LOCK_END_MS) return null;
+  const novos = clone(segs); const u = novos[novos.length - 1];
+  if (corte <= ls + 1000) novos.pop(); else u.e = new Date(corte).toISOString();
+  const cut = new Date(corte).toISOString();
+  db.update('tempo_time_entries', e.id, { state: 'done', segments: novos, edits: [...(e.edits || []), { at: nowISO(), reason: `Encerrada sozinha às ${fmtTime(cut)}: o computador ficou sem mandar registro por ${fmtDur(agora - corte)} (tampa fechada ou desligado)`, before: e.segments }] });
+  return cut;
+}
 /* Encerrar pelo botão: quando a parada tem 5 min ou mais de uso de programa no meio, pergunta. */
 async function stopEntryAsk(e) {
   const end = nowISO(); const plan = stopPlan(e, end);

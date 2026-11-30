@@ -58,3 +58,13 @@ test('choque ignora dois itens da rotina, mas vale para compromisso novo contra 
   m.db.setSetting('rafaComp', [{ id: 'c', titulo: 'Novo', dia: seg, ini: '10:10', fim: '11:00', quem: 'T' }]);
   assert.equal(m.rcChoques(seg).length, 1);
 });
+test('sessão aberta com o computador mudo há mais de 1 h encerra no último registro do Mac', () => {
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/activity-log.js'], ['db', 'semSinalAutoEnd'], { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
+  m.db.data = m.db.empty(); m.db.loaded = true;
+  m.db.setSetting('actlog:2026-11-28', [{ rid: 'a', from: '2026-11-28T22:10:00Z', to: '2026-11-28T22:15:32Z', app: 'WhatsApp' }]);
+  const e = m.db.insert('tempo_time_entries', { state: 'running', segments: [{ s: '2026-11-28T20:35:10Z', e: '2026-11-28T22:14:41Z' }, { s: '2026-11-28T22:15:32Z', e: null }], edits: [] }, true);
+  const cut = m.semSinalAutoEnd(e, new Date('2026-11-30T00:50:00Z').getTime());
+  assert.ok(cut); const d = m.db.get('tempo_time_entries', e.id); assert.equal(d.state, 'done'); assert.equal(d.segments.length, 1);
+  const e2 = m.db.insert('tempo_time_entries', { state: 'running', segments: [{ s: '2026-12-01T10:00:00Z', e: null }], edits: [] }, true);
+  assert.equal(m.semSinalAutoEnd(e2, new Date('2026-12-01T14:00:00Z').getTime()), null);   // sem registro do Mac: sessão manual, não mexe
+});
