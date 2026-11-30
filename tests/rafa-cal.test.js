@@ -80,3 +80,12 @@ test('qual melhor horário: lê datas, dias da semana e horários em texto', () 
   const res = m.rcMelhores('Dia 21/12 a partir das 10h', 1, 'A', false, new Date('2026-11-29T23:00:00Z').getTime());
   assert.equal(res.lista[0].h >= 12.5, true);   // 10h–12h ocupado + 30 min de margem
 });
+test('levar na escola: quem dormiu com ele na noite anterior', () => {
+  const m = setup();
+  m.db.insert('tempo_rafa_days', { day: '2026-12-06', who: 'A' }, true);
+  m.db.insert('tempo_rafa_days', { day: '2026-12-07', who: 'T' }, true);
+  m.db.setSetting('rafaRotina', { base: [{ id: 'l', titulo: 'Levar na escola', dias: [0, 1], ini: '06:45', fim: '07:15', quem: '@dorme', precisa: true }], alt: [] });
+  assert.equal(m.rcDemandas('2026-12-07')[0].quem, 'A');
+  assert.equal(m.rcDemandas('2026-12-08')[0].quem, 'T');
+  assert.equal(m.rcFixosTulio('2026-12-08').length, 0);   // o seu Calendário já tem "Levar o Rafa à escola"
+});

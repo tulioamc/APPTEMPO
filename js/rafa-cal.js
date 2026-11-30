@@ -39,6 +39,10 @@ function rcMigrarM() {
 }
 
 /* ---------- o que precisa acontecer num dia (rotina + compromissos) ---------- */
+/* "Quem dormiu com ele": quem dormiu com o Rafa na noite anterior (Dias de Rafa) leva de manhã. T/A = troca no dia não decide sozinho. */
+const RC_DORME = '@dorme';
+function rcQuemDormiu(dia) { const w = typeof rafaQuem === 'function' ? rafaQuem(rcAddDias(dia, -1)) : null; return w === 'M' ? 'T' : (w === 'T' || w === 'A') ? w : ''; }
+const rcQuemReal = (q, dia) => q === RC_DORME ? rcQuemDormiu(dia) : q;
 const rcItemVale = (it, dia) => (!it.desde || it.desde <= dia) && (!it.ate || dia <= it.ate) && (it.dias || []).includes(rcWd(dia));
 const rcAltDoDia = (dia) => rcRotina().alt.find(a => a.ini && a.fim && a.ini <= dia && dia <= a.fim) || null;
 function rcItensDoDia(dia) {
@@ -48,7 +52,7 @@ function rcItensDoDia(dia) {
 }
 function rcDemandas(dia) {
   const ov = db.setting('rafaQuemDia', {}) || {}; const out = [];
-  rcItensDoDia(dia).forEach(it => out.push({ id: it.id, fonte: 'r', titulo: it.titulo || 'Rotina', ini: rcHora(it.ini), fim: rcHora(it.fim), quem: (ov[dia + '|' + it.id] !== undefined ? ov[dia + '|' + it.id] : it.quem) || '', precisa: it.precisa !== false, modo: it.modo || 'pres', tipo: 'rotina' }));
+  rcItensDoDia(dia).forEach(it => out.push({ id: it.id, fonte: 'r', titulo: it.titulo || 'Rotina', ini: rcHora(it.ini), fim: rcHora(it.fim), dorme: it.quem === RC_DORME, quem: rcQuemReal((ov[dia + '|' + it.id] !== undefined ? ov[dia + '|' + it.id] : it.quem) || '', dia), precisa: it.precisa !== false, modo: it.modo || 'pres', tipo: 'rotina' }));
   rcComps().filter(c => c.dia === dia).forEach(c => out.push({ id: c.id, fonte: 'c', titulo: c.titulo || 'Compromisso', ini: rcHora(c.ini), fim: rcHora(c.fim), quem: c.quem || '', precisa: c.precisa !== false, modo: c.modo || 'pres', tipo: c.tipo || 'outro' }));
   return out.filter(d => d.ini != null && d.fim != null && d.fim > d.ini).sort((a, b) => a.ini - b.ini || a.fim - b.fim);
 }
@@ -78,7 +82,7 @@ const rcFh1 = (h) => (Math.round(h * 10) / 10).toString().replace('.', ',') + ' 
 
 /* O que o Tulio tem de fazer entra no Calendário dele (bloco fixo "Rafa: …") */
 function rcFixosTulio(dia) {
-  return rcDemandas(dia).filter(d => d.quem === 'T').map(d => [d.ini, d.fim, 'Rafa: ' + d.titulo, { grupo: 'rafa-' + d.id, rid: 'rc-' + d.id, ajustado: false, flex: false, real: false, pin: true, rafaCal: true }]);
+  return rcDemandas(dia).filter(d => d.quem === 'T' && !d.dorme).map(d => [d.ini, d.fim, 'Rafa: ' + d.titulo, { grupo: 'rafa-' + d.id, rid: 'rc-' + d.id, ajustado: false, flex: false, real: false, pin: true, rafaCal: true }]);
 }
 
 /* ---------- células do mês ---------- */
@@ -88,7 +92,7 @@ function rcCelulaCls(iso) {
 }
 
 /* ---------- janela do dia: responsáveis ---------- */
-const rcQuemOpts = (sel) => `<option value="">Ninguém ainda</option>` + ['T', 'A'].map(l => `<optgroup label="Lado ${RC_LADO[l]}">${rcPessoas().filter(p => p.lado === l).map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</optgroup>`).join('');
+const rcQuemOpts = (sel, comDorme) => `<option value="">Ninguém ainda</option>` + (comDorme ? `<option value="${RC_DORME}"${sel === RC_DORME ? ' selected' : ''}>Quem dormiu com ele (Dias de Rafa)</option>` : '') + ['T', 'A'].map(l => `<optgroup label="Lado ${RC_LADO[l]}">${rcPessoas().filter(p => p.lado === l).map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</optgroup>`).join('');
 function rcDiaHTML(iso) {
   const ds = rcDemandas(iso), ch = rcChoques(iso, ds);
   const linhas = ds.map(d => `<div class="rc-dem"><span class="rc-pt" style="--c:${d.quem ? rcCor(d.quem) : 'var(--line-strong)'}"></span><span class="rc-hr mono">${rcFh(d.ini)}–${rcFh(d.fim)}</span><span class="rc-tt">${esc(d.titulo)}${d.modo === 'online' ? ' <span class="faint">(online)</span>' : ''}</span>${d.precisa ? `<select class="input sm rc-qd" data-fonte="${d.fonte}" data-id="${d.id}" aria-label="Quem leva e busca" data-tip="Quem leva e busca neste compromisso (só neste dia)">${rcQuemOpts(d.quem)}</select>` : '<span class="small muted">não precisa de ninguém</span>'}${d.fonte === 'c' ? `<button type="button" class="btn sm ghost icon" data-act="rc-comp-edit" data-id="${d.id}" data-tip="Editar este compromisso">${icon('edit')}</button>` : ''}</div>`).join('') || '<div class="small muted">Nada marcado neste dia (rotina ou compromisso).</div>';
@@ -163,7 +167,7 @@ function rcRotRender() {
   const linha = (it, i) => `<div class="rc-rot-l"><input class="input sm" value="${esc(it.titulo)}" data-on="rc-it-f" data-i="${i}" data-f="titulo" aria-label="Item" placeholder="ex.: Levar na escola">
     <span class="rc-dias">${RF_WD.map((n, k) => `<button type="button" class="${(it.dias || []).includes(k) ? 'on' : ''}" data-act="rc-it-dia" data-i="${i}" data-k="${k}" aria-pressed="${(it.dias || []).includes(k)}" data-tip="${n}">${n[0]}</button>`).join('')}</span>
     <input type="time" class="input sm" value="${it.ini}" data-on="rc-it-f" data-i="${i}" data-f="ini" aria-label="Começa"><input type="time" class="input sm" value="${it.fim}" data-on="rc-it-f" data-i="${i}" data-f="fim" aria-label="Termina">
-    <select class="input sm" data-on="rc-it-f" data-i="${i}" data-f="quem" aria-label="Quem leva e busca">${rcQuemOpts(it.quem)}</select>
+    <select class="input sm" data-on="rc-it-f" data-i="${i}" data-f="quem" aria-label="Quem leva e busca" data-tip="Quem leva e busca. &quot;Quem dormiu com ele&quot; segue o Dias de Rafa: quem dormiu com ele na noite anterior">${rcQuemOpts(it.quem, true)}</select>
     <select class="input sm" data-on="rc-it-f" data-i="${i}" data-f="modo" aria-label="Como"><option value="pres"${it.modo !== 'online' ? ' selected' : ''}>Presencial</option><option value="online"${it.modo === 'online' ? ' selected' : ''}>Online</option></select>
     <input type="checkbox" ${it.precisa !== false ? 'checked' : ''} data-on="rc-it-f" data-i="${i}" data-f="precisa" aria-label="Precisa de alguém" data-tip="Marcado: precisa de alguém para levar o Rafa">
     <button type="button" class="btn sm ghost icon" data-act="rc-it-del" data-i="${i}" data-tip="Tirar este item da rotina">${icon('x')}</button></div>`;
