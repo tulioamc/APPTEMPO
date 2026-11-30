@@ -1,8 +1,9 @@
 /* Relatório do Time Sheet (caixa principal da tela inicial): o dia de hoje e o resumo de semana, 15 dias ou mês
-   no mesmo painel. Filtros: tudo, só pausas, só programas ou só arquivos. Arrastar sobre a linha do tempo faz zoom. */
+   no mesmo painel. Abas: Tudo (como era), Projetos, Tipos, Pausas, Programas e Arquivos (rosca + lista). Arrastar sobre a linha do tempo faz zoom. */
 
 const TS_PERIODS = [['dia', 'Dia'], ['semana', 'Semana'], ['q15', '15 dias'], ['mes', 'Mês']];
-const TS_VIEWS = [['tudo', 'Tudo'], ['pausas', 'Pausas'], ['programas', 'Programas'], ['arquivos', 'Arquivos']];
+const TS_VIEWS = [['tudo', 'Tudo'], ['projetos', 'Projetos'], ['tipos', 'Tipos'], ['pausas', 'Pausas'], ['programas', 'Programas'], ['arquivos', 'Arquivos']];
+const TS_VIEW_TIP = { tudo: 'Tudo: o resumo completo, com tipos, pausas, programas, arquivos e projetos', projetos: 'Divisão do tempo por projeto, com as pausas', tipos: 'Divisão do tempo por tipo de trabalho', pausas: 'Divisão das pausas por motivo; a linha do dia mostra só as pausas', programas: 'Divisão do tempo por programa ou site; a linha do dia mostra só os programas', arquivos: 'Divisão do tempo por arquivo ou página; a linha do dia mostra só os arquivos' };
 const PAUSE_LABEL = { mac: 'Ocioso (mouse e teclado)', sono: 'Computador fechado / dormiu', suspenso: 'Página parada', ocioso: 'Ociosidade (navegador)', app: 'WhatsApp / Telegram', WhatsApp: 'WhatsApp Distração', manual: 'Intervalo manual' };
 const pauseLabel = (k) => PAUSE_LABEL[k] || k;
 
@@ -179,31 +180,82 @@ function reportPanelHTML(day) {
   if (v === 'tudo' || v === 'programas') sections.push(section('Programas e sites (Claude, GPT, Illustrator…)', progItems));
   if (v === 'tudo' || v === 'arquivos') sections.push(section('Arquivos e páginas', fileItems));
 
-  const seg = (list, cur, attr) => `<div class="seg" style="display:flex;gap:6px;flex-wrap:wrap">${list.map(([k, l]) => `<button class="btn sm ${cur === k ? 'primary' : ''}" ${attr}="${k}">${l}</button>`).join('')}</div>`;
-  const stripHTML = p === 'dia' ? (v === 'tudo' ? dayStrip(es, day) : reportStrip(es, day, v)) : '';
-  const chartHTML = `<div class="stack" style="gap:6px">
-      <div class="row between"><span class="lbl">${p === 'dia' ? 'Semana' : 'Dias do período'}</span><span class="mono small" data-tip="${esc(`Total ${fmtDur(chartSum)}\nTrabalho somado dos dias mostrados.\nMédia por dia com registro: ${fmtDur(chartSum / Math.max(1, chart.filter(x => x.ms > 0).length))}`)}">${fmtDur(chartSum)}</span></div>
+  const seg = (list, cur, attr, tips = {}) => `<div class="seg" style="display:flex;gap:6px;flex-wrap:wrap">${list.map(([k, l]) => `<button class="btn sm ${cur === k ? 'primary' : ''}" ${attr}="${k}"${tips[k] ? ` data-tip="${esc(tips[k])}"` : ''}>${l}</button>`).join('')}</div>`;
+  const stripHTML = p === 'dia' ? (['tudo', 'projetos', 'tipos'].includes(v) ? dayStrip(es, day) : reportStrip(es, day, v)) : '';
+
+  // semana (modo dia): sete botões com o total de cada dia; nos outros períodos, as barras dos dias como antes
+  const metaH = Number(db.setting('metaDia', 6)) || 6;
+  const dayTip = (x) => esc(`${WEEKDAYS[x.d.getDay()]} ${fmtDate(ymd(x.d))}\nTrabalho: ${fmtDur(x.ms)}\n${Math.round(x.ms / (metaH * 36e5) * 100)}% da meta do dia (${metaH} h)\nClique para abrir o dia`);
+  const weekHTML = `<div class="rep-wk" aria-label="Semana">${chart.map(x => { const on = ymd(x.d) === S.tsDay; return `<button class="btn sm rep-wk-d${on ? ' primary' : ''}" data-act="ts-day" data-day="${ymd(x.d)}" data-tip="${dayTip(x)}"><span>${WEEKDAYS[x.d.getDay()]}</span><b>${x.ms > 0 ? fmtDur(x.ms) : '–'}</b></button>`; }).join('')}</div>`;
+  const chartHTML = () => `<div class="stack" style="gap:6px">
+      <div class="row between"><span class="lbl">Dias do período</span><span class="mono small" data-tip="${esc(`Total ${fmtDur(chartSum)}\nTrabalho somado dos dias mostrados.\nMédia por dia com registro: ${fmtDur(chartSum / Math.max(1, chart.filter(x => x.ms > 0).length))}`)}">${fmtDur(chartSum)}</span></div>
       <div style="display:grid;grid-template-columns:repeat(${chart.length},1fr);gap:${chart.length > 8 ? 3 : 6}px;align-items:end;height:70px">
-        ${chart.map(x => `<button data-act="ts-day" data-day="${ymd(x.d)}" data-agg-day="${ymd(x.d)}" data-tip="${esc(`${WEEKDAYS[x.d.getDay()]} ${fmtDate(ymd(x.d))}\nTrabalho: ${fmtDur(x.ms)}\n${Math.round(x.ms / ((Number(db.setting('metaDia', 6)) || 6) * 36e5) * 100)}% da meta do dia (${Number(db.setting('metaDia', 6)) || 6} h)\nClique para abrir o dia`)}" style="border:0;background:none;padding:0;min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;height:100%;gap:4px"><span style="display:block;height:${Math.max(3, x.ms / maxW * 46)}px;border-radius:3px;background:${ymd(x.d) === S.tsDay ? 'var(--accent)' : 'var(--surface-3)'}"></span><span class="small ${ymd(x.d) === S.tsDay ? '' : 'faint'}" style="text-align:center;font-size:11px">${chart.length <= 7 ? WEEKDAYS[x.d.getDay()] : x.d.getDate()}</span></button>`).join('')}
+        ${chart.map(x => `<button data-act="ts-day" data-day="${ymd(x.d)}" data-agg-day="${ymd(x.d)}" data-tip="${dayTip(x)}" style="border:0;background:none;padding:0;min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;height:100%;gap:4px"><span style="display:block;height:${Math.max(3, x.ms / maxW * 46)}px;border-radius:3px;background:${ymd(x.d) === S.tsDay ? 'var(--accent)' : 'var(--surface-3)'}"></span><span class="small ${ymd(x.d) === S.tsDay ? '' : 'faint'}" style="text-align:center;font-size:11px">${chart.length <= 7 ? WEEKDAYS[x.d.getDay()] : x.d.getDate()}</span></button>`).join('')}
       </div>
       <div class="ts-agg-box" id="ts-agg-box" data-agg-cur="${ymd(day)}">${dayAggHTML(day)}</div>
       <div hidden id="ts-agg-store-html">${chart.map(x => `<span data-store="${ymd(x.d)}">${dayAggHTML(x.d)}</span>`).join('')}</div>
     </div>`;
 
+  // abas Projetos, Tipos, Pausas, Programas, Arquivos: rosca + lista
+  let abaHTML = '';
+  if (v === 'tudo') abaHTML = `<div class="stack" style="gap:6px">${sections.join('')}</div>${porProjetoHTML(es)}`;
+  else {
+    let list, cLbl, cVal, cSub = '';
+    if (v === 'projetos') {
+      const proj = new Map();
+      es.forEach(e => { const k = e.project_id || '_'; proj.set(k, (proj.get(k) || 0) + entryMs(e)); });
+      list = [...proj.entries()].map(([k, ms]) => {
+        const pr = db.get('tempo_projects', k); const c = pr ? clientOf(pr) : null;
+        return { label: pr?.name || 'Sem projeto', sub: c ? c.name : '', ms, color: hexOf((c && c.color) || (pr && agOfProject(pr)?.color) || 'gray') };
+      }).sort((x, y) => y.ms - x.ms);
+      pauseBucketsOf([...pauses.entries()].map(([k, ms]) => ({ key: k, label: pauseLabel(k), ms }))).forEach(b => list.push({ label: b.label, sub: b.kind === 'other' && b.n > 1 ? `${b.n} motivos` : '', ms: b.ms, color: b.color, tipExtra: (b.detail || []).join('\n') }));
+      cLbl = 'Bruto'; cVal = bruto; cSub = `trabalho ${fmtDur(net)}`;
+    } else {
+      list = { tipos: typeItems, pausas: pauseItems, programas: progItems, arquivos: fileItems }[v] || [];
+      cLbl = (TS_VIEWS.find(x => x[0] === v) || [, ''])[1]; cVal = list.reduce((t, i) => t + i.ms, 0);
+    }
+    abaHTML = repAbaHTML(list, cLbl, cVal, cSub);
+  }
+  const pausaMs = Math.max(0, bruto - net);
+
   return `<div class="panel report-panel">
     <div class="panel-h">
       <h3>Relatório do Time Sheet</h3><span class="grow"></span>
-      <span class="small muted">${fmtDate(ymd(a))}${ymd(a) !== ymd(b) ? ' a ' + fmtDate(ymd(b)) : ''}</span>
-      <span class="mono" data-tip="Trabalho do período (líquido, sem pausas)" style="font-weight:600;font-size:1.1em;margin-left:10px" ${p === 'dia' ? `data-tick-day="${S.tsDay}"` : ''}>${fmtDur(net)}</span>
+      ${p === 'dia' ? `<button class="btn sm icon" data-act="ts-shift" data-d="-1" aria-label="Dia anterior" data-tip="Dia anterior">${icon('chevL')}</button>` : ''}
+      <span class="small muted" data-tip="Período mostrado">${fmtDate(ymd(a))}${ymd(a) !== ymd(b) ? ' a ' + fmtDate(ymd(b)) : ''}</span>
+      ${p === 'dia' ? `<button class="btn sm icon" data-act="ts-shift" data-d="1" aria-label="Próximo dia" data-tip="Próximo dia">${icon('chevR')}</button>` : ''}
     </div>
-    <div class="panel-b stack" style="gap:12px">
-      <div class="row between" style="flex-wrap:wrap;gap:8px">${seg(TS_PERIODS, p, 'data-tsp')}${seg(TS_VIEWS, v, 'data-tsv')}</div>
-      <div class="small muted">${btpLineHTML(bruto, net, Math.max(0, bruto - net))}</div>
+    <div class="panel-b stack" style="gap:16px">
+      <div class="row" style="flex-wrap:wrap;gap:8px">${seg(TS_PERIODS, p, 'data-tsp')}</div>
+      <div class="rep-hero">
+        <div data-tip="Trabalho do período (líquido, sem pausas)"><div class="rep-hl">Trabalho</div><div class="rep-big mono" ${p === 'dia' ? `data-tick-day="${S.tsDay}"` : ''}>${fmtDur(net)}</div></div>
+        <div class="rep-sub">
+          <div data-tip="${esc(`Bruto ${fmtDur(bruto)}\nDo início ao fim das sessões, sem contar duas vezes o mesmo horário. Inclui as pausas.`)}"><div class="rep-hl">Bruto</div><b class="mono">${fmtDur(bruto)}</b></div>
+          <div data-tip="${esc(`Pausas ${fmtDur(pausaMs)} · ${bruto > 0 ? Math.round(pausaMs / bruto * 100) : 0}% do bruto\nParado, tela bloqueada, Mac dormindo, WhatsApp e pausas manuais. Pausa nunca é trabalho.`)}"><div class="rep-hl">Pausas</div><b class="mono">${fmtDur(pausaMs)}</b></div>
+        </div>
+      </div>
+      ${p === 'dia' ? weekHTML : chartHTML()}
       ${stripHTML}
-      ${chartHTML}
-      <div class="stack" style="gap:6px">${sections.join('')}</div>
-      ${v === 'tudo' ? porProjetoHTML(es) : ''}
+      <div class="stack" style="gap:12px">${seg(TS_VIEWS, v, 'data-tsv', TS_VIEW_TIP)}${abaHTML}</div>
     </div>
+  </div>`;
+}
+
+/* Rosca + lista de uma aba do relatório. A rosca mostra a parte de cada item; no centro, o total da aba. */
+function repAbaHTML(list, cLbl, cVal, cSub) {
+  const rows = list.filter(i => i.ms > 0);
+  if (!rows.length) return '<div class="muted small">Nada neste período.</div>';
+  const tot = rows.reduce((s, i) => s + i.ms, 0);
+  const R = 80, C = 2 * Math.PI * R; let off = 0;
+  const colOf = (i) => corGraf(i.color) || GRAF_CORES[0];
+  const tipOf = (i) => esc(`${i.label}${i.sub ? ' · ' + i.sub : ''}\n${fmtDur(i.ms)} · ${hkPct(i.ms, tot)}${i.tipExtra ? '\n' + i.tipExtra : ''}`);
+  const arcs = rows.map(i => { const len = i.ms / tot * C; const a = `<circle cx="108" cy="108" r="${R}" fill="none" stroke="${colOf(i)}" stroke-width="26" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" data-tip="${tipOf(i)}"></circle>`; off += len; return a; }).join('');
+  const li = (i) => `<div class="rep-li" data-tip="${tipOf(i)}"><i style="background:${colOf(i)}"></i><span class="rep-n"><span>${esc(i.label)}</span>${i.sub ? `<small>${esc(i.sub)}</small>` : ''}</span><b class="mono">${fmtDur(i.ms)}</b><span class="faint mono">${hkPct(i.ms, tot)}</span></div>`;
+  const top = rows.slice(0, 8), more = rows.slice(8);
+  return `<div class="rep-aba">
+    <div class="rep-ring"><svg viewBox="0 0 216 216" role="img" aria-label="${esc(cLbl + ' ' + fmtDur(cVal))}"><circle cx="108" cy="108" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="26"></circle><g transform="rotate(-90 108 108)">${arcs}</g></svg>
+      <div class="rep-ring-c"><span class="rep-hl">${esc(cLbl)}</span><b class="mono">${fmtDur(cVal)}</b>${cSub ? `<small>${esc(cSub)}</small>` : ''}</div></div>
+    <div class="rep-list">${top.map(li).join('')}${more.length ? `<details class="rep-more"><summary class="small muted" style="cursor:pointer;padding:6px 0">+${more.length} outros (clique para ver todos)</summary>${more.map(li).join('')}</details>` : ''}</div>
   </div>`;
 }
 
