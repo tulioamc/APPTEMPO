@@ -3190,3 +3190,8 @@ html.v3 .rf-cell.rf-auto:not(.rf-none) { border: 1.5px dashed rgba(255,255,255,.
 .vc-head { background: var(--surface-3); font-weight: 600; }
 .vc-imp { background: transparent; font-style: italic; color: var(--fg-3); }
 .vf-lin { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+
+/* Vacinas: anotação a lápis do cartão (previsão da próxima dose) */
+.vc-cell.vc-lapis { background: transparent; border-style: dashed; color: var(--fg-3); flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; }
+.vc-lapis .vc-lp-t { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--fg-3); }
+.vc-lapis .vc-lp-v { font-style: italic; font-size: 13px; color: var(--fg-2, var(--fg-3)); }

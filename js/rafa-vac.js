@@ -51,9 +51,9 @@ const VAC_SEED = {
   'cal|hepa': [_vac('29/10/2014', 'Havrix', 'UB745AT', '02/16', 'Roberto'), _vac('21/11/2015', 'Havrix', 'B815AV', '02/17', 'Thalita'), null, null, null],
   /* HPV: o nome da vacina não está escrito no cartão (a data e o lote estão na coluna do HPV); o COVID de 28/11/2026 foi escrito nesta coluna. */
   'cal|hpv': [_vac('28/04/2023', 'HPV', '220004', '03/24', 'ASE?', { inc: true }), null, null, null, _vac('28/11/2026', 'COVID', 'RC2646', '03/27', 'Rosilene (Riomar)')],
-  'cal|gripe': [null, _vac('24/04/2015', 'Influenza (Abbott)', 'K07R', '12/15', 'Juliana'), _vac('19/05/2016', 'Influenza', '', '', '(carimbo)'), _vac('09/05/2017', 'Gripe', '', '03/18', '(carimbo)'), _vac('24/04/2019', 'Fluarix Tetra', 'BA358AA', '12/19', 'Roberto')],
+  'cal|gripe': [{ lapis: '6 meses', inc: true }, _vac('24/04/2015', 'Influenza (Abbott)', 'K07R', '12/15', 'Juliana'), _vac('19/05/2016', 'Influenza', '', '', '(carimbo)'), _vac('09/05/2017', 'Gripe', '', '03/18', '(carimbo)'), _vac('24/04/2019', 'Fluarix Tetra', 'BA358AA', '12/19', 'Roberto')],
   /* escritas como "gripe" nesta coluna no cartão (2018 e 2022) */
-  'cal|tet': [null, null, null, _vac('07/05/2018', 'Gripe', '', '', '(carimbo)'), _vac('26/04/2022', 'Gripe (Fluarix Tetra)', 'AFLBA636AA', '12/2022', 'Macenir')],
+  'cal|tet': [{ lapis: '15 a 16 anos', inc: true }, null, null, _vac('07/05/2018', 'Gripe', '', '', '(carimbo)'), _vac('26/04/2022', 'Gripe (Fluarix Tetra)', 'AFLBA636AA', '12/2022', 'Macenir')],
   'cal|mq': [_vac('21/11/2015', 'Nimenrix', 'FA128A', '03/17', 'Thalita'), _vac('26/04/2022', 'Menveo', 'AMXA567A', '31/03/2023', 'Macenir'), _vac('30/04/2024', 'Meningo ACWY', '230VML035?', '09/25', 'Sheyla (US J09)'), _vac('20/04/2024', 'Q Denga (dengue)', '548219', '01/25', 'Marisa', { inc: true }), _vac('12/08/2024', '', '', '', '', { inc: true })],
   'cal|camp': [_vac('28/04/2023', 'Gripe', '230068', '02/24', '(riscado)'), _vac('13/04/2024', 'Influenza', '2400753', '01/25', ''), null, _vac('29/07/2025', 'Dengue', '564694', '06/26', 'Sheyla (US J09)'), _vac('29/07/2025', 'Gripe', '2501149', '02/26', 'Sheyla (US J09)')],
   'esp|raiva': [null, null, null, null, null],
@@ -71,7 +71,8 @@ const vacDados = () => { const s = db.setting('rafaVacinas', null); return s && 
 function vacGravar(chave, e) {
   const dados = { ...vacDados() };
   const limpo = { d: (e.d || '').trim(), v: (e.v || '').trim(), l: (e.l || '').trim(), val: (e.val || '').trim(), q: (e.q || '').trim() };
-  if (!limpo.d && !limpo.v && !limpo.l && !limpo.val && !limpo.q) delete dados[chave]; else dados[chave] = limpo;
+  const lp = (e.lapis || '').trim(); if (lp) limpo.lapis = lp;   /* anotação a lápis do cartão: quando seria a próxima dose */
+  if (!limpo.d && !limpo.v && !limpo.l && !limpo.val && !limpo.q && !lp) delete dados[chave]; else dados[chave] = limpo;
   db.setSetting('rafaVacinas', dados);
 }
 
@@ -144,6 +145,11 @@ function vacCaixa(sec, col, nomeCol, b, e, ctx = {}) {
   if (e && e.head) return `<div class="vc-cell vc-head" data-tip="Título impresso no cartão, sem registro">${esc(e.head)}</div>`;
   if (e && e.imp) return `<div class="vc-cell vc-imp" data-tip="Texto impresso no cartão, sem registro">${esc(e.imp)}</div>`;
   const cheio = !!(e && (e.d || e.v || e.l || e.val || e.q));
+  if (!cheio && e && e.lapis) {
+    const tipLp = `${lugar}\nA lápis no cartão: ${e.lapis}\n(previsão de quando seria a próxima dose${e.inc ? '; lido da foto, conferir no cartão físico' : ''})\nClique para editar.`;
+    const ql = ctx.q || '', bateLp = ql && vacBate(ql, e.lapis + ' lapis proxima dose');
+    return `<button type="button" class="vc-cell vc-lapis${bateLp ? ' vc-achou' : ''}${ql && !bateLp ? ' vc-sem' : ''}" data-act="vac-edit" data-sec="${sec}" data-col="${col}" data-b="${b}" data-tip="${esc(tipLp)}" aria-label="${esc(lugar)}"><span class="vc-lp-t">a lápis · próxima dose</span><span class="vc-lp-v">${esc(e.lapis)}</span>${e.inc ? '<span class="vc-q" aria-hidden="true">?</span>' : ''}</button>`;
+  }
   const pequeno = cheio ? [e.l && 'Lote ' + e.l, e.val && 'val. ' + e.val, e.q].filter(Boolean).join(' · ') : '';
   const tip = cheio ? [lugar, [e.v, e.d && 'em ' + e.d].filter(Boolean).join(' '), e.l && 'Lote: ' + e.l, e.val && 'Validade: ' + e.val, e.q && 'Vacinador: ' + e.q, e.inc ? 'Leitura incerta: conferir no cartão físico' : ''].filter(Boolean).join('\n') : `${lugar}\nSem registro no cartão. Clique para preencher.`;
   const fl = cheio && ctx.flags ? ctx.flags[chave] : null;
@@ -179,15 +185,16 @@ ACTIONS['vac-edit'] = (el) => {
       ${campo('vc-v', 'Vacina', e.v, 'ex.: Infanrix Hexa')}
       <div class="small muted" style="margin-top:2px">Detalhes</div>
       ${campo('vc-l', 'Lote', e.l, '')}${campo('vc-val', 'Validade', e.val, 'mm/aa')}${campo('vc-q', 'Vacinador', e.q, '')}
+      ${campo('vc-lp', 'A lápis no cartão (próxima dose)', e.lapis, 'ex.: 6 meses')}
     </div>
-    <div class="df">${(e.d || e.v || e.l || e.val || e.q) ? `<button class="btn" data-act="vac-limpar" data-key="${sec}|${col}|${b}" data-tip="Deixa a caixa em branco, como no cartão">Limpar caixa</button><span class="grow"></span>` : ''}<button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-act="vac-save" data-key="${sec}|${col}|${b}">Salvar</button></div>`,
+    <div class="df">${(e.d || e.v || e.l || e.val || e.q || e.lapis) ? `<button class="btn" data-act="vac-limpar" data-key="${sec}|${col}|${b}" data-tip="Deixa a caixa em branco, como no cartão">Limpar caixa</button><span class="grow"></span>` : ''}<button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-act="vac-save" data-key="${sec}|${col}|${b}">Salvar</button></div>`,
   });
   setTimeout(() => document.getElementById('vc-d')?.focus(), 30);
 };
 
 ACTIONS['vac-save'] = async (el) => {
   const v = (id) => (document.getElementById(id)?.value || '').trim();
-  const e = { d: v('vc-d'), v: v('vc-v'), l: v('vc-l'), val: v('vc-val'), q: v('vc-q') };
+  const e = { d: v('vc-d'), v: v('vc-v'), l: v('vc-l'), val: v('vc-val'), q: v('vc-q'), lapis: v('vc-lp') };
   try { if (typeof db.refresh === 'function') await db.refresh(); } catch (x) { /* segue com o que tem */ }
   vacGravar(el.dataset.key, e);
   db.emit();
@@ -283,7 +290,11 @@ function vacGradeCorreta(dados, q) {
       if (movidoFA.has(`${c.id}|${b}`)) return vazio(c, b);
       return vacCaixa('esp', c.id, c.n, b, e, { q });
     }
-    if (L.porCol[c.id]) { const it = L.porCol[c.id][b]; return it ? vacCelulaCorreta(it, c, q) : vazio(c, b); }
+    if (L.porCol[c.id]) {
+      const it = L.porCol[c.id][b]; if (it) return vacCelulaCorreta(it, c, q);
+      const bl = VAC_BLOCOS.findIndex((_, i) => { const e = dados[`cal|${c.id}|${i}`]; return e && e.lapis && !(e.d || e.v); });
+      return bl >= 0 && b === L.porCol[c.id].length ? vacCaixa('cal', c.id, c.n, bl, dados[`cal|${c.id}|${bl}`], { q }) : vazio(c, b);
+    }
     if (c.id === 'outras') { const it = L.extras[b]; return it ? vacCelulaCorreta(it, c, q) : vazio(c, b); }
     const lug = L.lugares[`${c.id}|${b}`]; if (lug) return vacCelulaCorreta(lug, c, q);
     return b < VAC_BLOCOS.length ? vacCaixa('cal', c.id, c.n, b, L.ficam[`cal|${c.id}|${b}`], { q }) : vazio(c, b);

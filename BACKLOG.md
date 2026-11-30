@@ -1092,3 +1092,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.01.06 — Behance: "Sim, vira case" só adiciona à lista de cases a fazer (sem criar tarefa); "Começar" na lista cria a tarefa, que fica na fila de tarefas mas só entra no Calendário se um bloco for fixado à mão.
 - V3.01.07 — Vacinas do Rafa, layout correto: as situações especiais (raiva, pneumo 23V, meningo B) entram na mesma tabela, nas últimas colunas.
 - V3.01.08 — Vacinas do Rafa, layout correto: Febre Amarela e Febre Tifóide ganham coluna própria (a de febre amarela recebe a dose de 28/11/2026).
+- V3.01.09 — Vacinas do Rafa: anotações a lápis do cartão (previsão da próxima dose) viram caixa tracejada com "a lápis · próxima dose"; lidas da foto: gripe 6 meses e dTpa 15 a 16 anos (marcadas com ? para conferir); campo novo na edição da caixa.
