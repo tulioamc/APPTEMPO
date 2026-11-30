@@ -86,3 +86,13 @@ test('partes e ordens diferentes do mesmo cliente no mesmo dia não viram substi
     { id: 'd', arquivo: '/p/NF 40.pdf', texto: nacional(40, { valor: '10.000,00', data: '30/06/2025', desc: 'Ajuste de Identidade Visual e KV (parcela 03 de 03)' }) }], []);
   m.db.all('tempo_invoices').forEach(n => assert.equal(m.nfStatus(n), 'emitida', 'NF' + n.numero));
 });
+test('conversa da Alyne (Fênix) no WhatsApp alimenta as notas emitidas', () => {
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/notices.js', 'js/view-reimb.js', 'js/notas-fiscais.js', 'js/wa-nfse.js'],
+    ['db', 'nfseReport', 'nfTodas'], { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {}, isMacApp: () => false });
+  m.db.data = m.db.empty(); m.db.loaded = true;
+  const r = m.nfseReport([{ id: 'w1', contato: 'Alyne Campos ~ Fênix Innovation', tipo: 'nota', texto: nacional(40), data: '2026-11-30', arquivo: '/p/NF 40.pdf' }]);
+  assert.deepEqual([...r], ['w1']);
+  assert.equal(m.db.all('tempo_invoices').filter(n => n.numero === 40).length, 1);
+  m.nfseReport([{ id: 'w1', contato: 'Alyne Campos ~ Fênix Innovation', tipo: 'nota', texto: nacional(40), data: '2026-11-30', arquivo: '/p/NF 40.pdf' }]);
+  assert.equal(m.db.all('tempo_invoices').filter(n => n.numero === 40).length, 1, 'sem duplicar');
+});

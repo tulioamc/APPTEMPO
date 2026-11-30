@@ -1095,3 +1095,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.01.09 — Vacinas do Rafa: anotações a lápis do cartão (previsão da próxima dose) viram caixa tracejada com "a lápis · próxima dose"; lidas da foto: gripe 6 meses e dTpa 15 a 16 anos (marcadas com ? para conferir); campo novo na edição da caixa.
 - V3.01.10 — Vacinas do Rafa: dTpa a lápis confirmada (15 a 16 anos, sem ?) e a anotação de gripe (6 meses) descartada.
 - V3.01.11 — Vacinas do Rafa: avisos de próxima dose nos Avisos com botão "Criar to-do" (gripe do ano a partir de 1º de abril; dTpa aos 15 anos pela data de nascimento da Ficha).
+- V3.01.12 — Notas fiscais: o que chega pela conversa da Alyne (Fênix) no WhatsApp passa a alimentar as Notas fiscais emitidas (mesma leitura da pasta do iCloud), sem duplicar; as notas de reembolso continuam como antes.

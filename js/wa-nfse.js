@@ -151,6 +151,8 @@ function nfseReport(itens) {
   const recebidos = [];
   itens.forEach(it => {
     try {
+      /* conversa com a Alyne (Fênix): são as notas EMITIDAS por você; vão para Notas fiscais (mesma leitura da pasta do iCloud) */
+      if (/alyne|fenix/.test(nfseChave(it.contato))) { if (typeof nfReport === 'function') nfReport([{ id: it.id, arquivo: it.arquivo || '', texto: it.texto || '' }], []); recebidos.push(it.id); return; }
       const ent = nfseEntradaDoContato(it.contato);
       if (ent) { nfseEntradaReport(it, ent); recebidos.push(it.id); return; }
       const nome = nfseLinhaDoContato(it.contato);
