@@ -3110,3 +3110,13 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-grade[style*="--n:7"] .rc-horas, .rc-grade[style*="--n:7"] > div:first-child { box-shadow: 4px 0 6px -4px rgba(0,0,0,.15) !important; }
 .rc-resp-m { min-width: 120px; text-align: center; text-transform: capitalize; }
 .panel.rc-fechado .rc-resp-nav, .panel.rc-fechado > .panel-h > .small.muted { display: none !important; }   /* fechado: some o mês e a legenda */
+/* janela do dia: cada item é um bloco na cor de quem vai, todos da mesma altura (lista) */
+.rc-dems { gap: 6px !important; }
+.rc-dbl { border-radius: 12px; padding: 8px 10px; min-height: 64px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; font-size: .92em; }
+.rc-dbl .rc-l1 b { font-weight: 700; }
+.rc-dbl-q { display: flex; align-items: center; gap: 6px; }
+.rc-dbl-q > span { opacity: .8; font-size: .9em; }
+.rc-dbl select.rc-qd { flex: 1; min-width: 0; background: rgba(255,255,255,.22); color: inherit; border: 0; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: .9em; appearance: auto; }
+.rc-dbl select.rc-qd option { color: #111; }
+.rc-dbl-ed { background: rgba(255,255,255,.22); color: inherit; border: 0; border-radius: 50%; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.rc-dbl-ed svg { width: 14px; height: 14px; }
