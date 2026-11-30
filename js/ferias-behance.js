@@ -69,13 +69,18 @@ ACTIONS['bh-comecar'] = (el) => {
   const lista = bhCases().slice(); const i = Number(el.dataset.i); const c = lista[i]; if (!c || c.task_id) return;
   const st = statuses('work').find(s => s.category === 'todo') || statuses('work')[0];
   const orig = c.origem ? db.get('tempo_projects', c.origem) : projects().find(p => (p.name || '').toLowerCase().includes(c.nome.toLowerCase()) || (clientOf(p)?.name || '').toLowerCase() === c.nome.toLowerCase());
-  const pai = db.insert('tempo_tasks', { project_id: bh.id, parent_id: null, name: 'Case: ' + c.nome, status_id: st?.id || null, status_inherited: false, deadline: null, notes: [[c.cat, c.nota].filter(Boolean).join(' · '), orig ? bhRascunho(orig) : ''].filter(Boolean).join('\n\n'), order: 0, depends_on: [], owner: null });
+  const pai = db.insert('tempo_tasks', { project_id: bh.id, parent_id: null, name: 'Case: ' + c.nome, status_id: st?.id || null, status_inherited: false, sem_pressa: true, deadline: null, notes: [[c.cat, c.nota].filter(Boolean).join(' · '), orig ? bhRascunho(orig) : ''].filter(Boolean).join('\n\n'), order: 0, depends_on: [], owner: null });
   BH_CHECK.forEach((nome, k) => db.insert('tempo_tasks', { project_id: bh.id, parent_id: pai.id, name: nome, status_id: st?.id || null, status_inherited: false, deadline: null, notes: '', order: k, depends_on: [], owner: null }));
   lista[i] = { ...c, task_id: pai.id }; db.setSetting('behanceCases', lista); toast('Case começado no projeto Behance'); render();
 };
 /* Projeto de cliente concluído (não pessoal, não o próprio Behance) → pergunta se vira case. Uma vez por projeto. */
 function behanceAvisos(today) {
   bhSemear(); const bh = bhProjeto(); if (!bh) return;
+  /* Cases são projeto pessoal: "sem pressa" (vão depois de todo o trabalho de cliente no Calendário). Ajusta uma vez os que já foram criados. */
+  if (!db.setting('bhSemPressa1', false)) {
+    db.where('tempo_tasks', t => t.project_id === bh.id && !t.parent_id && /^Case: /.test(t.name || '') && !t.sem_pressa).forEach(t => db.update('tempo_tasks', t.id, { sem_pressa: true }, true));
+    db.setSetting('bhSemPressa1', true);
+  }
   const ja = new Set(bhCases().map(c => c.origem)); const desde = '2026-11-01';
   projects().filter(p => p.id !== bh.id && statusCat(p.status_id) === 'done' && !ja.has(p.id) && (p.completed_at || p.updated_at || '').slice(0, 10) >= desde).forEach(p => {
     const cl = clientOf(p); const ag = cl?.agency_id ? db.get('tempo_agencies', cl.agency_id) : null;
@@ -116,7 +121,7 @@ function bhRascunho(p) {
 ACTIONS['bh-sim'] = (el) => {
   const n = db.get('tempo_notices', el.dataset.id); const p = n && db.get('tempo_projects', n.data?.origem); const bh = bhProjeto(); if (!n || !p || !bh) return;
   const st = statuses('work').find(s => s.category === 'todo') || statuses('work')[0];
-  const pai = db.insert('tempo_tasks', { project_id: bh.id, parent_id: null, name: 'Case: ' + p.name, status_id: st?.id || null, status_inherited: false, deadline: null, notes: bhRascunho(p), order: 0, depends_on: [], owner: null });
+  const pai = db.insert('tempo_tasks', { project_id: bh.id, parent_id: null, name: 'Case: ' + p.name, status_id: st?.id || null, status_inherited: false, sem_pressa: true, deadline: null, notes: bhRascunho(p), order: 0, depends_on: [], owner: null });
   BH_CHECK.forEach((nome, i) => db.insert('tempo_tasks', { project_id: bh.id, parent_id: pai.id, name: nome, status_id: st?.id || null, status_inherited: false, deadline: null, notes: '', order: i, depends_on: [], owner: null }));
   db.setSetting('behanceCases', [...bhCases(), { nome: p.name, origem: p.id, task_id: pai.id, criado_em: ymd(new Date()), publicado_em: null }]);
   decideNotice(n, 'accepted', 'Case criado no projeto Behance'); toast('Case criado no projeto Behance'); render();
