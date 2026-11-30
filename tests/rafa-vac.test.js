@@ -67,6 +67,7 @@ test('layout correto: covid, gripe e pólio avulsa nas colunas próprias, sem av
   ['COVID-19', 'Coronavac', '06/02/2022', '22/04/2023', '18/08/2015', '02/04/2026', '24/04/2015'].forEach(t => assert.ok(h.includes(t), t));
   assert.ok(h.includes('Registro 6'), 'VOP avulsa na linha 6 da coluna de pólio');
   assert.ok(h.indexOf('24/04/2015') < h.indexOf('02/04/2026'), 'gripe em ordem de data');
+  assert.ok(h.includes('Febre Tifóide') && h.includes('28/11/2026'), 'febre amarela e tifóide com coluna própria');
   m.db.setSetting('rafaVacLayout', 'fisico');
   assert.ok(m.VIEWS.rafavac().html.includes('<h3>Cartões avulsos</h3>'));
 });

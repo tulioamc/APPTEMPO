@@ -1091,3 +1091,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.01.05 — Behance: as tarefas "Case: …" (aviso "Vira case?" e fila de cases) nascem como "sem pressa" e vão depois do trabalho de cliente no Calendário; as já criadas são ajustadas uma vez.
 - V3.01.06 — Behance: "Sim, vira case" só adiciona à lista de cases a fazer (sem criar tarefa); "Começar" na lista cria a tarefa, que fica na fila de tarefas mas só entra no Calendário se um bloco for fixado à mão.
 - V3.01.07 — Vacinas do Rafa, layout correto: as situações especiais (raiva, pneumo 23V, meningo B) entram na mesma tabela, nas últimas colunas.
+- V3.01.08 — Vacinas do Rafa, layout correto: Febre Amarela e Febre Tifóide ganham coluna própria (a de febre amarela recebe a dose de 28/11/2026).
