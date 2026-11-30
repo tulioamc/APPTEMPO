@@ -103,33 +103,89 @@ const pauseBucketChip = (b) => `<span class="act-chip act-chip-total" data-hl="p
 const repModoSeg = (cur) => `<div class="seg" style="display:flex;gap:6px;flex-wrap:wrap">${[['relatorio', 'Relatório', 'Gráficos e listas do período: projetos, tipos, pausas, programas e arquivos'], ['resumo', 'Resumo do dia', 'O dia escolhido em poucas linhas: trabalho, projetos, tarefas, to-dos e compromissos']].map(([k, l, tp]) => `<button type="button" class="btn sm ${cur === k ? 'primary' : ''}" data-act="ts-modo" data-modo="${k}" data-tip="${esc(tp)}">${l}</button>`).join('')}</div>`;
 ACTIONS['ts-modo'] = (el) => { db.setSetting('tsModo', el.dataset.modo === 'resumo' ? 'resumo' : 'relatorio'); db.emit(); };
 
-/* Resumo do dia: o dia aberto no Time Sheet em texto curto e listas (sem gráficos). */
+/* check do Resumo do dia: to-do = conclui o to-do de verdade; job planejado = pergunta se conclui a tarefa; o resto = "visto" do dia */
+function resumoMarcar(dia, k, v) { const m = { ...db.setting('resumoChecks', {}) }; const d = { ...(m[dia] || {}) }; if (v) d[k] = true; else delete d[k]; m[dia] = d; db.setSetting('resumoChecks', m); }
+ACTIONS['resumo-chk'] = async (el) => {
+  const k = el.dataset.k, dia = el.dataset.dia, v = el.checked; const [tipo, a] = k.split('|');
+  if (tipo === 't') { const n = db.get('tempo_notices', a); if (n && (n.status === 'done') !== v) ACTIONS['todo-toggle']({ dataset: { id: a } }); return; }
+  resumoMarcar(dia, k, v);
+  if (tipo === 'b' && v && a) {
+    const t = db.get('tempo_tasks', a);
+    if (t && statusCat(t.status_id) !== 'done') {
+      const ok = await confirmBox({ title: 'Marcar a tarefa como concluída?', body: `<b>${esc(t.name)}</b> vai para “Concluído”.`, ok: 'Sim, concluir', no: 'Só marcar no resumo' });
+      if (ok) { const fim = statuses('work').find(x => x.category === 'done'); if (fim) { setTaskStatus(t, fim.id); toast('Tarefa concluída'); } }
+    }
+  }
+  db.emit();
+};
+ACTIONS['resumo-det'] = (el) => {
+  const k = el.dataset.k, dia = el.dataset.dia; const [tipo, a, b2, c2] = k.split('|');
+  const hora = (h) => `${String(Math.floor(h + 1e-9)).padStart(2, '0')}:${String(Math.round(((h + 1e-9) % 1) * 60)).padStart(2, '0')}`;
+  const li = []; let titulo = 'Detalhes';
+  if (tipo === 'b') {
+    const t = a && db.get('tempo_tasks', a), pr = db.get('tempo_projects', b2); titulo = t ? t.name : (pr?.name || 'Bloco');
+    li.push(['Horário', `${hora(Number(c2))}`], ['Projeto', pr?.name || '—']);
+    if (t) { li.push(['Status', statusName(t.status_id)]); if (t.deadline) li.push(['Prazo', fmtDate(t.deadline)]); if (t.notes) li.push(['Notas', t.notes]); }
+  } else if (tipo === 't') {
+    const n = db.get('tempo_notices', a); if (!n) return; titulo = n.title; const d = n.data || {};
+    li.push(['Quando', d.due ? `${fmtDate(d.due.split('T')[0])}${typeof todoSemHora === 'function' && todoSemHora(d) ? '' : ' · ' + d.due.split('T')[1]}` : '—'], ['Situação', n.status === 'done' ? 'Feito' : 'A fazer']);
+    if (d.est) li.push(['Estimativa', d.est + ' min']); if (n.body) li.push(['Nota', n.body]);
+  } else if (tipo === 'c') {
+    const e = (typeof planoEventos === 'function' ? planoEventos(dia) : []).find(x => String(x.id) === a); if (!e) return; titulo = e.titulo;
+    li.push(['Horário', e.diaTodo ? 'Dia todo' : `${hora(e.ini)}–${hora(e.fim)}`], ['Origem', e.origem === 'google' ? 'Google Agenda' + (e.agenda ? ' · ' + e.agenda : '') : 'Bloqueio do plano']);
+  } else if (tipo === 'e') {
+    const pr = db.get('tempo_projects', a); const x = (typeof projEntregas === 'function' ? projEntregas(a) : []).filter(e => e.dia === dia)[Number(b2)]; titulo = x?.nome || 'Entrega';
+    li.push(['Projeto', pr?.name || '—'], ['Hora', x?.hora || 'no dia']);
+  } else if (tipo === 'p') {
+    const t = db.get('tempo_tasks', a); if (!t) return; titulo = t.name; li.push(['Projeto', db.get('tempo_projects', t.project_id)?.name || '—'], ['Prazo', fmtDate(t.deadline) + (t.deadline_time ? ' · ' + t.deadline_time : '')], ['Status', statusName(t.status_id)]);
+  }
+  openLayer({ html: `<div class="dh"><h2>${esc(titulo)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar">${icon('x')}</button></div><div class="db stack" style="gap:8px">${li.map(([l, v]) => `<div class="rep-li"><span class="lbl" style="min-width:96px">${esc(l)}</span><span class="grow">${esc(String(v))}</span></div>`).join('')}</div>` });
+};
+
+/* Resumo do dia = só o PLANEJADO do dia aberto (nada de gráficos nem do que foi registrado: isso é o Relatório).
+   De manhã: o que há para fazer (blocos do plano, to-dos, compromissos, entregas). À noite: o que faltou. */
 function resumoDiaPanelHTML(day) {
-  const hhmm = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  const es = entriesOn(day), net = es.reduce((t, e) => t + entryMs(e), 0), bruto = unionBrutoMs(es), pausaMs = Math.max(0, bruto - net);
-  const dia = ymd(day);
-  // semana: os mesmos botões do relatório
-  const ws = new Date(day); ws.setHours(0, 0, 0, 0); ws.setDate(ws.getDate() - ((ws.getDay() + 6) % 7));
-  const metaH = Number(db.setting('metaDia', 6)) || 6;
-  const semana = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); const ms = entriesOn(d).reduce((t, e) => t + entryMs(e), 0); const on = ymd(d) === S.tsDay;
-    return `<button class="btn sm rep-wk-d${on ? ' primary' : ''}" data-act="ts-day" data-day="${ymd(d)}" data-tip="${esc(`${WEEKDAYS[d.getDay()]} ${fmtDate(ymd(d))}\nTrabalho: ${fmtDur(ms)}\n${Math.round(ms / (metaH * 36e5) * 100)}% da meta do dia (${metaH} h)\nClique para abrir o dia`)}"><span>${WEEKDAYS[d.getDay()]}</span><b>${ms > 0 ? fmtDur(ms) : '–'}</b></button>`; }).join('');
-  // projetos e tarefas do dia
-  const proj = new Map(), tarefas = new Map();
-  es.forEach(e => { const ms = entryMs(e); proj.set(e.project_id || '_', (proj.get(e.project_id || '_') || 0) + ms); if (e.task_id) { const t = db.get('tempo_tasks', e.task_id); const top = t && t.parent_id ? db.get('tempo_tasks', t.parent_id) || t : t; if (top) tarefas.set(top.id, { t: top, ms: (tarefas.get(top.id)?.ms || 0) + ms }); } });
-  const projItens = [...proj.entries()].map(([k, ms]) => { const pr = db.get('tempo_projects', k); const c = pr ? clientOf(pr) : null; return { label: pr?.name || 'Sem projeto', cli: c ? c.name : '', ms, color: corGraf(hexOf((c && c.color) || (pr && agOfProject(pr)?.color) || 'gray')) || GRAF_CORES[0] }; }).sort((x, y) => y.ms - x.ms);
-  const chip = (i) => `<span class="act-chip${i.cli ? ' act-chip-cli' : ''}" style="--tb:${i.color}"><i></i>${i.cli ? `<span class="act-sig">${esc(i.cli)}</span>` : ''}${esc(i.label)}</span>`;
-  const linha = (a, b) => `<div class="rep-li">${a}<b class="mono">${b}</b></div>`;
-  // to-dos e compromissos do dia
-  const todos = db.all('tempo_notices').filter(n => n.kind === 'todo' && n.data?.due && n.data.due.slice(0, 10) === dia);
-  const feitos = todos.filter(n => n.status === 'done'), abertos = todos.filter(n => n.status !== 'done');
-  const compromissos = typeof planoEventos === 'function' ? planoEventos(dia).filter(ev => ev.origem !== 'todo') : [];
-  const hora = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
-  const ini = es.map(e => entryStart(e)).filter(Boolean).sort()[0];
-  const fim = es.flatMap(e => (e.segments || []).map(sg => sg.e || null)).filter(Boolean).sort().slice(-1)[0];
-  const frase = es.length
-    ? `${fmtDur(net)} de trabalho em ${projItens.length} ${projItens.length === 1 ? 'projeto' : 'projetos'}${ini ? `, das ${hhmm(ini)}${fim ? ' às ' + hhmm(fim) : ''}` : ''}. Bruto ${fmtDur(bruto)}, pausas ${fmtDur(pausaMs)}.`
-    : 'Nenhum registro de tempo neste dia.';
-  const bloco = (titulo, corpo) => `<div class="stack" style="gap:6px"><span class="lbl">${titulo}</span>${corpo}</div>`;
+  const dia = ymd(day), hoje = ymd(new Date());
+  const agoraH = new Date().getHours() + new Date().getMinutes() / 60;
+  let porDia = {}; try { porDia = typeof planejar === 'function' ? planejar(planoProjetos(), new Date(), 100).porDia : {}; } catch (e) { console.warn('resumo do dia', e); }
+  const hora = (h) => `${String(Math.floor(h + 1e-9)).padStart(2, '0')}:${String(Math.round(((h + 1e-9) % 1) * 60)).padStart(2, '0')}`;
+  const dur = (h) => fmtDur(Math.round(h * 36e5));
+  // blocos planejados: hoje e futuro vêm do plano; dia passado, da foto da manhã daquele dia
+  const fotos = typeof planoFotos === 'function' ? planoFotos() : {};
+  const brutos = dia < hoje ? (fotos[dia] || []) : (porDia[dia]?.blocos || []);
+  const feitos = typeof planoFeitosDoDia === 'function' && dia <= hoje ? planoFeitosDoDia(dia) : [];
+  const cumprido = (b) => feitos.filter(f => f.pid === b.pid).reduce((t, f) => t + Math.max(0, Math.min(f.fim, b.fim) - Math.max(f.ini, b.ini)), 0);
+  const blocos = [...brutos].sort((x, y) => x.ini - y.ini).map(b => {
+    const passou = dia < hoje || (dia === hoje && b.fim <= agoraH);
+    const ok = dia <= hoje && cumprido(b) >= (b.fim - b.ini) * 0.5;
+    return { ...b, estado: ok ? 'feito' : passou ? 'faltou' : 'falta' };
+  });
+  const nomeBloco = (b) => { const t = b.tid && db.get('tempo_tasks', b.tid); const pr = db.get('tempo_projects', b.pid); return t ? t.name : (pr?.name || 'Bloco'); };
+  const chipProj = (pid) => { const pr = db.get('tempo_projects', pid); if (!pr) return ''; const c = clientOf(pr); const cor = corGraf(hexOf((c && c.color) || agOfProject(pr)?.color || 'gray')) || GRAF_CORES[0];
+    return `<span class="act-chip${c ? ' act-chip-cli' : ''}" style="--tb:${cor}"><i></i>${c ? `<span class="act-sig">${esc(c.name)}</span>` : ''}${esc(pr.name)}</span>`; };
+  const tag = (e) => `<span class="small ${e === 'faltou' ? '' : 'muted'}" style="${e === 'faltou' ? 'font-weight:600' : ''}">${e === 'feito' ? 'feito' : e === 'faltou' ? 'faltou' : 'a fazer'}</span>`;
+  const checks = db.setting('resumoChecks', {})[dia] || {};
+  // cada linha: check ao lado + clique na linha abre os detalhes
+  const linha = (k, marcado, a, b, c = '') => `<div class="rep-li" data-act="resumo-det" data-dia="${dia}" data-k="${esc(k)}" style="cursor:pointer"><input type="checkbox" data-act="resumo-chk" data-dia="${dia}" data-k="${esc(k)}" ${marcado ? 'checked' : ''} aria-label="Marcar como feito" data-tip="Marcar como feito"><span class="mono small muted" style="min-width:96px">${a}</span><span class="grow">${b}</span>${c}</div>`;
+  // to-dos, compromissos e entregas
+  const evs = typeof planoEventos === 'function' ? planoEventos(dia) : [];
+  const todos = evs.filter(e => e.origem === 'todo').sort((x, y) => (x.diaTodo ? -1 : 0) - (y.diaTodo ? -1 : 0) || x.ini - y.ini);
+  const comp = evs.filter(e => e.origem !== 'todo').sort((x, y) => x.ini - y.ini);
+  const entregas = projects().filter(p => !p.archived && ['todo', 'active'].includes(statusCat(p.status_id))).flatMap(p => (typeof projEntregas === 'function' ? projEntregas(p.id) : []).filter(e => e.dia === dia).map(e => ({ p, e })));
+  const prazos = db.all('tempo_tasks').filter(t => t.deadline === dia && !t.parent_id && !['done', 'cancelled'].includes(statusCat(t.status_id)));
+  const todoEstado = (e) => (e.feito ? 'feito' : dia < hoje || (dia === hoje && !e.diaTodo && e.fim <= agoraH) ? 'faltou' : 'falta');
+  const totalH = blocos.reduce((t, b) => t + (b.fim - b.ini), 0);
+  const faltouB = blocos.filter(b => b.estado === 'faltou'), faltouT = todos.filter(e => todoEstado(e) === 'faltou');
+  const faltouH = faltouB.reduce((t, b) => t + (b.fim - b.ini), 0);
+  const frase = [
+    blocos.length ? `${dur(totalH)} planejadas em ${blocos.length} ${blocos.length === 1 ? 'bloco' : 'blocos'}` : 'Nenhum bloco de trabalho planejado',
+    todos.length ? `${todos.length} ${todos.length === 1 ? 'to-do' : 'to-dos'}` : '', comp.length ? `${comp.length} ${comp.length === 1 ? 'compromisso' : 'compromissos'}` : '',
+    entregas.length + prazos.length ? `${entregas.length + prazos.length} ${entregas.length + prazos.length === 1 ? 'entrega' : 'entregas'}` : ''].filter(Boolean).join(' · ') + '.';
+  const faltou = (dia <= hoje && (faltouB.length || faltouT.length))
+    ? `Faltou: ${[faltouB.length ? `${faltouB.length} ${faltouB.length === 1 ? 'bloco' : 'blocos'} (${dur(faltouH)})` : '', faltouT.length ? `${faltouT.length} ${faltouT.length === 1 ? 'to-do' : 'to-dos'}` : ''].filter(Boolean).join(' e ')}.`
+    : (dia <= hoje && (blocos.some(b => b.estado !== 'falta') || todos.length) ? 'Nada ficou faltando do que já passou do horário.' : '');
+  const bloco = (titulo, corpo) => `<div class="stack" style="gap:6px"><span class="lbl">${titulo}</span><div class="rep-list">${corpo}</div></div>`;
+  const vazio = !blocos.length && !todos.length && !comp.length && !entregas.length && !prazos.length;
   return `<div class="panel report-panel">
     <div class="panel-h">
       ${repModoSeg('resumo')}<span class="grow"></span>
@@ -138,19 +194,12 @@ function resumoDiaPanelHTML(day) {
       <button class="btn sm icon" data-act="ts-shift" data-d="1" aria-label="Próximo dia" data-tip="Próximo dia">${icon('chevR')}</button>
     </div>
     <div class="panel-b stack" style="gap:16px">
-      <div class="rep-hero">
-        <div data-tip="Trabalho do dia (líquido, sem pausas)"><div class="rep-hl">Trabalho</div><div class="rep-big mono">${fmtDur(net)}</div></div>
-        <div class="rep-sub">
-          <div data-tip="${esc(`Bruto ${fmtDur(bruto)}\nDo início ao fim das sessões, sem contar duas vezes o mesmo horário. Inclui as pausas.`)}"><div class="rep-hl">Bruto</div><b class="mono">${fmtDur(bruto)}</b></div>
-          <div data-tip="${esc(`Pausas ${fmtDur(pausaMs)}`)}"><div class="rep-hl">Pausas</div><b class="mono">${fmtDur(pausaMs)}</b></div>
-        </div>
-      </div>
-      <div class="rep-wk" aria-label="Semana">${semana}</div>
-      <div>${esc(frase)}</div>
-      ${projItens.length ? bloco('Onde foi o tempo', `<div class="rep-list">${projItens.map(i => linha(chip(i), fmtDur(i.ms))).join('')}</div>`) : ''}
-      ${tarefas.size ? bloco('Tarefas trabalhadas', `<div class="rep-list">${[...tarefas.values()].sort((x, y) => y.ms - x.ms).map(x => linha(`<span>${esc(x.t.name)}</span>`, fmtDur(x.ms))).join('')}</div>`) : ''}
-      ${todos.length ? bloco(`To-dos do dia · ${feitos.length} de ${todos.length} feitos`, `<div class="rep-list">${[...abertos, ...feitos].map(n => linha(`<span${n.status === 'done' ? ' class="muted" style="text-decoration:line-through"' : ''}>${esc(n.title)}</span>`, n.status === 'done' ? 'feito' : (n.data?.semHora ? '—' : n.data.due.slice(11, 16)))).join('')}</div>`) : ''}
-      ${compromissos.length ? bloco('Compromissos', `<div class="rep-list">${compromissos.map(ev => linha(`<span>${esc(ev.titulo)}</span>`, ev.diaTodo ? 'dia todo' : `${hora(ev.ini)}–${hora(ev.fim)}`)).join('')}</div>`) : ''}
+      <div class="stack" style="gap:4px"><div data-tip="Só o que estava planejado para este dia. O que foi registrado fica no Relatório.">${esc(frase)}</div>${faltou ? `<div class="small" style="font-weight:600">${esc(faltou)}</div>` : ''}</div>
+      ${vazio ? '<div class="muted small">Nada planejado para este dia.</div>' : ''}
+      ${blocos.length ? bloco('Para fazer', blocos.map(b => { const k = `b|${b.tid || ''}|${b.pid}|${b.ini}`; const t = b.tid && db.get('tempo_tasks', b.tid); return linha(k, !!checks[k] || (t && statusCat(t.status_id) === 'done'), `${hora(b.ini)}–${hora(b.fim)}`, `${chipProj(b.pid)} <span>${esc(nomeBloco(b))}</span>`, dia <= hoje ? tag(b.estado) : `<span class="mono small muted">${dur(b.fim - b.ini)}</span>`); }).join('')) : ''}
+      ${todos.length ? bloco('To-dos', todos.map(e => linha('t|' + e.id, e.feito, e.diaTodo ? 'sem hora' : `${hora(e.ini)}–${hora(e.fim)}`, `<span${e.feito ? ' class="muted" style="text-decoration:line-through"' : ''}>${esc(e.titulo)}</span>`, dia <= hoje ? tag(todoEstado(e)) : '')).join('')) : ''}
+      ${comp.length ? bloco('Compromissos', comp.map(e => { const k = 'c|' + e.id; return linha(k, !!checks[k], e.diaTodo ? 'dia todo' : `${hora(e.ini)}–${hora(e.fim)}`, `<span${checks[k] ? ' class="muted" style="text-decoration:line-through"' : ''}>${esc(e.titulo)}</span>`); }).join('')) : ''}
+      ${(entregas.length || prazos.length) ? bloco('Entregas', [...entregas.map((x, n) => { const k = `e|${x.p.id}|${n}`; return linha(k, !!checks[k], x.e.hora || 'no dia', `${chipProj(x.p.id)} <span>${esc(x.e.nome || 'Entrega')}</span>`); }), ...prazos.map(t => { const k = 'p|' + t.id; return linha(k, !!checks[k], t.deadline_time || 'no dia', `${chipProj(t.project_id)} <span>${esc(t.name)}</span>`); })].join('')) : ''}
     </div>
   </div>`;
 }
