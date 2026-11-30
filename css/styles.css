@@ -3096,3 +3096,16 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-rot-chev svg { width: 18px !important; height: 18px !important; }
 .rc-rot-it .rc-rot-chev { background: var(--surface); }
 .rc-pan-tg:hover .rc-rot-chev, .rc-rot-h:hover .rc-rot-chev, .rc-rot-res:hover .rc-rot-chev { background: var(--fg); color: var(--surface); }
+/* troca de semana/dia: desliza para o lado */
+@keyframes rcEntraD { from { transform: translateX(28%); opacity: .2; } to { transform: none; opacity: 1; } }
+@keyframes rcEntraE { from { transform: translateX(-28%); opacity: .2; } to { transform: none; opacity: 1; } }
+.rc-grade.rc-entra-d { animation: rcEntraD .28s cubic-bezier(.2,.8,.2,1); }
+.rc-grade.rc-entra-e { animation: rcEntraE .28s cubic-bezier(.2,.8,.2,1); }
+/* horas alinhadas à esquerda com o título "Semana de…", sem folga à esquerda (nada aparece atrás delas) */
+.rc-grade-wrap { margin: 0 !important; padding: 0 !important; scroll-padding-left: 32px; }
+.rc-hr-l { left: 0; right: auto !important; text-align: left; }
+.rc-grade { grid-template-columns: 32px repeat(var(--n), minmax(0, 1fr)); }
+@media (max-width: 760px) { .rc-grade[style*="--n:7"] { grid-template-columns: 32px repeat(7, calc((100vw - 32px - 64px) / 2.5)) !important; } }
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .rc-grade[style*="--n:7"] { grid-template-columns: 32px repeat(7, calc((100vw - 32px - 2 * max(16px, env(safe-area-inset-left,0px)) - 40px - 24px) / 5)) !important; } }
+.rc-grade[style*="--n:7"] .rc-horas, .rc-grade[style*="--n:7"] > div:first-child { box-shadow: 4px 0 6px -4px rgba(0,0,0,.15) !important; }
+.rc-resp-m { min-width: 120px; text-align: center; text-transform: capitalize; }
