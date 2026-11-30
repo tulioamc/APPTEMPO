@@ -552,7 +552,8 @@ ACTIONS['rc-melhor'] = () => {
 
 /* ---------- blocos coloridos (cor de quem está com ele) ---------- */
 function rcTextoSobre(hex) { const h = String(hex || '').replace('#', ''); if (h.length < 6) return '#111'; const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? '#111' : '#fff'; }
-function rcBlocoEstilo(d) { if (!d.quem) return rcFalta(d) ? 'background:#111;color:#fff;box-shadow:inset 0 0 0 2px #EAB308' : 'background:#111;color:#fff';   /* sem responsável: preto (com contorno amarelo quando precisa de alguém) */ const c = rcCor(d.quem); return `background:${c};color:${rcTextoSobre(c)}`; }
+function rcBlocoEstilo(d) { if (d.auto && d.quem) { const c = rcCor(d.quem); return `background:color-mix(in srgb, ${c} 50%, transparent);color:${rcTextoSobre(c) === '#fff' ? '#111' : '#111'}`; }   /* almoço: bloco especial, cor da pessoa a 50% */
+  if (!d.quem) return rcFalta(d) ? 'background:#111;color:#fff;box-shadow:inset 0 0 0 2px #EAB308' : 'background:#111;color:#fff';   /* sem responsável: preto (com contorno amarelo quando precisa de alguém) */ const c = rcCor(d.quem); return `background:${c};color:${rcTextoSobre(c)}`; }
 const rcQuemCurto = (d) => d.quem ? esc(rcNome(d.quem).split(' (')[0]) : rcFalta(d) ? 'quem foi?' : '';
 const rcBlocoTip = (d) => esc(`${rcFh(d.ini)}–${rcFh(d.fim)} ${d.titulo}${d.modo === 'online' ? ' (online)' : ''}\n${d.quem ? 'Com ' + rcNome(d.quem) : d.precisa ? 'Sem responsável' : 'Não precisa de ninguém'}\nClique para escolher quem vai${d.fonte === 'c' ? ' ou editar' : ''}`);
 
