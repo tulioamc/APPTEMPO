@@ -284,15 +284,15 @@ const RC_FICHA_PAD = ['Nascimento', 'Plano de saúde', 'Escola', 'Pediatra', 'Al
 const rcFicha = () => { const l = db.setting('rafaFicha', null); return Array.isArray(l) ? l : RC_FICHA_PAD.map(k => ({ k, v: '' })); };
 ACTIONS['rc-ficha'] = () => {
   const dados = rcFicha().map(x => ({ ...x }));
-  const linhas = () => dados.map((x, i) => `<div class="rc-fi-l"><input class="input sm" value="${esc(x.k)}" data-fi="k" data-i="${i}" aria-label="Campo"><input class="input sm" value="${esc(x.v)}" data-fi="v" data-i="${i}" aria-label="Valor" placeholder="—"><button type="button" class="btn sm ghost icon" data-fi-del="${i}" data-tip="Tirar este campo">${icon('x')}</button></div>`).join('');
+  const linhas = () => dados.map((x, i) => `<div class="rc-fi-l"><input class="input sm" value="${esc(x.k)}" data-fi="k" data-i="${i}" aria-label="Campo"><input class="input sm" value="${esc(x.v)}" data-fi="v" data-i="${i}" aria-label="Valor" placeholder="—"><input class="input sm" value="${esc(x.link || '')}" data-fi="link" data-i="${i}" aria-label="Pasta ou arquivo" placeholder="link ou pasta (opcional)" data-tip="Link do arquivo (Dropbox, Drive…) ou caminho da pasta no iCloud"><button type="button" class="btn sm ghost icon" data-fi-del="${i}" data-tip="Tirar este campo">${icon('x')}</button></div>`).join('');
   const l = openLayer({ html: `<div class="dh"><h2>Ficha do Rafa</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db"><div id="rc-fi" class="stack" style="gap:6px">${linhas()}</div><button type="button" class="btn sm" data-fi-add style="margin-top:8px" data-tip="Adiciona um campo à ficha">${icon('plus')} Campo</button></div>
     <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-fi-ok>Salvar</button></div>` });
-  const ler = () => l.box.querySelectorAll('#rc-fi .rc-fi-l').forEach((row, i) => { const [k, v] = row.querySelectorAll('input'); if (dados[i]) { dados[i].k = k.value; dados[i].v = v.value; } });
+  const ler = () => l.box.querySelectorAll('#rc-fi .rc-fi-l').forEach((row, i) => { const [k, v, lk] = row.querySelectorAll('input'); if (dados[i]) { dados[i].k = k.value; dados[i].v = v.value; dados[i].link = lk.value.trim(); } });
   l.box.addEventListener('click', (e) => {
     if (e.target.closest('[data-fi-add]')) { ler(); dados.push({ k: '', v: '' }); l.box.querySelector('#rc-fi').innerHTML = linhas(); l.box.querySelector('#rc-fi').lastElementChild.querySelector('input').focus(); return; }
     const d = e.target.closest('[data-fi-del]'); if (d) { ler(); dados.splice(Number(d.dataset.fiDel), 1); l.box.querySelector('#rc-fi').innerHTML = linhas(); return; }
-    if (e.target.closest('[data-fi-ok]')) { ler(); db.setSetting('rafaFicha', dados.filter(x => x.k.trim()).map(x => ({ k: x.k.trim(), v: x.v.trim() }))); l.close(); db.emit(); }
+    if (e.target.closest('[data-fi-ok]')) { ler(); db.setSetting('rafaFicha', dados.filter(x => x.k.trim()).map(x => ({ k: x.k.trim(), v: x.v.trim(), ...(x.link ? { link: x.link } : {}) }))); l.close(); db.emit(); }
   });
 };
 
@@ -308,8 +308,8 @@ function rcPaineisHTML(ym) {
   const rems = rcRemedios();
   const remHTML = rems.map(x => `<button type="button" class="rc-comp-l rc-rem-l" data-act="rc-rem-edit" data-id="${x.id}" data-tip="Editar este remédio"><span class="rc-tt"><b>${esc(x.nome)}</b> ${esc(x.dose)} <span class="faint">${esc(x.horarios)}</span></span><span class="small muted">${x.tipo === 'doenca' ? `até ${esc(fmtDate(x.fim))}` : 'uso contínuo'}${x.quem ? ' · ' + esc(rcNome(x.quem).split(' (')[0]) : ''}</span></button>`).join('') || '<div class="small muted">Nenhum remédio cadastrado.</div>';
   const remSemana = rems.length ? `<div class="rc-sem7">${sem7.map(dia => { const l = rems.filter(x => rcRemVale(x, dia)); return `<div class="rc-d7${dia === hoje ? ' hoje' : ''}" data-tip="${esc(l.length ? l.map(x => `${x.nome} ${x.dose} ${x.horarios}`.trim()).join('\n') : 'Nenhum remédio')}"><span class="small muted">${RF_WD[rcWd(dia)]} ${dia.slice(8)}</span><b>${l.length}</b></div>`; }).join('')}</div>` : '';
-  const ficha = rcFicha().filter(x => x.v);
-  const fichaHTML = ficha.length ? ficha.map(x => `<div class="row between"><span class="muted">${esc(x.k)}</span><span>${esc(x.v)}</span></div>`).join('') : '<div class="small muted">Ficha vazia: nascimento, plano de saúde, escola, pediatra, alergias…</div>';
+  const ficha = rcFicha().filter(x => x.v || x.link);
+  const fichaHTML = ficha.length ? ficha.map(x => `<div class="row between rc-fi-r"><span class="muted">${esc(x.k)}</span><span class="row" style="gap:6px;align-items:center">${x.v ? `<span>${esc(x.v)}</span>` : ''}${x.link ? `<button type="button" class="btn sm ghost icon" data-act="rc-fi-abrir" data-path="${esc(x.link)}" data-tip="${esc(/^https?:/i.test(x.link) ? 'Abrir o arquivo (' + (x.link.split('/')[2] || 'link') + ')' : 'Abrir: ' + x.link.split('/').slice(-2).join('/') + '\nNo app do Mac abre com um clique; no celular copia o caminho')}">${icon(/^https?:/i.test(x.link) ? 'doc' : 'folder')}</button>` : ''}</span></div>`).join('') : '<div class="small muted">Ficha vazia: nascimento, plano de saúde, escola, pediatra, alergias…</div>';
   const grid = (a, b) => `<div class="grid2" style="margin-top:14px">${a}${b}</div>`;
   return `${rcVeHoras() ? `
   <div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Responsabilidades do mês</h3><span class="small muted">horas de Tulio, Adélia e Alice contam como do Tulio · as das demais, como da Amanda</span></div><div class="panel-b">
@@ -588,4 +588,12 @@ ACTIONS['rc-semquem'] = (el) => {
   const l = rcStatsMes(el.dataset.ym || RF.ym).semQuemL;
   openLayer({ html: `<div class="dh"><h2>Falta dizer quem foi</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack" style="gap:6px">${l.length ? l.map(d => `<button type="button" class="rc-comp-l rc-sq" data-act="rc-dia" data-day="${d.dia}" data-tip="Abrir o dia para escolher quem foi"><span class="mono">${esc(fmtDate(d.dia))} ${rcFh(d.ini)}</span><span class="rc-tt">${esc(d.titulo)}</span><span class="small rc-alert">escolher</span></button>`).join('') : '<div class="small muted">Nada pendente neste mês.</div>'}</div>` });
+};
+
+/* Abrir a pasta/arquivo de um item da ficha (iCloud). No app do Mac abre direto; fora dele, copia o caminho. */
+ACTIONS['rc-fi-abrir'] = async (el) => {
+  const p = el.dataset.path; if (!p) return;
+  if (/^https?:\/\//i.test(p)) { window.open(p, '_blank', 'noopener'); return; }   // link (Dropbox, Drive…): abre no navegador
+  if (typeof isMacApp === 'function' && isMacApp()) { try { window.webkit.messageHandlers.tempo.postMessage({ type: 'open', path: p, abrir: true }); } catch (e) { toast('Não consegui abrir.'); } return; }
+  try { await navigator.clipboard.writeText(p); toast('Caminho copiado. No app do Mac abre com um clique.'); } catch (e) { toast('Abra pelo app do Mac para abrir a pasta.'); }
 };

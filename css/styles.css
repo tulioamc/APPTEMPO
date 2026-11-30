@@ -2882,7 +2882,7 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-dias { display: flex; gap: 2px; }
 .rc-dias button { width: 22px; height: 24px; border: 0; border-radius: 6px; background: var(--surface-2, var(--surface)); font: inherit; font-size: .75em; cursor: pointer; color: var(--muted); }
 .rc-dias button.on { background: var(--fg, #111); color: var(--bg, #fff); }
-.rc-fi-l { display: grid; grid-template-columns: 1fr 1.6fr 32px; gap: 6px; }
+.rc-fi-l { display: grid; grid-template-columns: 1fr 1.4fr 1.4fr 32px; gap: 6px; }
 @media (max-width: 900px) { .rc-kpis { grid-template-columns: 1fr 1fr; } .rc-pes-grid { grid-template-columns: 1fr; } }
 .rc-comp-l.rc-rem-l { grid-template-columns: 1fr auto; }
 .panel-b .row > select.input.sm { width: auto; flex: 0 0 auto; }
