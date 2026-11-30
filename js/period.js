@@ -19,8 +19,8 @@ function tsPeriodRange(day, p) {
 /* Faixa do dia nos modos pausas, programas ou arquivos (a visão "tudo" é a faixa de sessões, em dayStrip).
    Tem o mesmo formato e o mesmo arrastar para zoom da faixa principal. */
 function reportStrip(entries, day, mode) {
-  const START = 0, END = 24; const span = (END - START) * 3600000; // 24 h: meio-dia no centro
-  const base = new Date(day); base.setHours(START, 0, 0, 0);
+  const [h0, h1] = stripWindow(entries, day); const span = (h1 - h0) * 3600000;
+  const base = new Date(day); base.setHours(h0, 0, 0, 0);
   const clip = (t) => Math.min(span, Math.max(0, t - base));
   let bars = '';
   if (mode === 'pausas') {
@@ -45,7 +45,7 @@ function reportStrip(entries, day, mode) {
       });
     });
   }
-  return `<div class="day-strip" data-report="1" data-t0="${base.getTime()}" data-span="${span}" data-ents="${entries.map(e => e.id).join(',')}" aria-label="Linha do tempo do dia">${bars}${nowNeedleHTML(base, span)}</div><div class="day-axis">${[0, 3, 6, 9, 12, 15, 18, 21].map(h => `<span>${pad(h)}h</span>`).join('')}<span>24h</span></div>`;
+  return `<div class="day-strip" data-report="1" data-t0="${base.getTime()}" data-span="${span}" data-ents="${entries.map(e => e.id).join(',')}" aria-label="Linha do tempo do dia">${bars}${nowNeedleHTML(base, span)}</div>${dayAxisHTML(h0, h1)}`;
 }
 
 /* Faixa agregada de um dia: cada projeto soma o seu tempo (cor do cliente/agência), pausas pela cor da categoria. */

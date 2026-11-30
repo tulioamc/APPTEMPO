@@ -132,9 +132,30 @@ VIEWS.timesheet = () => {
   return { title: 'Time Sheet', actions: `${focoBtnHTML()}${a ? '' : `<button class="btn primary" data-act="ts-start">${icon('play')} Iniciar registro</button>`}`, html: `<div class="home-grid"><div class="home-main">${html}</div>${sidePanelHTML()}</div>` };
 };
 
+/* Janela da linha do dia: da hora cheia antes do primeiro registro até a hora cheia depois do último (mínimo de 4 h). Sem registro: 8h às 18h. */
+function stripWindow(entries, day) {
+  const d0 = new Date(day); d0.setHours(0, 0, 0, 0); const base = d0.getTime(), DIA = 864e5, H = 36e5;
+  let lo = Infinity, hi = -Infinity;
+  entries.forEach(e => (e.segments || []).forEach(s => {
+    const a = new Date(s.s) - base, b = (s.e ? new Date(s.e) : Date.now()) - base;
+    if (b <= 0 || a >= DIA) return;
+    lo = Math.min(lo, Math.max(0, a)); hi = Math.max(hi, Math.min(DIA, b));
+  }));
+  if (!isFinite(lo)) { lo = 8 * H; hi = 18 * H; }
+  let h0 = Math.floor(lo / H), h1 = Math.ceil(hi / H);
+  while (h1 - h0 < 4) { if (h1 < 24) h1++; if (h1 - h0 < 4 && h0 > 0) h0--; }
+  return [h0, h1];
+}
+/* Eixo de horas da linha do dia: um rótulo a cada 1, 2, 3, 4 ou 6 h (no máximo 8 intervalos), na posição certa. */
+function dayAxisHTML(h0, h1) {
+  const n = h1 - h0, step = [1, 2, 3, 4, 6].find(s => n / s <= 8) || 6;
+  let out = '';
+  for (let h = h0; h <= h1; h += step) out += `<span style="left:${(h - h0) / n * 100}%">${pad(h)}h</span>`;
+  return `<div class="day-axis horas">${out}</div>`;
+}
 function dayStrip(entries, day) {
-  const START = 0, END = 24; const span = (END - START) * 3600000; // 24 h: meio-dia no centro
-  const base = new Date(day); base.setHours(START, 0, 0, 0);
+  const [h0, h1] = stripWindow(entries, day); const span = (h1 - h0) * 3600000;
+  const base = new Date(day); base.setHours(h0, 0, 0, 0);
   let bars = '';
   entries.forEach(e => {
     const w = db.get('tempo_work_types', e.work_type_id);
@@ -155,7 +176,7 @@ function dayStrip(entries, day) {
       bars += `<span class="seg-b pausa" style="--ph:${pauseHatch(g.why)};--pg:${pauseGapOf(pauseHatch(g.why))};left:${st / span * 100}%;width:${Math.max(.3, (en - st) / span * 100)}%" data-tip="${esc(`Pausa${g.why ? ' (' + g.why + ')' : ''}\n${fmtTime(g.s)} – ${fmtTime(g.e)} · ${fmtDur(new Date(g.e) - new Date(g.s))}`)}"></span>`;
     });
   });
-  return `<div class="day-strip" data-report="1" data-t0="${base.getTime()}" data-span="${span}" data-ents="${entries.map(e => e.id).join(',')}" aria-label="Linha do tempo do dia">${bars}${nowNeedleHTML(base, span)}</div><div class="day-axis">${[0, 3, 6, 9, 12, 15, 18, 21].map(h => `<span>${pad(h)}h</span>`).join('')}<span>24h</span></div>`;
+  return `<div class="day-strip" data-report="1" data-t0="${base.getTime()}" data-span="${span}" data-ents="${entries.map(e => e.id).join(',')}" aria-label="Linha do tempo do dia">${bars}${nowNeedleHTML(base, span)}</div>${dayAxisHTML(h0, h1)}`;
 }
 /* Agulha: onde estamos no dia (só no dia de hoje, entre 7h e 24h). */
 function nowNeedleHTML(base, span) {
@@ -164,7 +185,7 @@ function nowNeedleHTML(base, span) {
   return `<span class="now-needle" data-now-needle="${base.getTime()}" data-span="${span}" style="left:${t / span * 100}%" title="Agora"></span>`;
 }
 function updateNowNeedle(el) { const t = Date.now() - Number(el.dataset.nowNeedle), span = Number(el.dataset.span); if (t < 0 || t > span) { el.style.display = 'none'; return; } el.style.left = (t / span * 100) + '%'; }
-function updateLiveStrip(el) { const span = 24 * 3600000; const st = Number(el.dataset.st); const en = Math.min(span, Date.now() - Number(el.dataset.stripLive)); el.style.width = Math.max(.3, (en - st) / span * 100) + '%'; }
+function updateLiveStrip(el) { const span = Number(el.closest('.day-strip').dataset.span); const st = Number(el.dataset.st); const en = Math.min(span, Date.now() - Number(el.dataset.stripLive)); el.style.width = Math.max(.3, (en - st) / span * 100) + '%'; }
 
 function recentSelections(n) {
   const seen = new Set(); const out = [];
