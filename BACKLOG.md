@@ -1054,3 +1054,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.00.79 — Calendário do Rafa: Almoço é bloco especial, na cor de quem dá com 50% de opacidade (texto escuro).
 - V3.00.80 — Almoço do Rafa com a cor de quem dá a 20%.
 - V3.00.81 — Dias de Rafa: quadrado do dia na cor de quem dorme (Tulio roxo, Amanda rosa, troca metade de cada), letra e número em branco; observações em pílula branca com o texto na cor de quem colocou; compromissos fora da rotina (do Calendário do Rafa) aparecem no dia também, em pílula branca com hora e nome, na cor de quem vai.
+- V3.00.82 — Extratos: lançamento do cartão que entrou pela fatura em CSV não duplica quando o OFX do cartão chegar depois (o OFX confirma e fica com o código oficial).

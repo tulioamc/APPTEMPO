@@ -95,6 +95,12 @@ async function syncOne(integ) {
         });
         r.fitid = null; // já está gravado como aviso confirmado
       }
+      /* lançamento do cartão que já entrou pela fatura em CSV (fitid csv-…): o OFX confirma e fica com o fitid oficial, sem duplicar */
+      for (const r of rows) {
+        if (!r.fitid || r.flow !== 'out') continue;
+        const ja = await rest(`tempo_bank_txns?user_id=eq.${integ.user_id}&source=eq.nubank-csv&account_tail=eq.${encodeURIComponent(r.account_tail || '')}&amount=eq.${r.amount}&posted_on=gte.${shiftDay(r.posted_on, -1)}&posted_on=lte.${shiftDay(r.posted_on, 1)}&select=id&limit=1`);
+        if (ja && ja[0]) { await rest(`tempo_bank_txns?id=eq.${ja[0].id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ fitid: r.fitid, source: 'nubank', memo: r.memo, posted_on: r.posted_on }) }); r.fitid = null; }
+      }
       const novos = rows.filter(r => r.fitid);
       if (novos.length) {
         await rest('tempo_bank_txns?on_conflict=user_id,fitid', {
