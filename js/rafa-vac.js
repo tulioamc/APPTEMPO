@@ -304,6 +304,38 @@ function vacGradeCorreta(dados, q) {
   return { html: `<div class="vc-wrap"><div class="vc-grid" style="grid-template-columns:76px repeat(${L.cols.length}, minmax(138px, 1fr))"><div class="vc-h vc-h0" data-tip="Dose, reforço ou ordem do registro">Vacinas</div>${topo}${linhas}</div></div>`, nAchou, L };
 }
 
+/* ---------- Avisos de próxima dose (Avisos + "Criar to-do") ----------
+   Gripe: todo ano, a partir de 1º de abril, se ainda não há dose do ano no cartão. dTpa: a partir dos 15 anos (nascimento da Ficha do Rafa),
+   se não há dose de tétano/dTpa depois dos 14. Um aviso por motivo (a chave evita repetir). */
+function vacinaAvisos(today) {
+  if (typeof addNotice !== 'function') return;
+  const dados = vacDados(), { grupos } = vacAnalise(dados);
+  const ano = Number(today.slice(0, 4));
+  if (today >= `${ano}-04-01`) {
+    const gripes = (grupos.find(g => g.id === 'gripe') || { itens: [] }).itens;
+    const doAno = gripes.some(e => (vacDataDe(e.d) != null) && new Date(vacDataDe(e.d)).getFullYear() === ano);
+    if (!doAno) {
+      const ult = gripes.length ? gripes[gripes.length - 1].d : null;
+      addNotice({ kind: 'vacina', key: `vacgripe:${ano}`, title: `Vacina da gripe do Rafa de ${ano}`, body: `Ainda não há dose de gripe de ${ano} no cartão${ult ? ` (a última foi em ${ult})` : ''}. A campanha costuma começar em abril.`, data: {} }, true);
+    }
+  }
+  const f = typeof rcFicha === 'function' ? rcFicha() : [];
+  const nasc = ((f.find(x => /nascimento/i.test(x.k) && x.v) || {}).v || '').slice(0, 10);
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(nasc);
+  if (m) {
+    const q15 = `${+m[3] + 15}-${m[2]}-${m[1]}`, q14 = new Date(+m[3] + 14, +m[2] - 1, +m[1]).getTime();
+    if (today >= q15) {
+      const tem = Object.keys(dados).some(k => /^cal\|tet\|/.test(k) && /dtpa|tetano|boostrix|adacel/.test(vacNorm(dados[k].v)) && (vacDataDe(dados[k].d) || 0) >= q14);
+      if (!tem) addNotice({ kind: 'vacina', key: 'vacdtpa', title: 'Reforço de tétano/dTpa do Rafa', body: 'Ele fez 15 anos e o cartão indica o reforço entre 15 e 16 anos (anotado a lápis). Ainda não há dose de dTpa depois dos 14 anos.', data: {} }, true);
+    }
+  }
+}
+ACTIONS['vac-aviso-todo'] = (el) => {
+  const n = db.get('tempo_notices', el.dataset.id); if (!n) return;
+  db.insert('tempo_notices', { kind: 'todo', key: '', status: 'open', title: n.title, body: n.body || '', data: { due: ymd(new Date()) + 'T09:00', end: null, semHora: true, deadline: false }, decision: '', decided_at: null, snooze_until: null }, true);
+  decideNotice(n, 'accepted', 'Virou to-do'); db.emit(); toast('To-do criado');
+};
+
 VIEWS.rafavac = () => {
   const dados = vacDados();
   const q = (S.vacQ || '').trim();

@@ -76,3 +76,12 @@ test('anotação a lápis do cartão aparece na caixa e some ao apagar', () => {
   assert.ok(h.includes('15 a 16 anos') && !h.includes('>6 meses<'));
   m.vacGravar('cal|var|2', { lapis: '4 anos' }); assert.equal(m.vacDados()['cal|var|2'].lapis, '4 anos');
 });
+test('avisos de próxima dose: gripe do ano e dTpa aos 15 anos, sem repetir', () => {
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-vac.js'], ['db', 'vacinaAvisos'],
+    { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {}, addNotice(o) { (m_.n ||= []).push(o); }, rcFicha: () => [{ k: 'Nascimento', v: '10/05/2013' }] });
+  const m_ = global.m_ = {}; m.db.data = m.db.empty(); m.db.loaded = true;
+  m.vacinaAvisos('2027-04-02'); assert.ok(m_.n.some(n => n.key === 'vacgripe:2027'));
+  assert.ok(!m_.n.some(n => n.key === 'vacdtpa'));
+  m_.n = []; m.vacinaAvisos('2026-12-01'); assert.ok(!m_.n.some(n => n.key === 'vacgripe:2026'), 'gripe de 2026 já tomada');
+  m_.n = []; m.vacinaAvisos('2028-05-11'); assert.ok(m_.n.some(n => n.key === 'vacdtpa'));
+});
