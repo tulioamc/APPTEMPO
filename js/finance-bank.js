@@ -1130,6 +1130,7 @@ ACTIONS['bank-alias'] = (el) => {
       <div class="field"><label for="bal-v">Apelido</label><input id="bal-v" class="input" value="${esc(cur)}" placeholder="Ex.: Kinay" autocomplete="off"></div>
       <div class="row" style="gap:8px;justify-content:flex-end"><button class="btn sm ghost" data-t="cancel">Cancelar</button><button class="btn sm primary" data-t="ok">Salvar</button></div></div>`
   });
+  l.box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'bal-v') l.box.querySelector('[data-t=ok]').click(); });
   l.box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-t]'); if (!b) return;
     if (b.dataset.t === 'ok') {

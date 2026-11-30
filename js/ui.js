@@ -115,7 +115,7 @@ function openLayer({ kind = 'modal', wide = false, html, onMount, onClose, rende
   box.innerHTML = html || (render ? render(layer) : '');
   ov.addEventListener('mousedown', (e) => { if (e.target === ov) layer.close(); });
   onMount && onMount(layer);
-  setTimeout(() => { const f = box.querySelector('[autofocus]') || box.querySelector('input:not([type=hidden]),select,textarea'); if (f && kind === 'modal') f.focus(); }, 30);
+  setTimeout(() => { const toque = window.matchMedia && window.matchMedia('(pointer: coarse)').matches; const f = box.querySelector('[autofocus]') || (toque ? null : box.querySelector('input:not([type=hidden]),select,textarea')); if (f && kind === 'modal') f.focus(); }, 30);
   return layer;
 }
 function closeLayer(layer) {
