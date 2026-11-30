@@ -498,7 +498,7 @@ ACTIONS['rc-melhor'] = () => {
 /* ---------- blocos coloridos (cor de quem está com ele) ---------- */
 function rcTextoSobre(hex) { const h = String(hex || '').replace('#', ''); if (h.length < 6) return '#111'; const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? '#111' : '#fff'; }
 function rcBlocoEstilo(d) { if (!d.quem) return d.precisa ? 'background:transparent;color:inherit;box-shadow:inset 0 0 0 2px #EAB308' : 'background:var(--surface-3, #ddd);color:inherit'; const c = rcCor(d.quem); return `background:${c};color:${rcTextoSobre(c)}`; }
-const rcQuemCurto = (d) => d.quem ? esc(rcNome(d.quem).split(' (')[0]) : d.precisa ? 'sem responsável' : 'só aviso';
+const rcQuemCurto = (d) => d.quem ? esc(rcNome(d.quem).split(' (')[0]) : d.precisa ? 'sem responsável' : '';
 const rcBlocoTip = (d) => esc(`${rcFh(d.ini)}–${rcFh(d.fim)} ${d.titulo}${d.modo === 'online' ? ' (online)' : ''}\n${d.quem ? 'Com ' + rcNome(d.quem) : d.precisa ? 'Sem responsável' : 'Não precisa de ninguém'}\nClique para escolher quem vai${d.fonte === 'c' ? ' ou editar' : ''}`);
 
 /* Semana no celular: lista de dias, um embaixo do outro, com os compromissos em cartões grandes na cor de quem vai. */
