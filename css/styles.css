@@ -3063,7 +3063,7 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-ic svg { width: 16px; height: 16px; }
 .rc-pop { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 200; pointer-events: none; }
 .rc-pop-c { background: #111; color: #fff; border-radius: 18px; padding: 18px 26px; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 12px 40px rgba(0,0,0,.25); animation: rcPop .16s ease; }
-.rc-pop-c svg { width: 28px; height: 28px; color: #4ADE80; }
+.rc-pop-c svg { width: 28px; height: 28px; color: #77DB89; }
 .rc-pop-c b { font-size: 1.1em; }
 .rc-pop-c span { opacity: .8; font-size: .9em; }
 @keyframes rcPop { from { transform: scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }

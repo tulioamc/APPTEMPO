@@ -1035,3 +1035,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.00.60 — Ficha do Rafa: botão "+ Adicionar campo" embaixo (título, informação e link opcional); relê o banco antes de gravar para não apagar nada.
 - V3.00.61 — Ficha do Rafa: CPF, RG e carteirinha voltaram para "Dados" (cada um com Copiar e, quando tem documento, Abrir); nascimento com a hora também em Dados; "+ Adicionar campo" no fim dos Dados.
 - V3.00.62 — Ficha do Rafa: Copiar e Abrir documento viraram botões só com ícone, em bolinha; ao copiar aparece um aviso no centro da tela ("Copiado" + o número), que some em 3 s ou ao tocar na tela.
+- V3.00.63 — Aviso de copiado com o verde único do app (#77DB89).
