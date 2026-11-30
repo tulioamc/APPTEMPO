@@ -3086,3 +3086,13 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-comp-l.rc-rem-bt { display: grid !important; column-gap: 10px; align-items: center; }
 .rc-rot-chev { display: inline-flex; color: var(--fg); }
 .rc-rot-chev svg { width: 20px; height: 20px; }
+.rc-pan-tg { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.panel.rc-fechado > .panel-b { display: none; }
+.panel.rc-fechado > .panel-h { border-bottom: 0; }
+.rc-rot-h .rc-rot-chev { order: -1; }
+.grid2 > .panel.rc-fechado { align-self: start; } .rc-rot-h { gap: 6px !important; }
+/* seta de abrir/fechar dentro de um círculo (padrão do app): cinza sobre branco */
+.rc-rot-chev { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; background: var(--surface-2); align-items: center; justify-content: center; }
+.rc-rot-chev svg { width: 18px !important; height: 18px !important; }
+.rc-rot-it .rc-rot-chev { background: var(--surface); }
+.rc-pan-tg:hover .rc-rot-chev, .rc-rot-h:hover .rc-rot-chev, .rc-rot-res:hover .rc-rot-chev { background: var(--fg); color: var(--surface); }

@@ -318,7 +318,7 @@ function rcPaineisHTML(ym) {
   const ficha = rcFicha().filter(x => x.v || x.link);
   const fichaHTML = ficha.length ? ficha.map(x => `<div class="row between rc-fi-r"><span class="muted">${esc(x.k)}</span><span class="row" style="gap:6px;align-items:center">${x.v ? `<span>${esc(x.v)}</span>` : ''}${x.link ? `<button type="button" class="btn sm ghost icon" data-act="rc-fi-abrir" data-path="${esc(x.link)}" data-tip="${esc(/^https?:/i.test(x.link) ? 'Abrir o arquivo (' + (x.link.split('/')[2] || 'link') + ')' : 'Abrir: ' + x.link.split('/').slice(-2).join('/') + '\nNo app do Mac abre com um clique; no celular copia o caminho')}">${icon(/^https?:/i.test(x.link) ? 'doc' : 'folder')}</button>` : ''}</span></div>`).join('') : '<div class="small muted">Ficha vazia: nascimento, plano de saúde, escola, pediatra, alergias…</div>';
   const grid = (a, b) => `<div class="grid2" style="margin-top:14px">${a}${b}</div>`;
-  return `${rcVeHoras() ? `
+  return rcRetrateis(`${rcVeHoras() ? `
   <div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Responsabilidades do mês</h3><span class="small muted">horas de Tulio, Adélia e Alice contam como do Tulio · as das demais, como da Amanda</span></div><div class="panel-b">
     <div class="rc-kpis">
       <div class="rc-kpi"><span class="small muted">Horas do Tulio</span><b class="mono">${rcFh1(s.h.T)}</b><span class="small muted">${s.dias.T.size} dia(s)</span></div>
@@ -329,13 +329,13 @@ function rcPaineisHTML(ym) {
   ${`<div class="panel" style="margin-top:14px" id="rc-rot-painel"><button type="button" class="panel-h rc-rot-h" data-act="rc-rot-toggle" aria-expanded="${rcRotAberta()}" data-tip="${rcRotAberta() ? 'Fechar a rotina' : 'Abrir a rotina para ver e editar'}"><h3>Rotina do Rafa</h3><span class="small muted">${rcRotina().base.filter(i => !i.ate || i.ate >= ymd(new Date())).length} itens</span><span class="grow"></span><span class="rc-rot-chev">${icon(rcRotAberta() ? 'chevD' : 'chevR')}</span></button>${rcRotAberta() ? `<div class="panel-b"><div id="rc-rot-corpo">${rcRotCorpoHTML()}</div></div>` : ''}</div>`}
   ${grid(`<div class="panel"><div class="panel-h"><h3>Compromissos</h3><span class="grow"></span><button class="btn sm" data-act="rc-comp-novo" data-tip="Marca terapia, médico, escola ou outro compromisso do Rafa">${icon('plus')} Compromisso</button></div><div class="panel-b stack" style="gap:2px">${compHTML}</div></div>`,
     `<div class="panel"><div class="panel-h"><h3>Remédios</h3><span class="grow"></span><button class="btn sm" data-act="rc-rem-novo" data-tip="Cadastra um remédio fixo ou de doença">${icon('plus')} Remédio</button></div><div class="panel-b stack" style="gap:2px">${remHTML}</div></div>`)}
-  ${`<div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Pessoas e cores</h3><span class="grow"></span><button class="btn sm" data-act="rc-pes-nova" data-tip="Cadastra outra pessoa que leva ou busca o Rafa">${icon('plus')} Outro</button></div><div class="panel-b rc-pes-grid">${pesHTML}</div></div>`}
   ${`<div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Qual melhor horário?</h3><span class="small muted">escreva quando dá, uma possibilidade por linha</span></div><div class="panel-b stack" style="gap:10px">
       <textarea id="rc-m-txt" class="input" rows="4" placeholder="Dia 21/12 a partir das 10h&#10;Dia 23/12 às 9h&#10;Entre 10 e 23 de novembro, terças, às 9h&#10;Quartas ou quintas, em novembro, pela manhã&#10;Terça à tarde">${esc(db.setting('rafaMelhorTxt', '') || '')}</textarea>
       <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="rc-m-dur" class="input sm" aria-label="Duração" data-tip="Quanto tempo dura o compromisso"><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 h</option><option value="90">1 h 30</option><option value="120">2 h</option></select>
         <select id="rc-m-quem" class="input sm" aria-label="Quem vai" data-tip="Quem vai estar com o Rafa: o horário tem de estar livre para essa pessoa">${rcPessoas().map(p => `<option value="${p.id}">${esc(p.nome.split(' (')[0])}</option>`).join('')}</select>
         <label class="rc-ck" data-tip="Online: a margem entre compromissos cai de 30 para 10 min"><input id="rc-m-on" type="checkbox"> Online</label><span class="grow"></span><button class="btn sm primary" data-act="rc-melhor" data-tip="Lê as possibilidades, tira o que bate com a agenda da pessoa (com a margem) e ordena do melhor para o pior">Sugerir</button></div>
-      <div id="rc-m-res" class="stack" style="gap:4px"></div></div></div>`}`;
+      <div id="rc-m-res" class="stack" style="gap:4px"></div></div></div>`}
+  ${`<div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Pessoas e cores</h3><span class="grow"></span><button class="btn sm" data-act="rc-pes-nova" data-tip="Cadastra outra pessoa que leva ou busca o Rafa">${icon('plus')} Outro</button></div><div class="panel-b rc-pes-grid">${pesHTML}</div></div>`}`);
 }
 
 /* ---------- tela própria: Calendário do Rafa (menu Filho) ---------- */
@@ -671,4 +671,15 @@ function rcRemHoras(txt) { const out = []; const re = /(\d{1,2})\s*(?:h|:)\s*(\d
 function rcRemMarcasHTML(dia) {
   if (typeof rcRemedios !== 'function') return '';
   return rcRemedios().filter(r => r.tipo === 'doenca' && rcRemVale(r, dia)).flatMap(r => rcRemHoras(r.horarios).filter(h => h >= RC_H0 && h < RC_H1).map(h => `<div class="rc-rem" style="top:calc(${(h - RC_H0) * rcPx()}px - (var(--fs, 12px) + 6px) / 2)" data-act="rc-rem-edit" data-id="${r.id}" data-tip="${esc(`Remédio às ${rcFh(h)}: ${r.nome}${r.dose ? ' · ' + r.dose : ''}${r.quem ? '\nQuem dá: ' + rcNome(r.quem) : ''}\naté ${fmtDate(r.fim)}`)}">${icon('pilula')}<b>${esc(r.nome)}</b><span>${rcFh(h)}</span></div>`)).join('');
+}
+
+/* Painéis do Calendário do Rafa: todos abrem e fecham pela seta do título (a Rotina tem a sua, fechada por padrão; os outros começam abertos). */
+const rcPanFechados = () => { try { return JSON.parse(localStorage.getItem('rafaPaineisFechados') || '{}') || {}; } catch (e) { return {}; } };
+ACTIONS['rc-pan-tg'] = (el) => { const f = rcPanFechados(); f[el.dataset.k] = !f[el.dataset.k]; try { localStorage.setItem('rafaPaineisFechados', JSON.stringify(f)); } catch (e) { /* sem storage */ } render(); };
+function rcRetrateis(html) {
+  const f = rcPanFechados();
+  return html.replace(/<div class="panel"( style="[^"]*")?><div class="panel-h"><h3>([^<]+)<\/h3>/g, (m, st, t) => {
+    const k = t.toLowerCase().replace(/[^a-z]+/g, ''); const fe = !!f[k];
+    return `<div class="panel${fe ? ' rc-fechado' : ''}"${st || ''}><div class="panel-h"><button type="button" class="rc-pan-tg" data-act="rc-pan-tg" data-k="${k}" aria-expanded="${!fe}" data-tip="${fe ? 'Abrir' : 'Fechar'}"><span class="rc-rot-chev">${icon(fe ? 'chevR' : 'chevD')}</span><h3>${t}</h3></button>`;
+  });
 }
