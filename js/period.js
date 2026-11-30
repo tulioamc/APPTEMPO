@@ -1,9 +1,9 @@
 /* Relatório do Time Sheet (caixa principal da tela inicial): o dia de hoje e o resumo de semana, 15 dias ou mês
-   no mesmo painel. Abas: Tudo (como era), Projetos, Tipos, Pausas, Programas e Arquivos (rosca + lista). Arrastar sobre a linha do tempo faz zoom. */
+   no mesmo painel. Abas: Tudo (projetos e pausas), Projetos (só os registrados), Tipos, Pausas, Programas e Arquivos (rosca + lista). Arrastar sobre a linha do tempo faz zoom. */
 
 const TS_PERIODS = [['dia', 'Dia'], ['semana', 'Semana'], ['q15', '15 dias'], ['mes', 'Mês']];
 const TS_VIEWS = [['tudo', 'Tudo'], ['projetos', 'Projetos'], ['tipos', 'Tipos'], ['pausas', 'Pausas'], ['programas', 'Programas'], ['arquivos', 'Arquivos']];
-const TS_VIEW_TIP = { tudo: 'Tudo: o resumo completo, com tipos, pausas, programas, arquivos e projetos', projetos: 'Divisão do tempo por projeto, com as pausas', tipos: 'Divisão do tempo por tipo de trabalho', pausas: 'Divisão das pausas por motivo; a linha do dia mostra só as pausas', programas: 'Divisão do tempo por programa ou site; a linha do dia mostra só os programas', arquivos: 'Divisão do tempo por arquivo ou página; a linha do dia mostra só os arquivos' };
+const TS_VIEW_TIP = { tudo: 'Tudo: o bruto do período dividido entre projetos (inclusive sem projeto) e pausas', projetos: 'Só os projetos registrados', tipos: 'Divisão do tempo por tipo de trabalho', pausas: 'Divisão das pausas por motivo; a linha do dia mostra só as pausas', programas: 'Divisão do tempo por programa ou site; a linha do dia mostra só os programas', arquivos: 'Divisão do tempo por arquivo ou página; a linha do dia mostra só os arquivos' };
 const PAUSE_LABEL = { mac: 'Ocioso (mouse e teclado)', sono: 'Computador fechado / dormiu', suspenso: 'Página parada', ocioso: 'Ociosidade (navegador)', app: 'WhatsApp / Telegram', WhatsApp: 'WhatsApp Distração', manual: 'Intervalo manual' };
 const pauseLabel = (k) => PAUSE_LABEL[k] || k;
 
@@ -90,36 +90,6 @@ function pauseBucketsOf(items) {
 const pauseBucketChip = (b) => `<span class="act-chip act-chip-total" data-hl="pk:${b.kind}" style="--tb:${b.color}" data-tip="${esc((b.kind === 'whatsapp' && (b.detail || []).length ? 'Conversas que mais tomaram tempo\n' : '') + (b.detail || []).join('\n'))}"><i></i>${b.kind === 'other' ? `Pausa <span class="act-more">+${b.n}</span>` : esc(b.label)} <span class="faint">${fmtDur(b.ms)}</span></span>`;
 
 /* Caixa "Relatório do Time Sheet". */
-/* "Por projeto" começa fechado e só abre quando o Tulio pedir; a tela é redesenhada de tempos em tempos, então lembramos o que ele abriu. */
-const REP_ABERTOS = new Set();
-document.addEventListener('toggle', (e) => {
-  const d = e.target; if (!d || !d.dataset || !d.dataset.rep) return;
-  if (d.open) REP_ABERTOS.add(d.dataset.rep); else REP_ABERTOS.delete(d.dataset.rep);
-}, true);
-
-/* Aglomerado: uma barra por projeto e outra por tarefa, somando o tempo bruto do período (início ao fim, com pausas). */
-function porProjetoHTML(es) {
-  const proj = new Map(), tar = new Map();
-  es.forEach(e => {
-    const ep = entryPath(e); const bruto = entryBruIntervals(e).reduce((s, [a, b]) => s + (b - a), 0);
-    if (!bruto) return;
-    const pk = ep.project ? ep.project.name : 'Sem projeto';
-    const cli = ep.project ? clientOf(ep.project) : null;
-    const g = proj.get(pk) || { label: pk, ms: 0, color: hexOf((cli && cli.color) || (ep.project && agOfProject(ep.project)?.color) || 'gray') };   // cor herdada do cliente
-    g.ms += bruto; proj.set(pk, g);
-    const tk = ep.task ? `${pk} · ${ep.task.name}` : `${pk} · sem tarefa`;
-    const t = tar.get(tk) || { label: tk, ms: 0, color: g.color }; t.ms += bruto; tar.set(tk, t);
-  });
-  const lista = (m) => [...m.values()].sort((a, b) => b.ms - a.ms).map(x => ({ key: x.label, label: x.label, v: x.ms, color: x.color }));
-  const pl = lista(proj); if (!pl.length) return '';
-  const total = pl.reduce((s, x) => s + x.v, 0);
-  const tl = lista(tar);
-  return `<details class="rep-det" data-rep="porprojeto"${REP_ABERTOS.has("porprojeto") ? " open" : ""} style="border-top:1px solid var(--line);padding-top:8px">
-    <summary style="cursor:pointer;font-weight:600"><span class="lbl" style="display:inline">Por projeto (bruto do período)</span> <span class="mono small muted">${fmtDur(total)}</span></summary>
-    <div class="stack" style="gap:6px;margin-top:10px">${stdBarsHTML(pl, fmtDur, total)}
-      ${tl.length > 1 ? `<details class="rep-more"><summary class="small muted" style="cursor:pointer;padding:4px 0">Por tarefa (${tl.length})</summary><div style="margin-top:6px">${stdBarsHTML(tl, fmtDur, total)}</div></details>` : ''}
-    </div></details>`;
-}
 function reportPanelHTML(day) {
   const p = db.setting('tsPeriod', 'dia');
   const v = db.setting('tsReportView', 'tudo');
@@ -159,27 +129,6 @@ function reportPanelHTML(day) {
   const fileItems = [...files.values()].filter(f => f.doc && !f.app.toLowerCase().includes(f.doc.toLowerCase()) && !isChromeSite(f.app, f.doc))
     .sort((x, y) => y.ms - x.ms).map(f => ({ label: f.label, ms: f.ms, color: actColorMap()['a:' + `${f.app}|${f.doc || ''}`] || toolColor(toolAlias(f.app)) }));
 
-  const section = (title, list) => {
-    const total = list.reduce((s, i) => s + i.ms, 0);
-    let body = '<div class="muted small">Nada neste período.</div>';
-    if (list.length) {
-      const max = Math.max(1, ...list.map(i => i.ms));
-      const toItem = (i) => ({ key: i.label, label: i.label, v: i.ms, color: i.color });
-      const head = stdBarsHTML(list.slice(0, 8).map(toItem), fmtDur, total);
-      const more = list.length > 8 ? stdBarsHTML(list.slice(8).map(toItem), fmtDur, total) : '';
-      body = `${head}${more ? `<details class="rep-more"><summary class="small muted" style="cursor:pointer;padding:4px 0">+${list.length - 8} outros (clique para ver todos)</summary><div style="margin-top:6px">${more}</div></details>` : ''}`;
-    }
-    return `<details class="rep-det" style="border-top:1px solid var(--line);padding-top:8px">
-      <summary style="cursor:pointer;font-weight:600"><span class="lbl" style="display:inline">${title}</span> <span class="mono small muted" ${list.length ? `data-tip="${esc(`${title}\n${fmtDur(total)} em ${list.length} ${list.length === 1 ? 'item' : 'itens'}\nMaior: ${list[0].label} · ${fmtDur(list[0].ms)}`)}"` : ''}>${list.length ? fmtDur(total) : ''}</span></summary>
-      <div class="stack" style="gap:6px;margin-top:10px">${body}</div>
-    </details>`;
-  };
-  const sections = [];
-  if (p === 'dia' && v === 'tudo') sections.push(section('Tipos de trabalho', typeItems));
-  if (v === 'tudo' || v === 'pausas') sections.push(section('Pausas por motivo', pauseItems));
-  if (v === 'tudo' || v === 'programas') sections.push(section('Programas e sites (Claude, GPT, Illustrator…)', progItems));
-  if (v === 'tudo' || v === 'arquivos') sections.push(section('Arquivos e páginas', fileItems));
-
   const seg = (list, cur, attr, tips = {}) => `<div class="seg" style="display:flex;gap:6px;flex-wrap:wrap">${list.map(([k, l]) => `<button class="btn sm ${cur === k ? 'primary' : ''}" ${attr}="${k}"${tips[k] ? ` data-tip="${esc(tips[k])}"` : ''}>${l}</button>`).join('')}</div>`;
   const stripHTML = p === 'dia' ? (['tudo', 'projetos', 'tipos'].includes(v) ? dayStrip(es, day) : reportStrip(es, day, v)) : '';
 
@@ -198,24 +147,22 @@ function reportPanelHTML(day) {
 
   // abas Projetos, Tipos, Pausas, Programas, Arquivos: rosca + lista
   let abaHTML = '';
-  if (v === 'tudo') abaHTML = `<div class="stack" style="gap:6px">${sections.join('')}</div>${porProjetoHTML(es)}`;
-  else {
-    let list, cLbl, cVal, cSub = '';
-    if (v === 'projetos') {
-      const proj = new Map();
-      es.forEach(e => { const k = e.project_id || '_'; proj.set(k, (proj.get(k) || 0) + entryMs(e)); });
-      list = [...proj.entries()].map(([k, ms]) => {
-        const pr = db.get('tempo_projects', k); const c = pr ? clientOf(pr) : null;
-        return { label: pr?.name || 'Sem projeto', sub: c ? c.name : '', ms, color: hexOf((c && c.color) || (pr && agOfProject(pr)?.color) || 'gray') };
-      }).sort((x, y) => y.ms - x.ms);
-      pauseBucketsOf([...pauses.entries()].map(([k, ms]) => ({ key: k, label: pauseLabel(k), ms }))).forEach(b => list.push({ label: b.label, sub: b.kind === 'other' && b.n > 1 ? `${b.n} motivos` : '', ms: b.ms, color: b.color, tipExtra: (b.detail || []).join('\n') }));
-      cLbl = 'Bruto'; cVal = bruto; cSub = `trabalho ${fmtDur(net)}`;
-    } else {
-      list = { tipos: typeItems, pausas: pauseItems, programas: progItems, arquivos: fileItems }[v] || [];
-      cLbl = (TS_VIEWS.find(x => x[0] === v) || [, ''])[1]; cVal = list.reduce((t, i) => t + i.ms, 0);
-    }
-    abaHTML = repAbaHTML(list, cLbl, cVal, cSub);
+  const proj = new Map();
+  es.forEach(e => { const k = e.project_id || '_'; proj.set(k, (proj.get(k) || 0) + entryMs(e)); });
+  const projItems = [...proj.entries()].map(([k, ms]) => {
+    const pr = db.get('tempo_projects', k); const c = pr ? clientOf(pr) : null;
+    return { label: pr?.name || 'Sem projeto', cli: c ? c.name : '', registrado: !!pr, ms, color: hexOf((c && c.color) || (pr && agOfProject(pr)?.color) || 'gray') };
+  }).sort((x, y) => y.ms - x.ms);
+  let list, cLbl, cVal, cSub = '';
+  if (v === 'tudo') {   // tudo: projetos (com "Sem projeto") e as pausas
+    list = [...projItems];
+    pauseBucketsOf([...pauses.entries()].map(([k, ms]) => ({ key: k, label: pauseLabel(k), ms }))).forEach(b => list.push({ label: b.label, more: b.kind === 'other' && b.n > 1 ? b.n : 0, ms: b.ms, color: b.color, tipExtra: (b.detail || []).join('\n') }));
+    cLbl = 'Bruto'; cVal = bruto; cSub = `trabalho ${fmtDur(net)}`;
+  } else {
+    list = v === 'projetos' ? projItems.filter(i => i.registrado) : { tipos: typeItems, pausas: pauseItems, programas: progItems, arquivos: fileItems }[v] || [];
+    cLbl = (TS_VIEWS.find(x => x[0] === v) || [, ''])[1]; cVal = list.reduce((t, i) => t + i.ms, 0);
   }
+  abaHTML = repAbaHTML(list, cLbl, cVal, cSub);
   const pausaMs = Math.max(0, bruto - net);
 
   return `<div class="panel report-panel">
@@ -248,9 +195,10 @@ function repAbaHTML(list, cLbl, cVal, cSub) {
   const tot = rows.reduce((s, i) => s + i.ms, 0);
   const R = 80, C = 2 * Math.PI * R; let off = 0;
   const colOf = (i) => corGraf(i.color) || GRAF_CORES[0];
-  const tipOf = (i) => esc(`${i.label}${i.sub ? ' · ' + i.sub : ''}\n${fmtDur(i.ms)} · ${hkPct(i.ms, tot)}${i.tipExtra ? '\n' + i.tipExtra : ''}`);
+  const tipOf = (i) => esc(`${i.cli ? '[' + i.cli + '] ' : ''}${i.label}\n${fmtDur(i.ms)} · ${hkPct(i.ms, tot)}${i.tipExtra ? '\n' + i.tipExtra : ''}`);
   const arcs = rows.map(i => { const len = i.ms / tot * C; const a = `<circle cx="108" cy="108" r="${R}" fill="none" stroke="${colOf(i)}" stroke-width="26" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" data-tip="${tipOf(i)}"></circle>`; off += len; return a; }).join('');
-  const li = (i) => `<div class="rep-li" data-tip="${tipOf(i)}"><i style="background:${colOf(i)}"></i><span class="rep-n"><span>${esc(i.label)}</span>${i.sub ? `<small>${esc(i.sub)}</small>` : ''}</span><b class="mono">${fmtDur(i.ms)}</b><span class="faint mono">${hkPct(i.ms, tot)}</span></div>`;
+  const chip = (i) => `<span class="act-chip${i.cli ? ' act-chip-cli' : ''}" style="--tb:${colOf(i)}"><i></i>${i.cli ? `<span class="act-sig">${esc(i.cli)}</span>` : ''}${esc(i.label)}${i.more ? ` <span class="act-more">+${i.more}</span>` : ''}</span>`;
+  const li = (i) => `<div class="rep-li" data-tip="${tipOf(i)}">${chip(i)}<b class="mono">${fmtDur(i.ms)}</b><span class="faint mono">${hkPct(i.ms, tot)}</span></div>`;
   const top = rows.slice(0, 8), more = rows.slice(8);
   return `<div class="rep-aba">
     <div class="rep-ring"><svg viewBox="0 0 216 216" role="img" aria-label="${esc(cLbl + ' ' + fmtDur(cVal))}"><circle cx="108" cy="108" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="26"></circle><g transform="rotate(-90 108 108)">${arcs}</g></svg>
