@@ -364,7 +364,7 @@ ACTIONS['rc-zoom'] = (el) => { const v = rcPx(), d = Number(el.dataset.d); const
 function rcFonteBlocos(dias) { const px = rcPx(); const durs = dias.flatMap(d => rcDemandas(d).map(x => Math.min(x.fim, RC_H1) - Math.max(x.ini, RC_H0))).filter(x => x > 0); const h = (durs.length ? Math.min(...durs) : 1) * px - 6; return Math.max(7, Math.min(13, h / 2.5)); }
 ACTIONS['rc-vista'] = (el) => { RC.vista = el.dataset.v; RC.dia = RC.dia || ymd(new Date()); render(); };
 ACTIONS['rc-nav'] = (el) => {
-  const n = Number(el.dataset.d); if (RC.vista !== 'mes') { RC.animar = n; if (!RC.rolarFim) RC.rolarIni = true; } RC.dia = RC.dia || ymd(new Date());
+  const n = Number(el.dataset.d); if (RC.vista !== 'mes' && !RC._virando && el.tagName) return rcVirarSemana(n);   /* setas da tela: mesma animação do arrastar */ RC.dia = RC.dia || ymd(new Date());
   if (RC.vista === 'mes') { const [y, m] = (RF.ym || ymd(new Date()).slice(0, 7)).split('-').map(Number); RF.ym = ymd(new Date(y, m - 1 + n, 1)).slice(0, 7); RC.dia = RF.ym + '-01'; }
   else { RC.dia = rcAddDias(RC.dia, RC.vista === 'semana' ? 7 * n : n); RF.ym = RC.dia.slice(0, 7); }
   render();
@@ -569,27 +569,44 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   if (typeof MutationObserver !== 'undefined') new MutationObserver(() => rolarHoje()).observe(document.documentElement, { childList: true, subtree: true });
 }
 /* Semana/Dia: puxar para o lado além da borda passa para a próxima semana (ou dia); para o outro lado, a anterior.
-   Celular: arrastar com o dedo quando a rolagem já chegou ao fim. Mac: rolagem lateral do trackpad na borda. */
+   Celular: quando a rolagem chega ao fim, a grade acompanha o dedo; soltando depois de ~70 px ela sai de lado e a nova
+   semana entra deslizando (abre na segunda; voltando, abre no domingo). Mac: rolagem lateral do trackpad na borda. */
+const rcBordas = (w) => ({ ini: !w || w.scrollLeft <= 2, fim: !w || w.scrollLeft + w.clientWidth >= w.scrollWidth - 2 });
+function rcVirarSemana(d) {
+  if (RC.vista !== 'semana' && RC.vista !== 'dia') return;
+  const g0 = document.querySelector('.rc-grade');
+  const troca = () => {
+    RC.animar = 0; RC.rolarIni = false; RC.rolarFim = false; RC._virando = d;
+    ACTIONS['rc-nav']({ dataset: { d } });
+    /* depois de redesenhar: posiciona a rolagem e faz a semana nova entrar deslizando */
+    const entra = (tent = 0) => { const w = document.querySelector('.rc-grade-wrap'), g = w && w.querySelector('.rc-grade'); if (!g) { if (tent < 10) requestAnimationFrame(() => entra(tent + 1)); return; }
+      w.dataset.rolou = '1'; w.scrollLeft = d > 0 ? 0 : w.scrollWidth;
+      g.style.transition = 'none'; g.style.transform = `translateX(${d > 0 ? 35 : -35}%)`; g.style.opacity = '0.2'; void g.offsetWidth;
+      g.style.transition = 'transform .32s cubic-bezier(.2,.8,.2,1), opacity .32s ease'; g.style.transform = ''; g.style.opacity = '';
+      setTimeout(() => { g.style.transition = ''; RC._virando = 0; }, 360); };
+    requestAnimationFrame(() => requestAnimationFrame(() => entra()));
+  };
+  if (g0) { g0.style.transition = 'transform .18s ease-in, opacity .18s ease-in'; g0.style.transform = `translateX(${d > 0 ? -40 : 40}%)`; g0.style.opacity = '0'; setTimeout(troca, 170); } else troca();
+}
 if (typeof document !== 'undefined' && document.addEventListener) {
-  const bordas = (w) => ({ ini: !w || w.scrollLeft <= 2, fim: !w || w.scrollLeft + w.clientWidth >= w.scrollWidth - 2 });
-  const virar = (d) => { if (RC.vista !== 'semana' && RC.vista !== 'dia') return; RC.rolarFim = d < 0; RC.rolarIni = d > 0; RC.animar = d; ACTIONS['rc-nav']({ dataset: { d } }); };
   let tq = null;
-  document.addEventListener('touchstart', (e) => { const g = e.target.closest && e.target.closest('.rc-grade-wrap, .rc-agenda'); if (!g || e.touches.length !== 1) { tq = null; return; } const w = g.closest('.rc-grade-wrap'); tq = { x: e.touches[0].clientX, y: e.touches[0].clientY, b: bordas(w) }; }, { passive: true });
-  document.addEventListener('touchend', (e) => { if (!tq) return; const t = e.changedTouches[0]; const dx = t.clientX - tq.x, dy = t.clientY - tq.y; const b = tq.b; tq = null;
-    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    if (dx < 0 && b.fim) virar(1); else if (dx > 0 && b.ini) virar(-1); }, { passive: true });
+  document.addEventListener('touchstart', (e) => { const w = e.target.closest && e.target.closest('.rc-grade-wrap'); if (!w || e.touches.length !== 1 || RC._virando) { tq = null; return; } tq = { w, x: e.touches[0].clientX, y: e.touches[0].clientY, xBorda: null, dir: 0, horiz: null }; }, { passive: true });
+  document.addEventListener('touchmove', (e) => { if (!tq || e.touches.length !== 1) return; const t = e.touches[0]; const dx = t.clientX - tq.x, dy = t.clientY - tq.y;
+    if (tq.horiz == null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) tq.horiz = Math.abs(dx) > Math.abs(dy);
+    if (!tq.horiz) return;
+    const b = rcBordas(tq.w); const vai = t.clientX < (tq.lastX ?? tq.x) ? 1 : -1; tq.lastX = t.clientX;
+    if (tq.xBorda == null && ((vai > 0 && b.fim) || (vai < 0 && b.ini))) { tq.xBorda = t.clientX; tq.dir = vai; }
+    if (tq.xBorda == null) return;
+    const puxa = (tq.xBorda - t.clientX) * tq.dir; if (puxa <= 0) { const g = tq.w.querySelector('.rc-grade'); if (g) g.style.transform = ''; return; }
+    e.preventDefault(); const g = tq.w.querySelector('.rc-grade'); if (g) { g.style.transition = 'none'; g.style.transform = `translateX(${-tq.dir * Math.min(puxa * 0.6, 140)}px)`; g.style.opacity = String(1 - Math.min(puxa, 200) / 500); }
+  }, { passive: false });
+  document.addEventListener('touchend', (e) => { if (!tq) return; const q = tq; tq = null; if (q.xBorda == null) return; const t = e.changedTouches[0]; const puxa = (q.xBorda - t.clientX) * q.dir; const g = q.w.querySelector('.rc-grade');
+    if (puxa > 70) { rcVirarSemana(q.dir); return; }
+    if (g) { g.style.transition = 'transform .22s ease, opacity .22s ease'; g.style.transform = ''; g.style.opacity = ''; setTimeout(() => { g.style.transition = ''; }, 240); } }, { passive: true });
   let acc = 0, trava = 0;
   document.addEventListener('wheel', (e) => { if (e.ctrlKey) return; const w = e.target.closest && e.target.closest('.rc-grade-wrap'); if (!w || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-    const b = bordas(w); if ((e.deltaX > 0 && !b.fim) || (e.deltaX < 0 && !b.ini)) { acc = 0; return; }
-    if (Date.now() < trava) return; acc += e.deltaX; if (Math.abs(acc) > 160) { trava = Date.now() + 900; const d = acc > 0 ? 1 : -1; acc = 0; virar(d); } }, { passive: true });
-  /* ao voltar para a semana anterior, abre no fim dela */
-  if (typeof MutationObserver !== 'undefined') new MutationObserver(() => {
-    if (!RC.rolarFim && !RC.rolarIni && !RC.animar) return; const w = document.querySelector('.rc-grade-wrap'); if (!w) return;
-    w.dataset.rolou = '1';
-    if (RC.rolarFim) w.scrollLeft = w.scrollWidth; else if (RC.rolarIni) w.scrollLeft = 0;
-    const g = w.querySelector('.rc-grade'); if (g && RC.animar) { g.classList.remove('rc-entra-d', 'rc-entra-e'); void g.offsetWidth; g.classList.add(RC.animar > 0 ? 'rc-entra-d' : 'rc-entra-e'); }
-    RC.rolarFim = false; RC.rolarIni = false; RC.animar = 0;
-  }).observe(document.documentElement, { childList: true, subtree: true });
+    const b = rcBordas(w); if ((e.deltaX > 0 && !b.fim) || (e.deltaX < 0 && !b.ini)) { acc = 0; return; }
+    if (Date.now() < trava) return; acc += e.deltaX; if (Math.abs(acc) > 160) { trava = Date.now() + 900; const d = acc > 0 ? 1 : -1; acc = 0; rcVirarSemana(d); } }, { passive: true });
 }
 /* Girar o celular: ao passar de em pé para deitado (e vice-versa), a tela se redesenha no layout certo. Deitado vale o layout largo (semana inteira). */
 if (typeof window !== 'undefined' && window.matchMedia) { try { ['(max-width: 760px)', RC_DEITADO].forEach(q => window.matchMedia(q).addEventListener('change', () => { if (document.querySelector('.rc-grade, .rc-agenda, .rc-cel')) render(); })); } catch (e) { /* navegador antigo */ } }

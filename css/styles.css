@@ -3109,3 +3109,4 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) { .rc-grade[style*="--n:7"] { grid-template-columns: 32px repeat(7, calc((100vw - 32px - 2 * max(16px, env(safe-area-inset-left,0px)) - 40px - 24px) / 5)) !important; } }
 .rc-grade[style*="--n:7"] .rc-horas, .rc-grade[style*="--n:7"] > div:first-child { box-shadow: 4px 0 6px -4px rgba(0,0,0,.15) !important; }
 .rc-resp-m { min-width: 120px; text-align: center; text-transform: capitalize; }
+.panel.rc-fechado .rc-resp-nav, .panel.rc-fechado > .panel-h > .small.muted { display: none !important; }   /* fechado: some o mês e a legenda */
