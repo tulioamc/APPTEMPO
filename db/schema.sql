@@ -476,3 +476,15 @@ alter table public.tempo_vacina_fontes enable row level security;
 drop policy if exists own_rows on public.tempo_vacina_fontes;
 create policy own_rows on public.tempo_vacina_fontes for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 create index if not exists tempo_vacina_fontes_user_idx on public.tempo_vacina_fontes(user_id, ordem, created_at);
+
+-- Cópia dos arquivos OFX recebidos por e-mail (01/12/2026): permite reler o histórico sem depender do Gmail.
+create table if not exists tempo_ofx_arquivos (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  message_id text not null, nome text not null default '', conta text, recebido_em timestamptz,
+  conteudo text not null, created_at timestamptz not null default now(),
+  unique (user_id, message_id, nome)
+);
+alter table tempo_ofx_arquivos enable row level security;
+drop policy if exists own_rows on tempo_ofx_arquivos;
+create policy own_rows on tempo_ofx_arquivos for all using (user_id = auth.uid()) with check (user_id = auth.uid());

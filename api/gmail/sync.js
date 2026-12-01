@@ -80,6 +80,14 @@ async function syncOne(integ) {
     for (const a of collectOfx(msg.payload)) {
       const att = await gmail(token, `messages/${m.id}/attachments/${a.attachmentId}`);
       const text = Buffer.from(att.data.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+      /* guarda uma cópia do arquivo OFX no banco (tabela tempo_ofx_arquivos): dá para reler tudo depois, mesmo se o e-mail for apagado */
+      try {
+        await rest('tempo_ofx_arquivos?on_conflict=user_id,message_id,nome', {
+          method: 'POST',
+          headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+          body: JSON.stringify([{ user_id: integ.user_id, message_id: m.id, nome: a.filename || '', conta: entity, recebido_em: date.toISOString(), conteudo: text }]),
+        });
+      } catch (e) { /* a cópia é extra: se falhar, a leitura segue */ }
       // o cartão é pessoal (PF), mesmo que o e-mail venha com o nome da empresa
       const rows = parseOfx(text).map((t) => { const r = classify(t); const ent = /d660$/.test(r.account_tail || '') ? 'pf' : entity; return { ...r, user_id: integ.user_id, source: 'nubank', entity: ent }; });
       lidas += rows.length;
