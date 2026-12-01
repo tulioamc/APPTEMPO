@@ -1131,3 +1131,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.13 — Exames: ao escolher a foto, abre o editor (como o do iPhone) com o recorte proposto, cantos e bordas arrastáveis, filtros Original / Quadro branco / P&B com intensidade e Girar.
 - V3.02.14 — Exames: a foto no editor cabe na tela (cantos e bordas continuam alinhados).
 - V3.02.15 — Exames: a leitura propõe título, data, tipo, palavras-chave, resumo e pontos de atenção numa tela de conferência (tudo editável antes e depois); palavras-chave no fim do exame, clicáveis e na busca; botão "Ler com IA" (precisa da chave ANTHROPIC_API_KEY no Vercel; sem ela, "Copiar instruções" + GPT).
+- V3.02.16 — Exames: aceita PDF (Arquivos do iPhone) e pasta, lê o texto (OCR no navegador / texto do PDF) e manda só texto à IA (GPT ou Claude, modelo pequeno); busca pelo texto; Mac: clicar no app traz a janela (minimizada/escondida)

@@ -157,7 +157,7 @@ function exmBaixaPDF(e) {
 }
 
 /* ---------- banco ---------- */
-const EXM_LEVE = 'id,titulo,tipo,data_exame,laboratorio,medico,palavras,resumo,atencao,blocos,icloud_em,created_at,updated_at';
+const EXM_LEVE = 'id,titulo,tipo,data_exame,laboratorio,medico,palavras,texto_ocr,resumo,atencao,blocos,icloud_em,created_at,updated_at';
 async function exmCarregar() {
   const cli = exmCli(); if (!cli || EXM.carregando) return; EXM.carregando = true;
   try {
@@ -193,7 +193,7 @@ if (window.TempoBridge) window.TempoBridge.exameSalvo = async (id, ok) => {
 /* ---------- lista ---------- */
 const exmAno = (e) => (e.data_exame || e.created_at || '').slice(0, 4);
 const exmData = (e) => e.data_exame ? fmtDate(e.data_exame) : 'sem data';
-const exmTextoBusca = (e) => [e.titulo, e.tipo, e.laboratorio, e.medico, ...(e.palavras || []), e.resumo, ...(e.atencao || []), ...(e.blocos || []).flatMap(b => [b.titulo, b.texto, b.descricao, ...(b.colunas || []), ...(b.linhas || []).flat()])].filter(Boolean).join(' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const exmTextoBusca = (e) => [e.titulo, e.tipo, e.laboratorio, e.medico, ...(e.palavras || []), e.texto_ocr, e.resumo, ...(e.atencao || []), ...(e.blocos || []).flatMap(b => [b.titulo, b.texto, b.descricao, ...(b.colunas || []), ...(b.linhas || []).flat()])].filter(Boolean).join(' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function exmFiltrada() {
   const q = EXM.q.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   return (EXM.lista || []).filter(e => (!EXM.tipo || e.tipo === EXM.tipo) && (!EXM.ano || exmAno(e) === EXM.ano) && (!q || exmTextoBusca(e).includes(q)));
@@ -235,14 +235,44 @@ function exmNovoHTML() {
       <select class="input" data-exm-f="tipo"><option value="">Tipo</option>${EXM_TIPOS.map(t => `<option ${t === N.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
       <input class="input" type="date" data-exm-f="data" value="${esc(N.data)}" title="Data do exame"></div>
     <div class="exm-pags">${pags}${N.ocupado ? '<div class="small muted">Processando a foto…</div>' : ''}</div>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn" title="Abre a câmera (celular) ou escolhe fotos">${icon('camera')} Tirar / escolher fotos<input type="file" accept="image/*" capture="environment" multiple hidden data-exm-arq></label>
-      <label class="btn ghost" title="Escolher fotos da galeria ou do computador">${icon('plus')} Da galeria<input type="file" accept="image/*" multiple hidden data-exm-arq></label></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn" title="Abre a câmera (celular)">${icon('camera')} Tirar foto<input type="file" accept="image/*" capture="environment" hidden data-exm-arq></label>
+      <label class="btn ghost" title="Fotos da galeria ou PDFs do app Arquivos (exame digital)">${icon('plus')} Fotos ou PDF<input type="file" accept="image/*,application/pdf" multiple hidden data-exm-arq></label>
+      <label class="btn ghost" title="No computador: escolhe uma pasta inteira com as páginas do exame">${icon('folder')} Pasta<input type="file" webkitdirectory multiple hidden data-exm-arq></label></div>
     <div class="small muted">Dica: fotografe cada página inteira, com a folha sobre uma superfície de cor diferente. Ao escolher a foto, o editor abre com o recorte proposto: arraste os cantos ou as bordas, escolha o filtro e confirme.</div>
   </div><div class="df"><span class="grow small muted">${N.fotos.length} ${N.fotos.length === 1 ? 'página' : 'páginas'}</span><button class="btn primary" data-exm-salva ${N.fotos.length && !N.ocupado ? '' : 'disabled'} title="Guarda as páginas no app e monta o PDF">Salvar exame</button></div>`;
 }
+/* Bibliotecas de leitura carregadas só quando precisa (PDF e OCR). */
+const exmScript = (src) => new Promise((ok, no) => { if (document.querySelector(`script[data-exm-lib="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.dataset.exmLib = src; s.onload = ok; s.onerror = () => no(new Error('falha ao carregar ' + src)); document.head.appendChild(s); });
+const EXM_PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', EXM_PDFW = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js', EXM_TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+/* PDF digital: cada página vira imagem; o texto do próprio PDF é aproveitado (sem OCR, exato). */
+async function exmPdfPaginas(file) {
+  await exmScript(EXM_PDFJS); pdfjsLib.GlobalWorkerOptions.workerSrc = EXM_PDFW;
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, out = [];
+  for (let n = 1; n <= Math.min(pdf.numPages, 30); n++) {
+    const pg = await pdf.getPage(n), vp0 = pg.getViewport({ scale: 1 }), k = Math.min(2.5, 1700 / Math.max(vp0.width, vp0.height)), vp = pg.getViewport({ scale: k });
+    const c = exmCanvas(vp.width, vp.height), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: g, viewport: vp }).promise;
+    const tc = await pg.getTextContent(); let linha = '', y0 = null, txt = '';
+    tc.items.forEach(it => { const y = it.transform[5]; if (y0 !== null && Math.abs(y - y0) > 3) { txt += linha.trimEnd() + '\n'; linha = ''; } linha += it.str + (it.hasEOL ? '' : ' '); y0 = y; }); txt += linha.trimEnd();
+    out.push({ src: c.toDataURL('image/jpeg', 0.85), texto: txt.trim().length >= 40 ? txt.trim() : '' });
+  }
+  return out;
+}
+/* OCR no navegador (Tesseract, português): devolve o texto de cada página. */
+async function exmOcr(paginas, aoAndar) {
+  await exmScript(EXM_TESS); const w = await Tesseract.createWorker('por'), out = [];
+  try { for (let i = 0; i < paginas.length; i++) { aoAndar && aoAndar(i + 1, paginas.length); const r = await w.recognize(paginas[i]); out.push((r.data.text || '').trim()); } } finally { await w.terminate(); }
+  return out;
+}
 async function exmAddFotos(files, ly) {
   const N = EXM.novo; N.ocupado = true; ly.refresh();
+  files = [...files].filter(f => /^image\//.test(f.type) || /\.pdf$/i.test(f.name) || f.type === 'application/pdf').sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true }));
   for (const f of files) {
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {   // exame digital: entra direto, sem recorte
+      try { for (const pg of await exmPdfPaginas(f)) { const im = await exmCarrega(pg.src); N.fotos.push({ orig: exmReduzImg(im, 1300).toDataURL('image/jpeg', 0.72), fonte: pg.src, cantos: [[0, 0], [1, 0], [1, 1], [0, 1]], filtro: 'original', forca: 0.6, pagina: pg.src, texto: pg.texto }); ly.refresh(); } }
+      catch (er) { toast('Não consegui abrir o PDF ' + f.name); }
+      continue;
+    }
     const src = await exmLerArquivo(f), im = src && await exmCarrega(src); if (!im) continue;
     await new Promise(r => setTimeout(r, 30));
     const fonte = exmReduzImg(im, 2200).toDataURL('image/jpeg', 0.88), im2 = await exmCarrega(fonte);
@@ -306,12 +336,13 @@ async function exmEditar(i, ly) {
 async function exmSalvarNovo(ly) {
   const N = EXM.novo; if (!N.fotos.length) return;
   const cli = exmCli(); if (!cli) return toast('Sem conexão com o banco.');
-  const row = { titulo: N.titulo.trim() || 'Exame ' + (N.data ? fmtDate(N.data) : 'sem data'), tipo: N.tipo, data_exame: N.data || null, paginas: N.fotos.map(f => f.pagina), originais: N.fotos.map(f => f.orig) };
+  const row = { titulo: N.titulo.trim() || 'Exame ' + (N.data ? fmtDate(N.data) : 'sem data'), tipo: N.tipo, data_exame: N.data || null, paginas: N.fotos.map(f => f.pagina), originais: N.fotos.map(f => f.orig), texto_ocr: N.fotos.every(f => f.texto) ? N.fotos.map((f, i) => `--- página ${i + 1} ---\n${f.texto}`).join('\n\n') : '' };
   const { data, error } = await cli.from('tempo_exames').insert(row).select('*').single();
   if (error) return toast('Erro: ' + error.message);
   EXM.lista = [data, ...(EXM.lista || [])]; ly.close(); toast('Exame salvo'); render();
   if (exmMac()) exmManda(data); else toast('O PDF vai para o iCloud quando o app do Mac abrir esta tela.');
-  exmAbre(data.id).then(() => { if (EXM.aberto) exmLerIA(EXM.aberto.e, EXM.aberto.ly, true); });
+  const jaTexto = !!data.texto_ocr;
+  exmAbre(data.id).then(async () => { if (!EXM.aberto) return; const ab = EXM.aberto; if (!jaTexto) await exmFazOcr(ab.e, ab.ly); if (EXM.aberto === ab) exmLerIA(ab.e, ab.ly, true); });
 }
 ACTIONS['exm-novo'] = () => {
   EXM.novo = { titulo: '', tipo: '', data: ymd(new Date()), fotos: [], ocupado: false };
@@ -354,6 +385,7 @@ function exmDetalheHTML(e) {
     <section class="exm-sec"><h3>Resultado da IA</h3><div class="small muted">Copie as instruções, mande as páginas (ou o PDF) para o GPT e cole aqui a resposta.</div>
       <div class="row" style="gap:8px;margin:8px 0"><button class="btn sm" data-exm-copia title="Copia as instruções e o formato para colar no GPT">Copiar instruções</button><span class="grow"></span><button class="btn sm primary" data-exm-cola title="Lê o JSON colado e preenche resumo, pontos de atenção e conteúdo">Colar resultado da IA</button></div>
       <textarea class="input" rows="5" data-exm-json placeholder="Cole aqui o JSON que o GPT devolveu…"></textarea><div class="small" data-exm-msg></div></section>
+    <details class="exm-sec"><summary><b>Texto lido das páginas</b> <span class="small muted">${e.texto_ocr ? 'OCR / PDF' : 'ainda não lido'}</span></summary>${e.texto_ocr ? `<div class="exm-txt small" style="margin-top:8px">${esc(e.texto_ocr)}</div>` : ''}<div style="margin-top:8px"><button class="btn sm" data-exm-ocr title="Lê de novo o texto das páginas (funciona no navegador, sem custo)">Ler o texto de novo</button></div></details>
     <section class="exm-sec"><h3>Palavras-chave</h3>${(e.palavras || []).length ? `<div class="exm-kw">${e.palavras.map(k => `<button type="button" class="exm-k" data-exm-kw="${esc(k)}" title="Buscar exames com esta palavra">${esc(k)}</button>`).join('')}</div>` : '<div class="small muted">Sem palavras-chave. Elas vêm da leitura da IA, ou você escreve em “Editar dados”.</div>'}</section>
     <div class="row" style="gap:8px;justify-content:space-between"><button class="btn sm ghost" data-exm-edita>${icon('edit')} Editar dados</button><button class="btn sm ghost" data-exm-apaga title="Apaga este exame do app (a cópia no iCloud não é apagada)">${icon('trash')} Apagar</button></div></div>`;
 }
@@ -365,6 +397,7 @@ async function exmAbre(id) {
   ly.box.addEventListener('click', async (ev) => {
     if (ev.target.closest?.('[data-exm-pdf]')) return exmBaixaPDF(e);
     const pg = ev.target.closest?.('[data-exm-pag]'); if (pg) { const l3 = openLayer({ html: `<div class="dh"><h2>Página ${Number(pg.dataset.exmPag) + 1}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div><div class="db"><img src="${e.paginas[Number(pg.dataset.exmPag)]}" style="width:100%;height:auto" alt=""></div>`, wide: true }); return; }
+    if (ev.target.closest?.('[data-exm-ocr]')) { exmFazOcr(e, ly); return; }
     if (ev.target.closest?.('[data-exm-ia]')) { exmLerIA(e, ly); return; }
     const kw = ev.target.closest?.('[data-exm-kw]'); if (kw) { EXM.q = kw.dataset.exmKw; EXM.tipo = ''; EXM.ano = ''; while (layers.length) topLayer().close(); if (S.route !== 'exames') go('exames'); else render(); return; }
     if (ev.target.closest?.('[data-exm-copia]')) { try { await navigator.clipboard.writeText(EXM_PROMPT()); toast('Instruções copiadas. Cole no GPT junto com as páginas.'); } catch (er) { toast('Não consegui copiar.'); } return; }
@@ -421,14 +454,27 @@ function exmProposta(e, j, ly) {
 }
 /* Leitura automática (precisa da chave da IA no servidor). Sem chave, avisa e o caminho é copiar as instruções para o GPT. */
 async function exmLerIA(e, ly, silencioso) {
-  const paginas = await Promise.all((e.paginas || []).slice(0, 8).map(async (p) => { const im = await exmCarrega(p); return im ? exmReduzImg(im, 1400).toDataURL('image/jpeg', 0.72) : null; }));
+  const usaTexto = (e.texto_ocr || '').replace(/--- página \d+ ---/g, '').trim().length >= 120;
+  const paginas = usaTexto ? [] : await Promise.all((e.paginas || []).slice(0, 8).map(async (p) => { const im = await exmCarrega(p); return im ? exmReduzImg(im, 1400).toDataURL('image/jpeg', 0.72) : null; }));
   try {
     if (!silencioso) toast('Lendo o exame…');
-    const token = await bankToken(); const r = await fetch('/api/exames/ler', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ paginas: paginas.filter(Boolean) }) });
+    const token = await bankToken(); const r = await fetch('/api/exames/ler', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(usaTexto ? { texto: e.texto_ocr.slice(0, 60000) } : { paginas: paginas.filter(Boolean) }) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 501) { if (!silencioso) toast('A leitura automática ainda não está ligada. Use “Copiar instruções” e o GPT.'); return; }
     if (!r.ok) { toast('Não consegui ler: ' + (j.error || r.status)); return; }
     let obj; try { obj = JSON.parse(exmLimpaJSON(j.texto)); } catch (er) { toast('A IA respondeu fora do formato. Tente de novo.'); return; }
     exmProposta(e, obj, ly);
   } catch (er) { if (!silencioso) toast('Não consegui ler agora.'); }
+}
+
+/* Lê o texto das páginas (OCR) e guarda no exame: vira busca e alimenta a IA com texto, bem mais barato que imagem. */
+async function exmFazOcr(e, ly) {
+  try {
+    toast('Lendo o texto das páginas…');
+    const textos = await exmOcr(e.paginas || [], (i, n) => { if (n > 1) toast(`Lendo o texto: página ${i} de ${n}…`); });
+    const t = textos.map((x, i) => `--- página ${i + 1} ---\n${x}`).join('\n\n');
+    const { error } = await exmCli().from('tempo_exames').update({ texto_ocr: t, updated_at: new Date().toISOString() }).eq('id', e.id); if (error) return toast('Erro: ' + error.message);
+    e.texto_ocr = t; const i = (EXM.lista || []).findIndex(x => x.id === e.id); if (i >= 0) EXM.lista[i].texto_ocr = t;
+    ly && ly.refresh(); toast('Texto lido');
+  } catch (er) { toast('Não consegui ler o texto das páginas agora.'); }
 }

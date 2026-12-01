@@ -505,3 +505,5 @@ create policy own_rows on tempo_exames for all using (user_id = auth.uid()) with
 
 -- Palavras-chave dos exames (01/12/2026): busca mais fácil.
 alter table tempo_exames add column if not exists palavras jsonb not null default '[]'::jsonb;
+
+alter table tempo_exames add column if not exists texto_ocr text not null default '';

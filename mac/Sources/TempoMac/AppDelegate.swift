@@ -647,7 +647,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         sender.state = now ? .on : .off
     }
 
-    @objc private func showWindow() { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) }
+    @objc private func showWindow() {
+        if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        DispatchQueue.main.async { self.window.orderFrontRegardless() }
+    }
+
+    /// Clicar no app (Dock, Launchpad, Spotlight) com a janela escondida ou minimizada sempre traz ela de volta.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if !window.isVisible || window.isMiniaturized { showWindow() }
+    }
     @objc private func reload() { web.reload() }
     /* ⌃⌥T em qualquer app: abre a caixinha de to-do (Carbon: atalho global sem permissão extra). */
     private func registerQuickTodoHotKey() {
