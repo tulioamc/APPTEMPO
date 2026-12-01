@@ -55,9 +55,10 @@ const DEFAULT_REMINDERS = [
 const REMINDER_KINDS = { start: 'Iniciar registro', stop: 'Encerrar registro', review_session: 'Revisar sessão', review_day: 'Revisar o dia', context: 'Conforme o contexto', custom: 'Personalizado' };
 
 function seedConfig() {
-  DEFAULT_WORK_TYPES.forEach(([name, color], i) => db.insert('tempo_work_types', { name, color, order: i, archived: false }, true));
-  Object.entries(DEFAULT_STATUS).forEach(([kind, list]) => list.forEach(([name, color, category], i) => db.insert('tempo_status_options', { kind, name, color, category, order: i }, true)));
-  DEFAULT_REMINDERS.forEach(r => db.insert('tempo_reminders', { ...r, done: false, lastFired: null }, true));
+  // Cada parte só é semeada se ainda não existe (1/12): antes, se uma tabela estivesse vazia, tudo era semeado de novo e os lembretes se multiplicavam.
+  if (!db.all('tempo_work_types').length) DEFAULT_WORK_TYPES.forEach(([name, color], i) => db.insert('tempo_work_types', { name, color, order: i, archived: false }, true));
+  Object.entries(DEFAULT_STATUS).forEach(([kind, list]) => { if (!db.where('tempo_status_options', s => s.kind === kind).length) list.forEach(([name, color, category], i) => db.insert('tempo_status_options', { kind, name, color, category, order: i }, true)); });
+  DEFAULT_REMINDERS.forEach(r => { if (!db.where('tempo_reminders', x => x.kind === r.kind && x.name === r.name).length) db.insert('tempo_reminders', { ...r, done: false, lastFired: null }, true); });
 }
 
 /* ---------- consultas básicas ---------- */

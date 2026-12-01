@@ -609,17 +609,21 @@ function pickerHTML(sel, q = '') {
   const opt = (x, key, cur) => `<button type="button" class="popt ${cur === x.id ? 'on' : ''}" data-act="pk" data-k="${key}" data-v="${x.id}">${x.color ? `<span class="cdot fill" style="--tb:${hexOf(x.color)}"></span>` : ''}<span class="n">${esc(x.name)}</span></button>`;
   // 27/11: no topo de Agência, Cliente e Projeto, os usados no último mês (mais recente primeiro); depois uma linha e todos em ordem alfabética
   const usoRec = (() => { const lim = Date.now() - 31 * 864e5, u = {}; db.all('tempo_time_entries').forEach(e => { const t = new Date(e.segments?.[0]?.s || 0).getTime(); if (t < lim) return; ['agency_id', 'client_id', 'project_id'].forEach(k => { if (e[k] && (!u[e[k]] || u[e[k]] < t)) u[e[k]] = t; }); }); return u; })();
-  const col = (title, items, key, cur, extra = '') => {
+  const col = (title, items, key, cur, extra = '', depois = '') => {
     const alfa = ['agency_id', 'client_id', 'project_id'].includes(key) ? items.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR')) : items;   // tarefas mantêm a ordem das etapas
     const rec = ['agency_id', 'client_id', 'project_id'].includes(key) ? items.filter(x => usoRec[x.id]).sort((a, b) => usoRec[b.id] - usoRec[a.id]) : [];
     const lista = rec.length && rec.length < items.length ? `<span class="pcol-sub">Recentes</span>${rec.map(x => opt(x, key, cur)).join('')}<span class="pcol-sep" aria-hidden="true"></span>${alfa.map(x => opt(x, key, cur)).join('')}` : alfa.map(x => opt(x, key, cur)).join('');
-    return `<div class="pcol"><div class="pcol-h">${title}</div><div class="pcol-b">${extra}${items.length ? lista : `<span class="faint small" style="padding:6px 8px">${x_empty(key, sel)}</span>`}</div></div>`;
+    return `<div class="pcol"><div class="pcol-h">${title}</div><div class="pcol-b">${extra}${items.length ? lista : `<span class="faint small" style="padding:6px 8px">${x_empty(key, sel)}</span>`}${depois}</div></div>`;
   };
   const ags = agencies();
   const cls = sel.agency_id ? clients(sel.agency_id) : clients();
   const situ = db.setting('pkSitu', 'active') === 'all' ? 'all' : 'active';
   const okSitu = (p) => situ === 'all' ? statusCat(p.status_id) !== 'cancelled' : !['done', 'cancelled'].includes(statusCat(p.status_id));
   const prs = projects().filter(p => sel.client_id ? p.client_id === sel.client_id : sel.agency_id ? cls.some(c => c.id === p.client_id) : true).filter(okSitu).sort((a, b) => a.name.localeCompare(b.name));
+  // Projetos já fechados ficam no fim da coluna; clicar em um pergunta "Reabrir projeto?" (o modo "Todos" já os mostra na lista)
+  const fechados = situ === 'all' ? [] : projects().filter(p => statusCat(p.status_id) === 'done')
+    .filter(p => sel.client_id ? p.client_id === sel.client_id : sel.agency_id ? cls.some(c => c.id === p.client_id) : true).sort((a, b) => a.name.localeCompare(b.name));
+  const fechadosHTML = fechados.length ? `<span class="pcol-sub">Fechados</span>${fechados.map(p => `<button type="button" class="popt fechado" data-act="pk-fechado" data-v="${p.id}" data-tip="Projeto fechado: clique para reabrir"><span class="n">${esc(p.name)}</span></button>`).join('')}` : '';
   const tks = sel.project_id ? tasksOf(sel.project_id) : [];
   const sbs = sel.task_id ? subtasksOf(sel.task_id) : [];
   let results = '';
@@ -635,7 +639,7 @@ function pickerHTML(sel, q = '') {
     <div class="picker">
       ${col('Agência', ags, 'agency_id', sel.agency_id, pkNovoBtn('agency', true) + `<button type="button" class="popt none ${sel.agency_id === '__none' ? 'on' : ''}" data-act="pk" data-k="agency_id" data-v="__none"><span class="n">Sem agência (direto)</span></button>`)}
       ${col('Cliente', cls, 'client_id', sel.client_id, pkNovoBtn('client', !!sel.agency_id))}
-      ${col('Projeto', prs, 'project_id', sel.project_id, pkNovoBtn('project', !!sel.client_id))}
+      ${col('Projeto', prs, 'project_id', sel.project_id, pkNovoBtn('project', !!sel.client_id), fechadosHTML)}
       ${col('Tarefa', tks, 'task_id', sel.task_id, pkNovoBtn('task', !!sel.project_id))}
       ${col('Subtarefa <span style="text-transform:none;letter-spacing:0">(opcional)</span>', sbs, 'sub_id', sel.sub_id, pkNovoBtn('sub', !!sel.task_id))}
     </div>
@@ -699,6 +703,9 @@ function bindPicker(layer, sel, rerender) {
     const b = e.target.closest('[data-act="pk"]'); const c = e.target.closest('[data-act="pk-clear"]');
     const si = e.target.closest('[data-act="pk-situ"]'); if (si) { e.stopPropagation(); db.setSetting('pkSitu', si.dataset.v); draw(); return; }
     if (c) { e.stopPropagation(); Object.keys(sel).forEach(k => sel[k] = ''); q = ''; draw(); return; }
+    const fe = e.target.closest('[data-act="pk-fechado"]');
+    if (fe) { e.stopPropagation(); const pid = fe.dataset.v; const pr = db.get('tempo_projects', pid);
+      confirmBox({ title: 'Reabrir projeto?', body: `“${esc(pr?.name || '')}” está fechado. Reabrir e usar neste registro?`, ok: 'Reabrir' }).then(ok => { if (!ok) return; reopenProjectIfDone(pid); pickApply(sel, 'project_id', pid); draw(); }); return; }
     const np = e.target.closest('[data-act="pk-new"]');
     if (np) { e.stopPropagation(); pkNovo(np, sel, draw); return; }
     if (!b) return; e.stopPropagation(); pickApply(sel, b.dataset.k, b.dataset.v);
