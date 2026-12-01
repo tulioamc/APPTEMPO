@@ -80,13 +80,15 @@ function exmHomografia(dst, src) {
   return h;
 }
 
-/* Endireita: quadrilátero (frações) vira um retângulo; depois limpa fundo e contraste. Devolve canvas. */
-function exmEndireita(im, cantos, ladoMax = 1700) {
+/* Endireita: quadrilátero (frações) vira um retângulo; depois aplica o filtro. Devolve canvas.
+   filtro: "original" (só endireita), "quadro" (papel branco, cores mantidas) ou "pb" (preto e branco de scanner); forca 0–1. */
+function exmEndireita(im, cantos, ladoMax = 1700, op = {}) {
+  const filtro = op.filtro || 'quadro', forca = op.forca == null ? 0.6 : op.forca;
   const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
   const P = cantos.map(([x, y]) => [x * iw, y * ih]);
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   let w = Math.max(dist(P[0], P[1]), dist(P[3], P[2])), h = Math.max(dist(P[0], P[3]), dist(P[1], P[2]));
-  const k = Math.min(1, ladoMax / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+  const k = Math.min(1, ladoMax / Math.max(w, h)); w = Math.max(2, Math.round(w * k)); h = Math.max(2, Math.round(h * k));
   const out = exmCanvas(w, h), og = out.getContext('2d');
   const sc = exmCanvas(iw, ih), sg = sc.getContext('2d', { willReadFrequently: true }); sg.drawImage(im, 0, 0);
   const S = sg.getImageData(0, 0, iw, ih).data, O = og.createImageData(w, h), D = O.data;
@@ -99,15 +101,27 @@ function exmEndireita(im, cantos, ladoMax = 1700) {
     for (let c = 0; c < 3; c++) D[o + c] = S[i00 + c] * (1 - fx) * (1 - fy) + S[i10 + c] * fx * (1 - fy) + S[i01 + c] * (1 - fx) * fy + S[i11 + c] * fx * fy;
     D[o + 3] = 255;
   }
-  // contraste: o papel vira branco (ponto branco = percentil 82 da luminância), o preto sobe um pouco
-  const hist = new Array(256).fill(0); for (let i = 0; i < w * h; i += 3) hist[Math.round(0.299 * D[i * 4] + 0.587 * D[i * 4 + 1] + 0.114 * D[i * 4 + 2])]++;
-  const tot = hist.reduce((a, b) => a + b, 0); let acc = 0, lo = 0, hi = 255;
-  for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= tot * 0.01) { lo = i; break; } }
-  acc = 0; for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= tot * 0.82) { hi = i; break; } }
-  hi = Math.max(hi, lo + 40); const lut = new Uint8ClampedArray(256); for (let i = 0; i < 256; i++) lut[i] = Math.min(255, Math.max(0, ((i - lo) / (hi - lo)) * 255));
-  for (let i = 0; i < w * h; i++) { D[i * 4] = lut[D[i * 4]]; D[i * 4 + 1] = lut[D[i * 4 + 1]]; D[i * 4 + 2] = lut[D[i * 4 + 2]]; }
+  if (filtro !== 'original') {
+    if (filtro === 'pb') for (let i = 0; i < w * h; i++) { const g = 0.299 * D[i * 4] + 0.587 * D[i * 4 + 1] + 0.114 * D[i * 4 + 2]; D[i * 4] = D[i * 4 + 1] = D[i * 4 + 2] = g; }
+    // o papel vira branco: ponto branco = percentil entre 92 (suave) e 68 (forte); o preto sobe um pouco
+    const hist = new Array(256).fill(0); for (let i = 0; i < w * h; i += 3) hist[Math.round(0.299 * D[i * 4] + 0.587 * D[i * 4 + 1] + 0.114 * D[i * 4 + 2])]++;
+    const tot = hist.reduce((a, b) => a + b, 0); let acc = 0, lo = 0, hi = 255;
+    for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= tot * 0.01) { lo = i; break; } }
+    const pc = 0.92 - 0.24 * forca; acc = 0; for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= tot * pc) { hi = i; break; } }
+    hi = Math.max(hi, lo + 40);
+    const lut = new Uint8ClampedArray(256);
+    for (let i = 0; i < 256; i++) { let v = Math.min(1, Math.max(0, (i - lo) / (hi - lo))); if (filtro === 'pb') v = v + (v * v * (3 - 2 * v) - v) * (0.4 + 0.6 * forca); lut[i] = v * 255; }
+    for (let i = 0; i < w * h; i++) { D[i * 4] = lut[D[i * 4]]; D[i * 4 + 1] = lut[D[i * 4 + 1]]; D[i * 4 + 2] = lut[D[i * 4 + 2]]; }
+  }
   og.putImageData(O, 0, 0);
   return out;
+}
+/* Gira a foto 90° no sentido horário (devolve data URL) e os cantos junto, na ordem que mantém a página em pé. */
+async function exmGiraFoto(src, cantos) {
+  const im = await exmCarrega(src), w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, c = exmCanvas(h, w), g = c.getContext('2d');
+  g.translate(h, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0);
+  const m = ([x, y]) => [1 - y, x];
+  return { src: c.toDataURL('image/jpeg', 0.9), cantos: [m(cantos[3]), m(cantos[0]), m(cantos[1]), m(cantos[2])] };
 }
 
 /* ---------- PDF (uma página A4 por foto escaneada; sem biblioteca) ---------- */
@@ -212,9 +226,8 @@ document.addEventListener('change', (ev) => {
 function exmNovoHTML() {
   const N = EXM.novo;
   const pags = N.fotos.map((f, i) => `<div class="exm-pag"><img src="${f.pagina}" alt="Página ${i + 1}"><div class="exm-pag-b"><span class="small muted">Página ${i + 1}</span>
-    <button type="button" class="btn sm ghost" data-exm-cantos="${i}" title="Arrastar os 4 cantos para marcar a folha">${icon('edit')} Ajustar cantos</button>
-    <button type="button" class="btn sm ghost" data-exm-inteira="${i}" title="Usa a foto inteira, sem recortar">Foto inteira</button>
-    <button type="button" class="btn sm ghost icon" data-exm-tira="${i}" aria-label="Tirar esta página" title="Tirar esta página">${icon('x')}</button></div></div>`).join('');
+    <button type="button" class="btn sm ghost" data-exm-cantos="${i}" title="Reabre o editor: cantos, filtro e girar">${icon('edit')} Editar</button>
+        <button type="button" class="btn sm ghost icon" data-exm-tira="${i}" aria-label="Tirar esta página" title="Tirar esta página">${icon('x')}</button></div></div>`).join('');
   return `<div class="dh"><h2>Novo exame</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
   <div class="db stack" style="gap:12px">
     <div class="exm-form"><input class="input" data-exm-f="titulo" placeholder="Nome do exame (ex.: Hemograma)" value="${esc(N.titulo)}">
@@ -223,7 +236,7 @@ function exmNovoHTML() {
     <div class="exm-pags">${pags}${N.ocupado ? '<div class="small muted">Processando a foto…</div>' : ''}</div>
     <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn" title="Abre a câmera (celular) ou escolhe fotos">${icon('camera')} Tirar / escolher fotos<input type="file" accept="image/*" capture="environment" multiple hidden data-exm-arq></label>
       <label class="btn ghost" title="Escolher fotos da galeria ou do computador">${icon('plus')} Da galeria<input type="file" accept="image/*" multiple hidden data-exm-arq></label></div>
-    <div class="small muted">Dica: fotografe cada página inteira, com a folha sobre uma superfície de cor diferente. O app acha a folha, endireita e limpa; se errar, use “Ajustar cantos”.</div>
+    <div class="small muted">Dica: fotografe cada página inteira, com a folha sobre uma superfície de cor diferente. Ao escolher a foto, o editor abre com o recorte proposto: arraste os cantos ou as bordas, escolha o filtro e confirme.</div>
   </div><div class="df"><span class="grow small muted">${N.fotos.length} ${N.fotos.length === 1 ? 'página' : 'páginas'}</span><button class="btn primary" data-exm-salva ${N.fotos.length && !N.ocupado ? '' : 'disabled'} title="Guarda as páginas no app e monta o PDF">Salvar exame</button></div>`;
 }
 async function exmAddFotos(files, ly) {
@@ -231,28 +244,63 @@ async function exmAddFotos(files, ly) {
   for (const f of files) {
     const src = await exmLerArquivo(f), im = src && await exmCarrega(src); if (!im) continue;
     await new Promise(r => setTimeout(r, 30));
-    const cantos = exmAchaCantos(im), pag = exmEndireita(im, cantos);
-    const orig = exmReduzImg(im, 1300).toDataURL('image/jpeg', 0.72);
-    N.fotos.push({ orig, fonte: src, cantos, pagina: pag.toDataURL('image/jpeg', 0.82) });
+    const fonte = exmReduzImg(im, 2200).toDataURL('image/jpeg', 0.88), im2 = await exmCarrega(fonte);
+    const cantos = exmAchaCantos(im2), orig = exmReduzImg(im2, 1300).toDataURL('image/jpeg', 0.72);
+    N.ocupado = false; ly.refresh();
+    const r = await exmEditor({ fonte, orig, cantos, titulo: 'Editar · página ' + (N.fotos.length + 1) });   // abre com o recorte proposto; você acerta e confirma
+    if (r) N.fotos.push(r);
+    N.ocupado = true;
   }
   N.ocupado = false; ly.refresh();
 }
-function exmCantosJanela(i, ly) {
-  const N = EXM.novo, f = N.fotos[i]; let pts = f.cantos.map(p => p.slice());
-  const l2 = openLayer({ render: () => `<div class="dh"><h2>Ajustar cantos · página ${i + 1}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
-    <div class="db"><div class="exm-cv" data-exm-cv><img src="${f.orig}" alt="Foto original" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon class="exm-poly" points="${pts.map(p => (p[0] * 100) + ',' + (p[1] * 100)).join(' ')}"/></svg>${pts.map((p, k) => `<i class="exm-h" data-k="${k}" style="left:${p[0] * 100}%;top:${p[1] * 100}%"></i>`).join('')}</div>
-    <div class="small muted" style="margin-top:8px">Arraste as 4 bolinhas até os cantos da folha.</div></div><div class="df"><button class="btn primary" data-exm-ok>Aplicar</button></div>` });
-  const cv = () => l2.box.querySelector('[data-exm-cv]');
-  l2.box.addEventListener('pointerdown', (e) => {
-    const h = e.target.closest?.('.exm-h'); if (!h) return; e.preventDefault(); const k = Number(h.dataset.k), r = cv().getBoundingClientRect();
-    const mv = (ev) => { pts[k] = [Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))]; h.style.left = pts[k][0] * 100 + '%'; h.style.top = pts[k][1] * 100 + '%'; l2.box.querySelector('.exm-poly').setAttribute('points', pts.map(p => (p[0] * 100) + ',' + (p[1] * 100)).join(' ')); };
-    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
-    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+/* Editor (como o do iPhone): recorte proposto com cantos e bordas arrastáveis, filtros, intensidade e Girar.
+   Devolve { cantos, filtro, forca, fonte, orig, pagina } ao confirmar, ou null se cancelar. */
+function exmEditor({ fonte, orig, cantos, filtro = 'quadro', forca = 0.6, titulo = 'Editar' }) {
+  return new Promise((resolve) => {
+    let st = { fonte, orig, cantos: cantos.map(p => p.slice()), filtro, forca }, feito = false;
+    const cssFiltro = () => st.filtro === 'pb' ? `grayscale(1) contrast(${1 + st.forca * 0.7}) brightness(1.05)` : st.filtro === 'quadro' ? `contrast(${1 + st.forca * 0.25}) brightness(${1 + st.forca * 0.12})` : 'none';
+    const ptsStr = () => st.cantos.map(p => (p[0] * 100) + ',' + (p[1] * 100)).join(' ');
+    const meio = (k) => { const a = st.cantos[k], b = st.cantos[(k + 1) % 4]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+    const corpo = () => `<div class="dh"><button class="btn icon" data-ed-x aria-label="Cancelar" title="Cancelar">${icon('x')}</button><h2 class="grow" style="text-align:center">${esc(titulo)}</h2><button class="btn icon primary" data-ed-ok aria-label="Confirmar" title="Confirmar o recorte e o filtro">${icon('ok')}</button></div>
+      <div class="db exm-ed"><div class="exm-cv" data-exm-cv><img src="${st.fonte}" alt="Foto" draggable="false" style="filter:${cssFiltro()}"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon class="exm-poly" points="${ptsStr()}"/></svg>
+        ${[0, 1, 2, 3].map(k => `<i class="exm-hm" data-e="${k}" style="left:${meio(k)[0] * 100}%;top:${meio(k)[1] * 100}%" title="Arraste a borda"></i>`).join('')}${st.cantos.map((p, k) => `<i class="exm-h" data-k="${k}" style="left:${p[0] * 100}%;top:${p[1] * 100}%" title="Arraste o canto"></i>`).join('')}</div>
+        <div class="exm-ed-f"><div class="seg" role="tablist">${[['original', 'Original'], ['quadro', 'Quadro branco'], ['pb', 'P&B']].map(([k, n]) => `<button type="button" class="${st.filtro === k ? 'on' : ''}" data-ed-f="${k}">${n}</button>`).join('')}</div>
+        <input type="range" min="0" max="100" value="${Math.round(st.forca * 100)}" data-ed-forca ${st.filtro === 'original' ? 'disabled' : ''} aria-label="Intensidade do filtro" title="Intensidade do filtro">
+        <button type="button" class="btn sm" data-ed-gira title="Gira a foto 90° para a direita">${icon('undo')} Girar</button></div></div>`;
+    const ly = openLayer({ render: corpo, wide: true, onClose: () => { if (!feito) resolve(null); } });
+    const cv = () => ly.box.querySelector('[data-exm-cv]');
+    const redesenha = () => { const sc = ly.box.querySelector('.db'); const t = sc ? sc.scrollTop : 0; ly.refresh(); };
+    ly.box.addEventListener('pointerdown', (e) => {
+      const hc = e.target.closest?.('.exm-h'), he = e.target.closest?.('.exm-hm'); if (!hc && !he) return; e.preventDefault();
+      const r = cv().getBoundingClientRect(), cl = (v) => Math.min(1, Math.max(0, v)), ini = st.cantos.map(p => p.slice()), x0 = e.clientX, y0 = e.clientY;
+      const mv = (ev) => {
+        const dx = (ev.clientX - x0) / r.width, dy = (ev.clientY - y0) / r.height;
+        if (hc) { const k = Number(hc.dataset.k); st.cantos[k] = [cl(ini[k][0] + dx), cl(ini[k][1] + dy)]; }
+        else { const k = Number(he.dataset.e), k2 = (k + 1) % 4; [k, k2].forEach(j => { st.cantos[j] = [cl(ini[j][0] + dx), cl(ini[j][1] + dy)]; }); }
+        ly.box.querySelector('.exm-poly').setAttribute('points', ptsStr());
+        ly.box.querySelectorAll('.exm-h').forEach((h, k) => { h.style.left = st.cantos[k][0] * 100 + '%'; h.style.top = st.cantos[k][1] * 100 + '%'; });
+        ly.box.querySelectorAll('.exm-hm').forEach((h, k) => { const m = meio(k); h.style.left = m[0] * 100 + '%'; h.style.top = m[1] * 100 + '%'; });
+      };
+      const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+    });
+    ly.box.addEventListener('input', (e) => { if (!e.target.closest?.('[data-ed-forca]')) return; st.forca = Number(e.target.value) / 100; const im = ly.box.querySelector('.exm-cv img'); if (im) im.style.filter = cssFiltro(); });
+    ly.box.addEventListener('click', async (e) => {
+      const f = e.target.closest?.('[data-ed-f]'); if (f) { st.filtro = f.dataset.edF; redesenha(); return; }
+      if (e.target.closest?.('[data-ed-x]')) { ly.close(); return; }
+      if (e.target.closest?.('[data-ed-gira]')) { const g = await exmGiraFoto(st.fonte, st.cantos), o = await exmGiraFoto(st.orig, st.cantos); st.fonte = g.src; st.orig = o.src; st.cantos = g.cantos; redesenha(); return; }
+      if (e.target.closest?.('[data-ed-ok]')) {
+        const im = await exmCarrega(st.fonte); if (!im) return;
+        const pagina = exmEndireita(im, st.cantos, 1700, { filtro: st.filtro, forca: st.forca }).toDataURL('image/jpeg', 0.82);
+        feito = true; ly.close(); resolve({ cantos: st.cantos, filtro: st.filtro, forca: st.forca, fonte: st.fonte, orig: st.orig, pagina });
+      }
+    });
   });
-  l2.box.addEventListener('click', async (e) => {
-    if (!e.target.closest?.('[data-exm-ok]')) return;
-    const im = await exmCarrega(f.fonte || f.orig); f.cantos = pts; f.pagina = exmEndireita(im, pts).toDataURL('image/jpeg', 0.82); l2.close(); ly.refresh();
-  });
+}
+async function exmEditar(i, ly) {
+  const f = EXM.novo.fotos[i]; if (!f) return;
+  const r = await exmEditor({ fonte: f.fonte || f.orig, orig: f.orig, cantos: f.cantos, filtro: f.filtro, forca: f.forca, titulo: 'Editar · página ' + (i + 1) });
+  if (r) { Object.assign(f, r); ly.refresh(); }
 }
 async function exmSalvarNovo(ly) {
   const N = EXM.novo; if (!N.fotos.length) return;
@@ -275,7 +323,7 @@ ACTIONS['exm-novo'] = () => {
   ly.box.addEventListener('click', (e) => {
     sync(); const N = EXM.novo;
     const t = e.target.closest?.('[data-exm-tira]'); if (t) { N.fotos.splice(Number(t.dataset.exmTira), 1); ly.refresh(); return; }
-    const c = e.target.closest?.('[data-exm-cantos]'); if (c) { exmCantosJanela(Number(c.dataset.exmCantos), ly); return; }
+    const c = e.target.closest?.('[data-exm-cantos]'); if (c) { exmEditar(Number(c.dataset.exmCantos), ly); return; }
     const w = e.target.closest?.('[data-exm-inteira]'); if (w) { const f = N.fotos[Number(w.dataset.exmInteira)]; exmCarrega(f.fonte || f.orig).then(im => { f.cantos = [[0, 0], [1, 0], [1, 1], [0, 1]]; f.pagina = exmEndireita(im, f.cantos).toDataURL('image/jpeg', 0.82); ly.refresh(); }); return; }
     if (e.target.closest?.('[data-exm-salva]')) exmSalvarNovo(ly);
   });

@@ -918,3 +918,14 @@ html.v3 .pl-tg-li .pl-todo-ck { flex: none; margin-top: 1px; }
 .exm-rec > div { width: 100%; height: 100%; background-repeat: no-repeat; }
 .exm-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
 .exm-thumbs img { width: 100%; border-radius: 8px; cursor: zoom-in; background: #fff; }
+
+/* V3.02.13 — editor de foto do exame (cantos, bordas, filtros, girar) */
+.exm-ed { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.exm-ed .exm-cv { width: min(100%, 520px); background: #111; border-radius: 14px; touch-action: none; }
+.exm-ed .exm-cv img { border-radius: 14px; }
+.exm-h { width: 30px; height: 30px; margin: -15px 0 0 -15px; z-index: 2; }
+.exm-hm { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; border: 3px solid #1e78ff; box-shadow: 0 1px 3px rgba(0,0,0,.4); cursor: grab; touch-action: none; z-index: 1; }
+.exm-ed-f { display: flex; flex-direction: column; gap: 12px; align-items: center; width: min(100%, 520px); }
+.exm-ed-f input[type=range] { width: 100%; }
+.exm-ed-f .seg { max-width: 100%; }
+.exm-ed + .df, .exm-ed ~ .df { display: none; }
