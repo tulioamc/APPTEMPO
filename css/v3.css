@@ -871,3 +871,12 @@ html.v3 .pl-grade > .pl-feito, html.v3 .pl-grade > .pl-bloco, html.v3 .pl-grade 
 /* V3.02.09 — cantos concêntricos: raio do botão por dentro = raio da caixa − respiro (22 − 4) */
 html.v3 .seg { border-radius: 22px; padding: 4px; }
 html.v3 .seg > button, html.v3 .seg > .btn { border-radius: 18px; }
+
+/* V3.02.10 — Calendário: to-dos mesclados listados um a um, com check */
+html.v3 .pl-grade > .pl-evento.todo.grupo { height: auto; flex-direction: column; align-items: stretch; overflow: visible; z-index: 3; }
+html.v3 .pl-evento.todo.grupo .pl-tx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+html.v3 .pl-evento.todo.grupo .pl-tx > em { opacity: .7; font-size: .9em; }
+html.v3 .pl-tg-li { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+html.v3 .pl-tg-li b { font-weight: 500; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+html.v3 .pl-tg-li.feito b { text-decoration: line-through; opacity: .6; }
+html.v3 .pl-tg-li .pl-todo-ck { flex: none; margin-top: 1px; }
