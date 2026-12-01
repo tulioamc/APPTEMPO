@@ -945,3 +945,4 @@ html.v3 .pl-tg-li .pl-todo-ck { flex: none; margin-top: 1px; }
 /* Regra: botão nunca fica branco sobre branco (nem escuro sobre escuro) no hover. Cabeçalhos de janela: hover invertido, sempre com contraste. */
 html.v3 .dh .btn:not(.primary):not(.solid):hover, html.v3 .modal .btn:not(.primary):not(.solid):not(.icon):hover { background: var(--fg) !important; color: var(--surface) !important; border-color: var(--fg) !important; }
 html.v3 .dh .btn:not(.primary):not(.solid):hover svg, html.v3 .dh .btn:not(.primary):not(.solid):hover * { color: var(--surface) !important; }
+html.v3 .exm-sh .gg-tg.btn { background: var(--surface) !important; box-shadow: 0 0 0 1px var(--line-strong, #d8d8d4); }
