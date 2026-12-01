@@ -266,9 +266,10 @@ function exmNovoHTML() {
     <div class="exm-pags">${pags}${N.ocupado ? '<div class="small muted">Processando a foto…</div>' : ''}</div>
     <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-exm-cam title="Abre a câmera: tire quantas fotos quiser (Repetir, Continuar fotografando ou Concluir)">${icon('camera')} Tirar fotos</button><input type="file" accept="image/*" capture="environment" hidden data-exm-arq>
       <label class="btn ghost" title="Fotos da galeria ou PDFs do app Arquivos (exame digital)">${icon('plus')} Fotos ou PDF<input type="file" accept="image/*,application/pdf" multiple hidden data-exm-arq></label>
+      <label class="btn ghost" title="Escolhe vários PDFs de uma vez: cada PDF vira um exame separado, lido em segundo plano">${icon('doc')} Vários PDFs<input type="file" accept="application/pdf" multiple hidden data-exm-pdfs></label>
       <label class="btn ghost" title="No computador: escolhe uma pasta inteira com as páginas do exame">${icon('folder')} Pasta<input type="file" webkitdirectory multiple hidden data-exm-arq></label></div>
     <div class="small muted">Dica: fotografe cada página inteira, com a folha sobre uma superfície de cor diferente. Tire todas as fotos de uma vez; o app já propõe o recorte de cada página. Depois, em “Editar”, ajuste uma a uma o que precisar e toque em Salvar.</div>
-  </div><div class="df"><span class="grow small muted">${N.fotos.length} ${N.fotos.length === 1 ? 'página' : 'páginas'}</span><button class="btn primary" data-exm-salva ${N.fotos.length && !N.ocupado ? '' : 'disabled'} title="Guarda as páginas no app e monta o PDF">Salvar exame</button></div>`;
+  </div><div class="df"><span class="grow small muted">${N.fotos.length} ${N.fotos.length === 1 ? 'página' : 'páginas'}</span><button class="btn" data-exm-salva-mais ${N.fotos.length && !N.ocupado ? '' : 'disabled'} title="Salva este exame e abre um novo em branco, para você enviar outro em seguida">Enviar mais de um exame</button><button class="btn primary" data-exm-salva ${N.fotos.length && !N.ocupado ? '' : 'disabled'} title="Guarda as páginas no app e monta o PDF">Salvar exame</button></div>`;
 }
 /* Bibliotecas de leitura carregadas só quando precisa (PDF e OCR). */
 const exmScript = (src) => new Promise((ok, no) => { if (document.querySelector(`script[data-exm-lib="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.dataset.exmLib = src; s.onload = ok; s.onerror = () => no(new Error('falha ao carregar ' + src)); document.head.appendChild(s); });
@@ -393,11 +394,29 @@ async function exmEditar(i, ly) {
   const r = await exmEditor({ fonte: f.fonte || f.orig, orig: f.orig, cantos: f.cantos, filtro: f.filtro, forca: f.forca, titulo: 'Editar · página ' + (i + 1) });
   if (r) { Object.assign(f, r); ly.refresh(); }
 }
-async function exmSalvarNovo(ly) {
+async function exmSalvarNovo(ly, manter) {
   const N = EXM.novo; if (!N.fotos.length) return;
   const cli = exmCli(); if (!cli) return toast('Sem conexão com o banco.');
   const row = { titulo: N.titulo.trim() || 'Exame ' + (N.data ? fmtDate(N.data) : 'sem data'), paciente: exmPessoa(), tipo: N.tipo, data_exame: N.data || null, paginas: N.fotos.map(f => f.pagina), originais: N.fotos.map(f => f.orig), texto_ocr: N.fotos.every(f => f.texto) ? N.fotos.map((f, i) => `--- página ${i + 1} ---\n${f.texto}`).join('\n\n') : '' };
-  ly.close(); toast('Salvando o exame em segundo plano. Pode continuar.');
+  if (manter) { EXM.novo = { titulo: '', tipo: '', data: ymd(new Date()), fotos: [], ocupado: false }; ly.refresh(); toast('Exame enviado em segundo plano. Pode mandar o próximo.'); }
+  else { ly.close(); toast('Salvando o exame em segundo plano. Pode continuar.'); }
+  exmGravaBg(row, cli);
+}
+/* Vários PDFs de uma vez: cada PDF vira um exame próprio (a IA preenche título, data, tipo e paciente). */
+async function exmVariosPDFs(files, ly) {
+  const cli = exmCli(); if (!cli) return toast('Sem conexão com o banco.');
+  const N = EXM.novo, tipo = N ? N.tipo : '';
+  toast(`Lendo ${files.length} ${files.length === 1 ? 'PDF' : 'PDFs'}…`); ly.close();
+  for (const f of files) {
+    try {
+      const pgs = await exmPdfPaginas(f), imgs = await Promise.all(pgs.map(async (pg) => exmReduzImg(await exmCarrega(pg.src), 1300).toDataURL('image/jpeg', 0.72)));
+      const nome = f.name.replace(/\.pdf$/i, '');
+      exmGravaBg({ titulo: nome, paciente: exmPessoa(), tipo, data_exame: ymd(new Date()), paginas: pgs.map(p => p.src), originais: imgs, texto_ocr: pgs.every(p => p.texto) ? pgs.map((p, i) => `--- página ${i + 1} ---\n${p.texto}`).join('\n\n') : '' }, cli);
+    } catch (er) { toast('Não consegui abrir ' + f.name); }
+  }
+}
+/* Grava o exame no banco e processa (OCR + IA) em segundo plano. */
+function exmGravaBg(row, cli) {
   (async () => {
     const { data, error } = await cli.from('tempo_exames').insert(row).select('*').single();
     if (error) return toast('Não consegui salvar o exame: ' + error.message);
@@ -411,6 +430,7 @@ ACTIONS['exm-novo'] = () => {
   const ly = openLayer({ render: exmNovoHTML, wide: true, onClose: () => { EXM.novo = null; } });
   const sync = () => { const N = EXM.novo; if (!N) return; ly.box.querySelectorAll('[data-exm-f]').forEach(el => { N[el.dataset.exmF] = el.value; }); };
   ly.box.addEventListener('input', sync); ly.box.addEventListener('change', (e) => {
+    const pf = e.target.closest?.('[data-exm-pdfs]'); if (pf && pf.files.length) { const fs = [...pf.files]; pf.value = ''; exmVariosPDFs(fs, ly); return; }
     const f = e.target.closest?.('[data-exm-arq]'); sync();
     if (f && f.files.length) { const fs = [...f.files]; f.value = ''; exmAddFotos(fs, ly); }
   });
@@ -420,6 +440,7 @@ ACTIONS['exm-novo'] = () => {
     const t = e.target.closest?.('[data-exm-tira]'); if (t) { N.fotos.splice(Number(t.dataset.exmTira), 1); ly.refresh(); return; }
     const c = e.target.closest?.('[data-exm-cantos]'); if (c) { exmEditar(Number(c.dataset.exmCantos), ly); return; }
     const w = e.target.closest?.('[data-exm-inteira]'); if (w) { const f = N.fotos[Number(w.dataset.exmInteira)]; exmCarrega(f.fonte || f.orig).then(im => { f.cantos = [[0, 0], [1, 0], [1, 1], [0, 1]]; f.pagina = exmEndireita(im, f.cantos).toDataURL('image/jpeg', 0.82); ly.refresh(); }); return; }
+    if (e.target.closest?.('[data-exm-salva-mais]')) { exmSalvarNovo(ly, true); return; }
     if (e.target.closest?.('[data-exm-salva]')) exmSalvarNovo(ly);
   });
 };

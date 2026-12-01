@@ -1147,3 +1147,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.29 — Nova seção 'Saúde' no menu: Exames do Tulio (saiu de Filho) e placeholder 'Ciclo da Alice' (do backlog); demais páginas entram quando o Tulio passar os pontos
 - V3.02.30 — Saúde: páginas reservadas Sono, Nutrição e Academia
 - V3.02.31 — Exames: chevron redondo (tamanho fixo) e busca/filtros em caixa branca com borda, bem visíveis
+- V3.02.32 — Exames: botão 'Enviar mais de um exame' (salva e abre outro em branco) e 'Vários PDFs' (cada PDF vira um exame)
