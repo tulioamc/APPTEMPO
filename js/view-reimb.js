@@ -202,5 +202,20 @@ const RB_COLS = {
   del: { label: '', w: 44, cell: r => `<button class="icon-btn ghost" data-act="rb-del" data-id="${r.id}" title="Remover linha">×</button>` }
 };
 
-/* Versão resumida: nome · valor · pagamento · requerimento · reembolso · links · notas (sem as datas) */
-const RB_COLS_RESUMO = Object.fromEntries(['name', 'amount', 'pay', 'req', 'refund', 'files', 'note', 'del'].map(k => [k, RB_COLS[k]]));
+/* Versão resumida: nome · valor · pagamento · requerimento · reembolso · links · notas (sem as datas).
+   Rótulos curtos, valor sem "R$" nem ",00" e links só com a inicial (N = nota, C = comprovante), para caber lado a lado no celular. */
+const rbMoneyC = (v) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+function rbFilesCellC(r) {
+  const fs = Array.isArray(r.files) ? r.files : [];
+  if (!fs.length) return '<span class="faint">—</span>';
+  return fs.map(f => `<span class="tag c-blue rb-file rb-fc" role="button" tabindex="0" data-act="file-open" data-path="${esc(f.path)}" data-tip="${esc(`${f.tipo === 'nota' ? 'Nota fiscal' : 'Comprovante'}: mostrar no Finder\n${String(f.path).split('/').pop()}`)}">${f.tipo === 'nota' ? 'N' : 'C'}</span>`).join('');
+}
+const RB_COLS_RESUMO = {
+  name: { ...RB_COLS.name, label: 'Nome', ico: null, w: 120 },
+  amount: { ...RB_COLS.amount, label: 'Valor', ico: null, cell: r => r.amount ? `<span data-tip="${esc(fmtMoney(r.amount))}">${rbMoneyC(r.amount)}</span>` : r.suggested_amount ? `<span class="faint" data-tip="Sugestão do mês anterior (não conta até você digitar)">${rbMoneyC(r.suggested_amount)}</span>` : '<span class="faint">—</span>' },
+  pay: { ...RB_COLS.pay, label: 'Pgto', ico: null },
+  req: { ...RB_COLS.req, label: 'Req.', ico: null },
+  refund: { ...RB_COLS.refund, label: 'Reemb.', ico: null },
+  files: { ...RB_COLS.files, label: 'Links', ico: null, cell: rbFilesCellC },
+  note: { ...RB_COLS.note, label: 'Notas', ico: null }
+};

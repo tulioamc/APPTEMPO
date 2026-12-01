@@ -198,5 +198,5 @@ test('versão resumida: liga/desliga e a lista fica sem datas, na ordem nome-val
   assert.equal(m.rbResumoOn(), false);
   m.ACTIONS['rb-resumo']();
   assert.equal(m.rbResumoOn(), true);
-  assert.deepEqual(Object.keys(m.RB_COLS_RESUMO), ['name', 'amount', 'pay', 'req', 'refund', 'files', 'note', 'del']);
+  assert.deepEqual(Object.keys(m.RB_COLS_RESUMO), ['name', 'amount', 'pay', 'req', 'refund', 'files', 'note']);
 });
