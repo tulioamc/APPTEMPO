@@ -108,9 +108,9 @@ enum ICloudTerapias {
 
     static func pasta(_ anoMes: String) -> URL { terapias.appendingPathComponent(anoMes) }
 
-    /// Comprovantes de quem paga você (Pedro, Amanda): <iCloud>/_RAFAEL/_Pagamentos/<Ano_Mes>/Pedro_2026_10_Comprovante.png
+    /// Comprovantes de quem paga você (Pedro, Amanda): <iCloud>/_FINANCEIRO/PAGAMENTOS/<Ano_Mes>/Pedro_2026_10_Comprovante.png (pessoal: fora da pasta _RAFAEL)
     static func pastaPagamentos(_ anoMes: String) -> URL {
-        root.appendingPathComponent("_RAFAEL").appendingPathComponent("_Pagamentos").appendingPathComponent(anoMes)
+        root.appendingPathComponent("_FINANCEIRO").appendingPathComponent("PAGAMENTOS").appendingPathComponent(anoMes)
     }
     static func jaSalvoPagamento(anoMes: String, nome: String, sha: String) -> URL? {
         let dir = pastaPagamentos(anoMes)
