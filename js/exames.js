@@ -593,6 +593,14 @@ async function exmAutoAplica(e, j) {
   const { error } = await exmCli().from('tempo_exames').update(patch).eq('id', e.id); if (error) { toast('Erro: ' + error.message); return false; }
   const mudou = (e.paciente || 'Rafael') !== quem;
   Object.assign(e, patch); const i = (EXM.lista || []).findIndex(x => x.id === e.id); if (i >= 0) Object.assign(EXM.lista[i], patch);
+  /* exame repetido: mesma pessoa, mesma data e mesmo nome de outro exame que já está no app */
+  try {
+    const igual = (EXM.lista || []).find(x => x.id !== e.id && (x.paciente || 'Rafael') === quem && x.data_exame && x.data_exame === e.data_exame && exmChave(x) === exmChave(e));
+    if (igual && typeof addNotice === 'function') {
+      addNotice({ kind: 'exame', key: 'exm-dup:' + e.id, title: 'Exame repetido? ' + exmTitulo(e), body: 'Já existe um exame igual (mesma pessoa, data e nome). Abra os dois e apague o que sobrar.', entity: 'exame', entity_id: e.id, data: { outro: igual.id } }, true);
+      toast('Atenção: este exame parece repetido (já existe um igual).', { ms: 8000 });
+    }
+  } catch (er) { console.warn('exame repetido', er); }
   if (mudou) toast(`Este exame é do ${quem}: foi para “Exames do ${quem === 'Tulio' ? 'Tulio' : 'Rafa'}”.`, { ms: 7000 });
   return true;
 }

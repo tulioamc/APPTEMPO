@@ -5,7 +5,7 @@
    são registradas para sempre e aparecem na aba Avisos, ordenadas por data.
    ===================================================================== */
 
-const NOTICE_KINDS = { longo: ['Cronômetro esquecido?', 'clock'], semreg: ['Dia sem registro', 'clock'], sessao: ['Sessão aberta', 'clock'], conta: ['Conta a pagar', 'money'], pause: ['Pausa', 'alert'], prazo: ['Prazo', 'clock'], cobranca: ['Cobrança', 'money'], orcamento: ['Orçamento', 'doc'], reminder: ['Lembrete', 'bell'], todo: ['To-do', 'check'], vacina: ['Vacina', 'bell'], reembolso: ['Reembolso', 'money'], nfse: ['Nota ou comprovante', 'money'], semana: ['Resumo da semana', 'clock'], horas: ['Horas do projeto', 'clock'], ferias: ['Férias', 'cal'], behance: ['Behance', 'target'], bomdia: ['Bom dia', 'calendar'] };
+const NOTICE_KINDS = { longo: ['Cronômetro esquecido?', 'clock'], semreg: ['Dia sem registro', 'clock'], sessao: ['Sessão aberta', 'clock'], conta: ['Conta a pagar', 'money'], pause: ['Pausa', 'alert'], prazo: ['Prazo', 'clock'], cobranca: ['Cobrança', 'money'], orcamento: ['Orçamento', 'doc'], reminder: ['Lembrete', 'bell'], todo: ['To-do', 'check'], vacina: ['Vacina', 'bell'], reembolso: ['Reembolso', 'money'], nfse: ['Nota ou comprovante', 'money'], semana: ['Resumo da semana', 'clock'], horas: ['Horas do projeto', 'clock'], ferias: ['Férias', 'cal'], behance: ['Behance', 'target'], exame: ['Exame repetido', 'doc'], bomdia: ['Bom dia', 'calendar'] };
 const noticeKind = (k) => NOTICE_KINDS[k] || [k, 'bell'];
 
 /* Cria um aviso pendente. A chave evita duplicar o mesmo aviso (ex.: mesmo prazo no mesmo dia). */

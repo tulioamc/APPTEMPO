@@ -1160,3 +1160,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.42: sync do Gmail com trava (não repete em 5 min, marca início); avisos/ajustes duplicados por corrida entre aparelhos não geram mais alarme.
 - V3.02.43: banco com chave única por aviso (sem duplicata entre aparelhos); 70 avisos repetidos apagados.
 - V3.02.44: extrato do banco só é lido ao entrar nas telas financeiras (e no botão Atualizar), sem releitura a cada minuto nem ao abrir o app.
+- V3.02.45: aviso de exame repetido (mesma pessoa, data e nome).
