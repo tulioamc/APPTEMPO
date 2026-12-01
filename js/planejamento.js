@@ -314,7 +314,7 @@ function planoItensDoDia(dia, porDia) {
   (porDia[dia]?.blocos || []).filter(bl => !planoManual() || bl.pin).forEach(bl => {
     let a = bl.ini;
     feitosDia.filter(x => bl.tid ? x.f.tid === bl.tid : (!x.f.tid && x.f.pid === bl.pid)).sort((x, y) => x.a - y.a)
-      .forEach(x => { if (x.a <= a + 1e-6 && x.b > a) a = Math.min(bl.fim, x.b); });
+      .forEach(x => { if (x.a < bl.fim - 1e-6 && x.b > a) a = Math.min(bl.fim, x.b); });   // qualquer registro que encosta no bloco: o plano recomeça depois dele
     if (a >= bl.fim - 1e-6) return;
     it.push({ k: 'plano', a, b: bl.fim, bl: a > bl.ini + 1e-6 ? { ...bl, ini: a, h: bl.fim - a, _resto: true } : bl });
   });
