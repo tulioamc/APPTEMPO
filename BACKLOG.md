@@ -1145,3 +1145,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.27 — Exames: câmera própria com Repetir / Continuar fotografando / Concluir; anexa todas as fotos no fim
 - V3.02.28 — Exames: data antes do título (25/11/2026 - …); exames sem resumo voltam a ser lidos sozinhos ao abrir o app (se a aba fechou no meio); lista do Tulio atualiza ao carregar
 - V3.02.29 — Nova seção 'Saúde' no menu: Exames do Tulio (saiu de Filho) e placeholder 'Ciclo da Alice' (do backlog); demais páginas entram quando o Tulio passar os pontos
+- V3.02.30 — Saúde: páginas reservadas Sono, Nutrição e Academia
