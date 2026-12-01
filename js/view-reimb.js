@@ -203,7 +203,7 @@ const RB_COLS = {
 };
 
 /* Versão resumida: nome · valor · pagamento · requerimento · reembolso · links · notas (sem as datas).
-   Rótulos curtos, valor sem "R$" nem ",00" e links só com a inicial (N = nota, C = comprovante), para caber lado a lado no celular. */
+   Rótulos curtos e valor sem "R$" nem ",00" para caber lado a lado no celular; links e anotação aparecem completos, numa segunda linha. */
 const rbMoneyC = (v) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 function rbFilesCellC(r) {
   const fs = Array.isArray(r.files) ? r.files : [];
@@ -216,7 +216,7 @@ const RB_COLS_RESUMO_CEL = {
   pay: { ...RB_COLS.pay, label: 'Pgto', ico: null },
   req: { ...RB_COLS.req, label: 'Req.', ico: null },
   refund: { ...RB_COLS.refund, label: 'Reemb.', ico: null },
-  files: { ...RB_COLS.files, label: 'Links', ico: null, cell: rbFilesCellC },
+  files: { ...RB_COLS.files, label: 'Links', ico: null },
   note: { ...RB_COLS.note, label: 'Notas', ico: null }
 };
 /* No celular: colunas compactas. No computador: as mesmas colunas da tabela completa, só sem as datas. */

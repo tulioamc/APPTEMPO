@@ -3211,7 +3211,7 @@ html.v3 .rf-cell.rf-auto:not(.rf-none) { border: 1.5px dashed rgba(255,255,255,.
   .rb-top, .rb-top:has(.rb-etapas) { grid-template-columns: 1fr; gap: 8px; }
   .rb-avg, .rb-side { display: none; }
   .rb-etapas { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
-  .rb-etapa { padding: 10px 11px; gap: 3px; border-radius: 16px; }
+  .rb-etapa { padding: 10px 11px; gap: 3px; border-radius: 12px; }
   .rb-etapa .k { font-size: 11.5px; line-height: 1.2; }
   .rb-etapa .v { font-size: 1.05em; }
   .rb-etapa .small { font-size: 10.5px; line-height: 1.25; }
@@ -3220,25 +3220,23 @@ html.v3 .rf-cell.rf-auto:not(.rf-none) { border: 1.5px dashed rgba(255,255,255,.
 }
 @media (max-width: 860px) { .rb-espera { display: none; } }
 
-/* Reembolsos, versão resumida no celular: tudo lado a lado, sem rolar para o lado */
+/* Reembolsos, versão resumida no celular: 1ª linha = nome · valor · pagamento · requerimento · reembolso (lado a lado);
+   2ª linha = links e anotação, completos (sem cortar) */
 .rb-fc { padding: 1px 6px; font-weight: 600; cursor: pointer; }
 @media (max-width: 860px) {
   .rb-month .table-wrap { overflow-x: visible; }
-  table.grid[data-table="reimbR"] { width: 100% !important; table-layout: fixed; font-size: 11px; }
-  table.grid[data-table="reimbR"] th, table.grid[data-table="reimbR"] td { padding: 5px 3px; }
-  table.grid[data-table="reimbR"] .sel-col, table.grid[data-table="reimbR"] .rz { display: none; }
-  table.grid[data-table="reimbR"] col.sel-col { width: 0 !important; }
-  table.grid[data-table="reimbR"] col[data-col="name"] { width: 19% !important; }
-  table.grid[data-table="reimbR"] col[data-col="amount"] { width: 14% !important; }
-  table.grid[data-table="reimbR"] col[data-col="pay"] { width: 13% !important; }
-  table.grid[data-table="reimbR"] col[data-col="req"] { width: 16% !important; }
-  table.grid[data-table="reimbR"] col[data-col="refund"] { width: 16% !important; }
-  table.grid[data-table="reimbR"] col[data-col="files"] { width: 9% !important; }
-  table.grid[data-table="reimbR"] col[data-col="note"] { width: 13% !important; }
-  table.grid[data-table="reimbR"] td, table.grid[data-table="reimbR"] th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.grid[data-table="reimbR"], table.grid[data-table="reimbR"] thead, table.grid[data-table="reimbR"] tbody { display: block; width: 100% !important; font-size: 11px; }
+  table.grid[data-table="reimbR"] colgroup, table.grid[data-table="reimbR"] tfoot, table.grid[data-table="reimbR"] .sel-col, table.grid[data-table="reimbR"] .rz { display: none; }
+  table.grid[data-table="reimbR"] tr { display: grid; grid-template-columns: 1.3fr .85fr .85fr 1.1fr 1.1fr; align-items: center; column-gap: 2px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+  table.grid[data-table="reimbR"] th, table.grid[data-table="reimbR"] td { border: 0 !important; padding: 3px 3px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: transparent; }
+  table.grid[data-table="reimbR"] th:nth-child(7), table.grid[data-table="reimbR"] th:nth-child(8) { display: none; }
+  table.grid[data-table="reimbR"] td:nth-child(7), table.grid[data-table="reimbR"] td:nth-child(8) { grid-column: 1 / -1; white-space: normal; overflow: visible; padding-top: 0; }
+  table.grid[data-table="reimbR"] td:nth-child(7) { display: flex; flex-wrap: wrap; gap: 4px; }
+  table.grid[data-table="reimbR"] td:nth-child(8)::before { content: "Nota: "; color: var(--fg-3); }
+  table.grid[data-table="reimbR"] td:nth-child(7):has(> .faint:only-child), table.grid[data-table="reimbR"] td:nth-child(8):has(> .faint:only-child) { display: none; }
   table.grid[data-table="reimbR"] td.money, table.grid[data-table="reimbR"] th.money { text-align: right; }
   table.grid[data-table="reimbR"] .tag { font-size: 10px; padding: 2px 5px; max-width: 100%; }
   table.grid[data-table="reimbR"] .tag.pill::before { display: none; }
+  table.grid[data-table="reimbR"] .rb-file { white-space: nowrap; font-size: 11px; }
   table.grid[data-table="reimbR"] .th-in { gap: 2px; }
-  table.grid[data-table="reimbR"] tfoot td { font-size: 10px; }
 }
