@@ -339,6 +339,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         case "focoRevogar": foco.revogar(); return
         case "salvar": salvar.pasta = d["pasta"] as? String; return   // pasta do projeto atual, para o Salvar como
         case "nfReler": notas.reler(); return
+        case "notasReler": rereadNotes(); return
         case "aliceProcurar": handleAlice(d); return
         case "print": handlePrint(); return
         default: break

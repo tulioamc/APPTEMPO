@@ -61,6 +61,7 @@ ACTIONS['rb-add'] = (el) => {
   const ym = el.dataset.m || rbMonths()[0]; const order = rbRows(ym).length;
   db.insert('tempo_reimb_rows', { month: ym, name: '', note: '', amount: null, order, date: `${ym}-10`, pay_id: rbStatusId('reimb_pay', 'a Pagar'), refund_id: rbStatusId('reimb_refund', 'a Pagar'), req_id: rbStatusId('reimb_req', 'a Fazer') });
 };
+ACTIONS['rb-reler'] = () => { try { window.webkit.messageHandlers.tempo.postMessage({ type: 'notasReler' }); toast('Relendo notas e comprovantes dos últimos 3 meses…'); } catch (e) { toast('Só no app do Mac.'); } };
 ACTIONS['rb-del'] = (el) => { db.remove('tempo_reimb_rows', el.dataset.id); };
 CHANGES['rb-field'] = (el) => {
   const k = el.dataset.k; let v = el.dataset.money !== undefined ? moneyVal(el) : el.value;
@@ -69,33 +70,9 @@ CHANGES['rb-field'] = (el) => {
   db.update('tempo_reimb_rows', el.dataset.id, { [k]: v });
 };
 
-/* Importa o CSV exportado do Notion. Mês = mês da coluna Data; linhas sem data seguem o mês anterior. */
+/* auxiliares de data/valor (também usados na importação de Despesas) */
 const rbISO = (br) => { const m = (br || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null; };
 const rbMoney = (s) => { const t = (s || '').replace(/[R$\s ]/g, ''); if (!t) return null; const n = Number(t.replace(/\./g, '').replace(',', '.')); return isNaN(n) ? null : n; };
-CHANGES['rb-import'] = async (el) => {
-  const file = el.files[0]; if (!file) return;
-  const { rows } = parseCSV(await file.text());
-  const body = rows.map(o => [o['Despesa'], o['Anotação'], o['Data'], o['Pagamento'], o['Reembolso'], o['Requerimento'], o['Valor']]);
-  const existing = new Set(db.all('tempo_reimb_rows').map(r => r.month));
-  const byMonth = {}; let last = null, unknown = 0, skipped = 0;
-  body.forEach((r) => {
-    const [name = '', note = '', date = '', pay = '', refund = '', req = '', val = ''] = r;
-    if (!name.trim() && !rbMoney(val)) { skipped++; return; }
-    const iso = rbISO(date); if (iso) last = iso.slice(0, 7);
-    const month = iso ? iso.slice(0, 7) : (last || ymd(new Date()).slice(0, 7));
-    const pick = (kind, n) => { const t = (n || '').trim(); if (!t) return null; const id = rbStatusId(kind, t); if (!id) unknown++; return id; };
-    (byMonth[month] = byMonth[month] || []).push({ name: name.trim(), note: note.trim(), date: iso || `${month}-10`, amount: rbMoney(val), pay_id: pick('reimb_pay', pay), refund_id: pick('reimb_refund', refund), req_id: pick('reimb_req', req) });
-  });
-  let n = 0, pulados = [];
-  Object.keys(byMonth).sort().forEach(ym => {
-    if (existing.has(ym)) { pulados.push(ym); return; }
-    byMonth[ym].forEach((r, i) => { db.insert('tempo_reimb_rows', { ...r, month: ym, order: i }, true); n++; });
-  });
-  db.emit(); el.value = '';
-  S.rbMonth = rbMonths()[0];
-  toast(`${n} linhas importadas em ${Object.keys(byMonth).length - pulados.length} mês(es)${pulados.length ? `; já existiam: ${pulados.map(rbLabel).join(', ')}` : ''}${unknown ? `; ${unknown} status não reconhecido(s)` : ''}`);
-  render();
-};
 
 const rbSum = (rows) => rows.reduce((t, r) => t + (Number(r.amount) || 0), 0);
 const rbN = (rows) => `${rows.length} linha${rows.length === 1 ? '' : 's'}`;
@@ -193,7 +170,7 @@ VIEWS.reimb = () => {
     <p class="small faint">Pago por você = Pagamento "Pago". Já reembolsado = Reembolso "Feito!". Saldo líquido = pago − reembolsado. Negados não entram em "ainda a reembolsar".</p>`;
   return {
     title: 'Reembolsos',
-    actions: `<label class="btn sm">${icon('upload')} Importar CSV do Notion<input type="file" accept=".csv,text/csv" hidden data-on="rb-import"></label><button class="btn sm primary" data-act="rb-new-month">${icon('plus')} Novo mês</button>`,
+    actions: `<button class="btn sm" data-act="rb-reler" data-tip="Lê de novo o WhatsApp dos últimos 3 meses e salva no iCloud as notas e comprovantes que faltarem (JPG e PDF)">${icon('undo')} Reler notas (3 meses)</button><button class="btn sm primary" data-act="rb-new-month">${icon('plus')} Novo mês</button>`,
     html
   };
 };
