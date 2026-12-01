@@ -502,3 +502,6 @@ create table if not exists tempo_exames (
 alter table tempo_exames enable row level security;
 drop policy if exists own_rows on tempo_exames;
 create policy own_rows on tempo_exames for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Palavras-chave dos exames (01/12/2026): busca mais fácil.
+alter table tempo_exames add column if not exists palavras jsonb not null default '[]'::jsonb;

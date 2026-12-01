@@ -14,6 +14,7 @@ const EXM_FORMATO = `{
   "data": "2026-11-28",
   "laboratorio": "",
   "medico": "",
+  "palavras": ["hemograma", "hemoglobina", "ferro", "nome do laboratório"],
   "resumo": "2 a 5 frases: o que o exame mostra, em linguagem simples.",
   "atencao": ["cada ponto de atenção, curto (valor fora da referência, o que observar, perguntar ao médico)"],
   "blocos": [
@@ -23,7 +24,7 @@ const EXM_FORMATO = `{
     { "t": "imagem", "titulo": "Radiografia", "pagina": 2, "recorte": [0, 0, 1, 1], "descricao": "" }
   ]
 }`;
-const EXM_PROMPT = () => `Estas são as páginas de um exame médico do Rafa (filho do Tulio). Leia tudo e responda SÓ com um JSON, sem texto antes nem depois, neste formato:\n\n${EXM_FORMATO}\n\nRegras:\n- "resumo": primeiro o essencial, em linguagem simples (2 a 5 frases).\n- "atencao": só o que merece atenção (fora da referência, tendência, o que perguntar ao médico). Lista vazia se está tudo normal.\n- "blocos": TUDO o que está escrito no exame, na ordem do papel: "texto" para laudos e observações, "tabela" para resultados (mantenha unidades e valores de referência), "grafico" e "imagem" apontam a "pagina" (1 = primeira foto enviada) e o "recorte" [x, y, largura, altura] em frações de 0 a 1 da página.\n- Não invente nada que não esteja no exame. Se algo estiver ilegível, escreva "[ilegível]".\n- Datas no formato AAAA-MM-DD.`;
+const EXM_PROMPT = () => `Estas são as páginas de um exame médico do Rafa (filho do Tulio). Leia tudo e responda SÓ com um JSON, sem texto antes nem depois, neste formato:\n\n${EXM_FORMATO}\n\nRegras:\n- "titulo", "tipo", "data": proponha a partir do papel.\n- "palavras": palavras-chave para busca (exames, substâncias, órgãos, termos do laudo, laboratório, médico).\n- "resumo": primeiro o essencial, em linguagem simples (2 a 5 frases).\n- "atencao": só o que merece atenção (fora da referência, tendência, o que perguntar ao médico). Lista vazia se está tudo normal.\n- "blocos": TUDO o que está escrito no exame, na ordem do papel: "texto" para laudos e observações, "tabela" para resultados (mantenha unidades e valores de referência), "grafico" e "imagem" apontam a "pagina" (1 = primeira foto enviada) e o "recorte" [x, y, largura, altura] em frações de 0 a 1 da página.\n- Não invente nada que não esteja no exame. Se algo estiver ilegível, escreva "[ilegível]".\n- Datas no formato AAAA-MM-DD.`;
 
 /* ---------- scanner: acha a folha, endireita e limpa ---------- */
 const exmCarrega = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
@@ -156,7 +157,7 @@ function exmBaixaPDF(e) {
 }
 
 /* ---------- banco ---------- */
-const EXM_LEVE = 'id,titulo,tipo,data_exame,laboratorio,medico,resumo,atencao,blocos,icloud_em,created_at,updated_at';
+const EXM_LEVE = 'id,titulo,tipo,data_exame,laboratorio,medico,palavras,resumo,atencao,blocos,icloud_em,created_at,updated_at';
 async function exmCarregar() {
   const cli = exmCli(); if (!cli || EXM.carregando) return; EXM.carregando = true;
   try {
@@ -192,7 +193,7 @@ if (window.TempoBridge) window.TempoBridge.exameSalvo = async (id, ok) => {
 /* ---------- lista ---------- */
 const exmAno = (e) => (e.data_exame || e.created_at || '').slice(0, 4);
 const exmData = (e) => e.data_exame ? fmtDate(e.data_exame) : 'sem data';
-const exmTextoBusca = (e) => [e.titulo, e.tipo, e.laboratorio, e.medico, e.resumo, ...(e.atencao || []), ...(e.blocos || []).flatMap(b => [b.titulo, b.texto, b.descricao, ...(b.colunas || []), ...(b.linhas || []).flat()])].filter(Boolean).join(' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const exmTextoBusca = (e) => [e.titulo, e.tipo, e.laboratorio, e.medico, ...(e.palavras || []), e.resumo, ...(e.atencao || []), ...(e.blocos || []).flatMap(b => [b.titulo, b.texto, b.descricao, ...(b.colunas || []), ...(b.linhas || []).flat()])].filter(Boolean).join(' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function exmFiltrada() {
   const q = EXM.q.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   return (EXM.lista || []).filter(e => (!EXM.tipo || e.tipo === EXM.tipo) && (!EXM.ano || exmAno(e) === EXM.ano) && (!q || exmTextoBusca(e).includes(q)));
@@ -310,7 +311,7 @@ async function exmSalvarNovo(ly) {
   if (error) return toast('Erro: ' + error.message);
   EXM.lista = [data, ...(EXM.lista || [])]; ly.close(); toast('Exame salvo'); render();
   if (exmMac()) exmManda(data); else toast('O PDF vai para o iCloud quando o app do Mac abrir esta tela.');
-  exmAbre(data.id);
+  exmAbre(data.id).then(() => { if (EXM.aberto) exmLerIA(EXM.aberto.e, EXM.aberto.ly, true); });
 }
 ACTIONS['exm-novo'] = () => {
   EXM.novo = { titulo: '', tipo: '', data: ymd(new Date()), fotos: [], ocupado: false };
@@ -346,41 +347,41 @@ function exmDetalheHTML(e) {
   const res = e.resumo ? `<section class="exm-sec"><h3>Resumo</h3><p>${esc(e.resumo)}</p></section>` : `<section class="exm-sec"><h3>Resumo</h3><p class="muted">Ainda sem resumo. Use “Colar resultado da IA”: copie as instruções, mande as páginas para o GPT e cole a resposta.</p></section>`;
   const pags = e.paginas || [];
   return `<div class="dh"><div class="grow"><span class="small muted">${esc(exmData(e))}${e.tipo ? ' · ' + esc(e.tipo) : ''}${e.laboratorio ? ' · ' + esc(e.laboratorio) : ''}${e.medico ? ' · ' + esc(e.medico) : ''}</span><h2 style="margin-top:2px">${esc(e.titulo || 'Exame')}</h2></div>
-    <button class="btn sm" data-exm-pdf title="Baixa o PDF com todas as páginas">Baixar PDF</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+    <button class="btn sm" data-exm-ia title="A IA lê as páginas e propõe título, data, tipo, palavras-chave e resumo para você conferir">Ler com IA</button><button class="btn sm" data-exm-pdf title="Baixa o PDF com todas as páginas">Baixar PDF</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
   <div class="db stack" style="gap:14px">${res}${atn}
     ${(e.blocos || []).length ? `<section class="exm-sec"><h3>O que está escrito no exame</h3>${e.blocos.map(b => exmBlocoHTML(b, pags)).join('')}</section>` : ''}
     <section class="exm-sec"><h3>Páginas <span class="small muted">${pags.length}</span></h3><div class="exm-thumbs">${pags.map((p, i) => `<img src="${p}" alt="Página ${i + 1}" data-exm-pag="${i}">`).join('')}</div></section>
     <section class="exm-sec"><h3>Resultado da IA</h3><div class="small muted">Copie as instruções, mande as páginas (ou o PDF) para o GPT e cole aqui a resposta.</div>
       <div class="row" style="gap:8px;margin:8px 0"><button class="btn sm" data-exm-copia title="Copia as instruções e o formato para colar no GPT">Copiar instruções</button><span class="grow"></span><button class="btn sm primary" data-exm-cola title="Lê o JSON colado e preenche resumo, pontos de atenção e conteúdo">Colar resultado da IA</button></div>
       <textarea class="input" rows="5" data-exm-json placeholder="Cole aqui o JSON que o GPT devolveu…"></textarea><div class="small" data-exm-msg></div></section>
+    <section class="exm-sec"><h3>Palavras-chave</h3>${(e.palavras || []).length ? `<div class="exm-kw">${e.palavras.map(k => `<button type="button" class="exm-k" data-exm-kw="${esc(k)}" title="Buscar exames com esta palavra">${esc(k)}</button>`).join('')}</div>` : '<div class="small muted">Sem palavras-chave. Elas vêm da leitura da IA, ou você escreve em “Editar dados”.</div>'}</section>
     <div class="row" style="gap:8px;justify-content:space-between"><button class="btn sm ghost" data-exm-edita>${icon('edit')} Editar dados</button><button class="btn sm ghost" data-exm-apaga title="Apaga este exame do app (a cópia no iCloud não é apagada)">${icon('trash')} Apagar</button></div></div>`;
 }
 function exmLimpaJSON(t) { t = String(t || '').trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); const a = t.indexOf('{'), b = t.lastIndexOf('}'); return a >= 0 && b > a ? t.slice(a, b + 1) : t; }
 async function exmAbre(id) {
   let e = await exmCompleto(id); if (!e) return toast('Não consegui abrir o exame.');
-  const ly = openLayer({ wide: true, render: () => exmDetalheHTML(e) });
+  const ly = openLayer({ wide: true, render: () => exmDetalheHTML(e), onClose: () => { if (EXM.aberto && EXM.aberto.ly === ly) EXM.aberto = null; } });
+  EXM.aberto = { e, ly };
   ly.box.addEventListener('click', async (ev) => {
     if (ev.target.closest?.('[data-exm-pdf]')) return exmBaixaPDF(e);
     const pg = ev.target.closest?.('[data-exm-pag]'); if (pg) { const l3 = openLayer({ html: `<div class="dh"><h2>Página ${Number(pg.dataset.exmPag) + 1}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div><div class="db"><img src="${e.paginas[Number(pg.dataset.exmPag)]}" style="width:100%;height:auto" alt=""></div>`, wide: true }); return; }
+    if (ev.target.closest?.('[data-exm-ia]')) { exmLerIA(e, ly); return; }
+    const kw = ev.target.closest?.('[data-exm-kw]'); if (kw) { EXM.q = kw.dataset.exmKw; EXM.tipo = ''; EXM.ano = ''; while (layers.length) topLayer().close(); if (S.route !== 'exames') go('exames'); else render(); return; }
     if (ev.target.closest?.('[data-exm-copia]')) { try { await navigator.clipboard.writeText(EXM_PROMPT()); toast('Instruções copiadas. Cole no GPT junto com as páginas.'); } catch (er) { toast('Não consegui copiar.'); } return; }
     if (ev.target.closest?.('[data-exm-cola]')) {
       const msg = ly.box.querySelector('[data-exm-msg]'), raw = ly.box.querySelector('[data-exm-json]').value; let j;
       try { j = JSON.parse(exmLimpaJSON(raw)); } catch (er) { msg.textContent = 'Não consegui ler: o texto colado não é um JSON válido.'; return; }
-      const blocos = Array.isArray(j.blocos) ? j.blocos.filter(b => b && typeof b === 'object') : [];
-      const patch = { resumo: String(j.resumo || '').trim(), atencao: (Array.isArray(j.atencao) ? j.atencao : []).map(String).filter(Boolean), blocos, updated_at: new Date().toISOString() };
-      if (j.titulo && !e.titulo) patch.titulo = String(j.titulo); if (j.tipo && !e.tipo) patch.tipo = String(j.tipo);
-      if (j.data && /^\d{4}-\d{2}-\d{2}$/.test(j.data) && !e.data_exame) patch.data_exame = j.data; if (j.laboratorio) patch.laboratorio = String(j.laboratorio); if (j.medico) patch.medico = String(j.medico);
-      const { error } = await exmCli().from('tempo_exames').update(patch).eq('id', e.id); if (error) { msg.textContent = 'Erro: ' + error.message; return; }
-      Object.assign(e, patch); const i = (EXM.lista || []).findIndex(x => x.id === e.id); if (i >= 0) Object.assign(EXM.lista[i], patch); ly.refresh(); render(); toast('Exame atualizado'); return;
+      exmProposta(e, j, ly); return;
     }
     if (ev.target.closest?.('[data-exm-edita]')) {
       const l4 = openLayer({ html: `<div class="dh"><h2>Dados do exame</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div><div class="db stack" style="gap:10px">
         <input class="input" data-ed="titulo" placeholder="Nome" value="${esc(e.titulo || '')}"><select class="input" data-ed="tipo"><option value="">Tipo</option>${EXM_TIPOS.map(t => `<option ${t === e.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
-        <input class="input" type="date" data-ed="data_exame" value="${esc(e.data_exame || '')}"><input class="input" data-ed="laboratorio" placeholder="Laboratório / clínica" value="${esc(e.laboratorio || '')}"><input class="input" data-ed="medico" placeholder="Médico" value="${esc(e.medico || '')}"></div>
+        <input class="input" type="date" data-ed="data_exame" value="${esc(e.data_exame || '')}"><input class="input" data-ed="laboratorio" placeholder="Laboratório / clínica" value="${esc(e.laboratorio || '')}"><input class="input" data-ed="medico" placeholder="Médico" value="${esc(e.medico || '')}">
+        <input class="input" data-ed="palavras" placeholder="Palavras-chave, separadas por vírgula" value="${esc((e.palavras || []).join(', '))}"><textarea class="input" rows="4" data-ed="resumo" placeholder="Resumo">${esc(e.resumo || '')}</textarea><textarea class="input" rows="4" data-ed="atencao" placeholder="Pontos de atenção, um por linha">${esc((e.atencao || []).join('\n'))}</textarea></div>
         <div class="df"><button class="btn primary" data-ed-ok>Salvar</button></div>` });
       l4.box.addEventListener('click', async (e2) => {
         if (!e2.target.closest?.('[data-ed-ok]')) return; const patch = { updated_at: new Date().toISOString() };
-        l4.box.querySelectorAll('[data-ed]').forEach(el => { patch[el.dataset.ed] = el.dataset.ed === 'data_exame' ? (el.value || null) : el.value.trim(); });
+        l4.box.querySelectorAll('[data-ed]').forEach(el => { const k = el.dataset.ed; patch[k] = k === 'data_exame' ? (el.value || null) : k === 'palavras' ? el.value.split(',').map(x => x.trim()).filter(Boolean) : k === 'atencao' ? el.value.split('\n').map(x => x.trim()).filter(Boolean) : el.value.trim(); });
         const { error } = await exmCli().from('tempo_exames').update(patch).eq('id', e.id); if (error) return toast('Erro: ' + error.message);
         Object.assign(e, patch); const i = (EXM.lista || []).findIndex(x => x.id === e.id); if (i >= 0) Object.assign(EXM.lista[i], patch); l4.close(); ly.refresh(); render();
       });
@@ -394,3 +395,40 @@ async function exmAbre(id) {
   });
 }
 ACTIONS['exm-abre'] = (el) => exmAbre(el.dataset.id);
+
+/* Proposta da IA (lida pelo app ou colada): você confere e edita tudo antes de aplicar. */
+function exmProposta(e, j, ly) {
+  const tipoOk = EXM_TIPOS.includes(j.tipo) ? j.tipo : (j.tipo ? 'Outro' : e.tipo || '');
+  const dataOk = /^\d{4}-\d{2}-\d{2}$/.test(j.data || '') ? j.data : (e.data_exame || '');
+  const pal = Array.isArray(j.palavras) ? j.palavras.map(String).filter(Boolean) : [], atn = Array.isArray(j.atencao) ? j.atencao.map(String).filter(Boolean) : [];
+  const blocos = Array.isArray(j.blocos) ? j.blocos.filter(b => b && typeof b === 'object') : [];
+  const l = openLayer({ wide: true, html: `<div class="dh"><h2>Proposta da leitura</h2><span class="small muted">confira e edite antes de aplicar</span><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+    <div class="db stack" style="gap:10px"><div class="exm-form"><input class="input" data-p="titulo" placeholder="Título" value="${esc(String(j.titulo || e.titulo || ''))}"><select class="input" data-p="tipo"><option value="">Tipo</option>${EXM_TIPOS.map(t => `<option ${t === tipoOk ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><input class="input" type="date" data-p="data_exame" value="${esc(dataOk)}"></div>
+      <div class="exm-form" style="grid-template-columns:1fr 1fr"><input class="input" data-p="laboratorio" placeholder="Laboratório / clínica" value="${esc(String(j.laboratorio || e.laboratorio || ''))}"><input class="input" data-p="medico" placeholder="Médico" value="${esc(String(j.medico || e.medico || ''))}"></div>
+      <label class="small muted">Palavras-chave (separadas por vírgula)</label><input class="input" data-p="palavras" value="${esc(pal.join(', '))}">
+      <label class="small muted">Resumo</label><textarea class="input" rows="5" data-p="resumo">${esc(String(j.resumo || ''))}</textarea>
+      <label class="small muted">Pontos de atenção (um por linha)</label><textarea class="input" rows="4" data-p="atencao">${esc(atn.join('\n'))}</textarea>
+      <div class="small muted">${blocos.length} ${blocos.length === 1 ? 'bloco' : 'blocos'} de conteúdo (texto, tabelas, gráficos e imagens) serão guardados com o exame.</div></div>
+    <div class="df"><button class="btn primary" data-p-ok title="Grava tudo no exame; depois você ainda pode editar">Aplicar</button></div>` });
+  l.box.addEventListener('click', async (ev) => {
+    if (!ev.target.closest?.('[data-p-ok]')) return;
+    const patch = { blocos, updated_at: new Date().toISOString() };
+    l.box.querySelectorAll('[data-p]').forEach(el => { const k = el.dataset.p; patch[k] = k === 'data_exame' ? (el.value || null) : k === 'palavras' ? el.value.split(',').map(x => x.trim()).filter(Boolean) : k === 'atencao' ? el.value.split('\n').map(x => x.trim()).filter(Boolean) : el.value.trim(); });
+    const { error } = await exmCli().from('tempo_exames').update(patch).eq('id', e.id); if (error) return toast('Erro: ' + error.message);
+    Object.assign(e, patch); const i = (EXM.lista || []).findIndex(x => x.id === e.id); if (i >= 0) Object.assign(EXM.lista[i], patch);
+    l.close(); ly && ly.refresh(); render(); toast('Exame atualizado');
+  });
+}
+/* Leitura automática (precisa da chave da IA no servidor). Sem chave, avisa e o caminho é copiar as instruções para o GPT. */
+async function exmLerIA(e, ly, silencioso) {
+  const paginas = await Promise.all((e.paginas || []).slice(0, 8).map(async (p) => { const im = await exmCarrega(p); return im ? exmReduzImg(im, 1400).toDataURL('image/jpeg', 0.72) : null; }));
+  try {
+    if (!silencioso) toast('Lendo o exame…');
+    const token = await bankToken(); const r = await fetch('/api/exames/ler', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ paginas: paginas.filter(Boolean) }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 501) { if (!silencioso) toast('A leitura automática ainda não está ligada. Use “Copiar instruções” e o GPT.'); return; }
+    if (!r.ok) { toast('Não consegui ler: ' + (j.error || r.status)); return; }
+    let obj; try { obj = JSON.parse(exmLimpaJSON(j.texto)); } catch (er) { toast('A IA respondeu fora do formato. Tente de novo.'); return; }
+    exmProposta(e, obj, ly);
+  } catch (er) { if (!silencioso) toast('Não consegui ler agora.'); }
+}
