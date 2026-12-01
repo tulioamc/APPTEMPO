@@ -89,8 +89,19 @@ async function syncOne(integ) {
         });
       } catch (e) { /* a cópia é extra: se falhar, a leitura segue */ }
       // o cartão é pessoal (PF), mesmo que o e-mail venha com o nome da empresa
-      const rows = parseOfx(text).map((t) => { const r = classify(t); const ent = /d660$/.test(r.account_tail || '') ? 'pf' : entity; return { ...r, user_id: integ.user_id, source: 'nubank', entity: ent }; });
+      let rows = parseOfx(text).map((t) => { const r = classify(t); const ent = /d660$/.test(r.account_tail || '') ? 'pf' : entity; return { ...r, user_id: integ.user_id, source: 'nubank', entity: ent }; });
       lidas += rows.length;
+      /* só processa o que ainda não está no banco: uma consulta por lote em vez de uma por lançamento (antes eram milhares de leituras a cada sincronização) */
+      const ids = rows.map(r => r.fitid).filter(Boolean);
+      if (ids.length) {
+        const ja = new Set();
+        for (let i = 0; i < ids.length; i += 150) {
+          const lote = ids.slice(i, i + 150).map(f => '"' + String(f).replace(/"/g, '') + '"').join(',');
+          const ex = await rest(`tempo_bank_txns?user_id=eq.${integ.user_id}&fitid=in.(${encodeURIComponent(lote)})&select=fitid`);
+          (ex || []).forEach(x => ja.add(x.fitid));
+        }
+        rows = rows.filter(r => !r.fitid || !ja.has(r.fitid));
+      }
       for (const r of rows) {
         if (r.flow !== 'in') continue;
         const aviso = await findPixRow(integ.user_id, { amount: r.amount, entity: r.entity, posted: r.posted_on, who: r.counterpart }, 'nubank-pix');

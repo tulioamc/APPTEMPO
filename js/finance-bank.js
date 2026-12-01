@@ -1416,7 +1416,8 @@ async function bankRefresh(force) {
   try { await bankLoadTxns(); BANK.busy = true; render(); } catch (e) { /* segue para a busca */ }
   try {
     BANK.status = await bankApi('status');
-    if (BANK.status.connected) {
+    const ult = BANK.status.last_sync_at ? new Date(BANK.status.last_sync_at).getTime() : 0;
+    if (BANK.status.connected && (force || Date.now() - ult > 15 * 60e3)) {   // sincronização automática no máximo a cada 15 min (vale para todos os aparelhos); o botão Atualizar força
       // sincroniza sempre que a tela financeira (ou o app) pede; o intervalo de 60 s evita repetir à toa
       const r = await bankApi('sync', { method: 'POST' });
       const lidas = r.results.reduce((s, x) => s + (x.transacoes_lidas || 0), 0);

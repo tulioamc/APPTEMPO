@@ -1154,3 +1154,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.36 — Exames: lista por ano com Resumido/Completo; sem pontos de atenção na lista; botões Editar / Ver similares / Apagar em cada exame; tipos dinâmicos (a IA casa com um existente ou cria novo); nomes padronizados pela IA (recebe os nomes e categorias já usados)
 - V3.02.37: Fila de ajustes abre rápido (abertos completos; feitos escondidos, 10 por página, sem prints); exames: tipos/títulos padronizados.
 - V3.02.38: lista de exames no celular com botões só ícone (título volta a aparecer).
+- V3.02.39: sincronização do Gmail/OFX leve (consulta em lote, no máx. a cada 15 min): tirava o banco do ar com milhares de leituras.
