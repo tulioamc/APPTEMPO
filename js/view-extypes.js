@@ -5,7 +5,7 @@ function applyExCats() {
   const s = db.setting('exCats', null);
   if (s && typeof s === 'object') Object.keys(EX_CATS).forEach(k => delete EX_CATS[k]);
   if (s && typeof s === 'object') Object.assign(EX_CATS, s);
-  BANK_CATS = [...Object.values(EX_CATS).flat(), ...EX_SPECIAL];
+  BANK_CATS = [...new Set([...Object.values(EX_CATS).flat(), ...EX_SPECIAL])];
 }
 function saveExCats() { db.setSetting('exCats', EX_CATS); applyExCats(); db.emit(); }
 

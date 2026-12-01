@@ -9,12 +9,13 @@
 
 const EX_CATS = {
   PESSOAL: ['Moradia', 'Contas da casa', 'Casa e serviços', 'Saúde', 'Educação', 'Cartão e dívidas', 'Renda', 'Filho', 'Alimentação', 'Transporte', 'Lazer', 'Viagem', 'Compras', 'Roupas', 'Assinaturas', 'Outros'],
-  EMPRESA: ['Impostos', 'Contabilidade', 'Assinaturas e programas', 'Freelas']
+  EMPRESA: ['Impostos', 'Contabilidade', 'Assinaturas', 'Freelas']
 };
 /* Cores por posição: guardada ANTES de acrescentar tipos novos, para nenhum tipo antigo mudar de cor. Tipo novo entra no fim e tem cor fixa. */
 const EX_COR_ORDEM = Object.entries(EX_CATS).flatMap(([g, subs]) => subs.map(sub => `${g}/${sub}`));
 const EX_COR_FIXA = { 'PESSOAL/Livros': '#F5C9A0' };
 EX_CATS.PESSOAL.push('Livros');
+EX_CATS.EMPRESA.push('Salário');   // salário (retirada da empresa) é PJ; entra com a cor azul das entradas
 const EX_STATUS = { out: ['Não pago', 'Pago', 'Não teve'], in: ['Não recebido', 'Recebido', 'Não teve'] };
 const EX_DONE = { out: 'Pago', in: 'Recebido' };
 const EX_OPEN = { out: 'Não pago', in: 'Não recebido' };
@@ -32,7 +33,7 @@ const exInstLabel = (r) => r.inst_total ? `${r.inst_no || 1}/${r.inst_total}` : 
 /* Valor ainda não confirmado: veio do mês anterior como sugestão, aparece em cinza claro e não entra nas somas. */
 const exIsSug = (r) => r.amount == null && r.amount_sug != null;
 /* Entrada que se repete todo mês: só renda (salário, Amanda…). Freela e entrada ligada a projeto não se repetem. */
-const exInRepete = (r) => !r.project_id && /renda/i.test(r.cat || '') && !/freela/i.test(r.cat || '');
+const exInRepete = (r) => !r.project_id && ((/renda|sal[aá]rio/i.test(r.cat || '') && !/freela/i.test(r.cat || '')) || /pedro.*nuvem/i.test(r.name || ''));   // Pedro (Nuvem Shop) é Freela PJ, mas se repete todo mês
 /* Copia um mês para outro. Não copia linhas "Não teve", parcelas já encerradas nem entradas que não são renda.
    Os valores vão como sugestão (amount_sug); só contam depois de confirmados. */
 function exCopyMonth(target, src) {
@@ -248,7 +249,7 @@ const EX_COLS = {
   del: { label: '', w: 44, cell: r => `<button class="icon-btn ghost" data-act="ex-del" data-id="${r.id}" title="Remover linha">×</button>` }
 };
 /* Categoria em etiquetas: [PF] [Renda]. PF roxo, PJ amarelo. Entradas em cores frias, saídas em cores quentes. Clique para mudar a cor. */
-const EX_IN_CATS = ['PESSOAL/Renda', 'EMPRESA/Freelas'];
+const EX_IN_CATS = ['PESSOAL/Renda', 'EMPRESA/Freelas', 'EMPRESA/Salário'];
 const EX_GROUP_LABEL = { PESSOAL: 'PF', EMPRESA: 'PJ' };
 const EX_GROUP_DEF = { PESSOAL: '#D6C1F2', EMPRESA: '#F4DE8C' };
 const exDefColor = (key) => {

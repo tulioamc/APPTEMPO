@@ -908,7 +908,7 @@ ACTIONS['bank-mercado'] = (el) => { const cp = el.dataset.cp; if (!cp) return; d
 ACTIONS['bank-mtoggle'] = (el) => { BANK.openM = BANK.openM || {}; const k = el.dataset.k; const [ent, m] = k.split(':'); const cur = BANK.openM[k] ?? (m === (BANK.month || ymd(new Date()).slice(0, 7)) && ent); BANK.openM[k] = !cur; render(); };
 // Categorias de gasto: as padrão mais as que o Tulio criar.
 // Mesmas categorias e cores da tela de Despesas (PF/PJ), mais as de extrato.
-let BANK_CATS = [...Object.values(EX_CATS).flat(), 'Terapia', 'Estorno'];   // mesmos tipos de Despesas, mais os especiais do extrato
+let BANK_CATS = [...new Set([...Object.values(EX_CATS).flat(), 'Terapia', 'Estorno'])];   // mesmos tipos de Despesas, mais os especiais do extrato
 const exKeyOf = (name) => { for (const [g, subs] of Object.entries(EX_CATS)) if (subs.includes(name)) return `${g}/${name}`; return `PESSOAL/${name}`; };
 // Reembolso Outros→Compras aparece como "Reembolso > Compras" (o valor guardado não muda).
 const catLabel = (name) => String(name || '').replace(/^Reembolso Outros→/, 'Reembolso > ');
@@ -922,9 +922,11 @@ const THER_LABEL = 'Terapia reembolsável';
 const PJ_CATS = ['Contabilidade', 'Impostos'];
 /* Gastos que são sempre da empresa, qualquer que seja a conta de onde saíram: assinaturas de ferramentas de trabalho (Magnific, Claude, ChatGPT)
    e contabilidade/impostos da empresa (Fênix, PJBank, DAS-Simples, MEI, Receita Federal, prefeitura). Imposto pessoal (IPVA, Detran, tarifa do banco) fica de fora. */
-const PJ_NOMES_ASS = /magnific|freepik|anthropic|claude\.?ai|\bclaude\b|openai|chatgpt/i;
+const PJ_NOMES_ASS = /adobe|magnific|freepik|anthropic|claude\.?ai|\bclaude\b|openai|chatgpt/i;
 const PJ_NOMES_IMP = /f[eê]nix|pjbank|das[- ]?simples|simples nacional|\bmei\b|receita federal|\bdarf\b|pref(eitura)?\.? ?mun|munic[ií]pio do recife/i;
-const bankPjSempre = (t) => (t.flow === 'out' || /iof de volta/i.test(t.memo || '')) && t.scope !== 'interna' && !t.biz_entity && t.entity !== 'pj' && (PJ_NOMES_ASS.test(`${t.counterpart || ''} ${t.memo || ''}`) || PJ_NOMES_IMP.test(`${t.counterpart || ''} ${t.memo || ''}`));
+const bankPjSempre = (t) => t.scope !== 'interna' && (
+  ((t.flow === 'out' || /iof de volta/i.test(t.memo || '')) && !t.biz_entity && t.entity !== 'pj' && (PJ_NOMES_ASS.test(`${t.counterpart || ''} ${t.memo || ''}`) || PJ_NOMES_IMP.test(`${t.counterpart || ''} ${t.memo || ''}`)))
+  || (t.flow === 'in' && t.category === 'Freelas' && (t.biz_entity || t.entity) !== 'pj'));   // Freela recebido é sempre da empresa
 const bankCats = () => [...new Set([...BANK_CATS, ...db.setting('bankCats', [])])];
 // Sugestão automática pelo nome do estabelecimento. Só sugere; quem confirma é você.
 const CAT_RULES = [
