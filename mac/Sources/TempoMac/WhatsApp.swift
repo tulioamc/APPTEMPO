@@ -136,6 +136,22 @@ enum ICloudTerapias {
         return destino
     }
 
+    /// Prints do grupo "tempo" (protocolos de reembolso): <iCloud>/_RAFAEL/_Terapias/<Ano_Mes>/protocolo/
+    static func salvarProtocolo(anoMes: String, nome: String, dados: Data) throws -> URL {
+        let dir = pasta(anoMes).appendingPathComponent("protocolo")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let base = (nome as NSString).deletingPathExtension, ext = (nome as NSString).pathExtension
+        var destino = dir.appendingPathComponent(nome)
+        var n = 2
+        while FileManager.default.fileExists(atPath: destino.path) {
+            if let d = try? Data(contentsOf: destino), WhatsAppMonitor.sha256(d) == WhatsAppMonitor.sha256(dados) { return destino }   // já salvo
+            destino = dir.appendingPathComponent("\(base) (\(n)).\(ext)")
+            n += 1
+        }
+        try dados.write(to: destino)
+        return destino
+    }
+
     /// O mesmo arquivo já está na pasta do mês (de uma leitura anterior)? Evita cópias "(2)".
     static func jaSalvo(anoMes: String, nome: String, sha: String) -> URL? {
         let dir = pasta(anoMes)
@@ -618,6 +634,37 @@ final class WhatsAppMonitor {
         for (nome, caminho, coreData) in linhas {
             let candidatos = [WhatsAppMonitor.midia.appendingPathComponent(caminho),
                               WhatsAppMonitor.shared.appendingPathComponent(caminho)]
+            // Grupo "tempo": o que você joga lá o app lê (OCR) e liga sozinho ao lugar certo. Hoje: protocolos de reembolso.
+            if WhatsAppMonitor.chave(nome) == "tempo" {
+                guard let arquivo = candidatos.first(where: { fm.fileExists(atPath: $0.path) }),
+                      let dados = try? Data(contentsOf: arquivo) else { continue }
+                let sha = WhatsAppMonitor.sha256(dados)
+                if let r = reg[sha] as? [String: Any] {
+                    if !reler || (r["enviado"] as? Bool) != true { continue }
+                }
+                guard let texto = textoDoArquivo(arquivo, dados) else { continue }
+                let data = Date(timeIntervalSince1970: coreData + WhatsAppMonitor.epocaCoreData)
+                let anoMes = janelaMes(data)
+                var salvo: String?
+                let ext = arquivo.pathExtension.lowercased()
+                if ICloudTerapias.disponivel, ["png", "jpg", "jpeg"].contains(ext) {
+                    var srs: [String] = []
+                    if let re = try? NSRegularExpression(pattern: "(?:SR|Solicita[çc][aã]o)\\D{0,15}(\\d{10})", options: [.caseInsensitive]) {
+                        let ns = texto as NSString
+                        for m in re.matches(in: texto, range: NSRange(location: 0, length: ns.length)) {
+                            let n = ns.substring(with: m.range(at: 1)); if !srs.contains(n) { srs.append(n) }
+                        }
+                    }
+                    let miolo = srs.isEmpty ? String(sha.prefix(8)) : srs.prefix(3).joined(separator: "_")
+                    salvo = (try? ICloudTerapias.salvarProtocolo(anoMes: anoMes, nome: "Protocolo_\(miolo).\(ext)", dados: dados))?.path
+                }
+                let item: [String: Any] = ["id": sha, "contato": nome, "tipo": "tempo", "texto": texto,
+                                           "data": diaFmt.string(from: data), "arquivo": salvo ?? NSNull()]
+                reg[sha] = ["enviado": false, "item": item]
+                mudou = true
+                lidos += 1
+                continue
+            }
             // Pedro / Amanda: só comprovantes (foto ou PDF com Pix/transferência); salva em _Pagamentos
             if WhatsAppMonitor.notasPorChave[WhatsAppMonitor.chave(nome)] == nil, let quem = WhatsAppMonitor.entradaDoContato(nome) {
                 guard let arquivo = candidatos.first(where: { fm.fileExists(atPath: $0.path) }),

@@ -184,7 +184,7 @@ VIEWS.reimb = () => {
 function rbFilesCell(r) {
   const fs = Array.isArray(r.files) ? r.files : [];
   if (!fs.length) return '<span class="faint">—</span>';
-  return fs.map(f => `<span class="tag c-blue rb-file" role="button" tabindex="0" data-act="file-open" data-path="${esc(f.path)}" data-tip="${esc(`Mostrar no Finder\n${String(f.path).split('/').pop()}`)}">${icon('doc', 'ico')}${f.tipo === 'nota' ? 'Nota fiscal' : 'Comprovante'}</span>`).join('');
+  return fs.map(f => `<span class="tag c-blue rb-file" role="button" tabindex="0" data-act="file-open" data-path="${esc(f.path)}" data-tip="${esc(`Mostrar no Finder\n${String(f.path).split('/').pop()}`)}">${icon('doc', 'ico')}${f.tipo === 'nota' ? 'Nota fiscal' : f.tipo === 'protocolo' ? 'Protocolo' : 'Comprovante'}</span>`).join('');
 }
 const rbTagOf = (kind, id) => { const st = statuses(kind).find(x => x.id === id); return st ? tag(st.name, st.color, { pill: true }) : '<span class="faint">—</span>'; };
 const RB_COLS = {
