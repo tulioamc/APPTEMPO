@@ -1118,3 +1118,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.01.32 — Reembolsos, resumida no celular: colunas mais apertadas para o + aparecer na tela inicial, sem rolar para o lado; rodapé de contagem oculto.
 - V3.02.01 — Fila de ajustes: botão "Baixar prints" (salva os prints na pasta Downloads) e versão do ajuste visível ao lado da tela. Time Sheet: a caixa "Etapa atual" só aparece quando há etapa atual definida.
 - V3.02.02 — Financeiro: regra fixa PJ — Magnific, Claude e ChatGPT (categoria Assinaturas) e Fênix, PJBank, DAS-Simples, MEI, Receita Federal e prefeitura contam sempre como PJ, mesmo pagos pela conta PF. O PF continua mostrando; o PJ nunca mostra gasto pessoal. IPVA, Detran e tarifa do banco ficam no PF.
+- V3.02.03 — Financeiro: o estorno de IOF ("IOF de volta de Anthropic* Claude Sub") também conta como PJ, junto com a assinatura do Claude.

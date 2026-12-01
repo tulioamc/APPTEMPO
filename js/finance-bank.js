@@ -924,7 +924,7 @@ const PJ_CATS = ['Contabilidade', 'Impostos'];
    e contabilidade/impostos da empresa (Fênix, PJBank, DAS-Simples, MEI, Receita Federal, prefeitura). Imposto pessoal (IPVA, Detran, tarifa do banco) fica de fora. */
 const PJ_NOMES_ASS = /magnific|freepik|anthropic|claude\.?ai|\bclaude\b|openai|chatgpt/i;
 const PJ_NOMES_IMP = /f[eê]nix|pjbank|das[- ]?simples|simples nacional|\bmei\b|receita federal|\bdarf\b|pref(eitura)?\.? ?mun|munic[ií]pio do recife/i;
-const bankPjSempre = (t) => t.flow === 'out' && t.scope !== 'interna' && !t.biz_entity && t.entity !== 'pj' && (PJ_NOMES_ASS.test(`${t.counterpart || ''} ${t.memo || ''}`) || PJ_NOMES_IMP.test(`${t.counterpart || ''} ${t.memo || ''}`));
+const bankPjSempre = (t) => (t.flow === 'out' || /iof de volta/i.test(t.memo || '')) && t.scope !== 'interna' && !t.biz_entity && t.entity !== 'pj' && (PJ_NOMES_ASS.test(`${t.counterpart || ''} ${t.memo || ''}`) || PJ_NOMES_IMP.test(`${t.counterpart || ''} ${t.memo || ''}`));
 const bankCats = () => [...new Set([...BANK_CATS, ...db.setting('bankCats', [])])];
 // Sugestão automática pelo nome do estabelecimento. Só sugere; quem confirma é você.
 const CAT_RULES = [
