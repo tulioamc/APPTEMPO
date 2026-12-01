@@ -164,7 +164,7 @@ VIEWS.reimb = () => {
     const pend = rbSum(all_rows.filter(r => payOf(r) === 'Pago' && !isNA(r) && !['Feito!', 'Negado'].includes(refOf(r))));
     return `<details class="rb-month" open>
       <summary><span class="rb-mt">${rbLabel(ym)}</span><span class="rb-mtot">${money(total)}</span><span class="small muted">pago ${money(p)} · reembolsado ${money(rf)} · pendente ${money(pend)}</span></summary>
-      <div class="panel-b tight">${rows.length ? gridTable({ id: resumo ? 'reimbR' : 'reimb', group: resumo ? 'reimbR' : 'reimb', widthRows: all, cols: resumo ? RB_COLS_RESUMO : RB_COLS, rows, rowById: (rid) => db.get('tempo_reimb_rows', rid) }) : '<div class="faint small" style="padding:10px">Sem linhas neste mês.</div>'}</div>
+      <div class="panel-b tight">${rows.length ? gridTable({ id: resumo ? 'reimbR' : 'reimb', group: resumo ? 'reimbR' : 'reimb', widthRows: all, cols: resumo ? rbColsResumo() : RB_COLS, rows, rowById: (rid) => db.get('tempo_reimb_rows', rid) }) : '<div class="faint small" style="padding:10px">Sem linhas neste mês.</div>'}</div>
       <div class="row" style="padding:8px 2px"><button class="btn sm ghost" data-act="rb-add" data-m="${ym}">${icon('plus')} Linha</button></div>
     </details>`;
   };
@@ -210,7 +210,7 @@ function rbFilesCellC(r) {
   if (!fs.length) return '<span class="faint">—</span>';
   return fs.map(f => `<span class="tag c-blue rb-file rb-fc" role="button" tabindex="0" data-act="file-open" data-path="${esc(f.path)}" data-tip="${esc(`${f.tipo === 'nota' ? 'Nota fiscal' : 'Comprovante'}: mostrar no Finder\n${String(f.path).split('/').pop()}`)}">${f.tipo === 'nota' ? 'N' : 'C'}</span>`).join('');
 }
-const RB_COLS_RESUMO = {
+const RB_COLS_RESUMO_CEL = {
   name: { ...RB_COLS.name, label: 'Nome', ico: null, w: 120 },
   amount: { ...RB_COLS.amount, label: 'Valor', ico: null, cell: r => r.amount ? `<span data-tip="${esc(fmtMoney(r.amount))}">${rbMoneyC(r.amount)}</span>` : r.suggested_amount ? `<span class="faint" data-tip="Sugestão do mês anterior (não conta até você digitar)">${rbMoneyC(r.suggested_amount)}</span>` : '<span class="faint">—</span>' },
   pay: { ...RB_COLS.pay, label: 'Pgto', ico: null },
@@ -219,3 +219,6 @@ const RB_COLS_RESUMO = {
   files: { ...RB_COLS.files, label: 'Links', ico: null, cell: rbFilesCellC },
   note: { ...RB_COLS.note, label: 'Notas', ico: null }
 };
+/* No celular: colunas compactas. No computador: as mesmas colunas da tabela completa, só sem as datas. */
+const RB_COLS_RESUMO_PC = Object.fromEntries(['name', 'amount', 'pay', 'req', 'refund', 'files', 'note', 'del'].map(k => [k, RB_COLS[k]]));
+const rbColsResumo = () => (window.innerWidth <= 860 ? RB_COLS_RESUMO_CEL : RB_COLS_RESUMO_PC);

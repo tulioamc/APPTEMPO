@@ -189,14 +189,17 @@ test('comprovante bate com o valor sugerido pela nota: dá baixa e confirma o va
   assert.ok(t.db.all('tempo_notices').find(n => n.key === 'comp:a1').body.includes('a nota diz'));
 });
 
+const win = { innerWidth: 390 };
 test('versão resumida: liga/desliga e a lista fica sem datas, na ordem nome-valor-pagamento-requerimento-reembolso-links-notas', () => {
-  const m = load(['js/store.js', 'js/domain.js', 'js/view-reimb.js'], ['db', 'ACTIONS', 'rbResumoOn', 'RB_COLS_RESUMO'],
-    { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, TABLE_DEFS: {}, toast() {}, render() {}, icon: () => '', esc: (s) => String(s), window: { innerWidth: 390 } });
+  const m = load(['js/store.js', 'js/domain.js', 'js/view-reimb.js'], ['db', 'ACTIONS', 'rbResumoOn', 'rbColsResumo'],
+    { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, TABLE_DEFS: {}, toast() {}, render() {}, icon: () => '', esc: (s) => String(s), window: win });
   m.db.data = m.db.empty(); m.db.loaded = true;
   assert.equal(m.rbResumoOn(), true, 'sem escolha salva, começa ligada no celular');
   m.ACTIONS['rb-resumo']();
   assert.equal(m.rbResumoOn(), false);
   m.ACTIONS['rb-resumo']();
   assert.equal(m.rbResumoOn(), true);
-  assert.deepEqual(Object.keys(m.RB_COLS_RESUMO), ['name', 'amount', 'pay', 'req', 'refund', 'files', 'note']);
+  assert.deepEqual(Object.keys(m.rbColsResumo()), ['name', 'amount', 'pay', 'req', 'refund', 'files', 'note'], 'celular: sem a coluna de remover');
+  win.innerWidth = 1400;
+  assert.deepEqual(Object.keys(m.rbColsResumo()), ['name', 'amount', 'pay', 'req', 'refund', 'files', 'note', 'del'], 'computador: colunas completas, só sem datas');
 });
