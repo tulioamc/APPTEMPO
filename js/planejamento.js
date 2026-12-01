@@ -89,7 +89,7 @@ function planoFixosDoDia(dia) {
     let real = false;
     if (r.flex && !a) { const x = planoFlexAjusta(dia, ini, fim); if (!x) return null; real = x[0] !== ini || x[1] !== fim; [ini, fim] = x; }
     return [ini, fim, r.nome, { grupo: r.grupo, rid: r.id, ajustado: !!a, flex: !!r.flex, real, pin: planoRotinaPin(r) }];
-  }).filter(Boolean).concat(typeof rcFixosTulio === 'function' ? rcFixosTulio(dia) : []).sort((x, y) => x[0] - y[0]);   /* + o que é do Tulio no Calendário do Rafa */
+  }).filter(Boolean).concat(typeof rcFixosTulio === 'function' ? rcFixosTulio(dia).map(f => { const a = aj[f[3].grupo]; if (!a) return f; if (a.off) return null; return [Number(a.ini), Number(a.fim), f[2], { ...f[3], ajustado: true }]; }).filter(Boolean) : []).sort((x, y) => x[0] - y[0]);   /* + o que é do Tulio no Calendário do Rafa */
 }
 /* Início do trabalho no dia: 9h, ou antes se a rotina da manhã acaba antes disso (ex.: volta às 8h40 → trabalha 8h40). */
 function planoInicioDia(dia, cfg = planoCfg()) {
@@ -481,7 +481,7 @@ function planoItemHTML(x, dia, { alt, unico, auto }) {
   if (x.k === 'todos') { const l = x.lista;
     // mesclados: cada to-do aparece escrito, com o seu check; o bloco cresce para mostrar todos
     const posG = pos.replace(/(^|;)\s*height:\s*([^;]+)/, '$1min-height:$2');
-    return `<div class="pl-evento todo grupo" data-dg="todos" data-dia="${dia}" data-ids="${l.map(e => e.id).join(',')}" data-ini="${x.a}" data-fim="${x.b}" style="${posG}" data-tip="${esc(`${l.length} to-dos às ${planoHora(x.a)}`)}"><span class="pl-tx"><em>${l.length} to-dos · ${l.filter(e => e.feito).length} feitos</em>${l.map(e => `<span class="pl-tg-li${e.feito ? ' feito' : ''}"><button type="button" class="pl-todo-ck${e.feito ? ' on' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'}" data-tip="${e.feito ? 'Reabrir este to-do' : 'Concluir este to-do'}">${e.feito ? icon('ok') : ''}</button><b data-act="todo-modal" data-id="${e.id}">${esc(e.titulo)}</b></span>`).join('')}</span></div>`; }
+    return `<div class="pl-evento todo grupo" data-dg="todos" data-dia="${dia}" data-ids="${l.map(e => e.id).join(',')}" data-ini="${x.a}" data-fim="${x.b}" style="${posG}" data-tip="${esc(`${l.length} to-dos às ${planoHora(x.a)}\nArraste pelo título ou pela borda para levar todos; arraste uma linha para levar só aquele to-do`)}"><span class="pl-tx"><em>${l.length} to-dos · ${l.filter(e => e.feito).length} feitos</em>${l.map(e => `<span class="pl-tg-li${e.feito ? ' feito' : ''}" draggable="true" data-tdrag="${e.id}" data-tip="Arraste só este to-do para outro horário ou dia"><button type="button" class="pl-todo-ck${e.feito ? ' on' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'}" data-tip="${e.feito ? 'Reabrir este to-do' : 'Concluir este to-do'}">${e.feito ? icon('ok') : ''}</button><b data-act="todo-modal" data-id="${e.id}">${esc(e.titulo)}</b></span>`).join('')}</span></div>`; }
   if (x.k === 'feito') { const f = x.f; const pr = db.get('tempo_projects', f.pid); const tk = f.tid ? db.get('tempo_tasks', f.tid) : null; const cl = pr && clientOf(pr);
     // registrado no mesmo desenho do planejado (chip do cliente · tarefa / projeto · hora · duração), na cor do cliente
     const cc = cl ? hexOf(cl.color || 'gray') : planoCor(f.pid); const ct = typeof textOn === 'function' ? textOn(cc) : '#fff';
@@ -1084,7 +1084,7 @@ ACTIONS['pl-encaixar'] = (el) => {
   };
   document.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || !e.target.closest) return;
-    if (e.target.closest('.pl-unpin, .pl-fx-bt')) return;
+    if (e.target.closest('.pl-unpin, .pl-fx-bt, [data-tdrag]')) return;   // a linha de um to-do dentro do bloco arrasta só ela (arraste nativo, em plano-extras)
     const el = e.target.closest('[data-dg]'); if (!el) return;
     if (!e.target.closest('input, textarea, select, button')) e.preventDefault();   // não começa seleção de texto ao segurar o bloco
     // Shift + clique: seleciona/desseleciona (para arrastar vários juntos)

@@ -70,12 +70,20 @@ function planoSoltarTarefa(tid, pid, h, dia, ini) {
 }
 if (typeof document !== 'undefined' && document.addEventListener) {
   let arrasta = null;
+  document.addEventListener('dragstart', (e) => { const td = e.target.closest?.('[data-tdrag]'); if (!td) return; arrasta = { todo: td.dataset.tdrag }; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', td.dataset.tdrag); } catch (x) { /* ok */ } });
   document.addEventListener('dragstart', (e) => { const b = e.target.closest?.('[data-bj]'); if (!b) return; arrasta = { tid: b.dataset.bj, pid: b.dataset.pid, h: Number(b.dataset.h) }; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', b.dataset.bj); } catch (x) { /* ok */ } });
   document.addEventListener('dragend', () => { arrasta = null; document.querySelector('[data-pl-bandeja]')?.classList.remove('oculta'); document.querySelectorAll?.('.pl-drop').forEach(g => g.classList.remove('pl-drop')); });
   document.addEventListener('dragover', (e) => { if (!arrasta) return; const pn = document.querySelector('[data-pl-bandeja]'); if (pn) pn.classList.toggle('oculta', !e.target.closest?.('[data-pl-bandeja]')); const g = e.target.closest?.('.pl-grade'); if (!g) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
   document.addEventListener('drop', (e) => {
     if (!arrasta) return; const g = e.target.closest?.('.pl-grade'); const col = g?.closest('[data-pl-col]'); if (!col) return;
     e.preventDefault(); const a = arrasta; arrasta = null;
+    if (a.todo) {   // um to-do só, tirado de dentro de um bloco com vários
+      const n = db.get('tempo_notices', a.todo); if (!n) return; const dia = col.dataset.plCol; const ini = Math.max(0, Math.min(23.5, Math.round((e.clientY - g.getBoundingClientRect().top) / PL_ALT * 4) / 4));
+      const du = n.data?.due && n.data?.end ? (() => { const t = (h) => { const m = String(h).match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1]) + Number(m[2]) / 60 : null; }; const i0 = t(String(n.data.due).slice(11)), f0 = t(n.data.end); return i0 !== null && f0 !== null && f0 > i0 ? f0 - i0 : 0.5; })() : 0.5;
+      const fim = Math.min(24, ini + du);
+      planoMudar('To-do movido', () => db.update('tempo_notices', n.id, { data: { ...(n.data || {}), due: `${dia}T${planoHora(ini)}`, end: fim < 24 ? planoHora(fim) : null, semHora: false } }, true), `${fmtDate(dia)} ${planoHora(ini)}`);
+      return;
+    }
     planoSoltarTarefa(a.tid, a.pid, a.h, col.dataset.plCol, (e.clientY - g.getBoundingClientRect().top) / PL_ALT);
   });
   // clique na barra do Gantt (sem arrastar) abre a tarefa na lista do projeto
