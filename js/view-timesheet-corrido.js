@@ -293,7 +293,7 @@ function resumoHTML(title, es) {
   const mode = db.setting('resMode', 'cron');
   const toggles = `<div class="row" style="gap:6px"><button class="btn sm ${mode === 'cron' ? 'primary' : ''}" data-rmode="cron">Cronológico</button><button class="btn sm ${mode === 'agl' ? 'primary' : ''}" data-rmode="agl">Aglomerado</button></div>`;
   const pids = [...new Set(es.map(e => e.project_id).filter(Boolean))];
-  const projBtn = pids.length === 1 ? `<button class="btn" data-x="res-proj" data-p="${esc(pids[0])}">Abrir projeto</button>` : '';
+  const projBtn = pids.length === 1 ? `<button class="btn sm" data-x="res-proj" data-p="${esc(pids[0])}">Abrir projeto</button>` : '';
   return `<div class="dh"><div class="grow"><span class="small muted">Resumo</span><h2 style="margin-top:2px">${esc(title)}</h2></div>${projBtn}${toggles}<button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
   <div class="db stack" style="gap:12px">${resumoBodyHTML(es, { title })}</div>`;
 }

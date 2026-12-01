@@ -228,6 +228,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     /// Abre um arquivo a pedido do site (link da nota fiscal ou do comprovante na Anotação).
     /// Só abre o que está dentro do iCloud Drive, onde o Tempo guarda esses arquivos.
     private func handleOpen(_ d: [String: Any]) {
+        // link da web (Dropbox, Drive…): abre no navegador padrão
+        if let link = (d["url"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), let u = URL(string: link), ["http", "https"].contains(u.scheme?.lowercased() ?? "") { NSWorkspace.shared.open(u); return }
         guard let caminho = (d["path"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !caminho.isEmpty else { return }
         var url = URL(fileURLWithPath: (caminho as NSString).expandingTildeInPath).standardizedFileURL
         // só abre arquivos do iCloud do Tempo ou da pasta do Dropbox (orçamentos)

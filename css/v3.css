@@ -831,3 +831,33 @@ html.v3 .btn:active * { color: #fff !important; }
 
 /* V3.02.08 — nomes de arquivo longos nos chips: começo + reticências */
 html.v3 .chip .nm, html.v3 .file-chip .nm, html.v3 .att .nm, html.v3 .attach-name { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
+
+/* V3.02.08 — cabeçalho das janelas: todos os botões (Abrir projeto, Cronológico, Aglomerado, X) com a mesma altura */
+html.v3 .dh > .btn, html.v3 .dh .cor-mode .btn, html.v3 .dh .row > .btn { height: 34px; min-height: 34px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+html.v3 .dh > .btn.icon { width: 34px; padding: 0; border-radius: 50%; }
+
+/* V3.02.08 — barra lateral: rolagem escura, no tom do menu */
+html.v3 .sidebar, html.v3 .sidebar * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
+html.v3 .sidebar ::-webkit-scrollbar { width: 8px; background: transparent; }
+html.v3 .sidebar ::-webkit-scrollbar-track { background: transparent; }
+html.v3 .sidebar ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 8px; }
+
+/* V3.02.08 — botão redondo "+" (mais períodos e afins): círculo preto, ícone branco, não some ao passar o mouse */
+html.v3 .btn.icon[data-act$="periodo-mais"], html.v3 .btn.icon[data-act$="-mais"] { background: #121212 !important; color: #fff !important; border-color: #121212 !important; border-radius: 50%; }
+html.v3 .btn.icon[data-act$="periodo-mais"]:hover, html.v3 .btn.icon[data-act$="-mais"]:hover { background: #2b2b2b !important; color: #fff !important; }
+html.v3 .btn.icon[data-act$="periodo-mais"] svg, html.v3 .btn.icon[data-act$="-mais"] svg { color: #fff; stroke: currentColor; }
+
+/* V3.02.08 — Calendário: pin, ↺ e X dentro de círculos, mais visíveis */
+html.v3 .pl-fx-bt { gap: 4px; }
+html.v3 .pl-fx-bt button { width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,.85); color: #121212; border: 1px solid rgba(0,0,0,.18); display: inline-flex; align-items: center; justify-content: center; line-height: 1; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+html.v3 .pl-fx-bt button svg { width: 12px; height: 12px; }
+html.v3 .pl-fx-bt button:hover { background: #121212; color: #fff; border-color: #121212; }
+html.v3 .pl-fx-bt button.on { background: #121212; color: #fff; border-color: #121212; }
+
+/* V3.02.08 — Calendário: to-do feito fica por baixo; o que passa por cima fica levemente translúcido (~85%) para o de baixo continuar legível */
+html.v3 .pl-grade > .pl-evento.todo.feito { z-index: 1; }
+html.v3 .pl-grade > .pl-bloco, html.v3 .pl-grade > .pl-evento:not(.todo.feito), html.v3 .pl-grade > .pl-fixo { z-index: 2; }
+html.v3 .pl-grade > .pl-bloco, html.v3 .pl-grade > .pl-evento:not(.todo.feito) { opacity: .88; }
+
+/* V3.02.08 — setas de abrir/fechar sempre dentro de um círculo (Financeiro PF/PJ e Despesas) */
+html.v3 .bank-gcols .bg-m > svg, html.v3 .ex-mt > svg, html.v3 .bank-ghead > svg { box-sizing: border-box; width: 22px; height: 22px; padding: 5px; border-radius: 50%; background: var(--surface-2, #eee); color: var(--fg-2, #444); flex: none; }

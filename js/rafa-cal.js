@@ -647,7 +647,7 @@ ACTIONS['rc-semquem'] = (el) => {
 /* Abrir a pasta/arquivo de um item da ficha (iCloud). No app do Mac abre direto; fora dele, copia o caminho. */
 ACTIONS['rc-fi-abrir'] = async (el) => {
   const p = el.dataset.path; if (!p) return;
-  if (/^https?:\/\//i.test(p)) { window.open(p, '_blank', 'noopener'); return; }   // link (Dropbox, Drive…): abre no navegador
+  if (/^https?:\/\//i.test(p)) { if (typeof isMacApp === 'function' && isMacApp()) { try { window.webkit.messageHandlers.tempo.postMessage({ type: 'open', url: p }); return; } catch (e) { /* cai no navegador do app */ } } window.open(p, '_blank', 'noopener'); return; }   // link (Dropbox, Drive…): abre no navegador
   if (typeof isMacApp === 'function' && isMacApp()) { try { window.webkit.messageHandlers.tempo.postMessage({ type: 'open', path: p, abrir: true }); } catch (e) { toast('Não consegui abrir.'); } return; }
   try { await navigator.clipboard.writeText(p); toast('Caminho copiado. No app do Mac abre com um clique.'); } catch (e) { toast('Abra pelo app do Mac para abrir a pasta.'); }
 };
