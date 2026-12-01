@@ -861,3 +861,13 @@ html.v3 .pl-grade > .pl-bloco, html.v3 .pl-grade > .pl-evento:not(.todo.feito) {
 
 /* V3.02.08 — setas de abrir/fechar sempre dentro de um círculo (Financeiro PF/PJ e Despesas) */
 html.v3 .bank-gcols .bg-m > svg, html.v3 .ex-mt > svg, html.v3 .bank-ghead > svg { box-sizing: border-box; width: 22px; height: 22px; padding: 5px; border-radius: 50%; background: var(--surface-2, #eee); color: var(--fg-2, #444); flex: none; }
+
+/* V3.02.09 — Time Sheet: a pílula do caminho ocupa a largura toda, alinhada com a linha de botões de baixo e o cartão de cima */
+html.v3 .timer-card .timer-path { display: flex; align-self: stretch; width: auto; }
+
+/* V3.02.09 — Calendário: blocos com cantos menos curvos (8px) */
+html.v3 .pl-grade > .pl-feito, html.v3 .pl-grade > .pl-bloco, html.v3 .pl-grade > .pl-bloco.cc, html.v3 .pl-grade > .pl-bloco.cc.auto, html.v3 .pl-grade > .pl-fixo, html.v3 .pl-grade > .pl-evento { border-radius: 8px !important; }
+
+/* V3.02.09 — cantos concêntricos: raio do botão por dentro = raio da caixa − respiro (22 − 4) */
+html.v3 .seg { border-radius: 22px; padding: 4px; }
+html.v3 .seg > button, html.v3 .seg > .btn { border-radius: 18px; }

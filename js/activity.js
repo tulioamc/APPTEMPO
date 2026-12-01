@@ -222,7 +222,7 @@ const appFamily = (app) => {
   return null;
 };
 const docPre = (doc) => { const m = String(doc || '').match(/^(.+?__)/); return m ? m[1] : null; };
-const shortName = (s, max = 30) => { s = String(s || ''); return s.length > max ? s.slice(0, max - 9) + '…' + s.slice(-8) : s; };
+const shortName = (s, max = 30) => { s = String(s || ''); return s.length > max ? s.slice(0, max - 1).trimEnd() + '…' : s; };   // nome longo: só o começo, três pontinhos e corta
 const ACT_BROWSER_RE = /chrome|safari|edge|firefox|arc|brave|opera|vivaldi/i; /* registros de navegador são sites, não programas */
 function actAnalyzeList(list0, mode) {
   // Terminal e Finder não têm arquivo nem pasta na análise (registros antigos podem ter guardado nome de usuário ou pasta): viram só o app
@@ -277,7 +277,7 @@ const list = list0.filter(x => mode === "site" ? ACT_BROWSER_RE.test(String(x.ap
     else if (String(g.id).startsWith('pre:')) {
       const exts = [...new Set(items.map(it => (String(it.doc || '').match(/\.[^.]+$/) || [''])[0]))];
       label = docPre(items[0].doc) + (exts.length === 1 ? exts[0] : '');
-    } else label = names.length <= 2 ? names.map(n => shortName(n)).join(' · ') : `${names.slice(0, 2).map(n => shortName(n)).join(' · ')} +${names.length - 2}`;
+    } else label = names.length <= 2 ? names.map(n => shortName(n, names.length === 2 ? 22 : 30)).join(' · ') : `${names.slice(0, 2).map(n => shortName(n, 22)).join(' · ')} +${names.length - 2}`;
     if (g.id === 'outros') return { id: 'outros', items, ms: g.ms, label: 'Outros', color: '#94A3B8' };
     if (g.parent) return { id: g.id, items, ms: g.ms, label, color: actCorDoGrupo(g.id, items, i), parent: g.parent, hidden: true };
     const color = termOnly ? '#374151' : actCorDoGrupo(g.id, items, i);

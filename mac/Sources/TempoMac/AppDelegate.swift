@@ -169,6 +169,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     }
 
     @objc private func readWhatsAppNow() { whatsapp.runNow() }
+    /// Abre o painel do ciclo da Alice (procurar agora, horário da busca diária, previsão): antes era um botão no Calendário.
+    @objc private func abrirCicloAlice() {
+        web.evaluateJavaScript("typeof ACTIONS !== 'undefined' && ACTIONS['alice-painel'] && ACTIONS['alice-painel'](); true", completionHandler: nil)
+    }
 
     /// Varredura do WhatsApp da Alice (agendada pelo site ou "Procurar agora"): devolve o resultado em TempoBridge.aliceResultado.
     /// Se a página não receber, o site pergunta de novo no minuto seguinte; nada fica marcado como lido no Mac.
@@ -542,6 +546,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         m.addItem(withTitle: "Recarregar", action: #selector(reload), keyEquivalent: "r")
         m.addItem(withTitle: "Atualizar app", action: #selector(updateNow), keyEquivalent: "u")
         m.addItem(withTitle: "Ler WhatsApp agora", action: #selector(readWhatsAppNow), keyEquivalent: "")
+        m.addItem(withTitle: "Ciclo da Alice…", action: #selector(abrirCicloAlice), keyEquivalent: "")
         m.addItem(withTitle: "Reler notas dos últimos 3 meses", action: #selector(rereadNotes), keyEquivalent: "")
         m.addItem(.separator())
         m.addItem(toggleItem("Guardar pasta da janela ativa", key: "captureFolders", defaultOn: true, action: #selector(toggleFolders)))
