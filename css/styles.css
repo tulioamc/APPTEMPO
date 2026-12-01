@@ -4336,3 +4336,24 @@ html.v3 .pl-todo-ck.on:hover, html.v3 .hj-ck.ok:hover { background: var(--ok); }
 .pl-bj-top b { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
 .pl-bj-est { font-size: 11px; font-weight: 600; opacity: .8; }
 @media (max-width: 900px) { .pl-corpo { flex-direction: column-reverse; } .pl-bandeja-lat { position: static; flex-basis: auto; width: 100%; max-height: none; } }
+
+/* Painel de tarefas pendentes sobre sábado e domingo (semana); filtros no padrão pílula do app */
+.pl-corpo { position: relative; }
+.pl-bandeja-lat.sobre { position: absolute; top: 0; right: 0; z-index: 30; flex: none; width: max(270px, calc((100% - 56px) * 2 / 7)); max-height: min(720px, calc(100vh - 140px)); padding: 14px; border-radius: 22px; background: var(--surface, #fff); box-shadow: 0 10px 30px rgba(18,18,18,.16); transition: opacity .15s; }
+.pl-bandeja-lat.oculta { opacity: 0; pointer-events: none; }
+.pl-bandeja-lat:not(.sobre) { padding: 14px; border-radius: 22px; background: rgba(18,18,18,.04); }
+.pl-bj-cab { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pl-bj-cab h3 { margin: 0; flex: 1; font-size: 20px; }
+.pl-bj-n { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(18,18,18,.07); font-variant-numeric: tabular-nums; }
+.pl-bj-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.pl-bj-sel { height: 32px; width: auto; max-width: 100%; padding: 0 28px 0 12px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.pl-bj-sel.on { background-color: var(--fg); color: #fff; }
+.pl-bj-seg { flex-wrap: wrap; }
+.pl-bj-seg button { font-size: 12px; }
+.pl-bj-card { padding: 12px 14px; border-radius: 18px; gap: 8px; justify-content: space-between; }
+.pl-bj-top em { font-style: normal; font-size: 11px; font-weight: 600; opacity: .75; }
+.pl-bj-nome { font-size: 15px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
+.pl-bj-pes { display: flex; flex-wrap: wrap; gap: 6px; }
+.pl-bj-pill { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.65); color: #121212; }
+.pl-bj-pill.late { background: #121212; color: #fff; }
+@media (max-width: 900px) { .pl-bandeja-lat.sobre { position: static; width: 100%; max-height: none; box-shadow: none; } }

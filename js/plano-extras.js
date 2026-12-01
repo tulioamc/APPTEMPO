@@ -14,16 +14,43 @@ const planoBandejaBtn = (modo) => { if (modo !== 'dia' && modo !== 'semana') ret
   return `<button class="btn sm${PLANO.bandeja ? ' primary' : ''}" data-act="pl-bandeja" data-tip="${PLANO.bandeja ? 'Fecha a lista de tarefas pendentes' : 'Abre a lista das tarefas que ainda não têm horário: puxe cada uma até o horário que quiser'}">${icon('plus')} ${PLANO.bandeja ? 'Fechar' : 'Abrir'} tarefas pendentes${n ? ` (${n})` : ''}</button>`
     + `<button class="btn sm ghost${planoManual() ? '' : ' on'}" data-act="pl-manual" data-tip="${planoManual() ? 'Desligado: tarefa nova só ganha horário quando você puxa. Clique para o app voltar a encaixar sozinho.' : 'Ligado: o app encaixa as tarefas sozinho. Clique para desligar e montar o dia na mão.'}">${icon('clock')} Encaixe automático: ${planoManual() ? 'desligado' : 'ligado'}</button>`; };
 ACTIONS['pl-manual'] = () => { db.setSetting('planoManual', !planoManual()); render(); };
-function planoBandejaHTML() {
+/* Filtros das tarefas pendentes (1/12): cliente, agência, projeto, prazo e tamanho. Ficam só na tela (PLANO.bf). */
+const PL_BJ_PRAZO = [['atrasada', 'Atrasadas'], ['semana', 'Esta semana'], ['sem', 'Sem prazo']];
+const PL_BJ_TAM = [['p', 'Até 1h'], ['m', '1 a 3h'], ['g', 'Mais de 3h']];
+function planoBandejaInfo(x) {
+  const t = db.get('tempo_tasks', x.tid); const pr = db.get('tempo_projects', x.pid); const cl = pr && clientOf(pr);
+  const ag = cl?.agency_id ? db.get('tempo_agencies', cl.agency_id) : null; const hoje = ymd(new Date()); const lim = ymd(new Date(Date.now() + 7 * 864e5));
+  const d = t?.deadline || pr?.deadline || '';
+  return { ...x, t, pr, cl, ag, prazo: d, pz: !d ? 'sem' : d < hoje ? 'atrasada' : d <= lim ? 'semana' : 'depois', tam: x.h <= 1 ? 'p' : x.h <= 3 ? 'm' : 'g' };
+}
+function planoBandejaFiltrada() {
+  const f = PLANO.bf || {};
+  return planoBandejaLista().map(planoBandejaInfo).filter(x => (!f.cli || x.cl?.id === f.cli) && (!f.ag || x.ag?.id === f.ag) && (!f.proj || x.pid === f.proj)
+    && (!f.prazo || x.pz === f.prazo) && (!f.tam || x.tam === f.tam));
+}
+function planoBandejaHTML(modo) {
   if (!PLANO.bandeja) return '';
-  const l = planoBandejaLista(); const q = String(PLANO.bq || '').toLowerCase();
-  const sem = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const cards = l.map(x => { const pr = db.get('tempo_projects', x.pid); const busca = sem(x.nome + ' ' + (pr?.name || '') + ' ' + (clientOf(pr)?.name || ''));
-    return `<div class="pl-bj-card" draggable="true" data-bj="${x.tid}" data-pid="${x.pid}" data-h="${x.h}" data-busca="${esc(busca)}" style="--fc:${planoCor(x.pid)};min-height:${Math.round(Math.max(64, Math.min(180, x.h * 64)))}px"${q && !busca.includes(sem(q)) ? ' hidden' : ''} data-tip="${esc((pr?.name || '') + ' · ' + x.nome + '\nFalta ' + fmtH(x.h * 36e5) + '\nArraste até o horário que quiser no calendário')}">
-      <span class="pl-bj-top">${planoCliChip(pr)}<b>${esc(x.nome)}</b></span><span class="pl-bj-est">Estimado: falta ${fmtH(x.h * 36e5)}</span></div>`; }).join('');
-  return `<aside class="pl-bandeja-lat"><h3>Tarefas Pendentes</h3>
+  const f = PLANO.bf || {}; const todas = planoBandejaLista().map(planoBandejaInfo); const l = planoBandejaFiltrada();
+  const sem = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); const q = sem(PLANO.bq);
+  const uniq = (fn) => { const m = new Map(); todas.forEach(x => { const o = fn(x); if (o) m.set(o.id, o.name); }); return [...m].sort((a, b) => String(a[1]).localeCompare(String(b[1]), 'pt-BR')); };
+  const sel = (k, rot, ops) => ops.length < 2 && !f[k] ? '' : `<select class="input pl-bj-sel${f[k] ? ' on' : ''}" data-bj-f="${k}" aria-label="${rot}" data-tip="Filtrar por ${rot.toLowerCase()}"><option value="">${rot}: todos</option>${ops.map(([id, n]) => `<option value="${esc(id)}"${f[k] === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  const pil = (k, ops, tip) => `<div class="seg pl-bj-seg" role="group" data-tip="${tip}">${ops.map(([v, n]) => `<button type="button" class="${f[k] === v ? 'on' : ''}" data-bj-b="${k}" data-v="${v}" aria-pressed="${f[k] === v}">${n}</button>`).join('')}</div>`;
+  const ativos = Object.values(f).filter(Boolean).length;
+  const cards = l.map(x => { const busca = sem(x.nome + ' ' + (x.pr?.name || '') + ' ' + (x.cl?.name || '') + ' ' + (x.ag?.name || ''));
+    return `<div class="pl-bj-card" draggable="true" data-bj="${x.tid}" data-pid="${x.pid}" data-h="${x.h}" data-busca="${esc(busca)}" style="--fc:${planoCor(x.pid)};min-height:${Math.round(Math.max(92, Math.min(260, x.h * 92)))}px"${q && !busca.includes(q) ? ' hidden' : ''} data-tip="${esc((x.pr?.name || '') + '\nFalta ' + fmtH(x.h * 36e5) + (x.prazo ? '\nEntrega ' + fmtDate(x.prazo) : '') + '\nArraste até o horário que quiser no calendário')}">
+      <span class="pl-bj-top">${planoCliChip(x.pr)}<em>${esc(x.pr?.name || '')}</em></span>
+      <b class="pl-bj-nome">${esc(x.nome)}</b>
+      <span class="pl-bj-pes"><span class="pl-bj-pill">Falta ${fmtH(x.h * 36e5)}</span>${x.prazo ? `<span class="pl-bj-pill${x.pz === 'atrasada' ? ' late' : ''}">${x.pz === 'atrasada' ? 'Atrasada · ' : 'Entrega '}${fmtDate(x.prazo)}</span>` : ''}</span></div>`; }).join('');
+  return `<aside class="pl-bandeja-lat${modo === 'semana' ? ' sobre' : ''}" data-pl-bandeja><div class="pl-bj-cab"><h3>Tarefas pendentes</h3><span class="pl-bj-n" data-tip="Tarefas mostradas / total sem horário">${l.length}/${todas.length}</span></div>
     <label class="pl-bj-busca"><span aria-hidden="true">${icon('search')}</span><input type="search" data-bj-q placeholder="Buscar" value="${esc(PLANO.bq || '')}" aria-label="Buscar tarefa pendente"></label>
-    <div class="pl-bj-lista">${cards || '<span class="small muted">Nenhuma tarefa aberta com tempo previsto.</span>'}</div></aside>`;
+    <div class="pl-bj-filtros">${sel('cli', 'Cliente', uniq(x => x.cl))}${sel('ag', 'Agência', uniq(x => x.ag))}${sel('proj', 'Projeto', uniq(x => x.pr))}${pil('prazo', PL_BJ_PRAZO, 'Filtrar pelo prazo de entrega')}${pil('tam', PL_BJ_TAM, 'Filtrar pelo tempo que falta')}
+      ${ativos ? `<button type="button" class="btn sm ghost" data-act="pl-bj-limpar" data-tip="Tira todos os filtros">Limpar filtros</button>` : ''}</div>
+    <div class="pl-bj-lista">${cards || '<span class="small muted">Nenhuma tarefa com esses filtros.</span>'}</div></aside>`;
+}
+ACTIONS['pl-bj-limpar'] = () => { PLANO.bf = {}; render(); };
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('change', (e) => { const s = e.target.closest?.('[data-bj-f]'); if (!s) return; PLANO.bf = { ...(PLANO.bf || {}), [s.dataset.bjF]: s.value }; render(); });
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-bj-b]'); if (!b) return; const k = b.dataset.bjB; const f = { ...(PLANO.bf || {}) }; f[k] = f[k] === b.dataset.v ? '' : b.dataset.v; PLANO.bf = f; render(); });
 }
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('input', (e) => {
   const i = e.target.closest?.('[data-bj-q]'); if (!i) return; PLANO.bq = i.value;
@@ -44,8 +71,8 @@ function planoSoltarTarefa(tid, pid, h, dia, ini) {
 if (typeof document !== 'undefined' && document.addEventListener) {
   let arrasta = null;
   document.addEventListener('dragstart', (e) => { const b = e.target.closest?.('[data-bj]'); if (!b) return; arrasta = { tid: b.dataset.bj, pid: b.dataset.pid, h: Number(b.dataset.h) }; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', b.dataset.bj); } catch (x) { /* ok */ } });
-  document.addEventListener('dragend', () => { arrasta = null; document.querySelectorAll?.('.pl-drop').forEach(g => g.classList.remove('pl-drop')); });
-  document.addEventListener('dragover', (e) => { if (!arrasta) return; const g = e.target.closest?.('.pl-grade'); if (!g) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+  document.addEventListener('dragend', () => { arrasta = null; document.querySelector('[data-pl-bandeja]')?.classList.remove('oculta'); document.querySelectorAll?.('.pl-drop').forEach(g => g.classList.remove('pl-drop')); });
+  document.addEventListener('dragover', (e) => { if (!arrasta) return; const pn = document.querySelector('[data-pl-bandeja]'); if (pn) pn.classList.toggle('oculta', !e.target.closest?.('[data-pl-bandeja]')); const g = e.target.closest?.('.pl-grade'); if (!g) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
   document.addEventListener('drop', (e) => {
     if (!arrasta) return; const g = e.target.closest?.('.pl-grade'); const col = g?.closest('[data-pl-col]'); if (!col) return;
     e.preventDefault(); const a = arrasta; arrasta = null;
