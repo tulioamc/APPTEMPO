@@ -571,3 +571,7 @@ async function exmFazOcr(e, ly, quieto) {
     ly && ly.refresh(); if (!quieto) toast('Texto lido');
   } catch (er) { toast('Não consegui ler o texto das páginas agora.'); }
 }
+
+/* Saúde (placeholder): páginas que vêm do backlog. O conteúdo entra aqui quando o Tulio passar os pontos. */
+const saudeEmBreve = (titulo, icone, linhas) => () => ({ title: titulo, html: `<div class="empty">${icon(icone)}<b>${esc(titulo)}</b><span>Em breve. ${linhas.map(esc).join(' ')}</span></div>` });
+VIEWS.saudeciclo = saudeEmBreve('Ciclo da Alice', 'calendar', ['Vai mostrar os dias de menstruação, o intervalo entre elas, a duração do ciclo, os dias de TPM e os dias de cistite perto da menstruação.']);
