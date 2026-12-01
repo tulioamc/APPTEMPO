@@ -3220,23 +3220,15 @@ html.v3 .rf-cell.rf-auto:not(.rf-none) { border: 1.5px dashed rgba(255,255,255,.
 }
 @media (max-width: 860px) { .rb-espera { display: none; } }
 
-/* Reembolsos, versão resumida no celular: 1ª linha = nome · valor · pagamento · requerimento · reembolso (lado a lado);
-   2ª linha = links e anotação, completos (sem cortar) */
-.rb-fc { padding: 1px 6px; font-weight: 600; cursor: pointer; }
+/* Reembolsos, versão resumida no celular: tudo em uma linha só (nome · valor · pagamento · requerimento · reembolso · links · notas).
+   Links e anotação ficam à direita, completos: rola-se para o lado para vê-los; o nome fica fixo à esquerda. */
 @media (max-width: 860px) {
-  .rb-month .table-wrap { overflow-x: visible; }
-  table.grid[data-table="reimbR"], table.grid[data-table="reimbR"] thead, table.grid[data-table="reimbR"] tbody { display: block; width: 100% !important; font-size: 11px; }
-  table.grid[data-table="reimbR"] colgroup, table.grid[data-table="reimbR"] tfoot, table.grid[data-table="reimbR"] .sel-col, table.grid[data-table="reimbR"] .rz { display: none; }
-  table.grid[data-table="reimbR"] tr { display: grid; grid-template-columns: 1.3fr .85fr .85fr 1.1fr 1.1fr; align-items: center; column-gap: 2px; border-bottom: 1px solid var(--line); padding: 4px 0; }
-  table.grid[data-table="reimbR"] th, table.grid[data-table="reimbR"] td { border: 0 !important; padding: 3px 3px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: transparent; }
-  table.grid[data-table="reimbR"] th:nth-child(7), table.grid[data-table="reimbR"] th:nth-child(8) { display: none; }
-  table.grid[data-table="reimbR"] td:nth-child(7), table.grid[data-table="reimbR"] td:nth-child(8) { grid-column: 1 / -1; white-space: normal; overflow: visible; padding-top: 0; }
-  table.grid[data-table="reimbR"] td:nth-child(7) { display: flex; flex-wrap: wrap; gap: 4px; }
-  table.grid[data-table="reimbR"] td:nth-child(8)::before { content: "Nota: "; color: var(--fg-3); }
-  table.grid[data-table="reimbR"] td:nth-child(7):has(> .faint:only-child), table.grid[data-table="reimbR"] td:nth-child(8):has(> .faint:only-child) { display: none; }
+  table.grid[data-table="reimbR"] { font-size: 11px; }
+  table.grid[data-table="reimbR"] .sel-col, table.grid[data-table="reimbR"] col.sel-col, table.grid[data-table="reimbR"] .rz { display: none; }
+  table.grid[data-table="reimbR"] th, table.grid[data-table="reimbR"] td { padding: 5px 5px; white-space: nowrap; }
+  table.grid[data-table="reimbR"] th:nth-child(2), table.grid[data-table="reimbR"] td:nth-child(2) { position: sticky; left: 0; z-index: 2; background: var(--surface); }
   table.grid[data-table="reimbR"] td.money, table.grid[data-table="reimbR"] th.money { text-align: right; }
-  table.grid[data-table="reimbR"] .tag { font-size: 10px; padding: 2px 5px; max-width: 100%; }
+  table.grid[data-table="reimbR"] .tag { font-size: 10px; padding: 2px 6px; }
   table.grid[data-table="reimbR"] .tag.pill::before { display: none; }
-  table.grid[data-table="reimbR"] .rb-file { white-space: nowrap; font-size: 11px; }
   table.grid[data-table="reimbR"] .th-in { gap: 2px; }
 }
