@@ -1153,3 +1153,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.35 — Exames: 'Enviar mais de um exame' abre o seletor de arquivos direto (ex.: 30 PDFs); cada arquivo vira um exame, a IA lê no máximo 2 por vez
 - V3.02.36 — Exames: lista por ano com Resumido/Completo; sem pontos de atenção na lista; botões Editar / Ver similares / Apagar em cada exame; tipos dinâmicos (a IA casa com um existente ou cria novo); nomes padronizados pela IA (recebe os nomes e categorias já usados)
 - V3.02.37: Fila de ajustes abre rápido (abertos completos; feitos escondidos, 10 por página, sem prints); exames: tipos/títulos padronizados.
+- V3.02.38: lista de exames no celular com botões só ícone (título volta a aparecer).

@@ -984,3 +984,11 @@ html.v3 .exm-card:hover { background: var(--surface); }
 .exm-r-d { color: var(--muted, #6f6f6a); font-variant-numeric: tabular-nums; }
 .exm-barra .seg { flex: none; }
 @media (max-width: 760px) { .exm-card { grid-template-columns: 1fr; } .exm-acoes { justify-content: flex-start; } .exm-r { flex-wrap: wrap; } }
+
+@media (max-width: 760px) {
+  .exm-acoes { flex-wrap: nowrap; gap: 4px; }
+  .exm-acoes .btn { padding: 0; width: 34px; height: 34px; justify-content: center; }
+  .exm-acoes .exm-bt { display: none; }
+  .exm-r { flex-wrap: nowrap; padding-left: 14px; }
+  .exm-r-t { font-size: 14px; }
+}
