@@ -461,7 +461,10 @@ async function exmEnviaFila(k, row, cli) {
     // mesmo texto lido de um exame que já está no app: é o mesmo arquivo enviado de novo; não cria outra linha (1/12)
     const norm = (t) => String(t || '').replace(/--- página \d+ ---/g, '').replace(/\s+/g, ' ').trim();
     const meu = norm(row.texto_ocr);
-    const igual = meu.length > 80 ? (EXM.lista || []).find(x => norm(x.texto_ocr) === meu) : null;
+    // mesmo texto, ou mesmo número de ficha do laudo (o primeiro "Ficha: 0000000000" de cada um): é o mesmo exame
+    const ficha = (t) => (String(t || '').match(/Ficha:\s*(\d{8,12})/) || [])[1] || '';
+    const minha = ficha(row.texto_ocr);
+    const igual = meu.length > 80 ? (EXM.lista || []).find(x => norm(x.texto_ocr) === meu || (minha && ficha(x.texto_ocr) === minha)) : null;
     if (igual) { try { await exmFila.del(k); } catch (er) { /* já saiu */ } toast(`EXAME REPETIDO: “${igual.titulo || 'sem título'}” já está registrado. Não salvei de novo.`, { ms: 9000 }); return; }
     // o id nasce no aparelho e fica guardado na fila: se o banco gravou mas a resposta falhou (500/502/Load failed), o reenvio acha a mesma linha em vez de criar outra igual
     if (!row.id) { row.id = crypto.randomUUID(); try { await exmFila.put(k, row); } catch (er) { /* sem fila */ } }
