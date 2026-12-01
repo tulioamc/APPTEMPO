@@ -57,3 +57,21 @@ test('reembolso recebido ligado à linha: "a Pagar" vira Feito! com a data do ex
   assert.equal(m.rbName('reimb_refund', rb.refund_id), 'Negado'); assert.ok(!rb.refunded_on);
   assert.equal(m.bankMarcaReembolsadas(), false, 'não repete');
 });
+
+test('reembolso parcial segue à procura: vem o que faltava (ou o cheio) e a linha completa', async () => {
+  const inserts = [];
+  const m = load(['js/config.js', 'js/store.js', 'js/domain.js', 'js/view-expenses.js', 'js/view-reimb.js', 'js/finance-links.js', 'js/finance-bank.js'], ['BANK', 'db', 'bankAutoReimb', 'rbStatusId', 'rbName', 'ensureStatusKinds'],
+    { ymd: (d) => d.toISOString().slice(0, 10), fmtMoney0: (v) => 'R$ ' + Math.round(v), esc: (s) => String(s), rbLabel: (x) => x, pfMonthLabel: (x) => x, fmtDate: (x) => x, ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, TABLE_DEFS: {}, toast() {}, render() {}, icon: () => '' });
+  m.db.data = m.db.empty(); m.db.loaded = true; m.ensureStatusKinds();
+  m.db.adapter.client = { from: () => ({ insert: async (rows) => { inserts.push(...rows); return {}; } }) };
+  const p = m.rbStatusId('reimb_refund', 'Parcial (Errado)');
+  const h = m.db.insert('tempo_reimb_rows', { month: '2026-11', name: 'Homero', amount: 1000, refund_id: p, note: 'x' }, true);
+  m.db.setSetting('rbParcial', { [h.id]: 95.48 });
+  m.BANK.links = [{ txn_id: 'velho', reimb_row_id: h.id }];
+  m.BANK.every = [{ id: 'novo', flow: 'in', category: 'Reembolso Terapias', posted_on: '2026-12-10', amount: 904.52 }];
+  assert.equal(await m.bankAutoReimb(), true);
+  assert.deepEqual(inserts.map(x => x.reimb_row_id), [h.id]);
+  const r = m.db.get('tempo_reimb_rows', h.id);
+  assert.equal(m.rbName('reimb_refund', r.refund_id), 'Feito!'); assert.equal(r.refunded_on, '2026-12-10'); assert.ok(r.note.includes('veio o que faltava'));
+  assert.ok(!m.db.setting('rbParcial', {})[h.id]);
+});

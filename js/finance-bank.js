@@ -109,10 +109,10 @@ const bankTakenRows = () => new Set((BANK.links || []).map(l => l.reimb_row_id).
 function bankSubsetFor(cands, target) {
   const reach = new Map([[0, []]]);
   for (const r of cands) {
-    const c = Math.round(Number(r.amount) * 100);
+    const c = r.c !== undefined ? r.c : Math.round(Number(r.amount) * 100);
     for (const [sum, ids] of [...reach.entries()]) {
       const ns = sum + c;
-      if (ns <= target && !reach.has(ns)) reach.set(ns, [...ids, r.id]);
+      if (ns <= target && !reach.has(ns) && !ids.some(x => (x.id || x) === r.id)) reach.set(ns, [...ids, r.v ? { id: r.id, v: r.v } : r.id]);
     }
     if (reach.has(target)) break;
   }
@@ -128,19 +128,36 @@ async function bankAutoReimb() {
   (BANK.every || []).forEach(t => {
     if (t.flow !== 'in' || !isReembTer(t.category) || skip[t.id] || bankLinksOf(t.id).length) return;
     const months = bankReimbMonths(t);
-    const cands = rows.filter(r => months.includes(r.month) && !taken.has(r.id) && Number(r.amount) > 0)
+    const parcialRecebido = db.setting('rbParcial', {});
+    const ehParcial = (r) => rbName('reimb_refund', r.refund_id) === 'Parcial (Errado)';
+    // Linha com reembolso parcial segue à procura: pode vir o valor cheio ou só o que falta para completar
+    const base = rows.filter(r => months.includes(r.month) && Number(r.amount) > 0 && (!taken.has(r.id) || ehParcial(r)))
       .sort((a, b) => (b.month === months[0] ? 1 : 0) - (a.month === months[0] ? 1 : 0) || Number(b.amount) - Number(a.amount)).slice(0, 30);
+    const cands = base.flatMap(r => {
+      const full = { id: r.id, c: Math.round(Number(r.amount) * 100), v: ehParcial(r) ? 'cheio' : '' };
+      if (!ehParcial(r)) return [full];
+      const falta = Number(parcialRecebido[r.id]) > 0 ? [{ id: r.id, c: Math.round((Number(r.amount) - Number(parcialRecebido[r.id])) * 100), v: 'falta' }] : [];
+      return [full, ...falta];
+    });
     if (!cands.length) return;
     const ids = bankSubsetFor(cands, Math.round(Math.abs(Number(t.amount)) * 100));
     if (!ids || !ids.length) return;
-    ids.forEach(id => taken.add(id));
+    ids.forEach(x => taken.add(x.id || x));
     todo.push({ txn: t.id, ids });
   });
   const cl = db.adapter.client;
   for (const x of todo) {
-    const { error } = await cl.from('tempo_bank_reimb_links').insert(x.ids.map(r => ({ reimb_row_id: r, txn_id: x.txn })));
+    const rowIds = x.ids.map(r => r.id || r);
+    const { error } = await cl.from('tempo_bank_reimb_links').insert(rowIds.map(r => ({ reimb_row_id: r, txn_id: x.txn })));
     if (error) { toast('Erro: ' + error.message); break; }
-    (BANK.links = BANK.links || []).push(...x.ids.map(r => ({ reimb_row_id: r, txn_id: x.txn })));
+    (BANK.links = BANK.links || []).push(...rowIds.map(r => ({ reimb_row_id: r, txn_id: x.txn })));
+    // linha parcial que recebeu o cheio ou o que faltava: está completa
+    const feito = rbStatusId('reimb_refund', 'Feito!'); const txn = (BANK.every || []).find(t => t.id === x.txn);
+    x.ids.filter(r => r.v).forEach(r => {
+      const row = db.get('tempo_reimb_rows', r.id); if (!row || !feito) return;
+      const m = { ...db.setting('rbParcial', {}) }; delete m[row.id]; db.setSetting('rbParcial', m);
+      db.update('tempo_reimb_rows', row.id, { refund_id: feito, refunded_on: txn?.posted_on || null, note: `${row.note ? row.note + ' · ' : ''}Completado em ${fmtDate(txn?.posted_on)} (${r.v === 'falta' ? 'veio o que faltava' : 'veio o valor cheio'})` }, true);
+    });
   }
   const marcou = bankMarcaReembolsadas();
   return !!todo.length || marcou;
