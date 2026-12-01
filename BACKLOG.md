@@ -1191,3 +1191,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.73: tarefa planejada que está sendo registrada: o registro pinta do começo até agora e o plano só aparece dali para baixo.
 - V3.02.74: o plano da tarefa registrada recomeça depois do registro mesmo que o registro tenha começado depois do início planejado.
 - V3.02.75: seletor de projeto do registro mostra os fechados no fim da coluna (clique pergunta 'Reabrir projeto?'); lembretes padrão não se multiplicam mais (cada parte só é semeada se não existir).
+- V3.02.76: linha 'Reunião' da lista de tarefas alinhada com as outras (espaço do chevron); o app funde sozinho cópias de status e tipos de trabalho na abertura.

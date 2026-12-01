@@ -61,6 +61,29 @@ function seedConfig() {
   DEFAULT_REMINDERS.forEach(r => { if (!db.where('tempo_reminders', x => x.kind === r.kind && x.name === r.name).length) db.insert('tempo_reminders', { ...r, done: false, lastFired: null }, true); });
 }
 
+/* Funde cópias de status e tipos de trabalho (1/12): fica a mais antiga de cada nome, as referências passam para ela e as outras são apagadas.
+   Roda na abertura; sem duplicados não faz nada. */
+function fundirDuplicadosConfig() {
+  const alvos = [['tempo_status_options', s => s.kind + '|' + String(s.name || '').trim().toLowerCase()], ['tempo_work_types', w => String(w.name || '').trim().toLowerCase()]];
+  const mapa = new Map();
+  alvos.forEach(([tab, chave]) => {
+    const grupos = new Map();
+    db.all(tab).slice().sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))).forEach(r => { const k = chave(r); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(r); });
+    grupos.forEach(l => l.slice(1).forEach(d => mapa.set(d.id, { tab, keep: l[0].id })));
+  });
+  if (!mapa.size) return 0;
+  Object.keys(db.data || {}).forEach(tab => {
+    if (alvos.some(a => a[0] === tab)) return;
+    db.all(tab).forEach(r => {
+      const mud = {};
+      Object.keys(r).forEach(k => { const v = r[k]; if (typeof v === 'string' && mapa.has(v) && /(_id|^status|^tipo|^work)/i.test(k)) mud[k] = mapa.get(v).keep; });
+      if (Object.keys(mud).length) db.update(tab, r.id, mud, true);
+    });
+  });
+  mapa.forEach((m, id) => db.remove(m.tab, id, true));
+  return mapa.size;
+}
+
 /* ---------- consultas básicas ---------- */
 const statuses = (kind) => {
   // Sem opções repetidas no menu: vários registros com o mesmo nome contam como um só (o primeiro pela ordem).
