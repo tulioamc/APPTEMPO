@@ -1148,3 +1148,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.30 — Saúde: páginas reservadas Sono, Nutrição e Academia
 - V3.02.31 — Exames: chevron redondo (tamanho fixo) e busca/filtros em caixa branca com borda, bem visíveis
 - V3.02.32 — Exames: botão 'Enviar mais de um exame' (salva e abre outro em branco) e 'Vários PDFs' (cada PDF vira um exame)
+- V3.02.33 — Exames: rede de segurança — o exame fica guardado no aparelho (IndexedDB) até o banco confirmar; se falhar ou a aba fechar, é reenviado ao abrir o app, com aviso de erro de 10s

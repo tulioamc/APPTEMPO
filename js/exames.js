@@ -182,7 +182,7 @@ async function exmCarregar() {
     EXM.erro = error ? (/relation|does not exist|schema cache/i.test(error.message || '') ? 'A tabela de exames ainda não foi criada no banco.' : error.message) : '';
     EXM.lista = error ? [] : data || [];
   } finally { EXM.carregando = false; if (S.route === 'exames' || S.route === 'examestulio') render(); }
-  exmEnviaIcloudPendentes(); exmRetomaPendentes();
+  exmEnviaIcloudPendentes(); exmRetomaFila(); exmRetomaPendentes();
 }
 const EXM_SEM_IMG = 'id,user_id,paciente,titulo,tipo,data_exame,laboratorio,medico,palavras,texto_ocr,resumo,atencao,blocos,icloud_em,created_at,updated_at';
 /* Abre rápido: traz só os textos. As imagens das páginas (pesadas) vêm só quando alguém precisa delas. */
@@ -416,14 +416,36 @@ async function exmVariosPDFs(files, ly) {
   }
 }
 /* Grava o exame no banco e processa (OCR + IA) em segundo plano. */
-function exmGravaBg(row, cli) {
-  (async () => {
+/* Fila de segurança (IndexedDB): o exame fica guardado no aparelho até o banco confirmar; se algo falhar ou a aba fechar, ele é reenviado ao abrir o app. */
+const exmFila = (() => {
+  const abre = () => new Promise((ok, no) => { const r = indexedDB.open('tempo-exames-fila', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const tx = async (modo, fn) => { const d = await abre(); return new Promise((ok, no) => { const t = d.transaction('f', modo), o = fn(t.objectStore('f')); t.oncomplete = () => ok(o && o.result); t.onerror = () => no(t.error); }); };
+  return { put: (k, v) => tx('readwrite', s => s.put(v, k)), del: (k) => tx('readwrite', s => s.delete(k)),
+    todos: async () => { const d = await abre(); return new Promise((ok) => { const out = []; const c = d.transaction('f').objectStore('f').openCursor(); c.onsuccess = () => { const x = c.result; if (x) { out.push({ k: x.key, v: x.value }); x.continue(); } else ok(out); }; c.onerror = () => ok(out); }); } };
+})();
+const EXM_ENVIANDO_FILA = new Set();
+async function exmEnviaFila(k, row, cli) {
+  if (EXM_ENVIANDO_FILA.has(k)) return; EXM_ENVIANDO_FILA.add(k);
+  try {
     const { data, error } = await cli.from('tempo_exames').insert(row).select('*').single();
-    if (error) return toast('Não consegui salvar o exame: ' + error.message);
+    if (error) { toast('Não consegui salvar o exame (' + error.message + '). Ele ficou guardado no aparelho e será reenviado ao abrir o app.', { ms: 10000 }); return; }
+    try { await exmFila.del(k); } catch (er) { /* já salvo */ }
     EXM.lista = [data, ...(EXM.lista || [])]; render(); toast('Exame salvo. Lendo as páginas em segundo plano.');
     if (exmMac()) exmManda(data); else toast('O PDF vai para o iCloud quando o app do Mac abrir esta tela.');
     exmSegundoPlano(data);
+  } catch (er) { toast('Não consegui salvar o exame agora. Ele ficou guardado no aparelho e será reenviado.', { ms: 10000 }); }
+  finally { EXM_ENVIANDO_FILA.delete(k); }
+}
+function exmGravaBg(row, cli) {
+  (async () => {
+    const k = 'e' + Date.now() + Math.random().toString(36).slice(2, 7);
+    try { await exmFila.put(k, row); } catch (er) { /* sem IndexedDB: segue sem a rede de segurança */ }
+    exmEnviaFila(k, row, cli);
   })();
+}
+async function exmRetomaFila() {
+  const cli = exmCli(); if (!cli) return;
+  try { for (const x of await exmFila.todos()) exmEnviaFila(x.k, x.v, cli); } catch (er) { /* sem fila */ }
 }
 ACTIONS['exm-novo'] = () => {
   EXM.novo = { titulo: '', tipo: '', data: ymd(new Date()), fotos: [], ocupado: false };
