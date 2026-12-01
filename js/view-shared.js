@@ -173,6 +173,7 @@ function pjcDados(p) {
 function pjcPrazoHTML(p) {
   if (!p.deadline) return '';
   const d = daysBetween(ymd(new Date()), p.deadline);
+  if (statusCat(p.status_id) === 'done') return `<span class="pjc-meta">${icon('flag')}${fmtDate(p.deadline).slice(0, 5)}</span>`;   // concluído não fica "atrasado"
   const txt = d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : d < 0 ? `${-d}d atrasado` : fmtDate(p.deadline).slice(0, 5);
   return `<span class="pjc-meta${d < 0 ? ' late' : d <= 1 ? ' perto' : ''}">${icon('flag')}${txt}</span>`;
 }

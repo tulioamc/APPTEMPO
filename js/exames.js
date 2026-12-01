@@ -187,7 +187,15 @@ async function exmCarregar() {
   try {
     const { data, error } = await cli.from('tempo_exames').select(EXM_LEVE).order('data_exame', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false });
     EXM.erro = error ? (/relation|does not exist|schema cache/i.test(error.message || '') ? 'A tabela de exames ainda não foi criada no banco.' : error.message) : '';
-    EXM.lista = error ? [] : data || [];
+    if (error) EXM.lista = [];
+    else {
+      /* uma carga que começou antes da leitura da IA terminar traz o exame sem resumo: fica o que é mais novo */
+      const loc = new Map((EXM.lista || []).map(x => [x.id, x])), agora = Date.now();
+      const nova = (data || []).map(r => { const v = loc.get(r.id); return v && String(v.updated_at || '') > String(r.updated_at || '') ? { ...r, ...v } : r; });
+      const ids = new Set(nova.map(r => r.id));
+      (EXM.lista || []).forEach(v => { if (!ids.has(v.id) && agora - new Date(v.created_at || 0).getTime() < 120000) nova.unshift(v); });   // acabou de entrar e a carga ainda não viu
+      EXM.lista = nova;
+    }
   } finally { EXM.carregando = false; if (S.route === 'exames' || S.route === 'examestulio') render(); }
   exmEnviaIcloudPendentes(); exmRetomaFila(); exmRetomaPendentes();
 }

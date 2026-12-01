@@ -1024,3 +1024,14 @@ html.v3 input[type=checkbox]:not(:checked):hover { box-shadow: inset 0 0 0 1.6px
 @media (max-width: 640px) { .uso-sep { display: none; } }
 /* campo escondido (hidden) nunca aparece, mesmo dentro de pilha ou grade (a cobrança por sessão aparecia sem o checkbox marcado) */
 .stack[hidden], .row[hidden], .grid2[hidden], .field[hidden] { display: none !important; }
+
+/* Fila 1/12: rolagem do menu escura (também no Safari/app do Mac), setas do menu sem bola, cabeçalhos na cor do cliente, cards de projeto encaixados */
+html.v3 .sidebar::-webkit-scrollbar, html.v3 .sidebar *::-webkit-scrollbar { width: 8px; background: var(--v3-shell); }
+html.v3 .sidebar::-webkit-scrollbar-track, html.v3 .sidebar *::-webkit-scrollbar-track { background: var(--v3-shell); }
+html.v3 .sidebar::-webkit-scrollbar-thumb, html.v3 .sidebar *::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 8px; }
+html.v3 .sidebar::-webkit-scrollbar-corner { background: var(--v3-shell); }
+html.v3 .sidebar, html.v3 .sidebar * { scrollbar-color: rgba(255,255,255,.22) var(--v3-shell); }
+html.v3 .nav-fold svg { padding: 0; border-radius: 0; background: none; color: #fff; stroke-width: 2.2; width: 16px; height: 16px; opacity: 1; }
+html.v3 .dh.dh-cor .muted, html.v3 .dh.dh-cor .small.muted { color: inherit; opacity: .72; }
+html.v3 .pjc-grid { display: block; column-width: 250px; column-gap: 14px; }
+html.v3 .pjc-grid > * { break-inside: avoid; margin: 0 0 14px; width: 100%; box-sizing: border-box; display: flex; }
