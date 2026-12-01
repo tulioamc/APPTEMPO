@@ -96,6 +96,7 @@ const relTab = (r) => REL_TABS.some(([k]) => k === r);
 const navOn = (id) => S.route === id;
 
 function go(route) {
+  try { if (typeof BANK !== 'undefined' && route !== S.route) BANK.rotaLida = null; } catch (e) { /* a próxima entrada na tela financeira lê de novo */ }
   if (route === 'relatorios') route = relTab(db.setting('relTab', '')) ? db.setting('relTab', '') : 'productivity';
   S.route = route; S.navOpen = false; $('.app')?.classList.remove('nav-open'); $$('.colorpop,.combo-pop,.colmenu').forEach(x => x.remove());
   try { history.replaceState(null, '', '#' + route); } catch (e) {}
@@ -549,7 +550,7 @@ setTimeout(() => { try { logSweep(); logPurge(); } catch (e) { console.warn('log
 setInterval(() => scanAlerts(), 300000);
 setInterval(() => ensureMonthSheets(), 3600000);
 // ao abrir o app, busca extratos e avisos de Pix novos (também acontece ao abrir PJ/PF)
-setTimeout(() => { checkEntries(); if (db.adapter && db.adapter.persistent) bankRefresh(); }, 4000);
+setTimeout(() => { checkEntries(); }, 4000);   /* o extrato do banco só é lido ao entrar nas telas financeiras (ou no botão Atualizar) */
 
 /* ---------- aparência ---------- */
 function applyAppearance() {

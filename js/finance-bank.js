@@ -1410,8 +1410,8 @@ function bankExtratoAviso(hoje) {
 // checkedAt evita loop: render() chama a tela de novo, e a checagem não roda de novo por 60s.
 async function bankRefresh(force) {
   if (!db.adapter || !db.adapter.client || BANK.busy) return;
-  if (!force && Date.now() - BANK.checkedAt < 60000) return;
-  BANK.checkedAt = Date.now(); BANK.busy = true;
+  if (!force && (BANK.rotaLida === S.route || Date.now() - BANK.checkedAt < 60000)) return;   // lê uma vez ao entrar na tela; depois só pelo botão Atualizar
+  BANK.rotaLida = S.route; BANK.checkedAt = Date.now(); BANK.busy = true;
   // mostra logo o que já está salvo; a busca no Gmail atualiza em seguida
   try { await bankLoadTxns(); BANK.busy = true; render(); } catch (e) { /* segue para a busca */ }
   try {
