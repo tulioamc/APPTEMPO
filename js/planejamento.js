@@ -298,9 +298,13 @@ function planoItensDoDia(dia, porDia) {
   planoFixosDoDia(dia).forEach(([a, b, n, m]) => it.push({ k: 'fixo', a, b, n, m }));
   const evs = planoEventos(dia).filter(e => !e.diaTodo);
   // 3 ou mais to-dos no mesmo horário viram um bloco só ("7 to-dos"), com a lista no hover
-  const porHora = {}; evs.filter(e => e.origem === 'todo').forEach(e => { (porHora[e.ini + '|' + e.fim] ||= []).push(e); });
+  // to-dos que estão juntos (mesmo horário, sobrepostos ou colados, até 30 min de folga) grudam num bloco só
+  const gruposTodo = []; const grupoDe = new Map();
+  evs.filter(e => e.origem === 'todo').sort((x, y) => x.ini - y.ini || x.fim - y.fim).forEach(e => { const c = gruposTodo[gruposTodo.length - 1];
+    if (c && e.ini <= c.b + 0.5) { c.l.push(e); c.b = Math.max(c.b, e.fim); } else gruposTodo.push({ a: e.ini, b: e.fim, l: [e] }); });
+  gruposTodo.forEach(c => c.l.forEach(e => grupoDe.set(e, c)));
   evs.forEach(e => {
-    if (e.origem === 'todo') { const g = porHora[e.ini + '|' + e.fim]; if (g.length >= (db.setting('planoModo', 'semana') === 'dia' ? 3 : 2)) { /* na semana a coluna é estreita: 2 to-dos no mesmo horário já viram um bloco só */ if (g[0] === e) it.push({ k: 'todos', a: e.ini, b: e.fim, lista: g }); return; } }
+    if (e.origem === 'todo') { const gc = grupoDe.get(e); const g = gc.l; if (g.length >= (db.setting('planoModo', 'semana') === 'dia' ? 3 : 2)) { /* na semana a coluna é estreita: 2 to-dos no mesmo horário já viram um bloco só */ if (g[0] === e) it.push({ k: 'todos', a: gc.a, b: gc.b, lista: g }); return; } }
     it.push({ k: e.origem === 'todo' ? 'todo' : 'evento', a: e.ini, b: e.fim, e });
   });
   planoFeitosDoDia(dia).forEach(f => it.push({ k: 'feito', a: f.ini, b: f.fim, f }));
@@ -1254,8 +1258,10 @@ ACTIONS['pl-encaixar'] = (el) => {
         const n = db.get('tempo_notices', x.el.dataset.id);
         if (n) db.update('tempo_notices', n.id, { data: { ...(n.data || {}), due: `${dia}T${planoHora(a)}`, end: b < 24 ? planoHora(b) : null, semHora: false } }, true);
       } else if (x.kind === 'todos') {   // bloco com vários to-dos: anda inteiro, todos juntos
-        String(x.el.dataset.ids || '').split(',').filter(Boolean).forEach(id => { const n = db.get('tempo_notices', id);
-          if (n) db.update('tempo_notices', n.id, { data: { ...(n.data || {}), due: `${dia}T${planoHora(a)}`, end: b < 24 ? planoHora(b) : null, semHora: false } }, true); });
+        const hm = (t) => { const m = String(t || '').match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1]) + Number(m[2]) / 60 : null; }; const dh = a - x.ini;
+        String(x.el.dataset.ids || '').split(',').filter(Boolean).forEach(id => { const n = db.get('tempo_notices', id); if (!n) return;
+          const i0 = hm(String(n.data?.due || '').slice(11)) ?? x.ini, f0 = hm(n.data?.end); const i1 = Math.max(0, Math.min(23.75, i0 + dh)); const f1 = f0 !== null ? Math.min(24, f0 + dh) : null;
+          db.update('tempo_notices', n.id, { data: { ...(n.data || {}), due: `${dia}T${planoHora(i1)}`, end: f1 !== null && f1 < 24 ? planoHora(f1) : null, semHora: false } }, true); });
       } else if (x.kind === 'prazo' && x.el.dataset.ent) {
         const pid = x.el.dataset.pid; projEntregasSalvar(pid, projEntregas(pid).map(z => z.id === x.el.dataset.ent ? { ...z, dia, hora: planoHora(a) } : z));
       } else if (x.kind === 'prazo') {
