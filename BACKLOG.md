@@ -1143,3 +1143,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.25 — Exames: Baixar PDF volta a funcionar (janela com link Baixar/Abrir; no Mac salva na pasta do iCloud)
 - V3.02.26 — Exames do Tulio: mesma tela e mesmo código dos do Rafa; a IA lê o nome do paciente (Rafael/Rafa/RN de Amanda → Rafael; Tulio → Tulio) e manda o exame para a lista certa; Mac guarda em _TULIO/_Exames
 - V3.02.27 — Exames: câmera própria com Repetir / Continuar fotografando / Concluir; anexa todas as fotos no fim
+- V3.02.28 — Exames: data antes do título (25/11/2026 - …); exames sem resumo voltam a ser lidos sozinhos ao abrir o app (se a aba fechou no meio); lista do Tulio atualiza ao carregar

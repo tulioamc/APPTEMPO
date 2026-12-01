@@ -164,14 +164,25 @@ async function exmBaixaPDF(e) {
 
 /* ---------- banco ---------- */
 const EXM_LEVE = 'id,paciente,titulo,tipo,data_exame,laboratorio,medico,palavras,texto_ocr,resumo,atencao,blocos,icloud_em,created_at,updated_at';
+/* Se a aba fechou ou recarregou no meio do processamento, retoma sozinho: exames recentes ainda sem resumo voltam a ser lidos (1 vez por abertura do app). */
+const EXM_RETOMOU = new Set();
+async function exmRetomaPendentes() {
+  const limite = Date.now() - 3 * 864e5;
+  for (const x of (EXM.lista || [])) {
+    if (x.resumo || EXM_RETOMOU.has(x.id) || (EXM.proc && EXM.proc.has(x.id)) || new Date(x.created_at).getTime() < limite) continue;
+    EXM_RETOMOU.add(x.id); const e = await exmCompleto(x.id, true); if (!e || e.resumo) continue;
+    const i = EXM.lista.findIndex(y => y.id === x.id); if (i >= 0) EXM.lista[i] = Object.assign(EXM.lista[i], e);
+    await exmSegundoPlano(EXM.lista[i] || e);
+  }
+}
 async function exmCarregar() {
   const cli = exmCli(); if (!cli || EXM.carregando) return; EXM.carregando = true;
   try {
     const { data, error } = await cli.from('tempo_exames').select(EXM_LEVE).order('data_exame', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false });
     EXM.erro = error ? (/relation|does not exist|schema cache/i.test(error.message || '') ? 'A tabela de exames ainda não foi criada no banco.' : error.message) : '';
     EXM.lista = error ? [] : data || [];
-  } finally { EXM.carregando = false; if (S.route === 'exames') render(); }
-  exmEnviaIcloudPendentes();
+  } finally { EXM.carregando = false; if (S.route === 'exames' || S.route === 'examestulio') render(); }
+  exmEnviaIcloudPendentes(); exmRetomaPendentes();
 }
 const EXM_SEM_IMG = 'id,user_id,paciente,titulo,tipo,data_exame,laboratorio,medico,palavras,texto_ocr,resumo,atencao,blocos,icloud_em,created_at,updated_at';
 /* Abre rápido: traz só os textos. As imagens das páginas (pesadas) vêm só quando alguém precisa delas. */
@@ -205,6 +216,8 @@ if (window.TempoBridge) window.TempoBridge.exameSalvo = async (id, ok) => {
 
 /* ---------- lista ---------- */
 const exmAno = (e) => (e.data_exame || e.created_at || '').slice(0, 4);
+/* Título exibido: "25/11/2026 - Avaliação cardiológica…" (a data vem antes do título). */
+const exmTitulo = (e) => { const t = e.titulo || 'Exame sem título'; return e.data_exame && !t.startsWith(fmtDate(e.data_exame)) ? `${fmtDate(e.data_exame)} - ${t}` : t; };
 const exmData = (e) => e.data_exame ? fmtDate(e.data_exame) : 'sem data';
 const exmTextoBusca = (e) => [e.titulo, e.tipo, e.laboratorio, e.medico, ...(e.palavras || []), e.texto_ocr, e.resumo, ...(e.atencao || []), ...(e.blocos || []).flatMap(b => [b.titulo, b.texto, b.descricao, ...(b.colunas || []), ...(b.linhas || []).flat()])].filter(Boolean).join(' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function exmFiltrada() {
@@ -216,7 +229,7 @@ function exmCards() {
   const l = exmFiltrada();
   if (!l.length) return `<div class="muted small">${(EXM.lista || []).some(e => (e.paciente || 'Rafael') === exmPessoa()) ? 'Nenhum exame com esse filtro.' : 'Nenhum exame ainda. Toque em “Novo exame” e tire as fotos.'}</div>`;
   return l.map(e => `<button type="button" class="exm-card" data-act="exm-abre" data-id="${e.id}">
-    <span class="exm-card-t"><b>${esc(e.titulo || 'Exame sem título')}</b><span class="small muted">${esc(exmData(e))}${e.tipo ? ' · ' + esc(e.tipo) : ''}${e.laboratorio ? ' · ' + esc(e.laboratorio) : ''}</span></span>
+    <span class="exm-card-t"><b>${esc(exmTitulo(e))}</b><span class="small muted">${[e.tipo, e.laboratorio].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</span></span>
     ${EXM.proc && EXM.proc.has(e.id) ? '<span class="tag" title="O app está lendo as páginas e preenchendo os dados; você pode continuar usando o app">Processando em segundo plano…</span>' : ''}
     ${(e.atencao || []).length ? `<span class="tag exm-atn" title="Pontos de atenção">${e.atencao.length} ${e.atencao.length === 1 ? 'ponto' : 'pontos'} de atenção</span>` : ''}
     <span class="small exm-card-r">${e.resumo ? esc(e.resumo.length > 220 ? e.resumo.slice(0, 220).trimEnd() + '…' : e.resumo) : '<span class="faint">Sem resumo ainda.</span>'}</span></button>`).join('');
@@ -430,7 +443,7 @@ const exmSec = (titulo, corpo, { aberto = false, cls = '', nota = '', lazy = '' 
 function exmDetalheHTML(e) {
   const atn = (e.atencao || []).length ? exmSec('Pontos de atenção', `<ul>${e.atencao.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`, { aberto: true, cls: 'exm-sec-atn' }) : '';
   const res = exmSec('Resumo', e.resumo ? `<p>${esc(e.resumo)}</p>` : `<p class="muted">Ainda sem resumo. Use “Colar resultado da IA”: copie as instruções, mande as páginas para o GPT e cole a resposta.</p>`, { aberto: true });
-  return `<div class="dh"><div class="grow"><span class="small muted">${esc(exmData(e))}${e.tipo ? ' · ' + esc(e.tipo) : ''}${e.laboratorio ? ' · ' + esc(e.laboratorio) : ''}${e.medico ? ' · ' + esc(e.medico) : ''}</span><h2 style="margin-top:2px">${esc(e.titulo || 'Exame')}</h2></div>
+  return `<div class="dh"><div class="grow"><span class="small muted">${[e.tipo, e.laboratorio, e.medico].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</span><h2 style="margin-top:2px">${esc(exmTitulo({ ...e, titulo: e.titulo || 'Exame' }))}</h2></div>
     <button class="btn sm" data-exm-ia title="A IA lê as páginas e propõe título, data, tipo, palavras-chave e resumo para você conferir">Ler com IA</button><button class="btn sm" data-exm-pdf title="Baixa o PDF com todas as páginas">Baixar PDF</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
   <div class="db stack" style="gap:14px">${res}${atn}
     ${(e.blocos || []).length ? exmSec('O que está escrito no exame', exmBlocosCorpo(e), { lazy: 'blocos' }) : ''}
