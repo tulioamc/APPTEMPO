@@ -454,25 +454,32 @@ const EXM_ENVIANDO_FILA = new Set();
 async function exmEnviaFila(k, row, cli) {
   if (EXM_ENVIANDO_FILA.has(k)) return; EXM_ENVIANDO_FILA.add(k);
   try {
-    const { data, error } = await cli.from('tempo_exames').insert(row).select('*').single();
+    // 1/12: o banco devolve só os campos leves (antes devolvia o exame inteiro, com as imagens: 3 MB de volta por exame)
+    let r = await cli.from('tempo_exames').insert(row).select(EXM_SEM_IMG).single();
+    if (r.error) { await new Promise(ok => setTimeout(ok, 4000)); r = await cli.from('tempo_exames').insert(row).select(EXM_SEM_IMG).single(); }   // uma segunda tentativa antes de avisar
+    const { data: leve, error } = r;
     if (error) { toast('Não consegui salvar o exame (' + error.message + '). Ele ficou guardado no aparelho e será reenviado ao abrir o app.', { ms: 10000 }); return; }
     try { await exmFila.del(k); } catch (er) { /* já salvo */ }
-    EXM.lista = [data, ...(EXM.lista || [])]; render(); toast('Exame salvo. Lendo as páginas em segundo plano.');
+    EXM.lista = [leve, ...(EXM.lista || [])]; render(); toast('Exame salvo. Lendo as páginas em segundo plano.');
+    const data = { ...leve, paginas: row.paginas, originais: row.originais };   // as imagens já estão aqui: não precisam voltar do banco
     if (exmMac()) exmManda(data); else toast('O PDF vai para o iCloud quando o app do Mac abrir esta tela.');
     exmSegundoPlano(data);
   } catch (er) { toast('Não consegui salvar o exame agora. Ele ficou guardado no aparelho e será reenviado.', { ms: 10000 }); }
   finally { EXM_ENVIANDO_FILA.delete(k); }
 }
+/* Um exame por vez: vários PDFs de uma vez não disparam todos os envios juntos (derrubava o banco com 500/502). */
+let EXM_CADEIA = Promise.resolve();
+const exmNaCadeia = (fn) => { EXM_CADEIA = EXM_CADEIA.then(fn).catch(() => {}); return EXM_CADEIA; };
 function exmGravaBg(row, cli) {
   (async () => {
     const k = 'e' + Date.now() + Math.random().toString(36).slice(2, 7);
     try { await exmFila.put(k, row); } catch (er) { /* sem IndexedDB: segue sem a rede de segurança */ }
-    exmEnviaFila(k, row, cli);
+    exmNaCadeia(() => exmEnviaFila(k, row, cli));
   })();
 }
 async function exmRetomaFila() {
   const cli = exmCli(); if (!cli) return;
-  try { for (const x of await exmFila.todos()) exmEnviaFila(x.k, x.v, cli); } catch (er) { /* sem fila */ }
+  try { for (const x of await exmFila.todos()) exmNaCadeia(() => exmEnviaFila(x.k, x.v, cli)); } catch (er) { /* sem fila */ }
 }
 const exmNovoAbre = (multi) => {
   EXM.novo = { titulo: '', tipo: '', data: ymd(new Date()), fotos: [], ocupado: false, multi: !!multi };
