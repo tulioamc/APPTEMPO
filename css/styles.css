@@ -3197,3 +3197,11 @@ html.v3 .rf-cell.rf-auto:not(.rf-none) { border: 1.5px dashed rgba(255,255,255,.
 .vc-lapis .vc-lp-v { font-style: italic; font-size: 13px; color: var(--fg-2, var(--fg-3)); }
 .todo-sec { margin: 14px 0 4px; }
 .todo-sec:first-child { margin-top: 2px; }
+/* Resumo do dia: linha = check · hora · texto · situação (o .rep-li padrão é uma grade de 3 colunas) */
+.rep-li.rs-li { display: flex; gap: 10px; align-items: center; padding: 6px 0; }
+.rs-li > input[type=checkbox] { flex: none; }
+.rs-li > .mono { flex: none; min-width: 96px; white-space: nowrap; }
+.rs-li > .grow { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; overflow-wrap: anywhere; }
+.rs-li > .grow > .act-chip { flex: none; max-width: 100%; }
+.rs-li > .small { flex: none; white-space: nowrap; }
+@media (max-width: 640px) { .rs-li > .mono { min-width: 84px; } }

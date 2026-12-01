@@ -139,7 +139,7 @@ ACTIONS['resumo-det'] = (el) => {
   } else if (tipo === 'p') {
     const t = db.get('tempo_tasks', a); if (!t) return; titulo = t.name; li.push(['Projeto', db.get('tempo_projects', t.project_id)?.name || '—'], ['Prazo', fmtDate(t.deadline) + (t.deadline_time ? ' · ' + t.deadline_time : '')], ['Status', statusName(t.status_id)]);
   }
-  openLayer({ html: `<div class="dh"><h2>${esc(titulo)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar">${icon('x')}</button></div><div class="db stack" style="gap:8px">${li.map(([l, v]) => `<div class="rep-li"><span class="lbl" style="min-width:96px">${esc(l)}</span><span class="grow">${esc(String(v))}</span></div>`).join('')}</div>` });
+  openLayer({ html: `<div class="dh"><h2>${esc(titulo)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar">${icon('x')}</button></div><div class="db stack" style="gap:8px">${li.map(([l, v]) => `<div class="rep-li rs-li"><span class="lbl" style="min-width:96px">${esc(l)}</span><span class="grow">${esc(String(v))}</span></div>`).join('')}</div>` });
 };
 
 /* Resumo do dia = só o PLANEJADO do dia aberto (nada de gráficos nem do que foi registrado: isso é o Relatório).
@@ -166,7 +166,7 @@ function resumoDiaPanelHTML(day) {
   const tag = (e) => `<span class="small ${e === 'faltou' ? '' : 'muted'}" style="${e === 'faltou' ? 'font-weight:600' : ''}">${e === 'feito' ? 'feito' : e === 'faltou' ? 'faltou' : 'a fazer'}</span>`;
   const checks = db.setting('resumoChecks', {})[dia] || {};
   // cada linha: check ao lado + clique na linha abre os detalhes
-  const linha = (k, marcado, a, b, c = '') => `<div class="rep-li" data-act="resumo-det" data-dia="${dia}" data-k="${esc(k)}" style="cursor:pointer"><input type="checkbox" data-act="resumo-chk" data-dia="${dia}" data-k="${esc(k)}" ${marcado ? 'checked' : ''} aria-label="Marcar como feito" data-tip="Marcar como feito"><span class="mono small muted" style="min-width:96px">${a}</span><span class="grow">${b}</span>${c}</div>`;
+  const linha = (k, marcado, a, b, c = '') => `<div class="rep-li rs-li" data-act="resumo-det" data-dia="${dia}" data-k="${esc(k)}" style="cursor:pointer"><input type="checkbox" data-act="resumo-chk" data-dia="${dia}" data-k="${esc(k)}" ${marcado ? 'checked' : ''} aria-label="Marcar como feito" data-tip="Marcar como feito"><span class="mono small muted" style="min-width:96px">${a}</span><span class="grow">${b}</span>${c}</div>`;
   // to-dos, compromissos e entregas
   const evs = typeof planoEventos === 'function' ? planoEventos(dia) : [];
   const todos = evs.filter(e => e.origem === 'todo').sort((x, y) => (x.diaTodo ? -1 : 0) - (y.diaTodo ? -1 : 0) || x.ini - y.ini);
