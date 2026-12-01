@@ -152,8 +152,10 @@ function exmPDF(paginas) {
 const exmBytesB64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 const exmNomeArq = (e) => `${e.data_exame || (e.created_at || '').slice(0, 10) || 'sem-data'}_${String(e.titulo || 'Exame').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'Exame'}`;
 async function exmBaixaPDF(e) {
-  toast('Preparando o PDF…'); const u = exmPDF(await exmGarantePaginas(e)); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })); a.download = exmNomeArq(e) + '.pdf';
-  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast('Preparando o PDF…'); const pags = await exmGarantePaginas(e); if (!pags.length) return toast('Este exame não tem páginas.');
+  if (exmMac()) { await exmManda({ ...e, paginas: pags, originais: [] }); return toast('PDF salvo de novo na pasta do iCloud.'); }   // no app do Mac o download por link não funciona: o PDF vai para a pasta
+  const url = URL.createObjectURL(new Blob([exmPDF(pags)], { type: 'application/pdf' })), nome = exmNomeArq(e) + '.pdf';
+  const l = openLayer({ html: `<div class="dh"><h2>PDF pronto</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div><div class="db stack" style="gap:10px"><div class="small muted">${esc(nome)} · ${pags.length} ${pags.length === 1 ? 'página' : 'páginas'}</div><div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn primary" href="${url}" download="${esc(nome)}" title="Baixa o PDF">Baixar</a><a class="btn" href="${url}" target="_blank" rel="noopener" title="Abre o PDF em outra aba">Abrir</a></div></div>`, onClose: () => setTimeout(() => URL.revokeObjectURL(url), 60000) });
 }
 
 /* ---------- banco ---------- */
