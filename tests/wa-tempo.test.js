@@ -29,7 +29,7 @@ test('liga pelo valor, põe SR e protocolo na nota e marca o requerimento como F
   const aloma = novo('Aloma', 1960); novo('Raquel', 1500);
   t.tempoReport({ id: 'x', contato: 'tempo', tipo: 'tempo', texto: UNICO, data: '2026-12-01', arquivo: '/p/Protocolo_3178119956.jpg' });
   const r = t.db.get('tempo_reimb_rows', aloma.id);
-  assert.match(r.note, /3178119956/); assert.match(r.note, /00624620261201048290/);
+  assert.equal(r.note, 'SR 3178119956 · Protocolo 00624620261201048290 · Pedido 01/12');
   assert.equal(t.rbName('reimb_req', r.req_id), 'Feito'); assert.equal(r.req_on, '2026-12-01');
   assert.equal(r.files[0].tipo, 'protocolo');
   // de novo: não duplica

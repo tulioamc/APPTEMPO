@@ -35,6 +35,8 @@ async function tempoPelaAPI(texto) {
   return JSON.parse(m[0]);
 }
 
+/* Texto padrão que o app escreve na Anotação (sempre o mesmo formato; ninguém escreve à mão): "SR 3178119956 · Protocolo 0062… · Pedido 01/12". */
+const tempoNotaPadrao = (p, dia) => `SR ${p.sr}${p.protocolo ? ` · Protocolo ${p.protocolo}` : ''}${dia ? ` · Pedido ${String(dia).slice(8, 10)}/${String(dia).slice(5, 7)}` : ''}`;
 /* Liga um protocolo à linha do mês. Devolve { ok, nome } ou { ok: false, motivo }. */
 function tempoLigar(p, ym, arquivo, dia) {
   const sr = String(p.sr);
@@ -52,10 +54,12 @@ function tempoLigar(p, ym, arquivo, dia) {
   }
   const atual = rbName('reimb_req', row.req_id);
   const upd = {};
-  const rotulo = `SR ${sr}${p.protocolo ? ` · protocolo ${p.protocolo}` : ''}`;
+  const rotulo = tempoNotaPadrao(p, dia);
   const nota = String(row.note || '').trim();
-  if (!nota.includes(sr)) upd.note = [nota, rotulo].filter(Boolean).join(' · ');
-  else if (p.protocolo && !nota.includes(p.protocolo)) upd.note = nota.replace(`SR ${sr}`, rotulo);
+  // tira do texto qualquer versão antiga deste mesmo protocolo (ex.: escrita à mão) e põe o padrão no fim
+  const resto = nota.split(' · ').filter(x => x && !x.includes(sr) && !/^Protocolo \d|^protocolo \d|^Pedido \d|em análise|solicitada em/i.test(x)).join(' · ');
+  const novaNota = [resto, rotulo].filter(Boolean).join(' · ');
+  if (novaNota !== nota) upd.note = novaNota;
   if (!/^Refeito/.test(atual)) { const id = rbStatusId('reimb_req', status); if (id) upd.req_id = id; }
   if (!row.req_on) upd.req_on = dia;
   if (!row.amount && p.valor) { upd.amount = p.valor; upd.suggested_amount = null; }
