@@ -1162,3 +1162,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.44: extrato do banco só é lido ao entrar nas telas financeiras (e no botão Atualizar), sem releitura a cada minuto nem ao abrir o app.
 - V3.02.45: aviso de exame repetido (mesma pessoa, data e nome).
 - V3.02.46: extrato do banco lido também ao abrir o app e a cada 60 min (com o app visível).
+- V3.02.47: aviso EXAME REPETIDO com botão 'Ver o que já tem registrado'.

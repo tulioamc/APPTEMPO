@@ -263,6 +263,7 @@ VIEWS.exames = exmView; VIEWS.examestulio = exmView;
 ACTIONS['exm-modo'] = (el) => { EXM.modo = el.dataset.v; try { localStorage.setItem('exm-modo', EXM.modo); } catch (er) { /* sem armazenamento */ } render(); };
 function exmVerSimilares(e) { EXM.similar = exmChave(e); EXM.similarNome = e.titulo; EXM.q = ''; EXM.tipo = ''; EXM.ano = ''; while (layers.length) topLayer().close(); const rota = (e.paciente || 'Rafael') === 'Tulio' ? 'examestulio' : 'exames'; if (S.route !== rota) go(rota); else render(); }
 ACTIONS['exm-sim'] = (el) => { const e = (EXM.lista || []).find(x => x.id === el.dataset.id); if (e) exmVerSimilares(e); };
+ACTIONS['exm-dup-ver'] = (el) => { const n = db.get('tempo_notices', el.dataset.id); const e = n && (EXM.lista || []).find(x => x.id === n.entity_id); if (!e) return toast('Não achei esse exame (talvez já foi apagado).'); while (layers.length) topLayer().close(); exmVerSimilares(e); };
 ACTIONS['exm-sim-x'] = () => { EXM.similar = ''; EXM.similarNome = ''; render(); };
 ACTIONS['exm-ed'] = async (el) => { const e = await exmCompleto(el.dataset.id); if (e) exmEditaDados(e, null); };
 ACTIONS['exm-del'] = async (el) => {
@@ -597,8 +598,8 @@ async function exmAutoAplica(e, j) {
   try {
     const igual = (EXM.lista || []).find(x => x.id !== e.id && (x.paciente || 'Rafael') === quem && x.data_exame && x.data_exame === e.data_exame && exmChave(x) === exmChave(e));
     if (igual && typeof addNotice === 'function') {
-      addNotice({ kind: 'exame', key: 'exm-dup:' + e.id, title: 'Exame repetido? ' + exmTitulo(e), body: 'Já existe um exame igual (mesma pessoa, data e nome). Abra os dois e apague o que sobrar.', entity: 'exame', entity_id: e.id, data: { outro: igual.id } }, true);
-      toast('Atenção: este exame parece repetido (já existe um igual).', { ms: 8000 });
+      addNotice({ kind: 'exame', key: 'exm-dup:' + e.id, title: 'EXAME REPETIDO: ' + exmTitulo(e), body: 'Já existe um exame com a mesma pessoa, data e nome.', entity: 'exame', entity_id: e.id, data: { outro: igual.id } }, true);
+      toast('EXAME REPETIDO', { ms: 8000 });
     }
   } catch (er) { console.warn('exame repetido', er); }
   if (mudou) toast(`Este exame é do ${quem}: foi para “Exames do ${quem === 'Tulio' ? 'Tulio' : 'Rafa'}”.`, { ms: 7000 });
