@@ -42,3 +42,18 @@ test('dentista continua na família das terapias (tabela), mas sem cobrar reembo
   const m = setup([]);
   assert.equal(m.bankFamily('Dentista'), 'dentista');
 });
+
+test('reembolso recebido ligado à linha: "a Pagar" vira Feito! com a data do extrato; Negado não muda', () => {
+  const m = load(['js/config.js', 'js/store.js', 'js/domain.js', 'js/view-expenses.js', 'js/view-reimb.js', 'js/finance-bank.js'], ['BANK', 'db', 'bankMarcaReembolsadas', 'rbStatusId', 'rbName', 'ensureStatusKinds'],
+    { ymd: (d) => d.toISOString().slice(0, 10), fmtMoney0: (v) => 'R$ ' + Math.round(v), esc: (s) => String(s), rbLabel: (x) => x, pfMonthLabel: (x) => x, ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, TABLE_DEFS: {}, toast() {}, render() {}, icon: () => '' });
+  m.db.data = m.db.empty(); m.db.loaded = true; m.ensureStatusKinds();
+  const a = m.db.insert('tempo_reimb_rows', { month: '2026-11', name: 'Claudiane', amount: 7020, refund_id: m.rbStatusId('reimb_refund', 'a Pagar') }, true);
+  const b = m.db.insert('tempo_reimb_rows', { month: '2026-11', name: 'Patrícia', amount: 1050, refund_id: m.rbStatusId('reimb_refund', 'Negado') }, true);
+  m.BANK.every = [{ id: 't1', flow: 'in', posted_on: '2026-11-30', amount: 8070 }];
+  m.BANK.links = [{ txn_id: 't1', reimb_row_id: a.id }, { txn_id: 't1', reimb_row_id: b.id }];
+  assert.equal(m.bankMarcaReembolsadas(), true);
+  const ra = m.db.get('tempo_reimb_rows', a.id), rb = m.db.get('tempo_reimb_rows', b.id);
+  assert.equal(m.rbName('reimb_refund', ra.refund_id), 'Feito!'); assert.equal(ra.refunded_on, '2026-11-30');
+  assert.equal(m.rbName('reimb_refund', rb.refund_id), 'Negado'); assert.ok(!rb.refunded_on);
+  assert.equal(m.bankMarcaReembolsadas(), false, 'não repete');
+});

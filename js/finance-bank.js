@@ -136,13 +136,28 @@ async function bankAutoReimb() {
     ids.forEach(id => taken.add(id));
     todo.push({ txn: t.id, ids });
   });
-  if (!todo.length) return false;
   const cl = db.adapter.client;
   for (const x of todo) {
     const { error } = await cl.from('tempo_bank_reimb_links').insert(x.ids.map(r => ({ reimb_row_id: r, txn_id: x.txn })));
     if (error) { toast('Erro: ' + error.message); break; }
+    (BANK.links = BANK.links || []).push(...x.ids.map(r => ({ reimb_row_id: r, txn_id: x.txn })));
   }
-  return true;
+  const marcou = bankMarcaReembolsadas();
+  return !!todo.length || marcou;
+}
+// Linha ligada a um reembolso recebido: Reembolso "a Pagar" vira "Feito!" e "Reembolsado em" ganha a data do extrato.
+// Só mexe em quem ainda está "a Pagar" (Negado e Parcial ficam como estão).
+function bankMarcaReembolsadas() {
+  const feito = rbStatusId('reimb_refund', 'Feito!'); if (!feito) return false;
+  const txns = new Map((BANK.every || []).map(t => [t.id, t]));
+  let mexeu = false;
+  (BANK.links || []).forEach(l => {
+    const t = txns.get(l.txn_id), r = db.get('tempo_reimb_rows', l.reimb_row_id);
+    if (!t || !r || t.flow !== 'in' || rbName('reimb_refund', r.refund_id) !== 'a Pagar') return;
+    db.update('tempo_reimb_rows', r.id, { refund_id: feito, refunded_on: r.refunded_on || t.posted_on }, true); mexeu = true;
+  });
+  if (mexeu) db.emit();
+  return mexeu;
 }
 // Sugestões por nome/CNAE viram categoria de verdade (só saídas, e só contrapartes ainda sem categoria).
 // Modo viagem: saída pessoal sem categoria dentro de um período de viagem (Ajustes → Férias e viagens) vira Viagem.

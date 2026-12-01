@@ -1102,3 +1102,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.01.16 — Reembolsos: preencher 'Reembolsado em' passa o Reembolso de 'a Pagar' para 'Feito!'; linhas antigas com data e 'a Pagar' foram acertadas uma vez.
 - V3.01.17 — Resumo do dia: linhas refeitas (check, hora, texto e situação em fila, sem quebrar no celular).
 - V3.01.18 — Comprovante do WhatsApp também compara com o valor que a nota deixou como sugestão: se bater, dá baixa e confirma o valor; se não bater, o aviso diz o valor da nota.
+- V3.01.19 — Reembolso recebido que liga sozinho a uma linha agora passa o Reembolso para 'Feito!' e preenche 'Reembolsado em' com a data do extrato (Negado e Parcial não mudam).
