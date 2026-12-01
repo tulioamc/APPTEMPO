@@ -61,7 +61,12 @@ function seedConfig() {
 }
 
 /* ---------- consultas básicas ---------- */
-const statuses = (kind) => db.where('tempo_status_options', s => s.kind === kind).sort((a, b) => a.order - b.order);
+const statuses = (kind) => {
+  // Sem opções repetidas no menu: vários registros com o mesmo nome contam como um só (o primeiro pela ordem).
+  const vistos = new Set();
+  return db.where('tempo_status_options', s => s.kind === kind).sort((a, b) => a.order - b.order)
+    .filter(s => { const k = String(s.name || '').trim().toLowerCase(); if (vistos.has(k)) return false; vistos.add(k); return true; });
+};
 const statusByCat = (kind, cat) => statuses(kind).find(s => s.category === cat);
 const workTypes = (all) => db.all('tempo_work_types').filter(w => all || !w.archived).sort((a, b) => a.order - b.order);
 const directAgency = () => db.all('tempo_agencies').find(isDirectAgency);

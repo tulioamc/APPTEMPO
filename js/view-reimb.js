@@ -21,24 +21,36 @@ function ensureStatusKinds() {
   }));
 }
 
-/* Cria a tabela do próximo mês a partir do último existente. */
-function rbCreateNextMonth() {
-  const months = rbMonths(); if (!months.length) return null;
-  const src = months[0], target = rbAddMonth(src, 1);
-  if (db.all('tempo_reimb_rows').some(r => r.month === target)) return null;
+/* Mês aberto por qualquer caminho (virada do mês, nota que chegou, botão) já nasce com as terapeutas do mês anterior, sempre,
+   mas zeradas: sem links, sem notas e com os status de volta ao início. Só acrescenta quem ainda não está no mês. */
+const rbNomeKey = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function rbSeedMonth(target) {
+  const src = rbMonths().find(m => m < target); if (!src) return 0;
+  const tem = new Set(rbRows(target).map(r => rbNomeKey(r.name)));
+  let ordem = rbRows(target).reduce((t, r) => Math.max(t, (r.order ?? 0) + 1), 0), n = 0;
   rbRows(src).forEach(r => {
+    if (tem.has(rbNomeKey(r.name))) return;
     // "Não se aplica" se repete no mês novo; o resto volta ao status inicial.
     const na = (kind, id) => rbName(kind, id) === 'Não se aplica';
     db.insert('tempo_reimb_rows', {
-      month: target, name: r.name, note: r.note || '', order: r.order ?? 0,
+      month: target, name: r.name, note: '', order: ordem++,
       // valor do mês anterior vira só sugestão (cinza), não entra nos totais
       amount: null, suggested_amount: r.amount ?? r.suggested_amount ?? null,
       date: `${target}-10`, pay_id: rbStatusId('reimb_pay', 'a Pagar'),
       refund_id: na('reimb_refund', r.refund_id) ? r.refund_id : rbStatusId('reimb_refund', 'a Pagar'),
       req_id: na('reimb_req', r.req_id) ? r.req_id : rbStatusId('reimb_req', 'a Fazer')
     }, true);
+    n++;
   });
-  db.emit();
+  if (n) db.emit();
+  return n;
+}
+/* Cria a tabela do próximo mês a partir do último existente. */
+function rbCreateNextMonth() {
+  const months = rbMonths(); if (!months.length) return null;
+  const target = rbAddMonth(months[0], 1);
+  if (db.all('tempo_reimb_rows').some(r => r.month === target)) return null;
+  rbSeedMonth(target);
   return target;
 }
 /* Chamado ao abrir o app e de tempos em tempos: cria os meses que faltam até o atual. */
@@ -51,6 +63,8 @@ function ensureMonthSheets() {
   }
   const months = rbMonths(); if (!months.length) return;
   const now = ymd(new Date()).slice(0, 7); let guard = 0;
+  // uma vez por mês: o mês atual ganha as terapeutas do mês anterior que ainda faltarem (ex.: mês aberto por uma nota)
+  if (!db.setting('rbSeed_' + now, false) && months.includes(now)) { rbSeedMonth(now); db.setSetting('rbSeed_' + now, true); }
   while (months[0] < now && guard++ < 24) { const t = rbCreateNextMonth(); if (!t) break; months.unshift(t); }
 }
 
@@ -187,6 +201,30 @@ function rbFilesCell(r) {
   return fs.map(f => `<span class="tag c-blue rb-file" role="button" tabindex="0" data-act="file-open" data-path="${esc(f.path)}" data-tip="${esc(`Mostrar no Finder\n${String(f.path).split('/').pop()}`)}">${icon('doc', 'ico')}${f.tipo === 'nota' ? 'Nota fiscal' : f.tipo === 'protocolo' ? 'Protocolo' : 'Comprovante'}</span>`).join('');
 }
 const rbTagOf = (kind, id) => { const st = statuses(kind).find(x => x.id === id); return st ? tag(st.name, st.color, { pill: true }) : '<span class="faint">—</span>'; };
+/* Previsão do reembolso (1/12): data do requerimento + 10 dias úteis (15 se for AT ou acima de R$ 8 mil). Cinza claro; passou do prazo, vermelho claro.
+   Some quando o reembolso é pago (automático ou à mão) ou negado. Conta só fim de semana e feriados nacionais/PE. */
+function rbDiasUteisDepois(iso, n) {
+  const d = new Date(iso + 'T12:00:00'); let falta = n;
+  while (falta > 0) {
+    d.setDate(d.getDate() + 1); const dia = ymd(d);
+    const fer = typeof feriadosDoAno === 'function' && feriadosDoAno(d.getFullYear()).some(f => f.data === dia);
+    if (d.getDay() !== 0 && d.getDay() !== 6 && !fer) falta--;
+  }
+  return ymd(d);
+}
+function rbPrevisao(r) {
+  if (!r.req_on || r.refunded_on) return null;
+  const st = rbName('reimb_refund', r.refund_id);
+  if (st === 'Feito!' || st === 'Negado' || st === 'Não se aplica') return null;
+  if (rbName('reimb_req', r.req_id) === 'Não se aplica') return null;
+  const dias = (String(r.name || '').trim().toUpperCase() === 'AT' || Number(r.amount) >= 8000) ? 15 : 10;
+  return { data: rbDiasUteisDepois(String(r.req_on).slice(0, 10), dias), dias };
+}
+function rbPrevisaoHTML(r) {
+  const p = rbPrevisao(r); if (!p) return '';
+  const atraso = p.data < ymd(new Date());
+  return `<span class="rb-prev${atraso ? ' late' : ''}" data-tip="${esc(`Previsão do plano: ${p.dias} dias úteis depois do requerimento (${fmtDate(String(r.req_on).slice(0, 10))}).${atraso ? ' O prazo passou.' : ''}\nSome quando o reembolso for pago.`)}">Previsão ${fmtDate(p.data)}</span>`;
+}
 const RB_COLS = {
   name: { label: 'Despesa', ico: 'text', cls: 'name', sort: r => r.name || '', w: 230, cell: r => esc(r.name || '') || '<span class="faint">—</span>', edit: { type: 'text', get: r => r.name, set: (r, v) => db.update('tempo_reimb_rows', r.id, { name: (v || '').trim() }) } },
   date: { label: 'Pagar até', ico: 'cal', w: 120, cell: r => { if (!r.date) return '<span class="faint">—</span>'; const late = r.date < ymd(new Date()) && rbName('reimb_pay', r.pay_id) !== 'Pago'; return `<span class="${late ? 'rb-late' : ''}" title="${late ? 'Atrasado' : ''}">${fmtDate(r.date)}${late ? ' · atrasado' : ''}</span>`; }, sort: r => r.date || '', edit: { type: 'date', get: r => r.date, set: (r, v) => db.update('tempo_reimb_rows', r.id, { date: v || null }) } },
@@ -196,7 +234,7 @@ const RB_COLS = {
   req_on: { label: 'Req em', ico: 'cal', w: 110, cell: r => r.req_on ? fmtDate(r.req_on) : '<span class="faint">—</span>', sort: r => r.req_on || '', edit: { type: 'date', get: r => r.req_on, set: (r, v) => db.update('tempo_reimb_rows', r.id, { req_on: v || null }) } },
   amount: { label: 'Valor', ico: 'money', money: true, w: 120, cell: r => r.amount ? fmtMoney(r.amount) : r.suggested_amount ? `<span class="faint" title="Sugestão do mês anterior (não conta até você digitar)">${fmtMoney(r.suggested_amount)}</span>` : '<span class="faint">—</span>', val: r => r.amount || 0, edit: { type: 'money', get: r => r.amount, set: (r, v) => db.update('tempo_reimb_rows', r.id, { amount: v ?? null, suggested_amount: null }) } },
   refund: { label: 'Reembolso', ico: 'spin', w: 150, cell: r => rbTagOf('reimb_refund', r.refund_id), edit: { type: 'combo', kind: 'reimb_refund', get: r => r.refund_id, set: (r, v) => { const done = statuses('reimb_refund').find(x => x.id === v)?.name === 'Feito!'; db.update('tempo_reimb_rows', r.id, { refund_id: v, ...(done && !r.refunded_on ? { refunded_on: ymd(new Date()) } : {}) }); } } },
-  refunded: { label: 'Reembolsado em', ico: 'cal', w: 130, cell: r => r.refunded_on ? fmtDate(r.refunded_on) : '<span class="faint">—</span>', sort: r => r.refunded_on || '', edit: { type: 'date', get: r => r.refunded_on, set: (r, v) => { const feito = rbStatusId('reimb_refund', 'Feito!'); db.update('tempo_reimb_rows', r.id, { refunded_on: v || null, ...(v && feito && rbName('reimb_refund', r.refund_id) === 'a Pagar' ? { refund_id: feito } : {}) }); } } },
+  refunded: { label: 'Reembolsado em', ico: 'cal', w: 130, cell: r => r.refunded_on ? fmtDate(r.refunded_on) : (rbPrevisaoHTML(r) || '<span class="faint">—</span>'), sort: r => r.refunded_on || '', edit: { type: 'date', get: r => r.refunded_on, set: (r, v) => { const feito = rbStatusId('reimb_refund', 'Feito!'); db.update('tempo_reimb_rows', r.id, { refunded_on: v || null, ...(v && feito && rbName('reimb_refund', r.refund_id) === 'a Pagar' ? { refund_id: feito } : {}) }); } } },
   files: { label: 'Arquivos', ico: 'doc', w: 240, cell: r => rbFilesCell(r) },
   note: { label: 'Anotação', ico: 'text', w: 240, cell: r => esc(r.note || '') || '<span class="faint">—</span>', edit: { type: 'text', get: r => r.note, set: (r, v) => db.update('tempo_reimb_rows', r.id, { note: (v || '').trim() }) } },
   del: { label: '', w: 44, cell: r => `<button class="icon-btn ghost" data-act="rb-del" data-id="${r.id}" title="Remover linha">×</button>` }

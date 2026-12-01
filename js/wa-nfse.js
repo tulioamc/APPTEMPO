@@ -68,6 +68,7 @@ const nfseValorBR = (txt) => { const v = [...String(txt || '').matchAll(/R\$\s?(
 function nfseLinha(nome, ym, criar) {
   const achar = () => db.all('tempo_reimb_rows').find(r => r.month === ym && r.name === nome);
   const r = achar(); if (r || !criar) return r || null;
+  if (typeof rbSeedMonth === 'function' && !db.all('tempo_reimb_rows').some(x => x.month === ym)) { rbSeedMonth(ym); const s = achar(); if (s) return s; }   // mês novo já nasce com as terapeutas do anterior, zeradas
   db.insert('tempo_reimb_rows', { month: ym, name: nome, note: '', date: `${ym}-10`, order: db.all('tempo_reimb_rows').filter(x => x.month === ym).length, amount: null,
     pay_id: rbStatusId('reimb_pay', 'a Pagar'), refund_id: rbStatusId('reimb_refund', 'a Pagar'), req_id: rbStatusId('reimb_req', 'a Fazer') }, true);
   return achar();

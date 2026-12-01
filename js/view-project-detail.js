@@ -81,7 +81,7 @@ function pdTasks(p) {
     if (!isSub && t.tipo === 'reuniao') {   // tarefa fixa de reuniões: sem prazo, sem status, fora do planejamento; só soma o tempo
       const ms = taskMs(t.id);
       return `<div class="tk tk-reuniao"><div class="tk-l">
-        <div class="tk-nome"><span class="tk-nome-l"><input class="tk-in n tk-reu-n" value="${esc(t.name)}" data-pd="tname" data-id="${t.id}" aria-label="Nome" style="--w:${Math.max(4, String(t.name).length + 1)}ch"><span class="tk-reu-ico" data-tip="Tarefa fixa de reuniões: todo registro de reunião deste projeto sem tarefa entra aqui sozinho. Sem prazo e fora do planejamento.">${icon('users')}</span></span><span class="tk-dep">Tarefa fixa · só soma o tempo</span></div>
+        <div class="tk-nome"><span class="tk-nome-l"><span class="tk-grip tk-grip-fantasma" aria-hidden="true"><svg viewBox="0 0 8 12"><circle cx="2" cy="2" r="1.1"/></svg></span><input class="tk-in n tk-reu-n" value="${esc(t.name)}" data-pd="tname" data-id="${t.id}" aria-label="Nome" style="--w:${Math.max(4, String(t.name).length + 1)}ch"><span class="tk-reu-ico" data-tip="Tarefa fixa de reuniões: todo registro de reunião deste projeto sem tarefa entra aqui sozinho. Sem prazo e fora do planejamento.">${icon('users')}</span></span><span class="tk-dep">Tarefa fixa · só soma o tempo</span></div>
         <span class="tk-resp"></span>
         <div class="tk-st"><span class="tk-reu-tag" data-tip="Não tem prazo nem entra no planejamento; só vai somando o tempo das reuniões">Fixa</span></div>
         <div class="tk-tempo"><span class="tk-t1"><b>${tkHHMM(ms / 60e3)}</b><i>(trabalhado)</i></span></div>
@@ -325,11 +325,14 @@ function bindProjectDrawer(ly, id, st) {
   // esconder canceladas
   ly.box.addEventListener('change', (e) => { const c = e.target.closest?.('[data-x-chk="esc-canc"]'); if (!c) return; db.setSetting('tkEsconderCancelados', c.checked); db.emit(); ly.refresh(); });
   // reordenar tarefas pela alça de 6 pontinhos (24/11): a ordem nova vira o "order" das tarefas de topo
-  let tkArr = null;
-  ly.box.addEventListener('dragstart', (e) => { const g = e.target.closest?.('[data-tk-grip]'); if (!g) return; tkArr = g.closest('.tk'); tkArr.classList.add('arrastando'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', 'tk'); } catch (err) { /* ok */ } });
+  let tkArr = null; let tkBloco = [];   // a tarefa arrasta junto com as subtarefas dela
+  ly.box.addEventListener('dragstart', (e) => { const g = e.target.closest?.('[data-tk-grip]'); if (!g) return; tkArr = g.closest('.tk'); tkBloco = [tkArr]; for (let n = tkArr.nextElementSibling; n && n.classList.contains('sub'); n = n.nextElementSibling) tkBloco.push(n); tkBloco.forEach(x => x.classList.add('arrastando')); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', 'tk'); } catch (err) { /* ok */ } });
   ly.box.addEventListener('dragover', (e) => { if (!tkArr) return; const alvo = e.target.closest?.('.tk:not(.sub), .tk-entrega'); if (!alvo || alvo === tkArr) return; e.preventDefault();
-    const r = alvo.getBoundingClientRect(); alvo.parentNode.insertBefore(tkArr, e.clientY < r.top + r.height / 2 ? alvo : alvo.nextSibling); });
-  ly.box.addEventListener('dragend', () => { if (!tkArr) return; tkArr.classList.remove('arrastando'); tkArr = null;
+    if (tkBloco.includes(alvo)) return;
+    const r = alvo.getBoundingClientRect(); const antes = e.clientY < r.top + r.height / 2;
+    let ref = alvo; if (!antes) { ref = alvo.nextElementSibling; while (ref && ref.classList.contains('sub')) ref = ref.nextElementSibling; }
+    tkBloco.forEach(x => alvo.parentNode.insertBefore(x, ref)); });
+  ly.box.addEventListener('dragend', () => { if (!tkArr) return; tkBloco.forEach(x => x.classList.remove('arrastando')); tkBloco = []; tkArr = null;
     const ids = [...ly.box.querySelectorAll('.tk:not(.sub) [data-pd="tname"]')].map(x => x.dataset.id);
     const visto = new Set(ids); const resto = tasksOf(id).filter(t => !visto.has(t.id)).map(t => t.id);   // escondidas (canceladas) vão para o fim, na mesma ordem
     [...ids, ...resto].forEach((tid, i) => { const t = db.get('tempo_tasks', tid); if (t && (t.order ?? 0) !== i) db.update('tempo_tasks', tid, { order: i }, true); });

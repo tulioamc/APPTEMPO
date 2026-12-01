@@ -4286,3 +4286,35 @@ html.v3 .nav-fold svg { padding: 0; border-radius: 0; background: none; color: #
 html.v3 .dh.dh-cor .muted, html.v3 .dh.dh-cor .small.muted { color: inherit; opacity: .72; }
 html.v3 .pjc-grid { display: block; column-width: 250px; column-gap: 14px; }
 html.v3 .pjc-grid > * { break-inside: avoid; margin: 0 0 14px; width: 100%; box-sizing: border-box; display: flex; }
+
+.rb-prev { color: var(--faint); font-size: 12px; white-space: nowrap; }
+.rb-prev.late { color: #E08A84; }
+
+/* Relatório do banco (1/12): período numa linha, categoria/meio/PF-PJ/onde foi na outra, caixa "mostrar reembolsos" embaixo */
+.bank-report .seg { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.bank-report .seg::-webkit-scrollbar { display: none; }
+.bank-report .seg button { white-space: nowrap; padding: 5px 9px; }
+.bank-report .panel-b > .row:first-child { flex-wrap: nowrap; }
+.bank-report .panel-b > .row:first-child .seg + .seg { flex: 0 1 auto; }
+@media (max-width: 860px) { .bank-report .panel-b > .row:first-child { flex-direction: column; align-items: stretch; } .bank-report .panel-b > .row:first-child .seg { align-self: flex-start; } }
+
+/* Quadro do fluxo com zoom (1/12): a janela rola, o quadro escala */
+.flow-view { position: relative; overflow: auto; max-width: 100%; max-height: 72vh; border: 1px solid var(--line, #d0d4dc); border-radius: 10px; background-image: radial-gradient(var(--line, #d0d4dc) 1px, transparent 1px); background-size: 20px 20px; }
+.flow-view.pan, .flow-view.pan * { cursor: grab !important; }
+.flow-sizer { position: relative; }
+.flow-view .flow-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: visible; max-width: none; border: 0; border-radius: 0; background: none; }
+
+/* Reunião alinhada com as outras tarefas pela esquerda (1/12): ocupa o mesmo espaço da alça de arrastar */
+.tk-grip-fantasma { visibility: hidden; pointer-events: none; }
+
+/* Check de concluído único (1/12): bola verde do app com tique preto, em qualquer lista de to-dos (estado normal, hover e feito) */
+html.v3 .pl-todo-ck.on, html.v3 .hj-ck.ok, html.v3 .hj-panel .hj-ck.ok { background: var(--ok); border: 0; color: #121212; }
+html.v3 .pl-todo-ck.on svg, html.v3 .hj-ck.ok svg, html.v3 .hj-panel .hj-ck.ok svg { color: #121212; stroke: #121212; stroke-width: 3; }
+html.v3 .pl-todo-ck.on:hover, html.v3 .hj-ck.ok:hover { background: var(--ok); }
+
+/* Exames no celular (1/12): cabeçalho do exame com título em largura total e botões embaixo, sem espremer o texto */
+@media (max-width: 760px) {
+  .dh:has(> .grow > h2) { flex-wrap: wrap; row-gap: 10px; }
+  .dh:has(> .grow > h2) > .grow { flex: 1 1 100%; min-width: 0; }
+  .dh:has(> .grow > h2) > .grow h2 { overflow-wrap: anywhere; }
+}

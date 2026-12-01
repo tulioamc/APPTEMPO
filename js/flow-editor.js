@@ -53,6 +53,9 @@ function flowProjectCost(pid) {
   return db.where('tempo_expenses', x => x.project_id === pid).reduce((s, x) => s + (Number(x.amount) || 0), 0);
 }
 
+/* Zoom do quadro (1/12): pinça do trackpad ou alt+rolagem dá zoom; espaço + arrastar move o quadro (como no Illustrator). */
+let FLOW_S = 1;
+const FLOW_MIN = 0.3, FLOW_MAX = 2.5;
 function flowHTML(pid) {
   const p = db.get('tempo_projects', pid);
   const tasks = flowTasks(pid);
@@ -85,11 +88,12 @@ function flowHTML(pid) {
     <button class="btn sm" data-fnew="blank">${icon('plus')} Etapa</button>
     <button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
   <div class="db">
-    <div class="row small muted" style="gap:14px;flex-wrap:wrap;margin-bottom:8px"><span>Arraste pelo cabeçalho para mover. Porta direita → porta esquerda de outra etapa liga. Clique numa linha para remover a ligação.</span><span class="grow"></span><span>Custo de terceiros no orçamento: <b class="mono">${fmtMoney(cost) || 'R$ 0'}</b></span></div>
-    <div class="flow-canvas" id="flow-canvas" style="width:${W}px;height:${H}px">
+    <div class="row small muted" style="gap:14px;flex-wrap:wrap;margin-bottom:8px"><span>Arraste pelo cabeçalho para mover. Porta direita → porta esquerda de outra etapa liga; soltar a ligação num espaço vazio cria uma etapa nova já ligada. Clique numa linha para remover a ligação. Zoom: pinça ou alt + rolagem. Espaço + arrastar move o quadro.</span><span class="grow"></span><span>Custo de terceiros no orçamento: <b class="mono">${fmtMoney(cost) || 'R$ 0'}</b></span></div>
+    <div class="flow-view" data-flow-view><div class="flow-sizer" data-fw="${W}" data-fh="${H}" style="width:${W * FLOW_S}px;height:${H * FLOW_S}px">
+    <div class="flow-canvas" id="flow-canvas" style="width:${W}px;height:${H}px;transform:scale(${FLOW_S})">
       <svg class="flow-svg" width="${W}" height="${H}" aria-hidden="true">${edges}<path class="fedge fedge-tmp" d="" style="display:none"></path></svg>
       ${nodes || '<div class="empty small" style="padding:40px">Nenhuma etapa. Use “Pré-montado (vídeo)” ou “+ Etapa”.</div>'}
-    </div>
+    </div></div></div>
   </div>`;
 }
 
@@ -103,9 +107,21 @@ function openFlowEditor(pid) {
   const ly = openLayer({
     wide: true,
     render: () => flowHTML(pid),
-    onMount: (l) => bindFlow(l, pid)
+    onMount: (l) => bindFlow(l, pid),
+    onClose: () => { FLOW_S = 1; }
   });
   return ly;
+}
+/* Zoom em volta do ponto (cx, cy) da tela, sem refazer o quadro. */
+function flowZoom(box, novo, cx, cy) {
+  const view = box.querySelector('[data-flow-view]'), sizer = box.querySelector('.flow-sizer'), canvas = box.querySelector('#flow-canvas'); if (!view || !sizer || !canvas) return;
+  const s0 = FLOW_S, s1 = Math.min(FLOW_MAX, Math.max(FLOW_MIN, novo)); if (Math.abs(s1 - s0) < 0.001) return;
+  const r = view.getBoundingClientRect(), ox = cx - r.left, oy = cy - r.top;
+  const px = (ox + view.scrollLeft) / s0, py = (oy + view.scrollTop) / s0;
+  FLOW_S = s1;
+  canvas.style.transform = `scale(${s1})`;
+  sizer.style.width = (Number(sizer.dataset.fw) * s1) + 'px'; sizer.style.height = (Number(sizer.dataset.fh) * s1) + 'px';
+  view.scrollLeft = px * s1 - ox; view.scrollTop = py * s1 - oy;
 }
 
 /* Redesenha só as linhas enquanto arrasta, lendo a posição atual dos nós. */
@@ -134,8 +150,32 @@ function bindFlow(ly, pid) {
   const box = ly.box;
   if (box._flowBound) return; box._flowBound = true;
   let drag = null;
+  const emCampo = (t) => t && t.closest && t.closest('input,textarea,select,[contenteditable]');
+  let espaco = false;
+  const onKeyDown = (e) => { if (e.code === 'Space' && !emCampo(e.target) && document.body.contains(box)) { espaco = true; box.querySelector('[data-flow-view]')?.classList.add('pan'); e.preventDefault(); } };
+  const onKeyUp = (e) => { if (e.code === 'Space') { espaco = false; box.querySelector('[data-flow-view]')?.classList.remove('pan'); } };
+  document.addEventListener('keydown', onKeyDown); document.addEventListener('keyup', onKeyUp);
+  const antesFechar = ly.onClose;
+  ly.onClose = () => { document.removeEventListener('keydown', onKeyDown); document.removeEventListener('keyup', onKeyUp); antesFechar && antesFechar(); };
+  box.addEventListener('wheel', (e) => {
+    if (!(e.ctrlKey || e.altKey) || !e.target.closest('[data-flow-view]')) return;
+    e.preventDefault();
+    flowZoom(box, FLOW_S * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.003)), e.clientX, e.clientY);
+  }, { passive: false });
+  /* pinça no Safari/app do Mac (não manda wheel com ctrl) */
+  let g0 = 1;
+  box.addEventListener('gesturestart', (e) => { if (!e.target.closest('[data-flow-view]')) return; e.preventDefault(); g0 = FLOW_S; });
+  box.addEventListener('gesturechange', (e) => { if (!e.target.closest('[data-flow-view]')) return; e.preventDefault(); flowZoom(box, g0 * e.scale, e.clientX, e.clientY); });
 
   box.addEventListener('pointerdown', (e) => {
+    const view = box.querySelector('[data-flow-view]');
+    if (espaco && view && e.target.closest('[data-flow-view]')) {
+      const sx = e.clientX, sy = e.clientY, l0 = view.scrollLeft, t0 = view.scrollTop;
+      const mv = (ev) => { view.scrollLeft = l0 - (ev.clientX - sx); view.scrollTop = t0 - (ev.clientY - sy); };
+      window.addEventListener('pointermove', mv);
+      window.addEventListener('pointerup', () => window.removeEventListener('pointermove', mv), { once: true });
+      e.preventDefault(); return;
+    }
     const out = e.target.closest('[data-fout]');
     const head = e.target.closest('[data-fdrag]');
     if (out) {
@@ -148,14 +188,14 @@ function bindFlow(ly, pid) {
     const onMove = (ev) => {
       if (!drag) return;
       if (drag.mode === 'move') {
-        const dx = ev.clientX - drag.sx, dy = ev.clientY - drag.sy;
+        const dx = (ev.clientX - drag.sx) / FLOW_S, dy = (ev.clientY - drag.sy) / FLOW_S;
         if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
         drag.el.style.left = Math.max(0, drag.ox + dx) + 'px';
         drag.el.style.top = Math.max(0, drag.oy + dy) + 'px';
         redrawEdges(box, pid);
       } else {
         const c = box.querySelector('#flow-canvas').getBoundingClientRect();
-        const to = { x: ev.clientX - c.left, y: ev.clientY - c.top };
+        const to = { x: (ev.clientX - c.left) / FLOW_S, y: (ev.clientY - c.top) / FLOW_S };
         const fromEl = box.querySelector(`.fnode[data-fid="${drag.from}"]`);
         const fx = (parseFloat(fromEl.style.left) || 0) + FN_W, fy = (parseFloat(fromEl.style.top) || 0) + FN_H / 2;
         redrawEdges(box, pid, { from: drag.from, to: { x: to.x, y: to.y } });
@@ -173,8 +213,19 @@ function bindFlow(ly, pid) {
         db.update('tempo_tasks', d.id, { pos: { x, y } }, true);
         db.emit(); ly.refresh();
       } else {
-        const target = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-fin]');
-        const tid = target?.dataset.fin;
+        const alvoEl = document.elementFromPoint(ev.clientX, ev.clientY);
+        const target = alvoEl?.closest('[data-fin]') || alvoEl?.closest('.fnode');
+        const tid = target?.dataset.fin || target?.dataset.fid;
+        const noQuadro = !!alvoEl?.closest('#flow-canvas');
+        if (!tid && noQuadro) {
+          // soltou num espaço vazio: cria uma etapa nova já ligada à de origem
+          const c = box.querySelector('#flow-canvas').getBoundingClientRect();
+          const x = Math.max(0, (ev.clientX - c.left) / FLOW_S), y = Math.max(0, (ev.clientY - c.top) / FLOW_S - FN_H / 2);
+          const todo = db.where('tempo_status_options', s => s.kind === 'work' && s.category === 'todo')[0];
+          db.insert('tempo_tasks', { project_id: pid, parent_id: null, name: 'Nova etapa', status_id: todo?.id || null, status_inherited: false, deadline: null, notes: '', order: flowTasks(pid).length, work_type_id: null, owner: null, depends_on: [d.from], pos: { x, y } }, true);
+          db.emit(); ly.refresh(); toast('Etapa criada e ligada. Dê um nome a ela.');
+          return;
+        }
         if (tid && tid !== d.from) {
           const tasks = flowTasks(pid);
           const tt = tasks.find(t => t.id === tid);
