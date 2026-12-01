@@ -242,7 +242,7 @@ const exmView = () => {
       <select class="input exm-f" data-exm-tipo aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>${tipos.map(t => `<option ${t === EXM.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
       <select class="input exm-f" data-exm-ano aria-label="Filtrar por ano"><option value="">Todos os anos</option>${anos.map(a => `<option ${a === EXM.ano ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div>
     <div class="exm-lista" data-exm-lista>${exmCards()}</div>`;
-  return { title: quem === 'Tulio' ? 'Exames do Tulio' : 'Exames do Rafa', actions: `<button class="btn sm primary" data-act="exm-novo" title="Fotografa as páginas do exame; o app endireita e junta num PDF">${icon('plus')} Novo exame</button>`, html: `<div class="stack" style="gap:14px">${corpo}</div>` };
+  return { title: quem === 'Tulio' ? 'Exames do Tulio' : 'Exames do Rafa', actions: `<button class="btn sm" data-act="exm-varios" title="Envia vários exames em sequência: salva um e já abre o próximo em branco">${icon('plus')} Enviar mais de um exame</button><button class="btn sm primary" data-act="exm-novo" title="Fotografa as páginas do exame; o app endireita e junta num PDF">${icon('plus')} Novo exame</button>`, html: `<div class="stack" style="gap:14px">${corpo}</div>` };
 };
 VIEWS.exames = exmView; VIEWS.examestulio = exmView;
 document.addEventListener('input', (ev) => { const q = ev.target.closest?.('[data-exm-q]'); if (!q) return; EXM.q = q.value; const c = document.querySelector('[data-exm-lista]'); if (c) c.innerHTML = exmCards(); });
@@ -258,7 +258,7 @@ function exmNovoHTML() {
   const pags = N.fotos.map((f, i) => `<div class="exm-pag"><img src="${f.pagina}" alt="Página ${i + 1}"><div class="exm-pag-b"><span class="small muted">Página ${i + 1}</span>
     <button type="button" class="btn sm ghost" data-exm-cantos="${i}" title="Reabre o editor: cantos, filtro e girar">${icon('edit')} Editar</button>
         <button type="button" class="btn sm ghost icon" data-exm-tira="${i}" aria-label="Tirar esta página" title="Tirar esta página">${icon('x')}</button></div></div>`).join('');
-  return `<div class="dh"><h2>Novo exame</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+  return `<div class="dh"><h2>${N.multi ? 'Enviar mais de um exame' : 'Novo exame'}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
   <div class="db stack" style="gap:12px">
     <div class="exm-form"><input class="input" data-exm-f="titulo" placeholder="Nome do exame (ex.: Hemograma)" value="${esc(N.titulo)}">
       <select class="input" data-exm-f="tipo"><option value="">Tipo</option>${EXM_TIPOS.map(t => `<option ${t === N.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
@@ -269,7 +269,7 @@ function exmNovoHTML() {
       <label class="btn ghost" title="Escolhe vários PDFs de uma vez: cada PDF vira um exame separado, lido em segundo plano">${icon('doc')} Vários PDFs<input type="file" accept="application/pdf" multiple hidden data-exm-pdfs></label>
       <label class="btn ghost" title="No computador: escolhe uma pasta inteira com as páginas do exame">${icon('folder')} Pasta<input type="file" webkitdirectory multiple hidden data-exm-arq></label></div>
     <div class="small muted">Dica: fotografe cada página inteira, com a folha sobre uma superfície de cor diferente. Tire todas as fotos de uma vez; o app já propõe o recorte de cada página. Depois, em “Editar”, ajuste uma a uma o que precisar e toque em Salvar.</div>
-  </div><div class="df"><span class="grow small muted">${N.fotos.length} ${N.fotos.length === 1 ? 'página' : 'páginas'}</span><button class="btn" data-exm-salva-mais ${N.fotos.length && !N.ocupado ? '' : 'disabled'} title="Salva este exame e abre um novo em branco, para você enviar outro em seguida">Enviar mais de um exame</button><button class="btn primary" data-exm-salva ${N.fotos.length && !N.ocupado ? '' : 'disabled'} title="Guarda as páginas no app e monta o PDF">Salvar exame</button></div>`;
+  </div><div class="df"><span class="grow small muted">${N.fotos.length} ${N.fotos.length === 1 ? 'página' : 'páginas'}</span>${N.multi ? `<button class="btn ghost" data-act="close-layer" title="Terminou de enviar: fecha esta janela (os exames já enviados continuam sendo lidos em segundo plano)">Terminar</button><button class="btn primary" data-exm-salva-mais ${N.fotos.length && !N.ocupado ? '' : 'disabled'} title="Salva este exame e abre um novo em branco, para você enviar o próximo">Salvar e enviar o próximo</button>` : `<button class="btn primary" data-exm-salva ${N.fotos.length && !N.ocupado ? '' : 'disabled'} title="Guarda as páginas no app e monta o PDF">Salvar exame</button>`}</div>`;
 }
 /* Bibliotecas de leitura carregadas só quando precisa (PDF e OCR). */
 const exmScript = (src) => new Promise((ok, no) => { if (document.querySelector(`script[data-exm-lib="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.dataset.exmLib = src; s.onload = ok; s.onerror = () => no(new Error('falha ao carregar ' + src)); document.head.appendChild(s); });
@@ -398,7 +398,7 @@ async function exmSalvarNovo(ly, manter) {
   const N = EXM.novo; if (!N.fotos.length) return;
   const cli = exmCli(); if (!cli) return toast('Sem conexão com o banco.');
   const row = { titulo: N.titulo.trim() || 'Exame ' + (N.data ? fmtDate(N.data) : 'sem data'), paciente: exmPessoa(), tipo: N.tipo, data_exame: N.data || null, paginas: N.fotos.map(f => f.pagina), originais: N.fotos.map(f => f.orig), texto_ocr: N.fotos.every(f => f.texto) ? N.fotos.map((f, i) => `--- página ${i + 1} ---\n${f.texto}`).join('\n\n') : '' };
-  if (manter) { EXM.novo = { titulo: '', tipo: '', data: ymd(new Date()), fotos: [], ocupado: false }; ly.refresh(); toast('Exame enviado em segundo plano. Pode mandar o próximo.'); }
+  if (manter) { EXM.novo = { titulo: '', tipo: '', data: ymd(new Date()), fotos: [], ocupado: false, multi: true }; ly.refresh(); toast('Exame enviado em segundo plano. Pode mandar o próximo.'); }
   else { ly.close(); toast('Salvando o exame em segundo plano. Pode continuar.'); }
   exmGravaBg(row, cli);
 }
@@ -447,8 +447,8 @@ async function exmRetomaFila() {
   const cli = exmCli(); if (!cli) return;
   try { for (const x of await exmFila.todos()) exmEnviaFila(x.k, x.v, cli); } catch (er) { /* sem fila */ }
 }
-ACTIONS['exm-novo'] = () => {
-  EXM.novo = { titulo: '', tipo: '', data: ymd(new Date()), fotos: [], ocupado: false };
+const exmNovoAbre = (multi) => {
+  EXM.novo = { titulo: '', tipo: '', data: ymd(new Date()), fotos: [], ocupado: false, multi: !!multi };
   const ly = openLayer({ render: exmNovoHTML, wide: true, onClose: () => { EXM.novo = null; } });
   const sync = () => { const N = EXM.novo; if (!N) return; ly.box.querySelectorAll('[data-exm-f]').forEach(el => { N[el.dataset.exmF] = el.value; }); };
   ly.box.addEventListener('input', sync); ly.box.addEventListener('change', (e) => {
@@ -466,6 +466,8 @@ ACTIONS['exm-novo'] = () => {
     if (e.target.closest?.('[data-exm-salva]')) exmSalvarNovo(ly);
   });
 };
+ACTIONS['exm-novo'] = () => exmNovoAbre(false);
+ACTIONS['exm-varios'] = () => exmNovoAbre(true);
 
 /* ---------- exame aberto ---------- */
 function exmRecorte(src, r) {
