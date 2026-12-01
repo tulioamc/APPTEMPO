@@ -18,23 +18,24 @@ async function bankApi(path, opts = {}) {
 }
 // Busca todas as linhas em páginas: o servidor corta cada resposta em 1000 linhas, então um limite fixo escondia os meses mais antigos.
 async function bankFetchAll(build) {
-  const out = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await build().range(from, from + 999);
-    if (error) throw error;
-    out.push(...(data || []));
-    if (!data || data.length < 1000) break;
+  /* páginas de 1000 linhas; depois da primeira, pede 3 de uma vez (em paralelo) até vir uma página curta */
+  const page = async (n) => { const { data, error } = await build().range(n * 1000, n * 1000 + 999); if (error) throw error; return data || []; };
+  const out = []; let n = 0;
+  const first = await page(n++); out.push(...first); if (first.length < 1000) return out;
+  for (;;) {
+    const wave = await Promise.all([page(n), page(n + 1), page(n + 2)]); n += 3;
+    for (const d of wave) out.push(...d);
+    if (wave.some(d => d.length < 1000)) break;
   }
   return out;
 }
 async function bankLoadRaw() {
   const cl = db.adapter?.client; if (!cl) return;   /* sem banco (modo de teste): nada a carregar */
   const sorted = (q) => q.order('posted_on', { ascending: false }).order('id');
-  for (const entity of ['pf', 'pj']) {
-    BANK.txns[entity] = await bankFetchAll(() => sorted(cl.from('tempo_bank_txns').select('*').eq('entity', entity).eq('review_status', BANK.mode[entity])));
-  }
+  // uma leitura só da tabela (antes eram três): as listas de PF e PJ saem dela, filtrando aqui
   // resumo: lançamento conta para PJ se marcado como PJ, senão para a conta de origem
-  const every = await bankFetchAll(() => sorted(cl.from('tempo_bank_txns').select('*')));   // meses antes de jan/2026 aparecem na tabela (incompletos), mas ficam fora das análises e gráficos
+  const every = await bankFetchAll(() => sorted(cl.from('tempo_bank_txns').select('*')));
+  for (const entity of ['pf', 'pj']) BANK.txns[entity] = every.filter(t => t.entity === entity && t.review_status === BANK.mode[entity]);   // meses antes de jan/2026 aparecem na tabela (incompletos), mas ficam fora das análises e gráficos
   // regra fixa: assinaturas de trabalho e contabilidade/impostos da empresa contam sempre como PJ (o PF continua mostrando; o PJ não mostra gasto pessoal)
   const sempre = every.filter(bankPjSempre);
   if (sempre.length) {
