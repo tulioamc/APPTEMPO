@@ -507,3 +507,5 @@ create policy own_rows on tempo_exames for all using (user_id = auth.uid()) with
 alter table tempo_exames add column if not exists palavras jsonb not null default '[]'::jsonb;
 
 alter table tempo_exames add column if not exists texto_ocr text not null default '';
+
+alter table tempo_exames add column if not exists paciente text not null default 'Rafael';

@@ -60,6 +60,7 @@ const NAV = [
   { id: 'rafaficha', label: 'Ficha do Rafa', icon: 'doc', tip: 'Dados do Rafa, documentos (RG, certidão, plano, laudo, vacinação) e remédios em uso' },
   { id: 'rafavac', label: 'Vacinas do Rafa', icon: 'check', tip: 'Cartão de vacina do Rafa no mesmo layout do cartão físico: data e vacina em cada caixa' },
   { id: 'exames', label: 'Exames do Rafa', icon: 'doc', tip: 'Fotos dos exames viram PDF; resumo, pontos de atenção e tudo o que está escrito, com busca e filtro' },
+  { id: 'examestulio', label: 'Exames do Tulio', icon: 'doc', tip: 'Mesma tela dos exames do Rafa, para os seus exames: fotos viram PDF, leitura pela IA, resumo, busca e filtro' },
   { group: 'Relatórios' },
   { id: 'reports', label: 'Receita PJ', icon: 'chart', tip: 'Faturamento, recebido, em aberto e clientes (PJ)' },
   { id: 'productivity', label: 'Produtividade', icon: 'chart', tip: 'Quanto você rende: por hora do dia, por dia da semana, foco e pausas' },

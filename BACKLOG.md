@@ -1141,3 +1141,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.23 — Exames: várias fotos de uma vez (recorte proposto já aplicado, Editar página a página depois); Salvar fecha na hora e grava/lê em segundo plano
 - V3.02.24 — Exames: abre só com os textos; imagens das páginas só carregam ao abrir 'Páginas', 'O que está escrito' (com imagens), Baixar PDF ou reler
 - V3.02.25 — Exames: Baixar PDF volta a funcionar (janela com link Baixar/Abrir; no Mac salva na pasta do iCloud)
+- V3.02.26 — Exames do Tulio: mesma tela e mesmo código dos do Rafa; a IA lê o nome do paciente (Rafael/Rafa/RN de Amanda → Rafael; Tulio → Tulio) e manda o exame para a lista certa; Mac guarda em _TULIO/_Exames

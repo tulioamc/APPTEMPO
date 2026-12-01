@@ -239,7 +239,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         let nome = nomeBruto.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
         guard !nome.isEmpty else { avisa(false); return }
         let fm = FileManager.default
-        let pasta = ICloudTerapias.root.appendingPathComponent("_RAFAEL").appendingPathComponent("_Exames")
+        let dono = ((d["pessoa"] as? String) == "Tulio") ? "_TULIO" : "_RAFAEL"
+        let pasta = ICloudTerapias.root.appendingPathComponent(dono).appendingPathComponent("_Exames")
         let orig = pasta.appendingPathComponent("_Originais").appendingPathComponent(nome)
         do {
             try fm.createDirectory(at: orig, withIntermediateDirectories: true)
