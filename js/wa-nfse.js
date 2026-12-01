@@ -171,12 +171,14 @@ function nfseReport(itens) {
           const d = { ...base, valor, pagoEm: nfseIsoBR(it.texto) || it.data };
           const row = nfseLinha(nome, ym, false);
           const jaPago = row && rbName('reimb_pay', row.pay_id) === 'Pago';
-          if (row && !jaPago && nfseIgual(row.amount, valor)) {
+          // bate com o valor da linha OU com o valor que a nota já deixou como sugestão (nota e comprovante iguais = confirmado)
+          const bateNota = row && !row.amount && nfseIgual(row.suggested_amount, valor);
+          if (row && !jaPago && (nfseIgual(row.amount, valor) || bateNota)) {
             // mesmo valor da linha: é o pagamento dela
             nfseAplicar(d);
             addNotice({ kind: 'reembolso', key: chave, title: `Comprovante de ${nome}: ${fmtMoney(valor)} · marcado como Pago`, body: `Pago em ${fmtDate(d.pagoEm)} · ${rbLabel(ym)}. O valor bateu com a linha.`, entity: 'reimb', data: d });
           } else {
-            const motivo = !row ? 'não há linha desse contato no mês' : jaPago ? 'a linha já está como Pago' : `a linha tem ${fmtMoney(row.amount) || 'valor vazio'}`;
+            const motivo = !row ? 'não há linha desse contato no mês' : jaPago ? 'a linha já está como Pago' : row.amount ? `a linha tem ${fmtMoney(row.amount)}` : row.suggested_amount ? `a nota diz ${fmtMoney(row.suggested_amount)}, diferente do comprovante` : 'a linha está sem valor';
             addNotice({ kind: 'nfse', key: chave, title: `Comprovante de ${nome}: ${fmtMoney(valor) || 'valor não lido'}`, body: `${rbLabel(ym)} · ${motivo}. Confirme para marcar como Pago em ${fmtDate(d.pagoEm)}.`, entity: 'reimb', data: d });
           }
         }

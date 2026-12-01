@@ -176,3 +176,15 @@ test('reembolso: preencher "Reembolsado em" muda o status para Feito!', () => {
   m.RB_COLS.refunded.edit.set(m.db.get('tempo_reimb_rows', r.id), '2026-11-26');
   assert.equal(m.db.get('tempo_reimb_rows', r.id).refund_id, m.rbStatusId('reimb_refund', 'Feito!'));
 });
+test('comprovante bate com o valor sugerido pela nota: dá baixa e confirma o valor', () => {
+  const t = setup();
+  t.db.insert('tempo_reimb_rows', { month: '2026-12', name: 'Raquel', amount: null, suggested_amount: 1500, note: '', order: 0, pay_id: t.st('reimb_pay', 'a Pagar') }, true);
+  t.db.insert('tempo_reimb_rows', { month: '2026-12', name: 'Aloma', amount: null, suggested_amount: 1960, note: '', order: 1, pay_id: t.st('reimb_pay', 'a Pagar') }, true);
+  t.nfseReport([{ id: 'r1', contato: 'Dra Raquel Barreto Psicopedagoga', tipo: 'comprovante', texto: 'Pix R$ 1.500,00 em 01/12/2026', data: '2026-12-01', arquivo: '/x/C.jpg' }]);
+  const raquel = t.rows('2026-12')[0];
+  assert.equal(t.rbName('reimb_pay', raquel.pay_id), 'Pago'); assert.equal(raquel.amount, 1500); assert.ok(!raquel.suggested_amount);
+  // valor diferente da nota (R$ 10 a menos): não dá baixa e o aviso explica
+  t.nfseReport([{ id: 'a1', contato: 'Aloma Consultório', tipo: 'comprovante', texto: 'Pix R$ 1.950,00 em 01/12/2026', data: '2026-12-01', arquivo: null }]);
+  assert.equal(t.rbName('reimb_pay', t.rows('2026-12')[1].pay_id), 'a Pagar');
+  assert.ok(t.db.all('tempo_notices').find(n => n.key === 'comp:a1').body.includes('a nota diz'));
+});
