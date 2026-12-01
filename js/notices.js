@@ -606,13 +606,13 @@ function openTodoModal(id) {
       <div class="db stack" style="gap:12px">
         <div class="field"><label for="td-t">Tarefa</label><input id="td-t" class="input" value="${esc(n.title)}" autocomplete="off"></div>
         <div class="stack" style="gap:6px" data-dias-wrap>
-        <div class="row gap-s" style="flex-wrap:wrap;align-items:flex-end">
-          <div class="field"><label for="td-d">Dia</label><input id="td-d" type="date" class="input" value="${dia}"></div>
-          <div class="field"><label for="td-h">Hora</label><input id="td-h" type="text" inputmode="numeric" maxlength="5" placeholder="hh:mm" class="input td-hora" style="width:96px" value="${hora || ''}" data-tip="Digite só os números: 1300 vira 13:00, 930 vira 09:30"></div>
-          <div class="field"><label for="td-f">Até (fim)</label><input id="td-f" type="text" inputmode="numeric" maxlength="5" placeholder="hh:mm" class="input td-hora" style="width:96px" value="${d.end || ''}" data-tip="Digite só os números: 1730 vira 17:30"></div>
-          <label class="check small" style="margin-bottom:8px" data-tip="Aparece como &quot;até hoje 18h&quot;: é um limite, não um horário marcado"><input type="checkbox" id="td-prazo" ${d.deadline ? 'checked' : ''}> É prazo</label>
-        </div>
+        <div class="field"><label for="td-d">Data</label><input id="td-d" type="date" class="input" style="width:100%;min-width:0" value="${dia}"></div>
         ${emDiasHTML(true)}
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end">
+          <div class="field" style="min-width:0"><label for="td-h">Começo</label><input id="td-h" type="text" inputmode="numeric" maxlength="5" placeholder="hh:mm" class="input td-hora" style="width:100%;min-width:0" value="${hora || ''}" data-tip="Digite só os números: 1300 vira 13:00, 930 vira 09:30"></div>
+          <div class="field" style="min-width:0"><label for="td-f">Fim</label><input id="td-f" type="text" inputmode="numeric" maxlength="5" placeholder="hh:mm" class="input td-hora" style="width:100%;min-width:0" value="${d.end || ''}" data-tip="Digite só os números: 1730 vira 17:30"></div>
+          <label class="check small" style="height:var(--ctl-h,40px);display:flex;align-items:center;gap:6px" data-tip="Aparece como &quot;até hoje 18h&quot;: é um limite, não um horário marcado"><input type="checkbox" id="td-prazo" ${d.deadline ? 'checked' : ''}> É prazo</label>
+        </div>
         </div>
         <div class="field"><label for="td-l">Projeto ou cliente</label><select id="td-l" class="input">${opt('', 'Nenhum')}
           ${projs.length ? `<optgroup label="Projetos">${projs.map(p => { const c = db.get('tempo_clients', p.client_id); return opt('p:' + p.id, p.name + (c ? ' · ' + c.name : '')); }).join('')}</optgroup>` : ''}
@@ -708,7 +708,13 @@ function todoGroupsHTML(todos, recentDays) {
   };
   const openPast = group(pastOpen, t => todoDueDay(t), 'todoFoldOpen');
   const doneGroups = group(done, t => ymd(new Date(t.decided_at || t.created_at || Date.now())), 'todoFold');
-  return (current.map(todoItemHTML).join('') + openPast + doneGroups) || '<span class="faint small">Nada por enquanto.</span>';
+  // abertos separados em Hoje · Atrasados · Próximos (nessa ordem); concluídos seguem por dia
+  const hoje = current.filter(t => todoDueDay(t) === today), prox = current.filter(t => todoDueDay(t) !== today);
+  const sec = (nome, tip, corpo, n) => n ? `<div class="lbl todo-sec" data-tip="${tip}">${nome} · ${n}</div>${corpo}` : '';
+  return (sec('Hoje', 'To-dos com data de hoje', hoje.map(todoItemHTML).join(''), hoje.length)
+    + sec('Atrasados', 'To-dos de dias anteriores que ainda estão abertos', openPast, pastOpen.length)
+    + sec('Próximos', 'To-dos de dias futuros e sem data', prox.map(todoItemHTML).join(''), prox.length)
+    + doneGroups) || '<span class="faint small">Nada por enquanto.</span>';
 }
 /* Ordem manual das tarefas abertas (setting todoOrder); quem não tem posição vai para o fim, na ordem original. */
 const todoSortMode = () => db.setting('todoSort', 'manual') === 'alpha' ? 'alpha' : 'manual';

@@ -3195,3 +3195,5 @@ html.v3 .rf-cell.rf-auto:not(.rf-none) { border: 1.5px dashed rgba(255,255,255,.
 .vc-cell.vc-lapis { background: transparent; border-style: dashed; color: var(--fg-3); flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; }
 .vc-lapis .vc-lp-t { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--fg-3); }
 .vc-lapis .vc-lp-v { font-style: italic; font-size: 13px; color: var(--fg-2, var(--fg-3)); }
+.todo-sec { margin: 14px 0 4px; }
+.todo-sec:first-child { margin-top: 2px; }
