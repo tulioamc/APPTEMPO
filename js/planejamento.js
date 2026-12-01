@@ -776,7 +776,7 @@ function planoGanttHTML() {
       if (xb > 0 && xa < W) barras.push(`<div class="plg-resumo" style="top:${y0 + 12}px;left:${Math.max(0, xa)}px;width:${Math.max(4, Math.min(W, xb) - Math.max(0, xa))}px;--cc:${cc}"></div>`); }
     if (!fechado) tks.forEach(t => {
       const x = itens[t.id]; const ok = statusCat(t.status_id) === 'done'; const parado = typeof statusParado === 'function' && statusParado(t.status_id);
-      linhas.push(`<div class="plg-nome${ok ? ' ok' : ''}" style="top:${y}px"><button class="plg-tn" data-act="proj-open" data-id="${p.id}" data-tab="tasks" data-tk="${t.id}">${ok ? icon('check') : ''}${esc(t.name)}</button></div>`);
+      linhas.push(`<div class="plg-nome${ok ? ' ok' : ''}" style="top:${y}px"><button class="plg-tn" data-act="proj-open" data-id="${p.id}" data-tab="tasks" data-tk="${t.id}">${ok ? icon('ok') : ''}${esc(t.name)}</button></div>`);
       let a = null, b = null;
       if (x && x.ini && x.fim && !ok) { a = planoGanttX(x.ini, ini); b = planoGanttX(x.fim, ini); }
       else if (t.deadline) { const d = new Date(`${t.deadline}T${t.deadline_time || '19:00'}:00`); b = planoGanttX(d, ini); a = b - PLG_W * 0.35; }

@@ -184,7 +184,7 @@ function pjcHTML(p, { extra = '' } = {}) {
     <div class="pjc-l1"><span class="pjc-nome">${esc(p.name)}</span>${barra}</div>
     <div class="pjc-l2">${st ? `<span class="pjc-meta">${icon('clock')}${esc(st.name)}</span>` : ''}${pjcPrazoHTML(p)}<span class="grow"></span>${c ? clientTag(c) : ''}</div>${extra}</div>`;
   const lista = tks.map(t => { const ok = statusCat(t.status_id) === 'done';
-    return `<div class="pjc-tk${ok ? ' ok' : ''}"><button class="pjc-ck" data-act="pjc-tk" data-id="${t.id}" aria-label="${ok ? 'Reabrir' : 'Concluir'}">${ok ? icon('check') : ''}</button><span>${esc(t.name)}</span>${t.deadline ? `<span class="faint small mono">${fmtDate(t.deadline).slice(0, 5)}</span>` : ''}</div>`; }).join('');
+    return `<div class="pjc-tk${ok ? ' ok' : ''}"><button class="pjc-ck" data-act="pjc-tk" data-id="${t.id}" aria-label="${ok ? 'Reabrir' : 'Concluir'}">${ok ? icon('ok') : ''}</button><span>${esc(t.name)}</span>${t.deadline ? `<span class="faint small mono">${fmtDate(t.deadline).slice(0, 5)}</span>` : ''}</div>`; }).join('');
   return `<div class="pjc aberto">
     <div class="pjc-cab"><button class="pjc-nome grande" data-act="pjc-abrir" data-id="${p.id}" title="Abrir o projeto">${esc(p.name)}</button><button class="btn sm" data-act="ap-resumo" data-id="${p.id}">Resumo</button><button class="btn sm icon ghost" data-act="pjc" data-id="${p.id}" aria-label="Recolher">${icon('chevU')}</button></div>
     <div class="pjc-l1"><span class="pjc-meta">${feitas} de ${tks.length}</span>${barra}</div>

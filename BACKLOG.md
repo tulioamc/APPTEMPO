@@ -1136,3 +1136,5 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.18 — Exames: seções do exame dobráveis com chevron em círculo; só Resumo e Pontos de atenção abertos
 - V3.02.19 — Botões: hover nunca branco sobre branco (cabeçalho das janelas)
 - V3.02.20 — Exames: círculo do chevron visível sobre o fundo cinza
+- V3.02.21 — Avisos: só 'Ok' e 'Está errado, resolver' (abre a janela do item); tirado o 'Resolvido' que dizia não ter resolvido
+- V3.02.22 — Check padrão do to-do (só o tique, sem caixa) em todos os círculos de concluído (Hoje, projeto, planejamento)

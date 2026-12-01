@@ -37,7 +37,7 @@ const noticeButtons = (n) => {
   let base = noticeBtnsBase(n);
   // "Resolver": leva até onde o aviso se resolve (projeto, orçamento, despesa ou a sessão da pausa)
   const temDestino = (n.entity === 'project' && n.entity_id) || n.entity === 'quote' || n.entity === 'expense' || n.entity === 'reimb';
-  if (base && temDestino) base = base.replace('<div class="row gap-s">', `<div class="row gap-s"><button class="btn sm primary" data-act="notice-open" data-id="${n.id}" title="Ir até o item para resolver">Resolver</button>`);
+  if (base && temDestino && !base.includes('Está errado, resolver')) base = base.replace('<div class="row gap-s">', `<div class="row gap-s"><button class="btn sm primary" data-act="notice-open" data-id="${n.id}" title="Ir até o item para resolver">Resolver</button>`);
   if (!base || !n.data?.project_id) return base;
   return base.replace(/<\/div>$/, `<button class="btn sm icon ghost" data-act="notice-play" data-id="${n.id}" title="Começar registro" aria-label="Começar registro">${icon('play')}</button></div>`);
 };
@@ -65,7 +65,7 @@ const noticeBtnsBase = (n) => {
   if (n.kind === 'longo') return `<div class="row gap-s"><button class="btn sm primary" data-act="notice-cut" data-id="${n.id}" title="Encerra a sessão no último sinal de atividade do Mac">Cortar às ${fmtTime(n.data?.cut)}</button><button class="btn sm ghost" data-act="notice-ack" data-id="${n.id}" title="Trabalhou longe do Mac: mantém o tempo">Estava trabalhando</button></div>`;
   if (n.kind === 'semreg') return `<div class="row gap-s"><button class="btn sm primary" data-act="ts-manual" data-a="${n.data?.a || ''}" data-b="${n.data?.b || ''}" title="Abre uma sessão manual de hoje para lançar as horas">Lançar horas</button><button class="btn sm ghost" data-act="notice-ack" data-id="${n.id}" title="Hoje não teve trabalho fora do app">Não trabalhei</button></div>`;
   if (n.kind === 'start') return `<div class="row gap-s"><button class="btn sm primary" data-act="notice-accept" data-id="${n.id}">Confirmar no bruto</button>${noticeJuntarOk(n) ? `<button class="btn sm" data-act="notice-join" data-id="${n.id}" title="Puxa o início da sessão atual para ${fmtTime(entryStart(db.get('tempo_time_entries', n.data.entry_id)))}, a hora em que esta atividade começou, e tira este aviso">Juntar à sessão atual</button>` : ''}<button class="btn sm" data-act="notice-pick" data-id="${n.id}">Escolher projeto, tarefa ou subtarefa</button><button class="btn sm ghost" data-act="notice-deny" data-id="${n.id}">Negar</button></div>`;
-  return `<div class="row gap-s"><button class="btn sm" data-act="notice-ack" data-id="${n.id}" title="Já vi. Tira o aviso da lista (vale também para ignorar)">Ok, visto</button><button class="btn sm" data-act="notice-resolvido" data-id="${n.id}" title="Eu resolvi: o app confere se foi mesmo e, se não foi, o aviso continua">Resolvido</button><button class="btn sm ghost" data-act="notice-snooze" data-id="${n.id}" title="Escolher em quantos dias ou em que data o aviso volta">Adiar…</button><button class="btn sm ghost" data-act="notice-todo" data-id="${n.id}">Virar to-do</button></div>`;
+  return `<div class="row gap-s"><button class="btn sm" data-act="notice-ack" data-id="${n.id}" title="Tudo certo: tira o aviso da lista">Ok</button><button class="btn sm primary" data-act="notice-open" data-id="${n.id}" title="O aviso está errado ou o problema continua: abre a janela do item para você resolver">Está errado, resolver</button></div>`;
 };
 /* "Juntar à sessão atual": há uma sessão rodando que começou DEPOIS da atividade do aviso (e não é a provisória do aviso). */
 function noticeJuntarOk(n) {
@@ -176,6 +176,7 @@ function noticeGoto(n) {
     if (r && r.month) { S.exFrom = r.month; S.exTo = r.month; }
     return go('expenses');
   }
+  const nn = db.get('tempo_notices', n.id); if (nn && ACTIONS['notice-todo']) return ACTIONS['notice-todo']({ dataset: { id: n.id } });   // sem janela própria: vira to-do para resolver depois
   toast('Este aviso não tem para onde ir.');
 }
 ACTIONS['notice-open'] = (el) => { const n = db.get('tempo_notices', el.dataset.id); if (n) noticeGoto(n); };
