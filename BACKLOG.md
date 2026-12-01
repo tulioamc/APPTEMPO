@@ -1116,3 +1116,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.01.30 — Reembolsos, resumida no celular: nome · valor · 3 status pequenos e fixos · botão "+" em círculo que abre datas, links e notas completos embaixo da linha.
 - V3.01.31 — Reembolsos, resumida no celular: colunas com largura fixa (ignora larguras salvas que escondiam os status): nome · valor · 3 status · +.
 - V3.01.32 — Reembolsos, resumida no celular: colunas mais apertadas para o + aparecer na tela inicial, sem rolar para o lado; rodapé de contagem oculto.
+- V3.02.01 — Fila de ajustes: botão "Baixar prints" (salva os prints na pasta Downloads) e versão do ajuste visível ao lado da tela. Time Sheet: a caixa "Etapa atual" só aparece quando há etapa atual definida.

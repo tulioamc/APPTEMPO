@@ -114,6 +114,16 @@ async function ajCarregar() {
   } finally { AJ.carregando = false; if (S.route === 'ajustes') render(); }
 }
 ACTIONS['aj-novo'] = () => ajAbrir(null);
+/* Baixa os prints dos ajustes abertos (um arquivo por print) para a pasta de downloads. */
+ACTIONS['aj-baixar'] = () => {
+  const ab = (AJ.lista || []).filter(a => a.status !== 'feito'); let n = 0;
+  ab.forEach((a, i) => (a.imagens || []).forEach((d, k) => {
+    const link = document.createElement('a'); link.href = d;
+    link.download = `ajuste-${String(i + 1).padStart(2, '0')}-${(a.tela || 'tela').replace(/[^\w]+/g, '')}-${a.versao || ''}-${a.id.slice(0, 6)}${k ? '-' + (k + 1) : ''}.jpg`;
+    setTimeout(() => link.click(), n++ * 350);
+  }));
+  toast(n ? `Baixando ${n} ${n === 1 ? 'print' : 'prints'}…` : 'Nenhum print na fila');
+};
 /* Editar um ajuste já enviado: abre a mesma janelinha com o texto e os prints dele (dá para tirar e colar mais). */
 ACTIONS['aj-edita'] = (el) => {
   const a = (AJ.lista || []).find(x => x.id === el.dataset.id); if (!a) return;
@@ -135,7 +145,7 @@ const ajData = (s) => { const d = new Date(s); return isNaN(d) ? '' : `${fmtDate
 function ajItemHTML(a, n) {
   const feito = a.status === 'feito';
   return `<div class="aj-it${feito ? ' feito' : ''}">
-    <div class="aj-it-h">${feito ? '<span class="aj-ok">✓</span>' : `<span class="aj-n">${n}</span>`}<span class="small muted" data-tip="${esc(`Enviado em ${ajData(a.created_at)}${a.versao ? '\nVersão ' + a.versao : ''}${a.tela ? '\nTela ' + a.tela : ''}`)}">${ajData(a.created_at)}${a.tela ? ' · ' + esc(a.tela) : ''}</span>${feito ? `<span class="small aj-fv">feito${a.feito_versao ? ' na ' + esc(a.feito_versao) : ''}${a.feito_em ? ' · ' + ajData(a.feito_em) : ''}</span>` : ''}<span class="grow"></span>
+    <div class="aj-it-h">${feito ? '<span class="aj-ok">✓</span>' : `<span class="aj-n">${n}</span>`}<span class="small muted" data-tip="${esc(`Enviado em ${ajData(a.created_at)}${a.versao ? '\nVersão ' + a.versao : ''}${a.tela ? '\nTela ' + a.tela : ''}`)}">${ajData(a.created_at)}${a.tela ? ' · ' + esc(a.tela) : ''}${a.versao ? ' · ' + esc(a.versao) : ''}</span>${feito ? `<span class="small aj-fv">feito${a.feito_versao ? ' na ' + esc(a.feito_versao) : ''}${a.feito_em ? ' · ' + ajData(a.feito_em) : ''}</span>` : ''}<span class="grow"></span>
       <button class="btn sm ghost" data-act="aj-feito" data-id="${a.id}" data-v="${feito ? 0 : 1}" title="${feito ? 'Voltar para a fila' : 'Marcar como feito'}">${feito ? 'Reabrir' : '✓ Feito'}</button><button class="btn sm ghost" data-act="aj-edita" data-id="${a.id}" title="Editar o texto e os prints deste ajuste">${icon('edit')} Editar</button><button class="btn sm icon ghost" data-act="aj-apaga" data-id="${a.id}" aria-label="Apagar ajuste" title="Apagar este ajuste">${icon('trash')}</button></div>
     ${a.texto ? `<div class="aj-it-t">${esc(a.texto).replace(/\n/g, '<br>')}</div>` : ''}
     ${(a.imagens || []).length ? `<div class="aj-imgs">${a.imagens.map((d, i) => `<img class="aj-thumb" src="${d}" alt="Print ${i + 1}" data-act="aj-img" title="Ver o print grande">`).join('')}</div>` : ''}
@@ -148,5 +158,5 @@ VIEWS.ajustes = () => {
   const corpo = AJ.lista === null ? '<div class="muted small">Carregando…</div>' : AJ.erro ? `<div class="card muted">${esc(AJ.erro)}</div>`
     : `<section class="panel"><div class="panel-h"><h3>Na fila</h3><span class="small muted">${abertos.length} ${abertos.length === 1 ? 'ajuste' : 'ajustes'}</span></div><div class="panel-b">${abertos.length ? abertos.map((a, i) => ajItemHTML(a, i + 1)).join('') : '<div class="muted small">Nada na fila. Aperte ⌃⌥F de qualquer tela para mandar um ajuste.</div>'}</div></section>
       ${feitos.length ? `<details class="panel aj-feitos"><summary class="panel-h"><h3>Feitos</h3><span class="small muted">${feitos.length}</span></summary><div class="panel-b">${feitos.map(a => ajItemHTML(a, 0)).join('')}</div></details>` : ''}`;
-  return { title: 'Fila de ajustes', actions: `<button class="btn sm primary" data-act="aj-novo" title="Novo ajuste (⌃⌥F de qualquer tela)">${icon('plus')} Novo ajuste</button>`, html: `<div class="stack" style="gap:14px">${corpo}</div>` };
+  return { title: 'Fila de ajustes', actions: `<button class="btn sm ghost" data-act="aj-baixar" title="Baixa os prints dos ajustes na fila para a pasta Downloads, para o Claude conseguir ler">Baixar prints</button><button class="btn sm primary" data-act="aj-novo" title="Novo ajuste (⌃⌥F de qualquer tela)">${icon('plus')} Novo ajuste</button>`, html: `<div class="stack" style="gap:14px">${corpo}</div>` };
 };
