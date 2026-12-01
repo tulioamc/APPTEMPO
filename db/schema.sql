@@ -488,3 +488,17 @@ create table if not exists tempo_ofx_arquivos (
 alter table tempo_ofx_arquivos enable row level security;
 drop policy if exists own_rows on tempo_ofx_arquivos;
 create policy own_rows on tempo_ofx_arquivos for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Exames do Rafa (01/12/2026): fotos escaneadas (páginas), originais reduzidos e o conteúdo lido (resumo, atenção, blocos).
+-- Fora da sincronização geral (imagens pesadas); o app lê/grava direto, como a fila de ajustes.
+create table if not exists tempo_exames (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  titulo text not null default '', tipo text not null default '', data_exame date, laboratorio text not null default '', medico text not null default '',
+  resumo text not null default '', atencao jsonb not null default '[]'::jsonb, blocos jsonb not null default '[]'::jsonb,
+  paginas jsonb not null default '[]'::jsonb, originais jsonb not null default '[]'::jsonb,
+  icloud_em timestamptz, created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+alter table tempo_exames enable row level security;
+drop policy if exists own_rows on tempo_exames;
+create policy own_rows on tempo_exames for all using (user_id = auth.uid()) with check (user_id = auth.uid());

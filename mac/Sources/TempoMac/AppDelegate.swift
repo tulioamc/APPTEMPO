@@ -231,6 +231,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     /// Abre um arquivo a pedido do site (link da nota fiscal ou do comprovante na Anotação).
     /// Só abre o que está dentro do iCloud Drive, onde o Tempo guarda esses arquivos.
+    /// Exames do Rafa: grava o PDF e as fotos originais (reduzidas) em iCloud/_RAFAEL/_Exames. Avisa o site quando terminou.
+    private func handleExame(_ d: [String: Any]) {
+        let id = (d["id"] as? String) ?? ""
+        func avisa(_ ok: Bool) { web.evaluateJavaScript("window.TempoBridge && window.TempoBridge.exameSalvo && window.TempoBridge.exameSalvo(\"\(id)\", \(ok))", completionHandler: nil) }
+        guard ICloudTerapias.disponivel, let nomeBruto = d["nome"] as? String, let pdfB64 = d["pdf"] as? String, let pdf = Data(base64Encoded: pdfB64) else { avisa(false); return }
+        let nome = nomeBruto.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        guard !nome.isEmpty else { avisa(false); return }
+        let fm = FileManager.default
+        let pasta = ICloudTerapias.root.appendingPathComponent("_RAFAEL").appendingPathComponent("_Exames")
+        let orig = pasta.appendingPathComponent("_Originais").appendingPathComponent(nome)
+        do {
+            try fm.createDirectory(at: orig, withIntermediateDirectories: true)
+            try pdf.write(to: pasta.appendingPathComponent(nome + ".pdf"), options: .atomic)
+            for (i, b64) in ((d["originais"] as? [String]) ?? []).enumerated() {
+                if let jpg = Data(base64Encoded: b64) { try jpg.write(to: orig.appendingPathComponent(String(format: "foto-%02d.jpg", i + 1)), options: .atomic) }
+            }
+            avisa(true)
+        } catch { avisa(false) }
+    }
+
     private func handleOpen(_ d: [String: Any]) {
         // link da web (Dropbox, Drive…): abre no navegador padrão
         if let link = (d["url"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), let u = URL(string: link), ["http", "https"].contains(u.scheme?.lowercased() ?? "") { NSWorkspace.shared.open(u); return }
@@ -339,6 +359,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         case "terapia": handleTerapia(d); return
         case "update": runUpdate(manual: true); return
         case "open": handleOpen(d); return
+        case "exame": handleExame(d); return
         case "pdf": handlePDF(d); return
         case "pdfRenomear": handlePDFRenomear(d); return
         case "foco": handleFoco(d); return

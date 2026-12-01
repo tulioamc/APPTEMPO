@@ -880,3 +880,41 @@ html.v3 .pl-tg-li { display: flex; align-items: flex-start; gap: 6px; min-width:
 html.v3 .pl-tg-li b { font-weight: 500; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
 html.v3 .pl-tg-li.feito b { text-decoration: line-through; opacity: .6; }
 html.v3 .pl-tg-li .pl-todo-ck { flex: none; margin-top: 1px; }
+
+/* V3.02.12 — Exames do Rafa */
+.exm-barra { display: flex; gap: 8px; flex-wrap: wrap; }
+.exm-q { flex: 1 1 260px; min-width: 0; }
+.exm-f { flex: 0 1 170px; }
+.exm-lista { display: flex; flex-direction: column; gap: 8px; }
+.exm-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; text-align: left; background: var(--surface); border: 0; border-radius: 18px; padding: 14px 16px; cursor: pointer; font: inherit; color: inherit; }
+.exm-card:hover { background: var(--surface-2); }
+.exm-card-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.exm-card-r { grid-column: 1 / -1; color: var(--fg-2, #444); }
+.exm-atn { align-self: start; background: #FFE3B8; color: #5B3A00; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600; }
+.exm-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+@media (max-width: 640px) { .exm-form { grid-template-columns: 1fr; } }
+.exm-pags { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.exm-pag { background: var(--surface-2); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.exm-pag img { width: 100%; border-radius: 8px; background: #fff; }
+.exm-pag-b { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.exm-cv { position: relative; user-select: none; touch-action: none; }
+.exm-cv img { width: 100%; display: block; border-radius: 8px; }
+.exm-cv svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.exm-poly { fill: rgba(30, 120, 255, .15); stroke: #1e78ff; stroke-width: .5; vector-effect: non-scaling-stroke; }
+.exm-h { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #1e78ff; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); cursor: grab; touch-action: none; }
+.exm-sec { background: var(--surface-2); border-radius: 18px; padding: 14px 16px; }
+.exm-sec h3 { margin: 0 0 8px; font-size: 1em; }
+.exm-sec p { margin: 0; line-height: 1.5; }
+.exm-sec-atn { background: #FFF1D6; }
+.exm-sec-atn ul { margin: 0; padding-left: 18px; line-height: 1.5; }
+.exm-bl + .exm-bl { margin-top: 14px; }
+.exm-bt { margin: 0 0 6px; font-size: .95em; }
+.exm-txt { white-space: pre-wrap; line-height: 1.5; }
+.exm-tab-w { overflow-x: auto; }
+.exm-tab { border-collapse: collapse; width: 100%; font-size: .92em; }
+.exm-tab th, .exm-tab td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.exm-tab th { font-weight: 600; color: var(--fg-2, #444); }
+.exm-rec { width: 100%; overflow: hidden; border-radius: 10px; background: #fff; }
+.exm-rec > div { width: 100%; height: 100%; background-repeat: no-repeat; }
+.exm-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.exm-thumbs img { width: 100%; border-radius: 8px; cursor: zoom-in; background: #fff; }

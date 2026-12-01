@@ -1,0 +1,348 @@
+/* Exames do Rafa (01/12/2026).
+   Fotos do exame → "scanner" no próprio navegador (acha a folha, endireita a perspectiva, limpa o fundo e o contraste) →
+   páginas JPEG + PDF único. No app do Mac, o PDF e as fotos originais (reduzidas) vão para o iCloud: _RAFAEL/_Exames.
+   O conteúdo lido (resumo, pontos de atenção, textos, tabelas, gráficos e imagens) entra num formato fixo (ver EXM_FORMATO),
+   que o GPT (ou outra IA) devolve e você cola na tela do exame. Tabela tempo_exames, fora da sincronização geral (imagens). */
+const EXM = { lista: null, carregando: false, erro: '', q: '', tipo: '', ano: '', novo: null };
+const exmCli = () => db.adapter && db.adapter.client;
+const EXM_TIPOS = ['Sangue', 'Urina', 'Fezes', 'Imagem', 'Audiometria', 'Visão', 'Cardíaco', 'Neuro', 'Outro'];
+
+/* ---------- formato que a IA devolve ---------- */
+const EXM_FORMATO = `{
+  "titulo": "Hemograma completo",
+  "tipo": "Sangue",
+  "data": "2026-11-28",
+  "laboratorio": "",
+  "medico": "",
+  "resumo": "2 a 5 frases: o que o exame mostra, em linguagem simples.",
+  "atencao": ["cada ponto de atenção, curto (valor fora da referência, o que observar, perguntar ao médico)"],
+  "blocos": [
+    { "t": "texto", "titulo": "Laudo", "texto": "texto do exame, igual ao papel" },
+    { "t": "tabela", "titulo": "Hemácias", "colunas": ["Exame", "Resultado", "Referência"], "linhas": [["Hemoglobina", "13,2 g/dL", "11,5–15,5"]] },
+    { "t": "grafico", "titulo": "Curva", "pagina": 1, "recorte": [0.05, 0.4, 0.9, 0.3], "descricao": "o que o gráfico mostra" },
+    { "t": "imagem", "titulo": "Radiografia", "pagina": 2, "recorte": [0, 0, 1, 1], "descricao": "" }
+  ]
+}`;
+const EXM_PROMPT = () => `Estas são as páginas de um exame médico do Rafa (filho do Tulio). Leia tudo e responda SÓ com um JSON, sem texto antes nem depois, neste formato:\n\n${EXM_FORMATO}\n\nRegras:\n- "resumo": primeiro o essencial, em linguagem simples (2 a 5 frases).\n- "atencao": só o que merece atenção (fora da referência, tendência, o que perguntar ao médico). Lista vazia se está tudo normal.\n- "blocos": TUDO o que está escrito no exame, na ordem do papel: "texto" para laudos e observações, "tabela" para resultados (mantenha unidades e valores de referência), "grafico" e "imagem" apontam a "pagina" (1 = primeira foto enviada) e o "recorte" [x, y, largura, altura] em frações de 0 a 1 da página.\n- Não invente nada que não esteja no exame. Se algo estiver ilegível, escreva "[ilegível]".\n- Datas no formato AAAA-MM-DD.`;
+
+/* ---------- scanner: acha a folha, endireita e limpa ---------- */
+const exmCarrega = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+const exmLerArquivo = (f) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(f); });
+function exmCanvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+function exmReduzImg(im, lado) { const k = Math.min(1, lado / Math.max(im.naturalWidth || im.width, im.naturalHeight || im.height)); const c = exmCanvas((im.naturalWidth || im.width) * k, (im.naturalHeight || im.height) * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); return c; }
+
+/* Quatro cantos (frações 0–1: tl, tr, br, bl) da folha: região clara e grande, pontas extremas. Sem achar, usa a foto inteira. */
+function exmAchaCantos(im) {
+  const full = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  try {
+    const W = 160, k = W / (im.naturalWidth || im.width), H = Math.max(8, Math.round((im.naturalHeight || im.height) * k));
+    const c = exmCanvas(W, H), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data, L = new Float32Array(W * H), hist = new Array(256).fill(0);
+    for (let i = 0; i < W * H; i++) { const v = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]); L[i] = v; hist[v]++; }
+    // Otsu
+    let tot = W * H, sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+    let sB = 0, wB = 0, best = 0, th = 128;
+    for (let i = 0; i < 256; i++) { wB += hist[i]; if (!wB) continue; const wF = tot - wB; if (!wF) break; sB += i * hist[i]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) ** 2; if (v > best) { best = v; th = i; } }
+    const m = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) m[i] = L[i] > th ? 1 : 0;
+    // maior região clara
+    const vis = new Int32Array(W * H).fill(-1); let melhor = null, idc = 0;
+    for (let s = 0; s < W * H; s++) {
+      if (!m[s] || vis[s] >= 0) continue;
+      const pts = [s]; vis[s] = idc; let qi = 0;
+      while (qi < pts.length) { const p = pts[qi++], x = p % W, y = (p / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const n = ny * W + nx; if (m[n] && vis[n] < 0) { vis[n] = idc; pts.push(n); } } }
+      if (!melhor || pts.length > melhor.length) melhor = pts; idc++;
+    }
+    if (!melhor || melhor.length < W * H * 0.2 || melhor.length > W * H * 0.97) return full;
+    let tl = null, tr = null, br = null, bl = null, a = 1e9, b = -1e9, cc = -1e9, dd = 1e9;
+    for (const p of melhor) { const x = p % W, y = (p / W) | 0, s1 = x + y, s2 = x - y; if (s1 < a) { a = s1; tl = [x, y]; } if (s1 > b) { b = s1; br = [x, y]; } if (s2 > cc) { cc = s2; tr = [x, y]; } if (s2 < dd) { dd = s2; bl = [x, y]; } }
+    const q = [tl, tr, br, bl].map(([x, y]) => [Math.min(1, (x + 0.5) / W), Math.min(1, (y + 0.5) / H)]);
+    const area = Math.abs((q[0][0] * q[1][1] - q[1][0] * q[0][1]) + (q[1][0] * q[2][1] - q[2][0] * q[1][1]) + (q[2][0] * q[3][1] - q[3][0] * q[2][1]) + (q[3][0] * q[0][1] - q[0][0] * q[3][1])) / 2;
+    return area < 0.2 ? full : q;
+  } catch (e) { return full; }
+}
+
+/* Resolve a homografia (retângulo de destino → quadrilátero de origem). */
+function exmHomografia(dst, src) {
+  const A = [], B = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = dst[i], [u, v] = src[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); B.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); B.push(v);
+  }
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    let mx = i; for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[mx][i])) mx = r;
+    [A[i], A[mx]] = [A[mx], A[i]]; [B[i], B[mx]] = [B[mx], B[i]];
+    for (let r = i + 1; r < n; r++) { const f = A[r][i] / (A[i][i] || 1e-12); for (let c = i; c < n; c++) A[r][c] -= f * A[i][c]; B[r] -= f * B[i]; }
+  }
+  const h = new Array(n);
+  for (let i = n - 1; i >= 0; i--) { let s = B[i]; for (let c = i + 1; c < n; c++) s -= A[i][c] * h[c]; h[i] = s / (A[i][i] || 1e-12); }
+  return h;
+}
+
+/* Endireita: quadrilátero (frações) vira um retângulo; depois limpa fundo e contraste. Devolve canvas. */
+function exmEndireita(im, cantos, ladoMax = 1700) {
+  const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+  const P = cantos.map(([x, y]) => [x * iw, y * ih]);
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  let w = Math.max(dist(P[0], P[1]), dist(P[3], P[2])), h = Math.max(dist(P[0], P[3]), dist(P[1], P[2]));
+  const k = Math.min(1, ladoMax / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+  const out = exmCanvas(w, h), og = out.getContext('2d');
+  const sc = exmCanvas(iw, ih), sg = sc.getContext('2d', { willReadFrequently: true }); sg.drawImage(im, 0, 0);
+  const S = sg.getImageData(0, 0, iw, ih).data, O = og.createImageData(w, h), D = O.data;
+  const H = exmHomografia([[0, 0], [w, 0], [w, h], [0, h]], P);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const den = H[6] * x + H[7] * y + 1, u = (H[0] * x + H[1] * y + H[2]) / den, v = (H[3] * x + H[4] * y + H[5]) / den;
+    const o = (y * w + x) * 4;
+    if (u < 0 || v < 0 || u >= iw - 1 || v >= ih - 1) { D[o] = D[o + 1] = D[o + 2] = 255; D[o + 3] = 255; continue; }
+    const x0 = u | 0, y0 = v | 0, fx = u - x0, fy = v - y0, i00 = (y0 * iw + x0) * 4, i10 = i00 + 4, i01 = i00 + iw * 4, i11 = i01 + 4;
+    for (let c = 0; c < 3; c++) D[o + c] = S[i00 + c] * (1 - fx) * (1 - fy) + S[i10 + c] * fx * (1 - fy) + S[i01 + c] * (1 - fx) * fy + S[i11 + c] * fx * fy;
+    D[o + 3] = 255;
+  }
+  // contraste: o papel vira branco (ponto branco = percentil 82 da luminância), o preto sobe um pouco
+  const hist = new Array(256).fill(0); for (let i = 0; i < w * h; i += 3) hist[Math.round(0.299 * D[i * 4] + 0.587 * D[i * 4 + 1] + 0.114 * D[i * 4 + 2])]++;
+  const tot = hist.reduce((a, b) => a + b, 0); let acc = 0, lo = 0, hi = 255;
+  for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= tot * 0.01) { lo = i; break; } }
+  acc = 0; for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= tot * 0.82) { hi = i; break; } }
+  hi = Math.max(hi, lo + 40); const lut = new Uint8ClampedArray(256); for (let i = 0; i < 256; i++) lut[i] = Math.min(255, Math.max(0, ((i - lo) / (hi - lo)) * 255));
+  for (let i = 0; i < w * h; i++) { D[i * 4] = lut[D[i * 4]]; D[i * 4 + 1] = lut[D[i * 4 + 1]]; D[i * 4 + 2] = lut[D[i * 4 + 2]]; }
+  og.putImageData(O, 0, 0);
+  return out;
+}
+
+/* ---------- PDF (uma página A4 por foto escaneada; sem biblioteca) ---------- */
+const exmB64Bytes = (dataUrl) => { const b = atob(String(dataUrl).split(',')[1] || ''); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+function exmDimJpeg(u) { let i = 2; while (i < u.length) { if (u[i] !== 0xFF) { i++; continue; } const m = u[i + 1]; if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return { h: (u[i + 5] << 8) | u[i + 6], w: (u[i + 7] << 8) | u[i + 8] }; i += 2 + ((u[i + 2] << 8) | u[i + 3]); } return { w: 1000, h: 1400 }; }
+function exmPDF(paginas) {
+  const enc = new TextEncoder(), partes = [], offs = [];
+  let tam = 0; const put = (x) => { const u = typeof x === 'string' ? enc.encode(x) : x; partes.push(u); tam += u.length; };
+  const obj = (n, cab, stream) => { offs[n] = tam; put(`${n} 0 obj\n${cab}\n`); if (stream) { put('stream\n'); put(stream); put('\nendstream\n'); } put('endobj\n'); };
+  const n = paginas.length, kids = paginas.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
+  put('%PDF-1.4\n%âãÏÓ\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
+  paginas.forEach((p, i) => {
+    const jpg = exmB64Bytes(p), { w, h } = exmDimJpeg(jpg), A4w = 595.28, A4h = 841.89, mg = 14;
+    const k = Math.min((A4w - mg * 2) / w, (A4h - mg * 2) / h), dw = w * k, dh = h * k, x = (A4w - dw) / 2, y = (A4h - dh) / 2;
+    const base = 3 + i * 3, cont = `q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im0 Do Q`;
+    obj(base, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4w} ${A4h}] /Resources << /XObject << /Im0 ${base + 1} 0 R >> >> /Contents ${base + 2} 0 R >>`);
+    obj(base + 1, `<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
+    obj(base + 2, `<< /Length ${cont.length} >>`, cont);
+  });
+  const xref = tam, total = 3 + n * 3;
+  put(`xref\n0 ${total}\n0000000000 65535 f \n`); for (let i = 1; i < total; i++) put(String(offs[i]).padStart(10, '0') + ' 00000 n \n');
+  put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  const out = new Uint8Array(tam); let o = 0; partes.forEach(u => { out.set(u, o); o += u.length; });
+  return out;
+}
+const exmBytesB64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const exmNomeArq = (e) => `${e.data_exame || (e.created_at || '').slice(0, 10) || 'sem-data'}_${String(e.titulo || 'Exame').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'Exame'}`;
+function exmBaixaPDF(e) {
+  const u = exmPDF(e.paginas || []); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })); a.download = exmNomeArq(e) + '.pdf';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------- banco ---------- */
+const EXM_LEVE = 'id,titulo,tipo,data_exame,laboratorio,medico,resumo,atencao,blocos,icloud_em,created_at,updated_at';
+async function exmCarregar() {
+  const cli = exmCli(); if (!cli || EXM.carregando) return; EXM.carregando = true;
+  try {
+    const { data, error } = await cli.from('tempo_exames').select(EXM_LEVE).order('data_exame', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false });
+    EXM.erro = error ? (/relation|does not exist|schema cache/i.test(error.message || '') ? 'A tabela de exames ainda não foi criada no banco.' : error.message) : '';
+    EXM.lista = error ? [] : data || [];
+  } finally { EXM.carregando = false; if (S.route === 'exames') render(); }
+  exmEnviaIcloudPendentes();
+}
+async function exmCompleto(id) { const { data, error } = await exmCli().from('tempo_exames').select('*').eq('id', id).single(); return error ? null : data; }
+
+/* iCloud (só no app do Mac): manda PDF + originais; o Mac responde por TempoBridge.exameSalvo. */
+const exmMac = () => typeof isMacApp === 'function' && isMacApp();
+async function exmManda(e) {
+  if (!exmMac() || !e) return false;
+  try {
+    const pdf = exmBytesB64(exmPDF(e.paginas || []));
+    window.webkit.messageHandlers.tempo.postMessage({ type: 'exame', id: e.id, nome: exmNomeArq(e), pdf, originais: (e.originais || []).map(d => String(d).split(',')[1] || '') });
+    return true;
+  } catch (er) { return false; }
+}
+let EXM_ENVIANDO = false;
+async function exmEnviaIcloudPendentes() {
+  if (!exmMac() || EXM_ENVIANDO) return; const pend = (EXM.lista || []).filter(e => !e.icloud_em); if (!pend.length) return;
+  EXM_ENVIANDO = true; try { for (const p of pend.slice(0, 3)) { const e = await exmCompleto(p.id); if (e && e.paginas?.length) await exmManda(e); } } finally { EXM_ENVIANDO = false; }
+}
+if (window.TempoBridge) window.TempoBridge.exameSalvo = async (id, ok) => {
+  if (!ok || !exmCli()) return;
+  const t = new Date().toISOString(); await exmCli().from('tempo_exames').update({ icloud_em: t }).eq('id', id);
+  const e = (EXM.lista || []).find(x => x.id === id); if (e) e.icloud_em = t;
+};
+
+/* ---------- lista ---------- */
+const exmAno = (e) => (e.data_exame || e.created_at || '').slice(0, 4);
+const exmData = (e) => e.data_exame ? fmtDate(e.data_exame) : 'sem data';
+const exmTextoBusca = (e) => [e.titulo, e.tipo, e.laboratorio, e.medico, e.resumo, ...(e.atencao || []), ...(e.blocos || []).flatMap(b => [b.titulo, b.texto, b.descricao, ...(b.colunas || []), ...(b.linhas || []).flat()])].filter(Boolean).join(' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function exmFiltrada() {
+  const q = EXM.q.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  return (EXM.lista || []).filter(e => (!EXM.tipo || e.tipo === EXM.tipo) && (!EXM.ano || exmAno(e) === EXM.ano) && (!q || exmTextoBusca(e).includes(q)));
+}
+function exmCards() {
+  const l = exmFiltrada();
+  if (!l.length) return `<div class="muted small">${(EXM.lista || []).length ? 'Nenhum exame com esse filtro.' : 'Nenhum exame ainda. Toque em “Novo exame” e tire as fotos.'}</div>`;
+  return l.map(e => `<button type="button" class="exm-card" data-act="exm-abre" data-id="${e.id}">
+    <span class="exm-card-t"><b>${esc(e.titulo || 'Exame sem título')}</b><span class="small muted">${esc(exmData(e))}${e.tipo ? ' · ' + esc(e.tipo) : ''}${e.laboratorio ? ' · ' + esc(e.laboratorio) : ''}</span></span>
+    ${(e.atencao || []).length ? `<span class="tag exm-atn" title="Pontos de atenção">${e.atencao.length} ${e.atencao.length === 1 ? 'ponto' : 'pontos'} de atenção</span>` : ''}
+    <span class="small exm-card-r">${e.resumo ? esc(e.resumo.length > 220 ? e.resumo.slice(0, 220).trimEnd() + '…' : e.resumo) : '<span class="faint">Sem resumo ainda: abra o exame e cole o resultado da IA.</span>'}</span></button>`).join('');
+}
+VIEWS.exames = () => {
+  if (EXM.lista === null) exmCarregar();
+  const l = EXM.lista || [], tipos = [...new Set(l.map(e => e.tipo).filter(Boolean))].sort(), anos = [...new Set(l.map(exmAno).filter(Boolean))].sort().reverse();
+  const corpo = EXM.lista === null ? '<div class="muted small">Carregando…</div>' : EXM.erro ? `<div class="card muted">${esc(EXM.erro)}</div>` : `
+    <div class="exm-barra"><input class="input exm-q" data-exm-q type="search" placeholder="Buscar em tudo: título, resultado, laudo, resumo…" value="${esc(EXM.q)}" aria-label="Buscar exames">
+      <select class="input exm-f" data-exm-tipo aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>${tipos.map(t => `<option ${t === EXM.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+      <select class="input exm-f" data-exm-ano aria-label="Filtrar por ano"><option value="">Todos os anos</option>${anos.map(a => `<option ${a === EXM.ano ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div>
+    <div class="exm-lista" data-exm-lista>${exmCards()}</div>`;
+  return { title: 'Exames do Rafa', actions: `<button class="btn sm primary" data-act="exm-novo" title="Fotografa as páginas do exame; o app endireita e junta num PDF">${icon('plus')} Novo exame</button>`, html: `<div class="stack" style="gap:14px">${corpo}</div>` };
+};
+document.addEventListener('input', (ev) => { const q = ev.target.closest?.('[data-exm-q]'); if (!q) return; EXM.q = q.value; const c = document.querySelector('[data-exm-lista]'); if (c) c.innerHTML = exmCards(); });
+document.addEventListener('change', (ev) => {
+  const t = ev.target.closest?.('[data-exm-tipo]'), a = ev.target.closest?.('[data-exm-ano]');
+  if (t) { EXM.tipo = t.value; const c = document.querySelector('[data-exm-lista]'); if (c) c.innerHTML = exmCards(); }
+  if (a) { EXM.ano = a.value; const c = document.querySelector('[data-exm-lista]'); if (c) c.innerHTML = exmCards(); }
+});
+
+/* ---------- novo exame: fotos → páginas ---------- */
+function exmNovoHTML() {
+  const N = EXM.novo;
+  const pags = N.fotos.map((f, i) => `<div class="exm-pag"><img src="${f.pagina}" alt="Página ${i + 1}"><div class="exm-pag-b"><span class="small muted">Página ${i + 1}</span>
+    <button type="button" class="btn sm ghost" data-exm-cantos="${i}" title="Arrastar os 4 cantos para marcar a folha">${icon('edit')} Ajustar cantos</button>
+    <button type="button" class="btn sm ghost" data-exm-inteira="${i}" title="Usa a foto inteira, sem recortar">Foto inteira</button>
+    <button type="button" class="btn sm ghost icon" data-exm-tira="${i}" aria-label="Tirar esta página" title="Tirar esta página">${icon('x')}</button></div></div>`).join('');
+  return `<div class="dh"><h2>Novo exame</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+  <div class="db stack" style="gap:12px">
+    <div class="exm-form"><input class="input" data-exm-f="titulo" placeholder="Nome do exame (ex.: Hemograma)" value="${esc(N.titulo)}">
+      <select class="input" data-exm-f="tipo"><option value="">Tipo</option>${EXM_TIPOS.map(t => `<option ${t === N.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+      <input class="input" type="date" data-exm-f="data" value="${esc(N.data)}" title="Data do exame"></div>
+    <div class="exm-pags">${pags}${N.ocupado ? '<div class="small muted">Processando a foto…</div>' : ''}</div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn" title="Abre a câmera (celular) ou escolhe fotos">${icon('camera')} Tirar / escolher fotos<input type="file" accept="image/*" capture="environment" multiple hidden data-exm-arq></label>
+      <label class="btn ghost" title="Escolher fotos da galeria ou do computador">${icon('plus')} Da galeria<input type="file" accept="image/*" multiple hidden data-exm-arq></label></div>
+    <div class="small muted">Dica: fotografe cada página inteira, com a folha sobre uma superfície de cor diferente. O app acha a folha, endireita e limpa; se errar, use “Ajustar cantos”.</div>
+  </div><div class="df"><span class="grow small muted">${N.fotos.length} ${N.fotos.length === 1 ? 'página' : 'páginas'}</span><button class="btn primary" data-exm-salva ${N.fotos.length && !N.ocupado ? '' : 'disabled'} title="Guarda as páginas no app e monta o PDF">Salvar exame</button></div>`;
+}
+async function exmAddFotos(files, ly) {
+  const N = EXM.novo; N.ocupado = true; ly.refresh();
+  for (const f of files) {
+    const src = await exmLerArquivo(f), im = src && await exmCarrega(src); if (!im) continue;
+    await new Promise(r => setTimeout(r, 30));
+    const cantos = exmAchaCantos(im), pag = exmEndireita(im, cantos);
+    const orig = exmReduzImg(im, 1300).toDataURL('image/jpeg', 0.72);
+    N.fotos.push({ orig, fonte: src, cantos, pagina: pag.toDataURL('image/jpeg', 0.82) });
+  }
+  N.ocupado = false; ly.refresh();
+}
+function exmCantosJanela(i, ly) {
+  const N = EXM.novo, f = N.fotos[i]; let pts = f.cantos.map(p => p.slice());
+  const l2 = openLayer({ render: () => `<div class="dh"><h2>Ajustar cantos · página ${i + 1}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+    <div class="db"><div class="exm-cv" data-exm-cv><img src="${f.orig}" alt="Foto original" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon class="exm-poly" points="${pts.map(p => (p[0] * 100) + ',' + (p[1] * 100)).join(' ')}"/></svg>${pts.map((p, k) => `<i class="exm-h" data-k="${k}" style="left:${p[0] * 100}%;top:${p[1] * 100}%"></i>`).join('')}</div>
+    <div class="small muted" style="margin-top:8px">Arraste as 4 bolinhas até os cantos da folha.</div></div><div class="df"><button class="btn primary" data-exm-ok>Aplicar</button></div>` });
+  const cv = () => l2.box.querySelector('[data-exm-cv]');
+  l2.box.addEventListener('pointerdown', (e) => {
+    const h = e.target.closest?.('.exm-h'); if (!h) return; e.preventDefault(); const k = Number(h.dataset.k), r = cv().getBoundingClientRect();
+    const mv = (ev) => { pts[k] = [Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))]; h.style.left = pts[k][0] * 100 + '%'; h.style.top = pts[k][1] * 100 + '%'; l2.box.querySelector('.exm-poly').setAttribute('points', pts.map(p => (p[0] * 100) + ',' + (p[1] * 100)).join(' ')); };
+    const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+  });
+  l2.box.addEventListener('click', async (e) => {
+    if (!e.target.closest?.('[data-exm-ok]')) return;
+    const im = await exmCarrega(f.fonte || f.orig); f.cantos = pts; f.pagina = exmEndireita(im, pts).toDataURL('image/jpeg', 0.82); l2.close(); ly.refresh();
+  });
+}
+async function exmSalvarNovo(ly) {
+  const N = EXM.novo; if (!N.fotos.length) return;
+  const cli = exmCli(); if (!cli) return toast('Sem conexão com o banco.');
+  const row = { titulo: N.titulo.trim() || 'Exame ' + (N.data ? fmtDate(N.data) : 'sem data'), tipo: N.tipo, data_exame: N.data || null, paginas: N.fotos.map(f => f.pagina), originais: N.fotos.map(f => f.orig) };
+  const { data, error } = await cli.from('tempo_exames').insert(row).select('*').single();
+  if (error) return toast('Erro: ' + error.message);
+  EXM.lista = [data, ...(EXM.lista || [])]; ly.close(); toast('Exame salvo'); render();
+  if (exmMac()) exmManda(data); else toast('O PDF vai para o iCloud quando o app do Mac abrir esta tela.');
+  exmAbre(data.id);
+}
+ACTIONS['exm-novo'] = () => {
+  EXM.novo = { titulo: '', tipo: '', data: ymd(new Date()), fotos: [], ocupado: false };
+  const ly = openLayer({ render: exmNovoHTML, wide: true, onClose: () => { EXM.novo = null; } });
+  const sync = () => { const N = EXM.novo; if (!N) return; ly.box.querySelectorAll('[data-exm-f]').forEach(el => { N[el.dataset.exmF] = el.value; }); };
+  ly.box.addEventListener('input', sync); ly.box.addEventListener('change', (e) => {
+    const f = e.target.closest?.('[data-exm-arq]'); sync();
+    if (f && f.files.length) { const fs = [...f.files]; f.value = ''; exmAddFotos(fs, ly); }
+  });
+  ly.box.addEventListener('click', (e) => {
+    sync(); const N = EXM.novo;
+    const t = e.target.closest?.('[data-exm-tira]'); if (t) { N.fotos.splice(Number(t.dataset.exmTira), 1); ly.refresh(); return; }
+    const c = e.target.closest?.('[data-exm-cantos]'); if (c) { exmCantosJanela(Number(c.dataset.exmCantos), ly); return; }
+    const w = e.target.closest?.('[data-exm-inteira]'); if (w) { const f = N.fotos[Number(w.dataset.exmInteira)]; exmCarrega(f.fonte || f.orig).then(im => { f.cantos = [[0, 0], [1, 0], [1, 1], [0, 1]]; f.pagina = exmEndireita(im, f.cantos).toDataURL('image/jpeg', 0.82); ly.refresh(); }); return; }
+    if (e.target.closest?.('[data-exm-salva]')) exmSalvarNovo(ly);
+  });
+};
+
+/* ---------- exame aberto ---------- */
+function exmRecorte(src, r) {
+  const [x, y, w, h] = (Array.isArray(r) && r.length === 4 ? r : [0, 0, 1, 1]).map(Number);
+  if (!(w > 0 && h > 0)) return `<img src="${src}" alt="">`;
+  return `<div class="exm-rec" style="aspect-ratio:${(w / h) * 0.707}"><div style="background-image:url('${src}');background-size:${100 / w}% ${100 / h}%;background-position:${w >= 1 ? 0 : (x / (1 - w)) * 100}% ${h >= 1 ? 0 : (y / (1 - h)) * 100}%"></div></div>`;
+}
+function exmBlocoHTML(b, pags) {
+  const tit = b.titulo ? `<h4 class="exm-bt">${esc(b.titulo)}</h4>` : '';
+  if (b.t === 'tabela') return `<div class="exm-bl">${tit}<div class="exm-tab-w"><table class="exm-tab"><thead><tr>${(b.colunas || []).map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${(b.linhas || []).map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  if (b.t === 'grafico' || b.t === 'imagem') { const src = pags[(Number(b.pagina) || 1) - 1]; return `<div class="exm-bl">${tit}${src ? exmRecorte(src, b.recorte) : '<div class="muted small">Página não encontrada.</div>'}${b.descricao ? `<div class="small muted">${esc(b.descricao)}</div>` : ''}</div>`; }
+  return `<div class="exm-bl">${tit}<div class="exm-txt">${esc(b.texto || '')}</div></div>`;
+}
+function exmDetalheHTML(e) {
+  const atn = (e.atencao || []).length ? `<section class="exm-sec exm-sec-atn"><h3>Pontos de atenção</h3><ul>${e.atencao.map(a => `<li>${esc(a)}</li>`).join('')}</ul></section>` : '';
+  const res = e.resumo ? `<section class="exm-sec"><h3>Resumo</h3><p>${esc(e.resumo)}</p></section>` : `<section class="exm-sec"><h3>Resumo</h3><p class="muted">Ainda sem resumo. Use “Colar resultado da IA”: copie as instruções, mande as páginas para o GPT e cole a resposta.</p></section>`;
+  const pags = e.paginas || [];
+  return `<div class="dh"><div class="grow"><span class="small muted">${esc(exmData(e))}${e.tipo ? ' · ' + esc(e.tipo) : ''}${e.laboratorio ? ' · ' + esc(e.laboratorio) : ''}${e.medico ? ' · ' + esc(e.medico) : ''}</span><h2 style="margin-top:2px">${esc(e.titulo || 'Exame')}</h2></div>
+    <button class="btn sm" data-exm-pdf title="Baixa o PDF com todas as páginas">Baixar PDF</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+  <div class="db stack" style="gap:14px">${res}${atn}
+    ${(e.blocos || []).length ? `<section class="exm-sec"><h3>O que está escrito no exame</h3>${e.blocos.map(b => exmBlocoHTML(b, pags)).join('')}</section>` : ''}
+    <section class="exm-sec"><h3>Páginas <span class="small muted">${pags.length}</span></h3><div class="exm-thumbs">${pags.map((p, i) => `<img src="${p}" alt="Página ${i + 1}" data-exm-pag="${i}">`).join('')}</div></section>
+    <section class="exm-sec"><h3>Resultado da IA</h3><div class="small muted">Copie as instruções, mande as páginas (ou o PDF) para o GPT e cole aqui a resposta.</div>
+      <div class="row" style="gap:8px;margin:8px 0"><button class="btn sm" data-exm-copia title="Copia as instruções e o formato para colar no GPT">Copiar instruções</button><span class="grow"></span><button class="btn sm primary" data-exm-cola title="Lê o JSON colado e preenche resumo, pontos de atenção e conteúdo">Colar resultado da IA</button></div>
+      <textarea class="input" rows="5" data-exm-json placeholder="Cole aqui o JSON que o GPT devolveu…"></textarea><div class="small" data-exm-msg></div></section>
+    <div class="row" style="gap:8px;justify-content:space-between"><button class="btn sm ghost" data-exm-edita>${icon('edit')} Editar dados</button><button class="btn sm ghost" data-exm-apaga title="Apaga este exame do app (a cópia no iCloud não é apagada)">${icon('trash')} Apagar</button></div></div>`;
+}
+function exmLimpaJSON(t) { t = String(t || '').trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); const a = t.indexOf('{'), b = t.lastIndexOf('}'); return a >= 0 && b > a ? t.slice(a, b + 1) : t; }
+async function exmAbre(id) {
+  let e = await exmCompleto(id); if (!e) return toast('Não consegui abrir o exame.');
+  const ly = openLayer({ wide: true, render: () => exmDetalheHTML(e) });
+  ly.box.addEventListener('click', async (ev) => {
+    if (ev.target.closest?.('[data-exm-pdf]')) return exmBaixaPDF(e);
+    const pg = ev.target.closest?.('[data-exm-pag]'); if (pg) { const l3 = openLayer({ html: `<div class="dh"><h2>Página ${Number(pg.dataset.exmPag) + 1}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div><div class="db"><img src="${e.paginas[Number(pg.dataset.exmPag)]}" style="width:100%;height:auto" alt=""></div>`, wide: true }); return; }
+    if (ev.target.closest?.('[data-exm-copia]')) { try { await navigator.clipboard.writeText(EXM_PROMPT()); toast('Instruções copiadas. Cole no GPT junto com as páginas.'); } catch (er) { toast('Não consegui copiar.'); } return; }
+    if (ev.target.closest?.('[data-exm-cola]')) {
+      const msg = ly.box.querySelector('[data-exm-msg]'), raw = ly.box.querySelector('[data-exm-json]').value; let j;
+      try { j = JSON.parse(exmLimpaJSON(raw)); } catch (er) { msg.textContent = 'Não consegui ler: o texto colado não é um JSON válido.'; return; }
+      const blocos = Array.isArray(j.blocos) ? j.blocos.filter(b => b && typeof b === 'object') : [];
+      const patch = { resumo: String(j.resumo || '').trim(), atencao: (Array.isArray(j.atencao) ? j.atencao : []).map(String).filter(Boolean), blocos, updated_at: new Date().toISOString() };
+      if (j.titulo && !e.titulo) patch.titulo = String(j.titulo); if (j.tipo && !e.tipo) patch.tipo = String(j.tipo);
+      if (j.data && /^\d{4}-\d{2}-\d{2}$/.test(j.data) && !e.data_exame) patch.data_exame = j.data; if (j.laboratorio) patch.laboratorio = String(j.laboratorio); if (j.medico) patch.medico = String(j.medico);
+      const { error } = await exmCli().from('tempo_exames').update(patch).eq('id', e.id); if (error) { msg.textContent = 'Erro: ' + error.message; return; }
+      Object.assign(e, patch); const i = (EXM.lista || []).findIndex(x => x.id === e.id); if (i >= 0) Object.assign(EXM.lista[i], patch); ly.refresh(); render(); toast('Exame atualizado'); return;
+    }
+    if (ev.target.closest?.('[data-exm-edita]')) {
+      const l4 = openLayer({ html: `<div class="dh"><h2>Dados do exame</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div><div class="db stack" style="gap:10px">
+        <input class="input" data-ed="titulo" placeholder="Nome" value="${esc(e.titulo || '')}"><select class="input" data-ed="tipo"><option value="">Tipo</option>${EXM_TIPOS.map(t => `<option ${t === e.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+        <input class="input" type="date" data-ed="data_exame" value="${esc(e.data_exame || '')}"><input class="input" data-ed="laboratorio" placeholder="Laboratório / clínica" value="${esc(e.laboratorio || '')}"><input class="input" data-ed="medico" placeholder="Médico" value="${esc(e.medico || '')}"></div>
+        <div class="df"><button class="btn primary" data-ed-ok>Salvar</button></div>` });
+      l4.box.addEventListener('click', async (e2) => {
+        if (!e2.target.closest?.('[data-ed-ok]')) return; const patch = { updated_at: new Date().toISOString() };
+        l4.box.querySelectorAll('[data-ed]').forEach(el => { patch[el.dataset.ed] = el.dataset.ed === 'data_exame' ? (el.value || null) : el.value.trim(); });
+        const { error } = await exmCli().from('tempo_exames').update(patch).eq('id', e.id); if (error) return toast('Erro: ' + error.message);
+        Object.assign(e, patch); const i = (EXM.lista || []).findIndex(x => x.id === e.id); if (i >= 0) Object.assign(EXM.lista[i], patch); l4.close(); ly.refresh(); render();
+      });
+      return;
+    }
+    if (ev.target.closest?.('[data-exm-apaga]')) {
+      const bt = ev.target.closest('[data-exm-apaga]'); if (!bt.dataset.certo) { bt.dataset.certo = '1'; bt.textContent = 'Apagar mesmo? (a cópia no iCloud fica)'; return; }
+      const { error } = await exmCli().from('tempo_exames').delete().eq('id', e.id); if (error) return toast('Erro: ' + error.message);
+      EXM.lista = (EXM.lista || []).filter(x => x.id !== e.id); ly.close(); render();
+    }
+  });
+}
+ACTIONS['exm-abre'] = (el) => exmAbre(el.dataset.id);
