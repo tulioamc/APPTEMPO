@@ -203,8 +203,9 @@ function exmCards() {
   if (!l.length) return `<div class="muted small">${(EXM.lista || []).length ? 'Nenhum exame com esse filtro.' : 'Nenhum exame ainda. Toque em “Novo exame” e tire as fotos.'}</div>`;
   return l.map(e => `<button type="button" class="exm-card" data-act="exm-abre" data-id="${e.id}">
     <span class="exm-card-t"><b>${esc(e.titulo || 'Exame sem título')}</b><span class="small muted">${esc(exmData(e))}${e.tipo ? ' · ' + esc(e.tipo) : ''}${e.laboratorio ? ' · ' + esc(e.laboratorio) : ''}</span></span>
+    ${EXM.proc && EXM.proc.has(e.id) ? '<span class="tag" title="O app está lendo as páginas e preenchendo os dados; você pode continuar usando o app">Processando em segundo plano…</span>' : ''}
     ${(e.atencao || []).length ? `<span class="tag exm-atn" title="Pontos de atenção">${e.atencao.length} ${e.atencao.length === 1 ? 'ponto' : 'pontos'} de atenção</span>` : ''}
-    <span class="small exm-card-r">${e.resumo ? esc(e.resumo.length > 220 ? e.resumo.slice(0, 220).trimEnd() + '…' : e.resumo) : '<span class="faint">Sem resumo ainda: abra o exame e cole o resultado da IA.</span>'}</span></button>`).join('');
+    <span class="small exm-card-r">${e.resumo ? esc(e.resumo.length > 220 ? e.resumo.slice(0, 220).trimEnd() + '…' : e.resumo) : '<span class="faint">Sem resumo ainda.</span>'}</span></button>`).join('');
 }
 VIEWS.exames = () => {
   if (EXM.lista === null) exmCarregar();
@@ -339,10 +340,9 @@ async function exmSalvarNovo(ly) {
   const row = { titulo: N.titulo.trim() || 'Exame ' + (N.data ? fmtDate(N.data) : 'sem data'), tipo: N.tipo, data_exame: N.data || null, paginas: N.fotos.map(f => f.pagina), originais: N.fotos.map(f => f.orig), texto_ocr: N.fotos.every(f => f.texto) ? N.fotos.map((f, i) => `--- página ${i + 1} ---\n${f.texto}`).join('\n\n') : '' };
   const { data, error } = await cli.from('tempo_exames').insert(row).select('*').single();
   if (error) return toast('Erro: ' + error.message);
-  EXM.lista = [data, ...(EXM.lista || [])]; ly.close(); toast('Exame salvo'); render();
+  EXM.lista = [data, ...(EXM.lista || [])]; ly.close(); toast('Exame salvo. Processando em segundo plano; você pode continuar.'); render();
   if (exmMac()) exmManda(data); else toast('O PDF vai para o iCloud quando o app do Mac abrir esta tela.');
-  const jaTexto = !!data.texto_ocr;
-  exmAbre(data.id).then(async () => { if (!EXM.aberto) return; const ab = EXM.aberto; if (!jaTexto) await exmFazOcr(ab.e, ab.ly); if (EXM.aberto === ab) exmLerIA(ab.e, ab.ly, true); });
+  exmSegundoPlano(data);
 }
 ACTIONS['exm-novo'] = () => {
   EXM.novo = { titulo: '', tipo: '', data: ymd(new Date()), fotos: [], ocupado: false };
@@ -430,6 +430,23 @@ async function exmAbre(id) {
 ACTIONS['exm-abre'] = (el) => exmAbre(el.dataset.id);
 
 /* Proposta da IA (lida pelo app ou colada): você confere e edita tudo antes de aplicar. */
+/* Segundo plano: lê o texto (OCR), manda pra IA e grava tudo sozinho; avisa ao terminar. */
+async function exmSegundoPlano(e) {
+  EXM.proc = EXM.proc || new Set(); EXM.proc.add(e.id); render();
+  try {
+    if (!(e.texto_ocr || '').trim()) await exmFazOcr(e, null, true);
+    const ok = await exmLerIA(e, null, true, true);
+    if (ok) toast(`Exame “${e.titulo || 'sem título'}” pronto: tudo preenchido pela IA.`);
+    else if (ok === false) toast('O texto foi lido, mas a IA ainda não preencheu: abra o exame para tentar de novo.');
+  } finally { EXM.proc.delete(e.id); render(); }
+}
+async function exmAutoAplica(e, j) {
+  const pal = Array.isArray(j.palavras) ? j.palavras.map(String).filter(Boolean) : [], atn = Array.isArray(j.atencao) ? j.atencao.map(String).filter(Boolean) : [];
+  const patch = { titulo: String(j.titulo || e.titulo || '').trim() || e.titulo, tipo: EXM_TIPOS.includes(j.tipo) ? j.tipo : (j.tipo ? 'Outro' : e.tipo || ''), data_exame: /^\d{4}-\d{2}-\d{2}$/.test(j.data || '') ? j.data : (e.data_exame || null), laboratorio: String(j.laboratorio || e.laboratorio || ''), medico: String(j.medico || e.medico || ''), palavras: pal, resumo: String(j.resumo || ''), atencao: atn, blocos: Array.isArray(j.blocos) ? j.blocos.filter(b => b && typeof b === 'object') : [], updated_at: new Date().toISOString() };
+  const { error } = await exmCli().from('tempo_exames').update(patch).eq('id', e.id); if (error) { toast('Erro: ' + error.message); return false; }
+  Object.assign(e, patch); const i = (EXM.lista || []).findIndex(x => x.id === e.id); if (i >= 0) Object.assign(EXM.lista[i], patch);
+  return true;
+}
 function exmProposta(e, j, ly) {
   const tipoOk = EXM_TIPOS.includes(j.tipo) ? j.tipo : (j.tipo ? 'Outro' : e.tipo || '');
   const dataOk = /^\d{4}-\d{2}-\d{2}$/.test(j.data || '') ? j.data : (e.data_exame || '');
@@ -453,28 +470,29 @@ function exmProposta(e, j, ly) {
   });
 }
 /* Leitura automática (precisa da chave da IA no servidor). Sem chave, avisa e o caminho é copiar as instruções para o GPT. */
-async function exmLerIA(e, ly, silencioso) {
+async function exmLerIA(e, ly, silencioso, auto) {
   const usaTexto = (e.texto_ocr || '').replace(/--- página \d+ ---/g, '').trim().length >= 120;
   const paginas = usaTexto ? [] : await Promise.all((e.paginas || []).slice(0, 8).map(async (p) => { const im = await exmCarrega(p); return im ? exmReduzImg(im, 1400).toDataURL('image/jpeg', 0.72) : null; }));
   try {
     if (!silencioso) toast('Lendo o exame…');
     const token = await bankToken(); const r = await fetch('/api/exames/ler', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(usaTexto ? { texto: e.texto_ocr.slice(0, 60000) } : { paginas: paginas.filter(Boolean) }) });
     const j = await r.json().catch(() => ({}));
-    if (r.status === 501) { if (!silencioso) toast('A leitura automática ainda não está ligada. Use “Copiar instruções” e o GPT.'); return; }
-    if (!r.ok) { toast('Não consegui ler: ' + (j.error || r.status)); return; }
-    let obj; try { obj = JSON.parse(exmLimpaJSON(j.texto)); } catch (er) { toast('A IA respondeu fora do formato. Tente de novo.'); return; }
+    if (r.status === 501) { toast(auto ? 'Exame salvo e texto lido. A IA ainda não está ligada (falta a chave no Vercel).' : 'A leitura automática ainda não está ligada. Use “Copiar instruções” e o GPT.'); return auto ? null : undefined; }
+    if (!r.ok) { toast('Não consegui ler: ' + (j.error || r.status)); return auto ? false : undefined; }
+    let obj; try { obj = JSON.parse(exmLimpaJSON(j.texto)); } catch (er) { toast('A IA respondeu fora do formato. Tente de novo.'); return auto ? false : undefined; }
+    if (auto) return await exmAutoAplica(e, obj);
     exmProposta(e, obj, ly);
-  } catch (er) { if (!silencioso) toast('Não consegui ler agora.'); }
+  } catch (er) { if (!silencioso) toast('Não consegui ler agora.'); if (auto) return false; }
 }
 
 /* Lê o texto das páginas (OCR) e guarda no exame: vira busca e alimenta a IA com texto, bem mais barato que imagem. */
-async function exmFazOcr(e, ly) {
+async function exmFazOcr(e, ly, quieto) {
   try {
-    toast('Lendo o texto das páginas…');
-    const textos = await exmOcr(e.paginas || [], (i, n) => { if (n > 1) toast(`Lendo o texto: página ${i} de ${n}…`); });
+    if (!quieto) toast('Lendo o texto das páginas…');
+    const textos = await exmOcr(e.paginas || [], (i, n) => { if (n > 1 && !quieto) toast(`Lendo o texto: página ${i} de ${n}…`); });
     const t = textos.map((x, i) => `--- página ${i + 1} ---\n${x}`).join('\n\n');
     const { error } = await exmCli().from('tempo_exames').update({ texto_ocr: t, updated_at: new Date().toISOString() }).eq('id', e.id); if (error) return toast('Erro: ' + error.message);
     e.texto_ocr = t; const i = (EXM.lista || []).findIndex(x => x.id === e.id); if (i >= 0) EXM.lista[i].texto_ocr = t;
-    ly && ly.refresh(); toast('Texto lido');
+    ly && ly.refresh(); if (!quieto) toast('Texto lido');
   } catch (er) { toast('Não consegui ler o texto das páginas agora.'); }
 }
