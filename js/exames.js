@@ -242,7 +242,7 @@ const exmView = () => {
       <select class="input exm-f" data-exm-tipo aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>${tipos.map(t => `<option ${t === EXM.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
       <select class="input exm-f" data-exm-ano aria-label="Filtrar por ano"><option value="">Todos os anos</option>${anos.map(a => `<option ${a === EXM.ano ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div>
     <div class="exm-lista" data-exm-lista>${exmCards()}</div>`;
-  return { title: quem === 'Tulio' ? 'Exames do Tulio' : 'Exames do Rafa', actions: `<button class="btn sm" data-act="exm-varios" title="Envia vários exames em sequência: salva um e já abre o próximo em branco">${icon('plus')} Enviar mais de um exame</button><button class="btn sm primary" data-act="exm-novo" title="Fotografa as páginas do exame; o app endireita e junta num PDF">${icon('plus')} Novo exame</button>`, html: `<div class="stack" style="gap:14px">${corpo}</div>` };
+  return { title: quem === 'Tulio' ? 'Exames do Tulio' : 'Exames do Rafa', actions: `<label class="btn sm" title="Escolha de uma vez quantos PDFs ou fotos quiser (ex.: 30 exames antigos): cada arquivo vira um exame, lido e preenchido pela IA em segundo plano">${icon('plus')} Enviar mais de um exame<input type="file" accept="application/pdf,image/*" multiple hidden data-exm-varios-arq></label><button class="btn sm primary" data-act="exm-novo" title="Fotografa as páginas do exame; o app endireita e junta num PDF">${icon('plus')} Novo exame</button>`, html: `<div class="stack" style="gap:14px">${corpo}</div>` };
 };
 VIEWS.exames = exmView; VIEWS.examestulio = exmView;
 document.addEventListener('input', (ev) => { const q = ev.target.closest?.('[data-exm-q]'); if (!q) return; EXM.q = q.value; const c = document.querySelector('[data-exm-lista]'); if (c) c.innerHTML = exmCards(); });
@@ -467,7 +467,6 @@ const exmNovoAbre = (multi) => {
   });
 };
 ACTIONS['exm-novo'] = () => exmNovoAbre(false);
-ACTIONS['exm-varios'] = () => exmNovoAbre(true);
 
 /* ---------- exame aberto ---------- */
 function exmRecorte(src, r) {
@@ -546,14 +545,18 @@ ACTIONS['exm-abre'] = (el) => exmAbre(el.dataset.id);
 
 /* Proposta da IA (lida pelo app ou colada): você confere e edita tudo antes de aplicar. */
 /* Segundo plano: lê o texto (OCR), manda pra IA e grava tudo sozinho; avisa ao terminar. */
+let EXM_VAGAS = 2; const EXM_ESPERA = [];
+const exmPegaVaga = () => EXM_VAGAS > 0 ? (EXM_VAGAS--, Promise.resolve()) : new Promise(ok => EXM_ESPERA.push(ok));
+const exmSoltaVaga = () => { const p = EXM_ESPERA.shift(); if (p) p(); else EXM_VAGAS++; };
 async function exmSegundoPlano(e) {
   EXM.proc = EXM.proc || new Set(); EXM.proc.add(e.id); render();
+  await exmPegaVaga();   // no máximo 2 exames lendo ao mesmo tempo (30 de uma vez não estoura o limite da IA)
   try {
     if (!(e.texto_ocr || '').trim()) await exmFazOcr(e, null, true);
     const ok = await exmLerIA(e, null, true, true);
     if (ok) toast(`Exame “${e.titulo || 'sem título'}” pronto: tudo preenchido pela IA.`);
     else if (ok === false) toast('O texto foi lido, mas a IA ainda não preencheu: abra o exame para tentar de novo.');
-  } finally { EXM.proc.delete(e.id); render(); }
+  } finally { exmSoltaVaga(); EXM.proc.delete(e.id); render(); }
 }
 async function exmAutoAplica(e, j) {
   const pal = Array.isArray(j.palavras) ? j.palavras.map(String).filter(Boolean) : [], atn = Array.isArray(j.atencao) ? j.atencao.map(String).filter(Boolean) : [];
@@ -623,3 +626,33 @@ VIEWS.saudeciclo = saudeEmBreve('Ciclo da Alice', 'calendar', ['Vai mostrar os d
 VIEWS.saudesono = saudeEmBreve('Sono', 'clock', ['Página reservada; o conteúdo entra quando você passar os pontos.']);
 VIEWS.saudenutri = saudeEmBreve('Nutrição', 'layers', ['Página reservada; o conteúdo entra quando você passar os pontos.']);
 VIEWS.saudeacad = saudeEmBreve('Academia', 'chart', ['Página reservada; o conteúdo entra quando você passar os pontos.']);
+
+/* "Enviar mais de um exame": cada arquivo escolhido (PDF ou foto) vira um exame próprio, na ordem do nome. A IA preenche tudo sozinha. */
+document.addEventListener('change', (ev) => {
+  const f = ev.target.closest?.('[data-exm-varios-arq]'); if (!f || !f.files.length) return;
+  const fs = [...f.files]; f.value = ''; exmVariosArquivos(fs);
+});
+async function exmVariosArquivos(files) {
+  const cli = exmCli(); if (!cli) return toast('Sem conexão com o banco.');
+  files = files.filter(f => /^image\//.test(f.type) || f.type === 'application/pdf' || /\.pdf$/i.test(f.name)).sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true }));
+  if (!files.length) return toast('Nenhum PDF ou foto encontrado.');
+  let feitos = 0, falhas = 0;
+  for (const f of files) {
+    toast(`Enviando exame ${feitos + falhas + 1} de ${files.length}…`, { ms: 4000 });
+    try {
+      const nome = f.name.replace(/\.[a-z0-9]+$/i, ''); let paginas = [], originais = [], textos = [];
+      if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+        const pgs = await exmPdfPaginas(f);
+        for (const pg of pgs) { paginas.push(pg.src); originais.push(exmReduzImg(await exmCarrega(pg.src), 1300).toDataURL('image/jpeg', 0.72)); textos.push(pg.texto); }
+      } else {
+        const src = await exmLerArquivo(f), im = src && await exmCarrega(src); if (!im) throw new Error('imagem');
+        const fonte = exmReduzImg(im, 2200).toDataURL('image/jpeg', 0.88), im2 = await exmCarrega(fonte), cantos = exmAchaCantos(im2);
+        paginas.push(exmEndireita(im2, cantos, 1700, { filtro: 'quadro', forca: 0.6 }).toDataURL('image/jpeg', 0.82)); originais.push(exmReduzImg(im2, 1300).toDataURL('image/jpeg', 0.72)); textos.push('');
+      }
+      exmGravaBg({ titulo: nome, paciente: exmPessoa(), tipo: '', data_exame: ymd(new Date()), paginas, originais, texto_ocr: textos.every(Boolean) ? textos.map((t, i) => `--- página ${i + 1} ---\n${t}`).join('\n\n') : '' }, cli);
+      feitos++;
+    } catch (er) { falhas++; }
+    await new Promise(r => setTimeout(r, 50));
+  }
+  toast(`${feitos} ${feitos === 1 ? 'exame enviado' : 'exames enviados'}${falhas ? `, ${falhas} com erro` : ''}. A IA preenche um por um em segundo plano.`, { ms: 9000 });
+}

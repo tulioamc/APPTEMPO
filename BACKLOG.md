@@ -1150,3 +1150,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.32 — Exames: botão 'Enviar mais de um exame' (salva e abre outro em branco) e 'Vários PDFs' (cada PDF vira um exame)
 - V3.02.33 — Exames: rede de segurança — o exame fica guardado no aparelho (IndexedDB) até o banco confirmar; se falhar ou a aba fechar, é reenviado ao abrir o app, com aviso de erro de 10s
 - V3.02.34 — Exames: botão 'Enviar mais de um exame' no topo da lista (modo sequência: Salvar e enviar o próximo / Terminar); 'Trocar de projeto sem pausar' só aparece no Time Sheet
+- V3.02.35 — Exames: 'Enviar mais de um exame' abre o seletor de arquivos direto (ex.: 30 PDFs); cada arquivo vira um exame, a IA lê no máximo 2 por vez
