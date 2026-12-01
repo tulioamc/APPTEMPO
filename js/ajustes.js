@@ -108,11 +108,24 @@ async function ajCarregar() {
   const cli = ajCli(); if (!cli || AJ.carregando) return;
   AJ.carregando = true;
   try {
-    const { data, error } = await cli.from('tempo_ajustes').select('*').order('created_at', { ascending: true });
+    const { data, error } = await cli.from('tempo_ajustes').select('*').neq('status', 'feito').order('created_at', { ascending: true });
     AJ.erro = error ? (/relation|does not exist|schema cache/i.test(error.message || '') ? 'A fila ainda não foi criada no banco.' : error.message) : '';
     AJ.lista = error ? [] : data || [];
+    if (!error) {
+      const c = await cli.from('tempo_ajustes').select('id', { count: 'exact', head: true }).eq('status', 'feito');
+      AJ.nFeitos = c.count || 0;
+    }
   } finally { AJ.carregando = false; if (S.route === 'ajustes') render(); }
+  if (AJ.verFeitos) ajCarregaFeitos();
 }
+/* Feitos: escondidos; só carregam (10 por página, sem prints) quando abertos. */
+async function ajCarregaFeitos() {
+  const cli = ajCli(); if (!cli) return; const p = AJ.fpag || 0;
+  const { data } = await cli.from('tempo_ajustes').select('id,texto,tela,versao,status,created_at,feito_em,feito_versao,nota').eq('status', 'feito').order('feito_em', { ascending: false, nullsFirst: false }).range(p * 10, p * 10 + 9);
+  AJ.feitos = data || []; if (S.route === 'ajustes') render();
+}
+ACTIONS['aj-ver-feitos'] = () => { AJ.verFeitos = !AJ.verFeitos; AJ.fpag = 0; if (AJ.verFeitos) ajCarregaFeitos(); else render(); };
+ACTIONS['aj-pag'] = (el) => { AJ.fpag = Math.max(0, (AJ.fpag || 0) + Number(el.dataset.d)); ajCarregaFeitos(); };
 ACTIONS['aj-novo'] = () => ajAbrir(null);
 /* Baixa os prints dos ajustes abertos (um arquivo por print) para a pasta de downloads. */
 ACTIONS['aj-baixar'] = () => {
@@ -153,10 +166,9 @@ function ajItemHTML(a, n) {
 }
 VIEWS.ajustes = () => {
   if (AJ.lista === null) { ajCarregar(); }
-  const l = AJ.lista || [];
-  const abertos = l.filter(a => a.status !== 'feito'), feitos = l.filter(a => a.status === 'feito').reverse();
+  const abertos = AJ.lista || [], feitos = AJ.feitos || [], nF = AJ.nFeitos || 0, pg = AJ.fpag || 0, np = Math.max(1, Math.ceil(nF / 10));
   const corpo = AJ.lista === null ? '<div class="muted small">Carregando…</div>' : AJ.erro ? `<div class="card muted">${esc(AJ.erro)}</div>`
     : `<section class="panel"><div class="panel-h"><h3>Na fila</h3><span class="small muted">${abertos.length} ${abertos.length === 1 ? 'ajuste' : 'ajustes'}</span></div><div class="panel-b">${abertos.length ? abertos.map((a, i) => ajItemHTML(a, i + 1)).join('') : '<div class="muted small">Nada na fila. Aperte ⌃⌥F de qualquer tela para mandar um ajuste.</div>'}</div></section>
-      ${feitos.length ? `<details class="panel aj-feitos"><summary class="panel-h"><h3>Feitos</h3><span class="small muted">${feitos.length}</span></summary><div class="panel-b">${feitos.map(a => ajItemHTML(a, 0)).join('')}</div></details>` : ''}`;
+      ${nF ? `<section class="panel aj-feitos"><div class="panel-h"><h3>Feitos</h3><span class="small muted">${nF}</span><span class="grow"></span><button class="btn sm ghost" data-act="aj-ver-feitos" title="${AJ.verFeitos ? 'Esconder os ajustes feitos' : 'Mostrar os ajustes feitos (10 por página)'}">${AJ.verFeitos ? 'Esconder' : 'Mostrar'}</button></div>${AJ.verFeitos ? `<div class="panel-b">${feitos.map(a => ajItemHTML(a, 0)).join('') || '<div class="muted small">Carregando…</div>'}<div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn sm ghost" data-act="aj-pag" data-d="-1" ${pg <= 0 ? 'disabled' : ''} title="Página anterior">Anterior</button><span class="small muted">${pg + 1} de ${np}</span><button class="btn sm ghost" data-act="aj-pag" data-d="1" ${pg + 1 >= np ? 'disabled' : ''} title="Próxima página">Próxima</button></div></div>` : ''}</section>` : ''}`;
   return { title: 'Fila de ajustes', actions: `<button class="btn sm ghost" data-act="aj-baixar" title="Baixa os prints dos ajustes na fila para a pasta Downloads, para o Claude conseguir ler">Baixar prints</button><button class="btn sm primary" data-act="aj-novo" title="Novo ajuste (⌃⌥F de qualquer tela)">${icon('plus')} Novo ajuste</button>`, html: `<div class="stack" style="gap:14px">${corpo}</div>` };
 };
