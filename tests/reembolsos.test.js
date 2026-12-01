@@ -188,3 +188,15 @@ test('comprovante bate com o valor sugerido pela nota: dá baixa e confirma o va
   assert.equal(t.rbName('reimb_pay', t.rows('2026-12')[1].pay_id), 'a Pagar');
   assert.ok(t.db.all('tempo_notices').find(n => n.key === 'comp:a1').body.includes('a nota diz'));
 });
+
+test('versão resumida: liga/desliga e a lista fica sem datas, na ordem nome-valor-pagamento-requerimento-reembolso-links-notas', () => {
+  const m = load(['js/store.js', 'js/domain.js', 'js/view-reimb.js'], ['db', 'ACTIONS', 'rbResumoOn', 'RB_COLS_RESUMO'],
+    { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, TABLE_DEFS: {}, toast() {}, render() {}, icon: () => '', esc: (s) => String(s), window: { innerWidth: 390 } });
+  m.db.data = m.db.empty(); m.db.loaded = true;
+  assert.equal(m.rbResumoOn(), true, 'sem escolha salva, começa ligada no celular');
+  m.ACTIONS['rb-resumo']();
+  assert.equal(m.rbResumoOn(), false);
+  m.ACTIONS['rb-resumo']();
+  assert.equal(m.rbResumoOn(), true);
+  assert.deepEqual(Object.keys(m.RB_COLS_RESUMO), ['name', 'amount', 'pay', 'req', 'refund', 'files', 'note', 'del']);
+});

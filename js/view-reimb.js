@@ -62,6 +62,9 @@ ACTIONS['rb-add'] = (el) => {
   db.insert('tempo_reimb_rows', { month: ym, name: '', note: '', amount: null, order, date: `${ym}-10`, pay_id: rbStatusId('reimb_pay', 'a Pagar'), refund_id: rbStatusId('reimb_refund', 'a Pagar'), req_id: rbStatusId('reimb_req', 'a Fazer') });
 };
 ACTIONS['rb-reler'] = () => { try { window.webkit.messageHandlers.tempo.postMessage({ type: 'notasReler' }); toast('Relendo notas e comprovantes dos últimos 3 meses…'); } catch (e) { toast('Só no app do Mac.'); } };
+/* Versão resumida da tabela (sem as datas). Sem escolha salva, começa ligada no celular. */
+const rbResumoOn = () => { const v = db.setting('rbResumo', null); return v === null ? window.innerWidth <= 860 : !!v; };
+ACTIONS['rb-resumo'] = () => { db.setSetting('rbResumo', !rbResumoOn()); render(); };
 ACTIONS['rb-del'] = (el) => { db.remove('tempo_reimb_rows', el.dataset.id); };
 CHANGES['rb-field'] = (el) => {
   const k = el.dataset.k; let v = el.dataset.money !== undefined ? moneyVal(el) : el.value;
@@ -83,7 +86,7 @@ function rbEsperaTxt(rs) {
   const ds = rs.map(r => ({ r, d: rbEsperaDias(r) })).filter(x => x.d !== null).sort((a, b) => b.d - a.d);
   if (!ds.length) return '';
   const tip = 'Esperando o reembolso do plano\n' + ds.slice(0, 12).map(x => `${x.r.name || 'sem nome'} (${x.r.month}): há ${x.d} dias`).join('\n') + (ds.length > 12 ? `\n+ ${ds.length - 12}` : '');
-  return ` · <span data-tip="${esc(tip)}">o mais antigo espera há ${ds[0].d} dias</span>`;
+  return ` · <span class="rb-espera" data-tip="${esc(tip)}">o mais antigo espera há ${ds[0].d} dias</span>`;
 }
 VIEWS.reimb = () => {
   if (typeof exReembSync === 'function') exReembSync();
@@ -153,6 +156,7 @@ VIEWS.reimb = () => {
       ${Object.keys(FILTERS).map(k => `<button class="${f === k ? 'on' : ''}" data-act="rb-filter" data-f="${k}">${FILTERS[k].label}${k === 'all' ? '' : ` <span class="faint">${countOf(k)}</span>`}</button>`).join('')}
     </div>` : '';
 
+  const resumo = rbResumoOn();
   const monthBlock = (ym) => {
     const all_rows = rbRows(ym); const rows = all_rows.filter(FILTERS[f].test);
     if (f !== 'all' && !rows.length) return '';
@@ -160,7 +164,7 @@ VIEWS.reimb = () => {
     const pend = rbSum(all_rows.filter(r => payOf(r) === 'Pago' && !isNA(r) && !['Feito!', 'Negado'].includes(refOf(r))));
     return `<details class="rb-month" open>
       <summary><span class="rb-mt">${rbLabel(ym)}</span><span class="rb-mtot">${money(total)}</span><span class="small muted">pago ${money(p)} · reembolsado ${money(rf)} · pendente ${money(pend)}</span></summary>
-      <div class="panel-b tight">${rows.length ? gridTable({ id: 'reimb', group: 'reimb', widthRows: all, cols: RB_COLS, rows, rowById: (rid) => db.get('tempo_reimb_rows', rid) }) : '<div class="faint small" style="padding:10px">Sem linhas neste mês.</div>'}</div>
+      <div class="panel-b tight">${rows.length ? gridTable({ id: resumo ? 'reimbR' : 'reimb', group: resumo ? 'reimbR' : 'reimb', widthRows: all, cols: resumo ? RB_COLS_RESUMO : RB_COLS, rows, rowById: (rid) => db.get('tempo_reimb_rows', rid) }) : '<div class="faint small" style="padding:10px">Sem linhas neste mês.</div>'}</div>
       <div class="row" style="padding:8px 2px"><button class="btn sm ghost" data-act="rb-add" data-m="${ym}">${icon('plus')} Linha</button></div>
     </details>`;
   };
@@ -170,7 +174,7 @@ VIEWS.reimb = () => {
     <p class="small faint">Pago por você = Pagamento "Pago". Já reembolsado = Reembolso "Feito!". Saldo líquido = pago − reembolsado. Negados não entram em "ainda a reembolsar".</p>`;
   return {
     title: 'Reembolsos',
-    actions: `<button class="btn sm" data-act="rb-reler" data-tip="Lê de novo o WhatsApp dos últimos 3 meses e salva no iCloud as notas e comprovantes que faltarem (JPG e PDF)">${icon('undo')} Reler notas (3 meses)</button><button class="btn sm primary" data-act="rb-new-month">${icon('plus')} Novo mês</button>`,
+    actions: `<button class="btn sm ${resumo ? 'primary' : ''}" data-act="rb-resumo" data-tip="${resumo ? 'Mostrando a versão resumida (sem as datas). Clique para ver todas as colunas' : 'Mostrar só nome, valor, pagamento, requerimento, reembolso, links e notas (sem as datas)'}">${icon('list')} Versão resumida</button><button class="btn sm" data-act="rb-reler" data-tip="Lê de novo o WhatsApp dos últimos 3 meses e salva no iCloud as notas e comprovantes que faltarem (JPG e PDF)">${icon('undo')} Reler notas (3 meses)</button><button class="btn sm primary" data-act="rb-new-month">${icon('plus')} Novo mês</button>`,
     html
   };
 };
@@ -197,3 +201,6 @@ const RB_COLS = {
   note: { label: 'Anotação', ico: 'text', w: 240, cell: r => esc(r.note || '') || '<span class="faint">—</span>', edit: { type: 'text', get: r => r.note, set: (r, v) => db.update('tempo_reimb_rows', r.id, { note: (v || '').trim() }) } },
   del: { label: '', w: 44, cell: r => `<button class="icon-btn ghost" data-act="rb-del" data-id="${r.id}" title="Remover linha">×</button>` }
 };
+
+/* Versão resumida: nome · valor · pagamento · requerimento · reembolso · links · notas (sem as datas) */
+const RB_COLS_RESUMO = Object.fromEntries(['name', 'amount', 'pay', 'req', 'refund', 'files', 'note', 'del'].map(k => [k, RB_COLS[k]]));

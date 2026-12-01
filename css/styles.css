@@ -3205,3 +3205,17 @@ html.v3 .rf-cell.rf-auto:not(.rf-none) { border: 1.5px dashed rgba(255,255,255,.
 .rs-li > .grow > .act-chip { flex: none; max-width: 100%; }
 .rs-li > .small { flex: none; white-space: nowrap; }
 @media (max-width: 640px) { .rs-li > .mono { min-width: 84px; } }
+
+/* Reembolsos no celular: topo compacto (três etapas lado a lado; média e totais saem) para chegar logo nas tabelas */
+@media (max-width: 860px) {
+  .rb-top, .rb-top:has(.rb-etapas) { grid-template-columns: 1fr; gap: 8px; }
+  .rb-avg, .rb-side { display: none; }
+  .rb-etapas { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+  .rb-etapa { padding: 10px 11px; gap: 3px; border-radius: 16px; }
+  .rb-etapa .k { font-size: 11.5px; line-height: 1.2; }
+  .rb-etapa .v { font-size: 1.05em; }
+  .rb-etapa .small { font-size: 10.5px; line-height: 1.25; }
+  .rb-filters { margin: 8px 0 2px; }
+  .rb-month { margin-top: 10px; }
+}
+@media (max-width: 860px) { .rb-espera { display: none; } }
