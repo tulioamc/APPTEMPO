@@ -233,7 +233,9 @@ function exSyncPayment(antes, r) {
 /* Anotação: "LINK COMPROVANTE: <arquivo>" vira botão que mostra o arquivo no Finder (no Mac). */
 function exNotaHTML(nota) {
   const t = String(nota || ''); if (!t) return '<span class="faint">—</span>';
-  const m = t.match(/LINK COMPROVANTE: (\S+)/); if (!m) return esc(t);
+  // caminho de arquivo (com ou sem o "LINK COMPROVANTE:" na frente, com ou sem espaços no nome) vira o botão do arquivo
+  const m = t.match(/(?:LINK COMPROVANTE:\s*)?((?:~|\/)?[^\s·]*com~apple~CloudDocs\/[^·\n]*?\.(?:pdf|png|jpe?g|heic))/i) || t.match(/LINK COMPROVANTE:\s*(\S+)/);
+  if (!m) return esc(t);
   const resto = t.replace(m[0], '').replace(/^\s*·\s*|\s*·\s*$/g, '').trim();
   return `${resto ? esc(resto) + ' ' : ''}<span class="tag c-blue rb-file" role="button" tabindex="0" data-act="file-open" data-path="${esc(m[1])}" data-tip="${esc('Mostrar o comprovante no Finder\n' + m[1].split('/').pop())}">${icon('doc', 'ico')}Comprovante</span>`;
 }
@@ -504,4 +506,24 @@ function exPorDiaEditar(id) {
     l.close(); render();
   });
 }
-ACTIONS['ex-open'] = (el) => exPorDiaEditar(el.dataset.id);
+/* Clicar numa despesa: evolução do valor mês a mês (linha) e o botão Editar, que abre a janela de edição de sempre. */
+function exDetalhe(id) {
+  const r = db.get('tempo_expenses', id); if (!r) return;
+  const k = exNomeKey(r.name);
+  const meses = db.all('tempo_expenses').filter(x => x.kind === r.kind && exNomeKey(x.name) === k && x.month).sort((a, b) => a.month.localeCompare(b.month));
+  const valor = (x) => (x.status === EX_OFF ? 0 : Number(x.amount ?? x.amount_sug) || 0);
+  const por = {}; meses.forEach(x => { por[x.month] = (por[x.month] || 0) + valor(x); });
+  const ks = Object.keys(por).sort(), vs = ks.map(m => por[m]);
+  const rot = ks.map(m => { const [y, mm] = m.split('-'); return `${RB_MONTHS[Number(mm) - 1].slice(0, 3)}/${y.slice(2)}`; });
+  const grafico = ks.length > 1 && typeof anChartSVG === 'function' ? anChartSVG({ titulo: 'Evolução mês a mês', tipo: 'linha', unidade: 'R$', rotulos: rot, series: [{ nome: r.name || 'Despesa', valores: vs }] }) : '';
+  const med = vs.length ? vs.reduce((t, v) => t + v, 0) / vs.length : 0, ult = vs[vs.length - 1] || 0, ant = vs.length > 1 ? vs[vs.length - 2] : null;
+  const dif = ant === null ? '' : ` · ${ult >= ant ? '+' : '−'}${fmtMoney(Math.abs(ult - ant))} em relação ao mês anterior`;
+  const l = openLayer({ html: `<div class="dh"><h2>${esc(r.name || 'Despesa')}</h2><span class="small muted">${rbLabel(r.month)}</span><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+    <div class="db stack" style="gap:12px">
+      ${grafico || '<div class="muted small">Ainda só há um mês registrado desta despesa; o gráfico aparece quando houver mais de um.</div>'}
+      ${vs.length ? `<div class="small muted">${ks.length} ${ks.length === 1 ? 'mês' : 'meses'} · média ${fmtMoney(med) || 'R$ 0,00'} · este mês ${fmtMoney(por[r.month] || 0) || 'R$ 0,00'}${dif}</div>` : ''}
+    </div>
+    <div class="df"><span class="grow"></span><button class="btn" data-act="close-layer">Fechar</button><button class="btn primary" data-x="editar" data-tip="Abre a janela para mudar nome, categoria, anotação e cobrança por sessão">${icon('edit')} Editar</button></div>` });
+  l.box.addEventListener('click', (e) => { if (e.target.closest('[data-x="editar"]')) { l.close(); exPorDiaEditar(id); } });
+}
+ACTIONS['ex-open'] = (el) => exDetalhe(el.dataset.id);

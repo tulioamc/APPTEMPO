@@ -458,15 +458,24 @@ async function exmEnviaFila(k, row, cli) {
   if (EXM_ENVIANDO_FILA.has(k)) return; EXM_ENVIANDO_FILA.add(k);
   try {
     // 1/12: o banco devolve só os campos leves (antes devolvia o exame inteiro, com as imagens: 3 MB de volta por exame)
-    let r = await cli.from('tempo_exames').insert(row).select(EXM_SEM_IMG).single();
-    if (r.error) { await new Promise(ok => setTimeout(ok, 4000)); r = await cli.from('tempo_exames').insert(row).select(EXM_SEM_IMG).single(); }   // uma segunda tentativa antes de avisar
+    // mesmo texto lido de um exame que já está no app: é o mesmo arquivo enviado de novo; não cria outra linha (1/12)
+    const norm = (t) => String(t || '').replace(/--- página \d+ ---/g, '').replace(/\s+/g, ' ').trim();
+    const meu = norm(row.texto_ocr);
+    const igual = meu.length > 80 ? (EXM.lista || []).find(x => norm(x.texto_ocr) === meu) : null;
+    if (igual) { try { await exmFila.del(k); } catch (er) { /* já saiu */ } toast(`EXAME REPETIDO: “${igual.titulo || 'sem título'}” já está registrado. Não salvei de novo.`, { ms: 9000 }); return; }
+    // o id nasce no aparelho e fica guardado na fila: se o banco gravou mas a resposta falhou (500/502/Load failed), o reenvio acha a mesma linha em vez de criar outra igual
+    if (!row.id) { row.id = crypto.randomUUID(); try { await exmFila.put(k, row); } catch (er) { /* sem fila */ } }
+    const jaExiste = async () => { const x = await cli.from('tempo_exames').select(EXM_SEM_IMG).eq('id', row.id).maybeSingle(); return x.data || null; };
+    const grava = async () => { const x = await cli.from('tempo_exames').insert(row).select(EXM_SEM_IMG).single(); if (!x.error) return x; const ja = await jaExiste(); return ja ? { data: ja, error: null } : x; };
+    let r = await grava();
+    if (r.error) { await new Promise(ok => setTimeout(ok, 4000)); r = await grava(); }   // uma segunda tentativa antes de avisar
     const { data: leve, error } = r;
     if (error) { toast('Não consegui salvar o exame (' + error.message + '). Ele ficou guardado no aparelho e será reenviado ao abrir o app.', { ms: 10000 }); return; }
     try { await exmFila.del(k); } catch (er) { /* já salvo */ }
     EXM.lista = [leve, ...(EXM.lista || [])]; render(); toast('Exame salvo. Lendo as páginas em segundo plano.');
     const data = { ...leve, paginas: row.paginas, originais: row.originais };   // as imagens já estão aqui: não precisam voltar do banco
     if (exmMac()) exmManda(data); else toast('O PDF vai para o iCloud quando o app do Mac abrir esta tela.');
-    exmSegundoPlano(data);
+    if (!leve.resumo) exmSegundoPlano(data);   // se o banco já tinha este exame lido (reenvio), não lê de novo
   } catch (er) { toast('Não consegui salvar o exame agora. Ele ficou guardado no aparelho e será reenviado.', { ms: 10000 }); }
   finally { EXM_ENVIANDO_FILA.delete(k); }
 }
@@ -476,6 +485,7 @@ const exmNaCadeia = (fn) => { EXM_CADEIA = EXM_CADEIA.then(fn).catch(() => {}); 
 function exmGravaBg(row, cli) {
   (async () => {
     const k = 'e' + Date.now() + Math.random().toString(36).slice(2, 7);
+    row.id = row.id || crypto.randomUUID();
     try { await exmFila.put(k, row); } catch (er) { /* sem IndexedDB: segue sem a rede de segurança */ }
     exmNaCadeia(() => exmEnviaFila(k, row, cli));
   })();

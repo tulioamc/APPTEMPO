@@ -1022,3 +1022,5 @@ html.v3 input[type=checkbox]:not(:checked):hover { box-shadow: inset 0 0 0 1.6px
 .uso-rot { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted, #6f6f6a); padding-left: 4px; }
 .uso-sep { width: 1px; align-self: stretch; margin-top: 18px; background: var(--line-strong, #cfcfca); }
 @media (max-width: 640px) { .uso-sep { display: none; } }
+/* campo escondido (hidden) nunca aparece, mesmo dentro de pilha ou grade (a cobrança por sessão aparecia sem o checkbox marcado) */
+.stack[hidden], .row[hidden], .grid2[hidden], .field[hidden] { display: none !important; }
