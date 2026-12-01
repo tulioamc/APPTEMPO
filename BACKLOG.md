@@ -1107,3 +1107,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.01.21 — App Mac: toda nota ou comprovante salvo em imagem (PNG/JPG) ganha o PDF ao lado, e todo PDF ganha o JPG (mesmo nome). Ao abrir o app, os que já estavam na pasta também ganham o par que falta.
 - V3.01.22 — Reembolsos: o botão 'Importar CSV do Notion' saiu do topo e entrou 'Reler notas (3 meses)', que manda o app Mac reler o WhatsApp e salvar no iCloud as notas e comprovantes que faltarem. (O importador de Despesas continua.)
 - V3.01.23 — Pagamentos de quem paga você (Pedro, Amanda) saem da pasta _RAFAEL: o app Mac passa a salvar em _FINANCEIRO/PAGAMENTOS/Ano_Mes. Outubro de Homero e Patrícia ganhou nota e comprovante (JPG e PDF) na pasta 2026_10 das terapias e ligados às linhas.
+- V3.01.24 — A pasta dos comprovantes de quem paga você (Pedro, Amanda) passa a se chamar _FINANCEIRO/PAGAMENTOS RECEBIDOS.
