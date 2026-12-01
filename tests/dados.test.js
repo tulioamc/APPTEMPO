@@ -94,3 +94,14 @@ test('toda tabela que o app sincroniza tem a lista de colunas (senão nada é sa
   const semLista = [...TABLES].filter(t => t !== 'tempo_reminders' && !(w.DB_COLUMNS[t] || []).length);   // tempo_reminders guarda tudo em "data"
   assert.deepEqual(semLista, []);
 });
+
+test('OFX: compra internacional e IOF com o mesmo FITID não se perdem', () => {
+  const { parseOfx } = require('../lib/tempo-server.js');
+  const x = (id, memo, v) => `<STMTTRN><TRNTYPE>DEBIT</TRNTYPE><DTPOSTED>20261114000000[-3:BRT]</DTPOSTED><TRNAMT>${v}</TRNAMT><FITID>${id}</FITID><MEMO>${memo}</MEMO></STMTTRN>`;
+  const r = parseOfx(`<ACCTID>abcd</ACCTID>${x('f1', 'IOF de compra internacional', -6.52)}${x('f1', 'Magnific', -186.3)}${x('f2', 'Padaria', -5)}`);
+  const ids = r.map(t => t.fitid);
+  assert.strictEqual(new Set(ids).size, 3);
+  assert.strictEqual(r[0].fitid, 'f1');
+  assert.strictEqual(r[1].fitid, 'f1#compra');
+  assert.strictEqual(r[2].fitid, 'f2');
+});

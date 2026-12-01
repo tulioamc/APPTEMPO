@@ -1121,3 +1121,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.03 — Financeiro: o estorno de IOF ("IOF de volta de Anthropic* Claude Sub") também conta como PJ, junto com a assinatura do Claude.
 - V3.02.04 — Categorias: "Assinaturas e programas" virou só "Assinaturas" (PF/PJ vem da conta); novo tipo PJ "Salário"; Pedro (Nuvem Shop) é Freela PJ e continua se repetindo todo mês; Adobe entra na regra fixa PJ (Assinaturas); Freela recebido conta sempre como PJ. Lista de categorias do extrato sem nomes repetidos.
 - V3.02.05 — Despesas PJ: o tipo "Salário" passou a se chamar "Fee" (mesmo nome já usado no extrato); fee de dezembro em R$ 15.000.
+- V3.02.06 — Importador do OFX do Nubank: compra internacional e o IOF dela têm o mesmo FITID e só o IOF entrava; agora a compra entra com sufixo "#compra". Recuperadas 15 compras de novembro (Magnific R$ 186,30, Claude R$ 113,85, Anthropic R$ 29,94, Paypal Freebird R$ 731,73 e outras da viagem).
