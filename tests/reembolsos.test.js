@@ -199,7 +199,7 @@ test('versão resumida: liga/desliga e a lista fica sem datas, na ordem nome-val
   assert.equal(m.rbResumoOn(), false);
   m.ACTIONS['rb-resumo']();
   assert.equal(m.rbResumoOn(), true);
-  assert.deepEqual(Object.keys(m.rbColsResumo()), ['name', 'amount', 'pay', 'req', 'refund', 'files', 'note'], 'celular: sem a coluna de remover');
+  assert.deepEqual(Object.keys(m.rbColsResumo()), ['name', 'amount', 'pay', 'req', 'refund', 'more'], 'celular: nome, valor, 3 status e o +');
   win.innerWidth = 1400;
   assert.deepEqual(Object.keys(m.rbColsResumo()), ['name', 'amount', 'pay', 'req', 'refund', 'files', 'note', 'del'], 'computador: colunas completas, só sem datas');
 });
