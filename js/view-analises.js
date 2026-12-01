@@ -233,6 +233,7 @@ function anCorpoMonta(v, pdf, ctx) {
     ${anSec('Comparações', compsHTML, { ic: 'chart', largo: true })}
     ${anSec('Metas', metasHTML, { ic: 'flag', largo: true })}
     ${anSec('Ideias para o Tempo', anItens(v.ideias_tempo), { ic: 'layers', n: (v.ideias_tempo || []).length, recolhe: true, pdf, largo: true })}
+    ${!pdf && typeof usoBlocoRelatorio === 'function' ? usoBlocoRelatorio(v, ctx.t) : ''}
     </div>`;
 }
 

@@ -75,6 +75,7 @@ const NAV = [
   { id: 'analises', label: 'Análises', icon: 'doc', tip: 'Análises semanal, mensal, trimestral, semestral e anual' },
   { id: 'metas', label: 'Metas', icon: 'flag', tip: 'Metas e estrelas conquistadas' },
   { group: 'Geral' },
+  { id: 'usoapp', label: 'Uso do app', icon: 'chart', tip: 'Quais telas do app você mais usa, no Mac e no celular: dia, semana, mês, ano e sempre' },
   { id: 'notices', label: 'Avisos', icon: 'bell', pend: true },
   { id: 'ajustes', label: 'Fila de ajustes', icon: 'layers', tip: 'Ajustes e ideias para o app, com prints (⌃⌥F de qualquer tela)' },
   { id: 'lixeira', label: 'Lixeira de log', icon: 'trash' },
@@ -88,7 +89,7 @@ const REL_GRUPOS = [
   { id: 'pf', label: 'PF', tabs: [['reportspf', 'Financeiro']] },
   { id: 'filho', label: 'Filho', tabs: [['relfilho', 'Despesas e dias']] },
   { id: 'rel', label: 'Relatórios', tabs: [['analises', 'Semanal, mensal e mais']] },
-  { id: 'geral', label: 'Geral', tabs: [['metas', 'Metas']] },
+  { id: 'geral', label: 'Geral', tabs: [['metas', 'Metas'], ['usoapp', 'Uso do app']] },
 ];
 const REL_TABS = REL_GRUPOS.flatMap(g => g.tabs);
 const relGrupoDe = (r) => REL_GRUPOS.find(g => g.tabs.some(([k]) => k === r)) || REL_GRUPOS[0];

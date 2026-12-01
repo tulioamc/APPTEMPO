@@ -992,3 +992,13 @@ html.v3 .exm-card:hover { background: var(--surface); }
   .exm-r { flex-wrap: nowrap; padding-left: 14px; }
   .exm-r-t { font-size: 14px; }
 }
+
+/* Uso do app (1/12) */
+.uso-lista { display: flex; flex-direction: column; gap: 6px; }
+.uso-lin { display: grid; grid-template-columns: minmax(120px, 200px) 1fr 76px 42px; align-items: center; gap: 10px; }
+.uso-pill { display: inline-block; justify-self: start; max-width: 100%; padding: 3px 10px; border-radius: 99px; background: var(--surface-2); color: #1b1d22; font-size: .85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uso-bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.uso-bar i { display: block; height: 100%; border-radius: 99px; background: var(--muted, #A9B0BE); }
+.uso-t { text-align: right; } .uso-n { text-align: right; }
+.uso-lin.velha .uso-pill { background: #D6D9DF; color: #5d6470; } .uso-lin.velha .uso-bar i { background: #B4B9C3; }
+@media (max-width: 640px) { .uso-lin { grid-template-columns: minmax(90px, 130px) 1fr 62px; } .uso-n { display: none; } }

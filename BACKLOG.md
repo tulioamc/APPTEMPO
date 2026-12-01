@@ -1164,3 +1164,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.46: extrato do banco lido também ao abrir o app e a cada 60 min (com o app visível).
 - V3.02.47: aviso EXAME REPETIDO com botão 'Ver o que já tem registrado'.
 - V3.02.48: abertura mais leve: extrato do banco lido uma vez só (era três), em páginas paralelas, e só 15 s depois de abrir o app.
+- V3.02.49: "Uso do app" (Relatórios > Geral): tempo e aberturas de cada tela por dia, semana, mês, ano e sempre, no Mac, celular e navegador; telas removidas em cinza, renomeadas com o nome novo; resumo no fim da análise semanal e mensal.
