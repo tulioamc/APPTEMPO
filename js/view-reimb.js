@@ -164,7 +164,7 @@ VIEWS.reimb = () => {
     const pend = rbSum(all_rows.filter(r => payOf(r) === 'Pago' && !isNA(r) && !['Feito!', 'Negado'].includes(refOf(r))));
     return `<details class="rb-month" open>
       <summary><span class="rb-mt">${rbLabel(ym)}</span><span class="rb-mtot">${money(total)}</span><span class="small muted">pago ${money(p)} · reembolsado ${money(rf)} · pendente ${money(pend)}</span></summary>
-      <div class="panel-b tight">${rows.length ? gridTable({ id: resumo ? 'reimbR' : 'reimb', group: resumo ? 'reimbR' : 'reimb', widthRows: all, cols: resumo ? rbColsResumo() : RB_COLS, rowAfter: resumo ? rbDetalhe : null, rows, rowById: (rid) => db.get('tempo_reimb_rows', rid) }) : '<div class="faint small" style="padding:10px">Sem linhas neste mês.</div>'}</div>
+      <div class="panel-b tight">${rows.length ? gridTable({ id: resumo ? 'reimbR' : 'reimb', group: resumo ? 'reimbR' : 'reimb', widthRows: all, cols: resumo ? rbColsResumo() : RB_COLS, rowAfter: resumo ? rbDetalhe : null, fixedW: resumo && window.innerWidth <= 860, rows, rowById: (rid) => db.get('tempo_reimb_rows', rid) }) : '<div class="faint small" style="padding:10px">Sem linhas neste mês.</div>'}</div>
       <div class="row" style="padding:8px 2px"><button class="btn sm ghost" data-act="rb-add" data-m="${ym}">${icon('plus')} Linha</button></div>
     </details>`;
   };
@@ -207,12 +207,12 @@ const RB_COLS = {
 const rbMoneyC = (v) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const RB_OPEN = new Set();
 const RB_COLS_RESUMO_CEL = {
-  name: { ...RB_COLS.name, label: 'Nome', ico: null, w: 112 },
-  amount: { ...RB_COLS.amount, label: 'Valor', ico: null, w: 58, cell: r => r.amount ? `<span data-tip="${esc(fmtMoney(r.amount))}">${rbMoneyC(r.amount)}</span>` : r.suggested_amount ? `<span class="faint" data-tip="Sugestão de valor: ${esc(fmtMoney(r.suggested_amount))}">${rbMoneyC(r.suggested_amount)}</span>` : '<span class="faint">—</span>' },
-  pay: { ...RB_COLS.pay, label: 'Pgto', ico: null, w: 74 },
-  req: { ...RB_COLS.req, label: 'Req.', ico: null, w: 74 },
-  refund: { ...RB_COLS.refund, label: 'Reemb.', ico: null, w: 74 },
-  more: { label: '', w: 36, cell: r => `<button class="icon-btn rb-more ${RB_OPEN.has(r.id) ? 'on' : ''}" data-act="rb-more" data-id="${r.id}" data-tip="${RB_OPEN.has(r.id) ? 'Recolher' : 'Ver tudo: datas, links e notas'}" aria-expanded="${RB_OPEN.has(r.id)}">${RB_OPEN.has(r.id) ? '−' : '+'}</button>` }
+  name: { ...RB_COLS.name, label: 'Nome', ico: null, w: 84 },
+  amount: { ...RB_COLS.amount, label: 'Valor', ico: null, w: 50, cell: r => r.amount ? `<span data-tip="${esc(fmtMoney(r.amount))}">${rbMoneyC(r.amount)}</span>` : r.suggested_amount ? `<span class="faint" data-tip="Sugestão de valor: ${esc(fmtMoney(r.suggested_amount))}">${rbMoneyC(r.suggested_amount)}</span>` : '<span class="faint">—</span>' },
+  pay: { ...RB_COLS.pay, label: 'Pgto', ico: null, w: 58 },
+  req: { ...RB_COLS.req, label: 'Req.', ico: null, w: 62 },
+  refund: { ...RB_COLS.refund, label: 'Reemb.', ico: null, w: 70 },
+  more: { label: '', w: 34, cell: r => `<button class="icon-btn rb-more ${RB_OPEN.has(r.id) ? 'on' : ''}" data-act="rb-more" data-id="${r.id}" data-tip="${RB_OPEN.has(r.id) ? 'Recolher' : 'Ver tudo: datas, links e notas'}" aria-expanded="${RB_OPEN.has(r.id)}">${RB_OPEN.has(r.id) ? '−' : '+'}</button>` }
 };
 /* Linha de detalhes (celular): datas, links e anotação completos. */
 const rbDetalhe = (r, n) => {

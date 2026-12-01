@@ -29,7 +29,7 @@ document.addEventListener('input', (e) => {
   try { el.setSelectionRange(el.value.length, el.value.length); } catch (err) {}
 });
 
-function gridTable({ id, cols, rows, rowAttrs = () => '', defHidden = [], defSort = null, sortable = true, footer = true, rowById, cls = '', group = null, widthRows = null, rowAfter = null }) {
+function gridTable({ id, cols, rows, rowAttrs = () => '', defHidden = [], defSort = null, sortable = true, footer = true, rowById, cls = '', group = null, widthRows = null, rowAfter = null, fixedW = false }) {
   const t = tableState(id, cols, defHidden, defSort);
   // group: tabelas irmãs (ex.: Entradas e Saídas) dividem as larguras, para as colunas ficarem alinhadas
   const gid = group || id; const wt = group ? tableState(group, cols, defHidden, defSort) : t;
@@ -52,7 +52,7 @@ function gridTable({ id, cols, rows, rowAttrs = () => '', defHidden = [], defSor
     return Math.round(Math.max(60, Math.min(max, 360)));
   };
   // tabelas irmãs: a largura sai do conteúdo de todas as linhas do grupo (widthRows), não só desta tabela
-  const W = (k) => wt.widths[k] || (cols[k].w && isLong(k) ? cols[k].w : fitW(k, widthRows && group ? widthRows : list));
+  const W = (k) => (fixedW && cols[k].w) || wt.widths[k] || (cols[k].w && isLong(k) ? cols[k].w : fitW(k, widthRows && group ? widthRows : list));
   const total = vis.reduce((s, k) => s + W(k), 0);
   const head = vis.map(k => { const c = cols[k]; const si = sorts.findIndex(x => x.key === k); const s = si >= 0;
     const arrow = s ? ` ${sorts[si].dir > 0 ? '↑' : '↓'}${sorts.length > 1 ? si + 1 : ''}` : '';
