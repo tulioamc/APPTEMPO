@@ -169,3 +169,10 @@ test('comprovante de Pedro: liga sozinho à entrada de mesmo valor; Amanda sempr
   t.ACTIONS['nfse-entrada-usar']({ dataset: { id: n.id } });
   assert.equal(db.get('tempo_expenses', a.id).status, 'Recebido');
 });
+test('reembolso: preencher "Reembolsado em" muda o status para Feito!', () => {
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/view-reimb.js'], ['db', 'RB_COLS', 'ensureStatusKinds', 'rbStatusId'], { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {}, isMacApp: () => false });
+  m.db.data = m.db.empty(); m.db.loaded = true; m.ensureStatusKinds();
+  const r = m.db.insert('tempo_reimb_rows', { month: '2026-11', name: 'x', refund_id: m.rbStatusId('reimb_refund', 'a Pagar') }, true);
+  m.RB_COLS.refunded.edit.set(m.db.get('tempo_reimb_rows', r.id), '2026-11-26');
+  assert.equal(m.db.get('tempo_reimb_rows', r.id).refund_id, m.rbStatusId('reimb_refund', 'Feito!'));
+});

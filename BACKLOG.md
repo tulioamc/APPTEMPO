@@ -1099,3 +1099,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.01.13 — Relatório do Time Sheet: no topo da caixa, botões "Relatório" (como era) e "Resumo do dia" (trabalho, bruto e pausas, projetos, tarefas trabalhadas, to-dos feitos e a fazer, compromissos do dia). A escolha fica salva.
 - V3.01.14 — Resumo do dia só com o planejado, em lista com check ao lado: to-do marcado conclui o to-do; job planejado pergunta se conclui a tarefa; compromissos e entregas ficam como 'visto' do dia; clicar na linha abre os detalhes.
 - V3.01.15 — Lista de to-dos separada em Hoje · Atrasados · Próximos; modal Editar to-do refeito (Data, Hoje/Amanhã/Em x dias, Começo e Fim) sem quebrar no celular.
+- V3.01.16 — Reembolsos: preencher 'Reembolsado em' passa o Reembolso de 'a Pagar' para 'Feito!'; linhas antigas com data e 'a Pagar' foram acertadas uma vez.

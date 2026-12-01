@@ -44,6 +44,11 @@ function rbCreateNextMonth() {
 /* Chamado ao abrir o app e de tempos em tempos: cria os meses que faltam até o atual. */
 function ensureMonthSheets() {
   try { if (typeof rendLembrete === 'function') rendLembrete(); } catch (e) { /* lembrete extra */ }
+  // uma vez: linha com "Reembolsado em" preenchido mas Reembolso ainda "a Pagar" passa para "Feito!"
+  if (!db.setting('rbRefundSync1', false)) {
+    const feito = rbStatusId('reimb_refund', 'Feito!');
+    if (feito) { db.all('tempo_reimb_rows').filter(r => r.refunded_on && rbName('reimb_refund', r.refund_id) === 'a Pagar').forEach(r => db.update('tempo_reimb_rows', r.id, { refund_id: feito }, true)); db.setSetting('rbRefundSync1', true); }
+  }
   const months = rbMonths(); if (!months.length) return;
   const now = ymd(new Date()).slice(0, 7); let guard = 0;
   while (months[0] < now && guard++ < 24) { const t = rbCreateNextMonth(); if (!t) break; months.unshift(t); }
@@ -210,7 +215,7 @@ const RB_COLS = {
   req_on: { label: 'Req em', ico: 'cal', w: 110, cell: r => r.req_on ? fmtDate(r.req_on) : '<span class="faint">—</span>', sort: r => r.req_on || '', edit: { type: 'date', get: r => r.req_on, set: (r, v) => db.update('tempo_reimb_rows', r.id, { req_on: v || null }) } },
   amount: { label: 'Valor', ico: 'money', money: true, w: 120, cell: r => r.amount ? fmtMoney(r.amount) : r.suggested_amount ? `<span class="faint" title="Sugestão do mês anterior (não conta até você digitar)">${fmtMoney(r.suggested_amount)}</span>` : '<span class="faint">—</span>', val: r => r.amount || 0, edit: { type: 'money', get: r => r.amount, set: (r, v) => db.update('tempo_reimb_rows', r.id, { amount: v ?? null, suggested_amount: null }) } },
   refund: { label: 'Reembolso', ico: 'spin', w: 150, cell: r => rbTagOf('reimb_refund', r.refund_id), edit: { type: 'combo', kind: 'reimb_refund', get: r => r.refund_id, set: (r, v) => { const done = statuses('reimb_refund').find(x => x.id === v)?.name === 'Feito!'; db.update('tempo_reimb_rows', r.id, { refund_id: v, ...(done && !r.refunded_on ? { refunded_on: ymd(new Date()) } : {}) }); } } },
-  refunded: { label: 'Reembolsado em', ico: 'cal', w: 130, cell: r => r.refunded_on ? fmtDate(r.refunded_on) : '<span class="faint">—</span>', sort: r => r.refunded_on || '', edit: { type: 'date', get: r => r.refunded_on, set: (r, v) => db.update('tempo_reimb_rows', r.id, { refunded_on: v || null }) } },
+  refunded: { label: 'Reembolsado em', ico: 'cal', w: 130, cell: r => r.refunded_on ? fmtDate(r.refunded_on) : '<span class="faint">—</span>', sort: r => r.refunded_on || '', edit: { type: 'date', get: r => r.refunded_on, set: (r, v) => { const feito = rbStatusId('reimb_refund', 'Feito!'); db.update('tempo_reimb_rows', r.id, { refunded_on: v || null, ...(v && feito && rbName('reimb_refund', r.refund_id) === 'a Pagar' ? { refund_id: feito } : {}) }); } } },
   files: { label: 'Arquivos', ico: 'doc', w: 240, cell: r => rbFilesCell(r) },
   note: { label: 'Anotação', ico: 'text', w: 240, cell: r => esc(r.note || '') || '<span class="faint">—</span>', edit: { type: 'text', get: r => r.note, set: (r, v) => db.update('tempo_reimb_rows', r.id, { note: (v || '').trim() }) } },
   del: { label: '', w: 44, cell: r => `<button class="icon-btn ghost" data-act="rb-del" data-id="${r.id}" title="Remover linha">×</button>` }
