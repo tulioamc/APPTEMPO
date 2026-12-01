@@ -251,7 +251,7 @@ function exmNovoHTML() {
       <select class="input" data-exm-f="tipo"><option value="">Tipo</option>${EXM_TIPOS.map(t => `<option ${t === N.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
       <input class="input" type="date" data-exm-f="data" value="${esc(N.data)}" title="Data do exame"></div>
     <div class="exm-pags">${pags}${N.ocupado ? '<div class="small muted">Processando a foto…</div>' : ''}</div>
-    <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn" title="Abre a câmera (celular)">${icon('camera')} Tirar foto<input type="file" accept="image/*" capture="environment" hidden data-exm-arq></label>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-exm-cam title="Abre a câmera: tire quantas fotos quiser (Repetir, Continuar fotografando ou Concluir)">${icon('camera')} Tirar fotos</button><input type="file" accept="image/*" capture="environment" hidden data-exm-arq>
       <label class="btn ghost" title="Fotos da galeria ou PDFs do app Arquivos (exame digital)">${icon('plus')} Fotos ou PDF<input type="file" accept="image/*,application/pdf" multiple hidden data-exm-arq></label>
       <label class="btn ghost" title="No computador: escolhe uma pasta inteira com as páginas do exame">${icon('folder')} Pasta<input type="file" webkitdirectory multiple hidden data-exm-arq></label></div>
     <div class="small muted">Dica: fotografe cada página inteira, com a folha sobre uma superfície de cor diferente. Tire todas as fotos de uma vez; o app já propõe o recorte de cada página. Depois, em “Editar”, ajuste uma a uma o que precisar e toque em Salvar.</div>
@@ -280,6 +280,44 @@ async function exmOcr(paginas, aoAndar) {
   try { for (let i = 0; i < paginas.length; i++) { aoAndar && aoAndar(i + 1, paginas.length); const r = await w.recognize(paginas[i]); out.push((r.data.text || '').trim()); } } finally { await w.terminate(); }
   return out;
 }
+/* Uma foto (dataURL): acha a folha, endireita e já entra como página; o ajuste fino é depois, em "Editar". */
+async function exmAddImg(src, ly) {
+  const N = EXM.novo; if (!N) return; const im = src && await exmCarrega(src); if (!im) return;
+  await new Promise(r => setTimeout(r, 30));
+  const fonte = exmReduzImg(im, 2200).toDataURL('image/jpeg', 0.88), im2 = await exmCarrega(fonte);
+  const cantos = exmAchaCantos(im2), orig = exmReduzImg(im2, 1300).toDataURL('image/jpeg', 0.72);
+  const pagina = exmEndireita(im2, cantos, 1700, { filtro: 'quadro', forca: 0.6 }).toDataURL('image/jpeg', 0.82);
+  if (EXM.novo === N) { N.fotos.push({ cantos, filtro: 'quadro', forca: 0.6, fonte, orig, pagina }); ly.refresh(); }
+}
+/* Câmera própria: tira quantas fotos quiser; depois de cada uma, Repetir / Continuar fotografando / Concluir. No fim, anexa todas. */
+async function exmCamera(ly) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { const f = ly.box.querySelector('[data-exm-arq][capture]'); if (f) f.click(); return; }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 2800 }, height: { ideal: 2100 } }, audio: false }); }
+  catch (er) { toast('Não consegui abrir a câmera. Use “Fotos ou PDF”.'); return; }
+  const tiradas = []; let atual = null;
+  const el = document.createElement('div'); el.className = 'exm-cam';
+  el.innerHTML = `<div class="exm-cam-top"><span class="exm-cam-n small"></span><button type="button" class="btn icon exm-cam-b" data-c="x" aria-label="Fechar a câmera" title="Fecha a câmera sem anexar as fotos">${icon('x')}</button></div>
+    <video playsinline autoplay muted></video><img alt="Foto tirada" hidden>
+    <div class="exm-cam-bar"><div class="exm-cam-live"><button type="button" class="exm-cam-sh" data-c="shot" aria-label="Tirar foto" title="Tirar foto"></button><button type="button" class="btn exm-cam-b" data-c="fim" title="Anexa as fotos já tiradas ao exame" hidden>Concluir</button></div>
+      <div class="exm-cam-rev" hidden><button type="button" class="btn exm-cam-b" data-c="rep" title="Descarta esta foto e volta a fotografar">Repetir</button><button type="button" class="btn exm-cam-b" data-c="mais" title="Guarda esta foto e tira a próxima">Continuar fotografando</button><button type="button" class="btn exm-cam-b exm-cam-ok" data-c="ok" title="Guarda esta foto e anexa todas ao exame">Concluir</button></div></div>`;
+  document.body.appendChild(el);
+  const v = el.querySelector('video'), im = el.querySelector('img'), live = el.querySelector('.exm-cam-live'), rev = el.querySelector('.exm-cam-rev'), fim = el.querySelector('[data-c=fim]'), n = el.querySelector('.exm-cam-n');
+  v.srcObject = stream;
+  const conta = () => { n.textContent = tiradas.length ? `${tiradas.length} ${tiradas.length === 1 ? 'foto' : 'fotos'}` : ''; fim.hidden = !tiradas.length; };
+  const mostra = (rev_) => { live.hidden = rev_; rev.hidden = !rev_; v.hidden = rev_; im.hidden = !rev_; conta(); };
+  const fecha = () => { stream.getTracks().forEach(t => t.stop()); el.remove(); };
+  const anexa = async () => { const fs = tiradas.slice(); fecha(); if (!fs.length) return; EXM.novo.ocupado = true; ly.refresh(); for (const src of fs) await exmAddImg(src, ly); if (EXM.novo) { EXM.novo.ocupado = false; ly.refresh(); } };
+  el.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-c]'); if (!b) return; const c = b.dataset.c;
+    if (c === 'x') return fecha();
+    if (c === 'shot') { const k = document.createElement('canvas'); k.width = v.videoWidth; k.height = v.videoHeight; k.getContext('2d').drawImage(v, 0, 0); atual = k.toDataURL('image/jpeg', 0.9); im.src = atual; return mostra(true); }
+    if (c === 'rep') { atual = null; return mostra(false); }
+    if (c === 'mais') { tiradas.push(atual); atual = null; return mostra(false); }
+    if (c === 'ok') { tiradas.push(atual); atual = null; return anexa(); }
+    if (c === 'fim') return anexa();
+  });
+  conta();
+}
 async function exmAddFotos(files, ly) {
   const N = EXM.novo; N.ocupado = true; ly.refresh();
   files = [...files].filter(f => /^image\//.test(f.type) || /\.pdf$/i.test(f.name) || f.type === 'application/pdf').sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, undefined, { numeric: true }));
@@ -289,12 +327,7 @@ async function exmAddFotos(files, ly) {
       catch (er) { toast('Não consegui abrir o PDF ' + f.name); }
       continue;
     }
-    const src = await exmLerArquivo(f), im = src && await exmCarrega(src); if (!im) continue;
-    await new Promise(r => setTimeout(r, 30));
-    const fonte = exmReduzImg(im, 2200).toDataURL('image/jpeg', 0.88), im2 = await exmCarrega(fonte);
-    const cantos = exmAchaCantos(im2), orig = exmReduzImg(im2, 1300).toDataURL('image/jpeg', 0.72);
-    const pagina = exmEndireita(im2, cantos, 1700, { filtro: 'quadro', forca: 0.6 }).toDataURL('image/jpeg', 0.82);   // recorte proposto já aplicado; ajuste depois, página a página, em "Editar"
-    N.fotos.push({ cantos, filtro: 'quadro', forca: 0.6, fonte, orig, pagina }); ly.refresh();
+    await exmAddImg(await exmLerArquivo(f), ly);
   }
   N.ocupado = false; ly.refresh();
 }
@@ -370,6 +403,7 @@ ACTIONS['exm-novo'] = () => {
   });
   ly.box.addEventListener('click', (e) => {
     sync(); const N = EXM.novo;
+    if (e.target.closest?.('[data-exm-cam]')) { exmCamera(ly); return; }
     const t = e.target.closest?.('[data-exm-tira]'); if (t) { N.fotos.splice(Number(t.dataset.exmTira), 1); ly.refresh(); return; }
     const c = e.target.closest?.('[data-exm-cantos]'); if (c) { exmEditar(Number(c.dataset.exmCantos), ly); return; }
     const w = e.target.closest?.('[data-exm-inteira]'); if (w) { const f = N.fotos[Number(w.dataset.exmInteira)]; exmCarrega(f.fonte || f.orig).then(im => { f.cantos = [[0, 0], [1, 0], [1, 1], [0, 1]]; f.pagina = exmEndireita(im, f.cantos).toDataURL('image/jpeg', 0.82); ly.refresh(); }); return; }
