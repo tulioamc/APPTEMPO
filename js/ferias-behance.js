@@ -81,8 +81,8 @@ function behanceAvisos(today) {
     db.where('tempo_tasks', t => t.project_id === bh.id && !t.parent_id && /^Case: /.test(t.name || '') && !t.sem_pressa).forEach(t => db.update('tempo_tasks', t.id, { sem_pressa: true }, true));
     db.setSetting('bhSemPressa1', true);
   }
-  const ja = new Set(bhCases().map(c => c.origem)); const desde = '2026-11-01';
-  projects().filter(p => p.id !== bh.id && statusCat(p.status_id) === 'done' && !ja.has(p.id) && (p.completed_at || p.updated_at || '').slice(0, 10) >= desde).forEach(p => {
+  const ja = new Set(bhCases().map(c => c.origem)); const desde = '2026-12-01';   /* só de 01/12/2026 em diante, e só projetos criados no app (os importados do Notion são as antigas tarefas) */
+  projects().filter(p => p.id !== bh.id && !p.imported_from && statusCat(p.status_id) === 'done' && !ja.has(p.id) && (p.completed_at || p.updated_at || '').slice(0, 10) >= desde).forEach(p => {
     const cl = clientOf(p); const ag = cl?.agency_id ? db.get('tempo_agencies', cl.agency_id) : null;
     if ((cl && /pessoal|behance/i.test(cl.name || '')) || (ag && /pessoal/i.test(ag.name || ''))) return;   /* projetos da agência PESSOAL não viram case */
     addNotice({ kind: 'behance', key: `bhcand:${p.id}`, title: `Vira case no Behance? ${p.name}`, body: `${cl ? cl.name + ' · ' : ''}projeto concluído. Sim coloca na lista de cases a fazer (Metas → Portfólio); a tarefa só nasce quando você começar o case.`, entity: 'project', entity_id: p.id, project_id: p.id, data: { origem: p.id } }, true);
