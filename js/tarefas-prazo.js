@@ -113,7 +113,12 @@ function tkProblemas(pid) { const f = tkFila(pid); return db.where('tempo_tasks'
 async function tkResolver(pid) {
   const lista = tkProblemas(pid).sort((a, b) => a.r.fim - b.r.fim);
   if (!lista.length) return toast('Tudo cabe no prazo.');
-  const prop = lista.map(({ t, r }) => { const n = tkArred15(r.fim); return { t, dia: ymd(n), hora: planoHora(n.getHours() + n.getMinutes() / 60), antes: r.entrega, depois: n }; });
+  const prop = lista.map(({ t, r }) => { let n = tkArred15(r.fim);
+    // O plano de hoje é montado do começo do dia (não anda com o relógio); então "pronta às 9h15" pode ser um horário que já passou.
+    // Nunca propor entrega no passado: vale o próximo quarto de hora, ou o começo do próximo dia útil se o expediente já acabou.
+    const agora = tkArred15(new Date());
+    if (n < agora) { const cfg = planoCfg(); const h = agora.getHours() + agora.getMinutes() / 60;
+      if (h >= cfg.fim) { const d = planoProximoUtil(ymd(new Date())); n = new Date(new Date(d + 'T00:00:00').getTime() + (cfg.inicio + (Number(r.resto || 0) / 60 || 0.25)) * 36e5); n = tkArred15(n); } else n = agora; } return { t, dia: ymd(n), hora: planoHora(n.getHours() + n.getMinutes() / 60), antes: r.entrega, depois: n }; });
   const linhas = prop.map(x => `<tr><td><b>${esc(x.t.name)}</b></td><td class="muted">${tkQuando(x.antes)}</td><td>→</td><td><b>${tkQuando(x.depois)}</b></td></tr>`).join('');
   const ok = await confirmBox({ title: 'Novas entregas', body: `Com o tempo previsto e as horas livres do Calendário, estas tarefas ficam prontas depois da entrega. Proposta:<table class="grid static compact" style="margin-top:10px"><thead><tr><th>Tarefa</th><th>Hoje</th><th></th><th>Nova entrega</th></tr></thead><tbody>${linhas}</tbody></table><div class="small muted" style="margin-top:8px">As outras tarefas ficam como estão. Cada mudança vai para o histórico de prazo.</div>`, ok: `Aplicar ${prop.length} mudança${prop.length > 1 ? 's' : ''}` });
   if (!ok) return;

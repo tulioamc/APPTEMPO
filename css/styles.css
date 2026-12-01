@@ -4357,3 +4357,20 @@ html.v3 .pl-todo-ck.on:hover, html.v3 .hj-ck.ok:hover { background: var(--ok); }
 .pl-bj-pill { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.65); color: #121212; }
 .pl-bj-pill.late { background: #121212; color: #fff; }
 @media (max-width: 900px) { .pl-bandeja-lat.sobre { position: static; width: 100%; max-height: none; box-shadow: none; } }
+
+/* Filtros das pendentes: um botão "Filtros" abre as opções; fechado, só os filtros ativos aparecem como pílulas */
+.pl-bj-fbar { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+.pl-bj-filtros { align-items: flex-start; }
+.pl-bj-filtros .pl-bj-sel { width: auto !important; flex: 0 0 auto; }
+.pl-bj-ativos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.pl-bj-chip { border: 0; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; font-weight: 700; background: var(--fg); color: #fff; cursor: pointer; }
+.pl-bj-chip:hover { background: #333; color: #fff; }
+
+/* Cartões pendentes: mesma altura dos blocos do calendário (tempo que falta × altura da hora), texto compacto como no bloco */
+.pl-bj-card { overflow: hidden; gap: 4px; padding: 7px 10px; border-radius: 10px; justify-content: flex-start; }
+.pl-bj-nome { font-size: 13px; line-height: 1.2; }
+.pl-bj-top { flex-wrap: nowrap; overflow: hidden; }
+.pl-bj-top em { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-bj-pes { margin-top: auto; }
+.pl-bj-pill { font-size: 10.5px; padding: 1px 8px; }
+.pl-bj-card.curto .pl-bj-top em, .pl-bj-card.curto .pl-bj-pes { display: none; }

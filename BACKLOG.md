@@ -1185,3 +1185,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.67: tarefas pendentes em painel sobre sábado/domingo (some ao puxar para dentro do calendário), filtros (cliente, agência, projeto, prazo, tamanho); bloco de vários to-dos arrasta inteiro.
 - V3.02.68: to-do dentro do bloco de vários arrasta sozinho; X nos blocos 'Rafa: …' (Calendário do Rafa) agora tira do dia de verdade.
 - V3.02.69: to-dos próximos (mesmo horário, sobrepostos ou até 30 min de distância) grudam num bloco só; arrastar o bloco mantém o afastamento entre eles.
+- V3.02.70: proposta de nova entrega nunca no passado; filtros das pendentes atrás de um botão (ativos viram pílulas); cartões pendentes do tamanho dos blocos do calendário.

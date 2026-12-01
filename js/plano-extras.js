@@ -36,17 +36,23 @@ function planoBandejaHTML(modo) {
   const sel = (k, rot, ops) => ops.length < 2 && !f[k] ? '' : `<select class="input pl-bj-sel${f[k] ? ' on' : ''}" data-bj-f="${k}" aria-label="${rot}" data-tip="Filtrar por ${rot.toLowerCase()}"><option value="">${rot}: todos</option>${ops.map(([id, n]) => `<option value="${esc(id)}"${f[k] === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   const pil = (k, ops, tip) => `<div class="seg pl-bj-seg" role="group" data-tip="${tip}">${ops.map(([v, n]) => `<button type="button" class="${f[k] === v ? 'on' : ''}" data-bj-b="${k}" data-v="${v}" aria-pressed="${f[k] === v}">${n}</button>`).join('')}</div>`;
   const ativos = Object.values(f).filter(Boolean).length;
+  const nomeF = { cli: (todas.find(x => x.cl?.id === f.cli)?.cl?.name), ag: (todas.find(x => x.ag?.id === f.ag)?.ag?.name), proj: (todas.find(x => x.pid === f.proj)?.pr?.name),
+    prazo: (PL_BJ_PRAZO.find(o => o[0] === f.prazo) || [])[1], tam: (PL_BJ_TAM.find(o => o[0] === f.tam) || [])[1] };
+  const chipsAtivos = Object.keys(f).filter(k => f[k]).map(k => `<button type="button" class="pl-bj-chip" data-bj-b="${k}" data-v="${esc(f[k])}" data-tip="Tirar este filtro">${esc(nomeF[k] || f[k])} <span aria-hidden="true">×</span></button>`).join('');
   const cards = l.map(x => { const busca = sem(x.nome + ' ' + (x.pr?.name || '') + ' ' + (x.cl?.name || '') + ' ' + (x.ag?.name || ''));
-    return `<div class="pl-bj-card" draggable="true" data-bj="${x.tid}" data-pid="${x.pid}" data-h="${x.h}" data-busca="${esc(busca)}" style="--fc:${planoCor(x.pid)};min-height:${Math.round(Math.max(92, Math.min(260, x.h * 92)))}px"${q && !busca.includes(q) ? ' hidden' : ''} data-tip="${esc((x.pr?.name || '') + '\nFalta ' + fmtH(x.h * 36e5) + (x.prazo ? '\nEntrega ' + fmtDate(x.prazo) : '') + '\nArraste até o horário que quiser no calendário')}">
+    return `<div class="pl-bj-card${x.h <= 0.5 ? ' curto' : ''}" draggable="true" data-bj="${x.tid}" data-pid="${x.pid}" data-h="${x.h}" data-busca="${esc(busca)}" style="--fc:${planoCor(x.pid)};height:${Math.round(Math.max(30, x.h * PL_ALT - 2))}px"${q && !busca.includes(q) ? ' hidden' : ''} data-tip="${esc((x.pr?.name || '') + '\nFalta ' + fmtH(x.h * 36e5) + (x.prazo ? '\nEntrega ' + fmtDate(x.prazo) : '') + '\nArraste até o horário que quiser no calendário')}">
       <span class="pl-bj-top">${planoCliChip(x.pr)}<em>${esc(x.pr?.name || '')}</em></span>
       <b class="pl-bj-nome">${esc(x.nome)}</b>
       <span class="pl-bj-pes"><span class="pl-bj-pill">Falta ${fmtH(x.h * 36e5)}</span>${x.prazo ? `<span class="pl-bj-pill${x.pz === 'atrasada' ? ' late' : ''}">${x.pz === 'atrasada' ? 'Atrasada · ' : 'Entrega '}${fmtDate(x.prazo)}</span>` : ''}</span></div>`; }).join('');
   return `<aside class="pl-bandeja-lat${modo === 'semana' ? ' sobre' : ''}" data-pl-bandeja><div class="pl-bj-cab"><h3>Tarefas pendentes</h3><span class="pl-bj-n" data-tip="Tarefas mostradas / total sem horário">${l.length}/${todas.length}</span></div>
     <label class="pl-bj-busca"><span aria-hidden="true">${icon('search')}</span><input type="search" data-bj-q placeholder="Buscar" value="${esc(PLANO.bq || '')}" aria-label="Buscar tarefa pendente"></label>
-    <div class="pl-bj-filtros">${sel('cli', 'Cliente', uniq(x => x.cl))}${sel('ag', 'Agência', uniq(x => x.ag))}${sel('proj', 'Projeto', uniq(x => x.pr))}${pil('prazo', PL_BJ_PRAZO, 'Filtrar pelo prazo de entrega')}${pil('tam', PL_BJ_TAM, 'Filtrar pelo tempo que falta')}
-      ${ativos ? `<button type="button" class="btn sm ghost" data-act="pl-bj-limpar" data-tip="Tira todos os filtros">Limpar filtros</button>` : ''}</div>
+    <div class="pl-bj-fbar"><button type="button" class="btn sm${PLANO.bfAberto ? ' primary' : ''}" data-act="pl-bj-filtros" aria-expanded="${!!PLANO.bfAberto}" data-tip="Mostra ou esconde as opções de filtro (cliente, agência, projeto, prazo e tamanho)">${icon('filter')} Filtros${ativos ? ` · ${ativos}` : ''}</button>
+      ${ativos ? `<button type="button" class="btn sm ghost" data-act="pl-bj-limpar" data-tip="Tira todos os filtros">Limpar</button>` : ''}</div>
+    ${PLANO.bfAberto ? `<div class="pl-bj-filtros">${sel('cli', 'Cliente', uniq(x => x.cl))}${sel('ag', 'Agência', uniq(x => x.ag))}${sel('proj', 'Projeto', uniq(x => x.pr))}${pil('prazo', PL_BJ_PRAZO, 'Filtrar pelo prazo de entrega')}${pil('tam', PL_BJ_TAM, 'Filtrar pelo tempo que falta')}</div>`
+      : ativos ? `<div class="pl-bj-ativos">${chipsAtivos}</div>` : ''}
     <div class="pl-bj-lista">${cards || '<span class="small muted">Nenhuma tarefa com esses filtros.</span>'}</div></aside>`;
 }
+ACTIONS['pl-bj-filtros'] = () => { PLANO.bfAberto = !PLANO.bfAberto; render(); };
 ACTIONS['pl-bj-limpar'] = () => { PLANO.bf = {}; render(); };
 if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('change', (e) => { const s = e.target.closest?.('[data-bj-f]'); if (!s) return; PLANO.bf = { ...(PLANO.bf || {}), [s.dataset.bjF]: s.value }; render(); });
