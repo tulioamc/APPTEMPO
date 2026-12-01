@@ -4318,3 +4318,21 @@ html.v3 .pl-todo-ck.on:hover, html.v3 .hj-ck.ok:hover { background: var(--ok); }
   .dh:has(> .grow > h2) > .grow { flex: 1 1 100%; min-width: 0; }
   .dh:has(> .grow > h2) > .grow h2 { overflow-wrap: anywhere; }
 }
+
+/* Tarefas pendentes em painel lateral (1/12): cartões na cor do projeto, altura pelo tempo que falta; arrastar até o calendário */
+.pl-corpo { display: flex; gap: 16px; align-items: flex-start; }
+.pl-corpo-main { flex: 1 1 auto; min-width: 0; }
+.pl-bandeja-lat { flex: 0 0 260px; width: 260px; position: sticky; top: 8px; max-height: calc(100vh - 24px); overflow: auto; padding: 4px 2px; }
+.pl-bandeja-lat h3 { margin: 0 0 10px; font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+.pl-bj-busca { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 999px; background: rgba(18,18,18,.07); margin-bottom: 12px; }
+.pl-bj-busca svg { width: 16px; height: 16px; opacity: .55; }
+.pl-bj-busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: var(--fg); }
+.pl-bj-lista { display: grid; gap: 10px; }
+.pl-bj-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; cursor: grab; color: #121212; background: color-mix(in srgb, var(--fc) 70%, #fff); }
+.pl-bj-card[hidden] { display: none; }
+.pl-bj-card:hover { background: color-mix(in srgb, var(--fc) 82%, #fff); }
+.pl-bj-card:active { cursor: grabbing; }
+.pl-bj-top { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.pl-bj-top b { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.pl-bj-est { font-size: 11px; font-weight: 600; opacity: .8; }
+@media (max-width: 900px) { .pl-corpo { flex-direction: column-reverse; } .pl-bandeja-lat { position: static; flex-basis: auto; width: 100%; max-height: none; } }

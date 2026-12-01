@@ -16,9 +16,19 @@ const planoBandejaBtn = (modo) => { if (modo !== 'dia' && modo !== 'semana') ret
 ACTIONS['pl-manual'] = () => { db.setSetting('planoManual', !planoManual()); render(); };
 function planoBandejaHTML() {
   if (!PLANO.bandeja) return '';
-  const l = planoBandejaLista();
-  return `<div class="pl-bandeja"><span class="small muted">Tarefas pendentes, sem horário ainda. Arraste cada uma até o horário que quiser:</span>${l.map(x => `<span class="pl-bj" draggable="true" data-bj="${x.tid}" data-pid="${x.pid}" data-h="${x.h}" style="--fc:${planoCor(x.pid)}" data-tip="${esc((db.get('tempo_projects', x.pid)?.name || '') + ' · ' + fmtH(x.h * 36e5))}"><i></i>${esc(x.nome)}<em>${fmtH(x.h * 36e5)}</em></span>`).join('') || '<span class="small muted">Nenhuma tarefa aberta com tempo previsto.</span>'}</div>`;
+  const l = planoBandejaLista(); const q = String(PLANO.bq || '').toLowerCase();
+  const sem = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const cards = l.map(x => { const pr = db.get('tempo_projects', x.pid); const busca = sem(x.nome + ' ' + (pr?.name || '') + ' ' + (clientOf(pr)?.name || ''));
+    return `<div class="pl-bj-card" draggable="true" data-bj="${x.tid}" data-pid="${x.pid}" data-h="${x.h}" data-busca="${esc(busca)}" style="--fc:${planoCor(x.pid)};min-height:${Math.round(Math.max(64, Math.min(180, x.h * 64)))}px"${q && !busca.includes(sem(q)) ? ' hidden' : ''} data-tip="${esc((pr?.name || '') + ' · ' + x.nome + '\nFalta ' + fmtH(x.h * 36e5) + '\nArraste até o horário que quiser no calendário')}">
+      <span class="pl-bj-top">${planoCliChip(pr)}<b>${esc(x.nome)}</b></span><span class="pl-bj-est">Estimado: falta ${fmtH(x.h * 36e5)}</span></div>`; }).join('');
+  return `<aside class="pl-bandeja-lat"><h3>Tarefas Pendentes</h3>
+    <label class="pl-bj-busca"><span aria-hidden="true">${icon('search')}</span><input type="search" data-bj-q placeholder="Buscar" value="${esc(PLANO.bq || '')}" aria-label="Buscar tarefa pendente"></label>
+    <div class="pl-bj-lista">${cards || '<span class="small muted">Nenhuma tarefa aberta com tempo previsto.</span>'}</div></aside>`;
 }
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('input', (e) => {
+  const i = e.target.closest?.('[data-bj-q]'); if (!i) return; PLANO.bq = i.value;
+  const q = i.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  document.querySelectorAll('.pl-bj-card').forEach(c => { c.hidden = !!q && !(c.dataset.busca || '').includes(q); }); });
 ACTIONS['pl-bandeja'] = () => { PLANO.bandeja = !PLANO.bandeja; render(); };
 
 /* Solta a tarefa na grade: vira um bloco fixado naquele horário (substitui os blocos fixados antigos dela); quem estava ali vai para depois. */
