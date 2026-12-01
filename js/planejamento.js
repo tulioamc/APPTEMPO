@@ -308,7 +308,16 @@ function planoItensDoDia(dia, porDia) {
     it.push({ k: e.origem === 'todo' ? 'todo' : 'evento', a: e.ini, b: e.fim, e });
   });
   planoFeitosDoDia(dia).forEach(f => it.push({ k: 'feito', a: f.ini, b: f.fim, f }));
-  (porDia[dia]?.blocos || []).filter(bl => !planoManual() || bl.pin).forEach(bl => it.push({ k: 'plano', a: bl.ini, b: bl.fim, bl }));
+  // Tarefa planejada que também foi registrada (ou está rodando agora): o registro "pinta" a parte já feita (do começo até agora)
+  // e o plano só aparece dali para baixo, como um bloco contínuo; o que sobra do plano continua no padrão de planejado.
+  const feitosDia = it.filter(x => x.k === 'feito');
+  (porDia[dia]?.blocos || []).filter(bl => !planoManual() || bl.pin).forEach(bl => {
+    let a = bl.ini;
+    feitosDia.filter(x => bl.tid ? x.f.tid === bl.tid : (!x.f.tid && x.f.pid === bl.pid)).sort((x, y) => x.a - y.a)
+      .forEach(x => { if (x.a <= a + 1e-6 && x.b > a) a = Math.min(bl.fim, x.b); });
+    if (a >= bl.fim - 1e-6) return;
+    it.push({ k: 'plano', a, b: bl.fim, bl: a > bl.ini + 1e-6 ? { ...bl, ini: a, h: bl.fim - a, _resto: true } : bl });
+  });
   // bloco maleável que o plano usou: aparece esmaecido, com a dica explicando
   it.forEach(x => { if (x.k === 'fixo' && x.m.pin === false && (porDia[dia]?.blocos || []).some(bl => bl.ini < x.b - 1e-6 && bl.fim > x.a + 1e-6)) x._porCima = true; });
   (porDia[dia]?.fantasmas || []).forEach(f => it.push({ k: 'fantasma', a: f.ini, b: f.fim, f }));

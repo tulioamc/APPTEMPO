@@ -1188,3 +1188,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.70: proposta de nova entrega nunca no passado; filtros das pendentes atrás de um botão (ativos viram pílulas); cartões pendentes do tamanho dos blocos do calendário.
 - V3.02.71: cartões das pendentes mais baixos (cerca de 55% da altura no calendário, entre 58 e 150 px).
 - V3.02.72: cartões das pendentes todos da mesma altura e texto no tamanho do calendário; ícone no botão Filtros.
+- V3.02.73: tarefa planejada que está sendo registrada: o registro pinta do começo até agora e o plano só aparece dali para baixo.
