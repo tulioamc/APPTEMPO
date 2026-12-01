@@ -550,7 +550,8 @@ setTimeout(() => { try { logSweep(); logPurge(); } catch (e) { console.warn('log
 setInterval(() => scanAlerts(), 300000);
 setInterval(() => ensureMonthSheets(), 3600000);
 // ao abrir o app, busca extratos e avisos de Pix novos (também acontece ao abrir PJ/PF)
-setTimeout(() => { checkEntries(); }, 4000);   /* o extrato do banco só é lido ao entrar nas telas financeiras (ou no botão Atualizar) */
+setTimeout(() => { checkEntries(); if (db.adapter && db.adapter.persistent) bankRefresh(true); }, 4000);   /* extrato do banco: ao abrir o app, ao entrar nas telas financeiras, no botão Atualizar e a cada 60 min */
+setInterval(() => { try { if (!document.hidden && db.adapter && db.adapter.persistent) bankRefresh(true); } catch (e) { console.warn('extrato', e); } }, 60 * 60e3);
 
 /* ---------- aparência ---------- */
 function applyAppearance() {
