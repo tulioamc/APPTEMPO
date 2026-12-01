@@ -1155,3 +1155,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.37: Fila de ajustes abre rápido (abertos completos; feitos escondidos, 10 por página, sem prints); exames: tipos/títulos padronizados.
 - V3.02.38: lista de exames no celular com botões só ícone (título volta a aparecer).
 - V3.02.39: sincronização do Gmail/OFX leve (consulta em lote, no máx. a cada 15 min): tirava o banco do ar com milhares de leituras.
+- V3.02.40: leitura por IA: resposta maior (16k) e uma nova tentativa automática se vier fora do formato.

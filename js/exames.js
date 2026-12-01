@@ -629,7 +629,10 @@ async function exmLerIA(e, ly, silencioso, auto) {
     const j = await r.json().catch(() => ({}));
     if (r.status === 501) { toast(auto ? 'Exame salvo e texto lido. A IA ainda não está ligada (falta a chave no Vercel).' : 'A leitura automática ainda não está ligada. Use “Copiar instruções” e o GPT.'); return auto ? null : undefined; }
     if (!r.ok) { toast('Não consegui ler: ' + (j.error || r.status)); return auto ? false : undefined; }
-    let obj; try { obj = JSON.parse(exmLimpaJSON(j.texto)); } catch (er) { toast('A IA respondeu fora do formato. Tente de novo.'); return auto ? false : undefined; }
+    let obj; try { obj = JSON.parse(exmLimpaJSON(j.texto)); } catch (er) {
+      if (!e._tentouJson) { e._tentouJson = true; return exmLerIA(e, ly, silencioso, auto); }   // resposta fora do formato: tenta de novo uma vez sozinho
+      console.warn('IA fora do formato', (j.texto || '').slice(0, 300), (j.texto || '').slice(-200));
+      toast('A IA respondeu fora do formato. Tente de novo.'); return auto ? false : undefined; }
     if (auto) return await exmAutoAplica(e, obj);
     exmProposta(e, obj, ly);
   } catch (er) { if (!silencioso) toast('Não consegui ler agora.'); if (auto) return false; }

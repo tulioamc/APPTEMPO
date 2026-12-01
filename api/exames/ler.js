@@ -37,9 +37,10 @@ module.exports = async (req, res) => {
       out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
     } else {    // Claude
       const content = texto ? [{ type: 'text', text: PROMPT_TXT + montaExtra(b) + '\n\n' + texto }] : [...imgs.map(m => ({ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } })), { type: 'text', text: PROMPT + montaExtra(b) }];
-      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': an, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: process.env.EXAMES_MODEL || (texto ? 'claude-haiku-5-5' : 'claude-sonnet-5-5'), max_tokens: 8000, messages: [{ role: 'user', content }] }) });
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': an, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: process.env.EXAMES_MODEL || (texto ? 'claude-haiku-5-5' : 'claude-sonnet-5-5'), max_tokens: 16000, messages: [{ role: 'user', content }] }) });
       const j = await r.json(); if (!r.ok) return res.status(502).json({ error: (j.error && j.error.message) || 'falha na IA' });
       out = (j.content || []).map(c => c.text || '').join('');
+      if (j.stop_reason === 'max_tokens') return res.status(502).json({ error: 'resposta cortada (exame muito longo)' });
     }
     res.json({ texto: out });
   } catch (e) { res.status(502).json({ error: String(e.message || e) }); }
