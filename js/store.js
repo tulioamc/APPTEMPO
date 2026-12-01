@@ -92,8 +92,16 @@ const db = {
       return true;
     } catch (e) { return false; }
   },
+  /* Cópia do aparelho sem os avisos já resolvidos há mais de 30 dias (ficam no banco e voltam no primeiro carregamento).
+     Pendentes, adiados, abertos e qualquer coisa sem data de decisão continuam no cache. A memória não muda. */
+  dadosParaCache() {
+    const lim = Date.now() - 30 * 864e5, vivos = ['pending', 'snoozed', 'open'];
+    const av = this.data.tempo_notices;
+    if (!Array.isArray(av)) return this.data;
+    return { ...this.data, tempo_notices: av.filter(n => vivos.includes(n.status) || !n.decided_at || !(new Date(n.decided_at).getTime() < lim)) };
+  },
   saveCache() {
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify(this.data)); }
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(this.dadosParaCache())); }
     catch (e) { try { localStorage.removeItem(CACHE_KEY); } catch (e2) { /* sem armazenamento: segue sem cache */ } }
   },
   /* Depois de cada alteração, guarda o retrato no aparelho (com folga, para agrupar várias seguidas). */
