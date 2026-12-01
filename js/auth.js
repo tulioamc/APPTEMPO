@@ -93,6 +93,8 @@ class SupabaseAdapter {
       const res = await c.from(t).insert(body);
       // repetição de um envio que já tinha chegado (resposta perdida): a linha já existe, está certo
       if (res.error && res.error.code === '23505' && /_pkey/.test(res.error.message || '')) return { status: 200 };
+      // aviso/ajuste que outro aparelho criou ao mesmo tempo (mesma chave): já existe, está certo, sem alarme
+      if (res.error && res.error.code === '23505' && (t === 'tempo_notices' || t === 'tempo_settings')) return { status: 200 };
       return res;
     }
     if (k === 'update') {

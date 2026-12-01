@@ -1157,3 +1157,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.39: sincronização do Gmail/OFX leve (consulta em lote, no máx. a cada 15 min): tirava o banco do ar com milhares de leituras.
 - V3.02.40: leitura por IA: resposta maior (16k) e uma nova tentativa automática se vier fora do formato.
 - V3.02.41: aviso 'Vira case no Behance?' só para projetos criados no app e concluídos a partir de 01/12/2026 (não mais por tarefa importada); avisos antigos apagados.
+- V3.02.42: sync do Gmail com trava (não repete em 5 min, marca início); avisos/ajustes duplicados por corrida entre aparelhos não geram mais alarme.

@@ -34,6 +34,11 @@ async function findPixRow(userId, p, source) {
 }
 
 async function syncOne(integ) {
+  /* trava contra repetição: se já sincronizou há menos de 5 min (outro aparelho, o agendamento ou um clique repetido), não faz de novo.
+     Marca o início logo de cara, assim duas chamadas ao mesmo tempo não rodam juntas. Evita sobrecarregar o banco. */
+  const ult = integ.last_sync_at ? new Date(integ.last_sync_at).getTime() : 0;
+  if (Date.now() - ult < 5 * 60e3) return { conta: integ.account_email, pulado: 'sincronizou há menos de 5 minutos', mensagens: 0, pix_lidos: 0, transacoes_lidas: 0 };
+  await rest(`tempo_integrations?id=eq.${integ.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ last_sync_at: new Date().toISOString() }) });
   const token = await gmailAccessToken(integ.refresh_token);
   const since = integ.last_message_date
     ? new Date(new Date(integ.last_message_date).getTime() - 3 * 864e5)
