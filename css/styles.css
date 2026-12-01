@@ -3242,3 +3242,10 @@ html.v3 .rf-cell.rf-auto:not(.rf-none) { border: 1.5px dashed rgba(255,255,255,.
   table.grid[data-table="reimbR"] .rb-det-fs { display: flex; flex-wrap: wrap; gap: 4px; }
   table.grid[data-table="reimbR"] .rb-det-nt { white-space: pre-wrap; }
 }
+
+@media (max-width: 860px) {
+  table.grid[data-table="reimbR"] { width: 100% !important; }
+  table.grid[data-table="reimbR"] th, table.grid[data-table="reimbR"] td { padding-left: 3px; padding-right: 3px; }
+  table.grid[data-table="reimbR"] td:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
+  table.grid[data-table="reimbR"] tfoot { display: none; }
+}

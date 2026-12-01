@@ -207,12 +207,12 @@ const RB_COLS = {
 const rbMoneyC = (v) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const RB_OPEN = new Set();
 const RB_COLS_RESUMO_CEL = {
-  name: { ...RB_COLS.name, label: 'Nome', ico: null, w: 84 },
-  amount: { ...RB_COLS.amount, label: 'Valor', ico: null, w: 50, cell: r => r.amount ? `<span data-tip="${esc(fmtMoney(r.amount))}">${rbMoneyC(r.amount)}</span>` : r.suggested_amount ? `<span class="faint" data-tip="Sugestão de valor: ${esc(fmtMoney(r.suggested_amount))}">${rbMoneyC(r.suggested_amount)}</span>` : '<span class="faint">—</span>' },
-  pay: { ...RB_COLS.pay, label: 'Pgto', ico: null, w: 58 },
-  req: { ...RB_COLS.req, label: 'Req.', ico: null, w: 62 },
-  refund: { ...RB_COLS.refund, label: 'Reemb.', ico: null, w: 70 },
-  more: { label: '', w: 34, cell: r => `<button class="icon-btn rb-more ${RB_OPEN.has(r.id) ? 'on' : ''}" data-act="rb-more" data-id="${r.id}" data-tip="${RB_OPEN.has(r.id) ? 'Recolher' : 'Ver tudo: datas, links e notas'}" aria-expanded="${RB_OPEN.has(r.id)}">${RB_OPEN.has(r.id) ? '−' : '+'}</button>` }
+  name: { ...RB_COLS.name, label: 'Nome', ico: null, w: 64 },
+  amount: { ...RB_COLS.amount, label: 'Valor', ico: null, w: 44, cell: r => r.amount ? `<span data-tip="${esc(fmtMoney(r.amount))}">${rbMoneyC(r.amount)}</span>` : r.suggested_amount ? `<span class="faint" data-tip="Sugestão de valor: ${esc(fmtMoney(r.suggested_amount))}">${rbMoneyC(r.suggested_amount)}</span>` : '<span class="faint">—</span>' },
+  pay: { ...RB_COLS.pay, label: 'Pgto', ico: null, w: 54 },
+  req: { ...RB_COLS.req, label: 'Req.', ico: null, w: 58 },
+  refund: { ...RB_COLS.refund, label: 'Reemb.', ico: null, w: 64 },
+  more: { label: '', w: 30, cell: r => `<button class="icon-btn rb-more ${RB_OPEN.has(r.id) ? 'on' : ''}" data-act="rb-more" data-id="${r.id}" data-tip="${RB_OPEN.has(r.id) ? 'Recolher' : 'Ver tudo: datas, links e notas'}" aria-expanded="${RB_OPEN.has(r.id)}">${RB_OPEN.has(r.id) ? '−' : '+'}</button>` }
 };
 /* Linha de detalhes (celular): datas, links e anotação completos. */
 const rbDetalhe = (r, n) => {
