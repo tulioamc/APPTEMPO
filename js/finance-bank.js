@@ -359,7 +359,8 @@ async function bankLoadTxns() {
 }
 // Conta do mês do lançamento ou do seguinte (conta de novembro paga no fim de outubro). Em aberto vem antes da já paga à mão; empate → mesmo mês.
 const bankNextYm = (ym) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
-const bankMonthsFor = (ym) => [ym, bankNextYm(ym)];
+// O mês seguinte só entra se o lançamento é do fim do mês (a partir do dia 25, quando a tabela do próximo já abre): pagamento de novembro nunca marca dezembro.
+const bankMonthsFor = (ym, dia) => (dia != null && Number(dia) < 25) ? [ym] : [ym, bankNextYm(ym)];
 const bankDone = (e) => e.status === 'Pago' || e.status === 'Recebido';
 const bankPickExp = (list, ym) => list.slice().sort((a, b) => (bankDone(a) - bankDone(b)) || ((a.month !== ym) - (b.month !== ym)))[0] || null;
 // Mesma pessoa escrita de jeitos diferentes no extrato ("HUDSON ALVES PINHEIRO" e "Hudson Alves Pinheiro (Transferência enviada)").
@@ -395,7 +396,7 @@ async function bankAutoFixed() {
     if (t.expense_id || t.scope === 'interna' || !t.counterpart || !names) return;
     const ym = (t.posted_on || '').slice(0, 7), amt = Math.abs(Number(t.amount));
     const kind = t.flow === 'in' ? 'in' : 'out';
-    const meses = bankMonthsFor(ym);
+    const meses = bankMonthsFor(ym, (t.posted_on || '').slice(8, 10));
     // Mês do lançamento ou o seguinte: se o deste mês já está ligado (ex.: salário de outubro pago em 30/09), vai para o próximo.
     let e = bankPickExp(expenses.filter(x => x.kind === kind && meses.includes(x.month) && !taken.has(x.id) && (x.amount ?? x.amount_sug) != null
       && names.has(x.name) && Math.abs(Number(x.amount ?? x.amount_sug) - amt) <= Math.max(5, Number(x.amount ?? x.amount_sug) * 0.06)), ym);

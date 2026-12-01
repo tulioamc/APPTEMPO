@@ -1123,3 +1123,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.05 — Despesas PJ: o tipo "Salário" passou a se chamar "Fee" (mesmo nome já usado no extrato); fee de dezembro em R$ 15.000.
 - V3.02.06 — Importador do OFX do Nubank: compra internacional e o IOF dela têm o mesmo FITID e só o IOF entrava; agora a compra entra com sufixo "#compra". Recuperadas 15 compras de novembro (Magnific R$ 186,30, Claude R$ 113,85, Anthropic R$ 29,94, Paypal Freebird R$ 731,73 e outras da viagem).
 - V3.02.07 — Extratos: cada OFX recebido por e-mail agora é guardado no banco (tabela tempo_ofx_arquivos), para reler o histórico sem depender do Gmail.
+- V3.02.08 — Rodapé da barra lateral sem sobreposição; Despesas abre no mês em vigência; pagamento de um mês não marca o mês seguinte antes do dia 25; botões de vínculo no Financeiro menores e à direita (texto "Vincular"); botão apertado fica preto com texto branco; chips com nome longo cortado.

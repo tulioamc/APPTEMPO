@@ -62,6 +62,7 @@ function exEnsureMonths() {
 
 /* Mês "atual" das despesas: a partir do dia 25, o mês seguinte já abre (criado e mostrado), para lançar as contas antes da virada. */
 const EX_ABRE_DIA = 25;
+const exMesReal = () => ymd(new Date()).slice(0, 7);
 const exNow = () => { const d = new Date(); const ym = ymd(d).slice(0, 7); return d.getDate() >= EX_ABRE_DIA ? rbAddMonth(ym, 1) : ym; };
 /* intervalo mostrado: de (mês inicial) até (mês final), o mais recente em cima */
 const exRange = () => { let from = S.exFrom || exMonths().slice(-1)[0] || exNow(), to = S.exTo || exNow(); if (from > to) [from, to] = [to, from]; return { from, to }; };
@@ -363,7 +364,7 @@ VIEWS.expenses = () => {
     </div>`;
 
   // mês atual (ou o mais recente) aberto; os outros fechados, com o resumo na mesma linha, alinhado em colunas
-  const aberto = (ym) => (S.exOpenM && ym in S.exOpenM) ? S.exOpenM[ym] : ym === (existing.includes(now) ? now : existing[0]);
+  const aberto = (ym) => (S.exOpenM && ym in S.exOpenM) ? S.exOpenM[ym] : ym === (existing.includes(exMesReal()) ? exMesReal() : existing.find(m => m <= exMesReal()) || existing[0]);   // abre o mês em vigência; o seguinte (aberto a partir do dia 25) fica fechado até virar o mês
   const cel = (lab, val, cls = '', tip = '') => `<span class="ex-mc ${cls}" ${tip ? `data-tip="${esc(tip)}"` : ''}><span class="ex-ml">${lab}</span><span class="ex-mv">${val}</span></span>`;
   const block = (ym) => {
     const t = exMonthTotals(ym), op = aberto(ym);

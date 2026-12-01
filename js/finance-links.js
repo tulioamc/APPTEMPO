@@ -17,7 +17,7 @@ function bankFixedMatch(t) {
   const linked = bankLinkedSet(t.entity);
   const ym = (t.posted_on || '').slice(0, 7);
   const word = cp.split(/\s+/)[0];
-  const meses = bankMonthsFor(ym);
+  const meses = bankMonthsFor(ym, (t.posted_on || '').slice(8, 10));
   const conhecido = bankLearnedNames(bankFixedLearned(), t);   // já vinculada antes (ou combinada à mão), por nome ou CPF/CNPJ
   const porRegra = conhecido && bankPickExp(db.all('tempo_expenses').filter(e => e.kind === 'out' && meses.includes(e.month) && !linked.has(e.id) && conhecido.has(e.name)), ym);
   if (porRegra) return porRegra;
@@ -33,7 +33,7 @@ function bankFixedMatch(t) {
    desde que seja o único em aberto com esse valor e não haja outra saída igual no mês esperando vínculo. */
 function bankFixedByValue(t, amt, ym, linked) {
   const igual = (v) => Math.abs(Number(v) - amt) < 0.01;
-  const cands = db.all('tempo_expenses').filter(e => e.kind === 'out' && bankMonthsFor(ym).includes(e.month) && !linked.has(e.id) && e.name && (e.amount ?? e.amount_sug) != null && e.status !== 'Pago' && igual(e.amount ?? e.amount_sug));
+  const cands = db.all('tempo_expenses').filter(e => e.kind === 'out' && bankMonthsFor(ym, (t.posted_on || '').slice(8, 10)).includes(e.month) && !linked.has(e.id) && e.name && (e.amount ?? e.amount_sug) != null && e.status !== 'Pago' && igual(e.amount ?? e.amount_sug));
   if (cands.length !== 1) return null;
   const rivais = (BANK.all[t.entity] || []).filter(x => x.id !== t.id && x.flow === 'out' && !x.expense_id && (x.posted_on || '').slice(0, 7) === ym && igual(Math.abs(Number(x.amount))));
   return rivais.length ? null : cands[0];
@@ -79,26 +79,26 @@ function bankRowExtra(t) {
   if (t.category === 'Fee' && bankIsPJ(t)) return `<span class="small muted">→ Fee</span> ${unl}`;
   if (t.reimb_row_id) { const r = db.get('tempo_reimb_rows', t.reimb_row_id); return r ? `<span class="small muted">→ Terapia: ${esc(r.name)}</span> ${unl}` : ''; }
   if (t.expense_id) { const e = db.get('tempo_expenses', t.expense_id); return e ? `<span class="small muted">→ ${esc(e.name)}</span> ${unl}` : ''; }
-  if (t.flow !== 'out' && isReembOut(t.category)) return `<button class="btn sm ghost" data-act="bank-rexp" data-id="${t.id}">Vincular a gasto…</button>`;
+  if (t.flow !== 'out' && isReembOut(t.category)) return `<button class="btn sm ghost" data-act="bank-rexp" data-id="${t.id}">Vincular</button>`;
   if (t.flow !== 'out' && isReembCat(t.category)) {
     // reembolso de terapia: linha da tabela de terapias (ou um custo, como plano de saúde)
     const rr = bankTherapyMatch(t);
     const tb = rr ? `<button class="btn sm" data-act="bank-tlink" data-id="${t.id}" data-kind="reimb" data-target="${rr.id}">Vincular a terapia ${esc(rr.name)}</button>` : `<button class="btn sm ghost" data-act="bank-rlink" data-id="${t.id}">Vincular a terapia…</button>`;
-    return `${tb} <button class="btn sm ghost" data-act="bank-rexp" data-id="${t.id}">Vincular a gasto…</button>`;
+    return `${tb} <button class="btn sm ghost" data-act="bank-rexp" data-id="${t.id}">Vincular</button>`;
   }
   if (t.flow === 'in' && bankIsPJ(t)) {
     const sp = bankOpenMatch(t);
     if (sp) return `<button class="btn sm" data-act="bank-psug" data-id="${t.id}" data-pids="${sp.id}">Sugestão: ${esc(sp.name)} · marcar como pago</button> <button class="btn sm ghost" data-act="bank-tpick" data-id="${t.id}">Outro…</button>`;
     const combos = bankComboMatch(t);
     if (combos.length) return combos.map(c => `<button class="btn sm" data-act="bank-psug" data-id="${t.id}" data-pids="${c.map(p => p.id).join(',')}">${c.map(p => esc(p.name)).join(' + ')} · ${fmtMoney0(c.reduce((a, p) => a + remainingOf(p), 0))}</button>`).join(' ') + ` <button class="btn sm ghost" data-act="bank-tpick" data-id="${t.id}">Outro…</button>`;
-    return `<button class="btn sm ghost" data-act="bank-tpick" data-id="${t.id}">Vincular a projeto…</button>`;
+    return `<button class="btn sm ghost" data-act="bank-tpick" data-id="${t.id}">Vincular</button>`;
   }
   if (t.flow !== 'out') { const r = bankReimbMatch(t); return r ? `<button class="btn sm" data-act="bank-reimb" data-id="${t.id}" data-month="${r.month}">Lote ${r.month} (${fmtMoney0(r.total)})</button>` : `<button class="btn sm ghost" data-act="bank-rexp" data-id="${t.id}">${isReembCat(t.category) ? 'Vincular a gasto…' : 'Vincular a entrada…'}</button>`; }
   const e = bankFixedMatch(t);
   if (e) return `<button class="btn sm" data-act="bank-link" data-id="${t.id}" data-eid="${e.id}">Vincular a ${esc(e.name)}</button>`;
   const rr = bankTherapyMatch(t);
   if (rr) return `<button class="btn sm" data-act="bank-tlink" data-id="${t.id}" data-kind="reimb" data-target="${rr.id}">Vincular a terapia ${esc(rr.name)}</button>`;
-  return `<button class="btn sm ghost" data-act="bank-tpick" data-id="${t.id}">Vincular…</button>`;
+  return `<button class="btn sm ghost" data-act="bank-tpick" data-id="${t.id}">Vincular</button>`;
 }
 // Pagamento de terapia (PF) que bate com uma linha de reembolso do mesmo mês pelo valor.
 // Mês anterior: reembolso recebido costuma chegar depois da terapia.
