@@ -373,20 +373,22 @@ function exmBlocoHTML(b, pags) {
   if (b.t === 'grafico' || b.t === 'imagem') { const src = pags[(Number(b.pagina) || 1) - 1]; return `<div class="exm-bl">${tit}${src ? exmRecorte(src, b.recorte) : '<div class="muted small">Página não encontrada.</div>'}${b.descricao ? `<div class="small muted">${esc(b.descricao)}</div>` : ''}</div>`; }
   return `<div class="exm-bl">${tit}<div class="exm-txt">${esc(b.texto || '')}</div></div>`;
 }
+/* Seção dobrável no padrão do app: chevron dentro de círculo; fechada por padrão (aberta: resumo e atenção). */
+const exmSec = (titulo, corpo, { aberto = false, cls = '', nota = '' } = {}) => `<section class="exm-sec ${cls}" data-exm-sec><div class="exm-sh" data-exm-fold title="${aberto ? 'Fechar' : 'Abrir'} esta seção"><button type="button" class="btn sm ghost gg-tg" aria-expanded="${aberto}" aria-label="${aberto ? 'Fechar' : 'Abrir'} ${esc(titulo)}">${icon(aberto ? 'chevD' : 'chevR')}</button><h3>${titulo}</h3>${nota ? `<span class="small muted">${nota}</span>` : ''}</div><div class="exm-sb" ${aberto ? '' : 'hidden'}>${corpo}</div></section>`;
 function exmDetalheHTML(e) {
-  const atn = (e.atencao || []).length ? `<section class="exm-sec exm-sec-atn"><h3>Pontos de atenção</h3><ul>${e.atencao.map(a => `<li>${esc(a)}</li>`).join('')}</ul></section>` : '';
-  const res = e.resumo ? `<section class="exm-sec"><h3>Resumo</h3><p>${esc(e.resumo)}</p></section>` : `<section class="exm-sec"><h3>Resumo</h3><p class="muted">Ainda sem resumo. Use “Colar resultado da IA”: copie as instruções, mande as páginas para o GPT e cole a resposta.</p></section>`;
+  const atn = (e.atencao || []).length ? exmSec('Pontos de atenção', `<ul>${e.atencao.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`, { aberto: true, cls: 'exm-sec-atn' }) : '';
+  const res = exmSec('Resumo', e.resumo ? `<p>${esc(e.resumo)}</p>` : `<p class="muted">Ainda sem resumo. Use “Colar resultado da IA”: copie as instruções, mande as páginas para o GPT e cole a resposta.</p>`, { aberto: true });
   const pags = e.paginas || [];
   return `<div class="dh"><div class="grow"><span class="small muted">${esc(exmData(e))}${e.tipo ? ' · ' + esc(e.tipo) : ''}${e.laboratorio ? ' · ' + esc(e.laboratorio) : ''}${e.medico ? ' · ' + esc(e.medico) : ''}</span><h2 style="margin-top:2px">${esc(e.titulo || 'Exame')}</h2></div>
     <button class="btn sm" data-exm-ia title="A IA lê as páginas e propõe título, data, tipo, palavras-chave e resumo para você conferir">Ler com IA</button><button class="btn sm" data-exm-pdf title="Baixa o PDF com todas as páginas">Baixar PDF</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
   <div class="db stack" style="gap:14px">${res}${atn}
-    ${(e.blocos || []).length ? `<section class="exm-sec"><h3>O que está escrito no exame</h3>${e.blocos.map(b => exmBlocoHTML(b, pags)).join('')}</section>` : ''}
-    <section class="exm-sec"><h3>Páginas <span class="small muted">${pags.length}</span></h3><div class="exm-thumbs">${pags.map((p, i) => `<img src="${p}" alt="Página ${i + 1}" data-exm-pag="${i}">`).join('')}</div></section>
-    <section class="exm-sec"><h3>Resultado da IA</h3><div class="small muted">Copie as instruções, mande as páginas (ou o PDF) para o GPT e cole aqui a resposta.</div>
+    ${(e.blocos || []).length ? exmSec('O que está escrito no exame', e.blocos.map(b => exmBlocoHTML(b, pags)).join('')) : ''}
+    ${exmSec('Páginas', `<div class="exm-thumbs">${pags.map((p, i) => `<img src="${p}" alt="Página ${i + 1}" data-exm-pag="${i}">`).join('')}</div>`, { nota: pags.length })}
+    ${exmSec('Resultado da IA', `<div class="small muted">Copie as instruções, mande as páginas (ou o PDF) para o GPT e cole aqui a resposta.</div>
       <div class="row" style="gap:8px;margin:8px 0"><button class="btn sm" data-exm-copia title="Copia as instruções e o formato para colar no GPT">Copiar instruções</button><span class="grow"></span><button class="btn sm primary" data-exm-cola title="Lê o JSON colado e preenche resumo, pontos de atenção e conteúdo">Colar resultado da IA</button></div>
-      <textarea class="input" rows="5" data-exm-json placeholder="Cole aqui o JSON que o GPT devolveu…"></textarea><div class="small" data-exm-msg></div></section>
-    <details class="exm-sec"><summary><b>Texto lido das páginas</b> <span class="small muted">${e.texto_ocr ? 'OCR / PDF' : 'ainda não lido'}</span></summary>${e.texto_ocr ? `<div class="exm-txt small" style="margin-top:8px">${esc(e.texto_ocr)}</div>` : ''}<div style="margin-top:8px"><button class="btn sm" data-exm-ocr title="Lê de novo o texto das páginas (funciona no navegador, sem custo)">Ler o texto de novo</button></div></details>
-    <section class="exm-sec"><h3>Palavras-chave</h3>${(e.palavras || []).length ? `<div class="exm-kw">${e.palavras.map(k => `<button type="button" class="exm-k" data-exm-kw="${esc(k)}" title="Buscar exames com esta palavra">${esc(k)}</button>`).join('')}</div>` : '<div class="small muted">Sem palavras-chave. Elas vêm da leitura da IA, ou você escreve em “Editar dados”.</div>'}</section>
+      <textarea class="input" rows="5" data-exm-json placeholder="Cole aqui o JSON que o GPT devolveu…"></textarea><div class="small" data-exm-msg></div>`)}
+    ${exmSec('Texto lido das páginas', `${e.texto_ocr ? `<div class="exm-txt small" style="margin-top:8px">${esc(e.texto_ocr)}</div>` : ''}<div style="margin-top:8px"><button class="btn sm" data-exm-ocr title="Lê de novo o texto das páginas (funciona no navegador, sem custo)">Ler o texto de novo</button></div>`, { nota: e.texto_ocr ? 'OCR / PDF' : 'ainda não lido' })}
+    ${exmSec('Palavras-chave', `${(e.palavras || []).length ? `<div class="exm-kw">${e.palavras.map(k => `<button type="button" class="exm-k" data-exm-kw="${esc(k)}" title="Buscar exames com esta palavra">${esc(k)}</button>`).join('')}</div>` : '<div class="small muted">Sem palavras-chave. Elas vêm da leitura da IA, ou você escreve em “Editar dados”.</div>'}`)}
     <div class="row" style="gap:8px;justify-content:space-between"><button class="btn sm ghost" data-exm-edita>${icon('edit')} Editar dados</button><button class="btn sm ghost" data-exm-apaga title="Apaga este exame do app (a cópia no iCloud não é apagada)">${icon('trash')} Apagar</button></div></div>`;
 }
 function exmLimpaJSON(t) { t = String(t || '').trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); const a = t.indexOf('{'), b = t.lastIndexOf('}'); return a >= 0 && b > a ? t.slice(a, b + 1) : t; }
@@ -395,6 +397,8 @@ async function exmAbre(id) {
   const ly = openLayer({ wide: true, render: () => exmDetalheHTML(e), onClose: () => { if (EXM.aberto && EXM.aberto.ly === ly) EXM.aberto = null; } });
   EXM.aberto = { e, ly };
   ly.box.addEventListener('click', async (ev) => {
+    const fold = ev.target.closest?.('[data-exm-fold]');
+    if (fold) { const sec = fold.closest('[data-exm-sec]'), corpo = sec.querySelector(':scope > .exm-sb'), btn = fold.querySelector('button'), abre = corpo.hidden; corpo.hidden = !abre; btn.setAttribute('aria-expanded', abre); btn.innerHTML = icon(abre ? 'chevD' : 'chevR'); fold.title = (abre ? 'Fechar' : 'Abrir') + ' esta seção'; return; }
     if (ev.target.closest?.('[data-exm-pdf]')) return exmBaixaPDF(e);
     const pg = ev.target.closest?.('[data-exm-pag]'); if (pg) { const l3 = openLayer({ html: `<div class="dh"><h2>Página ${Number(pg.dataset.exmPag) + 1}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div><div class="db"><img src="${e.paginas[Number(pg.dataset.exmPag)]}" style="width:100%;height:auto" alt=""></div>`, wide: true }); return; }
     if (ev.target.closest?.('[data-exm-ocr]')) { exmFazOcr(e, ly); return; }

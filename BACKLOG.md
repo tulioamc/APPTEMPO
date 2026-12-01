@@ -1133,3 +1133,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.15 — Exames: a leitura propõe título, data, tipo, palavras-chave, resumo e pontos de atenção numa tela de conferência (tudo editável antes e depois); palavras-chave no fim do exame, clicáveis e na busca; botão "Ler com IA" (precisa da chave ANTHROPIC_API_KEY no Vercel; sem ela, "Copiar instruções" + GPT).
 - V3.02.16 — Exames: aceita PDF (Arquivos do iPhone) e pasta, lê o texto (OCR no navegador / texto do PDF) e manda só texto à IA (GPT ou Claude, modelo pequeno); busca pelo texto; Mac: clicar no app traz a janela (minimizada/escondida)
 - V3.02.17 — Exames: ao salvar, leitura (OCR + IA) em segundo plano com aviso 'Processando em segundo plano'; IA preenche título, data, tipo, palavras, laboratório, médico, resumo e atenção sozinha
+- V3.02.18 — Exames: seções do exame dobráveis com chevron em círculo; só Resumo e Pontos de atenção abertos

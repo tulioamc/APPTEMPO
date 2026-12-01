@@ -936,3 +936,8 @@ html.v3 .pl-tg-li .pl-todo-ck { flex: none; margin-top: 1px; }
 .exm-kw { display: flex; flex-wrap: wrap; gap: 6px; }
 .exm-k { border: 0; background: var(--surface); color: var(--fg); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12px; cursor: pointer; }
 .exm-k:hover { background: #121212; color: #fff; }
+
+.exm-sh { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.exm-sh h3 { margin: 0; }
+.exm-sb { margin-top: 10px; }
+.exm-sb[hidden] { display: none; }
