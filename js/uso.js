@@ -78,7 +78,7 @@ VIEWS.usoapp = () => {
     title: 'Uso do app',
     actions: '',
     html: `<div class="stack" style="gap:14px">
-      <div class="row" style="gap:14px;flex-wrap:wrap">${seg(USO_PER, USO.periodo, 'uso-per')}${seg(USO_DISPS, USO.aparelho, 'uso-disp')}</div>
+      <div class="uso-filtros"><div class="uso-grupo"><span class="uso-rot" data-tip="Quanto tempo olhar para trás">Período</span>${seg(USO_PER, USO.periodo, 'uso-per')}</div><span class="uso-sep" aria-hidden="true"></span><div class="uso-grupo"><span class="uso-rot" data-tip="De qual aparelho contar o uso">Aparelho</span>${seg(USO_DISPS, USO.aparelho, 'uso-disp')}</div></div>
       <section class="card stack" style="gap:10px">
         <div class="row small muted" style="gap:14px;flex-wrap:wrap"><span data-tip="Tempo com a tela aberta e a janela à frente">Tempo no app: <b class="mono">${usoDur(tot)}</b></span><span data-tip="Quantas vezes você entrou em alguma tela">Aberturas: <b>${ab}</b></span>${USO.rows === null ? '<span>Carregando…</span>' : ''}</div>
         ${usoListaHTML(rows)}

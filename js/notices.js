@@ -181,6 +181,22 @@ function noticeGoto(n) {
   toast('Este aviso não tem para onde ir.');
 }
 ACTIONS['notice-open'] = (el) => { const n = db.get('tempo_notices', el.dataset.id); if (n) noticeGoto(n); };
+/* Aviso de conta vencida / recebimento atrasado: "Está errado, resolver" oferece ir até a despesa, gerar um to-do ou adiar o aviso (1/12) */
+const noticeOpenBase = ACTIONS['notice-open'];
+ACTIONS['notice-open'] = (el) => {
+  const n = db.get('tempo_notices', el.dataset.id); if (!n) return;
+  if (!['cobranca', 'conta'].includes(n.kind)) return noticeOpenBase(el);
+  const l = openLayer({ html: `<div class="dh"><h2>${esc(n.title)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+    <div class="db stack" style="gap:8px"><span class="small muted">O que você quer fazer com este aviso?</span>
+      <button class="btn" data-nopt="abrir" data-tip="Abre a despesa para você corrigir a data, o valor ou o status">${icon('edit')} Abrir a despesa</button>
+      <button class="btn" data-nopt="todo" data-tip="Cria um to-do com este texto e tira o aviso da lista">${icon('check')} Gerar to-do</button>
+      <button class="btn" data-nopt="adiar" data-tip="Tira o aviso agora e ele volta em quantos dias você escolher">${icon('clock')} Adiar aviso (avisar de novo em X dias)</button></div>` });
+  l.box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-nopt]'); if (!b) return; l.close();
+    const alvo = { dataset: { id: n.id } };
+    if (b.dataset.nopt === 'abrir') noticeGoto(n); else if (b.dataset.nopt === 'todo') ACTIONS['notice-todo'](alvo); else ACTIONS['notice-snooze'](alvo);
+  });
+};
 
 /* To-do: entende data e hora no texto. "Pegar Rafa às 16h" → hoje 16h; "até amanhã às 15h"; "sexta 10h"; "dia 25"; "25/10 14h"; "hoje" → até 20h. */
 const TODO_DIAS = { domingo: 0, segunda: 1, terca: 2, quarta: 3, quinta: 4, sexta: 5, sabado: 6 };
@@ -711,7 +727,10 @@ function todoGroupsHTML(todos, recentDays) {
   const openPast = group(pastOpen, t => todoDueDay(t), 'todoFoldOpen');
   const doneGroups = group(done, t => ymd(new Date(t.decided_at || t.created_at || Date.now())), 'todoFold');
   // abertos separados em Hoje · Atrasados · Próximos (nessa ordem); concluídos seguem por dia
-  const hoje = current.filter(t => todoDueDay(t) === today), prox = current.filter(t => todoDueDay(t) !== today);
+  const hoje = current.filter(t => todoDueDay(t) === today);
+  // Próximos: do mais perto para o mais longe; os sem prazo vão por último (empate fica na ordem escolhida)
+  let prox = current.filter(t => todoDueDay(t) !== today);
+  if (todoSortMode() !== 'alpha') prox = prox.map((t, i) => [t, i]).sort((x, y) => { const a = x[0].data?.due, b = y[0].data?.due; return !a && !b ? x[1] - y[1] : !a ? 1 : !b ? -1 : a.localeCompare(b) || x[1] - y[1]; }).map(x => x[0]);
   const sec = (nome, tip, corpo, n) => n ? `<div class="lbl todo-sec" data-tip="${tip}">${nome} · ${n}</div>${corpo}` : '';
   return (sec('Hoje', 'To-dos com data de hoje', hoje.map(todoItemHTML).join(''), hoje.length)
     + sec('Atrasados', 'To-dos de dias anteriores que ainda estão abertos', openPast, pastOpen.length)

@@ -988,7 +988,7 @@ html.v3 .exm-card:hover { background: var(--surface); }
 @media (max-width: 760px) {
   .exm-acoes { flex-wrap: nowrap; gap: 4px; }
   .exm-acoes .btn { padding: 0; width: 34px; height: 34px; justify-content: center; }
-  .exm-acoes .exm-bt { display: none; }
+  .exm-acoes .exm-lbl { display: none; }
   .exm-r { flex-wrap: nowrap; padding-left: 14px; }
   .exm-r-t { font-size: 14px; }
 }
@@ -1002,3 +1002,23 @@ html.v3 .exm-card:hover { background: var(--surface); }
 .uso-t { text-align: right; } .uso-n { text-align: right; }
 .uso-lin.velha .uso-pill { background: #D6D9DF; color: #5d6470; } .uso-lin.velha .uso-bar i { background: #B4B9C3; }
 @media (max-width: 640px) { .uso-lin { grid-template-columns: minmax(90px, 130px) 1fr 62px; } .uso-n { display: none; } }
+
+/* Fila de ajustes 1/12 */
+.exm-lbl { font-size: .95em; line-height: 1; }   /* rótulo dos botões da lista de exames (antes herdava margem de outro estilo e ficava mais alto que o ícone) */
+html.v3 .exm-acoes .btn { align-items: center; }
+html.v3 .btn.primary svg { stroke-width: 2.4; }   /* o + e os ícones no botão preto ficavam finos e apagados */
+/* chevron de abrir/fechar: sempre um círculo perfeito, no app todo */
+html.v3 .gg-tg.btn { aspect-ratio: 1 / 1; border-radius: 50% !important; padding: 0 !important; flex: none; }
+html.v3 .nav-fold svg { width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: var(--surface-2); opacity: 1; box-sizing: border-box; }
+html.v3 .pty-chev { border-radius: 50%; width: 22px; height: 22px; }
+
+/* check do to-do (e de todo o app) sempre visível: bolinha branca com anel; marcado = preta com tique branco */
+html.v3 input[type=checkbox]:not(:checked), html.v3 .todo input[type=checkbox]:not(:checked), html.v3 .side-panel .todo input[type=checkbox]:not(:checked) { background-color: #fff; box-shadow: inset 0 0 0 1.6px #8d8d88; }
+html.v3 input[type=checkbox]:not(:checked):hover { box-shadow: inset 0 0 0 1.6px var(--fg); }
+
+/* Uso do app: dois grupos de filtro, cada um com o seu nome e um separador entre eles */
+.uso-filtros { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+.uso-grupo { display: flex; flex-direction: column; gap: 6px; }
+.uso-rot { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted, #6f6f6a); padding-left: 4px; }
+.uso-sep { width: 1px; align-self: stretch; margin-top: 18px; background: var(--line-strong, #cfcfca); }
+@media (max-width: 640px) { .uso-sep { display: none; } }
