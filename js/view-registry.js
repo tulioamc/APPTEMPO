@@ -8,13 +8,15 @@ VIEWS.registry = () => {
   const showArch = r.arch;
   const ags = db.all('tempo_agencies').filter(a => (showArch || !a.archived) && ma(a)).sort(agencySort);
   const cls = db.all('tempo_clients').filter(c => (showArch || !c.archived) && (ma(c) || (db.get('tempo_agencies', c.agency_id)?.name || '').toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name));
+  const temAtivo = (c) => partyProjects('client', c.id).some(p => ['todo', 'active'].includes(statusCat(p.status_id)));
+  const clsTodos = cls, clsView = r.soAtivos && !q ? cls.filter(temAtivo) : cls;   // busca ignora o filtro: achar qualquer cliente pelo nome
   const sumP = (ps, fn) => ps.reduce((s, p) => s + (fn(p) || 0), 0);
   let body;
   if (r.tab === 'agencies') body = ags.length ? gridTable({ id: 'agencies', cols: AGCOLS, rows: ags, rowAttrs: a => `data-act="party-open" data-kind="agency" data-id="${a.id}"`, rowById: (id) => db.get('tempo_agencies', id) })
     : `<div class="empty">${icon('users')}<b>${q ? 'Nada encontrado' : 'Nenhuma agência cadastrada'}</b><span>Agência contratante é quem contrata ou intermedeia o trabalho. Um cliente pode existir sem agência.</span><button class="btn primary" data-act="party-new" data-kind="agency">${icon('plus')} Nova agência</button></div>`;
-  else body = cls.length ? gridTable({ id: 'clients', cols: CLCOLS, rows: cls, rowAttrs: c => `data-act="party-open" data-kind="client" data-id="${c.id}"`, rowById: (id) => db.get('tempo_clients', id) })
-    : `<div class="empty">${icon('users')}<b>${q ? 'Nada encontrado' : 'Nenhum cliente cadastrado'}</b><button class="btn primary" data-act="party-new" data-kind="client">${icon('plus')} Novo cliente</button></div>`;
-  const html = `<div class="panel"><div class="panel-h"><div class="seg">${[['agencies', `Agências (${db.all('tempo_agencies').filter(a => !a.archived).length})`], ['clients', `Clientes (${clients().length})`]].map(([k, l]) => `<button class="${r.tab === k ? 'on' : ''}" data-act="reg-tab" data-v="${k}">${l}</button>`).join('')}</div><span class="grow"></span>${colsBtn(r.tab)}<label class="check small"><input type="checkbox" data-on="reg-arch" ${r.arch ? 'checked' : ''}> Mostrar arquivados</label></div>
+  else body = clsView.length ? gridTable({ id: 'clients', cols: CLCOLS, rows: clsView, rowAttrs: c => `data-act="party-open" data-kind="client" data-id="${c.id}"`, rowById: (id) => db.get('tempo_clients', id) })
+    : `<div class="empty">${icon('users')}<b>${q ? 'Nada encontrado' : r.soAtivos && cls.length ? 'Nenhum cliente com projeto ativo' : 'Nenhum cliente cadastrado'}</b>${r.soAtivos && cls.length && !q ? '<span>Desmarque “Só clientes com projeto ativo” para ver todos.</span>' : ''}<button class="btn primary" data-act="party-new" data-kind="client">${icon('plus')} Novo cliente</button></div>`;
+  const html = `<div class="panel"><div class="panel-h"><div class="seg">${[['agencies', `Agências (${db.all('tempo_agencies').filter(a => !a.archived).length})`], ['clients', `Clientes (${clients().length})`]].map(([k, l]) => `<button class="${r.tab === k ? 'on' : ''}" data-act="reg-tab" data-v="${k}">${l}</button>`).join('')}</div><span class="grow"></span>${colsBtn(r.tab)}${r.tab === 'clients' ? `<label class="check small" data-tip="Esconde os clientes sem projeto em andamento ou a fazer. A busca acha qualquer cliente."><input type="checkbox" data-on="reg-ativos" ${r.soAtivos ? 'checked' : ''}> Só clientes com projeto ativo</label>` : ''}<label class="check small"><input type="checkbox" data-on="reg-arch" ${r.arch ? 'checked' : ''}> Mostrar arquivados</label></div>
     <div class="filters"><input id="rg-q" class="input search" placeholder="Buscar por nome, CNPJ ou contato" value="${esc(r.q)}" data-input="reg-q"></div>
     <div class="panel-b tight">${body}</div></div>`;
   return { title: 'Agências e clientes', actions: `<button class="btn" data-act="party-new" data-kind="agency">${icon('plus')} Agência</button><button class="btn primary" data-act="party-new" data-kind="client">${icon('plus')} Cliente</button>`, html };
@@ -46,6 +48,7 @@ const CLCOLS = {
 };
 ACTIONS['reg-tab'] = (el) => { S.reg.tab = el.dataset.v; render(); };
 CHANGES['reg-q'] = (el) => { S.reg.q = el.value; render(); };
+CHANGES['reg-ativos'] = (el) => { S.reg.soAtivos = el.checked; render(); };
 CHANGES['reg-arch'] = (el) => { S.reg.arch = el.checked; render(); };
 ACTIONS['party-new'] = (el) => openPartyForm(el.dataset.kind, null);
 ACTIONS['party-open'] = (el) => openParty(el.dataset.kind, el.dataset.id);

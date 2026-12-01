@@ -10,7 +10,7 @@ const S = {
   quote: { q: '', status: '' },
   fin: { agency: '', client: '', status: '', pay: '', year: '', month: '', from: '', to: '' },
   rep: { period: 'month', from: '', to: '', agency: '', client: '', group: 'client' },
-  reg: { tab: 'agencies', q: '' },
+  reg: { tab: 'agencies', q: '', soAtivos: true },
   contacts: { q: '' },
   pref: 'appearance',
   imp: null,
