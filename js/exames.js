@@ -239,7 +239,7 @@ function exmNovoHTML() {
     <div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn" title="Abre a câmera (celular)">${icon('camera')} Tirar foto<input type="file" accept="image/*" capture="environment" hidden data-exm-arq></label>
       <label class="btn ghost" title="Fotos da galeria ou PDFs do app Arquivos (exame digital)">${icon('plus')} Fotos ou PDF<input type="file" accept="image/*,application/pdf" multiple hidden data-exm-arq></label>
       <label class="btn ghost" title="No computador: escolhe uma pasta inteira com as páginas do exame">${icon('folder')} Pasta<input type="file" webkitdirectory multiple hidden data-exm-arq></label></div>
-    <div class="small muted">Dica: fotografe cada página inteira, com a folha sobre uma superfície de cor diferente. Ao escolher a foto, o editor abre com o recorte proposto: arraste os cantos ou as bordas, escolha o filtro e confirme.</div>
+    <div class="small muted">Dica: fotografe cada página inteira, com a folha sobre uma superfície de cor diferente. Tire todas as fotos de uma vez; o app já propõe o recorte de cada página. Depois, em “Editar”, ajuste uma a uma o que precisar e toque em Salvar.</div>
   </div><div class="df"><span class="grow small muted">${N.fotos.length} ${N.fotos.length === 1 ? 'página' : 'páginas'}</span><button class="btn primary" data-exm-salva ${N.fotos.length && !N.ocupado ? '' : 'disabled'} title="Guarda as páginas no app e monta o PDF">Salvar exame</button></div>`;
 }
 /* Bibliotecas de leitura carregadas só quando precisa (PDF e OCR). */
@@ -278,10 +278,8 @@ async function exmAddFotos(files, ly) {
     await new Promise(r => setTimeout(r, 30));
     const fonte = exmReduzImg(im, 2200).toDataURL('image/jpeg', 0.88), im2 = await exmCarrega(fonte);
     const cantos = exmAchaCantos(im2), orig = exmReduzImg(im2, 1300).toDataURL('image/jpeg', 0.72);
-    N.ocupado = false; ly.refresh();
-    const r = await exmEditor({ fonte, orig, cantos, titulo: 'Editar · página ' + (N.fotos.length + 1) });   // abre com o recorte proposto; você acerta e confirma
-    if (r) N.fotos.push(r);
-    N.ocupado = true;
+    const pagina = exmEndireita(im2, cantos, 1700, { filtro: 'quadro', forca: 0.6 }).toDataURL('image/jpeg', 0.82);   // recorte proposto já aplicado; ajuste depois, página a página, em "Editar"
+    N.fotos.push({ cantos, filtro: 'quadro', forca: 0.6, fonte, orig, pagina }); ly.refresh();
   }
   N.ocupado = false; ly.refresh();
 }
@@ -338,11 +336,14 @@ async function exmSalvarNovo(ly) {
   const N = EXM.novo; if (!N.fotos.length) return;
   const cli = exmCli(); if (!cli) return toast('Sem conexão com o banco.');
   const row = { titulo: N.titulo.trim() || 'Exame ' + (N.data ? fmtDate(N.data) : 'sem data'), tipo: N.tipo, data_exame: N.data || null, paginas: N.fotos.map(f => f.pagina), originais: N.fotos.map(f => f.orig), texto_ocr: N.fotos.every(f => f.texto) ? N.fotos.map((f, i) => `--- página ${i + 1} ---\n${f.texto}`).join('\n\n') : '' };
-  const { data, error } = await cli.from('tempo_exames').insert(row).select('*').single();
-  if (error) return toast('Erro: ' + error.message);
-  EXM.lista = [data, ...(EXM.lista || [])]; ly.close(); toast('Exame salvo. Processando em segundo plano; você pode continuar.'); render();
-  if (exmMac()) exmManda(data); else toast('O PDF vai para o iCloud quando o app do Mac abrir esta tela.');
-  exmSegundoPlano(data);
+  ly.close(); toast('Salvando o exame em segundo plano. Pode continuar.');
+  (async () => {
+    const { data, error } = await cli.from('tempo_exames').insert(row).select('*').single();
+    if (error) return toast('Não consegui salvar o exame: ' + error.message);
+    EXM.lista = [data, ...(EXM.lista || [])]; render(); toast('Exame salvo. Lendo as páginas em segundo plano.');
+    if (exmMac()) exmManda(data); else toast('O PDF vai para o iCloud quando o app do Mac abrir esta tela.');
+    exmSegundoPlano(data);
+  })();
 }
 ACTIONS['exm-novo'] = () => {
   EXM.novo = { titulo: '', tipo: '', data: ymd(new Date()), fotos: [], ocupado: false };
