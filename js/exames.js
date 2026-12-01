@@ -8,7 +8,14 @@ const exmCli = () => db.adapter && db.adapter.client;
 const exmPessoa = () => (typeof S !== 'undefined' && S.route === 'examestulio') ? 'Tulio' : 'Rafael';
 /* O nome no papel decide a lista: Tulio/Túlio → Tulio; Rafael, Rafa, RN ou recém-nascido de Amanda → Rafael. */
 const exmQuem = (t, padrao) => { const x = String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); if (/tulio/.test(x)) return 'Tulio'; if (/rafael|rafa\b|recem.?nascido|\brn\b/.test(x)) return 'Rafael'; return padrao; };
-const EXM_TIPOS = ['Sangue', 'Urina', 'Fezes', 'Imagem', 'Audiometria', 'Visão', 'Cardíaco', 'Neuro', 'Outro'];
+const EXM_TIPOS_BASE = ['Sangue', 'Urina', 'Fezes', 'Imagem', 'Audiometria', 'Visão', 'Cardíaco', 'Neuro'];
+const exmNorm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+/* Categorias: as que já existem nos exames + as básicas. A IA casa com uma delas ou cria uma nova, que entra aqui sozinha. */
+const exmTipos = () => { const m = new Map(); [...(EXM.lista || []).map(e => e.tipo), ...EXM_TIPOS_BASE].filter(Boolean).forEach(t => { const k = exmNorm(t); if (!m.has(k)) m.set(k, t); }); return [...m.values()].sort((a, b) => a.localeCompare(b, 'pt')); };
+const exmTipoDe = (novo, atual) => { const t = String(novo || '').trim().slice(0, 40); if (!t) return atual || ''; const k = exmNorm(t), ex = exmTipos().find(x => exmNorm(x) === k); return ex || t.charAt(0).toUpperCase() + t.slice(1); };
+const exmTiposLista = () => `<datalist id="exm-tipos">${exmTipos().map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;
+/* Chave de "exames iguais": o nome sem acento, sem parênteses e sem pontuação (Bilirrubina (soro) = Bilirrubina). */
+const exmChave = (e) => exmNorm(e.titulo).replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
 
 /* ---------- formato que a IA devolve ---------- */
 const EXM_FORMATO = `{
@@ -223,16 +230,22 @@ const exmTextoBusca = (e) => [e.titulo, e.tipo, e.laboratorio, e.medico, ...(e.p
 function exmFiltrada() {
   const q = EXM.q.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   const quem = exmPessoa();
-  return (EXM.lista || []).filter(e => (e.paciente || 'Rafael') === quem && (!EXM.tipo || e.tipo === EXM.tipo) && (!EXM.ano || exmAno(e) === EXM.ano) && (!q || exmTextoBusca(e).includes(q)));
+  return (EXM.lista || []).filter(e => (e.paciente || 'Rafael') === quem && (!EXM.similar || exmChave(e) === EXM.similar) && (!EXM.tipo || e.tipo === EXM.tipo) && (!EXM.ano || exmAno(e) === EXM.ano) && (!q || exmTextoBusca(e).includes(q)));
 }
+/* Lista por ano (2026 em negrito, depois 2025…). Resumido: "25/11 - Título". Completo: cartão com resumo. Sem pontos de atenção aqui. */
+EXM.modo = (() => { try { return localStorage.getItem('exm-modo') || 'completo'; } catch (er) { return 'completo'; } })();
+const exmDiaMes = (e) => e.data_exame ? `${e.data_exame.slice(8, 10)}/${e.data_exame.slice(5, 7)}` : 'sem data';
+const exmAcoes = (e) => `<span class="exm-acoes"><button type="button" class="btn sm ghost" data-act="exm-ed" data-id="${e.id}" title="Editar os dados deste exame (nome, tipo, data, resumo…)">${icon('edit')} Editar</button><button type="button" class="btn sm ghost" data-act="exm-sim" data-id="${e.id}" title="Mostrar só os exames iguais a este, ao longo dos anos">${icon('layers')} Ver similares</button><button type="button" class="btn sm ghost" data-act="exm-del" data-id="${e.id}" title="Apagar este exame do app (a cópia no iCloud não é apagada)">${icon('trash')} Apagar</button></span>`;
+const exmProcTag = (e) => EXM.proc && EXM.proc.has(e.id) ? '<span class="tag" title="O app está lendo as páginas e preenchendo os dados; você pode continuar usando o app">Processando em segundo plano…</span>' : '';
 function exmCards() {
   const l = exmFiltrada();
   if (!l.length) return `<div class="muted small">${(EXM.lista || []).some(e => (e.paciente || 'Rafael') === exmPessoa()) ? 'Nenhum exame com esse filtro.' : 'Nenhum exame ainda. Toque em “Novo exame” e tire as fotos.'}</div>`;
-  return l.map(e => `<button type="button" class="exm-card" data-act="exm-abre" data-id="${e.id}">
-    <span class="exm-card-t"><b>${esc(exmTitulo(e))}</b><span class="small muted">${[e.tipo, e.laboratorio].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</span></span>
-    ${EXM.proc && EXM.proc.has(e.id) ? '<span class="tag" title="O app está lendo as páginas e preenchendo os dados; você pode continuar usando o app">Processando em segundo plano…</span>' : ''}
-    ${(e.atencao || []).length ? `<span class="tag exm-atn" title="Pontos de atenção">${e.atencao.length} ${e.atencao.length === 1 ? 'ponto' : 'pontos'} de atenção</span>` : ''}
-    <span class="small exm-card-r">${e.resumo ? esc(e.resumo.length > 220 ? e.resumo.slice(0, 220).trimEnd() + '…' : e.resumo) : '<span class="faint">Sem resumo ainda.</span>'}</span></button>`).join('');
+  const anos = []; l.forEach(e => { const a = exmAno(e) || 'Sem data'; let g = anos.find(x => x.a === a); if (!g) anos.push(g = { a, l: [] }); g.l.push(e); });
+  anos.sort((x, y) => y.a.localeCompare(x.a));
+  const resumido = EXM.modo === 'resumido';
+  return anos.map(g => `<section class="exm-ano"><h2 class="exm-ano-t">${esc(g.a)}</h2>${g.l.map(e => resumido
+    ? `<div class="exm-r"><button type="button" class="exm-r-t" data-act="exm-abre" data-id="${e.id}" title="Abrir este exame"><span class="exm-r-d">${esc(exmDiaMes(e))}</span> - <b>${esc(e.titulo || 'Exame sem título')}</b></button>${exmProcTag(e)}${exmAcoes(e)}</div>`
+    : `<div class="exm-card"><button type="button" class="exm-card-main" data-act="exm-abre" data-id="${e.id}" title="Abrir este exame"><span class="exm-card-t"><b>${esc(exmTitulo(e))}</b><span class="small muted">${[e.tipo, e.laboratorio].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</span></span>${exmProcTag(e)}<span class="small exm-card-r">${e.resumo ? esc(e.resumo.length > 220 ? e.resumo.slice(0, 220).trimEnd() + '…' : e.resumo) : '<span class="faint">Sem resumo ainda.</span>'}</span></button>${exmAcoes(e)}</div>`).join('')}</section>`).join('');
 }
 const exmView = () => {
   if (EXM.lista === null) exmCarregar();
@@ -240,11 +253,24 @@ const exmView = () => {
   const corpo = EXM.lista === null ? '<div class="muted small">Carregando…</div>' : EXM.erro ? `<div class="card muted">${esc(EXM.erro)}</div>` : `
     <div class="exm-barra"><input class="input exm-q" data-exm-q type="search" placeholder="Buscar em tudo: título, resultado, laudo, resumo…" value="${esc(EXM.q)}" aria-label="Buscar exames">
       <select class="input exm-f" data-exm-tipo aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>${tipos.map(t => `<option ${t === EXM.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
-      <select class="input exm-f" data-exm-ano aria-label="Filtrar por ano"><option value="">Todos os anos</option>${anos.map(a => `<option ${a === EXM.ano ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div>
+      <select class="input exm-f" data-exm-ano aria-label="Filtrar por ano"><option value="">Todos os anos</option>${anos.map(a => `<option ${a === EXM.ano ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
+      <div class="seg" role="tablist" title="Como a lista aparece">${[['resumido', 'Resumido'], ['completo', 'Completo']].map(([k, n]) => `<button type="button" class="${EXM.modo === k ? 'on' : ''}" data-act="exm-modo" data-v="${k}" title="${k === 'resumido' ? 'Só data e título, separados por ano' : 'Cartões com tipo, laboratório e resumo, separados por ano'}">${n}</button>`).join('')}</div></div>
+    ${EXM.similar ? `<div class="banner info"><span class="grow">Mostrando só os exames iguais a <b>${esc(EXM.similarNome || '')}</b>.</span><button class="btn sm" data-act="exm-sim-x" title="Volta a mostrar todos os exames">Mostrar todos</button></div>` : ''}
     <div class="exm-lista" data-exm-lista>${exmCards()}</div>`;
   return { title: quem === 'Tulio' ? 'Exames do Tulio' : 'Exames do Rafa', actions: `<label class="btn sm" title="Escolha de uma vez quantos PDFs ou fotos quiser (ex.: 30 exames antigos): cada arquivo vira um exame, lido e preenchido pela IA em segundo plano">${icon('plus')} Enviar mais de um exame<input type="file" accept="application/pdf,image/*" multiple hidden data-exm-varios-arq></label><button class="btn sm primary" data-act="exm-novo" title="Fotografa as páginas do exame; o app endireita e junta num PDF">${icon('plus')} Novo exame</button>`, html: `<div class="stack" style="gap:14px">${corpo}</div>` };
 };
 VIEWS.exames = exmView; VIEWS.examestulio = exmView;
+ACTIONS['exm-modo'] = (el) => { EXM.modo = el.dataset.v; try { localStorage.setItem('exm-modo', EXM.modo); } catch (er) { /* sem armazenamento */ } render(); };
+function exmVerSimilares(e) { EXM.similar = exmChave(e); EXM.similarNome = e.titulo; EXM.q = ''; EXM.tipo = ''; EXM.ano = ''; while (layers.length) topLayer().close(); const rota = (e.paciente || 'Rafael') === 'Tulio' ? 'examestulio' : 'exames'; if (S.route !== rota) go(rota); else render(); }
+ACTIONS['exm-sim'] = (el) => { const e = (EXM.lista || []).find(x => x.id === el.dataset.id); if (e) exmVerSimilares(e); };
+ACTIONS['exm-sim-x'] = () => { EXM.similar = ''; EXM.similarNome = ''; render(); };
+ACTIONS['exm-ed'] = async (el) => { const e = await exmCompleto(el.dataset.id); if (e) exmEditaDados(e, null); };
+ACTIONS['exm-del'] = async (el) => {
+  const e = (EXM.lista || []).find(x => x.id === el.dataset.id); if (!e) return;
+  if (!await confirmBox({ title: 'Apagar este exame?', body: `“${exmTitulo(e)}” sai do app. A cópia no iCloud não é apagada.`, ok: 'Apagar', danger: true })) return;
+  const { error } = await exmCli().from('tempo_exames').delete().eq('id', e.id); if (error) return toast('Erro: ' + error.message);
+  EXM.lista = EXM.lista.filter(x => x.id !== e.id); render(); toast('Exame apagado');
+};
 document.addEventListener('input', (ev) => { const q = ev.target.closest?.('[data-exm-q]'); if (!q) return; EXM.q = q.value; const c = document.querySelector('[data-exm-lista]'); if (c) c.innerHTML = exmCards(); });
 document.addEventListener('change', (ev) => {
   const t = ev.target.closest?.('[data-exm-tipo]'), a = ev.target.closest?.('[data-exm-ano]');
@@ -261,7 +287,7 @@ function exmNovoHTML() {
   return `<div class="dh"><h2>${N.multi ? 'Enviar mais de um exame' : 'Novo exame'}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
   <div class="db stack" style="gap:12px">
     <div class="exm-form"><input class="input" data-exm-f="titulo" placeholder="Nome do exame (ex.: Hemograma)" value="${esc(N.titulo)}">
-      <select class="input" data-exm-f="tipo"><option value="">Tipo</option>${EXM_TIPOS.map(t => `<option ${t === N.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+      <input class="input" data-exm-f="tipo" list="exm-tipos" placeholder="Tipo (a IA propõe)" value="${esc(N.tipo)}">${exmTiposLista()}
       <input class="input" type="date" data-exm-f="data" value="${esc(N.data)}" title="Data do exame"></div>
     <div class="exm-pags">${pags}${N.ocupado ? '<div class="small muted">Processando a foto…</div>' : ''}</div>
     <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-exm-cam title="Abre a câmera: tire quantas fotos quiser (Repetir, Continuar fotografando ou Concluir)">${icon('camera')} Tirar fotos</button><input type="file" accept="image/*" capture="environment" hidden data-exm-arq>
@@ -497,9 +523,23 @@ function exmDetalheHTML(e) {
       <textarea class="input" rows="5" data-exm-json placeholder="Cole aqui o JSON que o GPT devolveu…"></textarea><div class="small" data-exm-msg></div>`)}
     ${exmSec('Texto lido das páginas', `${e.texto_ocr ? `<div class="exm-txt small" style="margin-top:8px">${esc(e.texto_ocr)}</div>` : ''}<div style="margin-top:8px"><button class="btn sm" data-exm-ocr title="Lê de novo o texto das páginas (funciona no navegador, sem custo)">Ler o texto de novo</button></div>`, { nota: e.texto_ocr ? 'OCR / PDF' : 'ainda não lido' })}
     ${exmSec('Palavras-chave', `${(e.palavras || []).length ? `<div class="exm-kw">${e.palavras.map(k => `<button type="button" class="exm-k" data-exm-kw="${esc(k)}" title="Buscar exames com esta palavra">${esc(k)}</button>`).join('')}</div>` : '<div class="small muted">Sem palavras-chave. Elas vêm da leitura da IA, ou você escreve em “Editar dados”.</div>'}`)}
-    <div class="row" style="gap:8px;justify-content:space-between"><button class="btn sm ghost" data-exm-edita>${icon('edit')} Editar dados</button><button class="btn sm ghost" data-exm-apaga title="Apaga este exame do app (a cópia no iCloud não é apagada)">${icon('trash')} Apagar</button></div></div>`;
+    <div class="row" style="gap:8px;justify-content:space-between"><span class="row" style="gap:8px"><button class="btn sm ghost" data-exm-edita>${icon('edit')} Editar dados</button><button class="btn sm ghost" data-exm-sim title="Mostrar só os exames iguais a este, ao longo dos anos">${icon('layers')} Ver similares</button></span><button class="btn sm ghost" data-exm-apaga title="Apaga este exame do app (a cópia no iCloud não é apagada)">${icon('trash')} Apagar</button></div></div>`;
 }
 function exmLimpaJSON(t) { t = String(t || '').trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim(); const a = t.indexOf('{'), b = t.lastIndexOf('}'); return a >= 0 && b > a ? t.slice(a, b + 1) : t; }
+/* Janela "Dados do exame" (usada na lista e dentro do exame). */
+function exmEditaDados(e, ly) {
+      const l4 = openLayer({ html: `<div class="dh"><h2>Dados do exame</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div><div class="db stack" style="gap:10px">
+        <select class="input" data-ed="paciente" title="De quem é este exame"><option value="Rafael" ${(e.paciente || 'Rafael') === 'Rafael' ? 'selected' : ''}>Exame do Rafael</option><option value="Tulio" ${e.paciente === 'Tulio' ? 'selected' : ''}>Exame do Tulio</option></select><input class="input" data-ed="titulo" placeholder="Nome" value="${esc(e.titulo || '')}"><input class="input" data-ed="tipo" list="exm-tipos" placeholder="Tipo" value="${esc(e.tipo || '')}">${exmTiposLista()}
+        <input class="input" type="date" data-ed="data_exame" value="${esc(e.data_exame || '')}"><input class="input" data-ed="laboratorio" placeholder="Laboratório / clínica" value="${esc(e.laboratorio || '')}"><input class="input" data-ed="medico" placeholder="Médico" value="${esc(e.medico || '')}">
+        <input class="input" data-ed="palavras" placeholder="Palavras-chave, separadas por vírgula" value="${esc((e.palavras || []).join(', '))}"><textarea class="input" rows="4" data-ed="resumo" placeholder="Resumo">${esc(e.resumo || '')}</textarea><textarea class="input" rows="4" data-ed="atencao" placeholder="Pontos de atenção, um por linha">${esc((e.atencao || []).join('\n'))}</textarea></div>
+        <div class="df"><button class="btn primary" data-ed-ok>Salvar</button></div>` });
+      l4.box.addEventListener('click', async (e2) => {
+        if (!e2.target.closest?.('[data-ed-ok]')) return; const patch = { updated_at: new Date().toISOString() };
+        l4.box.querySelectorAll('[data-ed]').forEach(el => { const k = el.dataset.ed; patch[k] = k === 'data_exame' ? (el.value || null) : k === 'palavras' ? el.value.split(',').map(x => x.trim()).filter(Boolean) : k === 'atencao' ? el.value.split('\n').map(x => x.trim()).filter(Boolean) : el.value.trim(); });
+        const { error } = await exmCli().from('tempo_exames').update(patch).eq('id', e.id); if (error) return toast('Erro: ' + error.message);
+        Object.assign(e, patch); const i = (EXM.lista || []).findIndex(x => x.id === e.id); if (i >= 0) Object.assign(EXM.lista[i], patch); l4.close(); ly && ly.refresh(); render();
+      });
+}
 async function exmAbre(id) {
   let e = await exmCompleto(id); if (!e) return toast('Não consegui abrir o exame.');
   const ly = openLayer({ wide: true, render: () => exmDetalheHTML(e), onClose: () => { if (EXM.aberto && EXM.aberto.ly === ly) EXM.aberto = null; } });
@@ -520,20 +560,8 @@ async function exmAbre(id) {
       try { j = JSON.parse(exmLimpaJSON(raw)); } catch (er) { msg.textContent = 'Não consegui ler: o texto colado não é um JSON válido.'; return; }
       exmProposta(e, j, ly); return;
     }
-    if (ev.target.closest?.('[data-exm-edita]')) {
-      const l4 = openLayer({ html: `<div class="dh"><h2>Dados do exame</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div><div class="db stack" style="gap:10px">
-        <select class="input" data-ed="paciente" title="De quem é este exame"><option value="Rafael" ${(e.paciente || 'Rafael') === 'Rafael' ? 'selected' : ''}>Exame do Rafael</option><option value="Tulio" ${e.paciente === 'Tulio' ? 'selected' : ''}>Exame do Tulio</option></select><input class="input" data-ed="titulo" placeholder="Nome" value="${esc(e.titulo || '')}"><select class="input" data-ed="tipo"><option value="">Tipo</option>${EXM_TIPOS.map(t => `<option ${t === e.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
-        <input class="input" type="date" data-ed="data_exame" value="${esc(e.data_exame || '')}"><input class="input" data-ed="laboratorio" placeholder="Laboratório / clínica" value="${esc(e.laboratorio || '')}"><input class="input" data-ed="medico" placeholder="Médico" value="${esc(e.medico || '')}">
-        <input class="input" data-ed="palavras" placeholder="Palavras-chave, separadas por vírgula" value="${esc((e.palavras || []).join(', '))}"><textarea class="input" rows="4" data-ed="resumo" placeholder="Resumo">${esc(e.resumo || '')}</textarea><textarea class="input" rows="4" data-ed="atencao" placeholder="Pontos de atenção, um por linha">${esc((e.atencao || []).join('\n'))}</textarea></div>
-        <div class="df"><button class="btn primary" data-ed-ok>Salvar</button></div>` });
-      l4.box.addEventListener('click', async (e2) => {
-        if (!e2.target.closest?.('[data-ed-ok]')) return; const patch = { updated_at: new Date().toISOString() };
-        l4.box.querySelectorAll('[data-ed]').forEach(el => { const k = el.dataset.ed; patch[k] = k === 'data_exame' ? (el.value || null) : k === 'palavras' ? el.value.split(',').map(x => x.trim()).filter(Boolean) : k === 'atencao' ? el.value.split('\n').map(x => x.trim()).filter(Boolean) : el.value.trim(); });
-        const { error } = await exmCli().from('tempo_exames').update(patch).eq('id', e.id); if (error) return toast('Erro: ' + error.message);
-        Object.assign(e, patch); const i = (EXM.lista || []).findIndex(x => x.id === e.id); if (i >= 0) Object.assign(EXM.lista[i], patch); l4.close(); ly.refresh(); render();
-      });
-      return;
-    }
+    if (ev.target.closest?.('[data-exm-edita]')) { exmEditaDados(e, ly); return; }
+    if (ev.target.closest?.('[data-exm-sim]')) { exmVerSimilares(e); return; }
     if (ev.target.closest?.('[data-exm-apaga]')) {
       const bt = ev.target.closest('[data-exm-apaga]'); if (!bt.dataset.certo) { bt.dataset.certo = '1'; bt.textContent = 'Apagar mesmo? (a cópia no iCloud fica)'; return; }
       const { error } = await exmCli().from('tempo_exames').delete().eq('id', e.id); if (error) return toast('Erro: ' + error.message);
@@ -561,7 +589,7 @@ async function exmSegundoPlano(e) {
 async function exmAutoAplica(e, j) {
   const pal = Array.isArray(j.palavras) ? j.palavras.map(String).filter(Boolean) : [], atn = Array.isArray(j.atencao) ? j.atencao.map(String).filter(Boolean) : [];
   const quem = exmQuem(j.paciente, e.paciente || 'Rafael');
-  const patch = { paciente: quem, titulo: String(j.titulo || e.titulo || '').trim() || e.titulo, tipo: EXM_TIPOS.includes(j.tipo) ? j.tipo : (j.tipo ? 'Outro' : e.tipo || ''), data_exame: /^\d{4}-\d{2}-\d{2}$/.test(j.data || '') ? j.data : (e.data_exame || null), laboratorio: String(j.laboratorio || e.laboratorio || ''), medico: String(j.medico || e.medico || ''), palavras: pal, resumo: String(j.resumo || ''), atencao: atn, blocos: Array.isArray(j.blocos) ? j.blocos.filter(b => b && typeof b === 'object') : [], updated_at: new Date().toISOString() };
+  const patch = { paciente: quem, titulo: String(j.titulo || e.titulo || '').trim() || e.titulo, tipo: exmTipoDe(j.tipo, e.tipo), data_exame: /^\d{4}-\d{2}-\d{2}$/.test(j.data || '') ? j.data : (e.data_exame || null), laboratorio: String(j.laboratorio || e.laboratorio || ''), medico: String(j.medico || e.medico || ''), palavras: pal, resumo: String(j.resumo || ''), atencao: atn, blocos: Array.isArray(j.blocos) ? j.blocos.filter(b => b && typeof b === 'object') : [], updated_at: new Date().toISOString() };
   const { error } = await exmCli().from('tempo_exames').update(patch).eq('id', e.id); if (error) { toast('Erro: ' + error.message); return false; }
   const mudou = (e.paciente || 'Rafael') !== quem;
   Object.assign(e, patch); const i = (EXM.lista || []).findIndex(x => x.id === e.id); if (i >= 0) Object.assign(EXM.lista[i], patch);
@@ -569,12 +597,12 @@ async function exmAutoAplica(e, j) {
   return true;
 }
 function exmProposta(e, j, ly) {
-  const tipoOk = EXM_TIPOS.includes(j.tipo) ? j.tipo : (j.tipo ? 'Outro' : e.tipo || '');
+  const tipoOk = exmTipoDe(j.tipo, e.tipo);
   const dataOk = /^\d{4}-\d{2}-\d{2}$/.test(j.data || '') ? j.data : (e.data_exame || '');
   const pal = Array.isArray(j.palavras) ? j.palavras.map(String).filter(Boolean) : [], atn = Array.isArray(j.atencao) ? j.atencao.map(String).filter(Boolean) : [];
   const blocos = Array.isArray(j.blocos) ? j.blocos.filter(b => b && typeof b === 'object') : [];
   const l = openLayer({ wide: true, html: `<div class="dh"><h2>Proposta da leitura</h2><span class="small muted">confira e edite antes de aplicar</span><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
-    <div class="db stack" style="gap:10px"><div class="exm-form"><input class="input" data-p="titulo" placeholder="Título" value="${esc(String(j.titulo || e.titulo || ''))}"><select class="input" data-p="tipo"><option value="">Tipo</option>${EXM_TIPOS.map(t => `<option ${t === tipoOk ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><input class="input" type="date" data-p="data_exame" value="${esc(dataOk)}"></div>
+    <div class="db stack" style="gap:10px"><div class="exm-form"><input class="input" data-p="titulo" placeholder="Título" value="${esc(String(j.titulo || e.titulo || ''))}"><input class="input" data-p="tipo" list="exm-tipos" placeholder="Tipo" value="${esc(tipoOk)}">${exmTiposLista()}<input class="input" type="date" data-p="data_exame" value="${esc(dataOk)}"></div>
       <div class="exm-form" style="grid-template-columns:1fr 1fr"><input class="input" data-p="laboratorio" placeholder="Laboratório / clínica" value="${esc(String(j.laboratorio || e.laboratorio || ''))}"><input class="input" data-p="medico" placeholder="Médico" value="${esc(String(j.medico || e.medico || ''))}"></div>
       <label class="small muted">Palavras-chave (separadas por vírgula)</label><input class="input" data-p="palavras" value="${esc(pal.join(', '))}">
       <label class="small muted">Resumo</label><textarea class="input" rows="5" data-p="resumo">${esc(String(j.resumo || ''))}</textarea>
@@ -597,7 +625,7 @@ async function exmLerIA(e, ly, silencioso, auto) {
   const paginas = usaTexto ? [] : await Promise.all((e.paginas || []).slice(0, 8).map(async (p) => { const im = await exmCarrega(p); return im ? exmReduzImg(im, 1400).toDataURL('image/jpeg', 0.72) : null; }));
   try {
     if (!silencioso) toast('Lendo o exame…');
-    const token = await bankToken(); const r = await fetch('/api/exames/ler', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(usaTexto ? { texto: e.texto_ocr.slice(0, 60000) } : { paginas: paginas.filter(Boolean) }) });
+    const token = await bankToken(); const r = await fetch('/api/exames/ler', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...(usaTexto ? { texto: e.texto_ocr.slice(0, 60000) } : { paginas: paginas.filter(Boolean) }), tipos: exmTipos(), nomes: [...new Set((EXM.lista || []).filter(x => x.id !== e.id && x.resumo).map(x => x.titulo).filter(Boolean))].slice(0, 150) }) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 501) { toast(auto ? 'Exame salvo e texto lido. A IA ainda não está ligada (falta a chave no Vercel).' : 'A leitura automática ainda não está ligada. Use “Copiar instruções” e o GPT.'); return auto ? null : undefined; }
     if (!r.ok) { toast('Não consegui ler: ' + (j.error || r.status)); return auto ? false : undefined; }

@@ -969,3 +969,18 @@ html.v3 .exm-barra .input { background: var(--surface) !important; border: 1px s
 html.v3 .exm-barra .input::placeholder { color: var(--muted, #6f6f6a); opacity: 1; }
 html.v3 .exm-barra .exm-q { flex: 1 1 280px; }
 html.v3 .exm-barra select.exm-f { padding-right: 34px; cursor: pointer; }
+
+/* Exames: lista por ano, modo resumido/completo, ações em cada linha */
+.exm-lista { display: flex; flex-direction: column; gap: 18px; }
+.exm-ano { display: flex; flex-direction: column; gap: 8px; }
+.exm-ano-t { margin: 0 0 2px; font-size: 1.15em; font-weight: 800; color: var(--fg); }
+html.v3 .exm-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; background: var(--surface); border-radius: 18px; padding: 14px 16px; cursor: default; }
+html.v3 .exm-card:hover { background: var(--surface); }
+.exm-card-main { display: flex; flex-direction: column; gap: 4px; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; min-width: 0; color: inherit; font: inherit; }
+.exm-card-main .tag { align-self: flex-start; }
+.exm-acoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-self: start; }
+.exm-r { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: 14px; padding: 8px 12px 8px 16px; }
+.exm-r-t { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 6px 0; cursor: pointer; color: inherit; font: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exm-r-d { color: var(--muted, #6f6f6a); font-variant-numeric: tabular-nums; }
+.exm-barra .seg { flex: none; }
+@media (max-width: 760px) { .exm-card { grid-template-columns: 1fr; } .exm-acoes { justify-content: flex-start; } .exm-r { flex-wrap: wrap; } }
