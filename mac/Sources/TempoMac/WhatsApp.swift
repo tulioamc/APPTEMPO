@@ -243,6 +243,16 @@ final class WhatsAppMonitor {
         }
     }
 
+    /// Menu "Reler WhatsApp nos últimos 3 meses": lê os últimos 90 dias, mas só o que é novidade (o que já está no registro é pulado).
+    func lerNovidades(done: @escaping (Int) -> Void) {
+        queue.async { [weak self] in
+            guard let self = self else { return }
+            let n = self.lerNotas(desde: Date().addingTimeInterval(-90 * 86400).timeIntervalSince1970, reler: false)
+            self.run()
+            DispatchQueue.main.async { done(n) }
+        }
+    }
+
     private func cycle() {
         run()
         // enquanto o site não confirmou tudo (página ainda carregando), tenta de novo em 30 s

@@ -1168,3 +1168,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.50: cache do aparelho sem os avisos resolvidos há mais de 30 dias (ficam no banco; pendentes e adiados continuam). Nada some da memória nem do banco.
 - V3.02.51: envio de exames um por vez e banco devolve só os dados leves (antes 10 PDFs juntos davam Load failed/500/502); uma segunda tentativa antes de avisar.
 - V3.02.52: exames de PDF digital ficam bem mais leves (páginas menores, sem segunda cópia das imagens); a leitura do texto não muda (vem do próprio PDF). PDF escaneado continua como antes.
+- V3.02.53: menu do app do Mac: "Ler WhatsApp agora", "Ciclo da Alice…" e "Reler notas…" viram um item só, "Reler WhatsApp nos últimos 3 meses", que lê só o que for novidade (notas, comprovantes, contagens e a varredura da Alice). O botão Reler da tela de reembolso continua relendo tudo.

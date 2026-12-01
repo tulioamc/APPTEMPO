@@ -184,6 +184,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             self.web.evaluateJavaScript("window.TempoBridge && window.TempoBridge.aliceResultado && window.TempoBridge.aliceResultado(\(json)); true", completionHandler: nil)
         }
     }
+    /// Menu "Reler WhatsApp nos últimos 3 meses": notas, comprovantes, contagens e a varredura da Alice, só com o que for novidade.
+    @objc private func rereadWhatsApp() {
+        showNotice("Tempo", "Lendo o WhatsApp dos últimos 3 meses (só o que for novidade)…")
+        whatsapp.lerNovidades { [weak self] n in
+            self?.showNotice("Tempo", n == 0 ? "Nada novo no WhatsApp: o que já estava registrado foi pulado." : "\(n) notas e comprovantes novos lidos e salvos no iCloud.")
+            self?.web.evaluateJavaScript("typeof alProcurar === 'function' && alProcurar(false); true", completionHandler: nil)
+        }
+    }
     @objc private func rereadNotes() {
         showNotice("Tempo", "Relendo notas e comprovantes dos últimos 3 meses…")
         whatsapp.relerNotas { [weak self] n in
@@ -567,9 +575,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         m.addItem(.separator())
         m.addItem(withTitle: "Recarregar", action: #selector(reload), keyEquivalent: "r")
         m.addItem(withTitle: "Atualizar app", action: #selector(updateNow), keyEquivalent: "u")
-        m.addItem(withTitle: "Ler WhatsApp agora", action: #selector(readWhatsAppNow), keyEquivalent: "")
-        m.addItem(withTitle: "Ciclo da Alice…", action: #selector(abrirCicloAlice), keyEquivalent: "")
-        m.addItem(withTitle: "Reler notas dos últimos 3 meses", action: #selector(rereadNotes), keyEquivalent: "")
+        m.addItem(withTitle: "Reler WhatsApp nos últimos 3 meses", action: #selector(rereadWhatsApp), keyEquivalent: "")
         m.addItem(.separator())
         m.addItem(toggleItem("Guardar pasta da janela ativa", key: "captureFolders", defaultOn: true, action: #selector(toggleFolders)))
         m.addItem(toggleItem("Guardar nome do arquivo", key: "captureFileNames", defaultOn: true, action: #selector(toggleFiles)))
