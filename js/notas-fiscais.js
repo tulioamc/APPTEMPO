@@ -1,7 +1,7 @@
 /* =====================================================================
    NOTAS FISCAIS EMITIDAS (NFS-e da sua empresa)
    ---------------------------------------------------------------------
-   Fonte: pasta do iCloud _FINANCEIRO/NOTAS FISCAIS. O app do Mac lê cada PDF e manda o texto
+   Fonte: pasta do iCloud _FINANCEIRO/PJ/NOTAS FISCAIS. O app do Mac lê cada PDF e manda o texto
    (TempoBridge.reportNotasEmitidas). Nota que chega pelo WhatsApp também vai para a pasta.
    Aqui: lê os campos, liga agência/cliente e pagamento, marca canceladas/substituídas sozinho,
    confere com o Simples (receita declarada e DAS) e mostra o chip [NF36] em todo o app.
@@ -339,7 +339,7 @@ VIEWS.notas = () => {
   const html = `${kpis}
     <div class="panel"><div class="panel-h"><h3>Conferência com o Simples</h3></div><div class="panel-b tight">${simples}</div></div>
     <div class="panel"><div class="panel-h"><h3>Notas</h3><span class="grow"></span><select class="input sm" data-on="nf-ano" style="width:auto">${[...anos, 'todos'].map(a => `<option value="${a}" ${a === ano ? 'selected' : ''}>${a === 'todos' ? 'Todos os anos' : a}</option>`).join('')}</select></div>
-    <div class="panel-b tight">${lista.length ? `<table class="grid static compact nf-tab"><colgroup><col style="width:80px"><col style="width:100px"><col style="width:300px"><col style="width:120px"><col><col style="width:190px"><col style="width:92px"><col style="width:220px"></colgroup><thead><tr><th>Nota</th><th>Emissão</th><th>Agência · cliente</th><th class="money">Valor</th><th>Descrição</th><th>Situação</th><th>Envio</th><th>Pagamento</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="empty">${icon('doc')}<b>Nenhuma nota ainda</b><span>O app do Mac lê a pasta FINANCEIRO/NOTAS FISCAIS do iCloud.</span></div>`}</div></div>`;
+    <div class="panel-b tight">${lista.length ? `<table class="grid static compact nf-tab"><colgroup><col style="width:80px"><col style="width:100px"><col style="width:300px"><col style="width:120px"><col><col style="width:190px"><col style="width:92px"><col style="width:220px"></colgroup><thead><tr><th>Nota</th><th>Emissão</th><th>Agência · cliente</th><th class="money">Valor</th><th>Descrição</th><th>Situação</th><th>Envio</th><th>Pagamento</th></tr></thead><tbody>${rows}</tbody></table>` : `<div class="empty">${icon('doc')}<b>Nenhuma nota ainda</b><span>O app do Mac lê a pasta _FINANCEIRO/PJ/NOTAS FISCAIS do iCloud.</span></div>`}</div></div>`;
   const actions = isMacApp() ? `<button class="btn sm" data-act="nf-reler">${icon('undo')} Reler pasta</button>` : '';
   return { title: 'Notas fiscais', actions, html };
 };
