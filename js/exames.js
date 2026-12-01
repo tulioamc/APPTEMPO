@@ -306,12 +306,15 @@ async function exmPdfPaginas(file) {
   await exmScript(EXM_PDFJS); pdfjsLib.GlobalWorkerOptions.workerSrc = EXM_PDFW;
   const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, out = [];
   for (let n = 1; n <= Math.min(pdf.numPages, 30); n++) {
-    const pg = await pdf.getPage(n), vp0 = pg.getViewport({ scale: 1 }), k = Math.min(2.5, 1700 / Math.max(vp0.width, vp0.height)), vp = pg.getViewport({ scale: k });
-    const c = exmCanvas(vp.width, vp.height), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-    await pg.render({ canvasContext: g, viewport: vp }).promise;
+    const pg = await pdf.getPage(n), vp0 = pg.getViewport({ scale: 1 });
+    // o texto sai primeiro: PDF digital já tem o texto exato, então a imagem da página é só para ver e pode ser bem mais leve (1/12)
     const tc = await pg.getTextContent(); let linha = '', y0 = null, txt = '';
     tc.items.forEach(it => { const y = it.transform[5]; if (y0 !== null && Math.abs(y - y0) > 3) { txt += linha.trimEnd() + '\n'; linha = ''; } linha += it.str + (it.hasEOL ? '' : ' '); y0 = y; }); txt += linha.trimEnd();
-    out.push({ src: c.toDataURL('image/jpeg', 0.85), texto: txt.trim().length >= 40 ? txt.trim() : '' });
+    const digital = txt.trim().length >= 40, lado = digital ? 1250 : 1700;   // sem texto no PDF (escaneado) o OCR precisa da imagem: fica como antes
+    const k = Math.min(2.5, lado / Math.max(vp0.width, vp0.height)), vp = pg.getViewport({ scale: k });
+    const c = exmCanvas(vp.width, vp.height), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: g, viewport: vp }).promise;
+    out.push({ src: c.toDataURL('image/jpeg', digital ? 0.6 : 0.85), texto: digital ? txt.trim() : '' });
   }
   return out;
 }
@@ -436,7 +439,7 @@ async function exmVariosPDFs(files, ly) {
   toast(`Lendo ${files.length} ${files.length === 1 ? 'PDF' : 'PDFs'}…`); ly.close();
   for (const f of files) {
     try {
-      const pgs = await exmPdfPaginas(f), imgs = await Promise.all(pgs.map(async (pg) => exmReduzImg(await exmCarrega(pg.src), 1300).toDataURL('image/jpeg', 0.72)));
+      const pgs = await exmPdfPaginas(f), imgs = [];   // PDF: as páginas já são o original; sem segunda cópia das imagens
       const nome = f.name.replace(/\.pdf$/i, '');
       exmGravaBg({ titulo: nome, paciente: exmPessoa(), tipo, data_exame: ymd(new Date()), paginas: pgs.map(p => p.src), originais: imgs, texto_ocr: pgs.every(p => p.texto) ? pgs.map((p, i) => `--- página ${i + 1} ---\n${p.texto}`).join('\n\n') : '' }, cli);
     } catch (er) { toast('Não consegui abrir ' + f.name); }
@@ -690,7 +693,7 @@ async function exmVariosArquivos(files) {
       const nome = f.name.replace(/\.[a-z0-9]+$/i, ''); let paginas = [], originais = [], textos = [];
       if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
         const pgs = await exmPdfPaginas(f);
-        for (const pg of pgs) { paginas.push(pg.src); originais.push(exmReduzImg(await exmCarrega(pg.src), 1300).toDataURL('image/jpeg', 0.72)); textos.push(pg.texto); }
+        for (const pg of pgs) { paginas.push(pg.src); textos.push(pg.texto); }   // PDF: sem segunda cópia das imagens
       } else {
         const src = await exmLerArquivo(f), im = src && await exmCarrega(src); if (!im) throw new Error('imagem');
         const fonte = exmReduzImg(im, 2200).toDataURL('image/jpeg', 0.88), im2 = await exmCarrega(fonte), cantos = exmAchaCantos(im2);
