@@ -40,11 +40,12 @@ const NAV = [
   { id: 'timesheet', label: 'Time Sheet', icon: 'clock' },
   { id: 'todo', label: 'To-do', icon: 'check' },
   { id: 'plano', label: 'Calendário', icon: 'cal' },
-  { group: 'PJ' },
-  { id: 'registry', label: 'Agências e clientes', icon: 'users' },
-  { id: 'contacts', label: 'Contatos', icon: 'users' },
+  { id: 'agencias', label: 'Agências', icon: 'users' },
+  { id: 'clientes', label: 'Clientes', icon: 'users' },
   { id: 'projects', label: 'Projetos', icon: 'folder' },
   { id: 'tasks', label: 'Tarefas', icon: 'check' },
+  { id: 'contacts', label: 'Contatos', icon: 'users' },
+  { group: 'PJ' },
   { id: 'quotes', label: 'Orçamentos', icon: 'doc' },
   { id: 'finance', label: 'Financeiro PJ', icon: 'money' },
   { id: 'notas', label: 'Notas fiscais', icon: 'doc', pend: true },
@@ -195,7 +196,7 @@ function render() {
   const fresh = lastRoute !== S.route; lastRoute = S.route;   // tela nova: monta do zero; mesma tela: mexe só no que mudou
   paint($('.sidebar'), sidebarHTML());
   $('.page-title').textContent = v.title;
-  $('.crumb').textContent = NAV.find(n => navOn(n.id)) ? (['registry', 'import', 'prefs'].includes(S.route) ? 'Cadastros' : 'Workspace') : '';
+  $('.crumb').textContent = NAV.find(n => navOn(n.id)) ? (['registry', 'agencias', 'clientes', 'import', 'prefs'].includes(S.route) ? 'Cadastros' : 'Workspace') : '';
   paint($('.top-actions'), (v.actions || '') + topTimerHTML(), fresh);
   const demo = db.setting('demo', false);
   const banner = demo ? `<div class="banner info">${icon('db', 'ico')}<span class="grow"><b>Dados fictícios</b> para testar as telas. Nada é salvo: ao recarregar, o app volta a este exemplo.</span><button class="btn sm" data-act="demo-clear">Começar vazio</button></div>` : '';

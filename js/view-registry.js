@@ -4,6 +4,8 @@
 const partyProjects = (kind, id) => projects().filter(p => kind === 'agency' ? agencyOf(p)?.id === id : p.client_id === id);
 VIEWS.registry = () => {
   const r = S.reg; const q = r.q.toLowerCase().trim();
+  const fixo = S.route === 'agencias' ? 'agencies' : S.route === 'clientes' ? 'clients' : null;   // itens separados no menu: sem as abas
+  if (fixo) r.tab = fixo;
   const ma = (x) => !q || [x.name, x.cnpj, x.contact].some(s => (s || '').toLowerCase().includes(q));
   const showArch = r.arch;
   const ags = db.all('tempo_agencies').filter(a => (showArch || !a.archived) && ma(a)).sort(agencySort);
@@ -16,10 +18,10 @@ VIEWS.registry = () => {
     : `<div class="empty">${icon('users')}<b>${q ? 'Nada encontrado' : 'Nenhuma agência cadastrada'}</b><span>Agência contratante é quem contrata ou intermedeia o trabalho. Um cliente pode existir sem agência.</span><button class="btn primary" data-act="party-new" data-kind="agency">${icon('plus')} Nova agência</button></div>`;
   else body = clsView.length ? gridTable({ id: 'clients', cols: CLCOLS, rows: clsView, rowAttrs: c => `data-act="party-open" data-kind="client" data-id="${c.id}"`, rowById: (id) => db.get('tempo_clients', id) })
     : `<div class="empty">${icon('users')}<b>${q ? 'Nada encontrado' : r.soAtivos && cls.length ? 'Nenhum cliente com projeto ativo' : 'Nenhum cliente cadastrado'}</b>${r.soAtivos && cls.length && !q ? '<span>Desmarque “Só clientes com projeto ativo” para ver todos.</span>' : ''}<button class="btn primary" data-act="party-new" data-kind="client">${icon('plus')} Novo cliente</button></div>`;
-  const html = `<div class="panel"><div class="panel-h"><div class="seg">${[['agencies', `Agências (${db.all('tempo_agencies').filter(a => !a.archived).length})`], ['clients', `Clientes (${clients().length})`]].map(([k, l]) => `<button class="${r.tab === k ? 'on' : ''}" data-act="reg-tab" data-v="${k}">${l}</button>`).join('')}</div><span class="grow"></span>${colsBtn(r.tab)}${r.tab === 'clients' ? `<label class="check small" data-tip="Esconde os clientes sem projeto em andamento ou a fazer. A busca acha qualquer cliente."><input type="checkbox" data-on="reg-ativos" ${r.soAtivos ? 'checked' : ''}> Só clientes com projeto ativo</label>` : ''}<label class="check small"><input type="checkbox" data-on="reg-arch" ${r.arch ? 'checked' : ''}> Mostrar arquivados</label></div>
+  const html = `<div class="panel"><div class="panel-h">${fixo ? '' : `<div class="seg">${[['agencies', `Agências (${db.all('tempo_agencies').filter(a => !a.archived).length})`], ['clients', `Clientes (${clients().length})`]].map(([k, l]) => `<button class="${r.tab === k ? 'on' : ''}" data-act="reg-tab" data-v="${k}">${l}</button>`).join('')}</div>`}<span class="grow"></span>${colsBtn(r.tab)}${r.tab === 'clients' ? `<label class="check small" data-tip="Esconde os clientes sem projeto em andamento ou a fazer. A busca acha qualquer cliente."><input type="checkbox" data-on="reg-ativos" ${r.soAtivos ? 'checked' : ''}> Só clientes com projeto ativo</label>` : ''}<label class="check small"><input type="checkbox" data-on="reg-arch" ${r.arch ? 'checked' : ''}> Mostrar arquivados</label></div>
     <div class="filters"><input id="rg-q" class="input search" placeholder="Buscar por nome, CNPJ ou contato" value="${esc(r.q)}" data-input="reg-q"></div>
     <div class="panel-b tight">${body}</div></div>`;
-  return { title: 'Agências e clientes', actions: `<button class="btn" data-act="party-new" data-kind="agency">${icon('plus')} Agência</button><button class="btn primary" data-act="party-new" data-kind="client">${icon('plus')} Cliente</button>`, html };
+  return { title: fixo === 'agencies' ? 'Agências' : fixo === 'clients' ? 'Clientes' : 'Agências e clientes', actions: `<button class="btn" data-act="party-new" data-kind="agency">${icon('plus')} Agência</button><button class="btn primary" data-act="party-new" data-kind="client">${icon('plus')} Cliente</button>`, html };
 };
 const pSum = (kind, id, fn) => partyProjects(kind, id).reduce((s, p) => s + (fn(p) || 0), 0);
 const txtEdit = (t, k, req) => ({ type: 'text', required: req, get: x => x[k], set: (x, v) => db.update(t, x.id, { [k]: v }) });
@@ -46,6 +48,8 @@ const CLCOLS = {
   paid: { label: 'Pago', ico: 'hash', w: 140, money: true, sort: c => pSum('client', c.id, paidOf), val: c => pSum('client', c.id, paidOf), cell: c => fmtMoney0(pSum('client', c.id, paidOf)) },
   open: { label: 'Em aberto', ico: 'hash', w: 140, money: true, sort: c => pSum('client', c.id, remainingOf), val: c => pSum('client', c.id, remainingOf), cell: c => fmtMoney0(pSum('client', c.id, remainingOf)) }
 };
+VIEWS.agencias = () => VIEWS.registry();
+VIEWS.clientes = () => VIEWS.registry();
 ACTIONS['reg-tab'] = (el) => { S.reg.tab = el.dataset.v; render(); };
 CHANGES['reg-q'] = (el) => { S.reg.q = el.value; render(); };
 CHANGES['reg-ativos'] = (el) => { S.reg.soAtivos = el.checked; render(); };

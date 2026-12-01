@@ -1175,3 +1175,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.57: pastas do iCloud: _FINANCEIRO/PJ (Notas fiscais e Pagamentos recebidos) e _FINANCEIRO/PF (contas pessoais, ex.: luz). App do Mac e links salvos apontam para os novos caminhos.
 - V3.02.58 (fila 1/12): rolagem do menu na cor do menu; setas dos grupos do menu brancas e sem bola; cabeçalho da janela do cliente na cor do cliente e da janela do projeto na cor do cliente clarinha; projeto concluído não aparece como atrasado; cards de projeto encaixados (sem buracos); lista de exames não perde o resumo quando uma carga antiga chega depois da leitura da IA.
 - V3.02.59 (fila 1/12): Clientes: caixa "Só clientes com projeto ativo" (padrão ligado; a busca ignora o filtro).
+- V3.02.60 (fila 1/12): menu: Agências, Clientes, Projetos, Tarefas e Contatos viram itens separados, acima de PJ (que fica com Orçamentos, Financeiro PJ e Notas fiscais).
