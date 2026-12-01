@@ -64,6 +64,10 @@ enum ICloudTerapias {
             for a in (try? fm.contentsOfDirectory(at: mes, includingPropertiesForKeys: nil)) ?? [] where a.pathExtension.lowercased() == "pdf" {
                 garantirJPG(a)
             }
+            // toda imagem (PNG/JPG) sem PDF ganha o PDF ao lado
+            for a in (try? fm.contentsOfDirectory(at: mes, includingPropertiesForKeys: nil)) ?? [] where ["png", "jpg", "jpeg"].contains(a.pathExtension.lowercased()) {
+                garantirPDF(a)
+            }
         }
     }
 
@@ -88,6 +92,18 @@ enum ICloudTerapias {
               let dest = CGImageDestinationCreateWithURL(jpg as CFURL, "public.jpeg" as CFString, 1, nil) else { return nil }
         CGImageDestinationAddImage(dest, img, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
         return CGImageDestinationFinalize(dest) ? jpg : nil
+    }
+
+    /// Cópia em PDF de uma imagem (PNG/JPG), com o mesmo nome (Aloma_2026_11_Comprovante.jpg → Aloma_2026_11_Comprovante.pdf). Não refaz se já existir.
+    @discardableResult
+    static func garantirPDF(_ imagem: URL) -> URL? {
+        guard ["png", "jpg", "jpeg"].contains(imagem.pathExtension.lowercased()) else { return nil }
+        let pdf = imagem.deletingPathExtension().appendingPathExtension("pdf")
+        if FileManager.default.fileExists(atPath: pdf.path) { return pdf }
+        guard let img = NSImage(contentsOf: imagem), let pagina = PDFPage(image: img) else { return nil }
+        let doc = PDFDocument()
+        doc.insert(pagina, at: 0)
+        return doc.write(to: pdf) ? pdf : nil
     }
 
     static func pasta(_ anoMes: String) -> URL { terapias.appendingPathComponent(anoMes) }
@@ -116,6 +132,7 @@ enum ICloudTerapias {
             n += 1
         }
         try dados.write(to: destino)
+        garantirPDF(destino)   // comprovante em imagem ganha o PDF ao lado
         return destino
     }
 
@@ -143,6 +160,7 @@ enum ICloudTerapias {
         }
         try dados.write(to: destino)
         if destino.pathExtension.lowercased() == "pdf" { garantirJPG(destino) }   // PDF sempre ganha a cópia em JPG ao lado
+        else { garantirPDF(destino) }                                               // imagem (PNG/JPG) sempre ganha o PDF ao lado
         return destino
     }
 }

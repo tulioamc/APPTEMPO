@@ -1104,3 +1104,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.01.18 — Comprovante do WhatsApp também compara com o valor que a nota deixou como sugestão: se bater, dá baixa e confirma o valor; se não bater, o aviso diz o valor da nota.
 - V3.01.19 — Reembolso recebido que liga sozinho a uma linha agora passa o Reembolso para 'Feito!' e preenche 'Reembolsado em' com a data do extrato (Negado e Parcial não mudam).
 - V3.01.20 — Reembolso parcial segue à procura: linhas 'Parcial (Errado)' continuam candidatas e, quando entra o valor cheio ou só o que faltava, a linha vira Feito! com observação. O que o plano pagou de cada parcial fica guardado (rbParcial).
+- V3.01.21 — App Mac: toda nota ou comprovante salvo em imagem (PNG/JPG) ganha o PDF ao lado, e todo PDF ganha o JPG (mesmo nome). Ao abrir o app, os que já estavam na pasta também ganham o par que falta.
