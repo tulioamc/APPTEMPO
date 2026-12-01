@@ -193,6 +193,7 @@ create table if not exists tempo_notices (
   created_at timestamptz not null default now(), updated_at timestamptz
 );
 create index if not exists tempo_notices_status on tempo_notices (user_id, status, created_at desc);
+create unique index if not exists tempo_notices_key_uq on public.tempo_notices (user_id, key) where key is not null and key <> '';
 
 create table if not exists tempo_reimb_rows (
   id uuid primary key default gen_random_uuid(),
