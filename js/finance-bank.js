@@ -35,6 +35,18 @@ async function bankLoadRaw() {
   }
   // resumo: lançamento conta para PJ se marcado como PJ, senão para a conta de origem
   const every = await bankFetchAll(() => sorted(cl.from('tempo_bank_txns').select('*')));   // meses antes de jan/2026 aparecem na tabela (incompletos), mas ficam fora das análises e gráficos
+  // regra fixa: assinaturas de trabalho e contabilidade/impostos da empresa contam sempre como PJ (o PF continua mostrando; o PJ não mostra gasto pessoal)
+  const sempre = every.filter(bankPjSempre);
+  if (sempre.length) {
+    const txt = (t) => `${t.counterpart || ''} ${t.memo || ''}`;
+    const ids = sempre.map(t => t.id), ass = sempre.filter(t => PJ_NOMES_ASS.test(txt(t)) && (!t.category || t.category === 'Assinaturas')).map(t => t.id);
+    sempre.forEach(t => { t.biz_entity = 'pj'; if (ass.includes(t.id)) t.category = 'Assinaturas'; });
+    const now = new Date().toISOString();
+    try {
+      await cl.from('tempo_bank_txns').update({ biz_entity: 'pj', updated_at: now }).in('id', ids);
+      if (ass.length) await cl.from('tempo_bank_txns').update({ category: 'Assinaturas', updated_at: now }).in('id', ass);
+    } catch (e) { /* se não gravar agora, a regra roda de novo na próxima carga */ }
+  }
   for (const e of ['pf', 'pj']) BANK.all[e] = every.filter(t => (t.biz_entity || t.entity) === e);
   BANK.every = every;
   BANK.learned = bankBuildLearned(every);
@@ -908,6 +920,11 @@ const accTag = (acc) => `<span class="tag tg abbr" style="${cssTb(exColor(acc ==
 const THER_LABEL = 'Terapia reembolsável';
 // Categorias que costumam ser da empresa (PJ) por padrão.
 const PJ_CATS = ['Contabilidade', 'Impostos'];
+/* Gastos que são sempre da empresa, qualquer que seja a conta de onde saíram: assinaturas de ferramentas de trabalho (Magnific, Claude, ChatGPT)
+   e contabilidade/impostos da empresa (Fênix, PJBank, DAS-Simples, MEI, Receita Federal, prefeitura). Imposto pessoal (IPVA, Detran, tarifa do banco) fica de fora. */
+const PJ_NOMES_ASS = /magnific|freepik|anthropic|claude\.?ai|\bclaude\b|openai|chatgpt/i;
+const PJ_NOMES_IMP = /f[eê]nix|pjbank|das[- ]?simples|simples nacional|\bmei\b|receita federal|\bdarf\b|pref(eitura)?\.? ?mun|munic[ií]pio do recife/i;
+const bankPjSempre = (t) => t.flow === 'out' && t.scope !== 'interna' && !t.biz_entity && t.entity !== 'pj' && (PJ_NOMES_ASS.test(`${t.counterpart || ''} ${t.memo || ''}`) || PJ_NOMES_IMP.test(`${t.counterpart || ''} ${t.memo || ''}`));
 const bankCats = () => [...new Set([...BANK_CATS, ...db.setting('bankCats', [])])];
 // Sugestão automática pelo nome do estabelecimento. Só sugere; quem confirma é você.
 const CAT_RULES = [
@@ -924,7 +941,7 @@ const CAT_RULES = [
   [/inditex|centauro|osklen|\bosk\b/i, 'Roupas'],
   [/booking|airasia|12go|2c2p|hotel|flight|cars on/i, 'Viagem'],
   [/contador|contabil|cart[oó]rio|junta comercial|receita federal|receita|\bdas\b|inss|darf|simples nacional|cnpj|registro|taxa|pjbank/i, 'Contabilidade'],
-  [/netflix|spotify|apple|dropbox|google|youtube|adobe|icloud|prime|hbo|disney|notion|chatgpt|openai|anthropic|claude|cinema 4d|linkedin|mubi|microsoft|onedrive/i, 'Assinaturas'],
+  [/netflix|spotify|magnific|freepik|apple|dropbox|google|youtube|adobe|icloud|prime|hbo|disney|notion|chatgpt|openai|anthropic|claude|cinema 4d|linkedin|mubi|microsoft|onedrive/i, 'Assinaturas'],
   [/celpe|enel|energia|[aá]gua|compesa|sabesp|claro|vivo|tim |oi |internet|gás|gas /i, 'Contas da casa'],
   [/kalunga/i, 'Material de Trabalho'],
 ];
