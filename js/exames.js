@@ -151,8 +151,8 @@ function exmPDF(paginas) {
 }
 const exmBytesB64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 const exmNomeArq = (e) => `${e.data_exame || (e.created_at || '').slice(0, 10) || 'sem-data'}_${String(e.titulo || 'Exame').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'Exame'}`;
-function exmBaixaPDF(e) {
-  const u = exmPDF(e.paginas || []); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })); a.download = exmNomeArq(e) + '.pdf';
+async function exmBaixaPDF(e) {
+  toast('Preparando o PDF…'); const u = exmPDF(await exmGarantePaginas(e)); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })); a.download = exmNomeArq(e) + '.pdf';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 
@@ -167,7 +167,14 @@ async function exmCarregar() {
   } finally { EXM.carregando = false; if (S.route === 'exames') render(); }
   exmEnviaIcloudPendentes();
 }
-async function exmCompleto(id) { const { data, error } = await exmCli().from('tempo_exames').select('*').eq('id', id).single(); return error ? null : data; }
+const EXM_SEM_IMG = 'id,user_id,titulo,tipo,data_exame,laboratorio,medico,palavras,texto_ocr,resumo,atencao,blocos,icloud_em,created_at,updated_at';
+/* Abre rápido: traz só os textos. As imagens das páginas (pesadas) vêm só quando alguém precisa delas. */
+async function exmCompleto(id, comImg) { const { data, error } = await exmCli().from('tempo_exames').select(comImg ? '*' : EXM_SEM_IMG).eq('id', id).single(); return error ? null : data; }
+async function exmGarantePaginas(e) {
+  if (Array.isArray(e.paginas)) return e.paginas;
+  const { data, error } = await exmCli().from('tempo_exames').select('paginas').eq('id', e.id).single();
+  e.paginas = error ? [] : (data.paginas || []); return e.paginas;
+}
 
 /* iCloud (só no app do Mac): manda PDF + originais; o Mac responde por TempoBridge.exameSalvo. */
 const exmMac = () => typeof isMacApp === 'function' && isMacApp();
@@ -182,7 +189,7 @@ async function exmManda(e) {
 let EXM_ENVIANDO = false;
 async function exmEnviaIcloudPendentes() {
   if (!exmMac() || EXM_ENVIANDO) return; const pend = (EXM.lista || []).filter(e => !e.icloud_em); if (!pend.length) return;
-  EXM_ENVIANDO = true; try { for (const p of pend.slice(0, 3)) { const e = await exmCompleto(p.id); if (e && e.paginas?.length) await exmManda(e); } } finally { EXM_ENVIANDO = false; }
+  EXM_ENVIANDO = true; try { for (const p of pend.slice(0, 3)) { const e = await exmCompleto(p.id, true); if (e && e.paginas?.length) await exmManda(e); } } finally { EXM_ENVIANDO = false; }
 }
 if (window.TempoBridge) window.TempoBridge.exameSalvo = async (id, ok) => {
   if (!ok || !exmCli()) return;
@@ -375,16 +382,17 @@ function exmBlocoHTML(b, pags) {
   return `<div class="exm-bl">${tit}<div class="exm-txt">${esc(b.texto || '')}</div></div>`;
 }
 /* Seção dobrável no padrão do app: chevron dentro de círculo; fechada por padrão (aberta: resumo e atenção). */
-const exmSec = (titulo, corpo, { aberto = false, cls = '', nota = '' } = {}) => `<section class="exm-sec ${cls}" data-exm-sec><div class="exm-sh" data-exm-fold title="${aberto ? 'Fechar' : 'Abrir'} esta seção"><button type="button" class="btn sm ghost gg-tg" aria-expanded="${aberto}" aria-label="${aberto ? 'Fechar' : 'Abrir'} ${esc(titulo)}">${icon(aberto ? 'chevD' : 'chevR')}</button><h3>${titulo}</h3>${nota ? `<span class="small muted">${nota}</span>` : ''}</div><div class="exm-sb" ${aberto ? '' : 'hidden'}>${corpo}</div></section>`;
+const exmBlocosCorpo = (e) => Array.isArray(e.paginas) || !(e.blocos || []).some(b => b.t === 'grafico' || b.t === 'imagem') ? (e.blocos || []).map(b => exmBlocoHTML(b, e.paginas || [])).join('') : '<div class="small muted">Carregando as imagens…</div>';
+const exmPagsCorpo = (e) => Array.isArray(e.paginas) ? `<div class="exm-thumbs">${e.paginas.map((p, i) => `<img src="${p}" alt="Página ${i + 1}" data-exm-pag="${i}">`).join('')}</div>` : '<div class="small muted">Carregando as páginas…</div>';
+const exmSec = (titulo, corpo, { aberto = false, cls = '', nota = '', lazy = '' } = {}) => `<section class="exm-sec ${cls}" data-exm-sec ${lazy ? `data-exm-lazy="${lazy}"` : ''}><div class="exm-sh" data-exm-fold title="${aberto ? 'Fechar' : 'Abrir'} esta seção"><button type="button" class="btn sm ghost gg-tg" aria-expanded="${aberto}" aria-label="${aberto ? 'Fechar' : 'Abrir'} ${esc(titulo)}">${icon(aberto ? 'chevD' : 'chevR')}</button><h3>${titulo}</h3>${nota ? `<span class="small muted">${nota}</span>` : ''}</div><div class="exm-sb" ${aberto ? '' : 'hidden'}>${corpo}</div></section>`;
 function exmDetalheHTML(e) {
   const atn = (e.atencao || []).length ? exmSec('Pontos de atenção', `<ul>${e.atencao.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`, { aberto: true, cls: 'exm-sec-atn' }) : '';
   const res = exmSec('Resumo', e.resumo ? `<p>${esc(e.resumo)}</p>` : `<p class="muted">Ainda sem resumo. Use “Colar resultado da IA”: copie as instruções, mande as páginas para o GPT e cole a resposta.</p>`, { aberto: true });
-  const pags = e.paginas || [];
   return `<div class="dh"><div class="grow"><span class="small muted">${esc(exmData(e))}${e.tipo ? ' · ' + esc(e.tipo) : ''}${e.laboratorio ? ' · ' + esc(e.laboratorio) : ''}${e.medico ? ' · ' + esc(e.medico) : ''}</span><h2 style="margin-top:2px">${esc(e.titulo || 'Exame')}</h2></div>
     <button class="btn sm" data-exm-ia title="A IA lê as páginas e propõe título, data, tipo, palavras-chave e resumo para você conferir">Ler com IA</button><button class="btn sm" data-exm-pdf title="Baixa o PDF com todas as páginas">Baixar PDF</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
   <div class="db stack" style="gap:14px">${res}${atn}
-    ${(e.blocos || []).length ? exmSec('O que está escrito no exame', e.blocos.map(b => exmBlocoHTML(b, pags)).join('')) : ''}
-    ${exmSec('Páginas', `<div class="exm-thumbs">${pags.map((p, i) => `<img src="${p}" alt="Página ${i + 1}" data-exm-pag="${i}">`).join('')}</div>`, { nota: pags.length })}
+    ${(e.blocos || []).length ? exmSec('O que está escrito no exame', exmBlocosCorpo(e), { lazy: 'blocos' }) : ''}
+    ${exmSec('Páginas', exmPagsCorpo(e), { lazy: 'pags', nota: Array.isArray(e.paginas) ? e.paginas.length : '' })}
     ${exmSec('Resultado da IA', `<div class="small muted">Copie as instruções, mande as páginas (ou o PDF) para o GPT e cole aqui a resposta.</div>
       <div class="row" style="gap:8px;margin:8px 0"><button class="btn sm" data-exm-copia title="Copia as instruções e o formato para colar no GPT">Copiar instruções</button><span class="grow"></span><button class="btn sm primary" data-exm-cola title="Lê o JSON colado e preenche resumo, pontos de atenção e conteúdo">Colar resultado da IA</button></div>
       <textarea class="input" rows="5" data-exm-json placeholder="Cole aqui o JSON que o GPT devolveu…"></textarea><div class="small" data-exm-msg></div>`)}
@@ -399,7 +407,9 @@ async function exmAbre(id) {
   EXM.aberto = { e, ly };
   ly.box.addEventListener('click', async (ev) => {
     const fold = ev.target.closest?.('[data-exm-fold]');
-    if (fold) { const sec = fold.closest('[data-exm-sec]'), corpo = sec.querySelector(':scope > .exm-sb'), btn = fold.querySelector('button'), abre = corpo.hidden; corpo.hidden = !abre; btn.setAttribute('aria-expanded', abre); btn.innerHTML = icon(abre ? 'chevD' : 'chevR'); fold.title = (abre ? 'Fechar' : 'Abrir') + ' esta seção'; return; }
+    if (fold) { const sec = fold.closest('[data-exm-sec]'), corpo = sec.querySelector(':scope > .exm-sb'), btn = fold.querySelector('button'), abre = corpo.hidden; corpo.hidden = !abre; btn.setAttribute('aria-expanded', abre); btn.innerHTML = icon(abre ? 'chevD' : 'chevR'); fold.title = (abre ? 'Fechar' : 'Abrir') + ' esta seção';
+      if (abre && !Array.isArray(e.paginas)) { await exmGarantePaginas(e); ly.box.querySelectorAll('[data-exm-lazy]').forEach(sx => { const c = sx.querySelector(':scope > .exm-sb'); c.innerHTML = sx.dataset.exmLazy === 'pags' ? exmPagsCorpo(e) : exmBlocosCorpo(e); if (sx.dataset.exmLazy === 'pags') { const n = sx.querySelector('.exm-sh .small'); if (n) n.textContent = e.paginas.length; } }); }
+      return; }
     if (ev.target.closest?.('[data-exm-pdf]')) return exmBaixaPDF(e);
     const pg = ev.target.closest?.('[data-exm-pag]'); if (pg) { const l3 = openLayer({ html: `<div class="dh"><h2>Página ${Number(pg.dataset.exmPag) + 1}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div><div class="db"><img src="${e.paginas[Number(pg.dataset.exmPag)]}" style="width:100%;height:auto" alt=""></div>`, wide: true }); return; }
     if (ev.target.closest?.('[data-exm-ocr]')) { exmFazOcr(e, ly); return; }
@@ -476,6 +486,7 @@ function exmProposta(e, j, ly) {
 }
 /* Leitura automática (precisa da chave da IA no servidor). Sem chave, avisa e o caminho é copiar as instruções para o GPT. */
 async function exmLerIA(e, ly, silencioso, auto) {
+  if (!((e.texto_ocr || '').replace(/--- página \d+ ---/g, '').trim().length >= 120)) await exmGarantePaginas(e);
   const usaTexto = (e.texto_ocr || '').replace(/--- página \d+ ---/g, '').trim().length >= 120;
   const paginas = usaTexto ? [] : await Promise.all((e.paginas || []).slice(0, 8).map(async (p) => { const im = await exmCarrega(p); return im ? exmReduzImg(im, 1400).toDataURL('image/jpeg', 0.72) : null; }));
   try {
@@ -493,6 +504,7 @@ async function exmLerIA(e, ly, silencioso, auto) {
 /* Lê o texto das páginas (OCR) e guarda no exame: vira busca e alimenta a IA com texto, bem mais barato que imagem. */
 async function exmFazOcr(e, ly, quieto) {
   try {
+    await exmGarantePaginas(e);
     if (!quieto) toast('Lendo o texto das páginas…');
     const textos = await exmOcr(e.paginas || [], (i, n) => { if (n > 1 && !quieto) toast(`Lendo o texto: página ${i} de ${n}…`); });
     const t = textos.map((x, i) => `--- página ${i + 1} ---\n${x}`).join('\n\n');

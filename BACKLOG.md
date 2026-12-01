@@ -1139,3 +1139,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.21 — Avisos: só 'Ok' e 'Está errado, resolver' (abre a janela do item); tirado o 'Resolvido' que dizia não ter resolvido
 - V3.02.22 — Check padrão do to-do (só o tique, sem caixa) em todos os círculos de concluído (Hoje, projeto, planejamento)
 - V3.02.23 — Exames: várias fotos de uma vez (recorte proposto já aplicado, Editar página a página depois); Salvar fecha na hora e grava/lê em segundo plano
+- V3.02.24 — Exames: abre só com os textos; imagens das páginas só carregam ao abrir 'Páginas', 'O que está escrito' (com imagens), Baixar PDF ou reler
