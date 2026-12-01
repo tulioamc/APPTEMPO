@@ -929,3 +929,5 @@ html.v3 .pl-tg-li .pl-todo-ck { flex: none; margin-top: 1px; }
 .exm-ed-f input[type=range] { width: 100%; }
 .exm-ed-f .seg { max-width: 100%; }
 .exm-ed + .df, .exm-ed ~ .df { display: none; }
+.exm-ed .exm-cv { width: auto; max-width: 100%; display: inline-block; }
+.exm-ed .exm-cv img { display: block; max-height: 56vh; max-width: 100%; width: auto; height: auto; }
