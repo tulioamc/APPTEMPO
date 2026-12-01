@@ -1177,3 +1177,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.59 (fila 1/12): Clientes: caixa "Só clientes com projeto ativo" (padrão ligado; a busca ignora o filtro).
 - V3.02.60 (fila 1/12): menu: Agências, Clientes, Projetos, Tarefas e Contatos viram itens separados, acima de PJ (que fica com Orçamentos, Financeiro PJ e Notas fiscais).
 - V3.02.61: o visual V2 foi apagado: só existe o V3. Saiu o botão Visual das Configurações, o arquivo css/v3.css foi juntado ao fim de css/styles.css (mesma ordem, mesma aparência) e o <html> já nasce com a classe v3.
+- V3.02.62: calendário em modo manual (padrão): tarefa nova não ganha horário sozinha; botão 'Abrir tarefas pendentes (N)' mostra todas sem horário para puxar à grade; botão 'Encaixe automático' liga/desliga. Corrige hover da aba ativa e contraste do chip da Amanda.

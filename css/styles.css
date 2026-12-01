@@ -1736,7 +1736,7 @@ td.nf-dif { color: var(--warn, #c77700); font-weight: 600; }
 /* chips do calendário cheios (22/11): fundo forte, letra clara, sem borda */
 .pl-mc-chips .pl-rf, .al-chip { border: 0 !important; border-radius: 6px; padding: 4px 7px; font-weight: 800; }
 .pl-mc-chips .pl-rf.T { background: #5507D2; color: #E2DAF8; }
-.pl-mc-chips .pl-rf.A { background: #F470B8; color: #F8E0EE; }
+.pl-mc-chips .pl-rf.A { background: #F470B8; color: #3A0A24; }   /* texto escuro: o rosa claro sobre o rosa não tinha contraste */
 .pl-mc-chips .pl-rf.M { background: #2E9E6B; color: #DDF3E8; }
 .pl-mc-chips .pl-rf.X { background: #8E6BD8; color: #EEE7FB; }
 .al-chip.c { background: #4683E6; color: #CFE0F8; }
@@ -3413,7 +3413,7 @@ html.v3 .toast.rem { border: 0; }
 html.v3 .seg { border-radius: 22px; }
 html.v3 .tabs { border-bottom: 0; gap: 6px; padding: 12px 18px 4px; background: transparent; }
 html.v3 .tabs button { border-radius: 999px; border-bottom: 0; margin: 0; padding: 6px 14px; }
-html.v3 .tabs button:hover { background: var(--surface-2); }
+html.v3 .tabs button:not(.on):hover { background: var(--surface-2); }   /* a aba ativa (escura) não pode clarear no hover: o texto sumia */
 html.v3 .tabs button.on { background: var(--fg); color: var(--bg); }
 
 /* tabelas: linhas suaves, sem divisória vertical, realce lilás ao passar o mouse, rodapé com respiro */

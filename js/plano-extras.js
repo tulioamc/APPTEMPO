@@ -1,18 +1,23 @@
 /* Calendário — extras: bandeja de tarefas para arrastar até a grade e clique na barra do Gantt abrindo a tarefa. */
 
 /* Tarefas abertas (suas, com previsão) na ordem do plano; o tamanho do bloco é o que falta, de 15 em 15 min (máx. 8 h). */
+/* Encaixe automático (1/12): desligado por padrão. Tarefa nova NÃO ganha horário sozinha: espera na lista "tarefas pendentes"
+   até você puxá-la para a grade. Ligado, o app volta a encaixar tudo sozinho (blocos esmaecidos "auto"). */
+const planoManual = () => db.setting('planoManual', true) !== false;
 function planoBandejaLista() {
   let m; try { m = tkMotor(new Date(), 60); } catch (e) { return []; }
-  return Object.values(m.itens).filter(x => x.t && x.eu && x.pid && (x.resto || 0) > 0)
-    .sort((a, b) => String(a.blocos?.[0] ? a.blocos[0].dia + (Number(a.blocos[0].ini) || 0).toFixed(3).padStart(7, '0') : 'z').localeCompare(String(b.blocos?.[0] ? b.blocos[0].dia + (Number(b.blocos[0].ini) || 0).toFixed(3).padStart(7, '0') : 'z'))).slice(0, 14)
-    .map(x => ({ tid: x.t.id, pid: x.pid, nome: x.t.name, h: Math.max(0.25, Math.min(8, Math.round(x.resto / 15) / 4)) }));
+  const hoje = ymd(new Date()); const fixas = new Set(planoPins().filter(p => p.tid && p.dia >= hoje).map(p => p.tid));
+  return Object.values(m.itens).filter(x => !(x.t && fixas.has(x.t.id))).filter(x => x.t && x.eu && x.pid && (x.resto || 0) > 0)
+    .sort((a, b) => String(a.blocos?.[0] ? a.blocos[0].dia + (Number(a.blocos[0].ini) || 0).toFixed(3).padStart(7, '0') : 'z').localeCompare(String(b.blocos?.[0] ? b.blocos[0].dia + (Number(b.blocos[0].ini) || 0).toFixed(3).padStart(7, '0') : 'z'))).map(x => ({ tid: x.t.id, pid: x.pid, nome: x.t.name, h: Math.max(0.25, Math.min(8, Math.round(x.resto / 15) / 4)) }));
 }
-const planoBandejaBtn = (modo) => (modo === 'dia' || modo === 'semana')
-  ? `<button class="btn sm ghost${PLANO.bandeja ? ' on' : ''}" data-act="pl-bandeja" data-tip="Mostra suas tarefas para você arrastar até um horário da grade">${icon('plus')} Tarefas</button>` : '';
+const planoBandejaBtn = (modo) => { if (modo !== 'dia' && modo !== 'semana') return ''; const n = planoBandejaLista().length;
+  return `<button class="btn sm${PLANO.bandeja ? ' primary' : ''}" data-act="pl-bandeja" data-tip="${PLANO.bandeja ? 'Fecha a lista de tarefas pendentes' : 'Abre a lista das tarefas que ainda não têm horário: puxe cada uma até o horário que quiser'}">${icon('plus')} ${PLANO.bandeja ? 'Fechar' : 'Abrir'} tarefas pendentes${n ? ` (${n})` : ''}</button>`
+    + `<button class="btn sm ghost${planoManual() ? '' : ' on'}" data-act="pl-manual" data-tip="${planoManual() ? 'Desligado: tarefa nova só ganha horário quando você puxa. Clique para o app voltar a encaixar sozinho.' : 'Ligado: o app encaixa as tarefas sozinho. Clique para desligar e montar o dia na mão.'}">${icon('clock')} Encaixe automático: ${planoManual() ? 'desligado' : 'ligado'}</button>`; };
+ACTIONS['pl-manual'] = () => { db.setSetting('planoManual', !planoManual()); render(); };
 function planoBandejaHTML() {
   if (!PLANO.bandeja) return '';
   const l = planoBandejaLista();
-  return `<div class="pl-bandeja"><span class="small muted">Arraste uma tarefa até o horário que quiser:</span>${l.map(x => `<span class="pl-bj" draggable="true" data-bj="${x.tid}" data-pid="${x.pid}" data-h="${x.h}" style="--fc:${planoCor(x.pid)}" data-tip="${esc((db.get('tempo_projects', x.pid)?.name || '') + ' · ' + fmtH(x.h * 36e5))}"><i></i>${esc(x.nome)}<em>${fmtH(x.h * 36e5)}</em></span>`).join('') || '<span class="small muted">Nenhuma tarefa aberta com tempo previsto.</span>'}</div>`;
+  return `<div class="pl-bandeja"><span class="small muted">Tarefas pendentes, sem horário ainda. Arraste cada uma até o horário que quiser:</span>${l.map(x => `<span class="pl-bj" draggable="true" data-bj="${x.tid}" data-pid="${x.pid}" data-h="${x.h}" style="--fc:${planoCor(x.pid)}" data-tip="${esc((db.get('tempo_projects', x.pid)?.name || '') + ' · ' + fmtH(x.h * 36e5))}"><i></i>${esc(x.nome)}<em>${fmtH(x.h * 36e5)}</em></span>`).join('') || '<span class="small muted">Nenhuma tarefa aberta com tempo previsto.</span>'}</div>`;
 }
 ACTIONS['pl-bandeja'] = () => { PLANO.bandeja = !PLANO.bandeja; render(); };
 

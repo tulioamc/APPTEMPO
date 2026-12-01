@@ -304,7 +304,7 @@ function planoItensDoDia(dia, porDia) {
     it.push({ k: e.origem === 'todo' ? 'todo' : 'evento', a: e.ini, b: e.fim, e });
   });
   planoFeitosDoDia(dia).forEach(f => it.push({ k: 'feito', a: f.ini, b: f.fim, f }));
-  (porDia[dia]?.blocos || []).forEach(bl => it.push({ k: 'plano', a: bl.ini, b: bl.fim, bl }));
+  (porDia[dia]?.blocos || []).filter(bl => !planoManual() || bl.pin).forEach(bl => it.push({ k: 'plano', a: bl.ini, b: bl.fim, bl }));
   // bloco maleável que o plano usou: aparece esmaecido, com a dica explicando
   it.forEach(x => { if (x.k === 'fixo' && x.m.pin === false && (porDia[dia]?.blocos || []).some(bl => bl.ini < x.b - 1e-6 && bl.fim > x.a + 1e-6)) x._porCima = true; });
   (porDia[dia]?.fantasmas || []).forEach(f => it.push({ k: 'fantasma', a: f.ini, b: f.fim, f }));
@@ -546,7 +546,7 @@ function planoCapHTML(dia, porDia) {
 function planoLivres(dia, porDia) {
   const hoje = ymd(new Date()); if (dia < hoje || !planoDiaUtil(dia)) return [];
   const agora = dia === hoje ? (() => { const n = new Date(); return Math.ceil((n.getHours() + n.getMinutes() / 60) * 4) / 4; })() : 0;
-  const ocup = [...(porDia[dia]?.blocos || []).map(b => [b.ini, b.fim]), ...(dia === hoje ? planoFeitosDoDia(dia).map(f => [f.ini, f.fim]) : []),
+  const ocup = [...(porDia[dia]?.blocos || []).filter(b => !planoManual() || b.pin).map(b => [b.ini, b.fim]), ...(dia === hoje ? planoFeitosDoDia(dia).map(f => [f.ini, f.fim]) : []),
     ...planoEventos(dia).filter(e => !e.diaTodo).map(e => [e.ini, e.fim])].sort((x, y) => x[0] - y[0]);
   const out = [];
   planoJanelas(dia).jan.forEach(([a0, b]) => { let a = Math.max(a0, agora);
