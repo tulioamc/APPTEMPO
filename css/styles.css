@@ -4387,19 +4387,21 @@ html.v3 .pl-todo-ck.on:hover, html.v3 .hj-ck.ok:hover { background: var(--ok); }
 .pl-bj-lista { gap: 6px; }
 
 /* To-do: seleção de vários (2/12) */
-.todo.sel { background: #fff; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--fg); padding-left: 8px; padding-right: 8px; }
-html.v3 .side-panel .todo.sel { padding-left: 8px; padding-right: 8px; }
+/* marcado: contorno sem mexer no alinhamento (a margem negativa compensa o respiro) */
+.todo.sel, html.v3 .side-panel .todo.sel { background: #fff; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--fg); margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; }
 .todo-selbar { position: sticky; top: 0; z-index: 3; display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 10px 14px; margin-bottom: 6px; border-radius: 20px; background: var(--fg); color: #fff; }
 .todo-selbar-t { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
 .todo-selbar-b { display: flex; flex-wrap: wrap; gap: 6px; }
-.todo-selbar-t .btn.icon { background: rgba(255,255,255,.14); color: #fff; }
-.todo-selbar-t .btn.icon:hover { background: rgba(255,255,255,.28); color: #fff; }
+html.v3 .todo-selbar-t .btn.icon, .todo-selbar-t .btn.icon { background: rgba(255,255,255,.14); color: #fff; }
+html.v3 .todo-selbar-t .btn.icon:hover, .todo-selbar-t .btn.icon:hover { background: rgba(255,255,255,.28); color: #fff; }
+html.v3 .todo-selbar-t .btn.icon:active, .todo-selbar-t .btn.icon:active { background: rgba(255,255,255,.4); color: #fff; }
 .todo-list:has(.todo.sel) { user-select: none; -webkit-user-select: none; }
-.todo-selbar .btn { background: #fff; color: #121212; border-color: transparent; }
-.todo-selbar .btn:hover { background: var(--surface-2); color: #121212; }
-.todo-selbar .btn:active { background: #e4e4df; color: #121212; }
-.todo-selbar .btn.primary { background: var(--v3-menta, #7CD992); color: #121212; }
-.todo-selbar .btn.primary:hover { background: #9be3ac; color: #121212; }
+html.v3 .todo-selbar .btn, .todo-selbar .btn { background: #fff; color: #121212; border-color: transparent; box-shadow: none; }
+html.v3 .todo-selbar .btn:hover, .todo-selbar .btn:hover { background: #e9e9e4; color: #121212; }
+html.v3 .todo-selbar .btn:active, .todo-selbar .btn:active { background: #d9d9d3; color: #121212; }
+html.v3 .todo-selbar .btn.primary, .todo-selbar .btn.primary { background: #7CD992; color: #121212; }
+html.v3 .todo-selbar .btn.primary:hover, .todo-selbar .btn.primary:hover { background: #9be3ac; color: #121212; }
+html.v3 .todo-selbar .btn.primary:active, .todo-selbar .btn.primary:active { background: #63c97c; color: #121212; }
 .todo-selbar .btn.icon { width: 28px; height: 28px; min-width: 28px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
 .todo-selbar .btn.icon svg { width: 12px; height: 12px; }
 .todo-var-lista { display: flex; flex-wrap: wrap; gap: 6px; max-height: 84px; overflow: auto; }
