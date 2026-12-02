@@ -4417,3 +4417,5 @@ html.v3 .todo-selbar .btn.primary:active, .todo-selbar .btn.primary:active { bac
   .pl-semscroll, .pl-semscroll * { touch-action: pan-x pan-y !important; }
   .pl-semscroll { overflow-x: auto !important; overflow-y: auto; }
 }
+/* V3.03.04: celular — a semana ficava com a largura dos 7 dias e puxava a página inteira para o lado; agora a grade tem a largura da tela e rola por dentro */
+@media (max-width: 900px) { .pl-corpo { align-items: stretch; } .pl-corpo-main { max-width: 100%; } }
