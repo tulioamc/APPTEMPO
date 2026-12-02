@@ -968,7 +968,8 @@ ACTIONS['pl-reorg'] = async (el) => {
   if (!await confirmBox({ title: 'Reorganizar o dia?', body: `Solta ${n} bloco${n > 1 ? 's' : ''} fixado${n > 1 ? 's' : ''} em ${fmtDate(dia)}. O app encaixa as tarefas de novo nas horas livres, pela entrega e pelas dependências.`, ok: 'Reorganizar' })) return;
   planoMudar('Dia reorganizado', () => planoPinsSalvar(planoPins().filter(p => p.dia !== dia)));
 };
-ACTIONS['pl-livre'] = (el) => planoCriarMenu(el.dataset.dia, Number(el.dataset.a), Math.min(Number(el.dataset.b), Number(el.dataset.a) + 1));
+document.addEventListener('pointerdown', (e) => { window.__plToque = e.pointerType === 'touch'; }, true);   // celular: toque não abre a janela de novo evento
+ACTIONS['pl-livre'] = (el) => window.__plToque ? undefined : planoCriarMenu(el.dataset.dia, Number(el.dataset.a), Math.min(Number(el.dataset.b), Number(el.dataset.a) + 1));
 /* Empurrar para amanhã: blocos fixados de hoje (de agora em diante) e to-dos abertos de hoje com hora vão para o próximo dia útil, no mesmo horário. */
 ACTIONS['pl-empurrar'] = async (el) => {
   const dia = el.dataset.dia; let prox = planoDiaMais(dia, 1); for (let i = 0; i < 14 && !planoDiaUtil(prox); i++) prox = planoDiaMais(prox, 1);
