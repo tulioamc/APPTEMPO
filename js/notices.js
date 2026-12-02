@@ -1072,12 +1072,12 @@ function todoSelToggle(id) {
 }
 function todoSelBarHTML() {
   const ids = todoSelIds(); if (!ids.length) return '';
-  return `<div class="todo-selbar"><span class="small"><b>${ids.length}</b> ${ids.length === 1 ? 'selecionado' : 'selecionados'}</span><span class="grow"></span>
+  return `<div class="todo-selbar"><div class="todo-selbar-t"><span class="small"><b>${ids.length}</b> ${ids.length === 1 ? 'selecionado' : 'selecionados'}</span><button class="btn icon sm ghost" data-act="todo-sel-limpar" aria-label="Limpar seleção" data-tip="Limpar a seleção (Esc)">${icon('x')}</button></div><div class="todo-selbar-b">
     <button class="btn sm" data-act="todo-sel-dia" data-d="0" data-tip="Passa os selecionados para hoje, cada um com a hora que já tinha">Para hoje</button>
     <button class="btn sm" data-act="todo-sel-dia" data-d="1" data-tip="Passa os selecionados para amanhã, cada um com a hora que já tinha">Amanhã</button>
     <button class="btn sm" data-act="todo-sel-feito" data-tip="Marca os selecionados como feitos">Concluir</button>
     <button class="btn sm primary" data-act="todo-sel-editar" data-tip="Edita os selecionados de uma vez: só o que você mexer vale para todos (o título de cada um fica)">Editar</button>
-    <button class="btn icon sm ghost" data-act="todo-sel-limpar" aria-label="Limpar seleção" data-tip="Limpar a seleção (Esc)">${icon('x')}</button></div>`;
+    </div></div>`;
 }
 /* Muda o dia de um to-do mantendo a hora dele (sem data → dia sem hora). Conta "adiado" como na edição. */
 function todoMoverDia(id, dia) {
@@ -1212,7 +1212,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('click', (e) => {
     if (!(e.shiftKey || e.metaKey || e.ctrlKey)) return;
     const row = e.target.closest?.('.todo[data-tid]'); if (!row || row.classList.contains('done') || row.querySelector('#todo-edit')) return;
-    e.preventDefault(); e.stopPropagation(); todoSelToggle(row.dataset.tid);
+    e.preventDefault(); e.stopPropagation(); try { window.getSelection().removeAllRanges(); } catch (er) { /* ok */ } todoSelToggle(row.dataset.tid);
   }, true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && todoSelIds().length && !document.querySelector('.layer, .modal-bg, [role="dialog"]')) { S.todoSel = []; render(); } });
 }

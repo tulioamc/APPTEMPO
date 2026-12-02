@@ -1194,3 +1194,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.76: linha 'Reunião' da lista de tarefas alinhada com as outras (espaço do chevron); o app funde sozinho cópias de status e tipos de trabalho na abertura.
 - V3.02.77: lembrete com aviso ainda aberto não empilha outro igual (de madrugada apareciam 9 de 'Noite e fim de semana'); o novo substitui o antigo.
 - V3.02.78: to-do com seleção de vários (Shift ou ⌘+clique): barra Para hoje · Amanhã · Concluir · Editar; edição em grupo só aplica o que foi mexido (título e hora de cada um ficam); Excluir vários com confirmação; Esc limpa.
+- V3.02.79: barra de seleção do to-do em duas linhas (cabe no painel estreito) e Shift+clique não seleciona texto da página.
