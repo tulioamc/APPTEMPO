@@ -533,7 +533,10 @@ function fireReminder(r) {
   if (a && ['stop', 'context', 'review_session'].includes(r.kind)) { actions.push({ label: 'Encerrar', primary: true, run: () => ACTIONS['ts-stop']() }); actions.push({ label: 'Revisar', run: () => openEntryModal(a.id) }); }
   if (r.kind === 'review_day') actions.push({ label: 'Abrir Time Sheet', primary: true, run: () => { S.tsDay = ymd(new Date()); go('timesheet'); } });
   actions.push({ label: 'Dispensar', run: () => {} });
-  toast(`<div class="row">${icon('bell', 'ico')}<b>${esc(r.name)}</b></div><div class="small">${reminderText(r)}</div>`, { cls: 'rem', sticky: true, actions });
+  // um aviso por lembrete na tela (2/12): se o anterior ainda está aberto, ele sai e este entra no lugar (antes, de madrugada empilhavam 9)
+  document.querySelectorAll('.toast.rem').forEach(x => { if (x.dataset.rem === String(r.id)) x.remove(); });
+  const tt = toast(`<div class="row">${icon('bell', 'ico')}<b>${esc(r.name)}</b></div><div class="small">${reminderText(r)}</div>`, { cls: 'rem', sticky: true, actions });
+  if (tt) tt.dataset.rem = String(r.id);
   try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Tempo — ' + r.name, { body: reminderText(r).replace(/<[^>]+>/g, '') }); } catch (e) {}
 }
 function checkReminders() {
