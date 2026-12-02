@@ -1,7 +1,7 @@
 /* =====================================================================
    CICLO DA ALICE (marcado no calendário do Planejamento)
    ---------------------------------------------------------------------
-   O app do Mac lê só a conversa da Alice no WhatsApp e só as mensagens dela com "menstru…" ou "cistite".
+   O app do Mac lê só a conversa da Alice no WhatsApp: mensagens dela e suas (2/12) com "menstru…" ou "cistite".
    Isso roda 1x por dia, no horário configurado (padrão 9h; se o app estava fechado ou o WhatsApp não estava aberto,
    roda assim que der) ou na hora, pelo botão "Procurar agora" do painel da Alice. Só lê mensagens novas desde a última
    varredura (aliceUltimoId). Cada achado vira um aviso ("Alice teve cistite / menstruou em DD/MM?"): Sim marca no
@@ -49,11 +49,12 @@ const alTem = (dia, tipo) => { const s = alMapa()[dia]; return !!(s && s.has(tip
 /* Data citada na mensagem curta; senão, o dia em que ela mandou. */
 function alDataDoTexto(texto, ts) {
   const base = new Date(ts * 1000); const t = String(texto || '').toLowerCase();
-  if (/\bontem\b/.test(t)) { base.setDate(base.getDate() - 1); return ymd(base); }
   const dm = t.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
-  if (dm) { let y = dm[3] ? Number(dm[3].length === 2 ? '20' + dm[3] : dm[3]) : base.getFullYear(); const d = new Date(y, Number(dm[2]) - 1, Number(dm[1]), 12); if (!dm[3] && d > base) d.setFullYear(y - 1); return ymd(d); }
+  if (dm) { let y = dm[3] ? Number(dm[3].length === 2 ? '20' + dm[3] : dm[3]) : base.getFullYear(); const d = new Date(y, Number(dm[2]) - 1, Number(dm[1]), 12); if (!dm[3] && ymd(d) > ymd(base)) d.setFullYear(y - 1); return ymd(d); }
+  // "ontem" só vale quando não há data escrita: "cistite 02/12 ontem" fica 02/12 (2/12)
+  if (/\bontem\b/.test(t) && !/\bdia\s+\d{1,2}\b/.test(t)) { base.setDate(base.getDate() - 1); return ymd(base); }
   const so = t.match(/\bdia\s+(\d{1,2})\b/);
-  if (so) { const d = new Date(base.getFullYear(), base.getMonth(), Number(so[1]), 12); if (d > base) d.setMonth(d.getMonth() - 1); return ymd(d); }
+  if (so) { const d = new Date(base.getFullYear(), base.getMonth(), Number(so[1]), 12); if (ymd(d) > ymd(base)) d.setMonth(d.getMonth() - 1); return ymd(d); }
   return ymd(base);
 }
 
@@ -130,7 +131,7 @@ ACTIONS['alice-painel'] = () => {
   const c = alCiclos(); const prox = c.prev[0];
   openLayer({ html: `<div class="dh">${icon('calendar')}<h2>Ciclo da Alice</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack" style="gap:10px">
-      <div class="small muted">O app do Mac olha o WhatsApp da Alice uma vez por dia e pergunta (nos Avisos) se ela teve cistite ou menstruou. Só lê as mensagens dela com essas palavras.</div>
+      <div class="small muted">O app do Mac olha o WhatsApp da Alice uma vez por dia e pergunta (nos Avisos) se ela teve cistite ou menstruou. Só lê as mensagens dessa conversa (dela e suas) com essas palavras.</div>
       <div class="row" style="gap:8px;align-items:center"><span class="grow">Última varredura</span><b id="al-ultima" data-tip="Quando o app do Mac olhou o WhatsApp da Alice pela última vez">${esc(alUltimaTexto())}</b></div>
       <label class="row" style="gap:8px;align-items:center"><span class="grow">Procurar todo dia às</span><input type="time" class="input" style="width:110px" value="${esc(alHorario())}" data-on="alice-horario" data-tip="Horário da varredura diária. Se o app estiver fechado ou o WhatsApp não estiver aberto, roda assim que abrir."></label>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="alice-procurar" data-tip="${esc(isMacApp() ? 'Lê o WhatsApp da Alice agora, sem esperar o horário' : 'Só funciona no app do Mac')}">${icon('search')} Procurar agora</button></div>

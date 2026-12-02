@@ -1196,3 +1196,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.78: to-do com seleção de vários (Shift ou ⌘+clique): barra Para hoje · Amanhã · Concluir · Editar; edição em grupo só aplica o que foi mexido (título e hora de cada um ficam); Excluir vários com confirmação; Esc limpa.
 - V3.02.79: barra de seleção do to-do em duas linhas (cabe no painel estreito) e Shift+clique não seleciona texto da página.
 - V3.02.80: botões da barra de seleção do to-do com contraste (Editar estava preto no preto); to-do marcado não sai do alinhamento.
+- V3.02.81: Alice: a varredura do WhatsApp conta também as suas mensagens na conversa dela (menstru…/cistite); data escrita (02/12) vale mais que 'ontem'; data de hoje não vira ano passado.

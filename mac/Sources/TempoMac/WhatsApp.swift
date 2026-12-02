@@ -316,7 +316,7 @@ final class WhatsAppMonitor {
         return Date().timeIntervalSince(aberto) >= 60
     }
 
-    /// Ciclo da Alice: na conversa dela (nome em defaults "aliceNome", padrão "Alice"), só as mensagens DELA que falam
+    /// Ciclo da Alice: na conversa dela (nome em defaults "aliceNome", padrão "Alice"), as mensagens dela e as suas (2/12) que falam
     /// de menstruação ou cistite e que chegaram depois de `depoisDe` (id da mensagem). Mensagem curta (até 60 letras) vai com o texto,
     /// para o site achar a data ("menstruei dia 20"); mensagem longa vai sem texto: o site só pergunta se é para marcar.
     /// Nada de outras conversas é lido. nil = não conseguiu abrir o banco.
@@ -328,7 +328,7 @@ final class WhatsAppMonitor {
         let sql = """
         select m.Z_PK, m.ZMESSAGEDATE + ?, m.ZTEXT
         from ZWAMESSAGE m join ZWACHATSESSION s on m.ZCHATSESSION = s.Z_PK
-        where s.ZSESSIONTYPE = 0 and s.ZPARTNERNAME like ? and m.ZISFROMME = 0 and m.ZMESSAGEDATE + ? >= ? and m.Z_PK > ?
+        where s.ZSESSIONTYPE = 0 and s.ZPARTNERNAME like ? and m.ZMESSAGEDATE + ? >= ? and m.Z_PK > ?
           and (m.ZTEXT like '%menstru%' or m.ZTEXT like '%cistite%' or m.ZTEXT like '%cistíte%')
         order by m.Z_PK
         """

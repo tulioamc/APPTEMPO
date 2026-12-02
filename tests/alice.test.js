@@ -14,6 +14,7 @@ test('data da mensagem: "dia 20", "ontem", dd/mm ou o dia da mensagem', () => {
   assert.equal(m.alDataDoTexto('menstruei ontem', ts('2026-11-22T10:00')), '2026-11-21');
   assert.equal(m.alDataDoTexto('Menstruei 18/11', ts('2026-11-22T10:00')), '2026-11-18');
   assert.equal(m.alDataDoTexto('Menstruei', ts('2026-11-22T10:00')), '2026-11-22');
+  assert.equal(m.alDataDoTexto('CISTITE 02/12 ontem', ts('2026-12-02T08:00')), '2026-12-02');
 });
 test('cada achado vira aviso (Sim marca); fértil e PM calculados', () => {
   const m = setup();
