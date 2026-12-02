@@ -702,8 +702,9 @@ function todoItemHTML(t) {
   const estTxt = est ? `<span class="todo-due">${real ? fmtDur(real) + ' / ' : 'est. '}${fmtDur(est * 60000)}</span>` : '';
   const lig = t.data?.project_id ? db.get('tempo_projects', t.data.project_id) : (t.data?.client_id ? db.get('tempo_clients', t.data.client_id) : null);
   const ligTxt = lig && !t.data?.taskId ? `<span class="todo-due todo-lig" data-act="todo-modal" data-id="${t.id}" data-tip="${t.data.project_id ? 'Projeto' : 'Cliente'} ligado${t.data.link_manual ? '' : ' pelo texto'}. Clique para trocar.">${esc(lig.name)}</span>` : '';
-  const tipTodo = [t.title, lig && !t.data?.taskId ? `${t.data.project_id ? 'Projeto' : 'Cliente'}: ${lig.name}` : '', est ? `${real ? 'Feito ' + fmtDur(real) + ' de ' : 'Estimativa: '}${fmtDur(est * 60000)}` : '', t.data?.adiou ? `Adiado ${t.data.adiou}x` : '', t.data?.due ? todoDueLabel(t.data) : ''].filter(Boolean).join('\n');
-  return `<div class="todo ${t.status === 'done' ? 'done' : ''}" data-tid="${t.id}" data-tip="${esc(tipTodo)}" ${t.status === 'done' || todoSortMode() === 'alpha' || S.todoEdit === t.id ? '' : 'draggable="true"'}><input type="checkbox" data-act="todo-toggle" data-id="${t.id}" ${t.status === 'done' ? 'checked' : ''}>${S.todoEdit === t.id ? `<input id="todo-edit" class="input grow" data-id="${t.id}" value="${esc(todoEditRaw(t))}" oninput="todoAlarmPeek(this,'todo-edit-alarm-wrap','todo-edit-alarm')" onkeydown="ACTIONS['todo-key'](event)" onblur="ACTIONS['todo-cancel']()"><label id="todo-edit-alarm-wrap" class="row gap-s small" onmousedown="event.preventDefault()" style="display:${parseTodoText(todoEditRaw(t)).due ? 'inline-flex' : 'none'};align-items:center;white-space:nowrap"><input type="checkbox" id="todo-edit-alarm" ${t.data?.alarm ? 'checked' : ''}> Alarme</label>` : `<span class="grow todo-title" data-act="todo-modal" data-id="${t.id}" title="Clique para editar">${esc(t.title)}</span>`}<span class="todo-meta">${ligTxt}${estTxt}${t.data?.adiou ? `<span class="todo-due" data-tip="Vezes que a data foi trocada para depois">adiado ${t.data.adiou}x</span>` : ''}${t.data?.due ? `<span class="todo-due todo-quando ${t.status !== 'done' && new Date(t.data.end ? t.data.due.slice(0, 10) + 'T' + t.data.end : t.data.due) < new Date() ? 'late' : ''}">${esc(todoDueLabel(t.data))}</span>` : ''}</span><button class="btn sm icon ghost" data-act="todo-play" data-id="${t.id}" aria-label="Começar registro" title="Começar registro">${icon('play')}</button><button class="icon-btn ghost" data-act="todo-del" data-id="${t.id}" title="Remover">×</button></div>`;
+  const tipTodo = [t.title, lig && !t.data?.taskId ? `${t.data.project_id ? 'Projeto' : 'Cliente'}: ${lig.name}` : '', est ? `${real ? 'Feito ' + fmtDur(real) + ' de ' : 'Estimativa: '}${fmtDur(est * 60000)}` : '', t.data?.adiou ? `Adiado ${t.data.adiou}x` : '', t.data?.due ? todoDueLabel(t.data) : '', t.status !== 'done' ? 'Shift+clique seleciona vários' : ''].filter(Boolean).join('\n');
+  const sel = t.status !== 'done' && (S.todoSel || []).includes(t.id);
+  return `<div class="todo ${t.status === 'done' ? 'done' : ''}${sel ? ' sel' : ''}" data-tid="${t.id}" data-tip="${esc(tipTodo)}" ${t.status === 'done' || todoSortMode() === 'alpha' || S.todoEdit === t.id ? '' : 'draggable="true"'}><input type="checkbox" data-act="todo-toggle" data-id="${t.id}" ${t.status === 'done' ? 'checked' : ''}>${S.todoEdit === t.id ? `<input id="todo-edit" class="input grow" data-id="${t.id}" value="${esc(todoEditRaw(t))}" oninput="todoAlarmPeek(this,'todo-edit-alarm-wrap','todo-edit-alarm')" onkeydown="ACTIONS['todo-key'](event)" onblur="ACTIONS['todo-cancel']()"><label id="todo-edit-alarm-wrap" class="row gap-s small" onmousedown="event.preventDefault()" style="display:${parseTodoText(todoEditRaw(t)).due ? 'inline-flex' : 'none'};align-items:center;white-space:nowrap"><input type="checkbox" id="todo-edit-alarm" ${t.data?.alarm ? 'checked' : ''}> Alarme</label>` : `<span class="grow todo-title" data-act="todo-modal" data-id="${t.id}" title="Clique para editar">${esc(t.title)}</span>`}<span class="todo-meta">${ligTxt}${estTxt}${t.data?.adiou ? `<span class="todo-due" data-tip="Vezes que a data foi trocada para depois">adiado ${t.data.adiou}x</span>` : ''}${t.data?.due ? `<span class="todo-due todo-quando ${t.status !== 'done' && new Date(t.data.end ? t.data.due.slice(0, 10) + 'T' + t.data.end : t.data.due) < new Date() ? 'late' : ''}">${esc(todoDueLabel(t.data))}</span>` : ''}</span><button class="btn sm icon ghost" data-act="todo-play" data-id="${t.id}" aria-label="Começar registro" title="Começar registro">${icon('play')}</button><button class="icon-btn ghost" data-act="todo-del" data-id="${t.id}" title="Remover">×</button></div>`;
 }
 /* Abertos primeiro; concluídos agrupados por dia da resolução, mais recentes primeiro.
    recentDays: mostra só os concluídos dos últimos N dias (o painel usa 7). */
@@ -829,7 +830,7 @@ VIEWS.todo = () => {
     <form class="row gap-s" style="margin-top:10px" onsubmit="event.preventDefault();ACTIONS['todo-add']()"><input id="todo-new" class="input grow" placeholder="Ex.: Pegar Rafa às 16h · fixo: Pagar Rafa !seg,qua" autocomplete="off" oninput="todoAlarmPeek(this)"><label id="todo-alarm-wrap" class="row gap-s small" style="display:none;align-items:center;white-space:nowrap"><input type="checkbox" id="todo-alarm"> Alarme</label><button class="btn sm" data-act="todo-add">Adicionar</button></form>
     <div class="seg" style="margin-top:12px">${TABS.map(([v, l]) => `<button class="${tab === v ? 'on' : ''}" data-act="todo-tab" data-v="${v}">${l}</button>`).join('')}</div>
     <div class="row between" style="margin-top:8px"><span class="faint small">Ordem: ${todoSortMode() === 'manual' ? '<b>minha ordem</b>' : '<button class="btn sm ghost" data-act="todo-sort" data-v="manual">minha ordem</button>'} · ${todoSortMode() === 'alpha' ? '<b>A–Z</b>' : '<button class="btn sm ghost" data-act="todo-sort" data-v="alpha">A–Z</button>'}</span></div>
-    <div class="todo-list" style="margin-top:12px">${lista}</div>
+    <div class="todo-list" style="margin-top:12px">${todoSelBarHTML()}${lista}</div>
     ${sug.length ? `<div class="lbl" style="margin-top:16px">Sugestões</div>${sug.map(x => `<div class="row between small res-row"><span>${esc(x.title)}${x.deadline ? ` <span class="${x.deadline === todoToday() ? 'late' : 'faint'}">· ${x.deadline === todoToday() ? 'entrega hoje' : 'prazo ' + fmtDate(x.deadline)}</span>` : ''}</span><button class="btn sm" data-act="todo-suggest" data-title="${esc(x.title)}" data-deadline="${x.deadline || ''}" data-task="${x.taskId || ''}">Criar to-do</button></div>`).join('')}` : ''}
     ${tab === 'open' && fixed.length ? `<div class="lbl" style="margin-top:16px">Fixos</div>${fixed.map(f => `<div class="row between small res-row"><span>${esc(f.title)} <span class="faint">· ${f.days.length === 7 ? 'todo dia' : f.days.map(d => TODO_DAY_NAMES[d]).join(', ')}</span></span><button class="icon-btn ghost" data-act="todo-fixed-del" data-id="${f.id}" title="Remover fixo">×</button></div>`).join('')}` : ''}
   </div></div>${todoRelatorioHTML(all)}</div>`;
@@ -848,7 +849,7 @@ function sidePanelHTML() {
     ${pixSideHTML()}
     <div class="card"><div class="row between"><b>To-do</b><span class="row gap-s"><span class="faint small">${todos.filter(t => t.status !== 'done').length} abertas</span><button class="btn sm ghost" data-act="go" data-route="todo">Ver todos</button></span></div>
       <form class="row gap-s" onsubmit="event.preventDefault();ACTIONS['todo-add']()"><input id="todo-new" class="input grow" placeholder="Ex.: Pegar Rafa às 16h" autocomplete="off" oninput="todoAlarmPeek(this)"><label id="todo-alarm-wrap" class="row gap-s small" style="display:none;align-items:center;white-space:nowrap"><input type="checkbox" id="todo-alarm"> Alarme</label><button class="btn sm" data-act="todo-add">Adicionar</button></form>
-      <div class="todo-list">${todoGroupsHTML(todos.filter(t => t.status !== 'done'))}${todoFeitasHoje(todos).map(todoItemHTML).join('')}</div>
+      <div class="todo-list">${todoSelBarHTML()}${todoGroupsHTML(todos.filter(t => t.status !== 'done'))}${todoFeitasHoje(todos).map(todoItemHTML).join('')}</div>
     </div>
     <div class="card"><div class="row between"><b>Avisos</b><button class="btn sm ghost" data-act="go" data-route="notices">Ver todos</button></div>
       ${pend.length ? pend.map(n => `<div class="side-notice" data-act="notice-open" data-id="${n.id}" style="cursor:pointer" title="Ir até o item para resolver"><div class="small"><b>${esc(n.title)}</b>${n.kind === 'pause' ? '' : `<div class="faint">${esc(n.body || '')}</div>`}</div>${noticeButtons(n)}</div>`).join('') : '<span class="faint small">Sem avisos pendentes.</span>'}
@@ -1059,3 +1060,159 @@ ACTIONS['rodx-cobrar'] = (el) => { const n = db.get('tempo_notices', el.dataset.
   const c = clientOf(p); const st = statuses('quote').find(x => x.name === 'Rascunho') || statuses('quote')[0];
   const q = db.insert('tempo_quotes', { name: `Rodada extra (${n.data.rodx}ª) · ${p.name}`, agency_id: c?.agency_id || null, client_id: c?.id || p.client_id, status_id: st?.id || null, value: n.data.preco || null, est_hours: null, sent_at: null, valid_until: null, work_type_id: p.work_type_id || null, notes: `Rodada de alteração além das ${p.revisions_included} incluídas no projeto ${p.name}.`, followups: [], project_id: null, revisions_included: 0, extra_revision_price: null, calc: { extraDe: p.id, rodada: n.data.rodx } });
   decideNotice(n, 'accepted', 'Proposta da rodada extra criada'); toast('Proposta da rodada extra criada'); render(); if (typeof openQuote === 'function') openQuote(q.id); };
+
+/* ---- To-do: selecionar vários (2/12) ----
+   Shift+clique (ou ⌘/Ctrl+clique) marca ou desmarca um to-do aberto. Com algum marcado, aparece uma barra no topo da lista:
+   Para hoje · Amanhã · Concluir · Editar (a janela de edição em grupo só aplica os campos mexidos). Esc limpa a seleção. */
+const todoSelIds = () => (S.todoSel || []).filter(id => { const n = db.get('tempo_notices', id); return n && n.kind === 'todo' && n.status !== 'done'; });
+function todoSelToggle(id) {
+  const cur = todoSelIds();
+  S.todoSel = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
+  render();
+}
+function todoSelBarHTML() {
+  const ids = todoSelIds(); if (!ids.length) return '';
+  return `<div class="todo-selbar"><span class="small"><b>${ids.length}</b> ${ids.length === 1 ? 'selecionado' : 'selecionados'}</span><span class="grow"></span>
+    <button class="btn sm" data-act="todo-sel-dia" data-d="0" data-tip="Passa os selecionados para hoje, cada um com a hora que já tinha">Para hoje</button>
+    <button class="btn sm" data-act="todo-sel-dia" data-d="1" data-tip="Passa os selecionados para amanhã, cada um com a hora que já tinha">Amanhã</button>
+    <button class="btn sm" data-act="todo-sel-feito" data-tip="Marca os selecionados como feitos">Concluir</button>
+    <button class="btn sm primary" data-act="todo-sel-editar" data-tip="Edita os selecionados de uma vez: só o que você mexer vale para todos (o título de cada um fica)">Editar</button>
+    <button class="btn icon sm ghost" data-act="todo-sel-limpar" aria-label="Limpar seleção" data-tip="Limpar a seleção (Esc)">${icon('x')}</button></div>`;
+}
+/* Muda o dia de um to-do mantendo a hora dele (sem data → dia sem hora). Conta "adiado" como na edição. */
+function todoMoverDia(id, dia) {
+  const n = db.get('tempo_notices', id); if (!n || n.status === 'done') return;
+  const d = { ...(n.data || {}) };
+  const hora = d.due ? d.due.slice(11, 16) : '20:00';
+  if (!d.due) d.semHora = true;
+  const due = `${dia}T${hora}`;
+  if (todoAdiou(d.due, due)) d.adiou = (d.adiou || 0) + 1;
+  if (d.alarm && d.due !== due) d.alarm_criado = false;
+  d.due = due;
+  db.update('tempo_notices', id, { data: d }, true);
+}
+ACTIONS['todo-sel-dia'] = (el) => {
+  const ids = todoSelIds(); const dt = new Date(); dt.setDate(dt.getDate() + Number(el.dataset.d || 0)); const dia = ymd(dt);
+  ids.forEach(id => todoMoverDia(id, dia));
+  S.todoSel = []; db.emit(); todoAlarmSync(); toast(`${ids.length} ${ids.length === 1 ? 'to-do' : 'to-dos'} para ${el.dataset.d === '0' ? 'hoje' : 'amanhã'}`);
+};
+ACTIONS['todo-sel-feito'] = () => {
+  const ids = todoSelIds();
+  ids.forEach(id => db.update('tempo_notices', id, { status: 'done', decided_at: nowISO() }, true));
+  S.todoSel = []; db.emit(); toast(`${ids.length} ${ids.length === 1 ? 'to-do concluído' : 'to-dos concluídos'}`);
+};
+ACTIONS['todo-sel-limpar'] = () => { S.todoSel = []; render(); };
+ACTIONS['todo-sel-editar'] = () => { const ids = todoSelIds(); if (ids.length === 1) openTodoModal(ids[0]); else if (ids.length) openTodoModalVarios(ids); };
+
+/* Aplica a edição em grupo: campos = só os mexidos ({ dia, hora, fim, prazo, lig, est, alarme, nota }; undefined = não mexeu). */
+function todoAplicarVarios(ids, c) {
+  ids.forEach(id => {
+    const n = db.get('tempo_notices', id); if (!n) return;
+    const old = n.data || {}; const d = { ...old }; const patch = {};
+    let dia = d.due ? d.due.slice(0, 10) : '';
+    let hora = d.due && !todoSemHora(d) ? d.due.slice(11, 16) : '';
+    if (c.dia !== undefined) dia = c.dia;
+    if (c.hora !== undefined) hora = c.hora;
+    if (!dia) { delete d.due; delete d.end; delete d.deadline; delete d.semHora; }
+    else {
+      d.due = `${dia}T${hora || '20:00'}`; d.semHora = !hora;
+      if (c.fim !== undefined) d.end = c.fim || null;
+      if (c.prazo !== undefined) d.deadline = !!c.prazo;
+      if (d.end) d.deadline = false;
+    }
+    if (todoAdiou(old.due, d.due)) d.adiou = (old.adiou || 0) + 1;
+    if (c.lig !== undefined) { delete d.project_id; delete d.client_id; if (c.lig.startsWith('p:')) d.project_id = c.lig.slice(2); else if (c.lig.startsWith('c:')) d.client_id = c.lig.slice(2); d.link_manual = true; }
+    if (c.est !== undefined) { if (c.est > 0) d.est = c.est; else delete d.est; }
+    if (c.alarme !== undefined) { if (c.alarme && d.due) { if (!old.alarm || old.due !== d.due) d.alarm_criado = false; d.alarm = true; } else { delete d.alarm; delete d.alarm_criado; } }
+    else if (d.alarm && old.due !== d.due) d.alarm_criado = false;
+    if (c.nota !== undefined) patch.body = c.nota;
+    db.update('tempo_notices', id, { ...patch, data: d }, true);
+  });
+}
+function openTodoModalVarios(ids) {
+  const ns = ids.map(id => db.get('tempo_notices', id)).filter(Boolean); if (!ns.length) return;
+  const igual = (f) => { const v = ns.map(f); return v.every(x => x === v[0]) ? { ok: true, v: v[0] } : { ok: false }; };
+  const fDia = igual(n => n.data?.due ? n.data.due.slice(0, 10) : '');
+  const fHora = igual(n => n.data?.due && !todoSemHora(n.data) ? n.data.due.slice(11, 16) : '');
+  const fFim = igual(n => n.data?.end || '');
+  const fPrazo = igual(n => !!n.data?.deadline);
+  const fLig = igual(n => n.data?.project_id ? 'p:' + n.data.project_id : n.data?.client_id ? 'c:' + n.data.client_id : '');
+  const fEst = igual(n => n.data?.est || '');
+  const fAl = igual(n => !!n.data?.alarm);
+  const fNota = igual(n => n.body || '');
+  const VAR = 'vários';
+  const ativo = (p) => !p.archived && !['done', 'closed', 'cancelled'].includes(db.get('tempo_status_options', p.status_id)?.category);
+  const projs = db.all('tempo_projects').filter(ativo).sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR'));
+  const cls = db.all('tempo_clients').filter(c => !c.archived).sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR'));
+  const opt = (v, l) => `<option value="${v}" ${fLig.ok && fLig.v === v ? 'selected' : ''}>${esc(l)}</option>`;
+  const lblV = (l, f) => `${l}${f.ok ? '' : ` <span class="muted">· ${VAR}</span>`}`;
+  openLayer({
+    render: () => `<div class="dh"><h2>Editar ${ns.length} to-dos</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+      <div class="db stack" style="gap:12px">
+        <div class="small muted">Só o que você mexer vale para todos. O título de cada um fica como está.</div>
+        <div class="todo-var-lista small">${ns.map(n => `<span class="tag">${esc(n.title)}</span>`).join('')}</div>
+        <div class="stack" style="gap:6px" data-dias-wrap>
+        <div class="field"><label for="tv-d">${lblV('Data', fDia)}</label><input id="tv-d" data-c="dia" type="date" class="input" style="width:100%;min-width:0" value="${fDia.ok ? fDia.v : ''}" data-tip="Muda só o dia: cada to-do mantém a hora que tinha, a não ser que você mude o Começo"></div>
+        ${emDiasHTML(true)}
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end">
+          <div class="field" style="min-width:0"><label for="tv-h">${lblV('Começo', fHora)}</label><input id="tv-h" data-c="hora" type="text" inputmode="numeric" maxlength="5" placeholder="${fHora.ok ? 'hh:mm' : VAR}" class="input td-hora" style="width:100%;min-width:0" value="${fHora.ok ? fHora.v : ''}" data-tip="Digite só os números: 1300 vira 13:00. Vale para todos"></div>
+          <div class="field" style="min-width:0"><label for="tv-f">${lblV('Fim', fFim)}</label><input id="tv-f" data-c="fim" type="text" inputmode="numeric" maxlength="5" placeholder="${fFim.ok ? 'hh:mm' : VAR}" class="input td-hora" style="width:100%;min-width:0" value="${fFim.ok ? fFim.v : ''}" data-tip="Digite só os números: 1730 vira 17:30. Vale para todos"></div>
+          <label class="check small" style="height:var(--ctl-h,40px);display:flex;align-items:center;gap:6px" data-tip="Aparece como &quot;até hoje 18h&quot;: é um limite, não um horário marcado${fPrazo.ok ? '' : '. Hoje está diferente entre os selecionados'}"><input type="checkbox" id="tv-prazo" data-c="prazo" ${fPrazo.ok && fPrazo.v ? 'checked' : ''}> ${lblV('É prazo', fPrazo)}</label>
+        </div>
+        </div>
+        <div class="field"><label for="tv-l">${lblV('Projeto ou cliente', fLig)}</label><select id="tv-l" data-c="lig" class="input">${fLig.ok ? '' : `<option value="__manter" selected>Manter o de cada um (${VAR})</option>`}${opt('', 'Nenhum')}
+          ${projs.length ? `<optgroup label="Projetos">${projs.map(p => { const c = db.get('tempo_clients', p.client_id); return opt('p:' + p.id, p.name + (c ? ' · ' + c.name : '')); }).join('')}</optgroup>` : ''}
+          ${cls.length ? `<optgroup label="Clientes">${cls.map(c => opt('c:' + c.id, c.name)).join('')}</optgroup>` : ''}</select></div>
+        <div class="row gap-s" style="flex-wrap:wrap;align-items:flex-end">
+          <div class="field"><label for="tv-e">${lblV('Estimativa (min)', fEst)}</label><input id="tv-e" data-c="est" type="number" min="0" step="5" class="input" style="width:120px" placeholder="${fEst.ok ? '' : VAR}" value="${fEst.ok ? fEst.v : ''}"></div>
+          <label class="check small" style="margin-bottom:8px" data-tip="Cria um lembrete com alarme no app Lembretes (Mac e iPhone). Só vale para os que têm dia e hora."><input type="checkbox" id="tv-a" data-c="alarme" ${fAl.ok && fAl.v ? 'checked' : ''}> ${lblV('Alarme', fAl)}</label>
+        </div>
+        <div class="field"><label for="tv-n">${lblV('Anotação', fNota)}</label><textarea id="tv-n" data-c="nota" class="input" rows="3" placeholder="${fNota.ok ? '' : VAR + ' (escreva para trocar a de todos)'}">${fNota.ok ? esc(fNota.v) : ''}</textarea></div>
+      </div>
+      <div class="df"><button class="btn danger" data-x="del" data-tip="Exclui os ${ns.length} to-dos selecionados">Excluir ${ns.length}</button><span class="grow"></span><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-x="ok">Salvar</button></div>`,
+    onMount: (ly) => {
+      const mexeu = (ev) => { const i = ev.target.closest?.('[data-c]'); if (i) i.dataset.mexido = '1'; };
+      ly.box.addEventListener('input', mexeu); ly.box.addEventListener('change', mexeu);
+      ly.box.addEventListener('input', (ev) => {
+        const i = ev.target; if (!i.matches?.('.td-hora')) return;
+        const dg = i.value.replace(/\D/g, '').slice(0, 4);
+        if (dg.length >= 3) i.value = dg.length === 3 ? `${dg[0]}:${dg.slice(1)}` : `${dg.slice(0, 2)}:${dg.slice(2)}`; else i.value = dg;
+      });
+      ly.box.addEventListener('focusout', (ev) => { const i = ev.target; if (i.matches?.('.td-hora') && i.value) i.value = todoHoraNorm(i.value); });
+      const salvar = () => {
+        const c = {}; const v = (k) => ly.box.querySelector(`[data-c="${k}"]`); const m = (k) => v(k)?.dataset.mexido === '1';
+        if (m('dia')) c.dia = v('dia').value;
+        if (m('hora')) c.hora = todoHoraNorm(v('hora').value);
+        if (m('fim')) c.fim = todoHoraNorm(v('fim').value);
+        if (m('prazo')) c.prazo = v('prazo').checked;
+        if (m('lig') && v('lig').value !== '__manter') c.lig = v('lig').value;
+        if (m('est')) c.est = Number(v('est').value) || 0;
+        if (m('alarme')) c.alarme = v('alarme').checked;
+        if (m('nota')) c.nota = v('nota').value.trim();
+        const ids2 = ns.map(n => n.id);
+        todoAplicarVarios(ids2, c);
+        S.todoSel = []; db.emit(); todoAlarmSync(); toast(Object.keys(c).length ? `${ids2.length} to-dos salvos` : 'Nada mudou');
+        ly.close();
+      };
+      ly.box.addEventListener('click', async (ev) => {
+        if (ev.target.closest('[data-x="ok"]')) salvar();
+        else if (ev.target.closest('[data-x="del"]')) {
+          const ok = await confirmBox({ title: `Excluir ${ns.length} to-dos?`, body: ns.map(n => esc(n.title)).join('<br>'), ok: 'Excluir', danger: true });
+          if (!ok) return;
+          ly.close(); ns.forEach(n => ACTIONS['todo-del']({ dataset: { id: n.id } })); S.todoSel = []; db.emit();
+        }
+      });
+      ly.box.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { ev.preventDefault(); if (ev.target.matches('[data-dias-n]')) emDiasApply(ev.target); salvar(); } });
+    },
+  });
+}
+if (typeof document !== 'undefined') {
+  // captura antes das ações normais: com Shift/⌘/Ctrl, o clique na linha seleciona em vez de abrir, marcar ou arrastar
+  document.addEventListener('mousedown', (e) => { if ((e.shiftKey || e.metaKey || e.ctrlKey) && e.target.closest?.('.todo[data-tid]:not(.done)') && !e.target.closest('input,textarea')) e.preventDefault(); }, true);
+  document.addEventListener('click', (e) => {
+    if (!(e.shiftKey || e.metaKey || e.ctrlKey)) return;
+    const row = e.target.closest?.('.todo[data-tid]'); if (!row || row.classList.contains('done') || row.querySelector('#todo-edit')) return;
+    e.preventDefault(); e.stopPropagation(); todoSelToggle(row.dataset.tid);
+  }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && todoSelIds().length && !document.querySelector('.layer, .modal-bg, [role="dialog"]')) { S.todoSel = []; render(); } });
+}

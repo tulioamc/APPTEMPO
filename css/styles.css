@@ -4385,3 +4385,17 @@ html.v3 .pl-todo-ck.on:hover, html.v3 .hj-ck.ok:hover { background: var(--ok); }
 .pl-bj-pes { margin-top: auto; flex-wrap: nowrap; }
 .pl-bj-pill { font-size: 10px; padding: 0 7px; line-height: 15px; white-space: nowrap; }
 .pl-bj-lista { gap: 6px; }
+
+/* To-do: seleção de vários (2/12) */
+.todo.sel { background: #fff; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--fg); padding-left: 8px; padding-right: 8px; }
+html.v3 .side-panel .todo.sel { padding-left: 8px; padding-right: 8px; }
+.todo-selbar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 8px 8px 14px; margin-bottom: 6px; border-radius: 999px; background: var(--fg); color: #fff; }
+.todo-selbar .btn { background: #fff; color: #121212; border-color: transparent; }
+.todo-selbar .btn:hover { background: var(--surface-2); color: #121212; }
+.todo-selbar .btn:active { background: #e4e4df; color: #121212; }
+.todo-selbar .btn.primary { background: var(--v3-menta, #7CD992); color: #121212; }
+.todo-selbar .btn.primary:hover { background: #9be3ac; color: #121212; }
+.todo-selbar .btn.icon { width: 28px; height: 28px; min-width: 28px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.todo-selbar .btn.icon svg { width: 12px; height: 12px; }
+.todo-var-lista { display: flex; flex-wrap: wrap; gap: 6px; max-height: 84px; overflow: auto; }
+.todo-var-lista .tag { background: var(--surface-2); color: var(--fg); }
