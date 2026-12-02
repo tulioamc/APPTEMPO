@@ -4406,3 +4406,9 @@ html.v3 .todo-selbar .btn.primary:active, .todo-selbar .btn.primary:active { bac
 .todo-selbar .btn.icon svg { width: 12px; height: 12px; }
 .todo-var-lista { display: flex; flex-wrap: wrap; gap: 6px; max-height: 84px; overflow: auto; }
 .todo-var-lista .tag { background: var(--surface-2); color: var(--fg); }
+
+/* V3.03.01: no celular (toque) o Calendário rola de lado e de cima com o dedo; blocos e grade deixam o toque passar */
+@media (pointer: coarse) {
+  .pl-semscroll { overflow-x: auto !important; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .pl-grade, .pl-grade > [data-dg], .pl-bloco, .pl-fixo, .pl-evento.todo, .pl-prazo { touch-action: pan-x pan-y; }
+}

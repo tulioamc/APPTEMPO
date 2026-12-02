@@ -1097,6 +1097,7 @@ ACTIONS['pl-encaixar'] = (el) => {
   };
   document.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || !e.target.closest) return;
+    if (e.pointerType === 'touch') return;   // celular: o dedo só rola o calendário (arrastar bloco é com mouse)
     if (e.target.closest('.pl-unpin, .pl-fx-bt, [data-tdrag]')) return;   // a linha de um to-do dentro do bloco arrasta só ela (arraste nativo, em plano-extras)
     const el = e.target.closest('[data-dg]'); if (!el) return;
     if (!e.target.closest('input, textarea, select, button')) e.preventDefault();   // não começa seleção de texto ao segurar o bloco
@@ -1317,6 +1318,7 @@ ACTIONS['pl-encaixar'] = (el) => {
   let c = null;
   const hDe = (grade, y) => Math.max(0, Math.min(24, Math.round(((y - grade.getBoundingClientRect().top) / PL_ALT) * 4) / 4));
   document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') return;   // celular: arrastar no vazio rola, não cria bloco
     if (e.button !== 0 || !e.target.classList || !e.target.classList.contains('pl-grade')) return;
     const col = e.target.closest('[data-pl-col]'); if (!col) return;
     const h0 = hDe(e.target, e.clientY);
