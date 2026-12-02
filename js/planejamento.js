@@ -370,12 +370,24 @@ function planoFk(x, dia) {
    depois entra um pouco mais para a direita e fica por cima, então o texto de cima de cada bloco nunca é coberto.
    Os que começam juntos (até 20 min de diferença) dividem a largura lado a lado. */
 function planoCascata(itens) {
-  // 24/11: o que cai no mesmo horário divide a largura lado a lado (como no Dia), em vez de entrar em cascata por cima.
-  // 25/11: to-dos e rotina maleável ficam POR CIMA (fundo translúcido), ocupando parte do bloco de baixo (planoSobrepor).
-  const fundo = itens.filter(x => x.k === 'fixo' && !planoSobreTipo(x)); fundo.forEach(x => { x._left = 0; x._w = 100; x._fundo = true; x._z = 0; });
-  const ord = planoFaixasLivre(itens.filter(x => x.k !== 'fixo' && !planoSobreTipo(x)));
-  ord.forEach((x, k) => { x._left = x._l * (100 / x._n) * PL_CALHA; x._w = 100 / x._n * PL_CALHA; x._nivel = 0; x._z = k + 1; x._txtFrac = undefined; });
-  return [...fundo, ...ord, ...planoSobrepor(itens.filter(planoSobreTipo), ord)];
+  // V3.03.05: faixas como no Figma. Cada item vai para a 1ª faixa livre no tempo; a faixa N entra 16 px para a direita e fica por cima.
+  // Quem tem outro por cima para um pouco antes da borda direita (o de cima passa pela calha).
+  const colW = PL_COLW_AGORA || globalThis.__PL_COLW || 160;
+  const step = 16 / colW * 100;
+  const ord = itens.slice().sort((x, y) => x.a - y.a || (y.b - y.a) - (x.b - x.a));
+  const faixas = [];
+  ord.forEach(x => {
+    let l = 0; while (faixas[l] && planoFimVisual(faixas[l]) > x.a + 1e-9) l++;
+    faixas[l] = x; x._l = l;
+  });
+  ord.forEach((x, k) => {
+    const fimX = planoFimVisual(x);
+    const coberto = ord.some(o => o._l > x._l && o.a < fimX - 1e-9 && planoFimVisual(o) > x.a + 1e-9);
+    const left = x._l * step;
+    const dir = coberto ? Math.min(100, 100 - 12.5 + x._l * step) : 100;
+    x._left = left; x._w = Math.max(30, dir - left); x._n = 1; x._z = k + 1 + x._l * 100; x._cima = x._l > 0; x._txtFrac = undefined;
+  });
+  return ord;
 }
 /* Itens que ficam por cima dos outros, com fundo translúcido e contorno inteiro: to-dos e rotina maleável
    (a fixada, inegociável, continua de fundo). */
@@ -580,6 +592,7 @@ function planoColHTML(dia, porDia, { alt = PL_ALT, unico = false, linhasTopo = 0
     if (x._choque) h = h.replace('class="', 'class="choque ').replace('data-tip="', 'data-tip="⚠ Bate no horário com outro item.&#10;');
     if (x._z) h = h.replace('style="', `style="z-index:${2 + x._z};`);
     if (x._sobre) h = h.replace('class="', 'class="pl-sobre ');
+    if (x._cima) h = h.replace('class="', 'class="pl-cima ');
     if (x._txtFrac && x._txtFrac < 0.99) h = h.replace('style="', `style="--txf:${(x._txtFrac * 100).toFixed(1)}%;`);
     if (x.k === 'feito' && x.f && primeiro[(x.f.pid || '') + '|' + (x.f.tid || '')] !== x) h = h.replace('class="', 'class="pl-rep ');
     const sk = x.k === 'plano' ? `p:${dia}:${x.bl.tid || x.bl.pid}:${x.bl.ini.toFixed(2)}` : x.k === 'todo' ? 't:' + x.e.id : '';

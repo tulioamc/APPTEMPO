@@ -4419,3 +4419,10 @@ html.v3 .todo-selbar .btn.primary:active, .todo-selbar .btn.primary:active { bac
 }
 /* V3.03.04: celular — a semana ficava com a largura dos 7 dias e puxava a página inteira para o lado; agora a grade tem a largura da tela e rola por dentro */
 @media (max-width: 900px) { .pl-corpo { align-items: stretch; } .pl-corpo-main { max-width: 100%; } }
+
+/* V3.03.05: blocos sobrepostos (Semana) como no Figma: o de cima tem degradê translúcido (70% em 25% da altura → 100% em 60%) e desfoca o que está embaixo */
+html.v3 .pl-grade > .pl-feito, html.v3 .pl-grade > .pl-bloco, html.v3 .pl-grade > .pl-evento, html.v3 .pl-grade > .pl-fixo { border-radius: 12px !important; }
+html.v3 .pl-grade > .pl-cima { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); opacity: 1 !important; }
+html.v3 .pl-grade > .pl-feito.pl-cima { background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 70%, transparent) 25%, var(--fc) 60%) !important; }
+html.v3 .pl-grade > .pl-bloco.pl-cima { background: linear-gradient(180deg, color-mix(in srgb, color-mix(in oklab, var(--fc) 20%, var(--surface)) 50%, transparent) 25%, color-mix(in oklab, var(--fc) 20%, var(--surface)) 60%) !important; }
+html.v3 .pl-grade > .pl-feito, html.v3 .pl-grade > .pl-bloco { padding-top: 3px !important; padding-bottom: 3px !important; }
