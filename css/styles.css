@@ -4686,6 +4686,9 @@ html.v3 .pl-modo > button:not(.on):hover { background: color-mix(in srgb, var(--
 html.v3 .pl-modo > button.on { background: #121212 !important; color: #fff !important; }
 
 /* V3.03.09 — Calendário conforme o componente NOVOS BOXES do Figma. */
+html.v3 .pl-grade > :is(.pl-feito, .pl-bloco, .pl-evento, .pl-fixo) {
+  font-family: Sora, var(--font-ui), sans-serif !important;
+}
 html.v3 .pl-grade > .pl-fixo {
   box-sizing: border-box;
   padding: 4px 4px 4px 8px !important;
@@ -4776,11 +4779,49 @@ html.v3 .pl-grade > .pl-feito {
   outline-offset: 0 !important;
   box-shadow: none !important;
 }
-html.v3 .pl-grade > .pl-fixo:not(.fundo):not(.por-cima):not(.real):not(.ajustado) {
-  background: linear-gradient(180deg, rgb(241 230 251 / 50%) 22.596%, rgb(241 230 251 / 100%) 70.673%) !important;
-  border: 1px solid #7B4FD6 !important;
-  color: #7B4FD6 !important;
+/* Rotinas seguem o componente do Figma: cor sólida quando sozinhas; degradê e blur só quando ficam por cima. */
+html.v3 .pl-grade > .pl-fixo {
+  box-sizing: border-box;
+  min-height: 24px !important;
+  padding: 3px 4px !important;
+  border: 1px solid color-mix(in srgb, var(--accent) 86%, var(--fg)) !important;
+  border-radius: 12px !important;
+  font-family: Sora, var(--font-ui), sans-serif !important;
+  opacity: 1 !important;
 }
+html.v3 .pl-grade > .pl-fixo:not(.fundo):not(.real) {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface)) !important;
+  color: var(--accent) !important;
+}
+html.v3 .pl-grade > .pl-fixo.por-cima {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface)) !important;
+  opacity: 1 !important;
+}
+html.v3 .pl-grade > .pl-fixo.pl-cima:not(.fundo):not(.real) {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, color-mix(in srgb, var(--accent) 10%, var(--surface)) 70%, transparent) 25%,
+    color-mix(in srgb, var(--accent) 10%, var(--surface)) 60%) !important;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+html.v3 .pl-grade > .pl-fixo > .pl-tx { font-family: Sora, var(--font-ui), sans-serif !important; padding-right: 34px; }
+html.v3 .pl-grade > .pl-fixo > .pl-tx b { font-family: Sora, var(--font-ui), sans-serif !important; font-size: 12px !important; font-weight: 600 !important; line-height: 14px !important; }
+html.v3 .pl-grade > .pl-fixo > .pl-tx em { font-family: Sora, var(--font-ui), sans-serif !important; font-size: 10px !important; font-weight: 400 !important; line-height: 12px !important; }
+html.v3 .pl-grade > .pl-fixo .pl-fx-bt button,
+html.v3 .pl-grade > .pl-fixo .pl-fx-bt .pl-fx-lock {
+  width: 14px !important; min-width: 14px !important;
+  height: 14px !important; min-height: 14px !important;
+  border: 1px solid color-mix(in srgb, currentColor 75%, transparent) !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+}
+html.v3 .pl-grade > .pl-fixo .pl-fx-bt button svg,
+html.v3 .pl-grade > .pl-fixo .pl-fx-bt .pl-fx-lock svg { width: 14px !important; height: 14px !important; }
+html.v3 .pl-grade > .pl-fixo .pl-fx-x { font-size: 14px !important; line-height: 12px !important; }
+html.v3 .pl-grade > .pl-fixo .pl-fx-bt { top: 4px !important; right: 4px !important; }
+html.v3 .pl-grade > .pl-fixo .pl-fx-x { display: none !important; }
+html.v3 .pl-grade > .pl-fixo:hover .pl-fx-x,
+html.v3 .pl-grade > .pl-fixo:focus-within .pl-fx-x { display: inline-flex !important; }
 /* A névoa lateral do grupo não pode ultrapassar a borda superior ou inferior do To-do. */
 html.v3 .pl-grade > .pl-evento.todo.grupo::after {
   top: 1px !important;
