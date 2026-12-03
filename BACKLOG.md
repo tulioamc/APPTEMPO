@@ -1216,3 +1216,7 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - Visão anual de Dias de Rafa: três meses por linha em telas estreitas.
 - Contadores mensais T, A e T/A ao lado do nome de cada mês, com cores correspondentes; T/A em cinza.
 - Contadores disponíveis em mobile e desktop.
+
+## V3.03.24
+- Calendário do Rafa: Fabi/Sarah (AT) muda automaticamente para a cor de Túlio quando Rafa dormiu com ele e para a cor de Amanda quando dormiu com ela.
+- Aloma em janeiro fica somente em 07/01 e 11/01, das 14h às 14h50.
