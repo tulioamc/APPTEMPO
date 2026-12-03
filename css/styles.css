@@ -4426,3 +4426,56 @@ html.v3 .pl-grade > .pl-cima { -webkit-backdrop-filter: blur(4px); backdrop-filt
 html.v3 .pl-grade > .pl-feito.pl-cima { background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 70%, transparent) 25%, var(--fc) 60%) !important; }
 html.v3 .pl-grade > .pl-bloco.pl-cima { background: linear-gradient(180deg, color-mix(in srgb, color-mix(in oklab, var(--fc) 20%, var(--surface)) 50%, transparent) 25%, color-mix(in oklab, var(--fc) 20%, var(--surface)) 60%) !important; }
 html.v3 .pl-grade > .pl-feito, html.v3 .pl-grade > .pl-bloco { padding-top: 3px !important; padding-bottom: 3px !important; }
+
+/* Fila 2/12: contornos inteiros nos blocos; conteúdo do to-do permanece dentro da pílula. */
+html.v3 .pl-grade > :is(.pl-feito, .pl-bloco, .pl-evento, .pl-fixo) {
+  outline: 1px solid color-mix(in oklab, currentColor 42%, transparent) !important;
+  outline-offset: -1px;
+  box-sizing: border-box;
+}
+html.v3 .pl-grade > .pl-evento.todo { border: 0 !important; }
+html.v3 .pl-grade > .pl-evento.todo.feito { outline-color: var(--surface) !important; }
+html.v3 .pl-grade > .pl-fixo { box-shadow: none !important; }
+html.v3 .pl-grade > .pl-bloco.cc:not(.curto) .pl-cc-top .pl-tx b {
+  display: block;
+  white-space: normal !important;
+  overflow: visible !important;
+  overflow-wrap: anywhere;
+  text-overflow: clip !important;
+}
+html.v3 .pl-grade > .pl-bloco.cc:not(.curto) :is(.pl-cc-l2, .pl-cc-l3) {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+html.v3 .pl-grade > .pl-bloco.cc.curto .pl-cc-top .pl-tx b {
+  display: block;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html.v3 .pl-grade > .pl-evento.todo.grupo {
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden !important;
+}
+html.v3 .pl-evento.todo.grupo .pl-tx,
+html.v3 .pl-evento.todo.grupo .pl-tg-li {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+html.v3 .pl-evento.todo.grupo .pl-tg-li b { flex: 1 1 0; width: auto; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+
+/* No celular, o bloco de cima continua destacando o de baixo com menos blur e uma cor mais leve. */
+@media (pointer: coarse) {
+  html.v3 .pl-grade > .pl-cima { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  html.v3 .pl-grade > .pl-feito.pl-cima {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 45%, transparent) 25%, color-mix(in srgb, var(--fc) 84%, transparent) 60%) !important;
+  }
+  html.v3 .pl-grade > .pl-bloco.pl-cima {
+    background: linear-gradient(180deg, color-mix(in srgb, color-mix(in oklab, var(--fc) 20%, var(--surface)) 35%, transparent) 25%, color-mix(in srgb, color-mix(in oklab, var(--fc) 20%, var(--surface)) 84%, transparent) 60%) !important;
+  }
+}
