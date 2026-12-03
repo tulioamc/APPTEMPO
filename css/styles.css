@@ -4897,7 +4897,7 @@ html.v3 .pl-grade > .pl-bloco.cc.auto { border-radius: 12px !important; }
 .rf-year-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px 14px; }
 .rf-year-month { min-width:0; }
 .rf-year-month h3 { margin:0 0 7px; font-size:.78em; font-weight:700; letter-spacing:.05em; color:var(--fg-2); }
-.rf-year-dots { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; justify-items:center; }
+.rf-year-dots { display:grid; grid-template-columns:repeat(7,max-content); gap:4px; justify-content:center; }
 .rf-year-empty { width:clamp(7px,1.15vw,11px); height:clamp(7px,1.15vw,11px); }
 .rf-year-dot { display:block; width:clamp(7px,1.15vw,11px); height:clamp(7px,1.15vw,11px); border-radius:50%; background:var(--surface-3,var(--line)); }
 .rf-year-dot.rf-T { background:#A100FF; }
