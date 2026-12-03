@@ -4971,3 +4971,23 @@ html.v3 .pl-grade > .pl-bloco.cc.auto { border-radius: 12px !important; }
 .pd-area-editor:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .pd-area-editor a { color: var(--accent); text-decoration: underline; }
 .pd-area-editor ul, .pd-area-editor ol { padding-left: 24px; }
+
+
+/* Hover Figma: entra em 24 frames, retorna em 12; rotação sorteada em cada entrada. */
+.rf-year-month { position:relative; z-index:0; }
+@media (hover:hover) and (pointer:fine) {
+  .rf-year-month:hover { z-index:2; }
+  .rf-year-card {
+    rotate:0deg;
+    scale:1;
+    transition:rotate 200ms cubic-bezier(.844,0,.5,1), scale 200ms cubic-bezier(.901,0,.409,1);
+  }
+  .rf-year-month:hover .rf-year-card {
+    rotate:var(--rf-year-tilt, 3deg);
+    scale:1.05;
+    transition:rotate 400ms cubic-bezier(.5,0,.178,1), scale 400ms cubic-bezier(.286,0,.017,1);
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .rf-year-card { rotate:0deg !important; scale:1 !important; transition:none !important; }
+}

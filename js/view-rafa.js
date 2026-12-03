@@ -232,7 +232,7 @@ VIEWS.rafa = () => {
   const anoVisao = RF.year || y;
   const mesesAno = RF_MES.map((nome, mi) => {
     const qtd = new Date(anoVisao, mi + 1, 0).getDate();
-    const inicio = 2; // No Figma, a primeira linha começa duas colunas à direita em todos os meses.
+    const inicio = rafaWd(anoVisao, mi + 1, 1); // Alinha a primeira data à semana Seg–Dom do calendário mensal.
     const vazios = Array.from({ length: inicio }, () => '<span class="rf-year-empty" aria-hidden="true"></span>').join('');
     const dias = Array.from({ length: qtd }, (_, di) => {
       const dt = new Date(anoVisao, mi, di + 1);
@@ -333,3 +333,25 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('drop', (e) => { if (!rfDe) return; const c = e.target.closest && e.target.closest('[data-rf-drag]'); if (!c) return; e.preventDefault(); e.stopPropagation(); const de = rfDe; rfDe = null; rafaTrocar(de, c.dataset.rfDrag); });
   document.addEventListener('dragend', () => { rfDe = null; document.querySelectorAll('.rf-alvo,.rf-arrastando').forEach(x => x.classList.remove('rf-alvo', 'rf-arrastando')); });
 }
+
+
+/* Hover do calendário anual: 0→24f ao entrar e 24→36f ao sair. */
+(() => {
+  if (window.__rfYearHoverMotionBound) return;
+  window.__rfYearHoverMotionBound = true;
+  let ponteiroAnterior = null;
+  document.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse') ponteiroAnterior = { x: e.clientX, y: e.clientY };
+  }, { passive: true });
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const mes = e.target.closest?.('.rf-year-month');
+    if (!mes || mes.contains(e.relatedTarget)) return;
+    const rect = mes.getBoundingClientRect();
+    const dx = ponteiroAnterior ? e.clientX - ponteiroAnterior.x : 0;
+    // CSS positivo gira no sentido horário: direita→esquerda é positivo.
+    const sentido = Math.abs(dx) > 0.5 ? (dx < 0 ? 1 : -1) : (e.clientX >= (rect.left + rect.right) / 2 ? 1 : -1);
+    const graus = 2 + Math.random() * 2;
+    mes.style.setProperty('--rf-year-tilt', `${(sentido * graus).toFixed(2)}deg`);
+  });
+})();
