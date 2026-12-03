@@ -93,8 +93,20 @@ class SupabaseAdapter {
       const res = await c.from(t).insert(body);
       // repetição de um envio que já tinha chegado (resposta perdida): a linha já existe, está certo
       if (res.error && res.error.code === '23505' && /_pkey/.test(res.error.message || '')) return { status: 200 };
-      // aviso/ajuste que outro aparelho criou ao mesmo tempo (mesma chave): já existe, está certo, sem alarme
-      if (res.error && res.error.code === '23505' && (t === 'tempo_notices' || t === 'tempo_settings')) return { status: 200 };
+      // Se a configuração já existe no banco, mas ainda não entrou no cache deste aparelho,
+      // transformar a tentativa de inserção em atualização. Ignorar a chave duplicada fazia
+      // a tela parecer salva e depois voltar ao valor anterior no próximo carregamento.
+      if (res.error && res.error.code === '23505' && t === 'tempo_settings' && op.body && op.body.key) {
+        const cur = await c.from(t).select('id').eq('key', op.body.key).maybeSingle();
+        if (cur.error) return cur;
+        if (!cur.data || !cur.data.id) return { status: 409, error: { message: 'A configuração já existe, mas não foi possível localizar sua linha para atualizar.' } };
+        const body = this.payload(t, op.body);
+        const saved = await c.from(t).update(body).eq('id', cur.data.id).select('id').maybeSingle();
+        if (saved.error) return saved;
+        return saved.data ? saved : { status: 404, error: { message: 'A configuração não foi atualizada no banco.' } };
+      }
+      // avisos repetidos continuam idempotentes.
+      if (res.error && res.error.code === '23505' && t === 'tempo_notices') return { status: 200 };
       return res;
     }
     if (k === 'update') {

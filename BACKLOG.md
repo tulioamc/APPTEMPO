@@ -1241,3 +1241,7 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 
 ## V3.03.28
 - Dias de Rafa anual: cartões ajustados aos frames Mac e iPhone do Figma. Mac usa quatro colunas maiores; iPhone, três colunas menores. Mês por extenso, pontos e contagens T/A/T-A dinâmicos seguem o registro real; controles e legenda permanecem.
+
+
+## V3.03.29
+- Calendário Rafa: correção de gravação de configurações quando a linha já existe no Supabase, mesmo que ainda não esteja no cache local. Lixeira no detalhe do dia apaga só aquela ocorrência recorrente; os demais dias e regras dinâmicas permanecem.

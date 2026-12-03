@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert');
 const { load } = require('./helpers');
 const setup = () => {
   const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/view-rafa.js', 'js/rafa-cal.js'],
-    ['db', 'RC', 'rcDemandas', 'rcChoques', 'rcSemQuem', 'rcStatsMes', 'rcMigrarM', 'rcFixosTulio', 'rcLado', 'rcCor', 'rcBaseComHistorico', 'rcRotErro', 'rafaCount'],
+    ['db', 'RC', 'rcDemandas', 'rcDiaHTML', 'rcChoques', 'rcSemQuem', 'rcStatsMes', 'rcMigrarM', 'rcFixosTulio', 'rcLado', 'rcCor', 'rcBaseComHistorico', 'rcRotErro', 'rafaCount'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true; return m;
 };
@@ -219,4 +219,36 @@ test('editor impede períodos da mesma terapeuta com data, dia e horário sobrep
   assert.match(m.rcRotErro(), /se sobrepõem/);
   m.RC.rot.alt[0].itens[0].periodos[1].desde = '2027-01-16';
   assert.equal(m.rcRotErro(), '');
+});
+
+test('apagar ocorrência de Fabi/Sarah em um dia preserva a recorrência e a regra dinâmica nos outros', () => {
+  const m = setup();
+  const porDormiu = {
+    T: { ini: '07:00', fim: '09:00', titulo: 'Fabi/Sarah · casa do Túlio' },
+    A: { ini: '09:00', fim: '11:00', titulo: 'Fabi/Sarah · casa da Amanda' }
+  };
+  m.db.setSetting('rafaRotina', { base: [], alt: [{
+    id: 'ferias', nome: 'Férias', ini: '2026-12-07', fim: '2026-12-31', modo: 'sobrepoe',
+    itens: [{ id: 'ter-at', titulo: 'Fabi/Sarah (AT)', periodos: [{
+      id: 'at-period', desde: '2026-12-07', ate: '2026-12-31', dias: [0],
+      ini: '07:00', fim: '09:00', quem: '', precisa: false, porDormiu, fallbackLado: 'A'
+    }] }]
+  }] });
+  const diaApagado = '2026-12-07', diaSeguinte = '2026-12-14';
+  assert.equal(m.rcDemandas(diaApagado)[0].titulo, 'Fabi/Sarah · casa da Amanda');
+  m.db.setSetting('rafaRotOcultos', { [diaApagado + '|at-period']: true });
+  assert.equal(m.rcDemandas(diaApagado).length, 0);
+  const proxima = m.rcDemandas(diaSeguinte);
+  assert.equal(proxima.length, 1);
+  assert.equal(proxima[0].titulo, 'Fabi/Sarah · casa da Amanda');
+  assert.equal(proxima[0].ini, 9);
+});
+
+test('detalhe diário oferece a lixeira na ocorrência e identifica que a exclusão é só do dia', () => {
+  const m = setup();
+  m.db.setSetting('rafaRotina', { base: [{ id: 'at', titulo: 'Fabi/Sarah (AT)', dias: [0], ini: '07:00', fim: '09:00', quem: '', precisa: false }], alt: [] });
+  const html = m.rcDiaHTML('2026-12-07');
+  assert.match(html, /data-act="rc-ocorrencia-apagar"/);
+  assert.match(html, /Apagar somente esta ocorrência/);
+  assert.match(html, /data-day="2026-12-07"/);
 });

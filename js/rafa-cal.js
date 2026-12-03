@@ -51,7 +51,8 @@ function rcItensDoDia(dia) {
   const planos = itens.flatMap(it => Array.isArray(it.periodos)
     ? it.periodos.map(p => ({ ...it, ...p, id: p.id, titulo: it.titulo || p.titulo, periodos: undefined }))
     : [it]);
-  return planos.filter(it => rcItemVale(it, dia));
+  const ocultos = db.setting('rafaRotOcultos', {}) || {};
+  return planos.filter(it => rcItemVale(it, dia) && !ocultos[dia + '|' + it.id]);
 }
 function rcDemandas(dia) {
   const ov = db.setting('rafaQuemDia', {}) || {}; const out = [];
@@ -133,7 +134,7 @@ function rcCelulaCls(iso) {
 const rcQuemOpts = (sel, comDorme) => `<option value="">Ninguém ainda</option>` + (comDorme ? `<option value="${RC_DORME}"${sel === RC_DORME ? ' selected' : ''}>Quem dormiu com ele (Dias de Rafa)</option>` : '') + ['T', 'A'].map(l => `<optgroup label="Lado ${RC_LADO[l]}">${rcPessoas().filter(p => p.lado === l).map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</optgroup>`).join('');
 function rcDiaHTML(iso) {
   const ds = rcDemandas(iso), ch = rcChoques(iso, ds);
-  const linhas = ds.map(d => `<div class="rc-dbl" style="${rcBlocoEstilo(d)}" data-fonte="${d.fonte}" data-id="${d.id}" data-tip="Toque para mudar o horário só neste dia"><div class="rc-l1"><b>${esc(d.titulo)}</b><span class="rc-hi">${rcFh(d.ini)}–${rcFh(d.fim)}${d.modo === 'online' ? ' · online' : ''}${d.mudouHora ? ' · só hoje' : ''}</span></div><div class="rc-dbl-h" hidden><input type="time" class="rc-dh" data-f="ini" value="${rcHM(d.ini)}" aria-label="Começa"><span>às</span><input type="time" class="rc-dh" data-f="fim" value="${rcHM(d.fim)}" aria-label="Termina"><span class="small">só neste dia</span></div><div class="rc-dbl-q">${d.precisa ? `<select class="rc-qd${d.quem ? '' : ' vazio'}" data-fonte="${d.fonte}" data-id="${d.id}" aria-label="Quem leva e busca" data-tip="Quem leva e busca neste compromisso (só neste dia)">${rcQuemOpts(d.quem)}</select>` : ''}${d.fonte === 'c' ? `<button type="button" class="rc-dbl-ed" data-act="rc-comp-edit" data-id="${d.id}" aria-label="Editar compromisso" data-tip="Editar este compromisso">${icon('edit')}</button>` : ''}</div></div>`).join('') || '<div class="small muted">Nada marcado neste dia (rotina ou compromisso).</div>';
+  const linhas = ds.map(d => `<div class="rc-dbl" style="${rcBlocoEstilo(d)}" data-fonte="${d.fonte}" data-id="${d.id}" data-tip="Toque para mudar o horário só neste dia"><div class="rc-l1"><b>${esc(d.titulo)}</b><span class="rc-hi">${rcFh(d.ini)}–${rcFh(d.fim)}${d.modo === 'online' ? ' · online' : ''}${d.mudouHora ? ' · só hoje' : ''}</span></div><div class="rc-dbl-h" hidden><input type="time" class="rc-dh" data-f="ini" value="${rcHM(d.ini)}" aria-label="Começa"><span>às</span><input type="time" class="rc-dh" data-f="fim" value="${rcHM(d.fim)}" aria-label="Termina"><span class="small">só neste dia</span></div><div class="rc-dbl-q">${d.precisa ? `<select class="rc-qd${d.quem ? '' : ' vazio'}" data-fonte="${d.fonte}" data-id="${d.id}" aria-label="Quem leva e busca" data-tip="Quem leva e busca neste compromisso (só neste dia)">${rcQuemOpts(d.quem)}</select>` : ''}${d.fonte === 'c' ? `<button type="button" class="rc-dbl-ed" data-act="rc-comp-edit" data-id="${d.id}" aria-label="Editar compromisso" data-tip="Editar este compromisso">${icon('edit')}</button>` : !d.auto ? `<button type="button" class="rc-dbl-ed rc-dbl-del" data-act="rc-ocorrencia-apagar" data-day="${iso}" data-id="${d.id}" aria-label="Apagar somente neste dia" data-tip="Apagar somente esta ocorrência; a rotina continua nos outros dias">${icon('trash')}</button>` : ''}</div></div>`).join('') || '<div class="small muted">Nada marcado neste dia (rotina ou compromisso).</div>';
   return `<div class="field" style="margin-top:12px"><span class="lbl">Quem leva e busca <span class="faint">(a letra acima é só com quem ele dorme)</span></span>
     <div class="rc-dems">${linhas}</div>
     ${ch.length ? `<div class="rc-aviso">${ch.map(c => esc(rcChoqueTxt(c))).join('<br>')}</div>` : ''}
@@ -497,6 +498,16 @@ ACTIONS['rc-dia'] = (el) => {
     <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-act="rc-dia-salvar" data-day="${iso}">Salvar</button></div>` });
 };
 ACTIONS['rc-dia-salvar'] = (el) => { rcDiaSalvar(el.dataset.day); document.querySelector('[data-act="close-layer"]')?.click(); db.emit(); };
+ACTIONS['rc-ocorrencia-apagar'] = async (el) => {
+  const dia = el.dataset.day, id = el.dataset.id;
+  const ocorrencia = rcDemandas(dia).find(d => d.fonte === 'r' && d.id === id && !d.auto);
+  if (!ocorrencia) return;
+  if (!(await confirmBox({ title: 'Apagar só neste dia?', body: `${ocorrencia.titulo} · ${fmtDate(dia)}. A rotina continua nos outros dias.`, ok: 'Apagar', danger: true }))) return;
+  const ocultos = { ...(db.setting('rafaRotOcultos', {}) || {}), [dia + '|' + id]: true };
+  db.setSetting('rafaRotOcultos', ocultos);
+  document.querySelector('[data-act="close-layer"]')?.click();
+  db.emit();
+};
 RC.vista = null; RC.dia = null;
 /* Contador de horas (Tulio × Amanda): só para o Tulio. Quando a área for compartilhada (etapa 2), quem entra como convidado não vê. */
 const rcVeHoras = () => !(typeof window !== 'undefined' && window.RAFA_CONVIDADO);
