@@ -4878,3 +4878,13 @@ html.v3 .pl-grade > .pl-fixo:focus-within > .pl-tx {
   padding-left: 8px !important;
   padding-top: 6px !important;
 }
+
+/* V3.03.18 — ícones originais do Figma nos controles das rotinas; registro com cliente em 12px. */
+html.v3 .pl-grade > .pl-bloco.cc { border-radius: 12px !important; }
+html.v3 .pl-grade > .pl-fixo .pl-fx-icon { display: block; width: 14px !important; height: 14px !important; }
+html.v3 .pl-grade > .pl-fixo .pl-fx-icon-hover { display: none; }
+html.v3 .pl-grade > .pl-fixo :is(.pl-fx-pin-btn, .pl-fx-x, .pl-fx-reset):hover .pl-fx-icon-normal,
+html.v3 .pl-grade > .pl-fixo :is(.pl-fx-pin-btn, .pl-fx-x, .pl-fx-reset):focus-visible .pl-fx-icon-normal { display: none; }
+html.v3 .pl-grade > .pl-fixo :is(.pl-fx-pin-btn, .pl-fx-x, .pl-fx-reset):hover .pl-fx-icon-hover,
+html.v3 .pl-grade > .pl-fixo :is(.pl-fx-pin-btn, .pl-fx-x, .pl-fx-reset):focus-visible .pl-fx-icon-hover { display: block; }
+html.v3 .pl-grade > .pl-fixo .pl-fx-bt :is(button, .pl-fx-lock) { border: 0 !important; background: transparent !important; color: inherit !important; box-shadow: none !important; }
