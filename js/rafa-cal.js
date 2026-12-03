@@ -60,6 +60,7 @@ function rcDemandas(dia) {
     out.push({
       id: it.id, fonte: 'r', titulo: pd.titulo || it.titulo || 'Rotina',
       ini: rcHora(h.ini || pd.ini || it.ini), fim: rcHora(h.fim || pd.fim || it.fim),
+      cor: it.porDormiu ? rcCor(rcQuemDormiu(dia)) : null,
       mudouHora: !!(h.ini || h.fim), dorme: it.quem === RC_DORME,
       quem: rcQuemReal((ov[dia + '|' + it.id] !== undefined ? ov[dia + '|' + it.id] : it.quem) || '', dia),
       precisa: it.precisa !== false, modo: it.modo || 'pres', tipo: 'rotina'
@@ -211,7 +212,7 @@ function rcRotRender(alvo) {
     <button type="button" class="btn sm ghost icon" data-act="rc-it-del" data-i="${i}" data-tip="Tirar este item da rotina">${icon('x')}</button></div>`;
   const diasTxt = (d) => { d = (d || []).slice().sort(); if (d.join() === '0,1,2,3,4') return 'seg a sex'; if (d.join() === '0,1,2,3,4,5,6') return 'todo dia'; return d.map(k => RF_WD[k].toLowerCase()).join(', ') || 'nenhum dia'; };
   const quemTxt = (q) => q === RC_DORME ? 'quem dormiu com ele' : q ? esc(rcNome(q).split(' (')[0]) : 'sem responsável';
-  const resumo = (it, i) => { const ab = RC.itAberto === it.id; const c = it.quem && it.quem !== RC_DORME ? rcCor(it.quem) : it.quem === RC_DORME ? 'linear-gradient(90deg,#A100FF 50%,#DF6788 50%)' : '#111';
+  const resumo = (it, i) => { const ab = RC.itAberto === it.id; const c = it.porDormiu ? `linear-gradient(90deg,${rcCor('T')} 50%,${rcCor('A')} 50%)` : it.quem && it.quem !== RC_DORME ? rcCor(it.quem) : it.quem === RC_DORME ? 'linear-gradient(90deg,#A100FF 50%,#DF6788 50%)' : '#111';
     return `<div class="rc-rot-it${ab ? ' aberto' : ''}"><button type="button" class="rc-rot-res" data-act="rc-it-abre" data-id="${it.id}" aria-expanded="${ab}" data-tip="${ab ? 'Fechar a edição deste item' : 'Abrir para editar'}"><i style="background:${c}"></i><b>${esc(it.titulo)}</b><span class="small muted">${diasTxt(it.dias)} · ${it.ini}–${it.fim} · ${quemTxt(it.quem)}${it.modo === 'online' ? ' · online' : ''}</span><span class="rc-rot-chev">${icon(ab ? 'chevD' : 'chevR')}</span></button>${ab ? linha(it, i) : ''}</div>`; };
   box.innerHTML = `${abas}${cab}<div class="rc-rot-lista">${itens.map(resumo).join('') || '<div class="small muted" style="padding:10px 0">Nenhum item ainda.</div>'}</div>
     <button type="button" class="btn sm" data-act="rc-it-novo" style="margin-top:8px" data-tip="Adiciona um item à rotina (ex.: levar na escola, buscar, terapia fixa)">${icon('plus')} Item</button>
@@ -564,6 +565,7 @@ ACTIONS['rc-melhor'] = () => {
 /* ---------- blocos coloridos (cor de quem está com ele) ---------- */
 function rcTextoSobre(hex) { const h = String(hex || '').replace('#', ''); if (h.length < 6) return '#111'; const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? '#111' : '#fff'; }
 function rcBlocoEstilo(d) { if (d.auto && d.quem) { const c = rcCor(d.quem); return `background:color-mix(in srgb, ${c} 20%, transparent);color:${rcTextoSobre(c) === '#fff' ? '#111' : '#111'}`; }   /* almoço: bloco especial, cor da pessoa a 20% */
+  if (d.cor) return `background:${d.cor};color:${rcTextoSobre(d.cor)}`;
   if (!d.quem) return rcFalta(d) ? 'background:#111;color:#fff;box-shadow:inset 0 0 0 2px #EAB308' : 'background:#111;color:#fff';   /* sem responsável: preto (com contorno amarelo quando precisa de alguém) */ const c = rcCor(d.quem); return `background:${c};color:${rcTextoSobre(c)}`; }
 const rcQuemCurto = (d) => d.quem ? esc(rcNome(d.quem).split(' (')[0]) : rcFalta(d) ? 'quem foi?' : '';
 const rcBlocoTip = (d) => esc(`${rcFh(d.ini)}–${rcFh(d.fim)} ${d.titulo}${d.modo === 'online' ? ' (online)' : ''}\n${d.quem ? 'Com ' + rcNome(d.quem) : d.precisa ? 'Sem responsável' : 'Não precisa de ninguém'}\nClique para escolher quem vai${d.fonte === 'c' ? ' ou editar' : ''}`);
