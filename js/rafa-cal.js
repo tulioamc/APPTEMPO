@@ -48,7 +48,10 @@ const rcAltDoDia = (dia) => rcRotina().alt.find(a => a.ini && a.fim && a.ini <= 
 function rcItensDoDia(dia) {
   const r = rcRotina(), a = rcAltDoDia(dia);
   const itens = !a ? r.base : a.modo === 'paralelo' ? [...r.base, ...(a.itens || [])] : (a.itens || []);
-  return itens.filter(it => rcItemVale(it, dia));
+  const planos = itens.flatMap(it => Array.isArray(it.periodos)
+    ? it.periodos.map(p => ({ ...it, ...p, id: p.id, titulo: it.titulo || p.titulo, periodos: undefined }))
+    : [it]);
+  return planos.filter(it => rcItemVale(it, dia));
 }
 function rcDemandas(dia) {
   const ov = db.setting('rafaQuemDia', {}) || {}; const out = [];
@@ -61,6 +64,7 @@ function rcDemandas(dia) {
       id: it.id, fonte: 'r', titulo: pd.titulo || it.titulo || 'Rotina',
       ini: rcHora(h.ini || pd.ini || it.ini), fim: rcHora(h.fim || pd.fim || it.fim),
       cor: it.porDormiu ? rcCor(rcQuemDormiu(dia)) : null,
+      cor: it.porDormiu && rcQuemDormiu(dia) ? rcCor(rcQuemDormiu(dia)) : null,
       mudouHora: !!(h.ini || h.fim), dorme: it.quem === RC_DORME,
       quem: rcQuemReal((ov[dia + '|' + it.id] !== undefined ? ov[dia + '|' + it.id] : it.quem) || '', dia),
       precisa: it.precisa !== false, modo: it.modo || 'pres', tipo: 'rotina'
@@ -273,7 +277,11 @@ ACTIONS['rc-pes-del'] = async (el) => { const p = rcPessoa(el.dataset.id); if (!
   if (!(await confirmBox({ title: `Tirar ${p.nome}?`, body: 'Os compromissos dela ficam sem responsável.', ok: 'Tirar', danger: true }))) return;
   rcPessoasSalvar(rcPessoas().filter(x => x.id !== p.id));
   db.setSetting('rafaComp', rcComps().map(c => c.quem === p.id ? { ...c, quem: '' } : c));
-  const r = rcRotina(); const lim = (l) => l.map(i => i.quem === p.id ? { ...i, quem: '' } : i); rcRotSalvar({ base: lim(r.base), alt: r.alt.map(a => ({ ...a, itens: lim(a.itens || []) })) }); db.emit(); };
+  const r = rcRotina();
+  const lim = (l) => l.map(i => Array.isArray(i.periodos)
+    ? { ...i, periodos: i.periodos.map(pr => pr.quem === p.id ? { ...pr, quem: '' } : pr) }
+    : i.quem === p.id ? { ...i, quem: '' } : i);
+  rcRotSalvar({ base: lim(r.base), alt: r.alt.map(a => ({ ...a, itens: lim(a.itens || []) })) }); db.emit(); };
 ACTIONS['rc-pes-nova'] = () => {
   const l = openLayer({ html: `<div class="dh"><h2>Outra pessoa</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack" style="gap:10px"><div class="field"><label for="rp-n">Nome</label><input id="rp-n" class="input" placeholder="ex.: Vizinha, motorista da van" autocomplete="off"></div>
