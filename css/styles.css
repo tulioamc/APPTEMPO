@@ -4957,3 +4957,8 @@ html.v3 .pl-grade > .pl-bloco.cc.auto { border-radius: 12px !important; }
   .rf-year-legend { gap:7px 10px; margin-top:10px; font-size:.68em; }
   .rf-year-key { width:7px; height:7px; }
 }
+
+
+/* Feriado municipal exibido nos calendários de Rafa */
+.rc-feriado-dia { display: inline-flex; width: fit-content; margin: 0 0 6px; }
+.rc-feriado-mes { align-self: flex-start; font-size: .58em; line-height: 1.25; padding: 1px 4px; }

@@ -132,10 +132,17 @@ function rcCelulaCls(iso) {
 
 /* ---------- janela do dia: responsáveis ---------- */
 const rcQuemOpts = (sel, comDorme) => `<option value="">Ninguém ainda</option>` + (comDorme ? `<option value="${RC_DORME}"${sel === RC_DORME ? ' selected' : ''}>Quem dormiu com ele (Dias de Rafa)</option>` : '') + ['T', 'A'].map(l => `<optgroup label="Lado ${RC_LADO[l]}">${rcPessoas().filter(p => p.lado === l).map(p => `<option value="${p.id}"${p.id === sel ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</optgroup>`).join('');
+function rcFeriado(iso) {
+  if (typeof feriadosDoAno !== 'function') return null;
+  const ano = Number(String(iso).slice(0, 4));
+  return feriadosDoAno(ano).find(f => f.data === iso) || null;
+}
 function rcDiaHTML(iso) {
+  const feriado = rcFeriado(iso);
   const ds = rcDemandas(iso), ch = rcChoques(iso, ds);
   const linhas = ds.map(d => `<div class="rc-dbl" style="${rcBlocoEstilo(d)}" data-fonte="${d.fonte}" data-id="${d.id}" data-tip="Toque para mudar o horário só neste dia"><div class="rc-l1"><b>${esc(d.titulo)}</b><span class="rc-hi">${rcFh(d.ini)}–${rcFh(d.fim)}${d.modo === 'online' ? ' · online' : ''}${d.mudouHora ? ' · só hoje' : ''}</span></div><div class="rc-dbl-h" hidden><input type="time" class="rc-dh" data-f="ini" value="${rcHM(d.ini)}" aria-label="Começa"><span>às</span><input type="time" class="rc-dh" data-f="fim" value="${rcHM(d.fim)}" aria-label="Termina"><span class="small">só neste dia</span></div><div class="rc-dbl-q">${d.precisa ? `<select class="rc-qd${d.quem ? '' : ' vazio'}" data-fonte="${d.fonte}" data-id="${d.id}" aria-label="Quem leva e busca" data-tip="Quem leva e busca neste compromisso (só neste dia)">${rcQuemOpts(d.quem)}</select>` : ''}${d.fonte === 'c' ? `<button type="button" class="rc-dbl-ed" data-act="rc-comp-edit" data-id="${d.id}" aria-label="Editar compromisso" data-tip="Editar este compromisso">${icon('edit')}</button>` : !d.auto ? `<button type="button" class="rc-dbl-ed rc-dbl-del" data-act="rc-ocorrencia-apagar" data-day="${iso}" data-id="${d.id}" aria-label="Apagar somente neste dia" data-tip="Apagar somente esta ocorrência; a rotina continua nos outros dias">${icon('trash')}</button>` : ''}</div></div>`).join('') || '<div class="small muted">Nada marcado neste dia (rotina ou compromisso).</div>';
   return `<div class="field" style="margin-top:12px"><span class="lbl">Quem leva e busca <span class="faint">(a letra acima é só com quem ele dorme)</span></span>
+    ${feriado ? `<span class="pl-mc-tag fer rc-feriado-dia" data-tip="${esc(feriado.nome)}">Feriado municipal · ${esc(feriado.nome)}</span>` : ''}
     <div class="rc-dems">${linhas}</div>
     ${ch.length ? `<div class="rc-aviso">${ch.map(c => esc(rcChoqueTxt(c))).join('<br>')}</div>` : ''}
     <button type="button" class="btn sm" data-act="rc-comp-novo" data-day="${iso}" style="align-self:flex-start;margin-top:4px" data-tip="Marca terapia, médico, escola ou outro compromisso do Rafa neste dia">${icon('plus')} Compromisso neste dia</button></div>`;
@@ -551,8 +558,9 @@ function rcColunaHTML(dia) {
   return `<div class="rc-col" style="height:${(RC_H1 - RC_H0) * rcPx()}px" data-act="rc-dia" data-day="${dia}">${Array.from({ length: RC_H1 - RC_H0 }, (_, k) => `<div class="rc-hl" style="top:${k * rcPx()}px"></div>`).join('')}${linhaAgora}${blocos}${rcRemMarcasHTML(dia)}</div>`;
 }
 function rcCabDia(dia) {
+  const feriado = rcFeriado(dia);
   const who = rafaQuem(dia) === 'M' ? 'T' : rafaQuem(dia); const [y, m, d] = dia.split('-').map(Number);
-  return `<button type="button" class="rc-cab${dia === ymd(new Date()) ? ' hoje' : ''}" data-act="rc-ir-dia" data-day="${dia}" data-tip="Abrir este dia"><span>${RF_WD[rafaWd(y, m, d)]} ${d}/${m}</span>${who ? `<span class="rc-dorme rc-d-${who}" data-tip="Dorme com ${esc(RF_NOME[who] || '')}">${who === 'X' ? 'T/A' : who}</span>` : ''}</button>`;
+  return `<button type="button" class="rc-cab${dia === ymd(new Date()) ? ' hoje' : ''}" data-act="rc-ir-dia" data-day="${dia}" data-tip="${feriado ? `${esc(feriado.nome)} · ` : ''}Abrir este dia"><span>${RF_WD[rafaWd(y, m, d)]} ${d}/${m}</span>${who ? `<span class="rc-dorme rc-d-${who}" data-tip="Dorme com ${esc(RF_NOME[who] || '')}">${who === 'X' ? 'T/A' : who}</span>` : ''}</button>`;
 }
 function rcGradeHTML(dias) {
   const horas = Array.from({ length: RC_H1 - RC_H0 }, (_, k) => `<div class="rc-hr-l" style="top:${k * rcPx()}px">${RC_H0 + k}h</div>`).join('');
@@ -578,9 +586,9 @@ VIEWS.rafacal = () => {
     const rows = []; for (let cur = new Date(start); cur <= end;) { const w = []; for (let i = 0; i < 7; i++) { w.push(new Date(cur)); cur.setDate(cur.getDate() + 1); } rows.push(w); }
     vis = rows.flat().map(d => ymd(d));
     const cel = (dt) => {
-      const iso = ymd(dt), ds = rcDemandas(iso), ch = rcChoques(iso, ds); const who = rafaQuem(iso) === 'M' ? 'T' : rafaQuem(iso);
+      const iso = ymd(dt), feriado = rcFeriado(iso), ds = rcDemandas(iso), ch = rcChoques(iso, ds); const who = rafaQuem(iso) === 'M' ? 'T' : rafaQuem(iso);
       const sem = ds.some(rcFalta);
-      return `<div class="rf-cell rc-cel rf-none${dt.getMonth() === m - 1 ? '' : ' rf-off'}${rafaWd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()) >= 5 ? ' rf-we' : ''}${sem ? ' rc-sem' : ''}${ch.length ? ' rc-choque' : ''}" data-act="rc-dia" data-day="${iso}"><span class="rf-top"><button type="button" class="rf-n rc-n" data-act="rc-ir-dia" data-day="${iso}" data-tip="Ver o dia com horários">${dt.getDate()}</button>${who ? `<span class="rc-dorme rc-d-${who}" data-tip="Dorme com ${esc(RF_NOME[who] || '')}">${who === 'X' ? 'T/A' : who}</span>` : ''}${ch.length ? `<span class="rc-ch" data-tip="${esc(ch.map(rcChoqueTxt).join('\n'))}">!</span>` : ''}</span>${rcCel() ? `<span class="rc-barras">${ds.map(d => `<i style="${rcBlocoEstilo(d)}"></i>`).join('')}</span>` : ds.slice(0, 4).map(rcMiniBloco).join('') + (ds.length > 4 ? `<span class="small muted">+${ds.length - 4}</span>` : '')}</div>`;
+      return `<div class="rf-cell rc-cel rf-none${dt.getMonth() === m - 1 ? '' : ' rf-off'}${rafaWd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()) >= 5 ? ' rf-we' : ''}${sem ? ' rc-sem' : ''}${ch.length ? ' rc-choque' : ''}" data-act="rc-dia" data-day="${iso}"><span class="rf-top"><button type="button" class="rf-n rc-n" data-act="rc-ir-dia" data-day="${iso}" data-tip="Ver o dia com horários">${dt.getDate()}</button>${who ? `<span class="rc-dorme rc-d-${who}" data-tip="Dorme com ${esc(RF_NOME[who] || '')}">${who === 'X' ? 'T/A' : who}</span>` : ''}${ch.length ? `<span class="rc-ch" data-tip="${esc(ch.map(rcChoqueTxt).join('\n'))}">!</span>` : ''}</span>${feriado ? `<span class="pl-mc-tag fer rc-feriado-mes" data-tip="${esc(feriado.nome)}">Feriado</span>` : ''}${rcCel() ? `<span class="rc-barras">${ds.map(d => `<i style="${rcBlocoEstilo(d)}"></i>`).join('')}</span>` : ds.slice(0, 4).map(rcMiniBloco).join('') + (ds.length > 4 ? `<span class="small muted">+${ds.length - 4}</span>` : '')}</div>`;
     };
     const sumSem = (w) => { let t = 0, a = 0; w.forEach(dt => rcDemandas(ymd(dt)).forEach(x => { const l = rcLado(x.quem); if (l === 'T') t += x.fim - x.ini; else if (l === 'A') a += x.fim - x.ini; })); return t || a ? `<span class="rf-t" data-tip="Horas com o lado do Tulio na semana">${rcFh1(t)}</span> <span class="rf-a" data-tip="Horas com o lado da Amanda na semana">${rcFh1(a)}</span>` : '<span class="faint">—</span>'; };
     const sh = false;   /* horas só em "Responsabilidades", embaixo */

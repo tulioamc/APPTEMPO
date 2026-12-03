@@ -364,7 +364,7 @@ function feriadosDoAno(y) {
   const fixos = [['01-01', 'Confraternização universal', 'nacional'], ['04-21', 'Tiradentes', 'nacional'], ['05-01', 'Dia do trabalho', 'nacional'],
     ['09-07', 'Independência', 'nacional'], ['10-12', 'Nossa Senhora Aparecida', 'nacional'], ['11-02', 'Finados', 'nacional'],
     ['11-15', 'Proclamação da República', 'nacional'], ['11-20', 'Consciência Negra', 'nacional'], ['12-25', 'Natal', 'nacional'],
-    ['03-06', 'Revolução Pernambucana', 'PE'], ['06-24', 'São João', 'PE'], ['07-16', 'Nossa Senhora do Carmo (Recife)', 'Recife']]
+    ['03-06', 'Revolução Pernambucana', 'PE'], ['06-24', 'São João', 'PE'], ['07-16', 'Nossa Senhora do Carmo (Recife)', 'Recife'], ['12-08', 'Nossa Senhora da Conceição (Recife)', 'Recife']]
     .map(([md, nome, tipo]) => ({ data: `${y}-${md}`, nome, tipo }));
   fixos.push({ data: mov(-47), nome: 'Carnaval', tipo: 'nacional' }, { data: mov(-48), nome: 'Carnaval', tipo: 'nacional' },
     { data: mov(-2), nome: 'Sexta-feira Santa', tipo: 'nacional' }, { data: mov(60), nome: 'Corpus Christi', tipo: 'PE' });
