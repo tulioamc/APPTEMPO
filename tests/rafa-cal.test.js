@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert');
 const { load } = require('./helpers');
 const setup = () => {
   const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/view-rafa.js', 'js/rafa-cal.js'],
-    ['db', 'RC', 'rcDemandas', 'rcChoques', 'rcSemQuem', 'rcStatsMes', 'rcMigrarM', 'rcFixosTulio', 'rcLado', 'rcBaseComHistorico', 'rcRotErro', 'rafaCount'],
+    ['db', 'RC', 'rcDemandas', 'rcChoques', 'rcSemQuem', 'rcStatsMes', 'rcMigrarM', 'rcFixosTulio', 'rcLado', 'rcCor', 'rcBaseComHistorico', 'rcRotErro', 'rafaCount'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true; return m;
 };
