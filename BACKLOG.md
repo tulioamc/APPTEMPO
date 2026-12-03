@@ -1207,3 +1207,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.17 — Calendário: visualização de um dia usa a cascata da semana; bloco sozinho ocupa toda a largura e sobreposições se empilham da esquerda para a direita.
 - V3.03.18 — Calendário: seis ícones vetoriais do Figma (pin, X e retorno com estados) em 14px; registro de projeto com cliente em raio 12px.
 - V3.03.19 — Calendário: raio de 12px também na variação automática dos registros com chip de cliente (ex.: BEM BRASIL).
+- V3.03.20 — Dias de Rafa: nova visão anual somente para consulta, com os 12 meses e dias representados por pontos coloridos; legenda e orientação de edição permanecem na visualização mensal, com layout responsivo.
