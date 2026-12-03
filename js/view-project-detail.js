@@ -30,14 +30,55 @@ function projectDrawer(id, st) {
   const p = db.get('tempo_projects', id);
   if (!p) return `<div class="dh"><h2>Projeto removido</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer">${icon('x')}</button></div>`;
   const a = agencyOf(p), c = clientOf(p);
-  const tabs = [['time', 'Tempo'], ['overview', 'Visão geral'], ['tasks', `Tarefas (${db.where('tempo_tasks', t => t.project_id === id).length})`], ['revisions', `Revisões (${db.where('tempo_revisions', r => r.project_id === id).length})`], ['finance', 'Financeiro'], ['history', 'Histórico']];
-  const body = { overview: pdOverview, tasks: pdTasks, time: pdTime, revisions: pdRevisions, finance: pdFinance, history: pdHistory }[st.tab](p);
+  const tabs = [['time', 'Tempo'], ['overview', 'Visão geral'], ['tasks', `Tarefas (${db.where('tempo_tasks', t => t.project_id === id).length})`], ['content', 'Conteúdo'], ['revisions', `Revisões (${db.where('tempo_revisions', r => r.project_id === id).length})`], ['finance', 'Financeiro'], ['history', 'Histórico']];
+  const body = { overview: pdOverview, tasks: pdTasks, content: pdContent, time: pdTime, revisions: pdRevisions, finance: pdFinance, history: pdHistory }[st.tab](p);
   const hdCor = c && c.color ? hexOf(c.color) : '';
   return `<div class="dh${hdCor ? ' dh-cor' : ''}"${hdCor ? ` style="background:color-mix(in srgb, ${hdCor} 38%, var(--surface));color:var(--fg)"` : ''}><div class="grow"><div class="row small" style="gap:6px">${a ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="agency" data-id="${a.id}" data-tip="Abrir agência">${agencyTag(a)}</button>` : agencyTag(a)}${c ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="client" data-id="${c.id}" data-tip="Abrir cliente">${tag(c.name, c.color, { fg: partyFg('client', c.id) })}</button>` : '<span class="faint small">Sem cliente</span>'}<button type="button" class="btn sm icon ghost" data-act="combo" data-kind="client" data-target="proj-client" data-id="${p.id}" data-value="${p.client_id || ''}" aria-haspopup="listbox" aria-label="Trocar cliente" data-tip="Trocar o cliente do projeto">${icon('edit')}</button></div><h2 style="margin-top:4px">${esc(p.name)}</h2></div>
     <button class="btn sm" data-x="track">${icon('play')} Registrar tempo</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
   <div class="tabs" role="tablist">${tabs.map(([k, lab]) => `<button class="${st.tab === k ? 'on' : ''}" data-tab="${k}" role="tab">${lab}</button>`).join('')}</div>
   <div class="db">${body}</div>
   <div class="df"><button class="btn danger left" data-x="del-project">${icon('trash')} Excluir</button><button class="btn" data-x="archive">${p.archived ? 'Desarquivar' : 'Arquivar'}</button><button class="btn" data-x="edit-project">${icon('edit')} Editar dados</button></div>`;
+}
+
+function pdAreaLinkHref(raw) {
+  try {
+    const url = new URL(String(raw || '').trim(), location.href);
+    return ['http:', 'https:', 'mailto:'].includes(url.protocol) ? url.href : null;
+  } catch (_) { return null; }
+}
+function pdAreaSafeHtml(raw) {
+  const doc = new DOMParser().parseFromString(String(raw || ''), 'text/html');
+  const allowed = new Set(['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI']);
+  const renderNode = (node) => {
+    if (node.nodeType === 3) return esc(node.nodeValue || '');
+    if (node.nodeType !== 1) return '';
+    const tag = node.tagName;
+    const children = [...node.childNodes].map(renderNode).join('');
+    if (tag === 'A') {
+      const href = pdAreaLinkHref(node.getAttribute('href'));
+      return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${children}</a>` : children;
+    }
+    if (tag === 'DIV') return `<p>${children}</p>`;
+    if (!allowed.has(tag)) return children;
+    return tag === 'BR' ? '<br>' : `<${tag.toLowerCase()}>${children}</${tag.toLowerCase()}>`;
+  };
+  return [...doc.body.childNodes].map(renderNode).join('');
+}
+function pdContent(p) {
+  const area = (db.setting('projAreas', {}) || {})[p.id] || {};
+  return `<div class="pd-area">
+    <section class="panel">
+      <div class="panel-h"><h3>Conteúdo do projeto</h3><span class="grow"></span><span class="small muted">Título, texto e links</span></div>
+      <div class="panel-b stack">
+        <div class="field"><label for="pd-area-title">Título</label><input id="pd-area-title" class="input" maxlength="160" value="${esc(area.title || '')}" placeholder="Ex.: briefing, referências, entregas"></div>
+        <div class="field"><label>Texto</label>
+          <div class="pd-area-toolbar"><button type="button" class="btn sm" data-x="proj-area-link" data-tip="Adiciona um link ao texto selecionado ou insere o texto do link">Inserir link</button><span class="small muted">Selecione uma palavra para transformá-la em link, ou crie um link novo.</span></div>
+          <div class="input pd-area-editor" contenteditable="true" role="textbox" aria-label="Texto do projeto" aria-multiline="true" data-pd-area-editor data-tip="Escreva o texto e use Inserir link para criar links clicáveis">${pdAreaSafeHtml(area.html || '')}</div>
+        </div>
+        <div class="row end"><button type="button" class="btn primary" data-x="proj-area-save" data-tip="Salva o conteúdo neste projeto e sincroniza com seus outros dispositivos">Salvar conteúdo</button></div>
+      </div>
+    </section>
+  </div>`;
 }
 
 function pdOverview(p) {
@@ -227,10 +268,32 @@ function bindProjectDrawer(ly, id, st) {
   const quiet = (patch) => { db.update('tempo_projects', id, patch, true); render(); };
   const ids = () => db.where('tempo_time_entries', e => e.project_id === id && e.state === 'done').map(e => e.id);
   bindResumoClicks(ly.box, ids, { refresh: () => ly.refresh(), reabrir: () => ly.refresh(), selfProject: id });
+  ly.box.addEventListener('mousedown', (e) => { if (e.target.closest('[data-x="proj-area-link"]')) e.preventDefault(); });
   ly.box.addEventListener('click', async (e) => {
     const tb = e.target.closest('[data-tab]'); if (tb) { st.tab = tb.dataset.tab; ly.refresh(); return; }
     const b = e.target.closest('[data-x]'); if (!b) return;
     const x = b.dataset.x, bid = b.dataset.id;
+    if (x === 'proj-area-save') {
+      const title = ly.box.querySelector('#pd-area-title')?.value.trim() || '';
+      const editor = ly.box.querySelector('[data-pd-area-editor]');
+      const html = pdAreaSafeHtml(editor?.innerHTML || '');
+      const areas = { ...(db.setting('projAreas', {}) || {}) };
+      areas[id] = { title, html, updated_at: nowISO() };
+      db.setSetting('projAreas', areas); ly.refresh(); toast('Conteúdo salvo no projeto'); return;
+    }
+    if (x === 'proj-area-link') {
+      const editor = ly.box.querySelector('[data-pd-area-editor]'); if (!editor) return;
+      editor.focus();
+      const selected = window.getSelection()?.toString() || '';
+      let label = selected, href;
+      if (!label) { label = window.prompt('Texto do link:') || ''; if (!label) return; }
+      const raw = window.prompt('Endereço do link (URL):') || '';
+      href = pdAreaLinkHref(raw);
+      if (!href) return toast('Digite um link começando com http://, https:// ou mailto:');
+      if (selected) document.execCommand('createLink', false, href);
+      else document.execCommand('insertHTML', false, `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`);
+      return;
+    }
     if (x === 'track') { const pr = p(); const c = clientOf(pr); openStartModal({ agency_id: c?.agency_id || '__none', client_id: pr.client_id, project_id: pr.id }); }
     if (x === 'track-task') { const t = db.get('tempo_tasks', bid); const pr = p(); const c = clientOf(pr); openStartModal({ agency_id: c?.agency_id || '__none', client_id: pr.client_id, project_id: pr.id, task_id: t.parent_id || t.id, sub_id: t.parent_id ? t.id : '' }); }
     if (x === 'open-party') return openParty(b.dataset.kind, bid);

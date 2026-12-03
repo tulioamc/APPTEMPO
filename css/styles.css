@@ -4962,3 +4962,12 @@ html.v3 .pl-grade > .pl-bloco.cc.auto { border-radius: 12px !important; }
 /* Feriado municipal exibido nos calendários de Rafa */
 .rc-feriado-dia { display: inline-flex; width: fit-content; margin: 0 0 6px; }
 .rc-feriado-mes { align-self: flex-start; font-size: .58em; line-height: 1.25; padding: 1px 4px; }
+
+
+/* Conteúdo rico do projeto: links ficam dentro do texto e são editados no próprio projeto */
+.pd-area { max-width: 100%; }
+.pd-area-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pd-area-editor { min-height: 240px; padding: 12px 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pd-area-editor:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pd-area-editor a { color: var(--accent); text-decoration: underline; }
+.pd-area-editor ul, .pd-area-editor ol { padding-left: 24px; }
