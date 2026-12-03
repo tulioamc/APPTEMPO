@@ -4916,35 +4916,32 @@ html.v3 .pl-grade > .pl-bloco.cc.auto { border-radius: 12px !important; }
 
 
 /* Dias de Rafa: visão anual compacta, somente leitura, com os 12 meses na mesma página. */
-.rf-year-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px 14px; }
-.rf-year-month { min-width:0; }
-.rf-year-month h3 { margin:0 0 7px; display:flex; align-items:center; justify-content:space-between; gap:3px; font-size:.78em; font-weight:700; letter-spacing:.05em; color:var(--fg-2); }
-.rf-year-name { flex:none; }
-.rf-year-counts { display:flex; align-items:center; justify-content:flex-end; gap:4px; font-size:.72em; letter-spacing:0; white-space:nowrap; }
+.rf-year-grid { display:grid; grid-template-columns:repeat(4,110px); gap:12px; justify-content:start; }
+.rf-year-month { min-width:0; min-height:98px; box-sizing:border-box; padding:6px 7px 9px; border:1px solid var(--line-strong,var(--line)); border-radius:14px; background:var(--surface,#fff); }
+.rf-year-month h3 { margin:0 0 8px; display:flex; align-items:center; justify-content:space-between; gap:3px; color:var(--fg); }
+.rf-year-name { flex:none; padding:2px 6px; border-radius:999px; color:#fff; background:#171717; font:700 7.69px/1.2 Sora, sans-serif; white-space:nowrap; }
+.rf-year-counts { display:flex; align-items:center; justify-content:flex-end; gap:5px; font:400 5px/1.2 Sora, sans-serif; white-space:nowrap; }
+.rf-year-counts b { font-weight:700; }
 .rf-year-count-t { color:#A100FF; }
 .rf-year-count-a { color:#DF6788; }
 .rf-year-count-x { color:#888; }
-.rf-year-dots { display:grid; grid-template-columns:repeat(7,max-content); row-gap:4px; column-gap:4px; justify-content:center; }
-.rf-year-empty { width:clamp(7px,1.15vw,11px); height:clamp(7px,1.15vw,11px); }
-.rf-year-dot { display:block; width:clamp(7px,1.15vw,11px); height:clamp(7px,1.15vw,11px); border-radius:50%; background:var(--surface-3,var(--line)); }
+.rf-year-dots { display:grid; grid-template-columns:repeat(7,9.474px); grid-auto-rows:9.474px; row-gap:4px; column-gap:4px; justify-content:center; }
+.rf-year-empty { width:9.474px; height:9.474px; }
+.rf-year-dot { display:block; width:9.474px; height:9.474px; border-radius:50%; background:var(--surface-3,var(--line)); }
 .rf-year-dot.rf-T { background:#A100FF; }
 .rf-year-dot.rf-A { background:#DF6788; }
 .rf-year-dot.rf-X { background:linear-gradient(135deg,#A100FF 50%,#DF6788 50%); }
 .rf-year-dot.rf-auto { opacity:.55; }
-.rf-year-legend { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:18px; font-size:.75em; color:var(--fg-2); }
-.rf-year-legend span { display:inline-flex; align-items:center; gap:5px; }
-.rf-year-key { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--surface-3,var(--line)); }
-.rf-year-key.rf-T { background:#A100FF; } .rf-year-key.rf-A { background:#DF6788; }
+.rf-year-dot.rf-none { background:var(--surface-3,var(--line)); }
+.rf-year-legend { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:16px; font-size:.78em; color:var(--fg-2); }
+.rf-year-key { display:inline-block; width:9px; height:9px; border-radius:50%; vertical-align:-1px; margin-right:5px; }
+.rf-year-key.rf-T { background:#A100FF; }
+.rf-year-key.rf-A { background:#DF6788; }
 .rf-year-key.rf-X { background:linear-gradient(135deg,#A100FF 50%,#DF6788 50%); }
+.rf-year-key.rf-none { background:var(--surface-3,var(--line)); }
 @media (max-width:700px) {
-  .rf-year-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px 8px; }
-  .rf-year-dots { row-gap:3px; column-gap:3px; }
-  .rf-year-dot,.rf-year-empty { width:clamp(6px,2vw,9px); height:clamp(6px,2vw,9px); }
-  .rf-year-legend { gap:7px 10px; }
+  .rf-year-grid { grid-template-columns:repeat(3,110px); gap:10px; }
 }
 @media (max-width:420px) {
-  .rf-year-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 8px; }
-  .rf-year-month h3 { gap:2px; font-size:.7em; }
-  .rf-year-counts { gap:2px; font-size:.66em; }
-  .rf-year-dot,.rf-year-empty { width:7px; height:7px; }
+  .rf-year-grid { grid-template-columns:repeat(2,110px); gap:8px 6px; }
 }

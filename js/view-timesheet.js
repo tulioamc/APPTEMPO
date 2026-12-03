@@ -363,7 +363,7 @@ function rafaHojeHTML() {
   if (!ds.length) return '';
   const h = (x) => planoHora(x).replace(':', 'h');
   const agora = new Date().getHours() + new Date().getMinutes() / 60;
-  return `<div class="panel rf-hoje"><div class="panel-h"><h3>Rafa hoje</h3><span class="small muted">com você</span><span class="grow"></span><button class="btn sm" data-act="go" data-route="rafacal" data-tip="Abrir o Calendário do Rafa">Calendário</button></div>
+  return `<div class="panel rf-hoje"><div class="panel-h"><h3>Rafa hoje</h3><span class="small muted">com você</span><span class="grow"></span><button class="btn sm" data-act="go" data-route="rafacal" data-tip="Abrir o Calendário Rafa">Calendário</button></div>
     <div class="panel-b tight">${ds.map(d => `<button class="rf-hl${d.fim <= agora ? ' feita' : ''}" data-act="go" data-route="rafacal"><span class="hj-h mono">${h(d.ini)}</span><b>${esc(d.titulo)}</b><span class="small muted">até ${h(d.fim)}</span></button>`).join('')}</div></div>`;
 }
 /* Tarefas do dia: o que o planejamento pôs hoje (de agora em diante), na ordem, e os to-dos com hora de hoje. */

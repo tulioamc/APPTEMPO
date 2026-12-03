@@ -57,7 +57,7 @@ const NAV = [
   { group: 'Filho' },
   { id: 'shared', label: 'Despesas Rafa', icon: 'users' },
   { id: 'rafa', label: 'Dias de Rafa', icon: 'users', tip: 'Com quem o Rafa dorme cada dia (T, A ou troca) e a contagem de dias' },
-  { id: 'rafacal', label: 'Calendário do Rafa', icon: 'calendar', tip: 'Compromissos, rotina, quem leva e busca e remédios do Rafa' },
+  { id: 'rafacal', label: 'Calendário Rafa', icon: 'calendar', tip: 'Compromissos, rotina, quem leva e busca e remédios de Rafa' },
   { id: 'rafaficha', label: 'Ficha do Rafa', icon: 'doc', tip: 'Dados do Rafa, documentos (RG, certidão, plano, laudo, vacinação) e remédios em uso' },
   { id: 'rafavac', label: 'Vacinas do Rafa', icon: 'check', tip: 'Cartão de vacina do Rafa no mesmo layout do cartão físico: data e vacina em cada caixa' },
   { id: 'exames', label: 'Exames do Rafa', icon: 'doc', tip: 'Fotos dos exames viram PDF; resumo, pontos de atenção e tudo o que está escrito, com busca e filtro' },

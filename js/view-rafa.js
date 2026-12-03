@@ -244,7 +244,7 @@ VIEWS.rafa = () => {
     }).join('');
     const mesRows = yearRows.filter(r => Number(r.day.slice(5, 7)) === mi + 1);
     const c = rafaCount(mesRows);
-    return `<section class="rf-year-month"><h3><span class="rf-year-name">${nome.slice(0, 3).toUpperCase()}</span><span class="rf-year-counts"><span class="rf-year-count-t">T ${c.T}</span><span class="rf-year-count-a">A ${c.A}</span><span class="rf-year-count-x">T/A ${c.X}</span></span></h3><div class="rf-year-dots">${vazios}${dias}</div></section>`;
+    return `<section class="rf-year-month"><h3><span class="rf-year-name">${nome.slice(0, 3).toUpperCase()} ${anoVisao}</span><span class="rf-year-counts"><span class="rf-year-count-t"><b>T</b> ${c.T}</span><span class="rf-year-count-a"><b>A</b> ${c.A}</span><span class="rf-year-count-x"><b>T/A</b> ${c.X}</span></span></h3><div class="rf-year-dots">${vazios}${dias}</div></section>`;
   }).join('');
   if (RF.mode === 'year') return { title: 'Dias de Rafa', html: `
     <div class="row rf-view-controls" style="gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap">

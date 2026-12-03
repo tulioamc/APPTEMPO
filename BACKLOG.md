@@ -7,6 +7,9 @@
 - Antes de desenhar uma tela ou peça nova, procurar no app onde isso já existe e copiar o padrão. Sem gambiarras: se faltar um componente, criar um só e usar nos outros lugares também.
 - **Passagem de chat (obrigatório):** ao abrir um chat novo, a primeira resposta avisa o Tulio desta diretriz; ao encerrar/gerar o texto para colar no próximo chat, incluí-la e pedir ao Tulio que repita o aviso nos chats seguintes.
 
+## Preferência de linguagem regional (pedido de Tulio, 03/12/2026)
+- Ao se referir ao Rafa, usar “de Rafa”; não usar “do Rafa”. O nome da seção no app é **Calendário Rafa**.
+
 ## Regras permanentes (pedido do Tulio, 24/11/2026)
 - **Dica ao passar o mouse em todo botão:** botão novo ou alterado precisa de dica (hover) dizendo o que faz, principalmente os só com ícone; só dispensa se for muito óbvio (ex.: "Salvar" com texto).
 - **Também vale para informação solta** (um número, uma data, uma hora sem rótulo — ex.: hora/data de entrega da tarefa): ao passar o mouse, a dica diz do que se trata.
@@ -1229,3 +1232,8 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 
 ## V3.03.26
 - Calendário do Rafa: Fabi/Sarah preserva a casa padrão de cada atendimento como fallback quando não existe registro de com quem Rafa dormiu na noite anterior (por exemplo, domingo). Períodos novos dessa ficha copiam a regra dinâmica e o fallback.
+
+
+## V3.03.27
+- Dias de Rafa: cartões da visão anual seguem o frame 38:807 do Figma, com mês/ano em chip, contagens T/A/T-A e pontos diários coloridos conforme com quem Rafa dormiu.
+- Calendário Rafa: nome da seção padronizado; preferência regional “de Rafa”, não “do Rafa”.

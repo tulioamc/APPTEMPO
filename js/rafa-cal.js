@@ -489,7 +489,7 @@ function rcPaineisHTML(ym) {
   ${`<div class="panel" style="margin-top:14px"><div class="panel-h"><h3>Pessoas e cores</h3><span class="grow"></span><button class="btn sm" data-act="rc-pes-nova" data-tip="Cadastra outra pessoa que leva ou busca o Rafa">${icon('plus')} Outro</button></div><div class="panel-b rc-pes-grid">${pesHTML}</div></div>`}`);
 }
 
-/* ---------- tela própria: Calendário do Rafa (menu Filho) ---------- */
+/* ---------- tela própria: Calendário Rafa (menu Filho) ---------- */
 ACTIONS['rc-dia'] = (el) => {
   const iso = el.dataset.day; const [y, m, d] = iso.split('-').map(Number);
   openLayer({ html: `<div class="dh"><h2>${esc(`${RF_WD[rafaWd(y, m, d)]}, ${d} de ${RF_MES[m - 1]} de ${y}`)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
@@ -577,7 +577,7 @@ VIEWS.rafacal = () => {
   }
   const vistas = `<div class="seg" role="tablist">${[['mes', 'Mês'], ['semana', 'Semana'], ['dia', 'Dia']].map(([k, n]) => `<button type="button" class="${RC.vista === k ? 'on' : ''}" data-act="rc-vista" data-v="${k}">${n}</button>`).join('')}</div>`;
   const ant = RC.vista === 'mes' ? 'Mês anterior' : RC.vista === 'semana' ? 'Semana anterior' : 'Dia anterior', prox = RC.vista === 'mes' ? 'Próximo mês' : RC.vista === 'semana' ? 'Próxima semana' : 'Próximo dia';
-  return { title: 'Calendário do Rafa', html: `
+  return { title: 'Calendário Rafa', html: `
   <div class="row" style="gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap">${vistas}<span class="grow"></span>
     <button class="btn sm rc-circ" data-act="rc-nav" data-d="-1" data-tip="${ant}" aria-label="${ant}">‹</button><button class="btn sm rc-pill" data-act="rc-hoje" data-tip="Voltar para hoje">Hoje</button><button class="btn sm rc-circ" data-act="rc-nav" data-d="1" data-tip="${prox}" aria-label="${prox}">›</button>
     
@@ -849,7 +849,7 @@ function rcRemMarcasHTML(dia) {
   return rcRemedios().filter(r => r.tipo === 'doenca' && rcRemVale(r, dia)).flatMap(r => rcRemHoras(r.horarios).filter(h => h >= RC_H0 && h < RC_H1).map(h => `<div class="rc-rem" style="top:calc(${(h - RC_H0) * rcPx()}px - (var(--fs, 12px) + 6px) / 2)" data-act="rc-rem-edit" data-id="${r.id}" data-tip="${esc(`Remédio às ${rcFh(h)}: ${r.nome}${r.dose ? ' · ' + r.dose : ''}${r.quem ? '\nQuem dá: ' + rcNome(r.quem) : ''}\naté ${fmtDate(r.fim)}`)}">${icon('pilula')}<b>${esc(r.nome)}</b><span>${rcFh(h)}</span></div>`)).join('');
 }
 
-/* Painéis do Calendário do Rafa: todos abrem e fecham pela seta do título (a Rotina tem a sua, fechada por padrão; os outros começam abertos). */
+/* Painéis do Calendário Rafa: todos abrem e fecham pela seta do título (a Rotina tem a sua, fechada por padrão; os outros começam abertos). */
 const rcPanFechados = () => { try { return JSON.parse(localStorage.getItem('rafaPaineisFechados') || '{}') || {}; } catch (e) { return {}; } };
 ACTIONS['rc-pan-tg'] = (el) => { const f = rcPanFechados(); f[el.dataset.k] = !f[el.dataset.k]; try { localStorage.setItem('rafaPaineisFechados', JSON.stringify(f)); } catch (e) { /* sem storage */ } render(); };
 function rcRetrateis(html) {
