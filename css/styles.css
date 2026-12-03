@@ -4891,3 +4891,31 @@ html.v3 .pl-grade > .pl-fixo .pl-fx-bt :is(button, .pl-fx-lock) { border: 0 !imp
 
 /* O box com chip de cliente também usa 12px quando está no plano automático. */
 html.v3 .pl-grade > .pl-bloco.cc.auto { border-radius: 12px !important; }
+
+
+/* Dias de Rafa: visão anual compacta, somente leitura, com os 12 meses na mesma página. */
+.rf-year-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px 14px; }
+.rf-year-month { min-width:0; }
+.rf-year-month h3 { margin:0 0 7px; font-size:.78em; font-weight:700; letter-spacing:.05em; color:var(--fg-2); }
+.rf-year-dots { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; justify-items:center; }
+.rf-year-empty { width:clamp(7px,1.15vw,11px); height:clamp(7px,1.15vw,11px); }
+.rf-year-dot { display:block; width:clamp(7px,1.15vw,11px); height:clamp(7px,1.15vw,11px); border-radius:50%; background:var(--surface-3,var(--line)); }
+.rf-year-dot.rf-T { background:#A100FF; }
+.rf-year-dot.rf-A { background:#DF6788; }
+.rf-year-dot.rf-X { background:linear-gradient(135deg,#A100FF 50%,#DF6788 50%); }
+.rf-year-dot.rf-auto { opacity:.55; }
+.rf-year-legend { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:18px; font-size:.75em; color:var(--fg-2); }
+.rf-year-legend span { display:inline-flex; align-items:center; gap:5px; }
+.rf-year-key { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--surface-3,var(--line)); }
+.rf-year-key.rf-T { background:#A100FF; } .rf-year-key.rf-A { background:#DF6788; }
+.rf-year-key.rf-X { background:linear-gradient(135deg,#A100FF 50%,#DF6788 50%); }
+@media (max-width:700px) {
+  .rf-year-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px 8px; }
+  .rf-year-dots { gap:3px; }
+  .rf-year-dot,.rf-year-empty { width:clamp(6px,2vw,9px); height:clamp(6px,2vw,9px); }
+  .rf-year-legend { gap:7px 10px; }
+}
+@media (max-width:420px) {
+  .rf-year-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 12px; }
+  .rf-year-dot,.rf-year-empty { width:8px; height:8px; }
+}
