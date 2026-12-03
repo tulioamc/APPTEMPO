@@ -282,7 +282,7 @@ function rcRotRender(alvo) {
   };
   box.innerHTML = `${abas}${cab}<div class="rc-rot-lista">${itens.map(resumo).join('') || '<div class="small muted" style="padding:10px 0">Nenhum item ainda.</div>'}</div>
     <div class="rc-rot-novos">
-      <button type="button" class="btn sm" data-act="rc-terapeuta-nova" data-tip="Criar uma ficha de terapeuta com vários períodos">${icon('plus')} Terapeuta</button>
+      ${alt ? `<button type="button" class="btn sm" data-act="rc-terapeuta-nova" data-tip="Criar uma ficha de terapeuta com vários períodos">${icon('plus')} Terapeuta</button>` : ''}
       <button type="button" class="btn sm ghost" data-act="rc-it-novo" data-tip="Adicionar outro item de rotina">${icon('plus')} Item</button>
     </div>
     <div class="small muted" style="margin-top:10px">${alt ? 'Rotina por período: vale só entre as datas, e some quando o período acaba (fica guardada para usar de novo).' : 'Na Normal, a mudança vale de hoje em diante e o passado não muda.'} As terapeutas ficam em uma única ficha, com períodos independentes. Cada período pode ter datas, dias e horários próprios.</div>`;
@@ -304,6 +304,7 @@ ACTIONS['rc-periodo-novo'] = (el) => {
   grupo.periodos.push(p); RC.itAberto = grupo.id; RC.periodoAberto = p.id; rcRotMudou();
 };
 ACTIONS['rc-periodo-editar'] = (el) => {
+  if (!RC.rot) rcRotCarregar();
   const grupo = rcLista()?.[Number(el.dataset.i)], p = grupo?.periodos?.[Number(el.dataset.p)]; if (!p) return;
   RC.itAberto = grupo.id; RC.periodoAberto = RC.periodoAberto === p.id ? null : p.id; render();
 };
