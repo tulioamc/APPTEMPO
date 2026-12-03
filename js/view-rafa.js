@@ -255,7 +255,7 @@ VIEWS.rafa = () => {
     </div>
     <div class="panel"><div class="panel-b">
       <div class="rf-year-grid">${mesesAno}</div>
-      <div class="rf-year-legend"><span><i class="rf-year-key rf-T"></i>Túlio</span><span><i class="rf-year-key rf-A"></i>Amanda</span><span><i class="rf-year-key rf-X"></i>Troca no dia</span><span><i class="rf-year-key rf-none"></i>Sem marcação</span><span class="muted">Tracejado: preenchido pelo app</span></div>
+      <div class="rf-year-legend"><span><i class="rf-year-key rf-T"></i>Túlio</span><span><i class="rf-year-key rf-A"></i>Amanda</span><span><i class="rf-year-key rf-X"></i>Troca no dia</span><span><i class="rf-year-key rf-none"></i>Sem marcação</span><span class="muted">Mais claro: preenchido pelo app</span></div>
     </div></div>` };
 
   return { title: 'Dias de Rafa', html: `
