@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert');
 const { load } = require('./helpers');
 
 const setup = () => {
-  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/notices.js', 'js/plano-seguro.js', 'js/planejamento.js', 'js/plano-extras.js', 'js/view-rafa.js'], ['db', 'planejar', 'planoProjetos', 'planoJanelas', 'planoEventos', 'planoFixosDoDia', 'rafaQuemAuto', 'rafaMarcar', 'VIEWS'],
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/notices.js', 'js/plano-seguro.js', 'js/planejamento.js', 'js/plano-extras.js', 'js/view-rafa.js'], ['db', 'planejar', 'planoProjetos', 'planoJanelas', 'planoEventos', 'planoFixosDoDia', 'planoFaixas', 'rafaQuemAuto', 'rafaMarcar', 'VIEWS'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, statusCat: (id) => String(id || '').replace(/^s-/, '') || undefined, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true;
   return m;
@@ -96,4 +96,19 @@ test('bloco flexível acompanha o registro (almoço 12h–14h vira 12h40–13h50
   const al = m.planoFixosDoDia('2026-11-18').find(f => f[2] === 'Almoço');
   assert.ok(Math.abs(al[0] - (12 + 40 / 60)) < 1e-6 && Math.abs(al[1] - (13 + 50 / 60)) < 1e-6);
   assert.equal(al[3].real, true);
+});
+
+
+test('empilhamento do Dia usa a cascata da Semana e aproveita a largura quando está sozinho', () => {
+  const m = setup();
+  const solo = { k: 'plano', a: 9, b: 10, bl: { pid: 'p1' } };
+  const [unico] = m.planoFaixas([solo], false, '2026-12-03');
+  assert.equal(unico._left, 0, 'bloco sozinho começa na esquerda');
+  assert.equal(unico._w, 100, 'bloco sozinho ocupa toda a largura');
+
+  const a = { k: 'plano', a: 9, b: 11, bl: { pid: 'p1' } };
+  const b = { k: 'evento', a: 9.25, b: 10.5, e: { id: 'e1', origem: 'google' } };
+  const empilhados = m.planoFaixas([a, b], false, '2026-12-03');
+  assert.ok(empilhados[0]._left < empilhados[1]._left, 'o bloco que começa depois entra à direita em cascata');
+  assert.ok(empilhados.every(x => x._w > 0 && x._w <= 100), 'as larguras permanecem dentro da coluna');
 });
