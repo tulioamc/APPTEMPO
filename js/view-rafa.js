@@ -242,7 +242,9 @@ VIEWS.rafa = () => {
       const tip = [`${di + 1} de ${nome} de ${anoVisao}`, who ? RF_NOME[who] : 'Sem marcação', r.auto && who ? 'Preenchido pelo app' : ''].filter(Boolean).join(' · ');
       return `<span class="${classes}" title="${esc(tip)}" aria-label="${esc(tip)}"></span>`;
     }).join('');
-    return `<section class="rf-year-month"><h3>${nome.slice(0, 3).toUpperCase()}</h3><div class="rf-year-dots">${vazios}${dias}</div></section>`;
+    const mesRows = yearRows.filter(r => Number(r.day.slice(5, 7)) === mi + 1);
+    const c = rafaCount(mesRows);
+    return `<section class="rf-year-month"><h3><span class="rf-year-name">${nome.slice(0, 3).toUpperCase()}</span><span class="rf-year-counts"><span class="rf-year-count-t">T ${c.T}</span><span class="rf-year-count-a">A ${c.A}</span><span class="rf-year-count-x">T/A ${c.X}</span></span></h3><div class="rf-year-dots">${vazios}${dias}</div></section>`;
   }).join('');
   if (RF.mode === 'year') return { title: 'Dias de Rafa', html: `
     <div class="row rf-view-controls" style="gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
@@ -271,7 +273,6 @@ VIEWS.rafa = () => {
       <b>${mesTitulo}</b>
       <span class="small muted">Com quem Rafa dorme. Clique em um dia para editar.</span>
     </div>
-    <div class="rf-month-legend small muted" style="margin-bottom:8px">T = Túlio · A = Amanda · T/A = troca no dia · quem leva e busca fica no Calendário do Rafa · mais claro = preenchido pelo app (seg/qua T, ter/qui A, sexta alterna)</div>
     <div class="rf-head">${RF_WD.map(d => `<div>${d}</div>`).join('')}<div>Semana</div></div>
     ${weekRows}
   </div></div>

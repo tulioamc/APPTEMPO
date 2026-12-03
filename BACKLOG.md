@@ -1209,3 +1209,10 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.19 — Calendário: raio de 12px também na variação automática dos registros com chip de cliente (ex.: BEM BRASIL).
 - V3.03.20 — Dias de Rafa: nova visão anual somente para consulta, com os 12 meses e dias representados por pontos coloridos; legenda e orientação de edição permanecem na visualização mensal, com layout responsivo.
 - V3.03.21 — Dias de Rafa: espaçamento horizontal entre bolinhas igual ao espaçamento vertical, mantendo o vertical como referência em desktop e celular.
+- V3.03.22 — Dias de Rafa: espaçamento horizontal das bolinhas igual ao vertical, usando o vertical como referência; removida a legenda explicativa extensa da visão mensal.
+
+
+## V3.03.23
+- Visão anual de Dias de Rafa: três meses por linha em telas estreitas.
+- Contadores mensais T, A e T/A ao lado do nome de cada mês, com cores correspondentes; T/A em cinza.
+- Contadores disponíveis em mobile e desktop.
