@@ -53,7 +53,18 @@ function rcItensDoDia(dia) {
 function rcDemandas(dia) {
   const ov = db.setting('rafaQuemDia', {}) || {}; const out = [];
   const ovh = db.setting('rafaRotDia', {}) || {};   /* horário mudado só num dia: { 'dia|id': { ini, fim } } */
-  rcItensDoDia(dia).forEach(it => { const h = ovh[dia + '|' + it.id] || {}; out.push({ id: it.id, fonte: 'r', titulo: it.titulo || 'Rotina', ini: rcHora(h.ini || it.ini), fim: rcHora(h.fim || it.fim), mudouHora: !!(h.ini || h.fim), dorme: it.quem === RC_DORME, quem: rcQuemReal((ov[dia + '|' + it.id] !== undefined ? ov[dia + '|' + it.id] : it.quem) || '', dia), precisa: it.precisa !== false, modo: it.modo || 'pres', tipo: 'rotina' }); });
+  rcItensDoDia(dia).forEach(it => {
+    const h = ovh[dia + '|' + it.id] || {};
+    /* Quando um item tem porDormiu, local, título e horário acompanham quem dormiu com Rafa na noite anterior. */
+    const pd = (it.porDormiu && it.porDormiu[rcQuemDormiu(dia)]) || {};
+    out.push({
+      id: it.id, fonte: 'r', titulo: pd.titulo || it.titulo || 'Rotina',
+      ini: rcHora(h.ini || pd.ini || it.ini), fim: rcHora(h.fim || pd.fim || it.fim),
+      mudouHora: !!(h.ini || h.fim), dorme: it.quem === RC_DORME,
+      quem: rcQuemReal((ov[dia + '|' + it.id] !== undefined ? ov[dia + '|' + it.id] : it.quem) || '', dia),
+      precisa: it.precisa !== false, modo: it.modo || 'pres', tipo: 'rotina'
+    });
+  });
   rcComps().filter(c => c.dia === dia).forEach(c => out.push({ id: c.id, fonte: 'c', titulo: c.titulo || 'Compromisso', ini: rcHora(c.ini), fim: rcHora(c.fim), quem: c.quem || '', precisa: c.precisa !== false, modo: c.modo || 'pres', tipo: c.tipo || 'outro' }));
   /* Almoço automático: do fim da escola (e da busca logo depois) até a próxima atividade, no máximo até 14h.
      Quem dá é quem leva para a atividade seguinte; trocar na janela do dia vale só naquele dia (horário também). */
