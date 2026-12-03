@@ -271,7 +271,6 @@ VIEWS.rafa = () => {
       <b>${mesTitulo}</b>
       <span class="small muted">Com quem Rafa dorme. Clique em um dia para editar.</span>
     </div>
-    <div class="rf-month-legend small muted" style="margin-bottom:8px">T = Túlio · A = Amanda · T/A = troca no dia · quem leva e busca fica no Calendário do Rafa · mais claro = preenchido pelo app (seg/qua T, ter/qui A, sexta alterna)</div>
     <div class="rf-head">${RF_WD.map(d => `<div>${d}</div>`).join('')}<div>Semana</div></div>
     ${weekRows}
   </div></div>
