@@ -4826,8 +4826,8 @@ html.v3 .pl-grade > .pl-fixo .pl-fx-pin-btn:focus-visible,
 html.v3 .pl-grade > .pl-fixo .pl-fx-x { border-color: #7B4FD6 !important; background: #fff !important; color: #7B4FD6 !important; }
 html.v3 .pl-grade > .pl-fixo .pl-fx-lock { border-color: #7B4FD6 !important; background: #7B4FD6 !important; color: #fff !important; }
 html.v3 .pl-grade > .pl-fixo .pl-fx-bt button svg,
-html.v3 .pl-grade > .pl-fixo .pl-fx-bt .pl-fx-lock svg { width: 14px !important; height: 14px !important; }
-html.v3 .pl-grade > .pl-fixo .pl-fx-x { font-size: 14px !important; line-height: 12px !important; }
+html.v3 .pl-grade > .pl-fixo .pl-fx-bt .pl-fx-lock svg { width: 8px !important; height: 8px !important; }
+html.v3 .pl-grade > .pl-fixo .pl-fx-x { font-size: 9px !important; line-height: 9px !important; }
 html.v3 .pl-grade > .pl-fixo .pl-fx-bt { top: 4px !important; right: 4px !important; }
 html.v3 .pl-grade > .pl-fixo .pl-fx-x { display: none !important; }
 html.v3 .pl-grade > .pl-fixo:hover .pl-fx-x,
