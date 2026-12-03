@@ -1220,3 +1220,8 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 ## V3.03.24
 - Calendário do Rafa: Fabi/Sarah (AT) muda automaticamente para a cor de Túlio quando Rafa dormiu com ele e para a cor de Amanda quando dormiu com ela.
 - Aloma em janeiro fica somente em 07/01 e 11/01, das 14h às 14h50.
+
+## V3.03.25
+- Calendário do Rafa: editor agrupa cada terapeuta em uma ficha com vários períodos independentes, cada um com datas, dias, horários, responsável e modalidade próprios.
+- Períodos podem ser adicionados, editados ou apagados individualmente; o editor impede sobreposição de datas, dias e horários dentro da mesma terapeuta.
+- A rotina do calendário expande os períodos agrupados sem perder ajustes de horário/responsável por dia nem regras dinâmicas como Fabi/Sarah.
