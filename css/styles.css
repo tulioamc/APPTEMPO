@@ -4804,17 +4804,27 @@ html.v3 .pl-grade > .pl-fixo.pl-cima:not(.fundo):not(.real) {
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
-html.v3 .pl-grade > .pl-fixo > .pl-tx { font-family: Sora, var(--font-ui), sans-serif !important; padding-right: 34px; }
+html.v3 .pl-grade > .pl-fixo > .pl-tx { font-family: Sora, var(--font-ui), sans-serif !important; padding-right: 18px; }
+html.v3 .pl-grade > .pl-fixo:hover > .pl-tx,
+html.v3 .pl-grade > .pl-fixo:focus-within > .pl-tx { padding-right: 34px; }
 html.v3 .pl-grade > .pl-fixo > .pl-tx b { font-family: Sora, var(--font-ui), sans-serif !important; font-size: 12px !important; font-weight: 600 !important; line-height: 14px !important; }
 html.v3 .pl-grade > .pl-fixo > .pl-tx em { font-family: Sora, var(--font-ui), sans-serif !important; font-size: 10px !important; font-weight: 400 !important; line-height: 12px !important; }
 html.v3 .pl-grade > .pl-fixo .pl-fx-bt button,
 html.v3 .pl-grade > .pl-fixo .pl-fx-bt .pl-fx-lock {
+  box-sizing: border-box;
   width: 14px !important; min-width: 14px !important;
   height: 14px !important; min-height: 14px !important;
-  border: 1px solid color-mix(in srgb, currentColor 75%, transparent) !important;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
   border-radius: 50% !important;
   background: transparent !important;
+  display: inline-flex; align-items: center; justify-content: center;
 }
+html.v3 .pl-grade > .pl-fixo .pl-fx-pin-btn { color: #7B4FD6 !important; }
+html.v3 .pl-grade > .pl-fixo .pl-fx-pin-btn:hover,
+html.v3 .pl-grade > .pl-fixo .pl-fx-pin-btn:focus-visible,
+html.v3 .pl-grade > .pl-fixo .pl-fx-x { border-color: #7B4FD6 !important; background: #fff !important; color: #7B4FD6 !important; }
+html.v3 .pl-grade > .pl-fixo .pl-fx-lock { border-color: #7B4FD6 !important; background: #7B4FD6 !important; color: #fff !important; }
 html.v3 .pl-grade > .pl-fixo .pl-fx-bt button svg,
 html.v3 .pl-grade > .pl-fixo .pl-fx-bt .pl-fx-lock svg { width: 14px !important; height: 14px !important; }
 html.v3 .pl-grade > .pl-fixo .pl-fx-x { font-size: 14px !important; line-height: 12px !important; }
