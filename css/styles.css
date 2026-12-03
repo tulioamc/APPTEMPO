@@ -4863,3 +4863,18 @@ html.v3 .pl-grade > .pl-evento.todo.grupo::after {
   bottom: 1px !important;
   border-radius: 0 11px 11px 0;
 }
+
+/* Rotinas igualam o raio dos demais boxes; o recuo de 8×6px pertence só ao texto. */
+html.v3 .pl-grade > .pl-fixo {
+  border-radius: 12px !important;
+  padding: 0 !important;
+}
+html.v3 .pl-grade > .pl-fixo > .pl-tx {
+  padding: 6px 18px 0 8px !important;
+}
+html.v3 .pl-grade > .pl-fixo:hover > .pl-tx,
+html.v3 .pl-grade > .pl-fixo:focus-within > .pl-tx {
+  padding-right: 34px !important;
+  padding-left: 8px !important;
+  padding-top: 6px !important;
+}
