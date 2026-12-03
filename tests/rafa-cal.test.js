@@ -178,6 +178,30 @@ test('grupo de terapeuta expande períodos e Fabi/Sarah recebe a cor da casa cor
   assert.equal(a[0].cor, m.rcCor('A'));
 });
 
+test('Fabi/Sarah mantém a cor e o horário da casa padrão quando não há registro da noite anterior', () => {
+  const m = setup();
+  const porDormiu = {
+    T: { ini: '07:00', fim: '09:00', titulo: 'Fabi/Sarah · casa do Túlio' },
+    A: { ini: '09:00', fim: '11:00', titulo: 'Fabi/Sarah · casa da Amanda' }
+  };
+  m.db.setSetting('rafaRotina', {
+    base: [],
+    alt: [{
+      id: 'ferias', nome: 'Férias', ini: '2026-12-14', fim: '2026-12-14', modo: 'sobrepoe',
+      itens: [{
+        id: 'ter-at', titulo: 'Fabi/Sarah (AT)', periodos: [
+          { id: 'at-14', desde: '2026-12-14', ate: '2026-12-14', dias: [0], ini: '07:00', fim: '09:00', quem: '', precisa: false, porDormiu, fallbackLado: 'A' }
+        ]
+      }]
+    }]
+  });
+  const d = m.rcDemandas('2026-12-14')[0];
+  assert.equal(d.titulo, 'Fabi/Sarah · casa da Amanda');
+  assert.equal(d.ini, 9);
+  assert.equal(d.fim, 11);
+  assert.equal(d.cor, m.rcCor('A'));
+});
+
 test('editor impede períodos da mesma terapeuta com data, dia e horário sobrepostos', () => {
   const m = setup();
   m.RC.rot = {
