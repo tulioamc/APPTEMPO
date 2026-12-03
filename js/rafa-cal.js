@@ -58,12 +58,14 @@ function rcDemandas(dia) {
   const ovh = db.setting('rafaRotDia', {}) || {};   /* horário mudado só num dia: { 'dia|id': { ini, fim } } */
   rcItensDoDia(dia).forEach(it => {
     const h = ovh[dia + '|' + it.id] || {};
-    /* Quando um item tem porDormiu, local, título e horário acompanham quem dormiu com Rafa na noite anterior. */
-    const pd = (it.porDormiu && it.porDormiu[rcQuemDormiu(dia)]) || {};
+    /* Quando há registro da noite anterior, ele decide local/cor/horário. Se não houver (ex.: domingo),
+       usa a casa padrão preservada no período, sem deixar o bloco sem cor. */
+    const dormiu = rcQuemDormiu(dia) || it.fallbackLado || '';
+    const pd = (it.porDormiu && it.porDormiu[dormiu]) || {};
     out.push({
       id: it.id, fonte: 'r', titulo: pd.titulo || it.titulo || 'Rotina',
       ini: rcHora(h.ini || pd.ini || it.ini), fim: rcHora(h.fim || pd.fim || it.fim),
-      cor: it.porDormiu && rcQuemDormiu(dia) ? rcCor(rcQuemDormiu(dia)) : null,
+      cor: it.porDormiu && dormiu ? rcCor(dormiu) : null,
       mudouHora: !!(h.ini || h.fim), dorme: it.quem === RC_DORME,
       quem: rcQuemReal((ov[dia + '|' + it.id] !== undefined ? ov[dia + '|' + it.id] : it.quem) || '', dia),
       precisa: it.precisa !== false, modo: it.modo || 'pres', tipo: 'rotina'
@@ -301,6 +303,10 @@ ACTIONS['rc-periodo-novo'] = (el) => {
   const i = Number(el.dataset.i), grupo = rcLista()?.[i]; if (!grupo || !Array.isArray(grupo.periodos)) return;
   const ultimo = grupo.periodos[grupo.periodos.length - 1] || {};
   const p = { id: uid(), desde: null, ate: null, dias: [], ini: ultimo.ini || '14:00', fim: ultimo.fim || '14:50', quem: ultimo.quem || 'AD', modo: ultimo.modo || 'pres', precisa: ultimo.precisa !== false };
+  if (ultimo.porDormiu) {
+    p.porDormiu = rcCopia(ultimo.porDormiu);
+    p.fallbackLado = ultimo.fallbackLado || (ultimo.ini === '09:00' && ultimo.fim === '11:00' ? 'A' : 'T');
+  }
   grupo.periodos.push(p); RC.itAberto = grupo.id; RC.periodoAberto = p.id; rcRotMudou();
 };
 ACTIONS['rc-periodo-editar'] = (el) => {
