@@ -48,7 +48,10 @@ const rcAltDoDia = (dia) => rcRotina().alt.find(a => a.ini && a.fim && a.ini <= 
 function rcItensDoDia(dia) {
   const r = rcRotina(), a = rcAltDoDia(dia);
   const itens = !a ? r.base : a.modo === 'paralelo' ? [...r.base, ...(a.itens || [])] : (a.itens || []);
-  return itens.filter(it => rcItemVale(it, dia));
+  const planos = itens.flatMap(it => Array.isArray(it.periodos)
+    ? it.periodos.map(p => ({ ...it, ...p, id: p.id, titulo: it.titulo || p.titulo, periodos: undefined }))
+    : [it]);
+  return planos.filter(it => rcItemVale(it, dia));
 }
 function rcDemandas(dia) {
   const ov = db.setting('rafaQuemDia', {}) || {}; const out = [];
@@ -60,7 +63,7 @@ function rcDemandas(dia) {
     out.push({
       id: it.id, fonte: 'r', titulo: pd.titulo || it.titulo || 'Rotina',
       ini: rcHora(h.ini || pd.ini || it.ini), fim: rcHora(h.fim || pd.fim || it.fim),
-      cor: it.porDormiu ? rcCor(rcQuemDormiu(dia)) : null,
+      cor: it.porDormiu && rcQuemDormiu(dia) ? rcCor(rcQuemDormiu(dia)) : null,
       mudouHora: !!(h.ini || h.fim), dorme: it.quem === RC_DORME,
       quem: rcQuemReal((ov[dia + '|' + it.id] !== undefined ? ov[dia + '|' + it.id] : it.quem) || '', dia),
       precisa: it.precisa !== false, modo: it.modo || 'pres', tipo: 'rotina'
@@ -187,9 +190,29 @@ const rcItemNovo = () => ({ id: uid(), titulo: 'Novo item', dias: [0, 1, 2, 3, 4
 const rcCopia = (o) => JSON.parse(JSON.stringify(o));
 function rcRotCarregar() { const r = rcRotina(); const hoje = ymd(new Date()); RC.orig = rcCopia(r); RC.rot = { base: rcCopia(r.base).filter(i => !i.ate || i.ate >= hoje), alt: rcCopia(r.alt) }; if (RC.aba && !RC.rot.alt.some(a => a.id === RC.aba)) RC.aba = ''; }
 /* Cada mudança na área de edição grava na hora (como a Rotina fixa do seu Calendário). Na Normal vale de hoje em diante. */
-function rcRotMudou() {
+function rcRotErro() {
   const ruim = RC.rot.alt.find(a => (a.ini && !a.fim) || (!a.ini && a.fim) || (a.ini && a.fim < a.ini));
-  if (ruim) { rcRotRender(); return toast(`"${ruim.nome}": escolha o começo e o fim (o fim depois do começo), ou deixe os dois vazios.`); }
+  if (ruim) return '"' + ruim.nome + '": escolha o começo e o fim (o fim depois do começo), ou deixe os dois vazios.';
+  for (const a of RC.rot.alt) for (const grupo of (a.itens || [])) {
+    const ps = Array.isArray(grupo.periodos) ? grupo.periodos : [];
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      if (p.desde && p.ate && p.ate < p.desde) return '"' + grupo.titulo + '": a data final de um período está antes da inicial.';
+      if (p.ini && p.fim && p.fim <= p.ini) return '"' + grupo.titulo + '": o horário final deve ser depois do inicial.';
+      for (let j = i + 1; j < ps.length; j++) {
+        const q = ps[j];
+        const datas = (p.desde || '0000-01-01') <= (q.ate || '9999-12-31') && (q.desde || '0000-01-01') <= (p.ate || '9999-12-31');
+        const dias = (p.dias || []).some(d => (q.dias || []).includes(d));
+        const horas = !p.ini || !p.fim || !q.ini || !q.fim || (p.ini < q.fim && q.ini < p.fim);
+        if (datas && dias && horas) return '"' + grupo.titulo + '": dois períodos se sobrepõem em datas, dias e horários.';
+      }
+    }
+  }
+  return '';
+}
+function rcRotMudou() {
+  const erro = rcRotErro();
+  if (erro) { rcRotRender(); return toast(erro); }
   rcRotSalvar({ base: rcBaseComHistorico(RC.orig.base, RC.rot.base, ymd(new Date())), alt: RC.rot.alt });
   RC.rot = null; db.emit();
 }
@@ -212,15 +235,102 @@ function rcRotRender(alvo) {
     <button type="button" class="btn sm ghost icon" data-act="rc-it-del" data-i="${i}" data-tip="Tirar este item da rotina">${icon('x')}</button></div>`;
   const diasTxt = (d) => { d = (d || []).slice().sort(); if (d.join() === '0,1,2,3,4') return 'seg a sex'; if (d.join() === '0,1,2,3,4,5,6') return 'todo dia'; return d.map(k => RF_WD[k].toLowerCase()).join(', ') || 'nenhum dia'; };
   const quemTxt = (q) => q === RC_DORME ? 'quem dormiu com ele' : q ? esc(rcNome(q).split(' (')[0]) : 'sem responsável';
-  const resumo = (it, i) => { const ab = RC.itAberto === it.id; const c = it.porDormiu ? `linear-gradient(90deg,${rcCor('T')} 50%,${rcCor('A')} 50%)` : it.quem && it.quem !== RC_DORME ? rcCor(it.quem) : it.quem === RC_DORME ? 'linear-gradient(90deg,#A100FF 50%,#DF6788 50%)' : '#111';
-    return `<div class="rc-rot-it${ab ? ' aberto' : ''}"><button type="button" class="rc-rot-res" data-act="rc-it-abre" data-id="${it.id}" aria-expanded="${ab}" data-tip="${ab ? 'Fechar a edição deste item' : 'Abrir para editar'}"><i style="background:${c}"></i><b>${esc(it.titulo)}</b><span class="small muted">${diasTxt(it.dias)} · ${it.ini}–${it.fim} · ${quemTxt(it.quem)}${it.modo === 'online' ? ' · online' : ''}</span><span class="rc-rot-chev">${icon(ab ? 'chevD' : 'chevR')}</span></button>${ab ? linha(it, i) : ''}</div>`; };
+  const linhaPeriodo = (p, i, pi) => {
+    const aberto = RC.periodoAberto === p.id;
+    const de = p.desde ? fmtDate(p.desde) : 'sem início';
+    const ate = p.ate ? fmtDate(p.ate) : 'sem fim';
+    return `<div class="rc-periodo">
+      <div class="rc-periodo-cab">
+        <div class="rc-periodo-resumo"><b>De ${de} a ${ate}</b><span class="small muted">${diasTxt(p.dias)} · ${p.ini || 'sem horário'}–${p.fim || ''} · ${quemTxt(p.quem)}</span></div>
+        <div class="rc-periodo-acoes">
+          <button type="button" class="btn sm ghost icon" data-act="rc-periodo-editar" data-i="${i}" data-p="${pi}" aria-label="Editar período" data-tip="${aberto ? 'Fechar edição do período' : 'Editar período'}">${icon('edit')}</button>
+          <button type="button" class="btn sm ghost icon" data-act="rc-periodo-apagar" data-i="${i}" data-p="${pi}" aria-label="Apagar período" data-tip="Apagar somente este período">${icon('trash')}</button>
+        </div>
+      </div>
+      ${aberto ? `<div class="rc-periodo-editor">
+        <div class="rc-periodo-datas">
+          <label>De<input type="date" class="input sm" value="${p.desde || ''}" data-on="rc-periodo-f" data-i="${i}" data-p="${pi}" data-f="desde"></label>
+          <label>A<input type="date" class="input sm" value="${p.ate || ''}" data-on="rc-periodo-f" data-i="${i}" data-p="${pi}" data-f="ate"></label>
+        </div>
+        <div class="rc-periodo-dias"><span class="small muted">Dias</span><span class="rc-dias">${RF_WD.map((n, k) => `<button type="button" class="${(p.dias || []).includes(k) ? 'on' : ''}" data-act="rc-periodo-dia" data-i="${i}" data-p="${pi}" data-k="${k}" aria-pressed="${(p.dias || []).includes(k)}" data-tip="${n}">${n[0]}</button>`).join('')}</span></div>
+        <div class="rc-periodo-config">
+          <label>Começa<input type="time" class="input sm" value="${p.ini || ''}" data-on="rc-periodo-f" data-i="${i}" data-p="${pi}" data-f="ini"></label>
+          <label>Termina<input type="time" class="input sm" value="${p.fim || ''}" data-on="rc-periodo-f" data-i="${i}" data-p="${pi}" data-f="fim"></label>
+          <label>Quem leva e busca<select class="input sm" data-on="rc-periodo-f" data-i="${i}" data-p="${pi}" data-f="quem">${rcQuemOpts(p.quem, true)}</select></label>
+          <label>Como<select class="input sm" data-on="rc-periodo-f" data-i="${i}" data-p="${pi}" data-f="modo"><option value="pres"${p.modo !== 'online' ? ' selected' : ''}>Presencial</option><option value="online"${p.modo === 'online' ? ' selected' : ''}>Online</option></select></label>
+          <label class="rc-periodo-precisa"><input type="checkbox" ${p.precisa !== false ? 'checked' : ''} data-on="rc-periodo-f" data-i="${i}" data-p="${pi}" data-f="precisa"> Precisa do Rafa</label>
+        </div>
+      </div>` : ''}
+    </div>`;
+  };
+  const resumo = (it, i) => {
+    const ab = RC.itAberto === it.id;
+    if (Array.isArray(it.periodos)) {
+      const dinamico = it.periodos.some(p => p.porDormiu) || it.porDormiu;
+      const cor = dinamico ? `linear-gradient(90deg,${rcCor('T')} 50%,${rcCor('A')} 50%)` : it.periodos[0]?.quem ? rcCor(it.periodos[0].quem) : '#111';
+      return `<div class="rc-rot-it${ab ? ' aberto' : ''}">
+        <button type="button" class="rc-rot-res" data-act="rc-it-abre" data-id="${it.id}" aria-expanded="${ab}" data-tip="${ab ? 'Fechar os períodos desta terapeuta' : 'Abrir os períodos desta terapeuta'}">
+          <i style="background:${cor}"></i><b>${esc(it.titulo)}</b><span class="small muted">${it.periodos.length} ${it.periodos.length === 1 ? 'período' : 'períodos'}</span><span class="rc-rot-chev">${icon(ab ? 'chevD' : 'chevR')}</span>
+        </button>
+        ${ab ? `<div class="rc-periodos">${it.periodos.map((p, pi) => linhaPeriodo(p, i, pi)).join('')}
+          <button type="button" class="btn sm" data-act="rc-periodo-novo" data-i="${i}" data-tip="Adicionar outro período para ${esc(it.titulo)}">${icon('plus')} Período</button>
+        </div>` : ''}
+      </div>`;
+    }
+    const cor = it.porDormiu ? `linear-gradient(90deg,${rcCor('T')} 50%,${rcCor('A')} 50%)` : it.quem && it.quem !== RC_DORME ? rcCor(it.quem) : it.quem === RC_DORME ? `linear-gradient(90deg,${rcCor('T')} 50%,${rcCor('A')} 50%)` : '#111';
+    return `<div class="rc-rot-it${ab ? ' aberto' : ''}"><button type="button" class="rc-rot-res" data-act="rc-it-abre" data-id="${it.id}" aria-expanded="${ab}" data-tip="${ab ? 'Fechar a edição deste item' : 'Abrir para editar'}"><i style="background:${cor}"></i><b>${esc(it.titulo)}</b><span class="small muted">${diasTxt(it.dias)} · ${it.ini}–${it.fim} · ${quemTxt(it.quem)}${it.modo === 'online' ? ' · online' : ''}</span><span class="rc-rot-chev">${icon(ab ? 'chevD' : 'chevR')}</span></button>${ab ? linha(it, i) : ''}</div>`;
+  };
   box.innerHTML = `${abas}${cab}<div class="rc-rot-lista">${itens.map(resumo).join('') || '<div class="small muted" style="padding:10px 0">Nenhum item ainda.</div>'}</div>
-    <button type="button" class="btn sm" data-act="rc-it-novo" style="margin-top:8px" data-tip="Adiciona um item à rotina (ex.: levar na escola, buscar, terapia fixa)">${icon('plus')} Item</button>
-    <div class="small muted" style="margin-top:10px">${alt ? 'Rotina por período: vale só entre as datas, e some quando o período acaba (fica guardada para usar de novo).' : 'Na Normal, a mudança vale de hoje em diante e o passado não muda.'} Cada mudança é guardada na hora. Cada item aparece no calendário acima; o que for seu entra também no seu Calendário.</div>`;
+    <div class="rc-rot-novos">
+      ${alt ? `<button type="button" class="btn sm" data-act="rc-terapeuta-nova" data-tip="Criar uma ficha de terapeuta com vários períodos">${icon('plus')} Terapeuta</button>` : ''}
+      <button type="button" class="btn sm ghost" data-act="rc-it-novo" data-tip="Adicionar outro item de rotina">${icon('plus')} Item</button>
+    </div>
+    <div class="small muted" style="margin-top:10px">${alt ? 'Rotina por período: vale só entre as datas, e some quando o período acaba (fica guardada para usar de novo).' : 'Na Normal, a mudança vale de hoje em diante e o passado não muda.'} As terapeutas ficam em uma única ficha, com períodos independentes. Cada período pode ter datas, dias e horários próprios.</div>`;
 }
 const rcLista = () => RC.aba ? RC.rot.alt.find(a => a.id === RC.aba)?.itens : RC.rot.base;
 ACTIONS['rc-rot-abrir'] = () => document.getElementById('rc-rot-painel')?.scrollIntoView({ behavior: 'smooth' });
 ACTIONS['rc-it-abre'] = (el) => { RC.itAberto = RC.itAberto === el.dataset.id ? null : el.dataset.id; render(); };
+ACTIONS['rc-terapeuta-nova'] = () => {
+  if (!RC.rot) rcRotCarregar();
+  const l = rcLista(); if (!l) return;
+  const grupo = { id: 'ter-' + uid(), titulo: 'Nova terapeuta', periodos: [] };
+  l.push(grupo); RC.itAberto = grupo.id; RC.periodoAberto = null; rcRotMudou();
+};
+ACTIONS['rc-periodo-novo'] = (el) => {
+  if (!RC.rot) rcRotCarregar();
+  const i = Number(el.dataset.i), grupo = rcLista()?.[i]; if (!grupo || !Array.isArray(grupo.periodos)) return;
+  const ultimo = grupo.periodos[grupo.periodos.length - 1] || {};
+  const p = { id: uid(), desde: null, ate: null, dias: [], ini: ultimo.ini || '14:00', fim: ultimo.fim || '14:50', quem: ultimo.quem || 'AD', modo: ultimo.modo || 'pres', precisa: ultimo.precisa !== false };
+  grupo.periodos.push(p); RC.itAberto = grupo.id; RC.periodoAberto = p.id; rcRotMudou();
+};
+ACTIONS['rc-periodo-editar'] = (el) => {
+  if (!RC.rot) rcRotCarregar();
+  const grupo = rcLista()?.[Number(el.dataset.i)], p = grupo?.periodos?.[Number(el.dataset.p)]; if (!p) return;
+  RC.itAberto = grupo.id; RC.periodoAberto = RC.periodoAberto === p.id ? null : p.id; render();
+};
+ACTIONS['rc-periodo-apagar'] = async (el) => {
+  if (!RC.rot) rcRotCarregar();
+  const l = rcLista(), i = Number(el.dataset.i), pi = Number(el.dataset.p), grupo = l?.[i]; if (!grupo?.periodos?.[pi]) return;
+  const p = grupo.periodos[pi];
+  const de = p.desde ? fmtDate(p.desde) : 'sem início', ate = p.ate ? fmtDate(p.ate) : 'sem fim';
+  if (!(await confirmBox({ title: 'Apagar este período?', body: grupo.titulo + ': ' + de + ' a ' + ate + '. Os outros períodos permanecem.', ok: 'Apagar', danger: true }))) return;
+  grupo.periodos.splice(pi, 1);
+  if (!grupo.periodos.length) l.splice(i, 1);
+  RC.periodoAberto = null; rcRotMudou();
+};
+ACTIONS['rc-periodo-dia'] = (el) => {
+  if (!RC.rot) rcRotCarregar();
+  const p = rcLista()?.[Number(el.dataset.i)]?.periodos?.[Number(el.dataset.p)]; if (!p) return;
+  const k = Number(el.dataset.k); p.dias = (p.dias || []).includes(k) ? p.dias.filter(x => x !== k) : [...(p.dias || []), k].sort();
+  RC.periodoAberto = p.id; rcRotMudou();
+};
+CHANGES['rc-periodo-f'] = (el) => {
+  if (!RC.rot) rcRotCarregar();
+  const p = rcLista()?.[Number(el.dataset.i)]?.periodos?.[Number(el.dataset.p)]; if (!p) return;
+  const f = el.dataset.f;
+  p[f] = f === 'precisa' ? el.checked : ['desde', 'ate'].includes(f) ? (el.value || null) : el.value;
+  RC.periodoAberto = p.id; rcRotMudou();
+};
 ACTIONS['rc-rot-toggle'] = () => { const v = !rcRotAberta(); try { localStorage.setItem('rafaRotAberta', v ? '1' : ''); } catch (e) { /* sem storage */ } render(); };
 const rcRotAberta = () => { try { return !!localStorage.getItem('rafaRotAberta'); } catch (e) { return false; } };
 ACTIONS['rc-rot-aba'] = (el) => { RC.aba = el.dataset.id || ''; render(); };
@@ -257,8 +367,8 @@ function rcBaseComHistorico(orig, novo, hoje) {
 }
 ACTIONS['rc-rot-salvar'] = () => {
   if (!RC.rot) return;
-  const ruim = RC.rot.alt.find(a => (a.ini && !a.fim) || (!a.ini && a.fim) || (a.ini && a.fim < a.ini));
-  if (ruim) { RC.aba = ruim.id; rcRotRender(); return toast(`"${ruim.nome}": escolha o começo e o fim (o fim depois do começo), ou deixe os dois vazios.`); }
+  const erro = rcRotErro();
+  if (erro) { rcRotRender(); return toast(erro); }
   const hoje = ymd(new Date());
   rcRotSalvar({ base: rcBaseComHistorico(RC.orig.base, RC.rot.base, hoje), alt: RC.rot.alt });
   document.querySelector('[data-act="close-layer"]')?.click(); db.emit(); toast('Rotina do Rafa guardada');
@@ -273,7 +383,11 @@ ACTIONS['rc-pes-del'] = async (el) => { const p = rcPessoa(el.dataset.id); if (!
   if (!(await confirmBox({ title: `Tirar ${p.nome}?`, body: 'Os compromissos dela ficam sem responsável.', ok: 'Tirar', danger: true }))) return;
   rcPessoasSalvar(rcPessoas().filter(x => x.id !== p.id));
   db.setSetting('rafaComp', rcComps().map(c => c.quem === p.id ? { ...c, quem: '' } : c));
-  const r = rcRotina(); const lim = (l) => l.map(i => i.quem === p.id ? { ...i, quem: '' } : i); rcRotSalvar({ base: lim(r.base), alt: r.alt.map(a => ({ ...a, itens: lim(a.itens || []) })) }); db.emit(); };
+  const r = rcRotina();
+  const lim = (l) => l.map(i => Array.isArray(i.periodos)
+    ? { ...i, periodos: i.periodos.map(pr => pr.quem === p.id ? { ...pr, quem: '' } : pr) }
+    : i.quem === p.id ? { ...i, quem: '' } : i);
+  rcRotSalvar({ base: lim(r.base), alt: r.alt.map(a => ({ ...a, itens: lim(a.itens || []) })) }); db.emit(); };
 ACTIONS['rc-pes-nova'] = () => {
   const l = openLayer({ html: `<div class="dh"><h2>Outra pessoa</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack" style="gap:10px"><div class="field"><label for="rp-n">Nome</label><input id="rp-n" class="input" placeholder="ex.: Vizinha, motorista da van" autocomplete="off"></div>

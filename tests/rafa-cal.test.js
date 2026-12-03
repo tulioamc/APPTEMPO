@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert');
 const { load } = require('./helpers');
 const setup = () => {
   const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/view-rafa.js', 'js/rafa-cal.js'],
-    ['db', 'rcDemandas', 'rcChoques', 'rcSemQuem', 'rcStatsMes', 'rcMigrarM', 'rcFixosTulio', 'rcLado', 'rcBaseComHistorico', 'rafaCount'],
+    ['db', 'RC', 'rcDemandas', 'rcChoques', 'rcSemQuem', 'rcStatsMes', 'rcMigrarM', 'rcFixosTulio', 'rcLado', 'rcCor', 'rcBaseComHistorico', 'rcRotErro', 'rafaCount'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true; return m;
 };
@@ -143,4 +143,56 @@ test('rotina escolhe horário e local de acordo com quem dormiu na noite anterio
 
   m.db.setSetting('rafaRotDia', { '2026-12-08|at': { ini: '10:00', fim: '11:00' } });
   assert.equal(m.rcDemandas('2026-12-08')[0].ini, 10); // ajuste manual do dia tem prioridade
+});
+
+
+test('grupo de terapeuta expande períodos e Fabi/Sarah recebe a cor da casa correta', () => {
+  const m = setup();
+  m.db.insert('tempo_rafa_days', { day: '2026-12-06', who: 'T' }, true);
+  m.db.insert('tempo_rafa_days', { day: '2026-12-07', who: 'A' }, true);
+  const porDormiu = {
+    T: { ini: '07:00', fim: '09:00', titulo: 'Fabi/Sarah · casa do Túlio' },
+    A: { ini: '09:00', fim: '11:00', titulo: 'Fabi/Sarah · casa da Amanda' }
+  };
+  m.db.setSetting('rafaRotina', {
+    base: [],
+    alt: [{
+      id: 'ferias', nome: 'Férias', ini: '2026-12-07', fim: '2026-12-08', modo: 'sobrepoe',
+      itens: [{
+        id: 'ter-at', titulo: 'Fabi/Sarah (AT)', periodos: [
+          { id: 'at-07', desde: '2026-12-07', ate: '2026-12-07', dias: [0], ini: '07:00', fim: '09:00', quem: '', precisa: false, porDormiu },
+          { id: 'at-08', desde: '2026-12-08', ate: '2026-12-08', dias: [1], ini: '07:00', fim: '09:00', quem: '', precisa: false, porDormiu }
+        ]
+      }]
+    }]
+  });
+  const t = m.rcDemandas('2026-12-07');
+  const a = m.rcDemandas('2026-12-08');
+  assert.equal(t.length, 1);
+  assert.equal(t[0].titulo, 'Fabi/Sarah · casa do Túlio');
+  assert.equal(t[0].ini, 7);
+  assert.equal(t[0].cor, m.rcCor('T'));
+  assert.equal(a.length, 1);
+  assert.equal(a[0].titulo, 'Fabi/Sarah · casa da Amanda');
+  assert.equal(a[0].ini, 9);
+  assert.equal(a[0].cor, m.rcCor('A'));
+});
+
+test('editor impede períodos da mesma terapeuta com data, dia e horário sobrepostos', () => {
+  const m = setup();
+  m.RC.rot = {
+    alt: [{
+      nome: 'Férias',
+      itens: [{
+        titulo: 'Aloma',
+        periodos: [
+          { id: 'p1', desde: '2027-01-01', ate: '2027-01-15', dias: [0, 3], ini: '14:00', fim: '14:50' },
+          { id: 'p2', desde: '2027-01-10', ate: '2027-01-20', dias: [3], ini: '14:30', fim: '15:00' }
+        ]
+      }]
+    }]
+  };
+  assert.match(m.rcRotErro(), /se sobrepõem/);
+  m.RC.rot.alt[0].itens[0].periodos[1].desde = '2027-01-16';
+  assert.equal(m.rcRotErro(), '');
 });
