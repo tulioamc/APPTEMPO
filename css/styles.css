@@ -4831,6 +4831,31 @@ html.v3 .pl-grade > .pl-fixo:hover .pl-fx-reset,
 html.v3 .pl-grade > .pl-fixo:focus-within .pl-fx-reset { display: inline-flex !important; }
 html.v3 .pl-grade > .pl-fixo .pl-fx-reset { border: 1px solid #7B4FD6 !important; background: #fff !important; color: #7B4FD6 !important; font-size: 10px !important; line-height: 12px !important; }
 html.v3 .pl-grade > .pl-fixo .pl-fx-bt { top: 4px !important; right: 4px !important; }
+/* Títulos e horários do calendário seguem o tamanho do To-do de referência (Trocar Pneu). */
+html.v3 .pl-grade > :is(.pl-feito, .pl-bloco, .pl-evento, .pl-fixo) .pl-tx b,
+html.v3 .pl-grade > .pl-bloco.cc .pl-cc-top .pl-tx b {
+  font-family: Sora, var(--font-ui), sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  line-height: 14px !important;
+}
+html.v3 .pl-grade > :is(.pl-feito, .pl-bloco, .pl-evento, .pl-fixo) .pl-tx em {
+  font-family: Sora, var(--font-ui), sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 400 !important;
+  line-height: 12px !important;
+}
+html.v3 .pl-grade > .pl-bloco.cc :is(.pl-cc-l2, .pl-cc-l3) {
+  font-family: Sora, var(--font-ui), sans-serif !important;
+  font-size: 10px !important;
+  line-height: 12px !important;
+}
+html.v3 .pl-grade > .pl-bloco.cc .pl-cc-chip { margin-right: 5px !important; }
+/* Blocos de 24px mantêm o mesmo recuo e começam pelo topo, como os demais. */
+html.v3 .pl-grade > .pl-fixo.apertado {
+  padding: 3px 4px !important;
+  align-items: flex-start !important;
+}
 /* A névoa lateral do grupo não pode ultrapassar a borda superior ou inferior do To-do. */
 html.v3 .pl-grade > .pl-evento.todo.grupo::after {
   top: 1px !important;
