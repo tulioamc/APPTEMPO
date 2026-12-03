@@ -3058,6 +3058,28 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-rot-res i { width: 10px; height: 10px; border-radius: 50%; }
 .rc-rot-res .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rc-rot-it .rc-rot-l { margin: 0 8px; background: var(--surface) !important; border-radius: 10px; padding: 8px; }
+
+.rc-rot-novos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.rc-periodos { display: flex; flex-direction: column; gap: 6px; margin: 0 8px 8px; }
+.rc-periodo { background: var(--surface); border: 1px solid var(--border, rgba(127,127,127,.18)); border-radius: 10px; overflow: hidden; }
+.rc-periodo-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; }
+.rc-periodo-resumo { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rc-periodo-resumo b { font-size: .9em; }
+.rc-periodo-resumo .small { white-space: normal; }
+.rc-periodo-acoes { display: flex; gap: 4px; flex: 0 0 auto; }
+.rc-periodo-editor { padding: 8px 10px 10px; border-top: 1px solid var(--border, rgba(127,127,127,.18)); display: flex; flex-direction: column; gap: 10px; }
+.rc-periodo-datas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 420px; }
+.rc-periodo-datas label, .rc-periodo-config label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: .78em; color: var(--muted); }
+.rc-periodo-datas input, .rc-periodo-config input, .rc-periodo-config select { width: 100%; min-width: 0; }
+.rc-periodo-dias { display: flex; flex-direction: column; gap: 5px; }
+.rc-periodo-config { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 8px; align-items: end; }
+.rc-periodo-precisa { flex-direction: row !important; align-items: center; align-self: end; min-height: 34px; color: var(--fg) !important; }
+@media (max-width: 760px) {
+  .rc-periodo-cab { align-items: flex-start; }
+  .rc-periodo-config { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rc-periodo-datas { max-width: none; }
+  .rc-periodo-acoes .btn.icon { width: 30px; height: 30px; }
+}
 @media (max-width: 760px) {
   .rc-rot-res { grid-template-columns: 10px 1fr auto; }
   .rc-rot-res .small { grid-column: 2; grid-row: 2; white-space: normal; }
