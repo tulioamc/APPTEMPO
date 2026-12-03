@@ -1245,3 +1245,7 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 
 ## V3.03.29
 - Calendário Rafa: correção de gravação de configurações quando a linha já existe no Supabase, mesmo que ainda não esteja no cache local. Lixeira no detalhe do dia apaga só aquela ocorrência recorrente; os demais dias e regras dinâmicas permanecem.
+
+
+## V3.03.30
+- Dias de Rafa anual: distribuição dos pontos diários segue o Figma; primeira linha com recuo de duas colunas, mantendo o total de dias e os dados reais de cada data.

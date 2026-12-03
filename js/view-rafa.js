@@ -232,7 +232,7 @@ VIEWS.rafa = () => {
   const anoVisao = RF.year || y;
   const mesesAno = RF_MES.map((nome, mi) => {
     const qtd = new Date(anoVisao, mi + 1, 0).getDate();
-    const inicio = rafaWd(anoVisao, mi + 1, 1);
+    const inicio = 2; // No Figma, a primeira linha começa duas colunas à direita em todos os meses.
     const vazios = Array.from({ length: inicio }, () => '<span class="rf-year-empty" aria-hidden="true"></span>').join('');
     const dias = Array.from({ length: qtd }, (_, di) => {
       const dt = new Date(anoVisao, mi, di + 1);
