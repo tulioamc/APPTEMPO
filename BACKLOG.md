@@ -1237,3 +1237,7 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 ## V3.03.27
 - Dias de Rafa: cartões da visão anual seguem o frame 38:807 do Figma, com mês/ano em chip, contagens T/A/T-A e pontos diários coloridos conforme com quem Rafa dormiu.
 - Calendário Rafa: nome da seção padronizado; preferência regional “de Rafa”, não “do Rafa”.
+
+
+## V3.03.28
+- Dias de Rafa anual: cartões ajustados aos frames Mac e iPhone do Figma. Mac usa quatro colunas maiores; iPhone, três colunas menores. Mês por extenso, pontos e contagens T/A/T-A dinâmicos seguem o registro real; controles e legenda permanecem.

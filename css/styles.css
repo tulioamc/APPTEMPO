@@ -4915,33 +4915,45 @@ html.v3 .pl-grade > .pl-fixo .pl-fx-bt :is(button, .pl-fx-lock) { border: 0 !imp
 html.v3 .pl-grade > .pl-bloco.cc.auto { border-radius: 12px !important; }
 
 
-/* Dias de Rafa: visão anual compacta, somente leitura, com os 12 meses na mesma página. */
-.rf-year-grid { display:grid; grid-template-columns:repeat(4,110px); gap:12px; justify-content:start; }
-.rf-year-month { min-width:0; min-height:98px; box-sizing:border-box; padding:6px 7px 9px; border:1px solid var(--line-strong,var(--line)); border-radius:14px; background:var(--surface,#fff); }
-.rf-year-month h3 { margin:0 0 8px; display:flex; align-items:center; justify-content:space-between; gap:3px; color:var(--fg); }
-.rf-year-name { flex:none; padding:2px 6px; border-radius:999px; color:#fff; background:#171717; font:700 7.69px/1.2 Sora, sans-serif; white-space:nowrap; }
-.rf-year-counts { display:flex; align-items:center; justify-content:flex-end; gap:5px; font:400 5px/1.2 Sora, sans-serif; white-space:nowrap; }
-.rf-year-counts b { font-weight:700; }
-.rf-year-count-t { color:#A100FF; }
-.rf-year-count-a { color:#DF6788; }
-.rf-year-count-x { color:#888; }
-.rf-year-dots { display:grid; grid-template-columns:repeat(7,9.474px); grid-auto-rows:9.474px; row-gap:4px; column-gap:4px; justify-content:center; }
-.rf-year-empty { width:9.474px; height:9.474px; }
-.rf-year-dot { display:block; width:9.474px; height:9.474px; border-radius:50%; background:var(--surface-3,var(--line)); }
-.rf-year-dot.rf-T { background:#A100FF; }
-.rf-year-dot.rf-A { background:#DF6788; }
-.rf-year-dot.rf-X { background:linear-gradient(135deg,#A100FF 50%,#DF6788 50%); }
+/* Cartões anuais de Dias de Rafa: proporções do Figma Mac/iPhone. */
+.rf-year-surface { box-sizing:border-box; width:100%; padding:20px; border-radius:30px; background:var(--surface,#fff); }
+.rf-year-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px; }
+.rf-year-title { margin:0; flex:none; color:#000; font:800 50px/1.25 Sora,sans-serif; }
+.rf-year-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; min-width:0; }
+.rf-year-actions .btn { white-space:nowrap; }
+.rf-year-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:23.26px 26.13px; width:100%; max-width:958px; }
+.rf-year-month { container-type:inline-size; box-sizing:border-box; width:100%; min-width:0; aspect-ratio:219.91 / 266.43; }
+.rf-year-card { box-sizing:border-box; width:100%; height:100%; padding:6.73cqw; display:flex; flex-direction:column; justify-content:space-between; overflow:hidden; border:0.96cqw solid #e0e3eb; border-radius:13.46cqw; background:#fff; }
+.rf-year-name { display:flex; align-items:center; justify-content:center; flex:none; width:100%; height:13.46cqw; box-sizing:border-box; padding:0 5.77cqw; border-radius:12.43cqw; background:#000; color:#fff; font:700 7.39cqw/1 Sora,sans-serif; white-space:nowrap; }
+.rf-year-dots { flex:1 1 auto; width:100%; min-height:0; display:grid; grid-template-columns:repeat(7,9.11cqw); grid-auto-rows:9.11cqw; justify-content:space-between; align-content:space-between; justify-items:center; }
+.rf-year-empty { display:block; width:9.11cqw; height:9.11cqw; }
+.rf-year-dot { display:block; width:9.11cqw; height:9.11cqw; border-radius:50%; background:#e6e6e6; }
+.rf-year-dot.rf-T { background:#a140e8; }
+.rf-year-dot.rf-A { background:#e0668f; }
+.rf-year-dot.rf-X { background:linear-gradient(135deg,#a140e8 50%,#e0668f 50%); }
 .rf-year-dot.rf-auto { opacity:.55; }
-.rf-year-dot.rf-none { background:var(--surface-3,var(--line)); }
+.rf-year-dot.rf-none { background:#e6e6e6; }
+.rf-year-counts { display:flex; align-items:stretch; flex:none; width:100%; height:9.62cqw; gap:5.77cqw; }
+.rf-year-counts span { display:flex; flex:1 1 0; align-items:center; justify-content:center; gap:1.1cqw; min-width:0; box-sizing:border-box; padding:0 3.85cqw; border-radius:999px; font:600 5.77cqw/1 Sora,sans-serif; white-space:nowrap; }
+.rf-year-counts b { font:800 5.77cqw/1 Sora,sans-serif; }
+.rf-year-count-t { background:#a140e8; color:#fff; }
+.rf-year-count-a { background:#e0668f; color:#fff; }
+.rf-year-count-x { background:#e0e3eb; color:#121212; }
 .rf-year-legend { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-top:16px; font-size:.78em; color:var(--fg-2); }
 .rf-year-key { display:inline-block; width:9px; height:9px; border-radius:50%; vertical-align:-1px; margin-right:5px; }
-.rf-year-key.rf-T { background:#A100FF; }
-.rf-year-key.rf-A { background:#DF6788; }
-.rf-year-key.rf-X { background:linear-gradient(135deg,#A100FF 50%,#DF6788 50%); }
-.rf-year-key.rf-none { background:var(--surface-3,var(--line)); }
+.rf-year-key.rf-T { background:#a140e8; }
+.rf-year-key.rf-A { background:#e0668f; }
+.rf-year-key.rf-X { background:linear-gradient(135deg,#a140e8 50%,#e0668f 50%); }
+.rf-year-key.rf-none { background:#e6e6e6; }
 @media (max-width:700px) {
-  .rf-year-grid { grid-template-columns:repeat(3,110px); gap:10px; }
-}
-@media (max-width:420px) {
-  .rf-year-grid { grid-template-columns:repeat(2,110px); gap:8px 6px; }
+  .rf-year-surface { padding:9.53px; border-radius:14.1px; }
+  .rf-year-toolbar { gap:6px; margin-bottom:9.53px; }
+  .rf-year-title { font-size:23.819px; line-height:1.26; }
+  .rf-year-actions { gap:4px; }
+  .rf-year-actions .seg { padding:2px; gap:1px; flex-wrap:nowrap; }
+  .rf-year-actions .seg button { padding:3px 6px; font-size:10px; line-height:1; }
+  .rf-year-actions .btn { width:24px; min-width:24px; min-height:24px; height:24px; padding:2px 5px; font-size:12px; }
+  .rf-year-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:11.08px 9.915px; max-width:334px; }
+  .rf-year-legend { gap:7px 10px; margin-top:10px; font-size:.68em; }
+  .rf-year-key { width:7px; height:7px; }
 }

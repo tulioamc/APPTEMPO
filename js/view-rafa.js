@@ -228,12 +228,12 @@ VIEWS.rafa = () => {
 
   const mesTitulo = `${RF_MES[m - 1][0].toUpperCase()}${RF_MES[m - 1].slice(1)} de ${y}`;
 
-  /* Visão anual: 12 mini-calendários com pontos coloridos, apenas leitura. */
+  /* Visão anual: cartões do Figma por dispositivo, apenas leitura. */
   const anoVisao = RF.year || y;
   const mesesAno = RF_MES.map((nome, mi) => {
     const qtd = new Date(anoVisao, mi + 1, 0).getDate();
     const inicio = rafaWd(anoVisao, mi + 1, 1);
-    const vazios = Array.from({ length: inicio }, () => '<span class="rf-year-empty"></span>').join('');
+    const vazios = Array.from({ length: inicio }, () => '<span class="rf-year-empty" aria-hidden="true"></span>').join('');
     const dias = Array.from({ length: qtd }, (_, di) => {
       const dt = new Date(anoVisao, mi, di + 1);
       const iso = ymd(dt), r = map[iso] || {};
@@ -244,21 +244,31 @@ VIEWS.rafa = () => {
     }).join('');
     const mesRows = yearRows.filter(r => Number(r.day.slice(5, 7)) === mi + 1);
     const c = rafaCount(mesRows);
-    return `<section class="rf-year-month"><h3><span class="rf-year-name">${nome.slice(0, 3).toUpperCase()} ${anoVisao}</span><span class="rf-year-counts"><span class="rf-year-count-t"><b>T</b> ${c.T}</span><span class="rf-year-count-a"><b>A</b> ${c.A}</span><span class="rf-year-count-x"><b>T/A</b> ${c.X}</span></span></h3><div class="rf-year-dots">${vazios}${dias}</div></section>`;
+    const nomeMes = nome.charAt(0).toUpperCase() + nome.slice(1);
+    return `<section class="rf-year-month" aria-label="${esc(nomeMes)} ${anoVisao}"><div class="rf-year-card">
+      <div class="rf-year-name">${esc(nomeMes)} ${anoVisao}</div>
+      <div class="rf-year-dots">${vazios}${dias}</div>
+      <div class="rf-year-counts">
+        <span class="rf-year-count-t" title="${c.T} noites com Túlio"><b>T</b> ${String(c.T).padStart(2, '0')}</span>
+        <span class="rf-year-count-a" title="${c.A} noites com Amanda"><b>A</b> ${String(c.A).padStart(2, '0')}</span>
+        <span class="rf-year-count-x" title="${c.X} trocas no dia"><b>T/A</b> ${String(c.X).padStart(2, '0')}</span>
+      </div>
+      </div></section>`;
   }).join('');
   if (RF.mode === 'year') return { title: 'Dias de Rafa', html: `
-    <div class="row rf-view-controls" style="gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
-      <div class="seg"><button type="button" data-act="rafa-mode" data-mode="month">Mensal</button><button type="button" class="on" data-act="rafa-mode" data-mode="year">Anual</button></div>
-      <span class="grow"></span>
-      <button class="btn sm ghost" data-act="rafa-year-nav" data-d="-1">‹</button>
-      <b class="rf-year-title">${anoVisao}</b>
-      <button class="btn sm ghost" data-act="rafa-year-nav" data-d="1">›</button>
-      <button class="btn sm ghost" data-act="rafa-today">Hoje</button>
-    </div>
-    <div class="panel"><div class="panel-b">
+    <div class="rf-year-surface">
+      <div class="rf-year-toolbar">
+        <b class="rf-year-title">${anoVisao}</b>
+        <div class="rf-year-actions">
+          <div class="seg"><button type="button" data-act="rafa-mode" data-mode="month">Mensal</button><button type="button" class="on" data-act="rafa-mode" data-mode="year">Anual</button></div>
+          <button class="btn sm ghost" data-act="rafa-year-nav" data-d="-1" title="Ano anterior" aria-label="Ano anterior">‹</button>
+          <button class="btn sm ghost" data-act="rafa-year-nav" data-d="1" title="Próximo ano" aria-label="Próximo ano">›</button>
+          <button class="btn sm ghost" data-act="rafa-today">Hoje</button>
+        </div>
+      </div>
       <div class="rf-year-grid">${mesesAno}</div>
       <div class="rf-year-legend"><span><i class="rf-year-key rf-T"></i>Túlio</span><span><i class="rf-year-key rf-A"></i>Amanda</span><span><i class="rf-year-key rf-X"></i>Troca no dia</span><span><i class="rf-year-key rf-none"></i>Sem marcação</span><span class="muted">Mais claro: preenchido pelo app</span></div>
-    </div></div>` };
+    </div>` };
 
   return { title: 'Dias de Rafa', html: `
   <div class="row" style="gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
