@@ -592,8 +592,8 @@ function planoColHTML(dia, porDia, { alt = PL_ALT, unico = false, linhasTopo = 0
   const cfg = planoCfg(); const v = porDia[dia]; const util = planoDiaUtil(dia); const hoje = ymd(new Date());
   PL_ALT_AGORA = alt;
   // largura aproximada da coluna (px), para a regra do texto dos to-dos: Dia = 1/3 da área (3 faixas); Semana = 1/7
-  try { const W = Math.max(600, (window.innerWidth || 1400) - 300); PL_COLW_AGORA = unico ? W / 3 : W / 7; } catch (e) { PL_COLW_AGORA = 160; }
-  const lista = planoFaixas(planoJuntaAgenda(planoRegistro15(planoItensDoDia(dia, porDia))), unico, dia);
+  try { const W = Math.max(600, (window.innerWidth || 1400) - 300); PL_COLW_AGORA = unico ? W : W / 7; } catch (e) { PL_COLW_AGORA = 160; }
+  const lista = planoFaixas(planoJuntaAgenda(planoRegistro15(planoItensDoDia(dia, porDia))), unico ? false : unico, dia);
   // Registros repetidos (27/11): só o primeiro bloco de cada projeto/tarefa no dia mostra o texto; os outros ficam só com a cor (o texto volta no hover)
   const primeiro = {}; lista.forEach(x => { if (x.k !== 'feito' || !x.f) return; const k = (x.f.pid || '') + '|' + (x.f.tid || ''); if (!primeiro[k] || x.a < primeiro[k].a) primeiro[k] = x; });
   const itens = lista.map(x => {
