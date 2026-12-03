@@ -12,7 +12,7 @@ test('Dias de Rafa: visão anual mostra os 12 meses com pontos coloridos e sem e
   m.ACTIONS['rafa-mode']({ dataset: { mode: 'year' } });
   const html = m.VIEWS.rafa().html;
   assert.equal((html.match(/class="rf-year-month"/g) || []).length, 12);
-  assert.equal((html.match(/class="rf-year-dot(?:\\s|")/g) || []).length, (ano % 4 === 0 && (ano % 100 !== 0 || ano % 400 === 0)) ? 366 : 365);
+  assert.equal((html.match(/class="rf-year-dot(?:\s|")/g) || []).length, (ano % 4 === 0 && (ano % 100 !== 0 || ano % 400 === 0)) ? 366 : 365);
   assert.match(html, /rf-year-dot rf-T/);
   assert.match(html, /rf-year-dot rf-A rf-auto/);
   assert.doesNotMatch(html, /data-act="rafa-open"/);
