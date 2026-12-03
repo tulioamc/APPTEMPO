@@ -1225,3 +1225,7 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - Calendário do Rafa: editor agrupa cada terapeuta em uma ficha com vários períodos independentes, cada um com datas, dias, horários, responsável e modalidade próprios.
 - Períodos podem ser adicionados, editados ou apagados individualmente; o editor impede sobreposição de datas, dias e horários dentro da mesma terapeuta.
 - A rotina do calendário expande os períodos agrupados sem perder ajustes de horário/responsável por dia nem regras dinâmicas como Fabi/Sarah.
+
+
+## V3.03.26
+- Calendário do Rafa: Fabi/Sarah preserva a casa padrão de cada atendimento como fallback quando não existe registro de com quem Rafa dormiu na noite anterior (por exemplo, domingo). Períodos novos dessa ficha copiam a regra dinâmica e o fallback.
