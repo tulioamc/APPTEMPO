@@ -191,9 +191,29 @@ const rcItemNovo = () => ({ id: uid(), titulo: 'Novo item', dias: [0, 1, 2, 3, 4
 const rcCopia = (o) => JSON.parse(JSON.stringify(o));
 function rcRotCarregar() { const r = rcRotina(); const hoje = ymd(new Date()); RC.orig = rcCopia(r); RC.rot = { base: rcCopia(r.base).filter(i => !i.ate || i.ate >= hoje), alt: rcCopia(r.alt) }; if (RC.aba && !RC.rot.alt.some(a => a.id === RC.aba)) RC.aba = ''; }
 /* Cada mudança na área de edição grava na hora (como a Rotina fixa do seu Calendário). Na Normal vale de hoje em diante. */
-function rcRotMudou() {
+function rcRotErro() {
   const ruim = RC.rot.alt.find(a => (a.ini && !a.fim) || (!a.ini && a.fim) || (a.ini && a.fim < a.ini));
-  if (ruim) { rcRotRender(); return toast(`"${ruim.nome}": escolha o começo e o fim (o fim depois do começo), ou deixe os dois vazios.`); }
+  if (ruim) return '"' + ruim.nome + '": escolha o começo e o fim (o fim depois do começo), ou deixe os dois vazios.';
+  for (const a of RC.rot.alt) for (const grupo of (a.itens || [])) {
+    const ps = Array.isArray(grupo.periodos) ? grupo.periodos : [];
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      if (p.desde && p.ate && p.ate < p.desde) return '"' + grupo.titulo + '": a data final de um período está antes da inicial.';
+      if (p.ini && p.fim && p.fim <= p.ini) return '"' + grupo.titulo + '": o horário final deve ser depois do inicial.';
+      for (let j = i + 1; j < ps.length; j++) {
+        const q = ps[j];
+        const datas = (p.desde || '0000-01-01') <= (q.ate || '9999-12-31') && (q.desde || '0000-01-01') <= (p.ate || '9999-12-31');
+        const dias = (p.dias || []).some(d => (q.dias || []).includes(d));
+        const horas = !p.ini || !p.fim || !q.ini || !q.fim || (p.ini < q.fim && q.ini < p.fim);
+        if (datas && dias && horas) return '"' + grupo.titulo + '": dois períodos se sobrepõem em datas, dias e horários.';
+      }
+    }
+  }
+  return '';
+}
+function rcRotMudou() {
+  const erro = rcRotErro();
+  if (erro) { rcRotRender(); return toast(erro); }
   rcRotSalvar({ base: rcBaseComHistorico(RC.orig.base, RC.rot.base, ymd(new Date())), alt: RC.rot.alt });
   RC.rot = null; db.emit();
 }
@@ -271,6 +291,46 @@ function rcRotRender(alvo) {
 const rcLista = () => RC.aba ? RC.rot.alt.find(a => a.id === RC.aba)?.itens : RC.rot.base;
 ACTIONS['rc-rot-abrir'] = () => document.getElementById('rc-rot-painel')?.scrollIntoView({ behavior: 'smooth' });
 ACTIONS['rc-it-abre'] = (el) => { RC.itAberto = RC.itAberto === el.dataset.id ? null : el.dataset.id; render(); };
+ACTIONS['rc-terapeuta-nova'] = () => {
+  if (!RC.rot) rcRotCarregar();
+  const l = rcLista(); if (!l) return;
+  const grupo = { id: 'ter-' + uid(), titulo: 'Nova terapeuta', periodos: [] };
+  l.push(grupo); RC.itAberto = grupo.id; RC.periodoAberto = null; rcRotMudou();
+};
+ACTIONS['rc-periodo-novo'] = (el) => {
+  if (!RC.rot) rcRotCarregar();
+  const i = Number(el.dataset.i), grupo = rcLista()?.[i]; if (!grupo || !Array.isArray(grupo.periodos)) return;
+  const ultimo = grupo.periodos[grupo.periodos.length - 1] || {};
+  const p = { id: uid(), desde: null, ate: null, dias: [], ini: ultimo.ini || '14:00', fim: ultimo.fim || '14:50', quem: ultimo.quem || 'AD', modo: ultimo.modo || 'pres', precisa: ultimo.precisa !== false };
+  grupo.periodos.push(p); RC.itAberto = grupo.id; RC.periodoAberto = p.id; rcRotMudou();
+};
+ACTIONS['rc-periodo-editar'] = (el) => {
+  const grupo = rcLista()?.[Number(el.dataset.i)], p = grupo?.periodos?.[Number(el.dataset.p)]; if (!p) return;
+  RC.itAberto = grupo.id; RC.periodoAberto = RC.periodoAberto === p.id ? null : p.id; render();
+};
+ACTIONS['rc-periodo-apagar'] = async (el) => {
+  if (!RC.rot) rcRotCarregar();
+  const l = rcLista(), i = Number(el.dataset.i), pi = Number(el.dataset.p), grupo = l?.[i]; if (!grupo?.periodos?.[pi]) return;
+  const p = grupo.periodos[pi];
+  const de = p.desde ? fmtDate(p.desde) : 'sem início', ate = p.ate ? fmtDate(p.ate) : 'sem fim';
+  if (!(await confirmBox({ title: 'Apagar este período?', body: grupo.titulo + ': ' + de + ' a ' + ate + '. Os outros períodos permanecem.', ok: 'Apagar', danger: true }))) return;
+  grupo.periodos.splice(pi, 1);
+  if (!grupo.periodos.length) l.splice(i, 1);
+  RC.periodoAberto = null; rcRotMudou();
+};
+ACTIONS['rc-periodo-dia'] = (el) => {
+  if (!RC.rot) rcRotCarregar();
+  const p = rcLista()?.[Number(el.dataset.i)]?.periodos?.[Number(el.dataset.p)]; if (!p) return;
+  const k = Number(el.dataset.k); p.dias = (p.dias || []).includes(k) ? p.dias.filter(x => x !== k) : [...(p.dias || []), k].sort();
+  RC.periodoAberto = p.id; rcRotMudou();
+};
+CHANGES['rc-periodo-f'] = (el) => {
+  if (!RC.rot) rcRotCarregar();
+  const p = rcLista()?.[Number(el.dataset.i)]?.periodos?.[Number(el.dataset.p)]; if (!p) return;
+  const f = el.dataset.f;
+  p[f] = f === 'precisa' ? el.checked : ['desde', 'ate'].includes(f) ? (el.value || null) : el.value;
+  RC.periodoAberto = p.id; rcRotMudou();
+};
 ACTIONS['rc-rot-toggle'] = () => { const v = !rcRotAberta(); try { localStorage.setItem('rafaRotAberta', v ? '1' : ''); } catch (e) { /* sem storage */ } render(); };
 const rcRotAberta = () => { try { return !!localStorage.getItem('rafaRotAberta'); } catch (e) { return false; } };
 ACTIONS['rc-rot-aba'] = (el) => { RC.aba = el.dataset.id || ''; render(); };
@@ -307,8 +367,8 @@ function rcBaseComHistorico(orig, novo, hoje) {
 }
 ACTIONS['rc-rot-salvar'] = () => {
   if (!RC.rot) return;
-  const ruim = RC.rot.alt.find(a => (a.ini && !a.fim) || (!a.ini && a.fim) || (a.ini && a.fim < a.ini));
-  if (ruim) { RC.aba = ruim.id; rcRotRender(); return toast(`"${ruim.nome}": escolha o começo e o fim (o fim depois do começo), ou deixe os dois vazios.`); }
+  const erro = rcRotErro();
+  if (erro) { rcRotRender(); return toast(erro); }
   const hoje = ymd(new Date());
   rcRotSalvar({ base: rcBaseComHistorico(RC.orig.base, RC.rot.base, hoje), alt: RC.rot.alt });
   document.querySelector('[data-act="close-layer"]')?.click(); db.emit(); toast('Rotina do Rafa guardada');
