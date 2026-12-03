@@ -4888,3 +4888,6 @@ html.v3 .pl-grade > .pl-fixo :is(.pl-fx-pin-btn, .pl-fx-x, .pl-fx-reset):focus-v
 html.v3 .pl-grade > .pl-fixo :is(.pl-fx-pin-btn, .pl-fx-x, .pl-fx-reset):hover .pl-fx-icon-hover,
 html.v3 .pl-grade > .pl-fixo :is(.pl-fx-pin-btn, .pl-fx-x, .pl-fx-reset):focus-visible .pl-fx-icon-hover { display: block; }
 html.v3 .pl-grade > .pl-fixo .pl-fx-bt :is(button, .pl-fx-lock) { border: 0 !important; background: transparent !important; color: inherit !important; box-shadow: none !important; }
+
+/* O box com chip de cliente também usa 12px quando está no plano automático. */
+html.v3 .pl-grade > .pl-bloco.cc.auto { border-radius: 12px !important; }
