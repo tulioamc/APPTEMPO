@@ -477,7 +477,7 @@ function planoFaixasLivre(itens) {
 }
 /* Puxadores de cima e de baixo (blocos que não são registro). */
 /* Chip do cliente (na cor dele) no começo dos blocos de trabalho; o cliente diz mais que a agência. */
-const planoCliChip = (p) => { const c = p && clientOf(p); return c ? `<span class="tag tg pl-cli" style="${cssTb(c.color)}${partyFg('client', c.id) ? ';color:' + partyFg('client', c.id) : ''}">${esc(c.name)}</span>` : ''; };
+const planoCliChip = (p) => { const c = p && clientOf(p); const fg = c && partyFg('client', c.id); return c ? `<span class="tag tg pl-cli" style="${cssTb(c.color)}${fg ? ';--tt:' + fg : ''}">${esc(c.name)}</span>` : ''; };
 const PL_PUX = '<i class="dg-t" title="Puxe para mudar o começo"></i><i class="dg-b" title="Puxe para mudar o fim"></i>';
 function planoItemHTML(x, dia, { alt, unico, auto }) {
   const y = x.a * alt, h = (x.b - x.a) * alt;
@@ -506,7 +506,7 @@ function planoItemHTML(x, dia, { alt, unico, auto }) {
   if (x.k === 'todos') { const l = x.lista;
     // mesclados: cada to-do aparece escrito, com o seu check; o bloco cresce para mostrar todos
     const posG = pos.replace(/(^|;)\s*height:\s*([^;]+)/, '$1min-height:$2');
-    return `<div class="pl-evento todo grupo" data-dg="todos" data-dia="${dia}" data-ids="${l.map(e => e.id).join(',')}" data-ini="${x.a}" data-fim="${x.b}" style="${posG}" data-tip="${esc(`${l.length} to-dos às ${planoHora(x.a)}\nArraste pelo título ou pela borda para levar todos; arraste uma linha para levar só aquele to-do`)}"><span class="pl-tx"><em>${l.length} to-dos · ${l.filter(e => e.feito).length} feitos</em>${l.map(e => `<span class="pl-tg-li${e.feito ? ' feito' : ''}" draggable="true" data-tdrag="${e.id}" data-tip="Arraste só este to-do para outro horário ou dia"><button type="button" class="pl-todo-ck${e.feito ? ' on' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'}" data-tip="${e.feito ? 'Reabrir este to-do' : 'Concluir este to-do'}">${e.feito ? icon('ok') : ''}</button><b data-act="todo-modal" data-id="${e.id}">${esc(e.titulo)}</b></span>`).join('')}</span></div>`; }
+    return `<div class="pl-evento todo grupo" data-dg="todos" data-dia="${dia}" data-ids="${l.map(e => e.id).join(',')}" data-ini="${x.a}" data-fim="${x.b}" style="${posG}" data-tip="${esc(`${l.length} to-dos às ${planoHora(x.a)}\nArraste pelo título ou pela borda para levar todos; arraste uma linha para levar só aquele to-do`)}"><span class="pl-tx">${l.map(e => `<span class="pl-tg-li${e.feito ? ' feito' : ''}" draggable="true" data-tdrag="${e.id}" data-tip="Arraste só este to-do para outro horário ou dia"><button type="button" class="pl-todo-ck${e.feito ? ' on' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'}" data-tip="${e.feito ? 'Reabrir este to-do' : 'Concluir este to-do'}">${e.feito ? icon('ok') : ''}</button><b data-act="todo-modal" data-id="${e.id}">${esc(e.titulo)}</b></span>`).join('')}</span></div>`; }
   if (x.k === 'feito') { const f = x.f; const pr = db.get('tempo_projects', f.pid); const tk = f.tid ? db.get('tempo_tasks', f.tid) : null; const cl = pr && clientOf(pr);
     // registrado no mesmo desenho do planejado (chip do cliente · tarefa / projeto · hora · duração), na cor do cliente
     const cc = cl ? hexOf(cl.color || 'gray') : planoCor(f.pid); const ct = typeof textOn === 'function' ? textOn(cc) : '#fff';
@@ -857,25 +857,25 @@ VIEWS.plano = () => {
   planoFotoDoDia(porDia);
   const hoje = ymd(new Date()); const dia = PLANO.dia || hoje;
   const semEst = projects().filter(p => ['todo', 'active'].includes(statusCat(p.status_id)) && !(Number(p.estimated_hours) > 0));
-  const seg = `<div class="seg">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['tarefas', 'Tarefas']].map(([k, l]) => `<button class="${modo === k ? 'on' : ''}" data-act="pl-modo" data-m="${k}">${l}</button>`).join('')}</div>`;
+  const seg = `<div class="seg pl-modo">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['tarefas', 'Tarefas']].map(([k, l]) => `<button class="${modo === k ? 'on' : ''}" data-act="pl-modo" data-m="${k}">${l}</button>`).join('')}</div>`;
   let titulo, nav, corpo;
   if (modo === 'dia') {
     titulo = new Date(dia + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
-    nav = `<button class="btn sm" data-act="pl-nav" data-d="-1" aria-label="Dia anterior">${icon('chevL')}</button><button class="btn sm" data-act="pl-nav" data-d="1" aria-label="Próximo dia">${icon('chevR')}</button>${dia !== hoje ? '<button class="btn sm ghost" data-act="pl-nav" data-d="0">Hoje</button>' : ''}`;
+    nav = `<button class="btn sm icon pl-control" data-act="pl-nav" data-d="-1" aria-label="Dia anterior" data-tip="Dia anterior">${icon('chevL')}</button><button class="btn sm icon pl-control" data-act="pl-nav" data-d="1" aria-label="Próximo dia" data-tip="Próximo dia">${icon('chevR')}</button>${dia !== hoje ? '<button class="btn sm ghost pl-control" data-act="pl-nav" data-d="0">Hoje</button>' : ''}`;
     corpo = planoDiaHTML(dia, porDia);
   } else if (modo === 'tarefas') {
     corpo = planoGanttHTML(); titulo = planoGanttTitulo();
-    nav = `<button class="btn sm" data-act="plg-nav" data-d="-1" aria-label="Semana anterior">${icon('chevL')}</button><button class="btn sm" data-act="plg-nav" data-d="1" aria-label="Próxima semana">${icon('chevR')}</button><button class="btn sm ghost" data-act="plg-nav" data-d="0">Hoje</button>`;
+    nav = `<button class="btn sm icon pl-control" data-act="plg-nav" data-d="-1" aria-label="Semana anterior" data-tip="Semana anterior">${icon('chevL')}</button><button class="btn sm icon pl-control" data-act="plg-nav" data-d="1" aria-label="Próxima semana" data-tip="Próxima semana">${icon('chevR')}</button><button class="btn sm ghost pl-control" data-act="plg-nav" data-d="0">Hoje</button>`;
   } else if (modo === 'mes') {
-    titulo = ''; nav = `<button class="btn sm ghost" data-act="pl-mes-hoje">Hoje</button>`;
+    titulo = ''; nav = `<button class="btn sm ghost pl-control" data-act="pl-mes-hoje">Hoje</button>`;
     corpo = planoMesHTML(porDia);
   } else {
-    titulo = (() => { const seg = PLANO.semIni || planoSegunda(new Date()); const dom = planoDiaMais(seg, 6); return `${fmtDate(seg).slice(0, 5)} – ${fmtDate(dom)}`; })(); nav = `<button class="btn sm" data-act="pl-sem" data-d="-1" aria-label="Semana anterior">${icon('chevL')}</button><button class="btn sm" data-act="pl-sem" data-d="1" aria-label="Próxima semana">${icon('chevR')}</button><button class="btn sm ghost" data-act="pl-sem" data-d="0">Hoje</button>`;
+    titulo = (() => { const seg = PLANO.semIni || planoSegunda(new Date()); const dom = planoDiaMais(seg, 6); return `${fmtDate(seg).slice(0, 5)} – ${fmtDate(dom)}`; })(); nav = `<button class="btn sm icon pl-control" data-act="pl-sem" data-d="-1" aria-label="Semana anterior" data-tip="Semana anterior">${icon('chevL')}</button><button class="btn sm icon pl-control" data-act="pl-sem" data-d="1" aria-label="Próxima semana" data-tip="Próxima semana">${icon('chevR')}</button><button class="btn sm ghost pl-control" data-act="pl-sem" data-d="0">Hoje</button>`;
     corpo = planoSemanaHTML(porDia);
   }
   const nota = `Planejado = suas tarefas abertas de todos os projetos, uma por vez, pela entrega mais perto e pelas dependências, com o tempo previsto de cada uma (até ${cfg.horasDia} h por dia útil). Cheio = planejado (mais claro = colocado pelo app; fixado à mão fica forte) · chip com bolinha = registrado · cinza = rotina · tracejado = compromisso (bloqueio ou Google Agenda). Arraste ou puxe as bordas do que não é registro; a janelinha mostra o horário novo.${semEst.length ? ` ${semEst.length} projeto(s) ativo(s) sem horas estimadas não entram.` : ''}`;
   const html = `${PLANO.erroMotor ? `<div class="banner danger small row" style="margin:0 0 8px">${icon('alert')} Não consegui recalcular o plano agora; estou mostrando o último que funcionou. <span class="grow"></span><button class="btn sm" data-act="pl-saude">Ver</button></div>` : ''}${estouro.length ? `<div class="panel" style="border-color:var(--warn)"><div class="panel-b small"><b>Não cabe no prazo:</b> ${estouro.map(x => `${esc(x.p.name)} (faltam ${fmtH(x.horas * 36e5)} até ${fmtDate(x.p.deadline)})`).join(' · ')}. Estique algum dia (+) ou mude o prazo.</div></div>` : ''}
-    <div class="panel"><div class="panel-h">${seg}${nav}${titulo ? `<h3${modo === 'tarefas' ? ' data-plg-titulo' : ''}>${esc(titulo)}</h3>` : ''}<span class="grow"></span>${planoBandejaBtn(modo)}${planoSaudeHTML()}${planoDesfazerHTML()}${planoFiltroHTML()}<button class="btn sm" data-act="pl-bloq">${icon('plus')} Bloqueio</button></div>
+    <div class="panel"><div class="panel-h">${seg}${nav}${titulo ? `<h3${modo === 'tarefas' ? ' data-plg-titulo' : ''}>${esc(titulo)}</h3>` : ''}<span class="grow"></span>${planoBandejaBtn(modo)}${planoSaudeHTML()}${planoDesfazerHTML()}${planoFiltroHTML()}<button class="btn sm pl-control" data-act="pl-bloq">${icon('plus')} Bloqueio</button></div>
       <div class="panel-b"><div class="pl-corpo"><div class="pl-corpo-main">${corpo}<div class="small muted" style="margin-top:8px">${nota}</div></div>${modo === 'dia' || modo === 'semana' ? planoBandejaHTML(modo) : ''}</div></div></div>
     ${planoRotinaHTML()}`;
   // restaura a rolagem logo depois de desenhar (antes de o navegador mandar qualquer evento de rolagem da troca)

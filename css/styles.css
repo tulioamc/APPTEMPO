@@ -4479,3 +4479,186 @@ html.v3 .pl-evento.todo.grupo .pl-tg-li b { flex: 1 1 0; width: auto; max-width:
     background: linear-gradient(180deg, color-mix(in srgb, color-mix(in oklab, var(--fc) 20%, var(--surface)) 35%, transparent) 25%, color-mix(in srgb, color-mix(in oklab, var(--fc) 20%, var(--surface)) 84%, transparent) 60%) !important;
   }
 }
+
+/* Figma Assets — Calendário: chip, botões do cabeçalho e caixas com o mesmo desenho do arquivo. */
+html.v3 .pl-grade .pl-cli, html.v3 .plg-nome .pl-cli {
+  display: inline-flex !important;
+  align-items: center;
+  box-sizing: border-box;
+  height: 14px;
+  max-height: 14px;
+  padding: 2px 8px !important;
+  margin: 0 3px 0 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--tb) !important;
+  color: var(--tt) !important;
+  box-shadow: none !important;
+  font-size: 10px !important;
+  font-weight: 700;
+  line-height: 10px !important;
+  white-space: nowrap;
+  vertical-align: middle !important;
+  position: static;
+}
+/* O bloco registrado usa o chip branco que aparece no componente Figma de cor cheia. */
+html.v3 .pl-grade > .pl-feito .pl-cli {
+  padding: 1px 6px !important;
+  margin-right: 3px !important;
+  background: #fff !important;
+  color: #121212 !important;
+}
+html.v3 .pl-grade > .pl-feito .pl-tx b { display: inline-flex; align-items: center; gap: 3px; line-height: 14px; }
+html.v3 .pl-grade > .pl-bloco.cc .pl-cc-chip {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 14px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 10px;
+}
+html.v3 .pl-grade > .pl-bloco.cc:has(.pl-cc-chip),
+html.v3 .pl-grade > .pl-feito:has(.pl-cli) {
+  min-height: 24px;
+  padding: 5px !important;
+}
+html.v3 .pl-grade > .pl-bloco { border-width: 1px !important; }
+
+/* Figma: bloco To-do branco, contorno de 1 px, raio de 12 px, check circular de 14 px. */
+html.v3 .pl-grade > .pl-evento.todo {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 24px;
+  padding: 3px !important;
+  border: 0 !important;
+  outline: 1px solid var(--fg) !important;
+  outline-offset: -1px;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+  color: var(--fg) !important;
+}
+html.v3 .pl-grade > .pl-evento.todo.feito {
+  background: var(--surface) !important;
+  color: var(--fg) !important;
+  outline: 1px solid var(--fg) !important;
+}
+html.v3 .pl-grade .pl-todo-ck {
+  box-sizing: border-box;
+  flex: 0 0 14px;
+  width: 14px !important;
+  min-width: 14px;
+  max-width: 14px;
+  height: 14px !important;
+  min-height: 14px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid #121212 !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  color: #121212 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+html.v3 .pl-grade .pl-todo-ck.on {
+  border: 1px solid #121212 !important;
+  background: var(--ok) !important;
+  color: #121212 !important;
+}
+html.v3 .pl-grade .pl-todo-ck svg,
+html.v3 .pl-grade .pl-todo-ck.on svg { width: 10px !important; height: 10px !important; color: #121212 !important; stroke: #121212; stroke-width: 3; }
+html.v3 .pl-grade > .pl-evento.todo:not(.grupo) { display: flex; align-items: center; gap: 4px; }
+html.v3 .pl-grade > .pl-evento.todo:not(.grupo) > .pl-tx { flex: 1 1 auto; min-width: 0; }
+html.v3 .pl-grade > .pl-evento.todo:not(.grupo) .pl-tx { font-size: 12px; line-height: 14px; }
+html.v3 .pl-grade > .pl-evento.todo:not(.grupo) .pl-tx b { font-weight: 600; line-height: 14px; }
+
+/* Linhas agrupadas seguem a amostra compacta do Figma: gap 4 px, título 12/14 e sem cabeçalho de contagem. */
+html.v3 .pl-grade > .pl-evento.todo.grupo {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  gap: 4px;
+  overflow: hidden !important;
+}
+html.v3 .pl-grade > .pl-evento.todo.grupo > .pl-tx {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 14px;
+}
+html.v3 .pl-grade .pl-tg-li {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  min-height: 14px;
+}
+html.v3 .pl-grade .pl-tg-li b {
+  display: block;
+  flex: 1 1 0;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* Figma Assets: botão padrão com 30 px, 14 px laterais e chevron sempre em círculo. */
+html.v3 .pl-control:not(.icon) {
+  box-sizing: border-box;
+  height: 30px;
+  min-height: 30px;
+  padding: 7px 14px !important;
+  border-color: transparent !important;
+  border-radius: 999px !important;
+  background: var(--surface) !important;
+  color: var(--fg) !important;
+  font-size: 12px !important;
+  line-height: 14px;
+}
+html.v3 .pl-control:not(.icon):hover { background: var(--fg) !important; color: var(--surface) !important; }
+html.v3 .pl-control.icon {
+  width: 30px !important;
+  min-width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 6px !important;
+  border-radius: 50% !important;
+  background: var(--surface) !important;
+  color: var(--fg) !important;
+}
+html.v3 .pl-control.icon:hover { background: var(--fg) !important; color: var(--surface) !important; }
+html.v3 .pl-modo {
+  box-sizing: border-box;
+  height: 30px;
+  padding: 3px !important;
+  gap: 2px;
+  border-radius: 999px;
+  align-items: center;
+}
+html.v3 .pl-modo > button {
+  box-sizing: border-box;
+  height: 24px;
+  min-height: 24px;
+  padding: 5px 12px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent;
+  color: var(--fg);
+  font-size: 12px !important;
+  line-height: 14px;
+}
+html.v3 .pl-modo > button:not(.on):hover { background: color-mix(in srgb, var(--fg) 9%, var(--surface-2)); color: var(--fg); }
+html.v3 .pl-modo > button.on { background: #121212 !important; color: #fff !important; }
