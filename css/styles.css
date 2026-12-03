@@ -4925,7 +4925,7 @@ html.v3 .pl-grade > .pl-bloco.cc.auto { border-radius: 12px !important; }
 .rf-year-month { container-type:inline-size; box-sizing:border-box; width:100%; min-width:0; aspect-ratio:219.91 / 266.43; }
 .rf-year-card { box-sizing:border-box; width:100%; height:100%; padding:6.73cqw; display:flex; flex-direction:column; justify-content:space-between; overflow:hidden; border:0.96cqw solid #e0e3eb; border-radius:13.46cqw; background:#fff; }
 .rf-year-name { display:flex; align-items:center; justify-content:center; flex:none; width:100%; height:13.46cqw; box-sizing:border-box; padding:0 5.77cqw; border-radius:12.43cqw; background:#000; color:#fff; font:700 7.39cqw/1 Sora,sans-serif; white-space:nowrap; }
-.rf-year-dots { flex:1 1 auto; width:100%; min-height:0; display:grid; grid-template-columns:repeat(7,9.11cqw); grid-auto-rows:9.11cqw; justify-content:space-between; align-content:space-between; justify-items:center; }
+.rf-year-dots { flex:1 1 auto; width:100%; min-height:0; display:grid; grid-template-columns:repeat(7,9.11cqw); grid-auto-rows:9.11cqw; column-gap:0; row-gap:4.5cqw; justify-content:space-between; align-content:center; justify-items:center; }
 .rf-year-empty { display:block; width:9.11cqw; height:9.11cqw; }
 .rf-year-dot { display:block; width:9.11cqw; height:9.11cqw; border-radius:50%; background:#e6e6e6; }
 .rf-year-dot.rf-T { background:#a140e8; }
