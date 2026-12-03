@@ -5,7 +5,7 @@
    As semanas aparecem sempre completas: os dias do mês anterior e do
    próximo que completam a semana aparecem esmaecidos, mas editáveis.
    ===================================================================== */
-const RF = { ym: null };
+const RF = { ym: null, mode: 'month', year: null };
 const RF_WD = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const RF_MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const RF_NOME = { T: 'Túlio', A: 'Amanda', M: 'Maria Adélia (mãe do Túlio)', X: 'Troca' };
@@ -157,7 +157,9 @@ ACTIONS['rafa-nav'] = (el) => {
   render();
 };
 
-ACTIONS['rafa-today'] = () => { RF.ym = ymd(new Date()).slice(0, 7); render(); };
+ACTIONS['rafa-today'] = () => { RF.ym = ymd(new Date()).slice(0, 7); RF.year = new Date().getFullYear(); render(); };
+ACTIONS['rafa-mode'] = (el) => { RF.mode = el.dataset.mode === 'year' ? 'year' : 'month'; render(); };
+ACTIONS['rafa-year-nav'] = (el) => { RF.year = (RF.year || Number((RF.ym || ymd(new Date()).slice(0, 7)).slice(0, 4))) + Number(el.dataset.d); render(); };
 
 VIEWS.rafa = () => {
   if (typeof rcMigrarM === 'function') rcMigrarM();
@@ -226,8 +228,39 @@ VIEWS.rafa = () => {
 
   const mesTitulo = `${RF_MES[m - 1][0].toUpperCase()}${RF_MES[m - 1].slice(1)} de ${y}`;
 
+  /* Visão anual: 12 mini-calendários com pontos coloridos, apenas leitura. */
+  const anoVisao = RF.year || y;
+  const mesesAno = RF_MES.map((nome, mi) => {
+    const qtd = new Date(anoVisao, mi + 1, 0).getDate();
+    const inicio = rafaWd(anoVisao, mi + 1, 1);
+    const vazios = Array.from({ length: inicio }, () => '<span class="rf-year-empty"></span>').join('');
+    const dias = Array.from({ length: qtd }, (_, di) => {
+      const dt = new Date(anoVisao, mi, di + 1);
+      const iso = ymd(dt), r = map[iso] || {};
+      const who = r.who === 'M' ? 'T' : (r.who || null);
+      const classes = ['rf-year-dot', 'rf-' + (who || 'none'), r.auto && who ? 'rf-auto' : ''].filter(Boolean).join(' ');
+      const tip = [`${di + 1} de ${nome} de ${anoVisao}`, who ? RF_NOME[who] : 'Sem marcação', r.auto && who ? 'Preenchido pelo app' : ''].filter(Boolean).join(' · ');
+      return `<span class="${classes}" title="${esc(tip)}" aria-label="${esc(tip)}"></span>`;
+    }).join('');
+    return `<section class="rf-year-month"><h3>${nome.slice(0, 3).toUpperCase()}</h3><div class="rf-year-dots">${vazios}${dias}</div></section>`;
+  }).join('');
+  if (RF.mode === 'year') return { title: 'Dias de Rafa', html: `
+    <div class="row rf-view-controls" style="gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
+      <div class="seg"><button type="button" data-act="rafa-mode" data-mode="month">Mensal</button><button type="button" class="on" data-act="rafa-mode" data-mode="year">Anual</button></div>
+      <span class="grow"></span>
+      <button class="btn sm ghost" data-act="rafa-year-nav" data-d="-1">‹</button>
+      <b class="rf-year-title">${anoVisao}</b>
+      <button class="btn sm ghost" data-act="rafa-year-nav" data-d="1">›</button>
+      <button class="btn sm ghost" data-act="rafa-today">Hoje</button>
+    </div>
+    <div class="panel"><div class="panel-b">
+      <div class="rf-year-grid">${mesesAno}</div>
+      <div class="rf-year-legend"><span><i class="rf-year-key rf-T"></i>Túlio</span><span><i class="rf-year-key rf-A"></i>Amanda</span><span><i class="rf-year-key rf-X"></i>Troca no dia</span><span><i class="rf-year-key rf-none"></i>Sem marcação</span><span class="muted">Tracejado: preenchido pelo app</span></div>
+    </div></div>` };
+
   return { title: 'Dias de Rafa', html: `
   <div class="row" style="gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
+    <div class="seg"><button type="button" class="on" data-act="rafa-mode" data-mode="month">Mensal</button><button type="button" data-act="rafa-mode" data-mode="year">Anual</button></div>
     <span class="grow"></span>
     <button class="btn sm ghost" data-act="rafa-nav" data-d="-1">‹</button>
     <button class="btn sm ghost" data-act="rafa-today">Hoje</button>
@@ -236,8 +269,9 @@ VIEWS.rafa = () => {
   <div class="panel"><div class="panel-b">
     <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
       <b>${mesTitulo}</b>
-      <span class="small muted">Letra = com quem ele dorme: T = Túlio · A = Amanda · T/A = troca no dia · quem leva e busca fica no Calendário do Rafa · mais claro = preenchido pelo app (seg/qua T, ter/qui A, sexta alterna) · clique num dia para editar</span>
+      <span class="small muted">Com quem Rafa dorme. Clique em um dia para editar.</span>
     </div>
+    <div class="rf-month-legend small muted" style="margin-bottom:8px">T = Túlio · A = Amanda · T/A = troca no dia · quem leva e busca fica no Calendário do Rafa · mais claro = preenchido pelo app (seg/qua T, ter/qui A, sexta alterna)</div>
     <div class="rf-head">${RF_WD.map(d => `<div>${d}</div>`).join('')}<div>Semana</div></div>
     ${weekRows}
   </div></div>
