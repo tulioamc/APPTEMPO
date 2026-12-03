@@ -4098,12 +4098,18 @@ html.v3 .btn.icon[data-act$="periodo-mais"], html.v3 .btn.icon[data-act$="-mais"
 html.v3 .btn.icon[data-act$="periodo-mais"]:hover, html.v3 .btn.icon[data-act$="-mais"]:hover { background: #2b2b2b !important; color: #fff !important; }
 html.v3 .btn.icon[data-act$="periodo-mais"] svg, html.v3 .btn.icon[data-act$="-mais"] svg { color: #fff; stroke: currentColor; }
 
-/* V3.02.08 — Calendário: pin, ↺ e X dentro de círculos, mais visíveis */
+/* V3.03.09 — Calendário: ícones de ação conforme o estado no Figma */
 html.v3 .pl-fx-bt { gap: 4px; }
-html.v3 .pl-fx-bt button { width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,.85); color: #121212; border: 1px solid rgba(0,0,0,.18); display: inline-flex; align-items: center; justify-content: center; line-height: 1; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
-html.v3 .pl-fx-bt button svg { width: 12px; height: 12px; }
-html.v3 .pl-fx-bt button:hover { background: #121212; color: #fff; border-color: #121212; }
-html.v3 .pl-fx-bt button.on { background: #121212; color: #fff; border-color: #121212; }
+html.v3 .pl-fx-bt button,
+html.v3 .pl-fx-bt .pl-fx-lock { width: 14px; height: 14px; border-radius: 50%; background: #fff; color: var(--accent); border: 1px solid var(--accent); display: inline-flex; align-items: center; justify-content: center; line-height: 1; box-shadow: none; padding: 0; }
+html.v3 .pl-fx-bt button svg,
+html.v3 .pl-fx-bt .pl-fx-lock svg { width: 8px; height: 8px; }
+html.v3 .pl-fx-bt button:hover,
+html.v3 .pl-fixo:focus-within .pl-fx-bt button { background: #fff; color: var(--accent); border-color: var(--accent); }
+html.v3 .pl-fx-bt button.on,
+html.v3 .pl-fx-bt .pl-fx-lock { background: var(--accent); color: #fff; border-color: var(--accent); }
+html.v3 .pl-fixo.pin .pl-fx-bt { display: inline-flex; }
+html.v3 .pl-fixo.pin { cursor: default; touch-action: auto; }
 
 /* V3.02.08 — Calendário: to-do feito fica por baixo; o que passa por cima fica levemente translúcido (~85%) para o de baixo continuar legível */
 html.v3 .pl-grade > .pl-evento.todo.feito { z-index: 1; }
@@ -4525,6 +4531,7 @@ html.v3 .pl-grade > .pl-feito:has(.pl-cli) {
   padding: 5px !important;
 }
 html.v3 .pl-grade > .pl-bloco { border-width: 1px !important; }
+html.v3 .pl-grade > .pl-feito:not(.pl-sel) { outline: 0 !important; outline-offset: 0; }
 
 /* Figma: caixa To-do com borda de 1 px, raio de 12 px, padding de 4 px e check de 14 px (24 px no mínimo). */
 html.v3 .pl-grade > .pl-evento.todo {
@@ -4562,13 +4569,15 @@ html.v3 .pl-grade .pl-todo-ck {
   justify-content: center;
 }
 html.v3 .pl-grade .pl-todo-ck.on {
-  border: 1px solid #121212 !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
   background: var(--ok) !important;
   color: #121212 !important;
 }
 html.v3 .pl-grade .pl-todo-ck svg,
 html.v3 .pl-grade .pl-todo-ck.on svg { width: 10px !important; height: 10px !important; color: #121212 !important; stroke: #121212; stroke-width: 3; }
-html.v3 .pl-grade > .pl-evento.todo:not(.grupo) { display: flex; align-items: center; gap: 4px; }
+html.v3 .pl-grade > .pl-evento.todo:not(.grupo) { display: flex; align-items: flex-start; gap: 4px; }
 html.v3 .pl-grade > .pl-evento.todo:not(.grupo) > .pl-tx { flex: 1 1 auto; min-width: 0; }
 html.v3 .pl-grade > .pl-evento.todo:not(.grupo) .pl-tx { font-family: Sora, var(--font-ui), sans-serif; font-size: 10px; line-height: 14px; }
 html.v3 .pl-grade > .pl-evento.todo:not(.grupo) .pl-tx b { font-weight: 600; line-height: 14px; }
@@ -4578,7 +4587,7 @@ html.v3 .pl-grade > .pl-evento.todo.grupo {
   display: flex !important;
   flex-direction: column !important;
   align-items: stretch !important;
-  justify-content: center !important;
+  justify-content: flex-start !important;
   gap: 4px;
   overflow: hidden !important;
 }
@@ -4675,3 +4684,107 @@ html.v3 .pl-modo > button {
 }
 html.v3 .pl-modo > button:not(.on):hover { background: color-mix(in srgb, var(--fg) 9%, var(--surface-2)); color: var(--fg); }
 html.v3 .pl-modo > button.on { background: #121212 !important; color: #fff !important; }
+
+/* V3.03.09 — Calendário conforme o componente NOVOS BOXES do Figma. */
+html.v3 .pl-grade > .pl-fixo {
+  box-sizing: border-box;
+  padding: 4px 4px 4px 8px !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  border-radius: 12px !important;
+}
+html.v3 .pl-grade > .pl-fixo > .pl-tx b {
+  font-family: Inter, var(--font-ui), sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 12px !important;
+}
+html.v3 .pl-grade > .pl-fixo > .pl-fx-bt {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+}
+html.v3 .pl-grade > .pl-fixo .pl-fx-bt button,
+html.v3 .pl-grade > .pl-fixo .pl-fx-bt .pl-fx-lock {
+  box-sizing: border-box;
+  width: 14px !important;
+  min-width: 14px;
+  height: 14px !important;
+  min-height: 14px;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 50% !important;
+  background: transparent;
+  color: #7B4FD6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 12px;
+  box-shadow: none !important;
+}
+html.v3 .pl-grade > .pl-fixo .pl-fx-bt button svg,
+html.v3 .pl-grade > .pl-fixo .pl-fx-bt .pl-fx-lock svg { width: 6px !important; height: 9px !important; margin: 0 !important; }
+html.v3 .pl-grade > .pl-fixo .pl-fx-bt .pl-fx-x { display: none !important; }
+html.v3 .pl-grade > .pl-fixo:hover .pl-fx-bt .pl-fx-x,
+html.v3 .pl-grade > .pl-fixo:focus-within .pl-fx-bt .pl-fx-x {
+  display: inline-flex !important;
+  border-color: #7B4FD6 !important;
+  background: #fff;
+  color: #7B4FD6;
+  font-size: 10px;
+}
+html.v3 .pl-grade > .pl-fixo .pl-fx-pin-btn:hover,
+html.v3 .pl-grade > .pl-fixo .pl-fx-pin-btn:focus-visible {
+  border-color: #7B4FD6 !important;
+  background: #fff;
+  color: #7B4FD6;
+}
+html.v3 .pl-grade > .pl-fixo .pl-fx-lock {
+  border-color: #7B4FD6 !important;
+  background: #7B4FD6 !important;
+  color: #fff !important;
+}
+html.v3 .pl-grade > .pl-evento.todo {
+  box-sizing: border-box;
+  min-height: 24px !important;
+  border-radius: 12px !important;
+  padding: 4px !important;
+}
+html.v3 .pl-grade > .pl-evento.todo:not(.grupo) {
+  align-items: flex-start !important;
+  gap: 4px !important;
+}
+html.v3 .pl-grade > .pl-evento.todo.grupo {
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 4px !important;
+}
+html.v3 .pl-grade > .pl-evento.todo.grupo > .pl-tx,
+html.v3 .pl-grade .pl-tg-li {
+  gap: 4px !important;
+}
+html.v3 .pl-grade .pl-tg-li {
+  align-items: flex-start !important;
+}
+html.v3 .pl-grade > .pl-feito {
+  border: 0 !important;
+  outline: 0 !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+}
+html.v3 .pl-grade > .pl-fixo:not(.fundo):not(.por-cima):not(.real):not(.ajustado) {
+  background: linear-gradient(180deg, rgb(241 230 251 / 50%) 22.596%, rgb(241 230 251 / 100%) 70.673%) !important;
+  border: 1px solid #7B4FD6 !important;
+  color: #7B4FD6 !important;
+}
+/* A névoa lateral do grupo não pode ultrapassar a borda superior ou inferior do To-do. */
+html.v3 .pl-grade > .pl-evento.todo.grupo::after {
+  top: 1px !important;
+  right: 1px !important;
+  bottom: 1px !important;
+  border-radius: 0 11px 11px 0;
+}
