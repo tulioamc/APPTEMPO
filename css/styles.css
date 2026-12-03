@@ -4896,7 +4896,12 @@ html.v3 .pl-grade > .pl-bloco.cc.auto { border-radius: 12px !important; }
 /* Dias de Rafa: visão anual compacta, somente leitura, com os 12 meses na mesma página. */
 .rf-year-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px 14px; }
 .rf-year-month { min-width:0; }
-.rf-year-month h3 { margin:0 0 7px; font-size:.78em; font-weight:700; letter-spacing:.05em; color:var(--fg-2); }
+.rf-year-month h3 { margin:0 0 7px; display:flex; align-items:center; justify-content:space-between; gap:3px; font-size:.78em; font-weight:700; letter-spacing:.05em; color:var(--fg-2); }
+.rf-year-name { flex:none; }
+.rf-year-counts { display:flex; align-items:center; justify-content:flex-end; gap:4px; font-size:.72em; letter-spacing:0; white-space:nowrap; }
+.rf-year-count-t { color:#A100FF; }
+.rf-year-count-a { color:#DF6788; }
+.rf-year-count-x { color:#888; }
 .rf-year-dots { display:grid; grid-template-columns:repeat(7,max-content); row-gap:4px; column-gap:4px; justify-content:center; }
 .rf-year-empty { width:clamp(7px,1.15vw,11px); height:clamp(7px,1.15vw,11px); }
 .rf-year-dot { display:block; width:clamp(7px,1.15vw,11px); height:clamp(7px,1.15vw,11px); border-radius:50%; background:var(--surface-3,var(--line)); }
@@ -4916,6 +4921,8 @@ html.v3 .pl-grade > .pl-bloco.cc.auto { border-radius: 12px !important; }
   .rf-year-legend { gap:7px 10px; }
 }
 @media (max-width:420px) {
-  .rf-year-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 12px; }
-  .rf-year-dot,.rf-year-empty { width:8px; height:8px; }
+  .rf-year-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 8px; }
+  .rf-year-month h3 { gap:2px; font-size:.7em; }
+  .rf-year-counts { gap:2px; font-size:.66em; }
+  .rf-year-dot,.rf-year-empty { width:7px; height:7px; }
 }
