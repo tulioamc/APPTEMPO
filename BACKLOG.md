@@ -1199,3 +1199,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.02.81: Alice: a varredura do WhatsApp conta também as suas mensagens na conversa dela (menstru…/cistite); data escrita (02/12) vale mais que 'ontem'; data de hoje não vira ano passado.
 - V3.03.06 — Calendário: contorno de 1px nos blocos; to-dos agrupados respeitam a largura da caixa; textos dos blocos altos quebram linha, e os curtos ficam em uma linha; no celular, degradê e desfoque mais leves.
 - V3.03.07 — Calendário conforme Assets do Figma: chips de cliente com 14px e padding de componente; checkboxes circulares de 14px; contornos de 1px e raio de 12px; caixas de to-do com mínimo de 24px; botões do cabeçalho em pílula de 30px; ocultar contagem de to-dos agrupados.
+- V3.03.08 — Calendário: refinado pelo componente selecionado no Figma; caixa de to-do com borda 1px + padding 4px (mínimo exato de 24px), títulos 10/14, checks alinhados e esmaecimento de 37px com blur 1px.
