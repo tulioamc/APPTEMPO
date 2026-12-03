@@ -113,3 +113,34 @@ test('almoço automático entre escola e terapia, até 14h no máximo, com quem 
   a = al('2026-12-09'); assert.equal(a.fim, 13.5);                                                         // qua: até a escola integral
   m.db.setSetting('rafaQuemDia', { '2026-12-07|almoco': 'A' }); assert.equal(al('2026-12-07').quem, 'A'); assert.equal(al('2026-12-14').quem, 'AD');
 });
+
+test('rotina escolhe horário e local de acordo com quem dormiu na noite anterior', () => {
+  const m = setup();
+  m.db.insert('tempo_rafa_days', { day: '2026-12-06', who: 'T' }, true);
+  m.db.insert('tempo_rafa_days', { day: '2026-12-07', who: 'A' }, true);
+  const porDormiu = {
+    T: { ini: '07:00', fim: '09:00', titulo: 'Fabi/Sarah · casa do Túlio' },
+    A: { ini: '09:00', fim: '11:00', titulo: 'Fabi/Sarah · casa da Amanda' }
+  };
+  m.db.setSetting('rafaRotina', {
+    base: [{
+      id: 'at', titulo: 'Fabi/Sarah (AT)', dias: [0, 1],
+      ini: '07:00', fim: '09:00', quem: '', precisa: false,
+      porDormiu
+    }],
+    alt: []
+  });
+
+  const t = m.rcDemandas('2026-12-07')[0];
+  assert.equal(t.ini, 7);
+  assert.equal(t.fim, 9);
+  assert.equal(t.titulo, 'Fabi/Sarah · casa do Túlio');
+
+  const a = m.rcDemandas('2026-12-08')[0];
+  assert.equal(a.ini, 9);
+  assert.equal(a.fim, 11);
+  assert.equal(a.titulo, 'Fabi/Sarah · casa da Amanda');
+
+  m.db.setSetting('rafaRotDia', { '2026-12-08|at': { ini: '10:00', fim: '11:00' } });
+  assert.equal(m.rcDemandas('2026-12-08')[0].ini, 10); // ajuste manual do dia tem prioridade
+});
