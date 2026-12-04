@@ -1249,3 +1249,7 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 
 ## V3.03.30
 - Dias de Rafa anual: distribuição dos pontos diários segue o Figma; primeira linha com recuo de duas colunas, mantendo o total de dias e os dados reais de cada data.
+
+## V3.03.36
+- Detalhe do projeto (Tarefas + observações) atualizado com base no frame 77:11647 do Figma: gaveta ampla, cabeçalho amarelo, abas e ações em pílula, tarefas alinhadas, prazos roxos e observações integradas.
+- Tipografia Sora e alturas dos controles padronizadas na página; versão mobile reorganizada sem remover ações.

@@ -23,6 +23,8 @@ function openProject(id, tab = 'time') {
     render: () => projectDrawer(id, st),
     onMount: (ly) => bindProjectDrawer(ly, id, st)
   });
+  l.box.classList.add('project-drawer');
+  l.ov.classList.add('project-overlay');
   l.live = true;
   return l;
 }
@@ -38,12 +40,11 @@ function projectDrawer(id, st) {
     content: (project) => pdContent(project, 'content'),
     time: pdTime, revisions: pdRevisions, finance: pdFinance, history: pdHistory
   }[st.tab](p);
-  const hdCor = c && c.color ? hexOf(c.color) : '';
-  return `<div class="dh${hdCor ? ' dh-cor' : ''}"${hdCor ? ` style="background:color-mix(in srgb, ${hdCor} 38%, var(--surface));color:var(--fg)"` : ''}><div class="grow"><div class="row small" style="gap:6px">${a ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="agency" data-id="${a.id}" data-tip="Abrir agência">${agencyTag(a)}</button>` : agencyTag(a)}${c ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="client" data-id="${c.id}" data-tip="Abrir cliente">${tag(c.name, c.color, { fg: partyFg('client', c.id) })}</button>` : '<span class="faint small">Sem cliente</span>'}<button type="button" class="btn sm icon ghost" data-act="combo" data-kind="client" data-target="proj-client" data-id="${p.id}" data-value="${p.client_id || ''}" aria-haspopup="listbox" aria-label="Trocar cliente" data-tip="Trocar o cliente do projeto">${icon('edit')}</button></div><h2 style="margin-top:4px">${esc(p.name)}</h2></div>
-    <button class="btn sm" data-x="track">${icon('play')} Registrar tempo</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+  return `<div class="dh project-drawer-head"><div class="grow"><div class="row small project-drawer-tags" style="gap:6px">${a ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="agency" data-id="${a.id}" data-tip="Abrir agência">${agencyTag(a)}</button>` : agencyTag(a)}${c ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="client" data-id="${c.id}" data-tip="Abrir cliente">${tag(c.name, c.color, { fg: partyFg('client', c.id) })}</button>` : '<span class="faint small">Sem cliente</span>'}<button type="button" class="btn sm icon ghost" data-act="combo" data-kind="client" data-target="proj-client" data-id="${p.id}" data-value="${p.client_id || ''}" aria-haspopup="listbox" aria-label="Trocar cliente" data-tip="Trocar o cliente do projeto">${icon('edit')}</button></div><h2>${esc(p.name)}</h2></div>
+    <button class="btn sm" data-x="track" data-tip="Começar a registrar tempo neste projeto">${icon('play')} Registrar tempo</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar o projeto">${icon('x')}</button></div>
   <div class="tabs" role="tablist">${tabs.map(([k, lab]) => `<button class="${st.tab === k ? 'on' : ''}" data-tab="${k}" role="tab">${lab}</button>`).join('')}</div>
   <div class="db">${body}</div>
-  <div class="df"><button class="btn danger left" data-x="del-project">${icon('trash')} Excluir</button><button class="btn" data-x="archive">${p.archived ? 'Desarquivar' : 'Arquivar'}</button><button class="btn" data-x="edit-project">${icon('edit')} Editar dados</button></div>`;
+  <div class="df"><button class="btn danger solid left" data-x="del-project" data-tip="Excluir o projeto e seus dados">${icon('trash')} Excluir</button><button class="btn" data-x="archive" data-tip="Arquivar este projeto">${p.archived ? 'Desarquivar' : 'Arquivar'}</button><button class="btn" data-x="edit-project" data-tip="Editar os dados do projeto">${icon('edit')} Editar dados</button></div>`;
 }
 
 function pdAreaLinkHref(raw) {
@@ -194,7 +195,7 @@ function pdTasks(p) {
     const deps = (Array.isArray(t.depends_on) ? t.depends_on : []).map(d => db.get('tempo_tasks', d)?.name).filter(Boolean);
     const rel = tkPrazoRel(t);
     const sugMs = !isSub && typeof subSugTotal === 'function' && subtasksOf(t.id).length ? subSugTotal(t) : 0;
-    return `<div class="tk ${isSub ? 'sub' : ''}${aberto ? ' aberta' : ''}${souEu(t.owner) ? '' : ' outro'}"${souEu(t.owner) ? '' : ` data-tip="${esc('Tarefa de outra pessoa\nResponsável: ' + (t.owner || '—'))}"`}>
+    return `<div class="tk ${isSub ? 'sub' : ''}${aberto ? ' aberta' : ''}${statusCat(t.status_id) === 'done' ? ' done' : ''}${souEu(t.owner) ? '' : ' outro'}"${souEu(t.owner) ? '' : ` data-tip="${esc('Tarefa de outra pessoa\nResponsável: ' + (t.owner || '—'))}"`}>
     <div class="tk-l">
       <div class="tk-nome"><span class="tk-nome-l">${!isSub ? `<span class="tk-grip" draggable="true" data-tk-grip data-tip="Arraste para mudar a ordem da tarefa na lista"><svg viewBox="0 0 8 12" aria-hidden="true"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="6" r="1.1"/><circle cx="6" cy="6" r="1.1"/><circle cx="2" cy="10" r="1.1"/><circle cx="6" cy="10" r="1.1"/></svg></span>` : ''}${!isSub && subtasksOf(t.id).length ? (() => { const f = tkSubFechada(t.id), n = subtasksOf(t.id).length; return `<button type="button" class="tk-subtg${f ? ' fechada' : ''}" data-x="tk-subtg" data-id="${t.id}" aria-expanded="${!f}" aria-label="${f ? 'Mostrar' : 'Esconder'} as subtarefas" data-tip="${f ? `Mostrar as ${n} subtarefas` : `Esconder as ${n} subtarefas`}">${icon(f ? 'chevR' : 'chevD')}${f ? `<span class="tk-subn">${n}</span>` : ''}</button>`; })() : (!isSub ? '<span class="tk-subtg vazio" aria-hidden="true"></span>' : '')}<input class="tk-in n" value="${esc(t.name)}" data-pd="tname" data-id="${t.id}" aria-label="Nome"${liq || est ? ` data-tip="${esc(`Líquido ${fmtDur(liq)} · bruto ${fmtDur(bruto)}${est ? ' · estimado ' + fmtH(est * 36e5) : ''}`)}"` : ''}></span>${deps.length ? `<span class="tk-dep">(Depende de ${deps.length > 1 ? deps.length + ' tarefas' : esc(deps[0])})</span>` : ''}</div>
       <input class="tk-in tk-resp" value="${esc(t.owner || '')}" placeholder="—" data-pd="owner" data-id="${t.id}" aria-label="Responsável">
