@@ -5114,11 +5114,18 @@ html.v3 .project-drawer .tk-dep { margin-top:4px; font:400 14px/1.35 Sora, var(-
 html.v3 .project-drawer .tk-st .combo-btn .tag { min-height:36px; display:inline-flex; align-items:center; box-sizing:border-box; padding:0 20px; font:500 21px/1 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk-tempo { gap:4px; font-family:Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk-t1, html.v3 .project-drawer .tk-t2 { gap:8px; padding-left:0; }
-html.v3 .project-drawer .tk-t1 b, html.v3 .project-drawer .tk-t2 b { min-width:54px; font:700 15px/1.35 Sora, var(--font-ui), sans-serif; color:#8A8A86; }
-html.v3 .project-drawer .tk-t1 i, html.v3 .project-drawer .tk-t2 i { font:600 16px/1.35 Sora, var(--font-ui), sans-serif; color:#A9A9A5; }
+html.v3 .project-drawer .tk-t1, html.v3 .project-drawer .tk-t2 {
+  width:195px; height:32px; min-height:32px; box-sizing:border-box; align-items:center; gap:8px; padding:0 10px;
+  border-radius:999px; background:#daddE3;
+}
+html.v3 .project-drawer .tk-t1 b, html.v3 .project-drawer .tk-t2 b { min-width:54px; font:700 15px/1.35 Sora, var(--font-ui), sans-serif; color:#7824ff; }
+html.v3 .project-drawer .tk-t1 i, html.v3 .project-drawer .tk-t2 i { font:500 16px/1.35 Sora, var(--font-ui), sans-serif; color:#121212; }
+html.v3 .project-drawer .tk.done .tk-t1, html.v3 .project-drawer .tk.done .tk-t2 { background:#fff; }
 html.v3 .project-drawer .tk-data, html.v3 .project-drawer .tk-hora { font:600 18px/1.25 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk-acoes .btn { width:35px; height:35px; min-width:35px; min-height:35px; padding:0; border-radius:50%; }
-html.v3 .project-drawer .tk-acoes .btn svg { width:12px; height:12px; }
+html.v3 .project-drawer .tk-acoes .btn { border:0; background:#daddE3; color:#121212; }
+html.v3 .project-drawer .tk-acoes .btn:hover { background:#121212; color:#fff; }
+html.v3 .project-drawer .tk-acoes .btn svg { width:14px; height:14px; }
 html.v3 .project-drawer .tk-reuniao > .tk-l { min-height:110px; }
 html.v3 .project-drawer .tk-reuniao { background:#7824ff; color:#fff; }
 html.v3 .project-drawer .tk-reuniao .tk-nome .n, html.v3 .project-drawer .tk-reuniao .tk-dep, html.v3 .project-drawer .tk-reuniao .tk-t1 b, html.v3 .project-drawer .tk-reuniao .tk-t1 i, html.v3 .project-drawer .tk-reuniao .tk-data { color:#fff; }
@@ -5126,12 +5133,17 @@ html.v3 .project-drawer .tk-reuniao .tk-t1 { width:195px; height:32px; box-sizin
 html.v3 .project-drawer .tk-reuniao .tk-t1 b { min-width:0; color:#7824ff; font:700 15px/1 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk-reuniao .tk-t1 i { color:#121212; font:500 16px/1 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk-reuniao .tk-prazo .tk-dv { color:rgba(255,255,255,.72); font:500 18px/1.25 Sora, var(--font-ui), sans-serif; }
-html.v3 .project-drawer .tk-reuniao .tk-reu-ico { color:#fff; }
-html.v3 .project-drawer .tk-reuniao .tk-acoes .btn { color:#fff; background:transparent; }
-html.v3 .project-drawer .tk-reuniao .tk-acoes .btn:hover { color:#7824ff; background:#fff; }
+html.v3 .project-drawer .tk-reuniao .tk-nome { margin-left:15px; }
+html.v3 .project-drawer .tk-reuniao .tk-nome-l .tk-grip-fantasma, html.v3 .project-drawer .tk-reuniao .tk-nome-l .tk-subtg.vazio { display:none; }
+html.v3 .project-drawer .tk-reuniao .tk-nome-l .tk-reu-ico { order:-1; width:20px; height:20px; flex:0 0 20px; margin:0 16px 0 0 !important; color:#fff; }
+html.v3 .project-drawer .tk-reuniao .tk-nome-l .tk-reu-ico svg { width:20px; height:20px; }
+html.v3 .project-drawer .tk-reuniao .tk-acoes .btn { color:#7824ff; background:#fff; }
+html.v3 .project-drawer .tk-reuniao .tk-acoes .btn:hover { color:#fff; background:#121212; }
 html.v3 .project-drawer .tk-reu-tag { min-height:34px; display:inline-flex; align-items:center; box-sizing:border-box; padding:0 18px; background:#fff; color:#7824ff; font:600 20px/1 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk.done > .tk-l { background:#77db89; }
 html.v3 .project-drawer .tk.done .tk-nome .n { color:#121212; }
+html.v3 .project-drawer .tk.done .tk-row-check { background:#fff; color:#121212; border:0; }
+html.v3 .project-drawer .tk.done .tk-acoes .btn { background:#fff; color:#121212; }
 html.v3 .project-drawer .tk.done .tk-st .combo-btn .tag { background:#e0ffe5; color:#358844; }
 html.v3 .project-drawer .tk-novas { margin:0; }
 html.v3 .project-drawer .tk-novas .tk-nova { min-height:84px; box-sizing:border-box; gap:18px; padding:12px 40px; }
