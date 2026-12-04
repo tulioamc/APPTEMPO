@@ -1253,3 +1253,7 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 ## V3.03.36
 - Detalhe do projeto (Tarefas + observações) atualizado com base no frame 77:11647 do Figma: gaveta ampla, cabeçalho amarelo, abas e ações em pílula, tarefas alinhadas, prazos roxos e observações integradas.
 - Tipografia Sora e alturas dos controles padronizadas na página; versão mobile reorganizada sem remover ações.
+
+## V3.03.37
+- Detalhe do projeto: escala de títulos, abas, tarefas, editor e rodapé alinhada às medidas do frame 77:11647 do Figma; cores corrigidas no cabeçalho, reuniões e tarefa concluída.
+- Entregas voltam ao formato de faixa roxa preenchida do Figma, com nome, prazo, horário e exclusão editáveis.
