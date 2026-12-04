@@ -5140,8 +5140,13 @@ html.v3 .project-drawer .tk-entrega { display:block !important; position:relativ
 html.v3 .project-drawer .tk-entrega::before, html.v3 .project-drawer .tk-entrega::after { content:none !important; }
 html.v3 .project-drawer .tk-entrega .tk-ent-linha { display:none !important; }
 html.v3 .project-drawer .tk-entrega .tk-ent-a, html.v3 .project-drawer .tk-entrega .tk-ent-b { position:absolute !important; top:50% !important; height:auto; min-height:0; transform:translateY(-50%) !important; box-sizing:border-box; border:0 !important; border-radius:0 !important; margin:0 !important; padding:0 !important; background:transparent !important; color:#fff !important; font:600 20px/1.25 Sora, var(--font-ui), sans-serif; }
-html.v3 .project-drawer .tk-entrega .tk-ent-a { left:40px !important; right:auto !important; max-width:660px; }
-html.v3 .project-drawer .tk-entrega .tk-ent-b { left:740px !important; right:34px !important; display:grid !important; grid-template-columns:263px 162px 123px 44px !important; column-gap:0 !important; align-items:center; min-width:0; }
+html.v3 .project-drawer .tk-entrega .tk-ent-a { left:6.14% !important; right:auto !important; width:18.28%; max-width:18.28%; }
+html.v3 .project-drawer .tk-entrega .tk-ent-b { inset:0 !important; height:100%; transform:none !important; display:block !important; min-width:0; }
+html.v3 .project-drawer .tk-entrega .tk-ent-dl, html.v3 .project-drawer .tk-entrega .tk-ent-v, html.v3 .project-drawer .tk-entrega .tk-ent-x { position:absolute !important; top:50% !important; transform:translateY(-50%) !important; margin:0 !important; padding:0 !important; }
+html.v3 .project-drawer .tk-entrega .tk-ent-dl { left:56.65% !important; }
+html.v3 .project-drawer .tk-entrega .tk-ent-v:first-of-type { left:71.13% !important; }
+html.v3 .project-drawer .tk-entrega .tk-ent-v:nth-of-type(2) { left:84.58% !important; }
+html.v3 .project-drawer .tk-entrega .tk-ent-x { left:96.8% !important; right:auto !important; transform:translate(-50%,-50%) !important; }
 html.v3 .project-drawer .tk-entrega .tk-ent-nome { width:auto !important; max-width:100%; text-transform:none !important; color:#fff !important; font:500 20px/1.25 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk-entrega .tk-ent-v, html.v3 .project-drawer .tk-entrega .tk-ent-v span, html.v3 .project-drawer .tk-entrega .tk-ent-v input, html.v3 .project-drawer .tk-entrega .tk-ent-x { color:#fff !important; font:600 20px/1.25 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk-entrega .tk-ent-dl { color:#fff !important; font:700 20px/1.25 Sora, var(--font-ui), sans-serif; }
@@ -5224,7 +5229,8 @@ html.v3 .project-drawer .df .btn:not(.danger):hover { background:#121212 !import
   html.v3 .project-drawer .df .btn { height:44px; min-height:44px; padding:0 14px; font-size:13px; }
   html.v3 .project-drawer .df .btn:not(.sm):not(.icon) { height:44px; min-height:44px; padding:0 14px; }
   html.v3 .project-drawer .tk-entrega { height:44px; min-height:44px; }
-  html.v3 .project-drawer .tk-entrega .tk-ent-a { left:12px !important; right:auto !important; max-width:26%; font-size:11px; }
-  html.v3 .project-drawer .tk-entrega .tk-ent-b { left:auto !important; right:12px !important; width:70%; grid-template-columns:minmax(52px,1fr) 76px 52px 24px !important; font-size:11px; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-a { left:12px !important; right:auto !important; width:26%; max-width:26%; font-size:11px; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-b { inset:auto 12px auto auto !important; top:50% !important; height:auto; width:70%; transform:translateY(-50%) !important; display:grid !important; grid-template-columns:minmax(52px,1fr) 76px 52px 24px !important; font-size:11px; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-dl, html.v3 .project-drawer .tk-entrega .tk-ent-v, html.v3 .project-drawer .tk-entrega .tk-ent-x { position:static !important; top:auto !important; left:auto !important; right:auto !important; transform:none !important; margin:0 !important; padding:0 !important; }
   html.v3 .project-drawer .tk-entrega .tk-ent-dl, html.v3 .project-drawer .tk-entrega .tk-ent-v, html.v3 .project-drawer .tk-entrega .tk-ent-x { font-size:11px; }
 }
