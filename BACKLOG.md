@@ -1257,3 +1257,7 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 ## V3.03.37
 - Detalhe do projeto: escala de títulos, abas, tarefas, editor e rodapé alinhada às medidas do frame 77:11647 do Figma; cores corrigidas no cabeçalho, reuniões e tarefa concluída.
 - Entregas voltam ao formato de faixa roxa preenchida do Figma, com nome, prazo, horário e exclusão editáveis.
+
+## V3.03.38
+- Detalhe do projeto: revertido o aumento indevido de tipografia e controles da V3.03.37, mantendo as correções de cor e a faixa roxa preenchida de entrega.
+- Gaveta do projeto ocupa toda a altura útil da janela (1028 px no Mac), sem margem vertical.
