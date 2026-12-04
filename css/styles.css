@@ -5045,18 +5045,21 @@ html.v3 .drawer.project-drawer > .project-drawer-head {
   flex:none; height:179px; min-height:179px; box-sizing:border-box; padding:34px 38px 10px;
   gap:20px; align-items:flex-start; border:0; background:#ffc400; color:#121212;
 }
-html.v3 .project-drawer-head > .grow { align-self:stretch; display:flex; flex-direction:column; justify-content:flex-start; gap:8px; min-width:0; }
-html.v3 .project-drawer-head h2 { margin:0; font:800 70px/1.08 Sora, var(--font-ui), sans-serif; letter-spacing:-.025em; color:#121212; }
-html.v3 .project-drawer-tags { min-height:42px; align-items:center; flex-wrap:wrap; }
+html.v3 .project-drawer-head > .grow { position:relative; align-self:stretch; display:flex; flex-direction:column; justify-content:flex-start; gap:0; min-width:0; }
+html.v3 .project-drawer-tags { position:absolute; left:0; top:0; min-height:42px; align-items:center; flex-wrap:wrap; }
+html.v3 .project-drawer-head h2 { position:absolute; left:0; top:41px; width:741px; max-width:100%; margin:0; font:800 70px/1.257 Sora, var(--font-ui), sans-serif; letter-spacing:-.025em; color:#121212; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 html.v3 .project-drawer-tags > .btn-plain { display:inline-flex; align-items:center; text-decoration:none; }
 html.v3 .project-drawer-tags .tag { min-height:42px; box-sizing:border-box; display:inline-flex; align-items:center; padding:0 18px; font:500 18px/1 Sora, var(--font-ui), sans-serif; }
-html.v3 .project-drawer .project-drawer-tags > .btn.sm.icon { width:70px; height:70px; min-width:70px; min-height:70px; padding:0; border-radius:50%; background:#fff; color:#121212; }
 html.v3 .project-drawer .project-client-chip .tag { background:#fff !important; color:#358844 !important; }
-html.v3 .project-drawer-tags > .btn.icon:hover { background:#121212; color:#fff; }
-html.v3 .project-drawer-head > .btn { height:70px; min-height:70px; padding:0 28px; font:500 24px/1 Sora, var(--font-ui), sans-serif; background:#fff; color:#121212; }
+html.v3 .project-drawer-head > .btn { height:70px; min-height:70px; margin-top:-2px; padding:0 28px; font:500 24px/1 Sora, var(--font-ui), sans-serif; background:#fff; color:#121212; }
+html.v3 .project-drawer .project-drawer-head > .btn[data-x="track"] { width:308px; min-width:308px; justify-content:flex-start; gap:17px; padding:0 24px 0 33px; }
+html.v3 .project-drawer .project-drawer-head > .btn[data-x="track"] svg { width:22px; height:22px; }
+html.v3 .project-drawer .project-drawer-head > .btn[data-x="edit-project"] { width:70px; min-width:70px; padding:0; }
 html.v3 .project-drawer .project-drawer-head > .btn.sm:not(.icon) { height:70px; min-height:70px; padding:0 28px; }
 html.v3 .project-drawer-head > .btn:hover { background:#121212; color:#fff; }
 html.v3 .project-drawer-head > .btn.icon { width:70px; min-width:70px; padding:0; border-radius:50%; }
+html.v3 .project-drawer .project-drawer-head > .btn[data-x="edit-project"] svg { width:32px; height:32px; }
+html.v3 .project-drawer .project-drawer-head > .btn[data-act="close-layer"] { margin-right:12px; }
 html.v3 .project-drawer .tabs {
   flex:none; min-height:100px; box-sizing:border-box; align-items:center; gap:8px; margin:22px 31px 0; padding:15px;
   scrollbar-width:none; -webkit-overflow-scrolling:touch;
@@ -5191,10 +5194,16 @@ html.v3 .project-drawer .df .btn:not(.danger):hover { background:#121212 !import
 @media (max-width:860px) {
   html.v3 .project-drawer { width:100vw; height:100%; max-height:100%; flex:1 1 auto; margin:0; zoom:1; border-radius:0; }
   html.v3 .drawer.project-drawer > .project-drawer-head { height:auto; min-height:132px; padding:16px 18px; gap:10px; }
-  html.v3 .project-drawer-head h2 { font-size:22px; }
+  html.v3 .project-drawer-head > .grow { position:static; gap:10px; }
+  html.v3 .project-drawer .project-drawer-tags { position:relative; left:auto; top:auto; }
+  html.v3 .project-drawer-head h2 { position:static; width:auto; max-width:100%; font-size:22px; line-height:1.08; white-space:normal; overflow:visible; text-overflow:clip; }
   html.v3 .project-drawer-head > .btn { height:44px; min-height:44px; padding:0 14px; font-size:14px; }
   html.v3 .project-drawer .project-drawer-head > .btn.sm:not(.icon) { height:44px; min-height:44px; padding:0 14px; }
   html.v3 .project-drawer .project-drawer-head > .btn.icon { width:44px; height:44px; min-width:44px; min-height:44px; }
+  html.v3 .project-drawer .project-drawer-head > .btn[data-x="track"] { width:auto; min-width:0; justify-content:center; gap:8px; padding:0 14px; }
+  html.v3 .project-drawer .project-drawer-head > .btn[data-x="track"] svg { width:18px; height:18px; }
+  html.v3 .project-drawer .project-drawer-head > .btn[data-x="edit-project"] { width:44px; min-width:44px; }
+  html.v3 .project-drawer .project-drawer-head > .btn[data-act="close-layer"] { margin-right:0; }
   html.v3 .project-drawer-tags { min-height:38px; }
   html.v3 .project-drawer-tags .tag { min-height:32px; padding:0 10px; font-size:12px; }
   html.v3 .project-drawer .project-drawer-tags > .btn.sm.icon { width:36px; height:36px; min-width:36px; min-height:36px; }

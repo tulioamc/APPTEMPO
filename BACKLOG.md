@@ -1271,6 +1271,9 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - Detalhe do projeto: aviso de prazo ocupa a mesma faixa das ações, sem empurrar tarefas e observações para baixo; a rolagem horizontal das abas fica oculta como no Figma.
 - Botões Arquivar e Editar dados do rodapé recebem o preenchimento escuro e texto branco da referência, respeitando a cascata global de estilos.
 
+## V3.03.45
+- Detalhe do projeto: cabeçalho alinhado às coordenadas do frame 77:11647, com chips e título sem deslocamento duplicado e ações agrupadas à direita como no Figma.
+
 ## V3.03.44
 - Detalhe do projeto: alinhar nome, rótulo, data e hora da faixa de entrega às posições percentuais do frame original do Figma.
 
