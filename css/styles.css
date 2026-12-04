@@ -5103,7 +5103,11 @@ html.v3 .project-drawer .tk-prazo { grid-column:4; min-width:0; display:flex; fl
 html.v3 .project-drawer .tk-prazo .tk-data, html.v3 .project-drawer .tk-prazo .tk-hora { min-width:0; }
 html.v3 .project-drawer .tk-prazo .tk-dv { font:600 18px/1.25 Sora, var(--font-ui), sans-serif; color:#121212; }
 html.v3 .project-drawer .tk-prazo .tk-rel { font:500 16px/1.25 Sora, var(--font-ui), sans-serif; }
+html.v3 .project-drawer .tk-prazo .tk-estimativa { font:500 16px/1.25 Sora, var(--font-ui), sans-serif; color:#121212; }
 html.v3 .project-drawer .tk-prazo .tk-hin { width:100%; max-width:150px; font:600 18px/1.25 Sora, var(--font-ui), sans-serif; color:#121212; }
+html.v3 .project-drawer .tk-prazo.has-estimativa .tk-hora { display:none; }
+html.v3 .project-drawer .tk-prazo.has-estimativa:hover .tk-hora, html.v3 .project-drawer .tk-prazo.has-estimativa:focus-within .tk-hora { display:flex; }
+html.v3 .project-drawer .tk-prazo.has-estimativa:hover .tk-estimativa, html.v3 .project-drawer .tk-prazo.has-estimativa:focus-within .tk-estimativa { display:none; }
 html.v3 .project-drawer .tk-row-check { position:absolute; z-index:1; left:25px; top:33px; width:36px; height:36px; padding:0; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; border:2px solid #121212; border-radius:50%; background:#fff; color:#121212; cursor:pointer; }
 html.v3 .project-drawer .tk-row-check svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
 html.v3 .project-drawer .tk.sub .tk-row-check { left:85px; }
