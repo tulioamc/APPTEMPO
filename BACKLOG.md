@@ -1271,6 +1271,9 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - Detalhe do projeto: aviso de prazo ocupa a mesma faixa das ações, sem empurrar tarefas e observações para baixo; a rolagem horizontal das abas fica oculta como no Figma.
 - Botões Arquivar e Editar dados do rodapé recebem o preenchimento escuro e texto branco da referência, respeitando a cascata global de estilos.
 
+## V3.03.43
+- Faixa de entrega no detalhe do projeto: texto e campos posicionados sem sobreposição, seguindo as colunas da referência Figma.
+
 ## V3.03.42
 - Detalhe do projeto: linhas de prazo e horário compartilham a coluna do Figma, tarefa fixa mostra o tempo dentro do chip branco, e cada tarefa tem checkbox funcional para concluir/reabrir.
 - Faixa de entrega alinhada à posição da referência original do Figma.
