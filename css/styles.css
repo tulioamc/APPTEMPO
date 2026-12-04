@@ -5067,9 +5067,13 @@ html.v3 .project-drawer .tabs button { height:70px; padding:0 29px; border-radiu
 html.v3 .project-drawer .tabs button.on { background:#121212; color:#fff; font-weight:600; }
 html.v3 .project-drawer .tabs button:not(.on):hover { background:#121212; color:#fff; }
 html.v3 .project-drawer .db { padding:24px 31px 42px; gap:18px; background:#f1f1ef; }
-html.v3 .project-drawer .tk-resolver-inline { flex:1 1 auto; min-width:0; width:auto; min-height:42px; box-sizing:border-box; margin:0 !important; padding:8px 12px; border-radius:999px; font:500 14px/1.25 Sora, var(--font-ui), sans-serif; }
-html.v3 .project-drawer .tk-resolver-inline .btn { height:36px; min-height:36px; padding:0 14px; }
+html.v3 .project-drawer .tk-resolver-inline { display:inline-flex; flex:0 1 auto; align-items:center; gap:10px; min-width:0; min-height:42px; box-sizing:border-box; padding:0 14px; border-radius:999px; background:#ffe2df; color:#9e332e; font:500 14px/1.25 Sora, var(--font-ui), sans-serif; white-space:nowrap; }
+html.v3 .project-drawer .tk-resolver-inline > svg { width:16px; height:16px; flex:none; color:#9e332e; }
+html.v3 .project-drawer .tk-resolver-inline .tk-resolver-label { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+html.v3 .project-drawer .tk-resolver-inline .btn { height:36px; min-height:36px; flex:none; padding:0 14px; border:0; border-radius:999px; background:#121212; color:#fff; font:500 14px/1 Sora, var(--font-ui), sans-serif; }
+html.v3 .project-drawer .tk-resolver-inline .btn:hover { background:#7824ff; color:#fff; }
 html.v3 .project-drawer .db > .row { min-height:68px; align-items:center; gap:12px !important; margin:0 0 2px !important; font-size:16px; }
+html.v3 .project-drawer .db > .pd-task-actions { flex-wrap:nowrap; justify-content:flex-end; }
 html.v3 .project-drawer .db > .row > .btn { height:68px; min-height:68px; padding:0 27px; font:500 24px/1 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .db > .row > .btn:hover { background:#121212; color:#fff; }
 html.v3 .project-drawer .db > .row > [data-act="pd-cal"] { background:#fff; color:#7824ff; border:0; border-radius:51px; }
@@ -5177,6 +5181,7 @@ html.v3 .project-drawer .df .btn:not(.danger):hover { background:#121212 !import
   html.v3 .project-drawer .tabs button { height:42px; padding:0 14px; font-size:13px; }
   html.v3 .project-drawer .db { padding:16px 14px 24px; gap:16px; }
   html.v3 .project-drawer .db > .row { flex-wrap:wrap; justify-content:flex-start !important; }
+  html.v3 .project-drawer .db > .pd-task-actions { min-height:0; flex-wrap:wrap; justify-content:flex-end !important; }
   html.v3 .project-drawer .tk-l { grid-template-columns:minmax(100px,1fr) 100px minmax(120px,.9fr) 76px 76px; gap:6px; min-height:72px; padding:12px 10px 12px 14px; }
   html.v3 .project-drawer .tk.sub .tk-l { padding-left:24px; }
   html.v3 .project-drawer .tk-resp, html.v3 .project-drawer .tk-hora { display:none; }
