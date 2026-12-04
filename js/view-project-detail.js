@@ -24,6 +24,12 @@ function openProject(id, tab = 'time') {
     onMount: (ly) => bindProjectDrawer(ly, id, st)
   });
   l.box.classList.add('project-drawer');
+  const syncProjectDrawerScale = () => document.documentElement.style.setProperty('--project-drawer-scale', String(Math.min(1, window.innerHeight / 1992)));
+  syncProjectDrawerScale();
+  if (!window.__projectDrawerScaleListener) {
+    window.addEventListener('resize', syncProjectDrawerScale, { passive: true });
+    window.__projectDrawerScaleListener = true;
+  }
   l.ov.classList.add('project-overlay');
   l.live = true;
   return l;
@@ -32,15 +38,16 @@ function projectDrawer(id, st) {
   const p = db.get('tempo_projects', id);
   if (!p) return `<div class="dh"><h2>Projeto removido</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer">${icon('x')}</button></div>`;
   const a = agencyOf(p), c = clientOf(p);
+  const agencyChip = a ? tag(String(a.name || '').trim().slice(0, 2).toUpperCase(), a.color, { fg: partyFg('agency', a.id) }) : '<span class="faint small">Direto</span>';
   const tabs = [['time', 'Tempo'], ['overview', 'Visão geral'], ['tasks', `Tarefas (${db.where('tempo_tasks', t => t.project_id === id).length})`], ['content', 'Conteúdo'], ['revisions', `Revisões (${db.where('tempo_revisions', r => r.project_id === id).length})`], ['finance', 'Financeiro'], ['history', 'Histórico']];
   const areaSection = (loc) => st.areaEdit === loc ? pdContent(p, loc) : pdContentPreview(p, loc);
   const body = {
     overview: (project) => pdOverview(project, areaSection('overview')),
-    tasks: (project) => pdTasks(project) + areaSection('tasks'),
+    tasks: (project) => pdTasks(project) + pdContent(project, 'tasks'),
     content: (project) => pdContent(project, 'content'),
     time: pdTime, revisions: pdRevisions, finance: pdFinance, history: pdHistory
   }[st.tab](p);
-  return `<div class="dh project-drawer-head"><div class="grow"><div class="row small project-drawer-tags" style="gap:6px">${a ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="agency" data-id="${a.id}" data-tip="Abrir agência">${agencyTag(a)}</button>` : agencyTag(a)}${c ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="client" data-id="${c.id}" data-tip="Abrir cliente">${tag(c.name, c.color, { fg: partyFg('client', c.id) })}</button>` : '<span class="faint small">Sem cliente</span>'}<button type="button" class="btn sm icon ghost" data-act="combo" data-kind="client" data-target="proj-client" data-id="${p.id}" data-value="${p.client_id || ''}" aria-haspopup="listbox" aria-label="Trocar cliente" data-tip="Trocar o cliente do projeto">${icon('edit')}</button></div><h2>${esc(p.name)}</h2></div>
+  return `<div class="dh project-drawer-head"><div class="grow"><div class="row small project-drawer-tags" style="gap:6px">${a ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="agency" data-id="${a.id}" data-tip="Abrir agência">${agencyChip}</button>` : agencyChip}${c ? `<button type="button" class="btn-plain project-client-chip" data-x="open-party" data-kind="client" data-id="${c.id}" data-tip="Abrir cliente">${tag(c.name, c.color, { fg: partyFg('client', c.id) })}</button>` : '<span class="faint small">Sem cliente</span>'}<button type="button" class="btn sm icon ghost" data-act="combo" data-kind="client" data-target="proj-client" data-id="${p.id}" data-value="${p.client_id || ''}" aria-haspopup="listbox" aria-label="Trocar cliente" data-tip="Trocar o cliente do projeto">${icon('edit')}</button></div><h2>${esc(p.name)}</h2></div>
     <button class="btn sm" data-x="track" data-tip="Começar a registrar tempo neste projeto">${icon('play')} Registrar tempo</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar o projeto">${icon('x')}</button></div>
   <div class="tabs" role="tablist">${tabs.map(([k, lab]) => `<button class="${st.tab === k ? 'on' : ''}" data-tab="${k}" role="tab">${lab}</button>`).join('')}</div>
   <div class="db">${body}</div>
@@ -86,7 +93,7 @@ function pdContentPreview(p, loc) {
 }
 function pdContent(p, loc = 'content') {
   const area = pdAreaStored(p);
-  const cancelar = loc !== 'content' ? `<button type="button" class="btn pd-area-action" data-x="proj-area-cancel" data-tip="Descarta a edição e volta à leitura">Cancelar</button>` : '';
+  const cancelar = loc === 'overview' ? `<button type="button" class="btn pd-area-action" data-x="proj-area-cancel" data-tip="Descarta a edição e volta à leitura">Cancelar</button>` : '';
   return `<div class="pd-area">
     <section class="panel">
       <div class="panel-h"><h3>Observações do projeto</h3><span class="grow"></span><span class="small muted">Salvas neste projeto</span></div>
