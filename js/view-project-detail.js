@@ -192,24 +192,24 @@ function pdTasks(p) {
         <span class="tk-resp"></span>
         <div class="tk-st"><span class="tk-reu-tag" data-tip="Não tem prazo nem entra no planejamento; só vai somando o tempo das reuniões">Fixa</span></div>
         <div class="tk-tempo"><span class="tk-t1"><b>${tkHHMM(ms / 60e3)}</b><i>(trabalhado)</i></span></div>
-        <span class="tk-data"><span class="tk-dv faint" data-tip="Reuniões não têm prazo">sem prazo</span></span>
-        <span class="tk-hora"></span>
+        <div class="tk-prazo"><span class="tk-data"><span class="tk-dv faint" data-tip="Reuniões não têm prazo">sem prazo</span></span></div>
         <span class="tk-acoes"><button class="btn sm icon ghost" data-x="track-task" data-id="${t.id}" aria-label="Registrar reunião" title="Começar a registrar uma reunião deste projeto">${icon('play')}</button></span></div></div>`;
     }
     const liq = isSub ? db.where('tempo_time_entries', e => e.task_id === t.id).reduce((s, e) => s + entryMs(e), 0) + (typeof sbSubMs === 'function' ? sbSubMs(t.id) : 0) : taskMs(t.id);
     const bruto = db.where('tempo_time_entries', e => (isSub ? e.task_id === t.id : (e.task_id === t.id || subtasksOf(t.id).some(x => x.id === e.task_id)))).reduce((s, e) => s + entryBrutoMs(e), 0);
-    const est = estimadoDaTarefa(t); const aberto = TK_ABERTAS.has(t.id);
+    const est = estimadoDaTarefa(t); const aberto = TK_ABERTAS.has(t.id); const concluida = statusCat(t.status_id) === 'done';
     const deps = (Array.isArray(t.depends_on) ? t.depends_on : []).map(d => db.get('tempo_tasks', d)?.name).filter(Boolean);
     const rel = tkPrazoRel(t);
     const sugMs = !isSub && typeof subSugTotal === 'function' && subtasksOf(t.id).length ? subSugTotal(t) : 0;
-    return `<div class="tk ${isSub ? 'sub' : ''}${aberto ? ' aberta' : ''}${statusCat(t.status_id) === 'done' ? ' done' : ''}${souEu(t.owner) ? '' : ' outro'}"${souEu(t.owner) ? '' : ` data-tip="${esc('Tarefa de outra pessoa\nResponsável: ' + (t.owner || '—'))}"`}>
+    return `<div class="tk ${isSub ? 'sub' : ''}${aberto ? ' aberta' : ''}${concluida ? ' done' : ''}${souEu(t.owner) ? '' : ' outro'}"${souEu(t.owner) ? '' : ` data-tip="${esc('Tarefa de outra pessoa\nResponsável: ' + (t.owner || '—'))}"`}>
     <div class="tk-l">
+      <button type="button" class="tk-row-check" data-x="tk-toggle-done" data-id="${t.id}" aria-label="${concluida ? 'Reabrir tarefa' : 'Marcar tarefa como concluída'}" title="${concluida ? 'Reabrir tarefa' : 'Marcar como concluída'}">${concluida ? icon('ok') : ''}</button>
       <div class="tk-nome"><span class="tk-nome-l">${!isSub ? `<span class="tk-grip" draggable="true" data-tk-grip data-tip="Arraste para mudar a ordem da tarefa na lista"><svg viewBox="0 0 8 12" aria-hidden="true"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="6" r="1.1"/><circle cx="6" cy="6" r="1.1"/><circle cx="2" cy="10" r="1.1"/><circle cx="6" cy="10" r="1.1"/></svg></span>` : ''}${!isSub && subtasksOf(t.id).length ? (() => { const f = tkSubFechada(t.id), n = subtasksOf(t.id).length; return `<button type="button" class="tk-subtg${f ? ' fechada' : ''}" data-x="tk-subtg" data-id="${t.id}" aria-expanded="${!f}" aria-label="${f ? 'Mostrar' : 'Esconder'} as subtarefas" data-tip="${f ? `Mostrar as ${n} subtarefas` : `Esconder as ${n} subtarefas`}">${icon(f ? 'chevR' : 'chevD')}${f ? `<span class="tk-subn">${n}</span>` : ''}</button>`; })() : (!isSub ? '<span class="tk-subtg vazio" aria-hidden="true"></span>' : '')}<input class="tk-in n" value="${esc(t.name)}" data-pd="tname" data-id="${t.id}" aria-label="Nome"${liq || est ? ` data-tip="${esc(`Líquido ${fmtDur(liq)} · bruto ${fmtDur(bruto)}${est ? ' · estimado ' + fmtH(est * 36e5) : ''}`)}"` : ''}></span>${deps.length ? `<span class="tk-dep">(Depende de ${deps.length > 1 ? deps.length + ' tarefas' : esc(deps[0])})</span>` : ''}</div>
       <input class="tk-in tk-resp" value="${esc(t.owner || '')}" placeholder="—" data-pd="owner" data-id="${t.id}" aria-label="Responsável">
       <div class="tk-st">${comboBtn('work', t.status_id, 'task-status', t.id, { curto: true })}</div>
       ${tkTempoHTML(t, liq, fila)}
-      <label class="tk-data" data-tip="${esc(t.deadline ? `Entrega da tarefa\n${fmtDate(t.deadline)}${t.deadline_time ? ' às ' + horaTxt(t.deadline_time) : ''}${rel ? ' · ' + rel.txt : ''}\nClique para mudar a data` : 'Entrega da tarefa\nSem prazo. Clique para definir a data')}"><span class="tk-dv">${t.deadline ? fmtDate(t.deadline) : '<span class="faint">sem prazo</span>'}</span>${rel ? `<span class="tk-rel ${rel.c}">${rel.txt}</span>` : ''}<input type="date" value="${t.deadline || ''}" data-pd="tdl" data-id="${t.id}" aria-label="Prazo"></label>
-      <label class="tk-hora"${t.deadline_time ? ` data-tip="${esc(`Hora da entrega\n${horaTxt(t.deadline_time)}${t.deadline ? ' de ' + fmtDate(t.deadline) : ''}\nDigite para mudar (18h, 18:30…)`)}"` : ''}${!t.deadline_time && fila[t.id]?.fim && fila[t.id].resto > 0 ? ` data-tip="${esc(`Hora da entrega\nSem hora de entrega. Pelo planejamento fica pronta ${fmtDate(ymd(fila[t.id].fim))} às ${planoHora(fila[t.id].fim.getHours() + fila[t.id].fim.getMinutes() / 60)}.\nClique para definir a hora da entrega.`)}"` : ''}><input class="tk-hin" data-pd="thora" data-id="${t.id}" value="${horaTxt(t.deadline_time)}" placeholder="${fila[t.id]?.fim && fila[t.id].resto > 0 ? `≈${planoHora(fila[t.id].fim.getHours() + fila[t.id].fim.getMinutes() / 60).replace(':', 'h')}`.replace(/h00$/, 'h') : '--h--'}" aria-label="Hora do prazo (digite 18h, 18:30…)" autocomplete="off"></label>
+      <div class="tk-prazo"><label class="tk-data" data-tip="${esc(t.deadline ? `Entrega da tarefa\n${fmtDate(t.deadline)}${t.deadline_time ? ' às ' + horaTxt(t.deadline_time) : ''}${rel ? ' · ' + rel.txt : ''}\nClique para mudar a data` : 'Entrega da tarefa\nSem prazo. Clique para definir a data')}"><span class="tk-dv">${t.deadline ? fmtDate(t.deadline) : '<span class="faint">sem prazo</span>'}</span>${rel ? `<span class="tk-rel ${rel.c}">${rel.txt}</span>` : ''}<input type="date" value="${t.deadline || ''}" data-pd="tdl" data-id="${t.id}" aria-label="Prazo"></label>
+      <label class="tk-hora"${t.deadline_time ? ` data-tip="${esc(`Hora da entrega\n${horaTxt(t.deadline_time)}${t.deadline ? ' de ' + fmtDate(t.deadline) : ''}\nDigite para mudar (18h, 18:30…)`)}"` : ''}${!t.deadline_time && fila[t.id]?.fim && fila[t.id].resto > 0 ? ` data-tip="${esc(`Hora da entrega\nSem hora de entrega. Pelo planejamento fica pronta ${fmtDate(ymd(fila[t.id].fim))} às ${planoHora(fila[t.id].fim.getHours() + fila[t.id].fim.getMinutes() / 60)}.\nClique para definir a hora da entrega.`)}"` : ''}><input class="tk-hin" data-pd="thora" data-id="${t.id}" value="${horaTxt(t.deadline_time)}" placeholder="${fila[t.id]?.fim && fila[t.id].resto > 0 ? `≈${planoHora(fila[t.id].fim.getHours() + fila[t.id].fim.getMinutes() / 60).replace(':', 'h')}`.replace(/h00$/, 'h') : '--h--'}" aria-label="Hora do prazo (digite 18h, 18:30…)" autocomplete="off"></label></div>
       <span class="tk-acoes">${souEu(t.owner) ? `<button class="btn sm icon ghost" data-x="track-task" data-id="${t.id}" aria-label="Registrar tempo">${icon('play')}</button>` : ''}<button class="btn sm icon ghost${!isSub && sugMs ? ' tem-sug' : ''}" data-x="tk-abrir" data-id="${t.id}"${!(!isSub && sugMs) ? ` data-tip="${aberto ? 'Fechar as opções da tarefa' : 'Mais opções: status, tipo, dependências, subtarefa, ajuste, excluir'}"` : ''} aria-label="${aberto ? 'Fechar as opções' : 'Mais opções'}" aria-expanded="${aberto}"${!isSub && sugMs ? ` data-tip="${esc(`Sugestão por programa
 ${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${icon(aberto ? 'chevU' : 'dots')}</button></span>
     </div>
@@ -347,6 +347,12 @@ function bindProjectDrawer(ly, id, st) {
     const tb = e.target.closest('[data-tab]'); if (tb) { st.tab = tb.dataset.tab; ly.refresh(); return; }
     const b = e.target.closest('[data-x]'); if (!b) return;
     const x = b.dataset.x, bid = b.dataset.id;
+    if (x === 'tk-toggle-done') {
+      const t = db.get('tempo_tasks', bid); if (!t) return;
+      const next = statusByCat('work', statusCat(t.status_id) === 'done' ? 'todo' : 'done');
+      if (!next) return;
+      setTaskStatus(t, next.id); toast(statusCat(next.id) === 'done' ? 'Tarefa concluída' : 'Tarefa reaberta'); return;
+    }
     if (x === 'proj-area-edit') { st.areaEdit = b.dataset.loc || st.tab; ly.refresh(); return; }
     if (x === 'proj-area-cancel') { st.areaEdit = null; ly.refresh(); return; }
     if (x === 'proj-area-save') {

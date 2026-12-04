@@ -5087,26 +5087,42 @@ html.v3 .project-drawer .tk-lista .panel-b, html.v3 .project-drawer .tk-novas .p
 html.v3 .project-drawer .tk { border:0; background:#fff; }
 html.v3 .project-drawer .tk + .tk { border-top:2px solid #f1f1ef; }
 html.v3 .project-drawer .tk-l {
-  grid-template-columns:minmax(220px,1.4fr) minmax(90px,.55fr) 140px minmax(190px,1fr) 120px 90px 100px;
-  gap:12px; align-items:center; min-height:102px; box-sizing:border-box; padding:18px 28px 18px 74px;
+  position:relative; grid-template-columns:532px 218px 296px 189px 88px;
+  gap:0; align-items:center; min-height:102px; box-sizing:border-box; padding:18px 25px;
   font-family:Sora, var(--font-ui), sans-serif;
 }
-html.v3 .project-drawer .tk.sub .tk-l { padding-left:92px; }
+html.v3 .project-drawer .tk-nome { grid-column:1; margin-left:51px; }
+html.v3 .project-drawer .tk.sub .tk-nome { margin-left:120px; }
+html.v3 .project-drawer .tk-l .tk-resp { display:none !important; }
+html.v3 .project-drawer .tk-st { grid-column:2; justify-self:start; }
+html.v3 .project-drawer .tk-tempo { grid-column:3; justify-self:start; }
+html.v3 .project-drawer .tk-prazo { grid-column:4; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:2px; }
+html.v3 .project-drawer .tk-prazo .tk-data, html.v3 .project-drawer .tk-prazo .tk-hora { min-width:0; }
+html.v3 .project-drawer .tk-prazo .tk-dv { font:600 18px/1.25 Sora, var(--font-ui), sans-serif; color:#121212; }
+html.v3 .project-drawer .tk-prazo .tk-rel { font:500 16px/1.25 Sora, var(--font-ui), sans-serif; }
+html.v3 .project-drawer .tk-prazo .tk-hin { width:100%; max-width:150px; font:600 18px/1.25 Sora, var(--font-ui), sans-serif; color:#121212; }
+html.v3 .project-drawer .tk-row-check { position:absolute; z-index:1; left:25px; top:33px; width:36px; height:36px; padding:0; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; border:2px solid #121212; border-radius:50%; background:#fff; color:#121212; cursor:pointer; }
+html.v3 .project-drawer .tk-row-check svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; }
+html.v3 .project-drawer .tk.sub .tk-row-check { left:85px; }
+html.v3 .project-drawer .tk.done .tk-row-check { top:31px; width:40px; height:40px; border:0; background:#54d478; color:#fff; }
+html.v3 .project-drawer .tk-acoes { grid-column:5; gap:15px; justify-content:flex-start; }
 html.v3 .project-drawer .tk-nome .n { font:500 24px/1.3 Sora, var(--font-ui), sans-serif; color:#121212; }
 html.v3 .project-drawer .tk-dep { margin-top:4px; font:400 14px/1.35 Sora, var(--font-ui), sans-serif; color:#8A8A86; }
-html.v3 .project-drawer .tk-resp { font:500 14px/1.3 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk-st .combo-btn .tag { min-height:36px; display:inline-flex; align-items:center; box-sizing:border-box; padding:0 20px; font:500 21px/1 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk-tempo { gap:4px; font-family:Sora, var(--font-ui), sans-serif; }
-html.v3 .project-drawer .tk-t1, html.v3 .project-drawer .tk-t2 { gap:6px; padding-left:0; }
-html.v3 .project-drawer .tk-t1 b, html.v3 .project-drawer .tk-t2 b { min-width:54px; font:500 15px/1.35 Sora, var(--font-ui), sans-serif; color:#8A8A86; }
-html.v3 .project-drawer .tk-t1 i, html.v3 .project-drawer .tk-t2 i { font:400 16px/1.35 Sora, var(--font-ui), sans-serif; color:#A9A9A5; }
-html.v3 .project-drawer .tk-data, html.v3 .project-drawer .tk-hora { font:400 16px/1.35 Sora, var(--font-ui), sans-serif; }
-html.v3 .project-drawer .tk-acoes { gap:8px; }
+html.v3 .project-drawer .tk-t1, html.v3 .project-drawer .tk-t2 { gap:8px; padding-left:0; }
+html.v3 .project-drawer .tk-t1 b, html.v3 .project-drawer .tk-t2 b { min-width:54px; font:700 15px/1.35 Sora, var(--font-ui), sans-serif; color:#8A8A86; }
+html.v3 .project-drawer .tk-t1 i, html.v3 .project-drawer .tk-t2 i { font:600 16px/1.35 Sora, var(--font-ui), sans-serif; color:#A9A9A5; }
+html.v3 .project-drawer .tk-data, html.v3 .project-drawer .tk-hora { font:600 18px/1.25 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk-acoes .btn { width:35px; height:35px; min-width:35px; min-height:35px; padding:0; border-radius:50%; }
 html.v3 .project-drawer .tk-acoes .btn svg { width:12px; height:12px; }
 html.v3 .project-drawer .tk-reuniao > .tk-l { min-height:110px; }
 html.v3 .project-drawer .tk-reuniao { background:#7824ff; color:#fff; }
 html.v3 .project-drawer .tk-reuniao .tk-nome .n, html.v3 .project-drawer .tk-reuniao .tk-dep, html.v3 .project-drawer .tk-reuniao .tk-t1 b, html.v3 .project-drawer .tk-reuniao .tk-t1 i, html.v3 .project-drawer .tk-reuniao .tk-data { color:#fff; }
+html.v3 .project-drawer .tk-reuniao .tk-t1 { width:195px; height:32px; box-sizing:border-box; justify-content:flex-start; gap:8px; padding:0 10px; border-radius:999px; background:#fff; }
+html.v3 .project-drawer .tk-reuniao .tk-t1 b { min-width:0; color:#7824ff; font:700 15px/1 Sora, var(--font-ui), sans-serif; }
+html.v3 .project-drawer .tk-reuniao .tk-t1 i { color:#121212; font:500 16px/1 Sora, var(--font-ui), sans-serif; }
+html.v3 .project-drawer .tk-reuniao .tk-prazo .tk-dv { color:rgba(255,255,255,.72); font:500 18px/1.25 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk-reuniao .tk-reu-ico { color:#fff; }
 html.v3 .project-drawer .tk-reuniao .tk-acoes .btn { color:#fff; background:transparent; }
 html.v3 .project-drawer .tk-reuniao .tk-acoes .btn:hover { color:#7824ff; background:#fff; }
@@ -5120,12 +5136,12 @@ html.v3 .project-drawer .tk-novas .tk-nova + .tk-nova { border-top:2px solid #f1
 html.v3 .project-drawer .tk-nova-i { width:36px; height:36px; border-radius:50%; background:#121212; color:#fff; }
 html.v3 .project-drawer .tk-nova-i:hover { background:#7628FF; }
 html.v3 .project-drawer .tk-nova .tk-in { margin:0; font:400 25px/1.3 Sora, var(--font-ui), sans-serif; }
-html.v3 .project-drawer .tk-entrega { display:grid !important; grid-template-columns:minmax(140px,1fr) 100px 124px 72px 40px 44px; grid-template-rows:auto; column-gap:8px; align-items:center; height:63px; min-height:63px; box-sizing:border-box; margin:0 !important; padding:0 10px 0 22px !important; background:#7824ff; color:#fff; }
+html.v3 .project-drawer .tk-entrega { display:grid !important; grid-template-columns:minmax(0,700px) minmax(0,1fr); grid-template-rows:auto; column-gap:0; align-items:center; height:63px; min-height:63px; box-sizing:border-box; margin:0 !important; padding:0 34px 0 40px !important; background:#7824ff; color:#fff; }
 html.v3 .project-drawer .tk-entrega::before, html.v3 .project-drawer .tk-entrega::after { content:none !important; }
 html.v3 .project-drawer .tk-entrega .tk-ent-linha { display:none !important; }
 html.v3 .project-drawer .tk-entrega .tk-ent-a, html.v3 .project-drawer .tk-entrega .tk-ent-b { position:relative !important; inset:auto !important; top:auto !important; height:auto; min-height:0; transform:none; align-self:center; box-sizing:border-box; border:0 !important; border-radius:0 !important; margin:0 !important; padding:0 !important; background:transparent !important; color:#fff !important; font:600 20px/1.25 Sora, var(--font-ui), sans-serif; }
-html.v3 .project-drawer .tk-entrega .tk-ent-a { grid-column:1 / 3; justify-self:start; max-width:100%; }
-html.v3 .project-drawer .tk-entrega .tk-ent-b { grid-column:3 / -1; display:grid !important; grid-template-columns:124px 72px 40px 44px !important; column-gap:8px !important; align-items:center; }
+html.v3 .project-drawer .tk-entrega .tk-ent-a { grid-column:1; justify-self:start; max-width:100%; }
+html.v3 .project-drawer .tk-entrega .tk-ent-b { grid-column:2; display:grid !important; grid-template-columns:minmax(0,263px) 162px 123px 44px !important; column-gap:0 !important; align-items:center; min-width:0; }
 html.v3 .project-drawer .tk-entrega .tk-ent-nome { width:auto !important; max-width:100%; text-transform:none !important; color:#fff !important; font:500 20px/1.25 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk-entrega .tk-ent-v, html.v3 .project-drawer .tk-entrega .tk-ent-v span, html.v3 .project-drawer .tk-entrega .tk-ent-v input, html.v3 .project-drawer .tk-entrega .tk-ent-x { color:#fff !important; font:600 20px/1.25 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk-entrega .tk-ent-dl { color:#fff !important; font:700 20px/1.25 Sora, var(--font-ui), sans-serif; }
@@ -5183,7 +5199,12 @@ html.v3 .project-drawer .df .btn:not(.danger):hover { background:#121212 !import
   html.v3 .project-drawer .db > .row { flex-wrap:wrap; justify-content:flex-start !important; }
   html.v3 .project-drawer .db > .pd-task-actions { min-height:0; flex-wrap:wrap; justify-content:flex-end !important; }
   html.v3 .project-drawer .tk-l { grid-template-columns:minmax(100px,1fr) 100px minmax(120px,.9fr) 76px 76px; gap:6px; min-height:72px; padding:12px 10px 12px 14px; }
-  html.v3 .project-drawer .tk.sub .tk-l { padding-left:24px; }
+  html.v3 .project-drawer .tk-nome { margin-left:18px; }
+  html.v3 .project-drawer .tk.sub .tk-nome { margin-left:38px; }
+  html.v3 .project-drawer .tk-row-check { left:8px; top:calc(50% - 12px); width:24px; height:24px; border-width:1px; }
+  html.v3 .project-drawer .tk.done .tk-row-check { top:calc(50% - 13px); width:26px; height:26px; }
+  html.v3 .project-drawer .tk.sub .tk-row-check { left:28px; }
+  html.v3 .project-drawer .tk-row-check svg { width:16px; height:16px; }
   html.v3 .project-drawer .tk-resp, html.v3 .project-drawer .tk-hora { display:none; }
   html.v3 .project-drawer .tk-nome .n { font-size:14px; }
   html.v3 .project-drawer .tk-dep { font-size:11px; }
