@@ -1266,3 +1266,7 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - Detalhe do projeto calibrado pelo frame original 77:11647 do Figma: escala proporcional para a altura da janela, preservando a proporção da gaveta e a hierarquia visual.
 - Cabeçalho segue os chips do Figma (sigla da agência e cliente em chip branco); observações editáveis aparecem logo abaixo das tarefas e seguem visíveis no resumo.
 - Tipografia, cores, faixas de tarefa/entrega, botões, editor e rodapé alinhados às medidas do frame.
+
+## V3.03.40
+- Detalhe do projeto: aviso de prazo ocupa a mesma faixa das ações, sem empurrar tarefas e observações para baixo; a rolagem horizontal das abas fica oculta como no Figma.
+- Botões Arquivar e Editar dados do rodapé recebem o preenchimento escuro e texto branco da referência, respeitando a cascata global de estilos.
