@@ -31,7 +31,13 @@ function projectDrawer(id, st) {
   if (!p) return `<div class="dh"><h2>Projeto removido</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer">${icon('x')}</button></div>`;
   const a = agencyOf(p), c = clientOf(p);
   const tabs = [['time', 'Tempo'], ['overview', 'Visão geral'], ['tasks', `Tarefas (${db.where('tempo_tasks', t => t.project_id === id).length})`], ['content', 'Conteúdo'], ['revisions', `Revisões (${db.where('tempo_revisions', r => r.project_id === id).length})`], ['finance', 'Financeiro'], ['history', 'Histórico']];
-  const body = { overview: pdOverview, tasks: pdTasks, content: pdContent, time: pdTime, revisions: pdRevisions, finance: pdFinance, history: pdHistory }[st.tab](p);
+  const areaSection = (loc) => st.areaEdit === loc ? pdContent(p, loc) : pdContentPreview(p, loc);
+  const body = {
+    overview: (project) => pdOverview(project, areaSection('overview')),
+    tasks: (project) => pdTasks(project) + areaSection('tasks'),
+    content: (project) => pdContent(project, 'content'),
+    time: pdTime, revisions: pdRevisions, finance: pdFinance, history: pdHistory
+  }[st.tab](p);
   const hdCor = c && c.color ? hexOf(c.color) : '';
   return `<div class="dh${hdCor ? ' dh-cor' : ''}"${hdCor ? ` style="background:color-mix(in srgb, ${hdCor} 38%, var(--surface));color:var(--fg)"` : ''}><div class="grow"><div class="row small" style="gap:6px">${a ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="agency" data-id="${a.id}" data-tip="Abrir agência">${agencyTag(a)}</button>` : agencyTag(a)}${c ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="client" data-id="${c.id}" data-tip="Abrir cliente">${tag(c.name, c.color, { fg: partyFg('client', c.id) })}</button>` : '<span class="faint small">Sem cliente</span>'}<button type="button" class="btn sm icon ghost" data-act="combo" data-kind="client" data-target="proj-client" data-id="${p.id}" data-value="${p.client_id || ''}" aria-haspopup="listbox" aria-label="Trocar cliente" data-tip="Trocar o cliente do projeto">${icon('edit')}</button></div><h2 style="margin-top:4px">${esc(p.name)}</h2></div>
     <button class="btn sm" data-x="track">${icon('play')} Registrar tempo</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
@@ -48,7 +54,7 @@ function pdAreaLinkHref(raw) {
 }
 function pdAreaSafeHtml(raw) {
   const doc = new DOMParser().parseFromString(String(raw || ''), 'text/html');
-  const allowed = new Set(['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI']);
+  const allowed = new Set(['P', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'H2', 'H3']);
   const renderNode = (node) => {
     if (node.nodeType === 3) return esc(node.nodeValue || '');
     if (node.nodeType !== 1) return '';
@@ -59,29 +65,80 @@ function pdAreaSafeHtml(raw) {
       return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${children}</a>` : children;
     }
     if (tag === 'DIV') return `<p>${children}</p>`;
+    if (tag === 'SPAN') return node.hasAttribute('data-pd-light') ? `<span data-pd-light="true">${children}</span>` : children;
     if (!allowed.has(tag)) return children;
     return tag === 'BR' ? '<br>' : `<${tag.toLowerCase()}>${children}</${tag.toLowerCase()}>`;
   };
   return [...doc.body.childNodes].map(renderNode).join('');
 }
-function pdContent(p) {
-  const area = (db.setting('projAreas', {}) || {})[p.id] || {};
+function pdAreaStored(p) { return (db.setting('projAreas', {}) || {})[p.id] || {}; }
+function pdContentPreview(p, loc) {
+  const area = pdAreaStored(p);
+  const plain = new DOMParser().parseFromString(String(area.html || ''), 'text/html').body.textContent.trim();
+  const preenchido = !!(String(area.title || '').trim() || plain);
+  return `<section class="panel pd-area-preview">
+    <div class="panel-h"><h3>${esc(area.title || 'Observações do projeto')}</h3><span class="grow"></span><button type="button" class="btn sm" data-x="proj-area-edit" data-loc="${loc}" data-tip="Editar as observações neste projeto">Editar</button></div>
+    <div class="panel-b">
+      ${preenchido ? `<div class="pd-area-view">${pdAreaSafeHtml(area.html || '')}</div>` : '<div class="small muted">Ainda não há observações neste projeto.</div>'}
+    </div>
+  </section>`;
+}
+function pdContent(p, loc = 'content') {
+  const area = pdAreaStored(p);
+  const cancelar = loc !== 'content' ? `<button type="button" class="btn pd-area-action" data-x="proj-area-cancel" data-tip="Descarta a edição e volta à leitura">Cancelar</button>` : '';
   return `<div class="pd-area">
     <section class="panel">
-      <div class="panel-h"><h3>Conteúdo do projeto</h3><span class="grow"></span><span class="small muted">Título, texto e links</span></div>
+      <div class="panel-h"><h3>Observações do projeto</h3><span class="grow"></span><span class="small muted">Salvas neste projeto</span></div>
       <div class="panel-b stack">
-        <div class="field"><label for="pd-area-title">Título</label><input id="pd-area-title" class="input" maxlength="160" value="${esc(area.title || '')}" placeholder="Ex.: briefing, referências, entregas"></div>
+        <div class="field"><label for="pd-area-title">Título</label><input id="pd-area-title" class="input pd-area-title" maxlength="160" value="${esc(area.title || '')}" placeholder="Ex.: briefing, referências, entregas"></div>
         <div class="field"><label>Texto</label>
-          <div class="pd-area-toolbar"><button type="button" class="btn sm" data-x="proj-area-link" data-tip="Adiciona um link ao texto selecionado ou insere o texto do link">Inserir link</button><span class="small muted">Selecione uma palavra para transformá-la em link, ou crie um link novo.</span></div>
-          <div class="input pd-area-editor" contenteditable="true" role="textbox" aria-label="Texto do projeto" aria-multiline="true" data-pd-area-editor data-tip="Escreva o texto e use Inserir link para criar links clicáveis">${pdAreaSafeHtml(area.html || '')}</div>
+          <div class="pd-area-toolbar">
+            <button type="button" class="btn pd-area-action" data-x="proj-area-link" aria-label="Inserir link" data-tip="Vincula um endereço ao texto selecionado">${pdAreaLinkIcon()}</button>
+            <button type="button" class="btn pd-area-action pd-area-format-bold" data-x="proj-area-format" data-format="bold" aria-label="Negrito" data-tip="Aplicar ou remover negrito"><b>B</b></button>
+            <button type="button" class="btn pd-area-action pd-area-format-italic" data-x="proj-area-format" data-format="italic" aria-label="Itálico" data-tip="Aplicar ou remover itálico"><i>I</i></button>
+            <select class="btn pd-area-action pd-area-style" data-pd-area-style aria-label="Estilo do texto" data-tip="Escolher texto, título ou estilo leve">
+              <option value="p">Texto</option><option value="h2">Título</option><option value="h3">Subtítulo</option><option value="light">Leve</option>
+            </select>
+            <span class="small muted pd-area-hint">Selecione um trecho e escolha como formatar ou inserir um link.</span>
+            <div class="pd-area-link-pop" data-pd-area-link-pop hidden>
+              <input class="input" type="url" data-pd-area-link-input placeholder="Digite ou cole um link" aria-label="Endereço do link">
+              <button type="button" class="btn primary icon pd-area-link-apply" data-x="proj-area-link-apply" aria-label="Aplicar link" data-tip="Aplicar link">${icon('check')}</button>
+            </div>
+          </div>
+          <div class="input pd-area-editor" contenteditable="true" role="textbox" aria-label="Texto das observações" aria-multiline="true" data-pd-area-editor data-placeholder="Escreva as observações do projeto. Você pode formatar trechos e adicionar links.">${pdAreaSafeHtml(area.html || '')}</div>
         </div>
-        <div class="row end"><button type="button" class="btn primary" data-x="proj-area-save" data-tip="Salva o conteúdo neste projeto e sincroniza com seus outros dispositivos">Salvar conteúdo</button></div>
+        <div class="row end pd-area-actions">${cancelar}<button type="button" class="btn primary pd-area-action" data-x="proj-area-save" data-tip="Salva as observações neste projeto e sincroniza com seus outros dispositivos">Salvar conteúdo</button></div>
       </div>
     </section>
   </div>`;
 }
+function pdAreaLinkIcon() {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.71"/></svg>';
+}
+function pdAreaFormat(editor, range, format) {
+  editor.focus();
+  const sel = window.getSelection();
+  if (!sel) return;
+  sel.removeAllRanges();
+  let r = range;
+  if (!r || !editor.contains(r.commonAncestorContainer)) {
+    r = document.createRange(); r.selectNodeContents(editor); r.collapse(false);
+  }
+  sel.addRange(r);
+  if (format === 'bold') { document.execCommand('bold'); return; }
+  if (format === 'italic') { document.execCommand('italic'); return; }
+  if (format === 'light') {
+    if (sel.isCollapsed) { toast('Selecione o trecho para aplicar o estilo leve.'); return; }
+    const current = sel.getRangeAt(0), span = document.createElement('span');
+    span.setAttribute('data-pd-light', 'true');
+    span.appendChild(current.extractContents()); current.insertNode(span);
+    sel.removeAllRanges(); const next = document.createRange(); next.selectNodeContents(span); sel.addRange(next);
+    return;
+  }
+  document.execCommand('formatBlock', false, format);
+}
 
-function pdOverview(p) {
+function pdOverview(p, areaHtml = '') {
   const ms = projectMs(p.id), est = (Number(p.estimated_hours) || 0) * 3600000, rate = effectiveRate(p);
   const waMs = waMsDoProjeto(p.id), rateWa = effectiveRateComWa(p);
   const changes = deadlineChanges(p.id); const del = deliveryInfo(p);
@@ -103,6 +160,7 @@ function pdOverview(p) {
     <span class="k">Observação</span><div class="muted">${esc(p.notes || '—')}</div>
     ${p.description ? `<span class="k">Descrição</span><div class="muted">${esc(p.description)}</div>` : ''}
   </div>
+  ${areaHtml}
   ${changes.length ? `<div class="stack" style="gap:6px"><span class="lbl">Alterações de prazo</span><div class="timeline">${changes.map(d => `<div class="tl"><span class="w">${fmtDate(d.at)}</span><span class="b"></span><span>${fmtDate(d.from)} → <b>${d.to ? fmtDate(d.to) : 'sem prazo'}</b>${d.reason ? ` <span class="muted">— ${esc(d.reason)}</span>` : ''} <button class="btn sm icon ghost" data-x="del-change" data-id="${d.id}" aria-label="Apagar alteração" title="Apagar esta alteração do histórico">${icon('trash')}</button></span></div>`).join('')}</div></div>` : ''}
   ${orcadoRealizadoHTML(p)}
   <div class="panel"><div class="panel-h"><h3>Marcos do projeto</h3></div><div class="panel-b stack">
@@ -268,31 +326,60 @@ function bindProjectDrawer(ly, id, st) {
   const quiet = (patch) => { db.update('tempo_projects', id, patch, true); render(); };
   const ids = () => db.where('tempo_time_entries', e => e.project_id === id && e.state === 'done').map(e => e.id);
   bindResumoClicks(ly.box, ids, { refresh: () => ly.refresh(), reabrir: () => ly.refresh(), selfProject: id });
-  ly.box.addEventListener('mousedown', (e) => { if (e.target.closest('[data-x="proj-area-link"]')) e.preventDefault(); });
+  let pdAreaRange = null;
+  ly.box.addEventListener('mousedown', (e) => {
+    const control = e.target.closest('[data-x="proj-area-link"],[data-x="proj-area-format"],[data-pd-area-style]');
+    if (!control) return;
+    const editor = ly.box.querySelector('[data-pd-area-editor]');
+    const sel = window.getSelection();
+    if (editor && sel?.rangeCount && editor.contains(sel.anchorNode) && editor.contains(sel.focusNode)) pdAreaRange = sel.getRangeAt(0).cloneRange();
+    if (control.tagName !== 'SELECT') e.preventDefault();
+  });
   ly.box.addEventListener('click', async (e) => {
     const tb = e.target.closest('[data-tab]'); if (tb) { st.tab = tb.dataset.tab; ly.refresh(); return; }
     const b = e.target.closest('[data-x]'); if (!b) return;
     const x = b.dataset.x, bid = b.dataset.id;
+    if (x === 'proj-area-edit') { st.areaEdit = b.dataset.loc || st.tab; ly.refresh(); return; }
+    if (x === 'proj-area-cancel') { st.areaEdit = null; ly.refresh(); return; }
     if (x === 'proj-area-save') {
       const title = ly.box.querySelector('#pd-area-title')?.value.trim() || '';
       const editor = ly.box.querySelector('[data-pd-area-editor]');
       const html = pdAreaSafeHtml(editor?.innerHTML || '');
       const areas = { ...(db.setting('projAreas', {}) || {}) };
       areas[id] = { title, html, updated_at: nowISO() };
-      db.setSetting('projAreas', areas); ly.refresh(); toast('Conteúdo salvo no projeto'); return;
+      db.setSetting('projAreas', areas); st.areaEdit = null; ly.refresh(); toast('Observações salvas no projeto'); return;
     }
     if (x === 'proj-area-link') {
+      const pop = ly.box.querySelector('[data-pd-area-link-pop]');
+      const input = pop?.querySelector('[data-pd-area-link-input]');
+      const editor = ly.box.querySelector('[data-pd-area-editor]');
+      if (!pop || !input || !editor) return;
+      const rect = pdAreaRange && !pdAreaRange.collapsed ? pdAreaRange.getBoundingClientRect() : b.getBoundingClientRect();
+      const width = Math.min(340, window.innerWidth - 16);
+      pop.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
+      pop.style.top = `${Math.max(8, Math.min(rect.top - 48, window.innerHeight - 54))}px`;
+      pop.hidden = false; input.value = ''; requestAnimationFrame(() => input.focus()); return;
+    }
+    if (x === 'proj-area-link-apply') {
+      const pop = b.closest('[data-pd-area-link-pop]');
+      const input = pop?.querySelector('[data-pd-area-link-input]');
+      const editor = ly.box.querySelector('[data-pd-area-editor]');
+      const raw = input?.value.trim() || '', href = pdAreaLinkHref(raw);
+      if (!href) { toast('Digite um endereço começando com http://, https:// ou mailto:'); input?.focus(); return; }
+      const sel = window.getSelection(); if (!editor || !sel) return;
+      editor.focus(); sel.removeAllRanges();
+      let range = pdAreaRange;
+      if (!range || !editor.contains(range.commonAncestorContainer)) { range = document.createRange(); range.selectNodeContents(editor); range.collapse(false); }
+      sel.addRange(range);
+      const a = document.createElement('a'); a.setAttribute('href', href); a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer');
+      if (range.collapsed) a.textContent = raw; else a.appendChild(range.extractContents());
+      range.insertNode(a);
+      const after = document.createRange(); after.setStartAfter(a); after.collapse(true); sel.removeAllRanges(); sel.addRange(after); pdAreaRange = after.cloneRange();
+      pop.hidden = true; return;
+    }
+    if (x === 'proj-area-format') {
       const editor = ly.box.querySelector('[data-pd-area-editor]'); if (!editor) return;
-      editor.focus();
-      const selected = window.getSelection()?.toString() || '';
-      let label = selected, href;
-      if (!label) { label = window.prompt('Texto do link:') || ''; if (!label) return; }
-      const raw = window.prompt('Endereço do link (URL):') || '';
-      href = pdAreaLinkHref(raw);
-      if (!href) return toast('Digite um link começando com http://, https:// ou mailto:');
-      if (selected) document.execCommand('createLink', false, href);
-      else document.execCommand('insertHTML', false, `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`);
-      return;
+      pdAreaFormat(editor, pdAreaRange, b.dataset.format); return;
     }
     if (x === 'track') { const pr = p(); const c = clientOf(pr); openStartModal({ agency_id: c?.agency_id || '__none', client_id: pr.client_id, project_id: pr.id }); }
     if (x === 'track-task') { const t = db.get('tempo_tasks', bid); const pr = p(); const c = clientOf(pr); openStartModal({ agency_id: c?.agency_id || '__none', client_id: pr.client_id, project_id: pr.id, task_id: t.parent_id || t.id, sub_id: t.parent_id ? t.id : '' }); }
@@ -331,7 +418,20 @@ function bindProjectDrawer(ly, id, st) {
     if (x === 'rev-del') { if (!await confirmBox({ title: 'Excluir rodada?', body: 'As sessões vinculadas continuam, sem o vínculo.', ok: 'Excluir', danger: true })) return; db.where('tempo_time_entries', e => e.revision_id === bid).forEach(e => db.update('tempo_time_entries', e.id, { revision_id: null }, true)); db.remove('tempo_revisions', bid); }
     if (x === 'pay-del') { const pay = db.get('tempo_payments', bid); if (!await confirmBox({ title: 'Excluir pagamento?', body: `${fmtMoney(pay.amount)} de ${fmtDate(pay.date)}.`, ok: 'Excluir', danger: true })) return; db.remove('tempo_payments', bid, true); logEvent('payment', bid, 'payment_deleted', `Pagamento de ${fmtMoney(pay.amount)} excluído`, null, null, { project_id: id }); db.emit(); }
   });
+  ly.box.addEventListener('keydown', (e) => {
+    if (!e.target.matches('[data-pd-area-link-input]')) return;
+    if (e.key === 'Enter') { e.preventDefault(); ly.box.querySelector('[data-x="proj-area-link-apply"]')?.click(); }
+    if (e.key === 'Escape') { const pop = e.target.closest('[data-pd-area-link-pop]'); if (pop) pop.hidden = true; }
+  });
   ly.box.addEventListener('change', (e) => {
+    const style = e.target.closest('[data-pd-area-style]');
+    if (style) {
+      const editor = ly.box.querySelector('[data-pd-area-editor]');
+      if (!editor) return;
+      pdAreaFormat(editor, pdAreaRange, style.value);
+      style.value = 'p';
+      return;
+    }
     if (e.target.id !== 'pd-ncrate') return;
     const v = Number(e.target.value) || 0; const m = { ...(db.setting('projNaoCobrado', {}) || {}) };
     m[id] = { ...(m[id] || {}), on: true, rate: v > 0 && v !== pdNcPadrao() ? v : null }; db.setSetting('projNaoCobrado', m); ly.refresh();
