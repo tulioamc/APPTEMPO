@@ -1320,3 +1320,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.73 — Nome do deadline vai até 10 px antes do "Prevista para/Entregue em" (deadline não tem status).
 - V3.03.74 — Fluxo de nós: quadros de deadline que se sobrepunham (posições antigas) são rearranjados uma vez, sem mexer nos que já estão certos.
 - V3.03.75 — Fluxo de nós: nome do deadline sem a pílula preta, em até 3 linhas, para aparecer inteiro.
+- V3.03.76 — Sincronização do Gmail liga sozinha a fatura do cartão Nubank (despesa Cartão Nubank) e o DAS do Nibo/Fênix (Imposto Simples e Fenix) com o link do e-mail; só acrescenta na nota, nunca apaga.

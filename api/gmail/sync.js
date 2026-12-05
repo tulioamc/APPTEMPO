@@ -3,6 +3,7 @@
 const {
   userFromRequest, rest, parseOfx, classify, gmailAccessToken, gmail, collectOfx,
 } = require('../../lib/tempo-server');
+const { parseFaturaNubank, parseNibo, juntarLinks, urlEmail } = require('../../lib/email-links');
 
 // ---------- avisos "Você recebeu uma transferência pelo Pix" (chegam na hora, antes do extrato) ----------
 const shiftDay = (ymd, n) => { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -31,6 +32,41 @@ const sameName = (memo, who) => !who || String(memo || '').toUpperCase().include
 async function findPixRow(userId, p, source) {
   const rows = await rest(`tempo_bank_txns?user_id=eq.${userId}&entity=eq.${p.entity}&amount=eq.${p.amount}&flow=eq.in&source=eq.${source}&posted_on=gte.${shiftDay(p.posted, -3)}&posted_on=lte.${shiftDay(p.posted, 3)}&select=id,fitid,memo,counterpart,account_tail,posted_on,scope`);
   return (rows || []).find(r => sameName(r.memo, p.who)) || null;
+}
+
+// ---------- e-mails que viram vínculo nas despesas (fatura do cartão e DAS/Fênix) ----------
+const hdr = (msg, n) => ((msg.payload.headers || []).find(h => h.name.toLowerCase() === n) || {}).value || '';
+async function ligarDespesa(userId, month, nomes, urls, due) {
+  const rows = await rest(`tempo_expenses?user_id=eq.${userId}&month=eq.${month}&name=in.(${nomes.map(n => '"' + n + '"').join(',')})&select=id,note,due_date`);
+  let n = 0;
+  for (const r of rows || []) {
+    const nova = juntarLinks(r.note, urls);
+    const patch = {};
+    if (nova !== (r.note || '')) patch.note = nova;
+    if (due && !r.due_date) patch.due_date = due;
+    if (!Object.keys(patch).length) continue;
+    await rest(`tempo_expenses?id=eq.${r.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
+    n++;
+  }
+  return n;
+}
+async function ligarEmails(token, integ) {
+  let ligados = 0;
+  const conta = integ.account_email || 'tulioamc@gmail.com';
+  const nub = await gmail(token, 'messages?maxResults=20&q=' + encodeURIComponent('from:todomundo@nubank.com.br subject:"A fatura do seu cartão Nubank está fechada" newer_than:40d'));
+  for (const m of nub.messages || []) {
+    const msg = await gmail(token, 'messages/' + m.id + '?format=full');
+    if (!/est[áa] fechada/i.test(hdr(msg, 'subject'))) continue;
+    const f = parseFaturaNubank(bodyText(msg.payload), Number(msg.internalDate));
+    if (f) ligados += await ligarDespesa(integ.user_id, f.month, ['Cartão Nubank'], [urlEmail(msg.threadId, conta)], f.due);
+  }
+  const nibo = await gmail(token, 'messages?maxResults=20&q=' + encodeURIComponent('from:obrigacoes@nibo.com.br subject:"Novos documentos" newer_than:40d'));
+  for (const m of nibo.messages || []) {
+    const msg = await gmail(token, 'messages/' + m.id + '?format=full');
+    const d = parseNibo(bodyText(msg.payload));
+    if (d) ligados += await ligarDespesa(integ.user_id, d.month, ['Imposto Simples', 'Fenix'], [d.link, urlEmail(msg.threadId, conta)], d.due);
+  }
+  return ligados;
 }
 
 async function syncOne(integ) {
@@ -142,7 +178,9 @@ async function syncOne(integ) {
     headers: { Prefer: 'return=minimal' },
     body: JSON.stringify({ last_sync_at: new Date().toISOString(), last_message_date: newest, last_pix_date: newestPix }),
   });
-  return { conta: integ.account_email, mensagens: (list.messages || []).length, pix_lidos: pixLidos, transacoes_lidas: lidas };
+  let vinculos = 0;
+  try { vinculos = await ligarEmails(token, integ); } catch (e) { /* o vínculo é extra: se falhar, o extrato já foi gravado */ }
+  return { vinculos, conta: integ.account_email, mensagens: (list.messages || []).length, pix_lidos: pixLidos, transacoes_lidas: lidas };
 }
 
 module.exports = async (req, res) => {
