@@ -227,12 +227,11 @@ function pdTasks(p) {
       <input class="tk-in tk-resp" value="${esc(t.owner || '')}" placeholder="—" data-pd="owner" data-id="${t.id}" aria-label="Responsável">
       <div class="tk-st">${comboBtn('work', t.status_id, 'task-status', t.id, { curto: true })}</div>
       ${tkTempoHTML(t, liq, fila)}
-      <div class="tk-prazo${estimativa ? ' has-estimativa' : ''}"><label class="tk-data" data-tip="${esc(t.deadline ? `Entrega da tarefa\n${fmtDate(t.deadline)}${t.deadline_time ? ' às ' + horaTxt(t.deadline_time) : ''}${rel ? ' · ' + rel.txt : ''}\nClique para mudar a data` : estimativa ? `Entrega estimada\n${estimativa}\nClique para definir a data` : 'Entrega da tarefa\nSem prazo. Clique para definir a data')}"><span class="tk-dv">${t.deadline ? fmtDate(t.deadline) : estimativa ? 'Entrega estimada' : '<span class="faint">sem prazo</span>'}</span>${estimativa ? `<span class="tk-estimativa">${esc(estimativa)}</span>` : rel ? `<span class="tk-rel ${rel.c}">${rel.txt}</span>` : ''}<input type="date" value="${t.deadline || ''}" data-pd="tdl" data-id="${t.id}" aria-label="Prazo"></label>
-      <label class="tk-hora"${t.deadline_time ? ` data-tip="${esc(`Hora da entrega\n${horaTxt(t.deadline_time)}${t.deadline ? ' de ' + fmtDate(t.deadline) : ''}\nDigite para mudar (18h, 18:30…)`)}"` : ''}${!t.deadline_time && fila[t.id]?.fim && fila[t.id].resto > 0 ? ` data-tip="${esc(`Hora da entrega\nSem hora de entrega. Pelo planejamento fica pronta ${fmtDate(ymd(fila[t.id].fim))} às ${planoHora(fila[t.id].fim.getHours() + fila[t.id].fim.getMinutes() / 60)}.\nClique para definir a hora da entrega.`)}"` : ''}><input class="tk-hin" data-pd="thora" data-id="${t.id}" value="${horaTxt(t.deadline_time)}" placeholder="${fila[t.id]?.fim && fila[t.id].resto > 0 ? `≈${planoHora(fila[t.id].fim.getHours() + fila[t.id].fim.getMinutes() / 60).replace(':', 'h')}`.replace(/h00$/, 'h') : '--h--'}" aria-label="Hora do prazo (digite 18h, 18:30…)" autocomplete="off"></label></div>
-      <span class="tk-acoes">${souEu(t.owner) ? `<button class="btn sm icon ghost" data-x="track-task" data-id="${t.id}" aria-label="Registrar tempo">${PD_ICO.play}</button>` : ''}<button class="btn sm icon ghost${!isSub && sugMs ? ' tem-sug' : ''}" data-x="tk-abrir" data-id="${t.id}"${!(!isSub && sugMs) ? ` data-tip="${aberto ? 'Fechar as opções da tarefa' : 'Mais opções: status, tipo, dependências, subtarefa, ajuste, excluir'}"` : ''} aria-label="${aberto ? 'Fechar as opções' : 'Mais opções'}" aria-expanded="${aberto}"${!isSub && sugMs ? ` data-tip="${esc(`Sugestão por programa
-${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? icon('chevU') : PD_ICO.dots}</button></span>
+      ${tkPrazoHTML(t, concluida, estimativa, fila[t.id], rel)}
+      <span class="tk-acoes">${souEu(t.owner) ? `<button class="btn sm icon ghost" data-x="track-task" data-id="${t.id}" aria-label="Registrar tempo">${PD_ICO.play}</button>` : ''}<button class="btn sm icon ghost${!isSub && sugMs ? ' tem-sug' : ''}" data-x="tk-abrir" data-id="${t.id}"${!(!isSub && sugMs) ? ` data-tip="${aberto ? 'Fechar os detalhes' : 'Abrir os detalhes: nome, prazo, subtarefas, histórico e apagar'}"` : ''} aria-label="${aberto ? 'Fechar os detalhes' : 'Abrir os detalhes'}" aria-expanded="${aberto}"${!isSub && sugMs ? ` data-tip="${esc(`Sugestão por programa
+${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${icon(aberto ? 'chevU' : 'chevD')}</button></span>
     </div>
-    ${aberto ? `<div class="tk-mais-p"><div class="tk-op-grupos">
+    ${aberto ? (isSub ? `<div class="tk-mais-p"><div class="tk-op-grupos">
       <div class="tk-op"><span class="tk-op-l">Status</span><label class="check small tk-op-c" data-tip="Ligado: mudar o status do projeto muda o desta tarefa também. Desligado: a tarefa tem o status dela e não acompanha o projeto"><input type="checkbox" data-x-chk="tk-herda" data-id="${t.id}" ${t.status_inherited !== false ? 'checked' : ''}> Segue o projeto</label>
         <span class="tk-op-l tk-op-l2">Responsável</span><input class="tk-in tk-op-resp" value="${esc(t.owner || '')}" placeholder="Você" data-pd="owner" data-id="${t.id}" aria-label="Responsável (vazio = você; outra pessoa deixa a linha cinza)"></div>
       ${!isSub ? `<div class="tk-op"><span class="tk-op-l">Tipo de trabalho</span><span class="tk-op-c">${comboBtn('wt', t.work_type_id, 'task-wt', t.id)}</span></div>` : ''}
@@ -245,7 +244,7 @@ ${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? ic
         ${!isSub && !ADJUST_RE.test(t.name) ? `<button class="btn sm" data-x="add-adjust" data-id="${t.id}" data-tip="Registrar um ajuste desta tarefa (cria [Ajuste NN] para você preencher o prazo)">${icon('plus')} Ajuste</button>` : ''}
         </span><button class="btn sm icon ghost tk-op-del" data-x="del-task" data-id="${t.id}" aria-label="Excluir" title="Excluir esta tarefa">${icon('trash')}</button>
       </div>
-    </div>` : ''}
+    </div>` : tkDetHTML(t, fila)) : ''}
   </div>`;
   };
   /* Entrega (deadline): fechada (preta) quando todas as tarefas dela estão concluídas; aberta (roxa) enquanto falta. */
@@ -253,21 +252,24 @@ ${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? ic
   const entHTML = (e) => {
     const grupo = tks.filter(t => entDas[t.id] && entDas[t.id].id === e.id && statusCat(t.status_id) !== 'cancelled');
     const fechada = grupo.length > 0 && grupo.every(t => statusCat(t.status_id) === 'done');
-    let linha1;
+    let linha1, quando = ['', '']; const aberta = TK_ABERTAS.has(e.id);
     if (fechada) {
       const fins = grupo.flatMap(t => db.where('tempo_time_entries', x => x.task_id === t.id || subtasksOf(t.id).some(sb => sb.id === x.task_id))).map(x => entryEnd(x)).filter(Boolean).sort();
       const fim = fins.length ? new Date(fins[fins.length - 1]) : null;
-      linha1 = `<b>Entregue em</b><span>${fim ? pdDataHora(ymd(fim), planoHora(fim.getHours() + fim.getMinutes() / 60)) : '—'}</span>`;
+      const fimC = grupo.map(t => tkConcluidaEm(t)).filter(Boolean).sort((x, y) => x - y).pop() || fim;
+      quando = fimC ? [tkDataCurta(ymd(fimC)), horaTxt(planoHora(fimC.getHours() + fimC.getMinutes() / 60))] : ['', ''];
+      linha1 = `<b>Entregue em</b><span>${fimC ? tkDHora(fimC) : '—'}</span>`;
     } else {
       const fins = grupo.map(t => fila[t.id]?.fim).filter(Boolean).sort((x, y) => x - y);
       const fim = fins.length ? fins[fins.length - 1] : null;
+      quando = fim ? [tkDataCurta(ymd(fim)), horaTxt(planoHora(fim.getHours() + fim.getMinutes() / 60))] : ['', ''];
       linha1 = `<b>Prevista para</b><span>${fim ? pdDataHora(ymd(fim), planoHora(fim.getHours() + fim.getMinutes() / 60)) : '—'}</span>`;
     }
     return `<div class="tk-entrega${fechada ? ' fechada' : ''}" data-ent="${e.id}"><span class="tk-ent-chk" draggable="true" data-ent-grip data-tip="${fechada ? 'Todas as tarefas desta entrega estão concluídas.\n' : ''}Arraste para mudar de lugar entre as tarefas">${fechada ? PD_ICO.tick : ''}</span>
     <input class="tk-ent-nome" value="${esc(e.nome || '')}" placeholder="ENTREGA" data-ent-f="nome" aria-label="Nome da entrega">
     <span class="tk-ent-i1" data-tip="${fechada ? 'Quando a última tarefa desta entrega terminou' : 'Quando a entrega fica pronta pelo planejamento'}">${linha1}</span>
     <span class="tk-ent-i2"><b>Deadline</b><span class="tk-ent-dv"><label class="tk-ent-v" data-tip="Data do deadline. Clique para mudar"><span>${e.dia ? pdDataHora(e.dia, '') : 'data'}</span><input type="date" value="${e.dia || ''}" data-ent-f="dia" aria-label="Data da entrega"></label><span class="tk-ent-as"> às </span><label class="tk-ent-v" data-tip="Hora do deadline. Digite 18h, 18:30…"><input class="tk-hin ent" data-ent-f="hora" value="${horaTxt(e.hora || '19:00')}" placeholder="19h" aria-label="Hora da entrega (digite 18h, 18:30…)" autocomplete="off"></label></span></span>
-    <span class="tk-ent-bt"><button type="button" class="btn icon tk-ent-b1" data-x="ent-edit" data-id="${e.id}" aria-label="Editar entrega" data-tip="Editar o nome desta entrega">${PD_ICO.dots}</button><button type="button" class="btn icon tk-ent-b2" data-x="ent-del" data-id="${e.id}" aria-label="Apagar entrega" data-tip="Apagar esta entrega (as tarefas continuam)">${PD_ICO.x}</button></span></div>`;
+    <span class="tk-ent-bt"><button type="button" class="btn icon tk-ent-b1" data-x="tk-abrir" data-id="${e.id}" aria-label="${aberta ? 'Fechar os detalhes' : 'Abrir os detalhes'}" aria-expanded="${aberta}" data-tip="${aberta ? 'Fechar os detalhes do deadline' : 'Abrir os detalhes do deadline: nome, data, hora e entrega'}">${icon(aberta ? 'chevU' : 'chevD')}</button><button type="button" class="btn icon tk-ent-b2" data-x="ent-del" data-id="${e.id}" aria-label="Apagar entrega" data-tip="Apagar esta entrega (as tarefas continuam)">${PD_ICO.x}</button></span></div>${aberta ? tkEntDetHTML(e, fechada, fechada ? 'Entregue em' : 'Prevista para', quando, grupo) : ''}`;
   };
   // esconder cancelados (24/11): caixinha ao lado de "Ver no Calendário"; vale para todos os projetos
   const semCanc = !!db.setting('tkEsconderCancelados', false);
@@ -446,6 +448,11 @@ function bindProjectDrawer(ly, id, st) {
     if (x === 'inherit') resetTaskInheritance(db.get('tempo_tasks', bid));
     if (x === 'tk-resolver') return tkResolver(bid);
     if (x === 'tk-alerta') { e.preventDefault(); return tkAlerta(db.get('tempo_tasks', bid), b.dataset.k); }
+    if (x === 'ent-entregar') {
+      const grupoE = tasksOf(id).filter(t => { const e0 = projEntregaDasTarefas(id)[t.id]; return e0 && e0.id === bid && !['done', 'cancelled'].includes(statusCat(t.status_id)); });
+      const feito = statusByCat('work', 'done'); if (!feito) return;
+      grupoE.forEach(t => setTaskStatus(t, feito.id)); toast(grupoE.length ? 'Deadline entregue' : 'Nada para entregar neste deadline'); return;
+    }
     if (x === 'ent-edit') { const inp = ly.box.querySelector(`[data-ent="${bid}"] .tk-ent-nome`); if (inp) { inp.focus(); inp.select(); } return; }
     if (x === 'ent-del') { if (!await confirmBox({ title: 'Apagar esta entrega?', body: 'As tarefas continuam; só o deadline some.', ok: 'Apagar', danger: true })) return; projEntregasSalvar(id, projEntregas(id).filter(z => z.id !== bid)); db.emit(); return; }
     if (x === 'tk-subtg') { const l = [...(db.setting('tkSubFechadas', []) || [])]; const i = l.indexOf(bid); if (i >= 0) l.splice(i, 1); else l.push(bid); db.setSetting('tkSubFechadas', l); ly.refresh(); return; }
@@ -488,6 +495,11 @@ function bindProjectDrawer(ly, id, st) {
   });
   ly.box.addEventListener('submit', (e) => {
     e.preventDefault(); const form = e.target; const f = formData(form); const kind = form.dataset.form;
+    if (kind === 'add-sub') {
+      const pai = db.get('tempo_tasks', f.parent); const nm = (f.name || '').trim(); if (!pai || !nm) { form.querySelector('.tkd-nova-in')?.focus(); return; }
+      db.insert('tempo_tasks', { project_id: id, parent_id: pai.id, name: nm, status_id: pai.status_id, status_inherited: true, deadline: null, notes: '', order: subtasksOf(pai.id).length });
+      db.emit(); setTimeout(() => ly.box.querySelector(`[data-det="${pai.id}"] .tkd-nova-in`)?.focus(), 30); return;
+    }
     if (kind === 'add-ent') {
       const lista = projEntregas(id); const tk = tasksOf(id); const ult = tk[tk.length - 1];
       const ref = ult?.deadline || db.get('tempo_projects', id)?.deadline || null;
@@ -523,10 +535,10 @@ function bindProjectDrawer(ly, id, st) {
     db.update('tempo_tasks', tt.id, { depends_on: (Array.isArray(tt?.depends_on) ? tt.depends_on : []).filter(d => d !== b.dataset.dep) }, true); render();
   });
   // data e hora do prazo da tarefa: o campo fica escondido atrás do texto; o clique abre o seletor do sistema
-  ly.box.addEventListener('click', (e) => { const inp = e.target.closest('.tk-data input, .tk-ent-v input[type="date"]'); if (inp) { try { inp.showPicker(); } catch (err) {} } });
+  ly.box.addEventListener('click', (e) => { const inp = e.target.closest('.tk-data input, .tk-ent-v input[type="date"], .tkd-date input'); if (inp) { try { inp.showPicker(); } catch (err) {} } });
   // entregas (deadlines): editar nome/data/hora, apagar, arrastar pelo ⠿ entre as tarefas
   ly.box.addEventListener('change', (e) => {
-    const el = e.target.closest('[data-ent-f]'); if (!el) return; const eid = el.closest('[data-ent]')?.dataset.ent;
+    const el = e.target.closest('[data-ent-f]'); if (!el) return; const eid = el.closest('[data-ent]')?.dataset.ent || el.closest('[data-ent-det]')?.dataset.entDet;
     let v = el.dataset.entF === 'nome' ? el.value.trim() : el.value || null;
     if (el.dataset.entF === 'hora') { const h = horaLer(el.value); if (h === null) { toast('Não entendi a hora. Use 18, 18h30 ou 18:30.'); render(); return; } v = h || null; }
     projEntregasSalvar(id, projEntregas(id).map(x => x.id === eid ? { ...x, [el.dataset.entF]: v } : x)); db.emit();

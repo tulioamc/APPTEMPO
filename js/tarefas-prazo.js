@@ -70,7 +70,7 @@ function tkTempoHTML(t, liqMs, fila) {
   const ok = !['done', 'cancelled'].includes(statusCat(t.status_id));
   const aviso1 = estourou && ok ? `<button class="tk-alerta" data-x="tk-alerta" data-k="estourou" data-id="${t.id}" data-tip="${esc(`Passou ${tkHHMM(feito - prev)} do previsto (${tkHHMM(prev)}).\nClique para ajustar.`)}">${icon('alert')}</button>` : '';
   const aviso2 = r?.aviso && ok ? `<button class="tk-alerta" data-x="tk-alerta" data-k="prazo" data-id="${t.id}" data-tip="${esc(`Não dá tempo para ${r.marco ? `a ${r.marco.nome || 'entrega'}` : 'a entrega'} (${tkQuando(r.entrega)}).\n${r.antes ? `Começa depois de “${r.antes.name}”, ~${tkQuando(r.ini)}` : `Começando agora`}; com ${tkHHMM(r.resto)} que faltam, fica pronta ~${tkQuando(r.fim)} (${tkHHMM(r.aviso.atraso)} depois).\nClique para ver as opções.`)}">${icon('alert')}</button>` : '';
-  return `<div class="tk-tempo${estourou ? ' estourou' : ''}">
+  return `<div class="tk-tempo${estourou ? ' estourou' : ''}${r?.aviso && ok ? ' aviso' : ''}">
     <span class="tk-t1">${aviso1}<b>${tkHHMM(feito)}</b><i>Trabalhado</i></span>
     <label class="tk-t2">${aviso2}<input class="tk-prev${pv.manual ? '' : ' sug'}${pv.chute ? ' chute' : ''}" value="${pv.manual ? tkHHMM(prev) : ''}" placeholder="${pv.manual ? '--:--' : '≈' + tkHHMM(prev)}" data-pd="tprev" data-id="${t.id}" aria-label="Tempo previsto (ex.: 2, 2:30, 1h30)" data-tip="${esc(tipPrev)}"><i>Previsto</i></label>
   </div>`;
@@ -512,4 +512,98 @@ function tkMotor(agora = new Date(), dias = 120, opts = null) {
     }
   }
   if (!previa) _tkMotor = { k, v }; return v;
+}
+
+/* =====================================================================
+   GAVETA DO PROJETO — Tarefas, igual ao Figma "(VER AQUI)" (V3.03.62)
+   Linha: seta em círculo abre os detalhes. Prazo da linha só mostra: Entregue em / Prazo / Entrega estimada.
+   ===================================================================== */
+const tkDHora = (d) => d ? pdDataHora(ymd(d), planoHora(d.getHours() + d.getMinutes() / 60)) : '—';
+const tkDataCurta = (iso) => iso ? `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}/${String(iso).slice(2, 4)}` : '';
+/* Quando a tarefa foi concluída: último registro de status "concluído"; sem registro, fim da última sessão; senão a última edição. */
+function tkConcluidaEm(t) {
+  const hs = db.where('tempo_status_history', h => h.entity === 'task' && h.entity_id === t.id && h.type === 'status' && statusCat(h.to) === 'done').sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  if (hs.length) return new Date(hs[hs.length - 1].at);
+  const ids = [t.id, ...subtasksOf(t.id).map(s => s.id)];
+  const fins = db.where('tempo_time_entries', x => ids.includes(x.task_id)).map(x => entryEnd(x)).filter(Boolean).sort();
+  if (fins.length) return new Date(fins[fins.length - 1]);
+  return t.updated_at ? new Date(t.updated_at) : null;
+}
+function tkPrazoHTML(t, concluida, estimativa, r, rel) {
+  const ativa = !['done', 'cancelled'].includes(statusCat(t.status_id));
+  let l1 = '', l2 = '', late = false, tip = '';
+  if (concluida) { const d = tkConcluidaEm(t); l1 = 'Entregue em'; l2 = tkDHora(d); tip = 'Quando a tarefa foi concluída'; }
+  else if (t.deadline) {
+    l1 = 'Prazo'; l2 = pdDataHora(t.deadline, t.deadline_time || '');
+    const fim = new Date(`${t.deadline}T${t.deadline_time || '23:59'}:00`);
+    late = ativa && (fim < new Date() || !!r?.aviso);
+    tip = `Prazo definido por você${rel ? '\n' + rel.txt : ''}\nClique para abrir os detalhes e mudar`;
+  } else if (estimativa) { l1 = 'Entrega estimada'; l2 = estimativa; late = ativa && !!r?.aviso; tip = `Quando fica pronta pelo planejamento${late ? '\nNão cabe no prazo previsto' : ''}\nClique para abrir os detalhes e definir um prazo`; }
+  if (!l1) return `<div class="tk-prazo" data-x="tk-abrir" data-id="${t.id}" data-tip="Sem prazo. Clique para abrir os detalhes e definir"><span class="tk-data"><span class="tk-dv faint">sem prazo</span></span></div>`;
+  return `<div class="tk-prazo${late ? ' late' : ''}" data-x="tk-abrir" data-id="${t.id}" data-tip="${esc(tip)}"><span class="tk-data"><span class="tk-dv">${l1}</span><span class="tk-estimativa">${esc(l2)}</span></span></div>`;
+}
+/* Registro da tarefa (Concluída em / Reaberta em / Mudança de prazo / Status), do mais novo para o mais antigo. */
+function tkLogTarefa(t) {
+  const hh = (iso) => { const d = new Date(iso); return `${fmtDate(ymd(d))} às ${horaTxt(planoHora(d.getHours() + d.getMinutes() / 60))}`; };
+  const st = db.where('tempo_status_history', h => h.entity === 'task' && h.entity_id === t.id && h.type === 'status').map(h => {
+    const para = statusCat(h.to), de = statusCat(h.from);
+    if (para === 'done') return { at: h.at, k: 'ok', txt: `Concluída em ${hh(h.at)}` };
+    if (de === 'done') return { at: h.at, k: 're', txt: `Reaberta em ${hh(h.at)}` };
+    return { at: h.at, k: '', txt: `Status ${statusName(h.from)} → ${statusName(h.to)} em ${hh(h.at)}` };
+  });
+  const pz = db.where('tempo_deadline_changes', d => d.task_id === t.id).map(d => ({ at: d.at, k: 'pz', txt: `Mudança de prazo em ${hh(d.at)}: ${d.from ? fmtDate(d.from) : '—'} → ${d.to ? fmtDate(d.to) : 'sem prazo'}${d.reason ? ' — ' + d.reason : ''}` }));
+  const aj = db.where('tempo_tasks', x => x.project_id === t.project_id && ADJUST_RE.test(x.name) && x.name.replace(ADJUST_RE, '') === t.name.replace(ADJUST_RE, '') && x.id !== t.id);
+  const pa = aj.length ? [{ at: '', k: 'aj', txt: `Pedido de ajuste (${aj.length})` }] : [];
+  return [...st, ...pz].sort((a, b) => String(b.at).localeCompare(String(a.at))).concat(pa);
+}
+/* Painel "Detalhes da tarefa" (abre pela seta). */
+function tkDetHTML(t, fila) {
+  const liq = taskMs(t.id); const pv = tkPrev(t);
+  const subs = subtasksOf(t.id);
+  const log = tkLogTarefa(t);
+  const campo = (rot, html, cls = '') => `<div class="tkd-c ${cls}"><span class="tkd-l">${rot}</span>${html}</div>`;
+  const subRow = (s) => {
+    const feita = statusCat(s.status_id) === 'done'; const ms = db.where('tempo_time_entries', e => e.task_id === s.id).reduce((a, e) => a + entryMs(e), 0);
+    const em = feita ? tkConcluidaEm(s) : null;
+    return `<div class="tkd-sub${feita ? ' done' : ''}"><button type="button" class="tkd-ck" data-x="tk-toggle-done" data-id="${s.id}" aria-label="${feita ? 'Reabrir subtarefa' : 'Concluir subtarefa'}" data-tip="${feita ? 'Reabrir a subtarefa' : 'Marcar a subtarefa como concluída'}">${feita ? PD_ICO.tick : ''}</button>
+      <input class="tkd-sn" value="${esc(s.name)}" data-pd="tname" data-id="${s.id}" aria-label="Nome da subtarefa"><span class="tkd-st" data-tip="Tempo trabalhado na subtarefa">${fmtDur(ms)}</span><span class="tkd-em">${feita && em ? `Concluído em ${fmtDate(ymd(em))} às ${horaTxt(planoHora(em.getHours() + em.getMinutes() / 60))}` : ''}</span>
+      <button type="button" class="tkd-sx" data-x="del-task" data-id="${s.id}" aria-label="Apagar subtarefa" data-tip="Apagar esta subtarefa">${PD_ICO.x}</button></div>`;
+  };
+  return `<div class="tk-det" data-det="${t.id}">
+    <h3 class="tkd-h">Detalhes da tarefa</h3>
+    <div class="tkd-r1">
+      ${campo('Nome da tarefa', `<input class="tkd-v tkd-nome" value="${esc(t.name)}" data-pd="tname" data-id="${t.id}" aria-label="Nome da tarefa">`, 'c-nome')}
+      ${campo('Data (prazo)', `<label class="tkd-v tkd-date" data-tip="Prazo da tarefa. Clique para mudar"><span>${t.deadline ? tkDataCurta(t.deadline) : '<i>sem prazo</i>'}</span><input type="date" value="${t.deadline || ''}" data-pd="tdl" data-id="${t.id}" aria-label="Prazo"></label>`, 'c-data')}
+      ${campo('Hora', `<label class="tkd-v tkd-hora" data-tip="Hora da entrega. Digite 18h, 18:30…"><input class="tk-hin" data-pd="thora" data-id="${t.id}" value="${horaTxt(t.deadline_time)}" placeholder="--h--" aria-label="Hora do prazo" autocomplete="off"></label>`, 'c-hora')}
+    </div>
+    <div class="tkd-r2">
+      ${campo('Tempo previsto', `<label class="tkd-v tkd-prev" data-tip="${esc(`Tempo previsto${pv.manual ? '' : ' (sugestão: ' + pv.fonte + ')'}\nEscreva 2, 2:30, 1h30 ou 90m`)}"><input class="tk-prev${pv.manual ? '' : ' sug'}" value="${pv.manual ? tkHHMM(pv.min) : ''}" placeholder="${pv.manual ? '--:--' : '≈' + tkHHMM(pv.min)}" data-pd="tprev" data-id="${t.id}" aria-label="Tempo previsto" autocomplete="off"></label>`, 'c-prev')}
+      ${campo('Depende de', `<div class="tkd-txt">${depsHTML(t)}</div>`, 'c-dep')}
+      ${campo('Tempo trabalhado', `<span class="tkd-txt tkd-num">${tkHHMM(liq / 60e3)}</span>`, 'c-trab')}
+      ${campo('Status', `<span class="tkd-chip">${comboBtn('work', t.status_id, 'task-status', t.id, { curto: true })}</span>`, 'c-status')}
+    </div>
+    <div class="tkd-r3">
+      ${campo('Responsável', `<label class="tkd-v tkd-resp" data-tip="Vazio = você; outra pessoa deixa a linha cinza"><input value="${esc(t.owner || '')}" placeholder="Você" data-pd="owner" data-id="${t.id}" aria-label="Responsável"></label>`, 'c-resp')}
+      ${campo('Tipo de trabalho', `<span class="tkd-chip">${comboBtn('wt', t.work_type_id, 'task-wt', t.id)}</span>`, 'c-wt')}
+      ${campo('Status do projeto', `<label class="check small tkd-herda" data-tip="Ligado: mudar o status do projeto muda o desta tarefa também"><input type="checkbox" data-x-chk="tk-herda" data-id="${t.id}" ${t.status_inherited !== false ? 'checked' : ''}> Segue o projeto</label>`, 'c-herda')}
+      <div class="tkd-ex"><button type="button" class="btn tkd-pill${t.sem_pressa ? ' on' : ''}" data-x="tk-sempressa" data-id="${t.id}" data-tip="Sem pressa: vai depois de todas as outras no planejamento; com entrega, volta ao normal 2 dias úteis antes">${t.sem_pressa ? '✓ ' : ''}Sem pressa</button>${!ADJUST_RE.test(t.name) ? `<button type="button" class="btn tkd-pill" data-x="add-adjust" data-id="${t.id}" data-tip="Registrar um ajuste desta tarefa (cria [Ajuste NN] para você preencher o prazo)">${icon('plus')} Ajuste</button>` : ''}</div>
+    </div>
+    <div class="tkd-sec"><span class="tkd-l">Subtarefas</span>${subs.length ? `<div class="tkd-subs">${subs.map(subRow).join('')}</div>` : ''}
+      <form class="tkd-nova" data-form="add-sub"><input type="hidden" name="parent" value="${t.id}"><button type="submit" class="tkd-nova-i" aria-label="Adicionar subtarefa" data-tip="Adicionar a subtarefa">${PD_ICO.plus}</button><input class="tkd-nova-in" name="name" placeholder="Nova subtarefa (Enter para adicionar)" aria-label="Nova subtarefa" autocomplete="off"></form></div>
+    ${log.length ? `<div class="tkd-sec"><span class="tkd-l">Registro da tarefa</span><ul class="tkd-log">${log.map(x => `<li class="${x.k}">${esc(x.txt)}</li>`).join('')}</ul></div>` : ''}
+    <div class="tkd-acoes"><button type="button" class="btn tkd-apagar" data-x="del-task" data-id="${t.id}" data-tip="Apagar esta tarefa e as subtarefas">Apagar tarefa</button><button type="button" class="btn tkd-fechar" data-x="tk-abrir" data-id="${t.id}" data-tip="Fechar os detalhes">Fechar detalhes</button></div>
+  </div>`;
+}
+/* Painel "Detalhes" do deadline (abre pela seta). prevTxt = quando fica pronta (ou quando foi entregue). */
+function tkEntDetHTML(e, fechada, rot, quando, grupo) {
+  const campo = (r, h) => `<div class="tkd-c"><span class="tkd-l">${r}</span>${h}</div>`;
+  const data = (dia, f, tip) => `<label class="tkd-v tkd-date" data-tip="${tip}"><span>${dia ? tkDataCurta(dia) : '<i>data</i>'}</span><input type="date" value="${dia || ''}" data-ent-f="${f}" aria-label="Data"></label>`;
+  const [qd, qh] = quando;
+  return `<div class="tk-ent-det${fechada ? ' fechada' : ''}" data-ent-det="${e.id}">
+    <div class="tked-g"><h3 class="tkd-h">Detalhes</h3>
+      <div class="tked-nome">${campo('Nome do deadline', `<input class="tkd-v tkd-nome" value="${esc(e.nome || '')}" data-ent-f="nome" aria-label="Nome do deadline">`)}</div>
+      <div class="tked-box"><span class="tkd-l">Deadline</span><div class="tked-in">${campo('Data', data(e.dia, 'dia', 'Data do deadline. Clique para mudar'))}${campo('Hora', `<label class="tkd-v tkd-hora" data-tip="Hora do deadline. Digite 18h, 18:30…"><input class="tk-hin ent" data-ent-f="hora" value="${horaTxt(e.hora || '19:00')}" placeholder="19h" aria-label="Hora" autocomplete="off"></label>`)}</div></div>
+      <div class="tked-box"><span class="tkd-l">${rot}</span><div class="tked-in">${campo('Data', `<span class="tkd-v tkd-date ro" data-tip="${fechada ? 'Quando a última tarefa terminou' : 'Quando fica pronta pelo planejamento'}"><span>${qd || '—'}</span></span>`)}${campo('Hora', `<span class="tkd-v tkd-hora ro"><span>${qh || '—'}</span></span>`)}</div></div></div>
+    <div class="tkd-acoes"><button type="button" class="btn tkd-apagar" data-x="ent-del" data-id="${e.id}" data-tip="Apagar este deadline (as tarefas continuam)">Apagar deadline</button>${fechada ? '' : `<button type="button" class="btn tkd-entregue" data-x="ent-entregar" data-id="${e.id}" data-tip="Conclui todas as tarefas deste deadline">Marcar como entregue</button>`}</div>
+  </div>`;
 }
