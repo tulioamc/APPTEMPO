@@ -5822,3 +5822,9 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .project-drawer .tkd-v.tkd-tog input:not([type=date]) { position:absolute !important; opacity:0 !important; width:0 !important; height:0 !important; pointer-events:none; }
   html.v3 .project-drawer .tkd-tog { white-space:nowrap; }
 }
+/* V3.03.79 — Depende de: cada chip tem o tamanho do nome (não estica a linha toda) */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tkd-deps .tk-dep-l { display:inline-flex !important; width:auto !important; align-items:center; }
+  html.v3 .project-drawer .tkd-deps .tk-dep-cx { width:auto !important; flex:0 0 auto; }
+  html.v3 .project-drawer .tkd-deps .tk-dep-sel { width:auto; min-width:300px; }
+}
