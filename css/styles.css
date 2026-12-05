@@ -5919,3 +5919,13 @@ html.v3 .project-drawer .pd-area-link-pop .pd-area-link-close svg { width:30px; 
   html.v3 .project-drawer .pd-area-menu-i .pd-mi-ck { width:38px; height:38px; }
   html.v3 .project-drawer .pd-area-menu-i .pd-mi-ck svg { width:38px; height:38px; margin:-2px; }
 }
+
+/* V3.03.88 — ajustes finos contra o Figma: rótulo 24, botões #F1F1EF, salvar 271x70, caixa 410 */
+@media (min-width:861px) {
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-action { background:#F1F1EF !important; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-action:hover { background:#121212 !important; color:#fff !important; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-style .pd-st-l { font:500 24px/1 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .pd-area-frame .pd-area-editor { min-height:348px; }
+  html.v3 .project-drawer .pd-area-actions .pd-area-action[data-x="proj-area-save"] { width:271px !important; min-width:271px; height:70px !important; min-height:70px !important; padding:0 22px !important; border-radius:35px !important; font:600 24px/1 Sora, var(--font-ui), sans-serif !important; background:#121212 !important; color:#fff !important; }
+  html.v3 .project-drawer .pd-area-actions .pd-area-action[data-x="proj-area-save"]:hover { background:#7824FF !important; color:#fff !important; }
+}

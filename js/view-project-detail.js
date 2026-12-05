@@ -553,7 +553,7 @@ function bindProjectDrawer(ly, id, st) {
       const after = document.createRange(); after.setStartAfter(a); after.collapse(true); sel.removeAllRanges(); sel.addRange(after); pdAreaRange = after.cloneRange();
       pop.hidden = true; return;
     }
-    if (x === 'proj-area-style-toggle') { const l = ly.box.querySelector('[data-pd-area-menu-list]'); if (!l) return; const abrir = l.hidden; pdAreaFechaMenu(); if (abrir) { l.hidden = false; b.setAttribute('aria-expanded', 'true'); } return; }
+    if (x === 'proj-area-style-toggle') { const l = ly.box.querySelector('[data-pd-area-menu-list]'); if (!l) return; const abrir = l.hidden; pdAreaFechaMenu(); if (abrir) { pdAreaSync(); l.hidden = false; b.setAttribute('aria-expanded', 'true'); } return; }
     if (x === 'proj-area-style') { const editor = pdAreaEd(); if (!editor) return; pdAreaFechaMenu(); pdAreaFormat(editor, pdAreaRange, b.dataset.style); pdAreaSync(); return; }
     if (x === 'proj-area-format') {
       const editor = pdAreaEd(); if (!editor) return;

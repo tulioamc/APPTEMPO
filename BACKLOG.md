@@ -1332,3 +1332,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.85 — Observações: a seleção é mantida ao alternar Texto/Título/Subtítulo/Leve várias vezes seguidas.
 - V3.03.86 — Observações: uma caixa só (o exemplo "Ex.: briefing…" fica dentro do texto e some ao digitar); medidas do Figma (fontes 24, círculos 38, botão salvar 70, cabeçalho 89).
 - V3.03.87 — Observações: clicar no link abre o endereço em nova aba (no texto em edição e na leitura).
+- V3.03.88 — Observações: ajustes finos contra o Figma (rótulo do estilo 24, botões #F1F1EF, salvar 271x70, caixa 410, item ativo do menu marcado ao abrir).
