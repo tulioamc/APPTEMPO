@@ -244,7 +244,7 @@ ${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? PD
       <div class="tk-op-acoes">
         ${!isSub ? `<button class="btn sm ${t.sem_pressa ? 'on' : ''}" data-x="tk-sempressa" data-id="${t.id}" data-tip="${t.sem_pressa ? 'Sem pressa (ligado): vai depois de todas as outras tarefas no planejamento e anda conforme entram novas. Se tiver entrega, volta ao normal 2 dias úteis antes. Clique para desligar' : 'Sem pressa: a tarefa vai depois de todas as outras no planejamento e anda conforme entram novas; com entrega, volta ao normal 2 dias úteis antes para não passar do prazo'}">${t.sem_pressa ? '✓ ' : ''}Sem pressa</button>` : ''}
         <span class="tk-op-meio">${!isSub ? `<button class="btn sm" data-x="add-sub" data-id="${t.id}" data-tip="Criar uma subtarefa dentro desta">${icon('plus')} Subtarefa</button>` : ''}
-        ${!isSub && !ADJUST_RE.test(t.name) ? `<button class="btn sm" data-x="add-adjust" data-id="${t.id}" data-tip="Registrar um ajuste desta tarefa (cria [Ajuste NN] para você preencher o prazo)">${icon('plus')} Ajuste</button>` : ''}
+        ${!isSub && !ADJUST_RE.test(t.name) ? `<button class="btn sm" data-x="add-adjust" data-id="${t.id}" data-tip="Registrar um ajuste desta tarefa (cria “Ajuste NN: nome da tarefa” para você preencher o prazo)">${icon('plus')} Ajuste</button>` : ''}
         </span><button class="btn sm icon ghost tk-op-del" data-x="del-task" data-id="${t.id}" aria-label="Excluir" title="Excluir esta tarefa">${icon('trash')}</button>
       </div>
     </div>` : tkDetHTML(t, fila)) : ''}
@@ -679,7 +679,7 @@ function depsHTML(t) {
 async function taskDeadlineFlow(t, v) {
   if (!t.deadline || !v) { changeTaskDeadline(t, v || null, ''); return true; }
   const reason = await askReason(t.deadline, v); if (reason === null) return false;
-  const isAdjust = await confirmBox({ title: 'O motivo é ajuste?', body: 'Se for ajuste, a tarefa original fica como foi entregue e o novo prazo vai para uma tarefa “[Ajuste NN]”. Se não for, é um adiamento comum da tarefa.', ok: 'Sim, é ajuste', no: 'Não é ajuste' });
+  const isAdjust = await confirmBox({ title: 'O motivo é ajuste?', body: 'Se for ajuste, a tarefa original fica como foi entregue e o novo prazo vai para uma tarefa “Ajuste NN: nome”. Se não for, é um adiamento comum da tarefa.', ok: 'Sim, é ajuste', no: 'Não é ajuste' });
   changeTaskDeadline(t, v, reason, isAdjust); return true;
 }
 let askingReason = false;

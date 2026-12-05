@@ -578,16 +578,18 @@ function tkDetHTML(t, fila) {
       ${campo('Hora', `<label class="tkd-v tkd-hora" data-tip="Hora da entrega. Digite 18h, 18:30…"><input class="tk-hin" data-pd="thora" data-id="${t.id}" value="${horaTxt(t.deadline_time)}" placeholder="--h--" aria-label="Hora do prazo" autocomplete="off"></label>`, 'c-hora')}
     </div>
     <div class="tkd-r2">
-      ${campo('Tempo previsto', `<label class="tkd-v tkd-prev" data-tip="${esc(`Tempo previsto${pv.manual ? '' : ' (sugestão: ' + pv.fonte + ')'}\nEscreva 2, 2:30, 1h30 ou 90m`)}"><input class="tk-prev${pv.manual ? '' : ' sug'}" value="${pv.manual ? tkHHMM(pv.min) : ''}" placeholder="${pv.manual ? '--:--' : '≈' + tkHHMM(pv.min)}" data-pd="tprev" data-id="${t.id}" aria-label="Tempo previsto" autocomplete="off"></label>`, 'c-prev')}
-      ${campo('Depende de', `<div class="tkd-txt">${depsHTML(t)}</div>`, 'c-dep')}
-      ${campo('Tempo trabalhado', `<span class="tkd-txt tkd-num">${tkHHMM(liq / 60e3)}</span>`, 'c-trab')}
-      ${campo('Status', `<span class="tkd-chip">${comboBtn('work', t.status_id, 'task-status', t.id, { curto: true })}</span>`, 'c-status')}
-    </div>
-    <div class="tkd-r3">
+      ${campo('Tempo (previsto · trabalhado)', `<div class="tkd-v tkd-tempo"><label class="tkd-prev" data-tip="${esc(`Tempo previsto${pv.manual ? '' : ' (sugestão: ' + pv.fonte + ')'}\nEscreva 2, 2:30, 1h30 ou 90m`)}"><input class="tk-prev${pv.manual ? '' : ' sug'}" value="${pv.manual ? tkHHMM(pv.min) : ''}" placeholder="${pv.manual ? '--:--' : tkHHMM(pv.min)}" data-pd="tprev" data-id="${t.id}" aria-label="Tempo previsto" autocomplete="off"></label><span class="tkd-sep">·</span><span class="tkd-trab" data-tip="Tempo trabalhado até agora">${tkHHMM(liq / 60e3)}</span></div>`, 'c-tempo')}
       ${campo('Responsável', `<label class="tkd-v tkd-resp" data-tip="Vazio = você; outra pessoa deixa a linha cinza"><input value="${esc(t.owner || '')}" placeholder="Você" data-pd="owner" data-id="${t.id}" aria-label="Responsável"></label>`, 'c-resp')}
       ${campo('Tipo de trabalho', `<span class="tkd-chip">${comboBtn('wt', t.work_type_id, 'task-wt', t.id)}</span>`, 'c-wt')}
-      ${campo('Status do projeto', `<label class="check small tkd-herda" data-tip="Ligado: mudar o status do projeto muda o desta tarefa também"><input type="checkbox" data-x-chk="tk-herda" data-id="${t.id}" ${t.status_inherited !== false ? 'checked' : ''}> Segue o projeto</label>`, 'c-herda')}
-      <div class="tkd-ex"><button type="button" class="btn tkd-pill${t.sem_pressa ? ' on' : ''}" data-x="tk-sempressa" data-id="${t.id}" data-tip="Sem pressa: vai depois de todas as outras no planejamento; com entrega, volta ao normal 2 dias úteis antes">${t.sem_pressa ? '✓ ' : ''}Sem pressa</button>${!ADJUST_RE.test(t.name) ? `<button type="button" class="btn tkd-pill" data-x="add-adjust" data-id="${t.id}" data-tip="Registrar um ajuste desta tarefa (cria [Ajuste NN] para você preencher o prazo)">${icon('plus')} Ajuste</button>` : ''}</div>
+    </div>
+    <div class="tkd-r3">
+      ${campo('Status', `<span class="tkd-chip">${comboBtn('work', t.status_id, 'task-status', t.id, { curto: true })}</span>`, 'c-status')}
+      ${campo('Status do projeto', `<label class="tkd-v tkd-tog tkd-herda" data-tip="Ligado: mudar o status do projeto muda o desta tarefa também"><input type="checkbox" data-x-chk="tk-herda" data-id="${t.id}" ${t.status_inherited !== false ? 'checked' : ''}><span class="tkd-cb">${PD_ICO.tick}</span>Segue o projeto</label>`, 'c-herda')}
+      ${campo('Prioridade', `<button type="button" class="tkd-v tkd-tog${t.sem_pressa ? ' on' : ''}" data-x="tk-sempressa" data-id="${t.id}" aria-pressed="${t.sem_pressa ? 'true' : 'false'}" data-tip="Sem pressa: vai depois de todas as outras no planejamento; com entrega, volta ao normal 2 dias úteis antes"><span class="tkd-cb">${PD_ICO.tick}</span>Sem pressa</button>`, 'c-sp')}
+      ${!ADJUST_RE.test(t.name) ? campo('&nbsp;', `<button type="button" class="tkd-v tkd-aj" data-x="add-adjust" data-id="${t.id}" data-tip="Cria uma nova tarefa de ajuste, vinculada a esta (Ajuste 01: nome desta tarefa)">${icon('plus')} Ajuste</button>`, 'c-aj') : ''}
+    </div>
+    <div class="tkd-r4">
+      ${campo('Depende de', `<div class="tkd-deps">${depsHTML(t)}</div>`, 'c-dep')}
     </div>
     <div class="tkd-sec"><span class="tkd-l">Subtarefas</span>${subs.length ? `<div class="tkd-subs">${subs.map(subRow).join('')}</div>` : ''}
       <form class="tkd-nova" data-form="add-sub"><input type="hidden" name="parent" value="${t.id}"><button type="submit" class="tkd-nova-i" aria-label="Adicionar subtarefa" data-tip="Adicionar a subtarefa">${PD_ICO.plus}</button><input class="tkd-nova-in" name="name" placeholder="Nova subtarefa (Enter para adicionar)" aria-label="Nova subtarefa" autocomplete="off"></form></div>

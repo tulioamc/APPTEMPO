@@ -5784,3 +5784,36 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
 .flow-canvas .fcont-nome { flex: 0 0 200px; max-width: 200px; min-width: 0; height: auto; padding: 0; background: transparent; color: inherit; align-items: center; gap: 10px; }
 .flow-canvas .fcont-t { overflow: hidden; white-space: normal; text-overflow: clip; line-height: 1.25; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: break-word; }
 .flow-canvas .fcont-ck { width: 18px; height: 18px; }
+
+/* V3.03.76 — Detalhes da tarefa (opção B aprovada): tempo agrupado, checkboxes em círculo, Depende de por último */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tkd-r2 { grid-template-columns:360px 300px 1fr; column-gap:24px; margin-top:28px; }
+  html.v3 .project-drawer .tkd-r3 { grid-template-columns:360px 300px 260px auto; column-gap:24px; margin-top:20px; align-items:end; }
+  html.v3 .project-drawer .tkd-r4 { margin-top:20px; display:block; }
+  html.v3 .project-drawer .tkd-r2 .c-prev .tkd-v, html.v3 .project-drawer .tkd-r3 .c-resp .tkd-v { width:100%; }
+  html.v3 .project-drawer .tkd-tempo { gap:14px; }
+  html.v3 .project-drawer .tkd-tempo .tkd-prev { width:96px; display:block; }
+  html.v3 .project-drawer .tkd-tempo .tk-prev { font:400 24px/1 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .tkd-sep { color:#8A8A86; }
+  html.v3 .project-drawer .tkd-trab { color:#666; font-variant-numeric:tabular-nums; }
+  html.v3 .project-drawer .tkd-r3 .tkd-v { font-size:22px; }
+  html.v3 .project-drawer .tkd-tog { gap:14px; cursor:pointer; text-align:left; border:0; font-family:Sora, var(--font-ui), sans-serif; color:#000; }
+  html.v3 .project-drawer .tkd-tog input { position:absolute; opacity:0; pointer-events:none; width:0; height:0; }
+  html.v3 .project-drawer .tkd-cb { width:30px; height:30px; flex:none; box-sizing:border-box; border:2px solid #000; border-radius:50%; background:transparent; display:inline-flex; align-items:center; justify-content:center; }
+  html.v3 .project-drawer .tkd-cb svg { width:30px; height:30px; margin:-2px; opacity:0; }
+  html.v3 .project-drawer .tkd-tog input:checked + .tkd-cb, html.v3 .project-drawer .tkd-tog.on .tkd-cb { background:#fff; border-color:#fff; }
+  html.v3 .project-drawer .tkd-tog input:checked + .tkd-cb svg, html.v3 .project-drawer .tkd-tog.on .tkd-cb svg { opacity:1; }
+  html.v3 .project-drawer .tkd-tog.on { background:#E0FFE5; color:#1F7A33; }
+  html.v3 .project-drawer .tkd-tog.on .tkd-cb { border-color:#1F7A33; background:#E0FFE5; }
+  html.v3 .project-drawer .tkd-aj { gap:10px; cursor:pointer; border:0; font-family:Sora, var(--font-ui), sans-serif; font-weight:600; font-size:22px; color:#000; width:auto; padding:0 28px; }
+  html.v3 .project-drawer .tkd-aj:hover { background:#242933; color:#fff; }
+  html.v3 .project-drawer .tkd-aj svg { width:22px; height:22px; }
+  /* Depende de: chips em pílula, lado a lado, com × e + em círculo */
+  html.v3 .project-drawer .tkd-deps .tk-deps { flex-direction:row; flex-wrap:wrap; align-items:center; gap:12px; width:100%; }
+  html.v3 .project-drawer .tkd-deps .tk-dep-l { gap:10px; }
+  html.v3 .project-drawer .tkd-deps .tk-dep-cx { height:64px; max-width:420px; padding:0 14px 0 26px; border:0; border-radius:999px; background:#F1F1EF; font:400 22px/1 Sora, var(--font-ui), sans-serif; gap:12px; }
+  html.v3 .project-drawer .tkd-deps .tk-dep-x, html.v3 .project-drawer .tkd-deps .tk-dep-mais { width:34px; height:34px; border:0; border-radius:50%; background:#fff; color:#000; font-size:22px; padding:0; display:inline-flex; align-items:center; justify-content:center; }
+  html.v3 .project-drawer .tkd-deps .tk-dep-mais { width:64px; height:64px; background:#F1F1EF; font-size:30px; }
+  html.v3 .project-drawer .tkd-deps .tk-dep-x:hover, html.v3 .project-drawer .tkd-deps .tk-dep-mais:hover { background:#242933; color:#fff; }
+  html.v3 .project-drawer .tkd-deps .tk-dep-sel { height:64px; max-width:420px; border:0; border-radius:999px; background:#F1F1EF; padding:0 26px; font:400 22px/1 Sora, var(--font-ui), sans-serif; color:#000; }
+}

@@ -399,13 +399,13 @@ function changeTaskDeadline(t, newDate, reason, isAdjust = false) {
   }
   db.emit();
 }
-/* Ajuste: a tarefa original fica como foi entregue; o novo prazo vai para uma tarefa "[Ajuste NN] nome". */
-const ADJUST_RE = /^\[Ajuste \d+\]\s*/;
+/* Ajuste: a tarefa original fica como foi entregue; o novo prazo vai para uma tarefa "Ajuste NN: nome" (antes "[Ajuste NN] nome"; os dois formatos continuam valendo). */
+const ADJUST_RE = /^(?:\[Ajuste \d+\]|Ajuste \d+:)\s*/;
 function createAdjustTask(t, newDate, reason) {
   const base = t.name.replace(ADJUST_RE, '');
   const n = db.where('tempo_tasks', x => x.project_id === t.project_id && x.name.replace(ADJUST_RE, '') === base && ADJUST_RE.test(x.name)).length + 1;
   const todo = db.where('tempo_status_options', s => s.kind === 'work' && s.category === 'todo')[0];
-  const nt = db.insert('tempo_tasks', { project_id: t.project_id, parent_id: t.parent_id || null, name: `[Ajuste ${String(n).padStart(2, '0')}] ${base}`, status_id: todo?.id || t.status_id, status_inherited: false, deadline: newDate, notes: reason || '', order: 99, work_type_id: t.work_type_id || null }, true);
+  const nt = db.insert('tempo_tasks', { project_id: t.project_id, parent_id: t.parent_id || null, name: `Ajuste ${String(n).padStart(2, '0')}: ${base}`, status_id: todo?.id || t.status_id, status_inherited: false, deadline: newDate, notes: reason || '', order: 99, work_type_id: t.work_type_id || null }, true);
   logEvent('task', nt.id, 'created', `Ajuste ${String(n).padStart(2, '0')} de “${base}”${reason ? ' — ' + reason : ''}`, null, null, { project_id: t.project_id });
   db.emit();
   return nt;
