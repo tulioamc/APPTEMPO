@@ -42,7 +42,7 @@ function flowInfoEntrega(pid, e, ids) {
 function flowTasks(pid) { return db.where('tempo_tasks', t => t.project_id === pid && !t.parent_id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)); }
 
 /* Posição: a salva; sem ela, em colunas por profundidade no fluxo, um bloco por deadline (soltas primeiro). */
-function flowPositions(tasks, porTarefa = {}) {
+function flowPositions(tasks, porTarefa = {}, ignorarSalvas = false) {
   const byId = Object.fromEntries(tasks.map(t => [t.id, t]));
   const depth = {};
   const d = (t, stack = new Set()) => {
@@ -61,7 +61,7 @@ function flowPositions(tasks, porTarefa = {}) {
     const doGrupo = tasks.filter(t => (porTarefa[t.id]?.id || '_solta') === k); const group = k !== '_solta'; const used = {}; let linhas = 0;
     doGrupo.forEach(t => {
       const col = depth[t.id]; used[col] = (used[col] || 0) + 1; linhas = Math.max(linhas, used[col]);
-      if (t.pos && typeof t.pos.x === 'number') { out[t.id] = { x: t.pos.x, y: t.pos.y }; return; }
+      if (!ignorarSalvas && t.pos && typeof t.pos.x === 'number') { out[t.id] = { x: t.pos.x, y: t.pos.y }; return; }
       out[t.id] = { x: 36 + (group ? FC_PAD : 0) + col * (FN_W + 70), y: y0 + (group ? FC_TOP : 0) + (used[col] - 1) * (FN_H + 28) };
     });
     y0 += (group ? FC_TOP + FC_BOT : 0) + Math.max(1, linhas) * (FN_H + 28) + 20;
@@ -99,7 +99,12 @@ function flowHTML(pid) {
   const tasks = flowTasks(pid);
   const mostraResp = flowMostraResp(tasks); FN_H = mostraResp ? 149 : 122;
   const gr = flowGrupos(pid, tasks);
-  const pos = flowPositions(tasks, gr.porTarefa);
+  let pos = flowPositions(tasks, gr.porTarefa);
+  { /* quadros de deadline que se sobrepõem (posições antigas, de antes dos quadros): refaz o arranjo uma vez e guarda */
+    const rs = gr.ents.map(g => flowRectGrupo(g.ids, pos)).filter(Boolean);
+    const bate = rs.some((a, i) => rs.some((b, j) => j > i && a.x < b.x + b.w - 2 && b.x < a.x + a.w - 2 && a.y < b.y + b.h - 2 && b.y < a.y + a.h - 2));
+    if (bate) { pos = flowPositions(tasks, gr.porTarefa, true); tasks.forEach(t => { if (pos[t.id]) db.update('tempo_tasks', t.id, { pos: { x: pos[t.id].x, y: pos[t.id].y } }, true); }); }
+  }
   { /* o quadro do deadline cresce para cima e para os lados: se alguma etapa está perto demais da borda, desloca o conjunto só na tela */
     const gs = gr.ents.map(g => flowRectGrupo(g.ids, pos)).filter(Boolean);
     const mx = Math.min(0, ...gs.map(r => r.x - 10)), my = Math.min(0, ...gs.map(r => r.y - 10));
