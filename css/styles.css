@@ -5498,3 +5498,14 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .project-drawer .tk-nova .tk-in:placeholder-shown { background:none; }
   html.v3 .project-drawer .df .grow { flex:1; }
 }
+
+/* V3.03.60 — acerto fino da gaveta: deadline e campo "Previsto" */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk-entrega .tk-ent-v { position:relative !important; top:auto !important; left:auto !important; transform:none !important; width:auto !important; max-width:none !important; display:inline-flex !important; margin:0 !important; padding:0 !important; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-v, html.v3 .project-drawer .tk-entrega .tk-ent-v span, html.v3 .project-drawer .tk-entrega .tk-ent-v input.tk-hin { font:400 15px/normal Sora, var(--font-ui), sans-serif !important; color:#fff !important; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-v input[type="date"] { position:absolute !important; inset:0 !important; width:100% !important; opacity:0 !important; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-v input.tk-hin { position:static !important; opacity:1 !important; width:3.6em !important; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-dv { display:flex !important; flex-wrap:nowrap; align-items:baseline; white-space:pre; }
+  html.v3 .project-drawer .tk-t2 input.tk-prev, html.v3 .project-drawer .tk-t1 b { padding:0 6px !important; min-width:50px; }
+  html.v3 .project-drawer .tk-t2 input.tk-prev { width:56px !important; }
+}
