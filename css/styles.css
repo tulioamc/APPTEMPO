@@ -5779,3 +5779,8 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
 @media (min-width:861px) {
   html.v3 .project-drawer .tk-entrega .tk-ent-nome { width:681px !important; max-width:681px !important; }
 }
+
+/* V3.03.75 — fluxo: nome do deadline sem pílula preta, em até 3 linhas (nome inteiro visível) */
+.flow-canvas .fcont-nome { flex: 0 0 200px; max-width: 200px; min-width: 0; height: auto; padding: 0; background: transparent; color: inherit; align-items: center; gap: 10px; }
+.flow-canvas .fcont-t { overflow: hidden; white-space: normal; text-overflow: clip; line-height: 1.25; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: break-word; }
+.flow-canvas .fcont-ck { width: 18px; height: 18px; }
