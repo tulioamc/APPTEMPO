@@ -253,7 +253,7 @@ test('verde único #77DB89 em concluído/positivo (claro e escuro) e nenhum verd
 
 // ---------- 7. Extras do Calendário ----------
 test('soltar uma tarefa na grade fixa o bloco, troca o antigo e empurra quem estava ali', () => {
-  const m = setup(); const dia = '2026-12-02';
+  const m = setup(); const dia = '2030-11-26';   // data futura fixa: dias passados não aceitam tarefa
   m.db.data.tempo_projects = [proj('a'), proj('b')]; m.db.data.tempo_tasks = [tarefa('t1', 'a', { est_min: 60 }), tarefa('t2', 'b', { est_min: 60 })];
   setPins(m, [{ id: 'velho', dia: '2027-01-05', pid: 'a', tid: 't1', ini: 9, h: 1 }, { id: 'outro', dia, pid: 'b', tid: 't2', ini: 10, h: 1 }]);
   assert.ok(m.planoSoltarTarefa('t1', 'a', 1, dia, 10.1));
