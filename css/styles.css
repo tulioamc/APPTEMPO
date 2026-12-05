@@ -5945,3 +5945,12 @@ html.v3 .project-drawer .pd-area-link-pop .pd-area-link-close svg { width:30px; 
   html.v3 .project-drawer .dtabs button, html.v3 .project-drawer .tabs button { font-size:22px; }
   html.v3 .project-drawer .panel-b .small, html.v3 .project-drawer .panel-b .muted { font-size:20px; }
 }
+
+/* V3.03.91 — dica nunca quebra de linha (encolhe com reticências); ícones da barra e do menu com traço de 2px */
+@media (min-width:861px) {
+  html.v3 .project-drawer .pd-area-toolbar { flex-wrap:nowrap !important; position:relative; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-hint { flex:1 1 0 !important; width:auto !important; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  html.v3 .project-drawer .pd-area-toolbar svg *, html.v3 .project-drawer .pd-area-menu-list svg *, html.v3 .project-drawer .df .btn svg * { vector-effect:non-scaling-stroke; }
+  html.v3 .project-drawer .pd-area-toolbar svg path, html.v3 .project-drawer .pd-area-toolbar svg circle, html.v3 .project-drawer .pd-area-toolbar svg rect, html.v3 .project-drawer .pd-area-toolbar svg line,
+  html.v3 .project-drawer .pd-area-menu-list svg path, html.v3 .project-drawer .pd-area-menu-list svg circle, html.v3 .project-drawer .pd-area-menu-list svg rect, html.v3 .project-drawer .pd-area-menu-list svg line { stroke-width:2px; }
+}
