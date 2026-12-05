@@ -6,7 +6,7 @@
    O custo de terceiro, quando preenchido, vira um lançamento de despesa
    ligado ao projeto e à tarefa (entra no orçamento do projeto).
    ===================================================================== */
-const FN_W = 200, FN_H = 176;
+const FN_W = 200; let FN_H = 122;   // a altura da etapa muda: sem Responsável 122; com Responsável 149 (veja flowMostraResp)
 /* Deadline vira um quadro em volta das etapas dele (V3.03.64, Figma "Fluxo de nós com deadline") */
 const FC_PAD = 21, FC_HEAD = 70, FC_GAP = 33, FC_BOT = 21;
 const FC_MINW = 480;   // largura mínima do quadro: o cabeçalho (nome + Entregue em/Prevista para + Deadline) precisa caber inteiro
@@ -92,9 +92,12 @@ function flowProjectCost(pid) {
 /* Zoom do quadro (1/12): pinça do trackpad ou alt+rolagem dá zoom; espaço + arrastar move o quadro (como no Illustrator). */
 let FLOW_S = 1;
 const FLOW_MIN = 0.3, FLOW_MAX = 2.5;
+/* Responsável só aparece quando alguma etapa do fluxo é de outra pessoa; aí aparece em todas (Túlio ou o nome do outro). */
+const flowMostraResp = (tasks) => tasks.some(t => !souEu(t.owner));
 function flowHTML(pid) {
   const p = db.get('tempo_projects', pid);
   const tasks = flowTasks(pid);
+  const mostraResp = flowMostraResp(tasks); FN_H = mostraResp ? 149 : 122;
   const gr = flowGrupos(pid, tasks);
   const pos = flowPositions(tasks, gr.porTarefa);
   { /* o quadro do deadline cresce para cima e para os lados: se alguma etapa está perto demais da borda, desloca o conjunto só na tela */
@@ -112,16 +115,14 @@ function flowHTML(pid) {
       <span class="fcont-i"><b>${inf.rot}</b><span>${esc(inf.quando)}</span></span><span class="fcont-i"><b>Deadline</b><span>${esc(inf.deadline)}</span></span></div></div>`; }).join('');
   const nodes = tasks.map(t => {
     const ps = pos[t.id];
-    const cost = flowCostOf(t.id);
     const deps = (Array.isArray(t?.depends_on) ? t.depends_on : []).filter(d => tasks.some(x => x.id === d));
     const feita = statusCat(t.status_id) === 'done'; const grp = gr.porTarefa[t.id];
-    return `<div class="fnode${feita ? ' done' : ''}" data-fid="${t.id}"${grp ? ` data-fgrp="${grp.id}"` : ''} style="left:${ps.x}px;top:${ps.y}px;width:${FN_W}px">
+    return `<div class="fnode${feita ? ' done' : ''}" data-fid="${t.id}"${grp ? ` data-fgrp="${grp.id}"` : ''} style="left:${ps.x}px;top:${ps.y}px;width:${FN_W}px;height:${FN_H}px">
       <div class="fnode-h" data-fdrag="${t.id}"><button type="button" class="fnode-ck" data-fck="${t.id}" aria-label="${feita ? 'Reabrir etapa' : 'Concluir etapa'}" data-tip="${feita ? 'Reabrir a etapa' : 'Marcar a etapa como concluída'}">${feita ? tick : ''}</button><span class="fnode-name">${esc(t.name)}</span><button type="button" class="fnode-x" data-fdel="${t.id}" aria-label="Remover etapa" data-tip="Remover etapa do fluxo">×</button></div>
       <div class="fnode-b">
         <input class="fpill" value="${esc(t.name)}" data-fname="${t.id}" aria-label="Nome da etapa" placeholder="Nome">
         <label class="frow"><span>Deadline</span><input class="fpill" type="date" value="${esc(t.deadline || '')}" data-fdead="${t.id}" aria-label="Deadline desta etapa" data-tip="Data de entrega desta etapa"></label>
-        <label class="frow"><span>Responsável</span><input class="fpill" value="${esc(t.owner || '')}" data-fowner="${t.id}" aria-label="Responsável" placeholder="Eu, terceiro…"></label>
-        <label class="frow"><span>Custo R$</span><input class="fpill mono" type="number" min="0" step="0.01" value="${cost ? Number(cost.amount) : ''}" data-fcost="${t.id}" aria-label="Custo do terceiro nesta etapa" data-tip="Custo de terceiro: vira despesa ligada ao projeto"></label>
+        ${mostraResp ? `<label class="frow"><span>Responsável</span><input class="fpill" value="${esc(t.owner || 'Túlio')}" data-fowner="${t.id}" aria-label="Responsável" placeholder="Túlio" data-tip="Quem faz esta etapa. Vazio = Túlio"></label>` : ''}
         <span class="fdeps">${deps.length ? 'depende de ' + deps.length : 'sem dependências'}</span>
       </div>
       <span class="fport fin" data-fin="${t.id}" data-tip="Solte aqui para esta etapa depender da outra" aria-label="Entrada"></span>
@@ -132,13 +133,12 @@ function flowHTML(pid) {
     const a = pos[d], b = pos[t.id];
     return `<path class="fhit" data-edge data-from="${d}" data-to="${t.id}" d="${edgePath(a, b)}"></path><path class="fedge" d="${edgePath(a, b)}"></path>`;
   })).join('');
-  const cost = flowProjectCost(pid);
   return `<div class="dh"><div class="grow"><span class="small muted">Fluxo de ${esc(p?.name || '')}</span><h2 style="margin-top:2px">Etapas e ligações</h2></div>
     ${tasks.length ? '' : `<button class="btn sm" data-fnew="preset">Pré-montado (vídeo)</button>`}
     <button class="btn sm" data-fnew="blank">${icon('plus')} Etapa</button>
     <button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
   <div class="db">
-    <div class="row small muted" style="gap:14px;flex-wrap:wrap;margin-bottom:8px"><span>Arraste pelo cabeçalho para mover. Porta direita → porta esquerda de outra etapa liga; soltar a ligação num espaço vazio cria uma etapa nova já ligada. Clique numa linha para remover a ligação. Zoom: pinça ou alt + rolagem. Espaço + arrastar move o quadro.</span><span class="grow"></span><span>Custo de terceiros no orçamento: <b class="mono">${fmtMoney(cost) || 'R$ 0'}</b></span></div>
+    <div class="row small muted" style="gap:14px;flex-wrap:wrap;margin-bottom:8px"><span>Arraste pelo cabeçalho para mover. Porta direita → porta esquerda de outra etapa liga; soltar a ligação num espaço vazio cria uma etapa nova já ligada. Clique numa linha para remover a ligação. Zoom: pinça ou alt + rolagem. Espaço + arrastar move o quadro.</span></div>
     <div class="flow-view" data-flow-view><div class="flow-sizer" data-fw="${W}" data-fh="${H}" style="width:${W * FLOW_S}px;height:${H * FLOW_S}px">
     <div class="flow-canvas" id="flow-canvas" style="width:${W}px;height:${H}px;transform:scale(${FLOW_S})">
       ${conts}<svg class="flow-svg" width="${W}" height="${H}" aria-hidden="true">${edges}<path class="fedge fedge-tmp" d="" style="display:none"></path></svg>
