@@ -34,10 +34,10 @@ function decideNotice(n, status, decision, extra) {
 }
 /* Avisos ligados a um projeto ganham o play "Começar" (abre o Iniciar registro já no projeto). */
 const noticeButtons = (n) => {
-  let base = noticeBtnsBase(n);
+  let base = noticeExtras(noticeBtnsBase(n), n);
   // "Resolver": leva até onde o aviso se resolve (projeto, orçamento, despesa ou a sessão da pausa)
   const temDestino = (n.entity === 'project' && n.entity_id) || n.entity === 'quote' || n.entity === 'expense' || n.entity === 'reimb';
-  if (base && temDestino && !base.includes('Está errado, resolver')) base = base.replace('<div class="row gap-s">', `<div class="row gap-s"><button class="btn sm primary" data-act="notice-open" data-id="${n.id}" title="Ir até o item para resolver">Resolver</button>`);
+  if (base && temDestino && !base.includes('data-act="notice-open"')) base = base.replace('<div class="row gap-s">', `<div class="row gap-s"><button class="btn sm primary" data-act="notice-open" data-id="${n.id}" title="Ir até o item para resolver">Resolver</button>`);
   if (!base || !n.data?.project_id) return base;
   return base.replace(/<\/div>$/, `<button class="btn sm icon ghost" data-act="notice-play" data-id="${n.id}" title="Começar registro" aria-label="Começar registro">${icon('play')}</button></div>`);
 };
@@ -66,8 +66,26 @@ const noticeBtnsBase = (n) => {
   if (n.kind === 'longo') return `<div class="row gap-s"><button class="btn sm primary" data-act="notice-cut" data-id="${n.id}" title="Encerra a sessão no último sinal de atividade do Mac">Cortar às ${fmtTime(n.data?.cut)}</button><button class="btn sm ghost" data-act="notice-ack" data-id="${n.id}" title="Trabalhou longe do Mac: mantém o tempo">Estava trabalhando</button></div>`;
   if (n.kind === 'semreg') return `<div class="row gap-s"><button class="btn sm primary" data-act="ts-manual" data-a="${n.data?.a || ''}" data-b="${n.data?.b || ''}" title="Abre uma sessão manual de hoje para lançar as horas">Lançar horas</button><button class="btn sm ghost" data-act="notice-ack" data-id="${n.id}" title="Hoje não teve trabalho fora do app">Não trabalhei</button></div>`;
   if (n.kind === 'start') return `<div class="row gap-s"><button class="btn sm primary" data-act="notice-accept" data-id="${n.id}">Confirmar no bruto</button>${noticeJuntarOk(n) ? `<button class="btn sm" data-act="notice-join" data-id="${n.id}" title="Puxa o início da sessão atual para ${fmtTime(entryStart(db.get('tempo_time_entries', n.data.entry_id)))}, a hora em que esta atividade começou, e tira este aviso">Juntar à sessão atual</button>` : ''}<button class="btn sm" data-act="notice-pick" data-id="${n.id}">Escolher projeto, tarefa ou subtarefa</button><button class="btn sm ghost" data-act="notice-deny" data-id="${n.id}">Negar</button></div>`;
-  return `<div class="row gap-s"><button class="btn sm" data-act="notice-ack" data-id="${n.id}" title="Tudo certo: tira o aviso da lista">Ok</button><button class="btn sm primary" data-act="notice-open" data-id="${n.id}" title="O aviso está errado ou o problema continua: abre a janela do item para você resolver">Está errado, resolver</button></div>`;
+  return `<div class="row gap-s"><button class="btn sm" data-act="notice-ack" data-id="${n.id}" title="Tudo certo: tira o aviso da lista">Ok</button><button class="btn sm primary" data-act="notice-open" data-id="${n.id}" title="O aviso está errado ou o problema continua: abre o item para você resolver">Resolver</button></div>`;
 };
+/* 5/12: botões por caso. Padrão: Ok · Resolver · Criar to-do · Adiar. Cada tipo de aviso ganha só o que faz sentido nele
+   (hora e sessão em andamento não viram to-do; o que depende de você fazer algo depois pode virar to-do ou ser adiado). */
+const NOTICE_EXTRA = {
+  conta: ['todo', 'snooze'], cobranca: ['todo', 'snooze'], 'wa-alerta': ['todo', 'snooze'], prazo: ['todo', 'snooze'], reembolso: ['todo', 'snooze'],
+  nfse: ['todo', 'snooze'], orcamento: ['todo', 'snooze'], exame: ['todo', 'snooze'], semreg: ['snooze'], semana: ['snooze'], ferias: ['snooze'], behance: ['snooze'],
+  horas: ['todo', 'snooze'], reminder: ['todo', 'snooze']
+};
+const NOTICE_EXTRA_BTN = {
+  todo: (n) => `<button class="btn sm" data-act="notice-todo" data-id="${n.id}" title="Cria um to-do com este texto e tira o aviso da lista">Criar to-do</button>`,
+  snooze: (n) => `<button class="btn sm ghost" data-act="notice-snooze" data-id="${n.id}" title="Tira o aviso agora e ele volta em quantos dias (ou em que data) você escolher">Adiar…</button>`
+};
+function noticeExtras(base, n) {
+  if (!base) return base;
+  const lista = NOTICE_EXTRA[n.kind]; if (!lista) return base;
+  const falta = lista.filter(k => !base.includes(`data-act="notice-${k}"`) && !base.includes(`data-act="vac-aviso-${k}"`));
+  if (!falta.length) return base;
+  return base.replace(/<\/div>$/, falta.map(k => NOTICE_EXTRA_BTN[k](n)).join('') + '</div>');
+}
 /* "Juntar à sessão atual": há uma sessão rodando que começou DEPOIS da atividade do aviso (e não é a provisória do aviso). */
 function noticeJuntarOk(n) {
   const d = n.data || {}; const at = activeEntry(); const prov = d.entry_id ? db.get('tempo_time_entries', d.entry_id) : null;
@@ -185,7 +203,7 @@ ACTIONS['notice-open'] = (el) => { const n = db.get('tempo_notices', el.dataset.
 const noticeOpenBase = ACTIONS['notice-open'];
 ACTIONS['notice-open'] = (el) => {
   const n = db.get('tempo_notices', el.dataset.id); if (!n) return;
-  if (!['cobranca', 'conta'].includes(n.kind)) return noticeOpenBase(el);
+  return noticeOpenBase(el);   // 5/12: com os botões Criar to-do e Adiar no próprio aviso, Resolver vai direto ao item
   const l = openLayer({ html: `<div class="dh"><h2>${esc(n.title)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack" style="gap:8px"><span class="small muted">O que você quer fazer com este aviso?</span>
       <button class="btn" data-nopt="abrir" data-tip="Abre a despesa para você corrigir a data, o valor ou o status">${icon('edit')} Abrir a despesa</button>
