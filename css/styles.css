@@ -5762,3 +5762,10 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .project-drawer .tk-entrega .tk-ent-chk { top:36px; }
   html.v3 .project-drawer .tk-entrega .tk-ent-bt { top:36px; }
 }
+
+/* V3.03.69 — o fio entre faixas vira sombra interna: a faixa não ganha 1 px a mais */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk:not(.sub) { border-top:0 !important; }
+  html.v3 .project-drawer .tk:not(.done):not(.tk-reuniao) + .tk:not(.done):not(.tk-reuniao):not(.sub) > .tk-l { box-shadow:inset 0 1px 0 #dadde3; }
+  html.v3 .project-drawer .tk.done + .tk.done:not(.sub) > .tk-l { box-shadow:inset 0 1px 0 #358844; }
+}

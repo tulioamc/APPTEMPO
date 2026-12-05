@@ -1313,4 +1313,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.66 — Subtarefas na lista iguais ao Figma: seta só nas tarefas que têm subtarefa (à direita do nome), subtarefa mais enxuta (bolinha, nome, tempo trabalhado e Entregue em).
 - V3.03.67 — Tarefas iguais ao Figma: sem ≈ no previsto, números em pílula de largura fixa com Trabalhado/Previsto alinhados à esquerda, triângulo de aviso no fim da pílula, chevron antes do play e aviso vermelho (Resolver) com o triângulo cheio.
 - V3.03.68 — Reordenar tarefas e deadlines arrastando a linha inteira (sem alça): mãozinha em qualquer espaço que não seja botão/campo, as outras linhas deslizam ao arrastar; o deadline pode ir antes de qualquer tarefa.
-- V3.03.69 — Faixas da lista de tarefas todas com a mesma altura fixa (110 px): tarefa, concluída, deadline e Reuniões.
+- V3.03.69 — Faixas da lista de tarefas todas com a mesma altura fixa (110 px): tarefa, concluída, deadline e Reuniões (o fio entre faixas não soma mais 1 px).
