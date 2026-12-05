@@ -5774,3 +5774,8 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
 @media (min-width:861px) {
   html.v3 .project-drawer .tk-entrega .tk-ent-nome { width:463px !important; max-width:463px !important; min-width:0; }
 }
+
+/* V3.03.73 — deadline não tem status: o nome vai até 10 px antes do "Prevista para/Entregue em" (que começa em 775 px) */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk-entrega .tk-ent-nome { width:681px !important; max-width:681px !important; }
+}
