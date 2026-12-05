@@ -62,17 +62,18 @@ function tkCabe(ini, fim) {
 /* Fila de um projeto (vem da fila única de todos os projetos). */
 function tkFila(pid, agora = new Date()) { const m = tkMotor(agora); const out = {}; Object.values(m.itens).forEach(r => { if (r.pid === pid && r.t) out[r.t.id] = r; }); return out; }
 /* Bloco "trabalhado / previsto" da linha da tarefa, com os avisos. */
+const TK_TRI = (c, b) => `<svg class="tk-tri" viewBox="0 0 27 27" aria-hidden="true"><path d="M13.5 1.7 25.6 24.6H1.4Z" fill="${c}" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/><rect x="12.5" y="9.2" width="2" height="7.6" rx="1" fill="${b}"/><circle cx="13.5" cy="20.6" r="1.15" fill="${b}"/></svg>`;
 function tkTempoHTML(t, liqMs, fila) {
   const feito = liqMs / 60e3; const pv = tkPrev(t); const prev = pv.min; const r = fila?.[t.id];
   const H = tkHistorico();
   const tipPrev = pv.manual ? `Tempo previsto (${pv.fonte}).${H.fator !== 1 ? `\nVocê costuma levar ${Math.round((H.fator - 1) * 100)}% ${H.fator > 1 ? 'a mais' : 'a menos'} do que prevê (${H.nFator} tarefas); a fila do Calendário já conta com isso.` : ''}\nEscreva 2, 2:30, 1h30 ou 90m; apague para usar a sugestão.` : `≈ Sugestão: ${pv.fonte}.\nDeixe assim para aceitar, ou escreva 2, 2:30, 1h30 ou 90m.`;
   const estourou = prev > 0 && feito > prev + 0.5;
   const ok = !['done', 'cancelled'].includes(statusCat(t.status_id));
-  const aviso1 = estourou && ok ? `<button class="tk-alerta" data-x="tk-alerta" data-k="estourou" data-id="${t.id}" data-tip="${esc(`Passou ${tkHHMM(feito - prev)} do previsto (${tkHHMM(prev)}).\nClique para ajustar.`)}">${icon('alert')}</button>` : '';
-  const aviso2 = r?.aviso && ok ? `<button class="tk-alerta" data-x="tk-alerta" data-k="prazo" data-id="${t.id}" data-tip="${esc(`Não dá tempo para ${r.marco ? `a ${r.marco.nome || 'entrega'}` : 'a entrega'} (${tkQuando(r.entrega)}).\n${r.antes ? `Começa depois de “${r.antes.name}”, ~${tkQuando(r.ini)}` : `Começando agora`}; com ${tkHHMM(r.resto)} que faltam, fica pronta ~${tkQuando(r.fim)} (${tkHHMM(r.aviso.atraso)} depois).\nClique para ver as opções.`)}">${icon('alert')}</button>` : '';
+  const aviso1 = estourou && ok ? `<button class="tk-alerta" data-x="tk-alerta" data-k="estourou" data-id="${t.id}" data-tip="${esc(`Passou ${tkHHMM(feito - prev)} do previsto (${tkHHMM(prev)}).\nClique para ajustar.`)}">${TK_TRI('#fff', '#E5484D')}</button>` : '';
+  const aviso2 = r?.aviso && ok ? `<button class="tk-alerta" data-x="tk-alerta" data-k="prazo" data-id="${t.id}" data-tip="${esc(`Não dá tempo para ${r.marco ? `a ${r.marco.nome || 'entrega'}` : 'a entrega'} (${tkQuando(r.entrega)}).\n${r.antes ? `Começa depois de “${r.antes.name}”, ~${tkQuando(r.ini)}` : `Começando agora`}; com ${tkHHMM(r.resto)} que faltam, fica pronta ~${tkQuando(r.fim)} (${tkHHMM(r.aviso.atraso)} depois).\nClique para ver as opções.`)}">${TK_TRI('#fff', '#E5484D')}</button>` : '';
   return `<div class="tk-tempo${estourou ? ' estourou' : ''}${r?.aviso && ok ? ' aviso' : ''}">
     <span class="tk-t1">${aviso1}<b>${tkHHMM(feito)}</b><i>Trabalhado</i></span>
-    <label class="tk-t2">${aviso2}<input class="tk-prev${pv.manual ? '' : ' sug'}${pv.chute ? ' chute' : ''}" value="${pv.manual ? tkHHMM(prev) : ''}" placeholder="${pv.manual ? '--:--' : '≈' + tkHHMM(prev)}" data-pd="tprev" data-id="${t.id}" aria-label="Tempo previsto (ex.: 2, 2:30, 1h30)" data-tip="${esc(tipPrev)}"><i>Previsto</i></label>
+    <label class="tk-t2">${aviso2}<input class="tk-prev${pv.manual ? '' : ' sug'}${pv.chute ? ' chute' : ''}" value="${pv.manual ? tkHHMM(prev) : ''}" placeholder="${pv.manual ? '--:--' : tkHHMM(prev)}" data-pd="tprev" data-id="${t.id}" aria-label="Tempo previsto (ex.: 2, 2:30, 1h30)" data-tip="${esc(tipPrev)}"><i>Previsto</i></label>
   </div>`;
 }
 /* Clique no ⚠: opções para resolver. */
@@ -128,7 +129,7 @@ async function tkResolver(pid) {
 /* Aviso no topo da lista de tarefas quando alguma não cabe. */
 function tkResolverBarraHTML(pid) {
   const n = tkProblemas(pid).length; if (!n) return '';
-  return `<div class="tk-resolver-inline" role="status"><span class="tk-resolver-label">${icon('alert')}${n} tarefa${n > 1 ? 's' : ''} não cabe${n > 1 ? 'm' : ''} no prazo previsto</span><button class="btn tk-resolver-btn" data-x="tk-resolver" data-id="${pid}" data-tip="Mostra as novas entregas propostas e só muda se você confirmar">Resolver</button></div>`;
+  return `<div class="tk-resolver-inline" role="status"><span class="tk-resolver-label">${TK_TRI('#E5484D', '#fff')}${n} tarefa${n > 1 ? 's' : ''} não cabe${n > 1 ? 'm' : ''} no prazo previsto</span><button class="btn tk-resolver-btn" data-x="tk-resolver" data-id="${pid}" data-tip="Mostra as novas entregas propostas e só muda se você confirmar">Resolver</button></div>`;
 }
 
 /* =====================================================================

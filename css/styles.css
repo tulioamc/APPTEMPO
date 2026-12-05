@@ -5697,3 +5697,32 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .project-drawer .tk.sub .tk-acoes { align-self:center; }
   html.v3 .project-drawer .tk.sub.done { background:#77DB89; border-bottom-color:#E8E8E4; }
 }
+
+/* =====================================================================
+   V3.03.67 — Trabalhado/Previsto, botões e aviso vermelho iguais ao Figma "(VER AQUI) Sugestões — Layout Tarefas"
+   Pílula 195x30; número em pílula branca de 70x22 (largura fixa, centralizado); rótulo alinhado pela esquerda;
+   triângulo de aviso no fim da pílula; chevron antes do play (círculos de 38 px).
+   ===================================================================== */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk-tempo { gap:10px !important; }
+  html.v3 .project-drawer .tk-t1, html.v3 .project-drawer .tk-t2 { width:195px !important; height:30px !important; min-height:30px !important; box-sizing:border-box; padding:0 0 0 5px !important; gap:8px !important; justify-content:flex-start !important; position:relative; }
+  html.v3 .project-drawer .tk-t1 b, html.v3 .project-drawer .tk-t2 b, html.v3 .project-drawer .tk-t2 input.tk-prev { flex:none; box-sizing:border-box; width:70px !important; min-width:70px !important; max-width:70px !important; height:22px !important; margin:0 !important; padding:0 !important; border:0 !important; text-align:center !important; justify-content:center; font:700 15px/22px Sora, var(--font-ui), sans-serif !important; letter-spacing:-.45px; font-variant-numeric:tabular-nums; }
+  html.v3 .project-drawer .tk-t1 i, html.v3 .project-drawer .tk-t2 i { flex:none; text-align:left; }
+  html.v3 .project-drawer .tk-t2 input.tk-prev::placeholder { color:#7824ff !important; opacity:1 !important; font-style:normal !important; }
+  html.v3 .project-drawer .tk-t2 input.tk-prev.chute::placeholder { color:#7824ff !important; }
+  html.v3 .project-drawer .tk-tempo.aviso .tk-t2 input.tk-prev, html.v3 .project-drawer .tk-tempo.aviso .tk-t2 input.tk-prev::placeholder { color:#E5484D !important; }
+  html.v3 .project-drawer .tk-t1 .tk-alerta, html.v3 .project-drawer .tk-t2 .tk-alerta { position:absolute !important; left:auto !important; right:9px !important; top:3px !important; transform:none !important; width:27px; height:27px; padding:0; display:inline-flex; }
+  html.v3 .project-drawer .tk-alerta svg, html.v3 .project-drawer .tk-alerta .tk-tri { width:27px !important; height:27px !important; fill:none; stroke:none; }
+  html.v3 .project-drawer .tk-alerta:hover { filter:brightness(.92); }
+
+  /* botões da linha: chevron e depois play, círculos de 38 px #e8e8e4 */
+  html.v3 .project-drawer .tk-acoes { gap:12px !important; }
+  html.v3 .project-drawer .tk-acoes .btn { width:38px !important; height:38px !important; min-width:38px !important; min-height:38px !important; padding:0 !important; border-radius:50% !important; }
+  html.v3 .project-drawer .tk-acoes .btn svg { width:38px !important; height:38px !important; }
+
+  /* aviso vermelho: pílula branca + Resolver */
+  html.v3 .project-drawer .pd-task-actions .tk-resolver-inline { gap:14px !important; }
+  html.v3 .project-drawer .pd-task-actions .tk-resolver-label { gap:8px !important; height:50px; padding:0 28px !important; background:#fff; color:#E5484D !important; font:400 20px/1 Sora, var(--font-ui), sans-serif !important; }
+  html.v3 .project-drawer .pd-task-actions .tk-resolver-label svg, html.v3 .project-drawer .pd-task-actions .tk-resolver-label .tk-tri { width:27px; height:27px; flex:none; }
+  html.v3 .project-drawer .pd-task-actions .tk-resolver-btn { padding:0 28px !important; font:600 20px/1 Sora, var(--font-ui), sans-serif !important; }
+}
