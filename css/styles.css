@@ -5817,3 +5817,8 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .project-drawer .tkd-deps .tk-dep-x:hover, html.v3 .project-drawer .tkd-deps .tk-dep-mais:hover { background:#242933; color:#fff; }
   html.v3 .project-drawer .tkd-deps .tk-dep-sel { height:64px; max-width:420px; border:0; border-radius:999px; background:#F1F1EF; padding:0 26px; font:400 22px/1 Sora, var(--font-ui), sans-serif; color:#000; }
 }
+/* V3.03.78 — o input escondido dos checkboxes não ocupa a linha (ganha da regra geral dos campos) */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tkd-v.tkd-tog input:not([type=date]) { position:absolute !important; opacity:0 !important; width:0 !important; height:0 !important; pointer-events:none; }
+  html.v3 .project-drawer .tkd-tog { white-space:nowrap; }
+}

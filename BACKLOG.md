@@ -1322,3 +1322,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.75 — Fluxo de nós: nome do deadline sem a pílula preta, em até 3 linhas, para aparecer inteiro.
 - V3.03.76 — Sincronização do Gmail liga sozinha a fatura do cartão Nubank (despesa Cartão Nubank) e o DAS do Nibo/Fênix (Imposto Simples e Fenix) com o link do e-mail; só acrescenta na nota, nunca apaga.
 - V3.03.77 — Detalhes da tarefa (opção B): tempo previsto·trabalhado juntos, Responsável/Tipo/Status em pílulas alinhadas, checkboxes em círculo (Segue o projeto, Sem pressa), Depende de por último com chips; + Ajuste cria "Ajuste 01: nome da tarefa".
+- V3.03.78 — Detalhes da tarefa: corrige o texto de "Segue o projeto" que quebrava em duas linhas.
