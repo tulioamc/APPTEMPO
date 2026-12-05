@@ -486,8 +486,13 @@ function bindProjectDrawer(ly, id, st) {
   ly.box.addEventListener('mouseup', (e) => { if (e.target.closest?.('[data-pd-area-editor]')) setTimeout(pdAreaSync, 0); });
   ly.box.addEventListener('click', (e) => {
     /* link dentro do editor: clique abre; Shift+clique deixa editar o texto do link */
-    const a = e.target.closest?.('[data-pd-area-editor] a');
-    if (a && !e.shiftKey) { e.preventDefault(); const h = pdAreaLinkHref(a.getAttribute('href')); if (h) window.open(h, '_blank', 'noopener,noreferrer'); return; }
+    const a = e.target.closest?.('[data-pd-area-editor] a, .pd-area-view a');
+    if (a && !e.shiftKey) {
+      e.preventDefault(); e.stopPropagation();
+      const h = pdAreaLinkHref(a.getAttribute('href'));
+      if (h) { const t = document.createElement('a'); t.href = h; t.target = '_blank'; t.rel = 'noopener noreferrer'; t.style.display = 'none'; document.body.appendChild(t); t.click(); t.remove(); }
+      return;
+    }
     if (!e.target.closest?.('[data-pd-area-menu]')) pdAreaFechaMenu();
   });
   ly.box.addEventListener('mousedown', (e) => {

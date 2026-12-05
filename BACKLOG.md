@@ -1331,3 +1331,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.84 — Observações: colar sempre sem formatação (cada linha vira um bloco, listas com • viram lista, endereços viram link); trocar Texto/Título/Subtítulo/Leve agora só troca o estilo da linha, com tamanhos distintos.
 - V3.03.85 — Observações: a seleção é mantida ao alternar Texto/Título/Subtítulo/Leve várias vezes seguidas.
 - V3.03.86 — Observações: uma caixa só (o exemplo "Ex.: briefing…" fica dentro do texto e some ao digitar); medidas do Figma (fontes 24, círculos 38, botão salvar 70, cabeçalho 89).
+- V3.03.87 — Observações: clicar no link abre o endereço em nova aba (no texto em edição e na leitura).
