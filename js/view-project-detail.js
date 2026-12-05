@@ -60,8 +60,8 @@ function projectDrawer(id, st) {
   const areaSection = (loc) => st.areaEdit === loc ? pdContent(p, loc, st.areaDraft) : pdContentPreview(p, loc);
   const body = {
     overview: (project) => pdOverview(project, areaSection('overview')),
-    tasks: (project) => pdTasks(project) + pdContent(project, 'tasks'),
-    content: (project) => pdContent(project, 'content'),
+    tasks: (project) => pdTasks(project) + pdContent(project, 'tasks', st.areaDraft),
+    content: (project) => pdContent(project, 'content', st.areaDraft),
     time: pdTime, revisions: pdRevisions, finance: pdFinance, history: pdHistory
   }[st.tab](p);
   const chipCli = c ? `<button type="button" class="btn-plain project-client-chip" data-x="open-party" data-kind="client" data-id="${c.id}" data-tip="Abrir cliente">${tag(c.name, c.color, { fg: partyFg('client', c.id) })}</button>` : '<span class="faint small">Sem cliente</span>';

@@ -1327,3 +1327,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.80 — Observações do projeto: campo de link redesenhado no padrão do app (campo pílula, botão Aplicar com tique em círculo, X em círculo para fechar).
 - V3.03.81 — Observações do projeto: ícones em traço (link, negrito, itálico), menu de estilo do app (sem o menu do sistema), estilo atual mostrado no botão, alternar Texto/Título/Subtítulo/Leve e itálico sem travar, link abre ao clicar (Shift+clique edita).
 - V3.03.82 — Observações do projeto: igual ao Figma (placeholder leve que some ao digitar, vão antes da dica, campo de link 820 com fechar vermelho); texto digitado/colado não some mais quando a tela se atualiza; colar entra limpo (sem fundo cinza).
+- V3.03.83 — Observações: o rascunho também é mantido nas abas Tarefas e Conteúdo (o texto colado não some mais quando a tela atualiza).
