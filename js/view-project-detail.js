@@ -127,8 +127,9 @@ function pdContent(p, loc = 'content') {
             </select>
             <span class="small muted pd-area-hint">Selecione um trecho e escolha como formatar ou inserir um link.</span>
             <div class="pd-area-link-pop" data-pd-area-link-pop hidden>
-              <input class="input" type="url" data-pd-area-link-input placeholder="Digite ou cole um link" aria-label="Endereço do link">
-              <button type="button" class="btn primary icon pd-area-link-apply" data-x="proj-area-link-apply" aria-label="Aplicar link" data-tip="Aplicar link">${icon('check')}</button>
+              <input class="input" type="url" data-pd-area-link-input placeholder="Cole ou digite o endereço do link" aria-label="Endereço do link" autocomplete="off">
+              <button type="button" class="btn pd-area-link-apply" data-x="proj-area-link-apply" aria-label="Aplicar link" data-tip="Aplica o link ao trecho selecionado (Enter)"><span class="pd-lk-ck">${PD_ICO.tick}</span>Aplicar</button>
+              <button type="button" class="btn pd-area-link-close" data-x="proj-area-link-close" aria-label="Fechar sem aplicar" data-tip="Fechar sem aplicar (Esc)">${PD_ICO.x}</button>
             </div>
           </div>
           <div class="pd-area-frame"><input id="pd-area-title" class="pd-area-title" aria-label="Título das observações" maxlength="160" value="${esc(area.title || '')}" placeholder="Ex.: briefing, referências, entregas">
@@ -409,11 +410,12 @@ function bindProjectDrawer(ly, id, st) {
       if (!pop || !input || !editor) return;
       /* V3.03.53: o campo ficava longe porque a gaveta tem transform (position:fixed se perde). Agora ele é posicionado dentro da barra de formatação, logo abaixo dela. */
       const tb = pop.parentElement.getBoundingClientRect(); const rect = pdAreaRange && !pdAreaRange.collapsed ? pdAreaRange.getBoundingClientRect() : b.getBoundingClientRect();
-      const width = Math.min(340, tb.width);
+      const width = Math.min(680, tb.width);
       pop.style.left = `${Math.max(0, Math.min(rect.left - tb.left, tb.width - width))}px`;
       pop.style.top = `${tb.height + 6}px`;
       pop.hidden = false; input.value = ''; requestAnimationFrame(() => input.focus()); return;
     }
+    if (x === 'proj-area-link-close') { const pop = b.closest('[data-pd-area-link-pop]'); if (pop) pop.hidden = true; return; }
     if (x === 'proj-area-link-apply') {
       const pop = b.closest('[data-pd-area-link-pop]');
       const input = pop?.querySelector('[data-pd-area-link-input]');

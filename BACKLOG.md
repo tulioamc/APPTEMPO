@@ -1324,3 +1324,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.77 — Detalhes da tarefa (opção B): tempo previsto·trabalhado juntos, Responsável/Tipo/Status em pílulas alinhadas, checkboxes em círculo (Segue o projeto, Sem pressa), Depende de por último com chips; + Ajuste cria "Ajuste 01: nome da tarefa".
 - V3.03.78 — Detalhes da tarefa: corrige o texto de "Segue o projeto" que quebrava em duas linhas.
 - V3.03.79 — Detalhes da tarefa: chips de "Depende de" com o tamanho do nome, lado a lado.
+- V3.03.80 — Observações do projeto: campo de link redesenhado no padrão do app (campo pílula, botão Aplicar com tique em círculo, X em círculo para fechar).
