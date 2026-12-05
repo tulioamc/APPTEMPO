@@ -1163,12 +1163,12 @@ tr.tot td:first-child { border-top-left-radius: 0; }
 .rf-n { font-size: .8em; color: var(--muted); }
 .rf-w { font-weight: 700; font-size: 1.05em; }
 .rf-T .rf-w { color: #A100FF; }
-.rf-A .rf-w { color: #DF6788; }
+.rf-A .rf-w { color: #FF3976; }
 .rf-X .rf-w { color: #8E6BD8; }
 .rf-none .rf-w { color: var(--muted); font-weight: 400; }
 .rf-sum { font-size: .8em; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .rf-sum .rf-t { color: #A100FF; font-weight: 700; }
-.rf-sum .rf-a { color: #DF6788; font-weight: 700; }
+.rf-sum .rf-a { color: #FF3976; font-weight: 700; }
 .rf-tbl { width: 100%; border-collapse: collapse; font-size: .9em; }
 .rf-tbl th, .rf-tbl td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
 @media (max-width: 560px) {
@@ -1187,11 +1187,11 @@ tr.tot td:first-child { border-top-left-radius: 0; }
 .rf-picks { display: flex; gap: 8px; flex-wrap: wrap; }
 .rf-pick { min-width: 72px; height: 44px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface); font: inherit; font-weight: 800; font-size: 1.1em; cursor: pointer; color: var(--muted); }
 .rf-pick.rf-pk-T { color: #A100FF; }
-.rf-pick.rf-pk-A { color: #DF6788; }
+.rf-pick.rf-pk-A { color: #FF3976; }
 .rf-pick.rf-pk-X { color: #8E6BD8; }
 .rf-pick.on { color: #fff; border-color: transparent; }
 .rf-pick.rf-pk-T.on { background: #A100FF; }
-.rf-pick.rf-pk-A.on { background: #DF6788; }
+.rf-pick.rf-pk-A.on { background: #FF3976; }
 .rf-pick.rf-pk-X.on { background: #8E6BD8; }
 .rf-pick.rf-pk-none.on { background: var(--muted); }
 .rf-pick.rf-pk-none { font-weight: 600; font-size: .9em; }
@@ -1487,7 +1487,7 @@ tr.tot td:first-child { border-top-left-radius: 0; }
 .rf-cell.rf-auto { border-style: dashed; }
 /* letra do Rafa no planejamento (mesmas cores do Dias de Rafa) */
 .pl-rf { border: 0; background: none; padding: 0 2px; font-weight: 800; font-size: .9em; cursor: pointer; line-height: 1; }
-.pl-rf.T { color: #A100FF; } .pl-rf.A { color: #DF6788; } .pl-rf.M { color: #2E9E6B; } .pl-rf.X { color: #8E6BD8; }
+.pl-rf.T { color: #A100FF; } .pl-rf.A { color: #FF3976; } .pl-rf.M { color: #2E9E6B; } .pl-rf.X { color: #8E6BD8; }
 .pl-rf.auto { opacity: .8; }
 /* ---------- Planejamento v3: lado a lado, chips do registrado, puxadores, semana rolando, janela do mês ---------- */
 .pl-grade > .pl-bloco, .pl-grade > .pl-feito, .pl-grade > .pl-evento, .pl-grade > .pl-fixo { right: auto; box-sizing: border-box; }
@@ -1674,7 +1674,7 @@ td.nf-dif { color: var(--warn, #c77700); font-weight: 600; }
 .pl-mc-tag.ev { background: var(--t-purple-bg, #EDE7FB); color: var(--t-purple-fg, #6D3FD1); border-color: currentColor; }
 .pl-mc-tag.ev.todo { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
 .pl-mc-tag.feito { text-decoration: line-through; opacity: .6; }
-.pl-mc-tag.obs { background: color-mix(in oklab, #DF6788 12%, transparent); color: #C2437A; border-color: color-mix(in oklab, #DF6788 60%, transparent); }
+.pl-mc-tag.obs { background: color-mix(in oklab, #FF3976 12%, transparent); color: #D41F58; border-color: color-mix(in oklab, #FF3976 60%, transparent); }
 .pl-mc-tt { display: flex; justify-content: space-between; font-size: .66em; color: var(--fg-3); border-top: 1px solid var(--line); margin-top: 3px; padding-top: 4px; font-weight: 600; }
 .pl-mc-tt em { font-style: normal; font-family: var(--font-mono); }
 .pl-mc-tt.late em { color: var(--warn, #B45309); }
@@ -1696,9 +1696,9 @@ td.nf-dif { color: var(--warn, #c77700); font-weight: 600; }
 .al-chip.c { color: #7048E8; }
 /* Nota do dia (Dias de Rafa e calendário): cor de quem escreveu — Tulio, Amanda ou neutro */
 .pl-mc-tag.obs.nq-T { background: color-mix(in oklab, #A100FF 12%, transparent); color: #2F5DBF; border-color: color-mix(in oklab, #A100FF 60%, transparent); }
-.pl-mc-tag.obs.nq-A { background: color-mix(in oklab, #DF6788 12%, transparent); color: #C2437A; border-color: color-mix(in oklab, #DF6788 60%, transparent); }
+.pl-mc-tag.obs.nq-A { background: color-mix(in oklab, #FF3976 12%, transparent); color: #D41F58; border-color: color-mix(in oklab, #FF3976 60%, transparent); }
 .pl-mc-tag.obs.nq-N { background: var(--surface-2); color: var(--fg-2); border-color: var(--line); }
-.rf-obs.nq-T { color: #2F5DBF; } .rf-obs.nq-A { color: #C2437A; }
+.rf-obs.nq-T { color: #2F5DBF; } .rf-obs.nq-A { color: #D41F58; }
 .pl-mc-nota { border: 0; background: none; padding: 2px; color: var(--fg-3); opacity: 0; cursor: pointer; line-height: 0; }
 .pl-mc-nota svg { width: 12px; height: 12px; }
 .pl-mc:hover .pl-mc-nota { opacity: 1; }
@@ -1714,12 +1714,12 @@ td.nf-dif { color: var(--warn, #c77700); font-weight: 600; }
 .pl-mc-hr { background: var(--surface, #fff); }
 .pl-mc-hr.google { background: var(--surface, #fff); color: #1A4FB4; }
 /* cores definidas no canvas: Tulio a100ff, Amanda df6788; AL:M carmesim, AL:PM laranja, AL:C azul; fundo dos chips 30% da cor */
-.pl-rf.T { color: #A100FF; } .pl-rf.A { color: #DF6788; }
+.pl-rf.T { color: #A100FF; } .pl-rf.A { color: #FF3976; }
 .pl-mc-chips .pl-rf, .al-chip { background: color-mix(in oklab, currentColor 30%, transparent); }
 .al-chip.m { color: #DC143C; } .al-chip.pm { color: #F08C00; } .al-chip.c { color: #1C7ED6; }
 .pl-mc-tag.obs.nq-T { background: color-mix(in oklab, #A100FF 30%, transparent); color: #7A00C2; border-color: #A100FF; }
-.pl-mc-tag.obs.nq-A { background: color-mix(in oklab, #DF6788 30%, transparent); color: #B8466A; border-color: #DF6788; }
-.rf-obs.nq-T { color: #7A00C2; } .rf-obs.nq-A { color: #B8466A; }
+.pl-mc-tag.obs.nq-A { background: color-mix(in oklab, #FF3976 30%, transparent); color: #D41F58; border-color: #FF3976; }
+.rf-obs.nq-T { color: #7A00C2; } .rf-obs.nq-A { color: #D41F58; }
 .pl-mc.hoje { border-width: 1px; }
 /* Dias de Rafa: arrastar um dia sobre outro troca A ↔ T */
 .rf-cell[draggable="true"] { cursor: grab; }
@@ -1728,7 +1728,7 @@ td.nf-dif { color: var(--warn, #c77700); font-weight: 600; }
 /* notas do dia (várias), cada uma com dono */
 .rf-nota { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 4px 4px 4px 0; border-left: 3px solid var(--line); padding-left: 8px; border-radius: 4px; }
 .rf-nota textarea { min-height: 34px; resize: vertical; }
-.rf-nota.nq-T { border-left-color: #A100FF; } .rf-nota.nq-A { border-left-color: #DF6788; }
+.rf-nota.nq-T { border-left-color: #A100FF; } .rf-nota.nq-A { border-left-color: #FF3976; }
 .rf-nota .seg button { padding: 3px 8px; font-size: 12px; }
 .al-tg.on { outline: 2px solid var(--accent); outline-offset: 1px; background: var(--accent-soft); }
 .pl-filtros { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-left: 8px; }
@@ -2917,7 +2917,7 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-ev { display: flex; gap: 4px; align-items: center; font-size: .68em; width: 100%; min-width: 0; }
 .rc-ev span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rc-ev .rc-dot { flex: 0 0 8px; width: 8px; height: 8px; }
-.rc-dorme { font-size: .7em; font-weight: 800; color: #DF6788; margin-left: auto; }
+.rc-dorme { font-size: .7em; font-weight: 800; color: #FF3976; margin-left: auto; }
 .rc-dorme.rc-d-T { color: #A100FF; }
 .rc-dorme.rc-d-X { color: #8E6BD8; }
 .rc-cel { cursor: pointer; }
@@ -3034,7 +3034,7 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-lg i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .rc-lg i.rc-lg-ch { background: transparent; box-shadow: inset 0 0 0 2px #DC2626; border-radius: 3px; }
 .rc-lg b { color: #A100FF; font-weight: 800; }
-.rc-lg b.rf-a { color: #DF6788; }
+.rc-lg b.rf-a { color: #FF3976; }
 .rc-kpi-bt { border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .rc-sq { grid-template-columns: auto 1fr auto !important; }
 .rc-zoom { display: inline-flex; align-items: center; height: 34px; padding: 0 4px; border-radius: 999px; background: var(--surface); }
@@ -3178,13 +3178,13 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-grade-wrap { overscroll-behavior-x: contain; }
 /* Dias de Rafa: quadrado na cor de quem dorme (T roxo, A rosa, troca metade de cada); obs e compromissos em pílula branca com o texto na cor de quem colocou/vai */
 html.v3 .rf-cell.rf-T, .rf-cell.rf-T { background: #A100FF !important; }
-html.v3 .rf-cell.rf-A, .rf-cell.rf-A { background: #DF6788 !important; }
-html.v3 .rf-cell.rf-X, .rf-cell.rf-X { background: linear-gradient(135deg, #A100FF 50%, #DF6788 50%) !important; }
+html.v3 .rf-cell.rf-A, .rf-cell.rf-A { background: #FF3976 !important; }
+html.v3 .rf-cell.rf-X, .rf-cell.rf-X { background: linear-gradient(135deg, #A100FF 50%, #FF3976 50%) !important; }
 .rf-cell.rf-T .rf-w, .rf-cell.rf-A .rf-w, .rf-cell.rf-X .rf-w, .rf-cell.rf-T .rf-n, .rf-cell.rf-A .rf-n, .rf-cell.rf-X .rf-n, .rf-cell.rf-T .rf-hr, .rf-cell.rf-A .rf-hr, .rf-cell.rf-X .rf-hr { color: #fff !important; }
 html.v3 .rf-cell.rf-auto:not(.rf-none) { border: 1.5px dashed rgba(255,255,255,.75) !important; }
 .rf-cell .rf-obs { background: #fff; border-radius: 999px; padding: 2px 7px; margin-top: 3px; font-weight: 600; color: #111; -webkit-line-clamp: 1; width: auto; max-width: 100%; white-space: nowrap; text-overflow: ellipsis; display: block; }
 .rf-cell .rf-obs.nq-T { color: #A100FF; }
-.rf-cell .rf-obs.nq-A { color: #DF6788; }
+.rf-cell .rf-obs.nq-A { color: #FF3976; }
 .rf-cell .rf-obs.nq-N { color: #111; }
 .rf-cell.rf-none .rf-obs { box-shadow: inset 0 0 0 1px var(--line); }
 
@@ -5259,3 +5259,21 @@ html.v3 .project-drawer .df .btn:not(.danger):hover { background:#121212 !import
   html.v3 .project-drawer .tk-entrega .tk-ent-dl, html.v3 .project-drawer .tk-entrega .tk-ent-v, html.v3 .project-drawer .tk-entrega .tk-ent-x { position:static !important; top:auto !important; left:auto !important; right:auto !important; transform:none !important; margin:0 !important; padding:0 !important; }
   html.v3 .project-drawer .tk-entrega .tk-ent-dl, html.v3 .project-drawer .tk-entrega .tk-ent-v, html.v3 .project-drawer .tk-entrega .tk-ent-x { font-size:11px; }
 }
+
+/* V3.03.48 (fila 05/12): botão "Atualizar" (versão nova) verde com texto branco; "Sair" branco com texto preto; chevron do extrato sempre círculo; botões do projeto com fundo branco (não cinza sobre cinza) */
+html.v3 .sidebar .data-mode .btn[data-nova] { background: var(--ok) !important; color: #fff !important; font-weight: 600; }
+html.v3 .sidebar .data-mode .btn[data-nova]:hover { background: color-mix(in srgb, var(--ok) 85%, #000) !important; color: #fff !important; }
+html.v3 .sidebar .data-mode .btn[data-act="signout"] { background: #fff !important; color: #121212 !important; }
+html.v3 .sidebar .data-mode .btn[data-act="signout"]:hover { background: #e9e9e9 !important; color: #121212 !important; }
+html.v3 .gg-tg.btn, html.v3 .content .bank-group .ex-head .gg-tg, html.v3 .content .bank-notas .gg-tg { width: 24px !important; height: 24px !important; min-width: 24px !important; max-width: 24px; min-height: 24px !important; max-height: 24px; aspect-ratio: 1 / 1; border-radius: 50% !important; padding: 0 !important; flex: none; align-self: center; display: inline-flex; align-items: center; justify-content: center; }
+html.v3 .pd-task-actions .btn { background: var(--surface) !important; color: var(--fg) !important; }
+html.v3 .pd-task-actions .btn:hover { background: var(--surface-3) !important; color: var(--fg) !important; }
+/* V3.03.48: nos modais, Salvar (primário) sempre com texto branco e Excluir vermelho sólido com texto branco, sem contorno */
+html.v3 .modal .btn.primary, html.v3 .dh .btn.primary { background: var(--fg) !important; color: #fff !important; }
+html.v3 .modal .btn.primary:hover, html.v3 .dh .btn.primary:hover { background: color-mix(in srgb, var(--fg) 82%, #fff) !important; color: #fff !important; }
+html.v3 .modal .btn.danger, html.v3 .dh .btn.danger { background: var(--danger) !important; color: #fff !important; box-shadow: none !important; border: 0 !important; }
+html.v3 .modal .btn.danger:hover, html.v3 .dh .btn.danger:hover { background: color-mix(in srgb, var(--danger) 85%, #000) !important; color: #fff !important; box-shadow: none !important; }
+/* V3.03.48: Dias de Rafa sem tracejado nos dias automáticos */
+html.v3 .rf-cell.rf-auto, html.v3 .rf-cell.rf-auto:not(.rf-none) { border: 0 !important; }
+/* V3.03.48: horário produtivo sem listras diagonais (fica só a linha fina à esquerda e a dica) */
+html.v3 .pl-grade > .pl-melhor { background: none !important; }

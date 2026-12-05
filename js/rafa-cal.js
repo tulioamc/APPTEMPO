@@ -11,7 +11,7 @@ const RC_PESSOAS_PAD = [
   { id: 'T', nome: 'Tulio', cor: '#A100FF', lado: 'T' },
   { id: 'AD', nome: 'Adélia (mãe do Tulio)', cor: '#14B8A6', lado: 'T' },
   { id: 'AL', nome: 'Alice', cor: '#3B82F6', lado: 'T' },
-  { id: 'A', nome: 'Amanda', cor: '#DF6788', lado: 'A' },
+  { id: 'A', nome: 'Amanda', cor: '#FF3976', lado: 'A' },
   { id: 'BU', nome: 'Buba', cor: '#F97316', lado: 'A' },
   { id: 'FE', nome: 'Fernanda (tia do Rafa)', cor: '#EF4444', lado: 'A' },
   { id: 'NI', nome: 'Niegile (mãe da Amanda)', cor: '#EAB308', lado: 'A' },

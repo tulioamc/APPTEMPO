@@ -1292,3 +1292,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 
 ## V3.03.41
 - Detalhe do projeto: aviso de prazo vira um indicador compacto na faixa de ações, mantendo a altura e a posição do conteúdo iguais ao frame 77:11647 do Figma.
+- V3.03.48 — Fila de ajustes (lote 1): chevron do extrato sempre em círculo; Atualizar verde com texto branco e Sair branco com texto preto; botões do projeto com fundo branco; Salvar com texto branco e Excluir vermelho sólido nos modais; Dias de Rafa sem tracejado; horário produtivo sem listras; cor da Amanda #FF3976 em todo o app.
