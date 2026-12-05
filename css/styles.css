@@ -5674,3 +5674,26 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
 .flow-canvas .fcont-i { display: flex; flex-direction: column; gap: 2px; font: 400 11px/1.2 Sora, var(--font-ui), sans-serif; margin-left: auto; white-space: nowrap; }
 .flow-canvas .fcont-i + .fcont-i { margin-left: 0; }
 .flow-canvas .fcont-i b { font-weight: 700; font-size: 11.5px; }
+
+/* =====================================================================
+   V3.03.65b — Subtarefas na lista iguais ao Figma "(VER AQUI) Sugestão — Subtarefas na lista"
+   Seta só nas tarefas que têm subtarefa, à direita do nome; subtarefa de 60 px, recuada, sem status.
+   ===================================================================== */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk-nome-l .tk-subtg { flex:none; position:relative; width:30px; height:30px; margin-left:12px; padding:0; border:0; border-radius:50%; background:#E8E8E4; color:#000; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+  html.v3 .project-drawer .tk-nome-l .tk-subtg:hover { background:#000; color:#fff; }
+  html.v3 .project-drawer .tk-nome-l .tk-subtg svg { width:30px; height:30px; padding:6px; box-sizing:border-box; }
+  html.v3 .project-drawer .tk.done .tk-nome-l .tk-subtg { background:#fff; }
+  html.v3 .project-drawer .tk.done .tk-nome-l .tk-subtg:hover { background:#000; color:#fff; }
+  html.v3 .project-drawer .tk-nome-l .tk-subtg .tk-subn { top:-5px; right:-7px; min-width:18px; line-height:18px; font:700 12px/18px Sora, var(--font-ui), sans-serif; padding:0 4px; border-radius:9px; background:#7824FF; color:#fff; text-align:center; }
+
+  html.v3 .project-drawer .tk.sub { border-bottom:2px solid #E8E8E4; }
+  html.v3 .project-drawer .tk.sub > .tk-l { min-height:60px !important; height:60px; padding-block:0 !important; align-items:center; }
+  html.v3 .project-drawer .tk.sub .tk-row-check, html.v3 .project-drawer .tk.sub.done .tk-row-check { left:79px; top:11px; width:38px; height:38px; }
+  html.v3 .project-drawer .tk.sub .tk-nome { align-self:center !important; margin:0 0 0 138px !important; }
+  html.v3 .project-drawer .tk.sub .tk-nome .n { font:500 24px/30px Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .tk.sub .tk-tempo.sub-t { display:flex; align-items:center; padding-left:14px; min-height:0; }
+  html.v3 .project-drawer .tk.sub .tk-tempo.sub-t b { font:700 15px/19px Sora, var(--font-ui), sans-serif; color:#000; }
+  html.v3 .project-drawer .tk.sub .tk-acoes { align-self:center; }
+  html.v3 .project-drawer .tk.sub.done { background:#77DB89; border-bottom-color:#E8E8E4; }
+}

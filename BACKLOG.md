@@ -1310,3 +1310,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.63 — Tarefas: barra de cima (Esconder canceladas, aviso e Resolver) e Observações sem rótulos, com o título dentro da caixa, como no Figma.
 - V3.03.64 — Fluxo de nós igual ao Figma: deadline vira quadro (verde entregue / roxo aberto) em volta das etapas, check no cabeçalho da etapa, campos Deadline, Responsável e Custo em pílulas; o quadro arrasta com as etapas.
 - V3.03.65 — Fluxo de nós: o quadro do deadline nunca fica cortado no topo e as etapas ficam mais juntas.
+- V3.03.66 — Subtarefas na lista iguais ao Figma: seta só nas tarefas que têm subtarefa (à direita do nome), subtarefa mais enxuta (bolinha, nome, tempo trabalhado e Entregue em).
