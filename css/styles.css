@@ -3919,7 +3919,7 @@ html.v3 .panel-b:has(> .pl-rot-cab) { overflow-x: auto; }
   html.v3 .topbar .top-actions .btn:has(> svg) { font-size: 0 !important; gap: 0 !important; width: 36px; height: 36px; min-height: 36px; padding: 0; justify-content: center; border-radius: 50%; }
   html.v3 .topbar .top-actions .btn:has(> svg) > svg { width: 16px; height: 16px; }
   html.v3 .topbar .top-actions .btn:has(> svg) > :not(svg) { display: none; }
-  html.v3 .topbar .top-actions .btn:not(:has(> svg)) { font-size: 12px; padding: 6px 10px; }
+  html.v3 .topbar .top-actions .btn:not(:has(> svg)) { font-size: 12px; padding: 0 12px; height: 36px; min-height: 36px; border-radius: 999px; display: inline-flex; align-items: center; }
 
   /* Time Sheet: uma coluna só, na ordem cronômetro › relatório do dia › tarefas › registros › to-do e avisos */
   html.v3 .home-grid, html.v3 .home-main, html.v3 .ts-hero { grid-template-columns: minmax(0, 1fr) !important; gap: 12px; }
@@ -5307,3 +5307,20 @@ html.v3 .pl-evento.todo.feito .pl-tx b { opacity: .6; }
 .rc-bl .rc-rz::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: currentColor; opacity: 0; transition: opacity .12s; }
 .rc-bl:hover .rc-rz::after { opacity: .45; }
 .rc-bl.rc-dt { min-height: 0; padding-top: 2px; padding-bottom: 2px; overflow: hidden; display: flex; align-items: center; }
+
+/* V3.03.56 — cabeçalho da semana no celular: a data nunca fica por baixo das letras (AL:F, AL:C, T); as letras descem para a linha de baixo */
+@media (max-width: 700px) {
+  html.v3 .pl-cab-l1 { flex-wrap: wrap !important; justify-content: flex-start !important; row-gap: 3px; }
+  html.v3 .pl-cab-l1 .pl-cab-dia { flex: 0 0 auto; max-width: 100%; overflow: visible; }
+  html.v3 .pl-cab-num { font-size: 24px; white-space: nowrap; }
+  html.v3 .pl-cab .pl-mc-chips { flex-wrap: wrap; position: static !important; margin: 0; max-width: 100%; }
+  html.v3 .pl-scroll .pl-cab, html.v3 .pl-scroll .pl-cab-vazio { height: 120px; }
+}
+
+/* V3.03.56 — vacinas: verdinho = em dia; vermelho = atrasada ou registro errado (a coluna sobe para a primeira posição) */
+.vc-cell.cheio.vc-ok { background: color-mix(in oklab, #54d478 22%, var(--surface)); }
+.vc-cell.cheio.vc-ok:hover { background: color-mix(in oklab, #54d478 34%, var(--surface)); }
+.vc-cell.cheio.vc-red { background: color-mix(in oklab, #e5484d 20%, var(--surface)); }
+.vc-cell.cheio.vc-red:hover { background: color-mix(in oklab, #e5484d 32%, var(--surface)); }
+.vc-h.vc-red-h { background: #e5484d; color: #fff; }
+.vc-h.vc-red-h small { color: rgba(255,255,255,.85); }

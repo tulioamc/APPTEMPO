@@ -139,6 +139,26 @@ function vacAnalise(dados) {
 const vacBate = (q, texto) => { const ps = vacNorm(q).split(/\s+/).filter(Boolean); if (!ps.length) return true; const t = vacNorm(texto); return ps.every(p => t.includes(p)); };
 const vacTextoCaixa = (e, col) => [e.v, e.d, e.l, e.q, col && col.n, col && col.s, VAC_TIPO_DOENCA[vacTipo(e.v)]].filter(Boolean).join(' ');
 
+
+/* Cores e ordem das colunas (V3.03.56): caixa preenchida e em dia = verdinho; coluna atrasada (gripe sem dose do ano a partir de 1º/abril) ou com registro errado/fora do lugar = vermelha e vai para a primeira posição; depois gripe, covid e dengue. */
+let VAC_RED = new Set();
+function vacVermelhas(dados) {
+  const red = new Set();
+  const { flags, grupos } = vacAnalise(dados);
+  Object.keys(flags).forEach(k => red.add(k.split('|')[1]));
+  const hoje = ymd(new Date()), ano = Number(hoje.slice(0, 4));
+  if (hoje >= `${ano}-04-01`) {
+    const g = (grupos.find(x => x.id === 'gripe') || { itens: [] }).itens;
+    if (!g.some(e => vacDataDe(e.d) != null && new Date(vacDataDe(e.d)).getFullYear() === ano)) red.add('gripe');
+  }
+  return red;
+}
+function vacOrdenaCols(cols, red) {
+  const pri = (c) => (red.has(c.id) ? 0 : 1);
+  const base = ['gripe', 'covid', 'dengue'];
+  const rank = (c) => { const i = base.indexOf(c.id); return i < 0 ? 9 : i; };
+  return cols.map((c, i) => ({ c, i })).sort((a, b) => (pri(a.c) - pri(b.c)) || (rank(a.c) - rank(b.c)) || (a.i - b.i)).map(x => x.c);
+}
 function vacCaixa(sec, col, nomeCol, b, e, ctx = {}) {
   const chave = `${sec}|${col}|${b}`;
   const lugar = `${nomeCol} · ${sec === 'cal' ? VAC_BLOCOS[b] : 'Registro ' + (b + 1)}`;
@@ -157,7 +177,7 @@ function vacCaixa(sec, col, nomeCol, b, e, ctx = {}) {
   const q = ctx.q || '';
   const colInfo = (sec === 'cal' ? VAC_COLS : VAC_ESP).find(c => c.id === col);
   const bate = q && cheio && vacBate(q, vacTextoCaixa(e, colInfo));
-  const cls = `vc-cell${cheio ? ' cheio' : ''}${fl ? ' vc-fora' : ''}${bate ? ' vc-achou' : ''}${q && !bate ? ' vc-sem' : ''}`;
+  const cls = `vc-cell${cheio ? ' cheio' : ''}${cheio && !fl ? (VAC_RED.has(col) ? ' vc-red' : ' vc-ok') : ''}${fl ? ' vc-fora' : ''}${bate ? ' vc-achou' : ''}${q && !bate ? ' vc-sem' : ''}`;
   const dicaFl = fl ? `${tip}\n${fl.motivo}\nO registro correto está em "Cartões avulsos". Clique para ver onde.` : lk ? `${tip}\nReunida nos "Cartões avulsos". Clique para ver.` : tip;
   const ato = (fl || lk) ? `data-act="vac-achar" data-ref="${(fl || lk).ref}" data-motivo="${esc((fl || lk).motivo)}" data-sec="${sec}" data-col="${col}" data-b="${b}"` : `data-act="vac-edit" data-sec="${sec}" data-col="${col}" data-b="${b}"`;
   return `<button type="button" class="${cls}" ${ato} data-tip="${esc(dicaFl)}" aria-label="${esc(lugar)}">
@@ -166,7 +186,8 @@ function vacCaixa(sec, col, nomeCol, b, e, ctx = {}) {
 }
 
 function vacGrade(sec, cols, dados, rotulos, ctx = {}) {
-  const topo = cols.map(c => `<div class="vc-h" data-tip="${esc(c.n + (c.s ? ' (' + c.s + ')' : ''))}"><span>${esc(c.n)}</span>${c.s ? `<small>${esc(c.s)}</small>` : ''}</div>`).join('');
+  if (sec === 'cal') { VAC_RED = vacVermelhas(dados); cols = vacOrdenaCols(cols, VAC_RED); }
+  const topo = cols.map(c => `<div class="vc-h${VAC_RED.has(c.id) && sec === 'cal' ? ' vc-red-h' : ''}" data-tip="${esc(c.n + (c.s ? ' (' + c.s + ')' : ''))}"><span>${esc(c.n)}</span>${c.s ? `<small>${esc(c.s)}</small>` : ''}</div>`).join('');
   const linhas = rotulos.map((rot, b) => `<div class="vc-rot" data-tip="${esc(sec === 'cal' ? rot + ' de cada vacina' : 'Registro ' + (b + 1))}">${esc(rot)}</div>${cols.map(c => vacCaixa(sec, c.id, c.n, b, dados[`${sec}|${c.id}|${b}`], ctx)).join('')}`).join('');
   return `<div class="vc-wrap"><div class="vc-grid" style="grid-template-columns:76px repeat(${cols.length}, minmax(138px, 1fr))"><div class="vc-h vc-h0" data-tip="Dose ou reforço">Vacinas</div>${topo}${linhas}</div></div>`;
 }
@@ -261,7 +282,7 @@ function vacLayoutCorreto(dados) {
 }
 function vacCelulaCorreta(it, col, q) {
   const e = it.e, bate = q && vacBate(q, vacTextoCaixa(e, col));
-  const cls = `vc-cell cheio${bate ? ' vc-achou' : ''}${q && !bate ? ' vc-sem' : ''}`;
+  const cls = `vc-cell cheio${VAC_RED.has(col.id) ? ' vc-red' : ' vc-ok'}${bate ? ' vc-achou' : ''}${q && !bate ? ' vc-sem' : ''}`;
   const pequeno = [e.l && 'Lote ' + e.l, e.val && 'val. ' + e.val, e.q].filter(Boolean).join(' · ');
   const tip = [`${col.n}`, [e.v, e.d && 'em ' + e.d].filter(Boolean).join(' '), e.l && 'Lote: ' + e.l, e.val && 'Validade: ' + e.val, e.q && 'Vacinador: ' + e.q,
     it.src ? `No cartão físico: ${it.de}.\nClique para editar a caixa de origem.` : `Veio de: ${it.de}.\nCartão avulso, sem edição aqui.`].filter(Boolean).join('\n');
@@ -278,8 +299,10 @@ function vacGradeCorreta(dados, q) {
   VAC_ESP.forEach(c => VAC_BLOCOS.forEach((_, b) => { const e = dados[`esp|${c.id}|${b}`]; if (e && e.v && !e.head && !e.imp && vacTipo(e.v) === 'fa') faItens.push({ e, tipo: 'fa', src: { sec: 'esp', col: c.id, b }, de: `${c.n}, Registro ${b + 1}` }); }));
   faItens.sort((x, y) => (vacDataDe(x.e.d) ?? 9e15) - (vacDataDe(y.e.d) ?? 9e15));
   const movidoFA = new Set(faItens.map(it => `${it.src.col}|${it.src.b}`));
-  L.cols = [...L.cols, ...esp];
-  const topo = L.cols.map(c => `<div class="vc-h" data-tip="${esc(c.n + (c.s ? ' (' + c.s + ')' : ''))}"><span>${esc(c.n)}</span>${c.s ? `<small>${esc(c.s)}</small>` : ''}</div>`).join('');
+  VAC_RED = vacVermelhas(dados);
+  if (!L.cols.some(c => c.id === 'dengue')) { const i = L.cols.findIndex(c => c.id === 'covid'); L.cols.splice(i + 1, 0, VAC_COL_DENGUE); }
+  L.cols = [...vacOrdenaCols(L.cols, VAC_RED), ...esp];
+  const topo = L.cols.map(c => `<div class="vc-h${VAC_RED.has(c.id) ? ' vc-red-h' : ''}" data-tip="${esc(c.n + (c.s ? ' (' + c.s + ')' : '') + (VAC_RED.has(c.id) ? '\nAtrasada ou com registro errado: veja as caixas' : ''))}"><span>${esc(c.n)}</span>${c.s ? `<small>${esc(c.s)}</small>` : ''}</div>`).join('');
   const vazio = (c, b) => `<div class="vc-cell" data-tip="${esc(c.n + ' · ' + rot(b) + '\nSem registro')}"></div>`;
   const linhas = Array.from({ length: L.nLin }, (_, b) => `<div class="vc-rot" data-tip="${esc(b < VAC_BLOCOS.length ? rot(b) + ' de cada vacina (nas colunas de gripe, covid e dengue, a ordem é por data)' : 'Registro ' + (b + 1))}">${esc(rot(b))}</div>${L.cols.map(c => {
     if (c.esp) {
@@ -339,7 +362,7 @@ ACTIONS['vac-aviso-todo'] = (el) => {
 VIEWS.rafavac = () => {
   const dados = vacDados();
   const q = (S.vacQ || '').trim();
-  const lay = db.setting('rafaVacLayout', 'fisico') === 'correto' ? 'correto' : 'fisico';
+  const lay = db.setting('rafaVacLayout', 'correto') === 'fisico' ? 'fisico' : 'correto';
   const { flags, links, grupos } = vacAnalise(dados);
   const ctx = { flags, links, q };
   const n = Object.keys(dados).filter(k => { const e = dados[k]; return e && (e.d || e.v); }).length;

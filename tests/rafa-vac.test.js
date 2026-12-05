@@ -27,7 +27,7 @@ test('mexer numa caixa incerta tira a marca de incerteza', () => {
   m.vacGravar('cal|hpv|0', { d: '28/04/2023', v: 'HPV' }); assert.ok(!m.vacDados()['cal|hpv|0'].inc);
 });
 test('cartões avulsos aparecem ao final da tela', () => {
-  const m = setup(); const h = m.VIEWS.rafavac().html;
+  const m = setup(); m.db.setSetting('rafaVacLayout', 'fisico'); const h = m.VIEWS.rafavac().html;
   const i = h.indexOf('<h3>Cartões avulsos</h3>'); assert.ok(i > h.indexOf('Situações Especiais'));
   ['Coronavac', 'Pfizer pediátrica', 'VOP', '02/04/2026'].forEach(t => assert.ok(h.slice(i).includes(t), t));
 });
@@ -56,7 +56,7 @@ test('busca por nome, doença ou data', () => {
   assert.ok(!x.vacBate('covid', 'Gripe 24/04/2015')); assert.ok(x.vacBate('', 'qualquer')); assert.ok(x.vacBate('DENGUE', 'Dengue'));
 });
 test('a tela abre com busca e destaca o que combina', () => {
-  const m = setup(); const h = m.VIEWS.rafavac().html;
+  const m = setup(); m.db.setSetting('rafaVacLayout', 'fisico'); const h = m.VIEWS.rafavac().html;
   assert.ok(h.includes('data-input="vac-busca"')); assert.ok(h.includes('vc-fora')); assert.ok(h.includes('COVID-19'));
 });
 test('layout correto: covid, gripe e pólio avulsa nas colunas próprias, sem avulsos embaixo', () => {
@@ -84,4 +84,11 @@ test('avisos de próxima dose: gripe do ano e dTpa aos 15 anos, sem repetir', ()
   assert.ok(!m_.n.some(n => n.key === 'vacdtpa'));
   m_.n = []; m.vacinaAvisos('2026-12-01'); assert.ok(!m_.n.some(n => n.key === 'vacgripe:2026'), 'gripe de 2026 já tomada');
   m_.n = []; m.vacinaAvisos('2028-05-11'); assert.ok(m_.n.some(n => n.key === 'vacdtpa'));
+});
+
+test('layout correto é o padrão: gripe, covid e dengue nas primeiras colunas e caixas em dia verdinhas', () => {
+  const m = setup(); const h = m.VIEWS.rafavac().html;
+  assert.ok(h.includes('vc-ok'));
+  const i = (t) => h.indexOf('<span>' + t + '</span>');
+  assert.ok(i('Gripe') < i('COVID-19') && i('COVID-19') < i('Dengue') && i('Dengue') < i('BCG'));
 });
