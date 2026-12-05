@@ -190,7 +190,7 @@ function planoSaudeLayerHTML() {
   const fix = av.filter(x => x.corrigir && !x.corrigir.proprio);
   const item = (x) => `<div class="pl-sd-i ${x.nivel}"><div class="pl-sd-t">${icon(x.nivel === 'info' ? 'clock' : 'alert')}<b>${esc(x.titulo)}</b></div><div class="small muted">${esc(x.texto)}</div>
     <div class="row" style="gap:6px;margin-top:6px">${x.corrigir ? `<button class="btn sm primary" data-fix="${esc(x.id)}">${esc(x.corrigir.rotulo)}</button>` : ''}${x.ver ? `<button class="btn sm" data-ver="${x.ver}">Abrir o dia</button>` : ''}</div>
-    ${(x.estimar || []).map(e => `<div class="row pl-sd-est"><span class="grow small">${esc(e.nome)}</span><input class="input" type="number" min="5" step="5" value="${e.min}" data-est-in="${e.id}" aria-label="Minutos previstos de ${esc(e.nome)}"><span class="small muted">min</span><button class="btn sm primary" data-est="${e.id}">Definir</button></div>`).join('')}</div>`;
+    ${(x.estimar || []).map(e => `<div class="row pl-sd-est"><span class="grow small">${esc(e.nome)}</span><input class="input mono" type="text" inputmode="numeric" value="${Math.floor(e.min / 60)}:${String(e.min % 60).padStart(2, '0')}" data-est-in="${e.id}" aria-label="Horas previstas de ${esc(e.nome)}, no formato 5:30" data-tip="Horas previstas no formato 5:30"><span class="small muted">h</span><button class="btn sm primary" data-est="${e.id}">Definir</button></div>`).join('')}</div>`;
   return `<div class="dh">${icon(av.length ? 'alert' : 'check')}<h2>${av.length ? 'O que está estranho no plano' : 'Plano em ordem'}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack" style="gap:10px">${av.length ? av.map(item).join('') : '<div class="small muted">Nada fixado sobrando, nenhum choque, dependências e prazos conferidos.</div>'}
     ${di.length ? `<div class="lbl" style="margin-top:4px">Dicas</div>${di.map(item).join('')}` : ''}</div>
@@ -202,7 +202,7 @@ ACTIONS['pl-saude'] = () => {
   l.box.addEventListener('click', (e) => {
     const ver = e.target.closest('[data-ver]'); if (ver) { l.close(); PLANO.dia = ver.dataset.ver; PLANO.modo = 'dia'; if (typeof go === 'function') go('plano'); else render(); return; }
     const est = e.target.closest('[data-est]');
-    if (est) { const v = Math.round(Number(l.box.querySelector(`[data-est-in="${est.dataset.est}"]`)?.value)); if (!(v >= 5 && v <= 24 * 60)) { toast('Digite os minutos (de 5 a 1440).'); return; }
+    if (est) { const raw = String(l.box.querySelector(`[data-est-in="${est.dataset.est}"]`)?.value || '').trim().replace(',', '.'); const mm = raw.match(/^(\d{1,2}):(\d{1,2})$/); const v = Math.round(mm ? Number(mm[1]) * 60 + Number(mm[2]) : Number(raw) * 60); if (!(v >= 5 && v <= 24 * 60)) { toast('Digite as horas, como 5:30 (de 0:05 a 24:00).'); return; }
       planoMudar('Tempo previsto', () => db.update('tempo_tasks', est.dataset.est, { est_min: v }, true), false); refaz(); return; }
     const tudo = e.target.closest('[data-fix-tudo]');
     if (tudo) { const fs = planoDiagnostico().filter(x => x.nivel !== 'info' && x.corrigir && !x.corrigir.proprio); planoMudar(`Plano arrumado (${fs.length} ajustes)`, () => fs.forEach(x => x.corrigir.run())); refaz(); return; }

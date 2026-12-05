@@ -704,3 +704,44 @@ function etapaFechaAoEncerrar(entryId) {
   if (r) toast(`Etapa “${esc(sub.name)}”: ${fmtDur(r.ms)} marcados`, { ms: 9000, actions: [{ label: 'Desfazer', run: () => { r.desfazer(); toast('Desfeito'); } }] });
   return r;
 }
+
+/* ---------- Tarefas do projeto na sessão atual (V3.03.53) ----------
+   Mostra as tarefas abertas do projeto da sessão, na ordem do projeto. "Terminei, próximo" pergunta se conclui a tarefa e passa a sessão
+   para a próxima; "Trocar" passa para qualquer outra. A sessão é encerrada e outra começa na hora (como nas tarefas de hoje). */
+function tsTarefasAbertas(pid) {
+  return db.where('tempo_tasks', t => t.project_id === pid && !t.parent_id && !['done', 'cancelled'].includes(statusCat(t.status_id)))
+    .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0) || String(a.name).localeCompare(String(b.name), 'pt-BR'));
+}
+function tsTarefasSecaoHTML(e) {
+  if (!e || !e.project_id || e.state === 'done') return '';
+  const lista = tsTarefasAbertas(e.project_id); const mae = typeof etapaMae === 'function' ? etapaMae(e) : null;
+  if (!lista.length) return '';
+  const i = mae ? lista.findIndex(t => t.id === mae.id) : -1;
+  const prox = lista.slice(i + 1).find(t => !mae || t.id !== mae.id) || null;
+  const linhas = lista.map(t => {
+    const atual = mae && t.id === mae.id;
+    return `<div class="row between" style="gap:8px;padding:5px 0"><span class="small${atual ? '' : ' muted'}" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${atual ? '<b>' : ''}${esc(t.name)}${atual ? ' · agora</b>' : ''}</span>${atual ? '' : `<button type="button" class="btn sm" data-act="ts-tk-troca" data-id="${e.id}" data-tid="${t.id}" title="Encerra esta sessão e começa outra em “${esc(t.name)}”">Trocar</button>`}</div>`;
+  }).join('');
+  const btn = mae && prox ? `<button type="button" class="btn sm primary" data-act="ts-tk-prox" data-id="${e.id}" data-tid="${prox.id}" title="Pergunta se conclui “${esc(mae.name)}” e passa a sessão para “${esc(prox.name)}”">Terminei, próximo</button>` : '';
+  return `<div class="act-sec"><div class="row between"><span class="lbl">Tarefas do projeto</span>${btn}</div>${linhas}</div>`;
+}
+function tsPassaSessao(e, tid) {
+  const t = db.get('tempo_tasks', tid); const pr = t ? db.get('tempo_projects', t.project_id) : null; if (!t || !pr) return;
+  const c = typeof clientOf === 'function' ? clientOf(pr) : null;
+  stopEntry(db.get('tempo_time_entries', e.id), nowISO(), null);
+  startEntry({ agency_id: c?.agency_id || e.agency_id || null, client_id: c?.id || e.client_id || null, project_id: pr.id, task_id: t.id, work_type_id: t.work_type_id || e.work_type_id || pr.work_type_id || null, revision_id: null, notes: '' });
+  db.emit();
+}
+ACTIONS['ts-tk-troca'] = (el) => {
+  const e = db.get('tempo_time_entries', el.dataset.id); const t = db.get('tempo_tasks', el.dataset.tid); if (!e || !t) return;
+  tsPassaSessao(e, t.id); toast(`Agora em “${esc(t.name)}”`); document.querySelector('[data-act="close-layer"]')?.click();
+};
+ACTIONS['ts-tk-prox'] = async (el) => {
+  const e = db.get('tempo_time_entries', el.dataset.id); const prox = db.get('tempo_tasks', el.dataset.tid); const mae = e && typeof etapaMae === 'function' ? etapaMae(e) : null;
+  if (!e || !prox || !mae) return;
+  const r = await escolhaBox({ title: `Terminou “${mae.name}”?`, body: `A sessão passa para “${esc(prox.name)}”. Quer marcar “${esc(mae.name)}” como concluída?`, opcoes: [{ id: 'so', label: 'Só passar para a próxima' }, { id: 'conclui', label: 'Concluir e passar' }] });
+  if (!r) return;
+  if (r === 'conclui') { const done = statuses('work').find(s => s.category === 'done'); if (done) setTaskStatus(mae, done.id); }
+  tsPassaSessao(db.get('tempo_time_entries', e.id) || e, prox.id);
+  toast(`${r === 'conclui' ? `“${esc(mae.name)}” concluída · ` : ''}agora em “${esc(prox.name)}”`); document.querySelector('[data-act="close-layer"]')?.click();
+};

@@ -6,7 +6,7 @@
    O custo de terceiro, quando preenchido, vira um lançamento de despesa
    ligado ao projeto e à tarefa (entra no orçamento do projeto).
    ===================================================================== */
-const FN_W = 200, FN_H = 116;
+const FN_W = 200, FN_H = 146;
 
 function flowTasks(pid) { return db.where('tempo_tasks', t => t.project_id === pid && !t.parent_id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)); }
 
@@ -71,6 +71,7 @@ function flowHTML(pid) {
       <div class="fnode-b">
         <input class="input sm" value="${esc(t.name)}" data-fname="${t.id}" aria-label="Nome da etapa" placeholder="Nome">
         <input class="input sm" value="${esc(t.owner || '')}" data-fowner="${t.id}" aria-label="Responsável" placeholder="Responsável (Eu, terceiro…)">
+        <label class="small muted fnode-cost">Deadline <input class="input sm mono" type="date" value="${esc(t.deadline || '')}" data-fdead="${t.id}" aria-label="Deadline desta etapa" title="Data de entrega desta etapa"></label>
         <label class="small muted fnode-cost">Custo terceiro R$ <input class="input sm mono" type="number" min="0" step="0.01" value="${cost ? Number(cost.amount) : ''}" data-fcost="${t.id}" aria-label="Custo do terceiro nesta etapa"></label>
         <span class="faint small">${deps.length ? 'depende de ' + deps.length : 'sem dependências'}</span>
       </div>
@@ -272,6 +273,8 @@ function bindFlow(ly, pid) {
     if (nm) { const v = nm.value.trim(); if (v) { db.update('tempo_tasks', nm.dataset.fname, { name: v }, true); db.emit(); ly.refresh(); } return; }
     const ow = e.target.closest('[data-fowner]');
     if (ow) { db.update('tempo_tasks', ow.dataset.fowner, { owner: ow.value.trim() || null }, true); db.emit(); ly.refresh(); return; }
+    const dl = e.target.closest('[data-fdead]');
+    if (dl) { db.update('tempo_tasks', dl.dataset.fdead, { deadline: dl.value || null }, true); db.emit(); ly.refresh(); return; }
     const co = e.target.closest('[data-fcost]');
     if (co) {
       const tid = co.dataset.fcost; const t = db.get('tempo_tasks', tid); if (!t) return;

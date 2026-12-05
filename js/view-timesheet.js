@@ -435,14 +435,14 @@ function hjFimDoDiaHTML(hoje) {
   db.all('tempo_time_entries').forEach(e => (e.segments || []).forEach(sg => { if (!sg.s) return; const a = Math.max(h0, new Date(sg.s).getTime()), b = Math.min(h0 + 864e5, sg.e ? new Date(sg.e).getTime() : Date.now()); if (b <= a) return;
     const k = (e.project_id || '_') + '|' + (e.task_id || ''); const f = feitos[k] ||= { pid: e.project_id, tid: e.task_id, ms: 0 }; f.ms += b - a; }));
   const lf = Object.values(feitos).sort((a, b) => b.ms - a.ms).map(f => { const p = db.get('tempo_projects', f.pid); const t = f.tid ? db.get('tempo_tasks', f.tid) : null; const ok = t && statusCat(t.status_id) === 'done';
-    return `<div class="hj-l${ok ? ' feita' : ''}"><span class="hj-ck${ok ? ' ok' : ''}">${ok ? icon('ok') : ''}</span><span></span><span class="hj-n"><b>${esc(t ? t.name : p?.name || 'Sem projeto')}</b>${t && p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</span><span></span>${p && clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span class="mono small hj-dur">${fmtH(f.ms)}</span></div>`; }).join('');
+    return `<div class="hj-l${ok ? ' feita' : ''}">${t ? `<button class="hj-ck${ok ? ' ok' : ''}" data-act="${ok ? 'hj-reabrir' : 'hj-feita'}" data-tid="${t.id}" aria-label="${ok ? 'Reabrir tarefa' : 'Concluir tarefa'}" title="${ok ? 'Reabrir tarefa' : 'Concluir tarefa'}">${ok ? icon('ok') : ''}</button>` : '<span class="hj-ck" data-tip="Registro sem tarefa: não há o que concluir"></span>'}<span></span><span class="hj-n"><b>${esc(t ? t.name : p?.name || 'Sem projeto')}</b>${t && p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</span><span></span>${p && clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span class="mono small hj-dur">${fmtH(f.ms)}</span></div>`; }).join('');
   const pr = typeof planoVsReal === 'function' ? planoVsReal(hoje) : null;
   const nao = (pr?.blocos || []).filter(b => !b.ok); const porP = {}; nao.forEach(b => { porP[b.pid] = (porP[b.pid] || 0) + (b.fim - b.ini); });
   const pend = db.all('tempo_tasks').filter(t => t.deadline && t.deadline <= hoje && !['done', 'cancelled'].includes(statusCat(t.status_id)) && db.get('tempo_projects', t.project_id) && ['todo', 'active'].includes(statusCat(db.get('tempo_projects', t.project_id).status_id)));
-  const ln = [...Object.entries(porP).map(([pid, h]) => { const p = db.get('tempo_projects', pid); return `<div class="hj-l"><span></span><span></span><span class="hj-n"><b>${esc(p?.name || '')}</b><span class="small hj-sub">planejado e não aconteceu</span></span><span></span>${p && clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span class="mono small hj-dur">${fmtH(h * 36e5)}</span></div>`; }),
+  const ln = [...Object.entries(porP).map(([pid, h]) => { const p = db.get('tempo_projects', pid); return `<div class="hj-l"><span></span><span></span><span class="hj-n"><b>${esc(p?.name || '')}</b><span class="small hj-sub">planejado, ainda não aconteceu</span></span><span></span>${p && clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span class="mono small hj-dur">${fmtH(h * 36e5)}</span></div>`; }),
     ...pend.map(t => { const p = db.get('tempo_projects', t.project_id); return `<div class="hj-l"><span></span><span></span><button class="hj-n" data-act="proj-open" data-id="${p.id}" data-tab="tasks" data-tk="${t.id}"><b>${esc(t.name)}</b><span class="small hj-sub">${esc(p.name)} · prazo ${t.deadline === hoje ? 'hoje' : fmtDate(t.deadline)}</span></button><span></span>${clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span></span></div>`; })].join('');
   return `<div class="hj-sec">Feito hoje${pr ? ` · ${pr.pct}% do plano` : ''}</div>${lf || '<div class="empty small">Nada registrado hoje.</div>'}
-    <div class="hj-sec">Não rolou</div>${ln || '<div class="empty small">Tudo o que estava planejado aconteceu.</div>'}
+    <div class="hj-sec" data-tip="O dia só fecha na virada: até lá, o que não aconteceu ainda pode acontecer. O “Não rolou” definitivo aparece no Calendário a partir de amanhã.">Falta fazer</div>${ln || '<div class="empty small">Tudo o que estava planejado aconteceu.</div>'}
     <div class="row" style="justify-content:flex-end;padding:10px 14px"><button class="btn sm primary" data-act="pl-empurrar" data-dia="${hoje}">Empurrar para amanhã</button></div>`;
 }
 let HJ_ORDEM = [];
@@ -863,6 +863,7 @@ function openEntryModal(id, startIso = null, endIso = null) {
       </div>
       ${e ? `<div class="act-sec"><div class="lbl">Produtividade</div>${prodMiniHTML([e])}</div>` : ''}
       ${e ? actSectionHTML(e) : ''}
+      ${e && typeof tsTarefasSecaoHTML === 'function' ? tsTarefasSecaoHTML(db.get('tempo_time_entries', e.id) || e) : ''}
       ${e && typeof sbSecaoHTML === 'function' ? (typeof sbReintegra === 'function' && sbReintegra(e), sbSecaoHTML(db.get('tempo_time_entries', e.id) || e)) : ''}
       <div class="field"><label for="em-notes">Notas</label><textarea id="em-notes" class="input" name="notes">${esc(userNotes)}</textarea></div>
       <div class="grid2" style="align-items:start">

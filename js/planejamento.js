@@ -1504,7 +1504,7 @@ function planoBomDia(today) {
   if (dasF != null && dasF >= 0 && dasF <= 7) partes.push(`DAS vence ${dasF === 0 ? 'hoje' : dasF === 1 ? 'amanhã' : 'em ' + dasF + ' dias'} (${fmtMoney0(das.valor)}${das.estimado ? ', estimado' : ''}).`);
   if (cobr) partes.push(`${cobr} cobrança(s) em aberto nos Avisos.`);
   if (livre >= 2) { const prox = (typeof bhCases === 'function' ? bhCases() : []).find(c => !c.publicado_em && !c.feito && !c.recusado);
-    partes.push(`Sobram ${hh(livre)} livres: bom momento para um projeto pessoal${prox ? ` (próximo case do Behance: ${prox.nome})` : ''}.`); }
+    partes.push(`Sobram ${hh(livre)} livres: bom momento para um projeto pessoal.`); }
   horasAv.forEach(n => decideNotice(n, 'accepted', 'Resumido no Bom dia'));
   addNotice({ kind: 'bomdia', key: 'bomdia:' + today, title: `Bom dia! ${plan.length ? hh(Object.values(porP).reduce((a, b) => a + b, 0)) + ' planejadas hoje' : 'Dia livre no plano'}`, body: partes.join(' '), data: {} }, true);
 }
