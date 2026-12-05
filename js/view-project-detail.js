@@ -57,7 +57,7 @@ function projectDrawer(id, st) {
   const a = agencyOf(p), c = clientOf(p);
   const agencyChip = a ? tag(String(a.name || '').trim().slice(0, 2).toUpperCase(), a.color, { fg: partyFg('agency', a.id) }) : '<span class="faint small">Direto</span>';
   const tabs = [['time', 'Tempo'], ['overview', 'Visão geral'], ['tasks', `Tarefas (${db.where('tempo_tasks', t => t.project_id === id).length})`], ['content', 'Conteúdo'], ['revisions', `Revisões (${db.where('tempo_revisions', r => r.project_id === id).length})`], ['finance', 'Financeiro'], ['history', 'Histórico']];
-  const areaSection = (loc) => st.areaEdit === loc ? pdContent(p, loc) : pdContentPreview(p, loc);
+  const areaSection = (loc) => st.areaEdit === loc ? pdContent(p, loc, st.areaDraft) : pdContentPreview(p, loc);
   const body = {
     overview: (project) => pdOverview(project, areaSection('overview')),
     tasks: (project) => pdTasks(project) + pdContent(project, 'tasks'),
@@ -110,8 +110,8 @@ function pdContentPreview(p, loc) {
     </div>
   </section>`;
 }
-function pdContent(p, loc = 'content') {
-  const area = pdAreaStored(p);
+function pdContent(p, loc = 'content', draft = null) {
+  const area = draft ? { ...pdAreaStored(p), ...draft } : pdAreaStored(p); /* rascunho: a tela é redesenhada em segundo plano e não pode apagar o que está sendo digitado */
   const cancelar = loc === 'overview' ? `<button type="button" class="btn pd-area-action" data-x="proj-area-cancel" data-tip="Descarta a edição e volta à leitura">Cancelar</button>` : '';
   return `<div class="pd-area">
     <section class="panel">
@@ -135,7 +135,7 @@ function pdContent(p, loc = 'content') {
               <button type="button" class="btn pd-area-link-close" data-x="proj-area-link-close" aria-label="Fechar sem aplicar" data-tip="Fechar sem aplicar (Esc)">${PD_ICO.x}</button>
             </div>
           </div>
-          <div class="pd-area-frame"><input id="pd-area-title" class="pd-area-title" aria-label="Título das observações" maxlength="160" value="${esc(area.title || '')}" placeholder="Ex.: briefing, referências, entregas">
+          <div class="pd-area-frame${(area.title || '').trim() || String(area.html || '').replace(/<[^>]*>/g, '').trim() ? ' has-text' : ''}"><input id="pd-area-title" class="pd-area-title" aria-label="Título das observações" maxlength="160" value="${esc(area.title || '')}" placeholder="Ex.: briefing, referências, entregas">
           <div class="input pd-area-editor" contenteditable="true" role="textbox" aria-label="Texto das observações" aria-multiline="true" data-pd-area-editor data-placeholder="Escreva as observações do projeto. Você pode formatar trechos e adicionar links.">${pdAreaSafeHtml(area.html || '')}</div>
           </div>
         </div>
@@ -410,6 +410,21 @@ function bindProjectDrawer(ly, id, st) {
     ly.box.querySelectorAll('[data-x="proj-area-style"]').forEach(i => i.classList.toggle('on', i.dataset.style === k));
   };
   const pdAreaFechaMenu = () => { const l = ly.box.querySelector('[data-pd-area-menu-list]'); if (l) l.hidden = true; ly.box.querySelector('[data-x="proj-area-style-toggle"]')?.setAttribute('aria-expanded', 'false'); };
+  /* o texto de exemplo some assim que algo é digitado (no título ou no texto) */
+  ly.box.addEventListener('input', (e) => {
+    const fr = e.target.closest?.('.pd-area-frame'); if (!fr) return;
+    const t = fr.querySelector('.pd-area-title')?.value.trim(), x = fr.querySelector('[data-pd-area-editor]')?.textContent.trim();
+    fr.classList.toggle('has-text', !!(t || x));
+    st.areaDraft = { title: fr.querySelector('.pd-area-title')?.value || '', html: pdAreaSafeHtml(fr.querySelector('[data-pd-area-editor]')?.innerHTML || '') };
+  });
+  /* colar: entra só texto/links/negrito do app, sem o fundo cinza e as fontes de onde veio */
+  ly.box.addEventListener('paste', (e) => {
+    const ed = e.target.closest?.('[data-pd-area-editor]'); if (!ed) return;
+    e.preventDefault();
+    const cd = e.clipboardData, html = cd?.getData('text/html'), txt = cd?.getData('text/plain') || '';
+    const safe = html ? pdAreaSafeHtml(html) : esc(txt).replace(/\r?\n/g, '<br>');
+    document.execCommand('insertHTML', false, safe);
+  });
   ly.box.addEventListener('keyup', (e) => { if (e.target.closest?.('[data-pd-area-editor]')) pdAreaSync(); });
   ly.box.addEventListener('mouseup', (e) => { if (e.target.closest?.('[data-pd-area-editor]')) setTimeout(pdAreaSync, 0); });
   ly.box.addEventListener('click', (e) => {
@@ -436,15 +451,15 @@ function bindProjectDrawer(ly, id, st) {
       if (!next) return;
       setTaskStatus(t, next.id); toast(statusCat(next.id) === 'done' ? 'Tarefa concluída' : 'Tarefa reaberta'); return;
     }
-    if (x === 'proj-area-edit') { st.areaEdit = b.dataset.loc || st.tab; ly.refresh(); return; }
-    if (x === 'proj-area-cancel') { st.areaEdit = null; ly.refresh(); return; }
+    if (x === 'proj-area-edit') { st.areaEdit = b.dataset.loc || st.tab; st.areaDraft = null; ly.refresh(); return; }
+    if (x === 'proj-area-cancel') { st.areaEdit = null; st.areaDraft = null; ly.refresh(); return; }
     if (x === 'proj-area-save') {
       const title = ly.box.querySelector('#pd-area-title')?.value.trim() || '';
       const editor = ly.box.querySelector('[data-pd-area-editor]');
       const html = pdAreaSafeHtml(editor?.innerHTML || '');
       const areas = { ...(db.setting('projAreas', {}) || {}) };
       areas[id] = { title, html, updated_at: nowISO() };
-      db.setSetting('projAreas', areas); st.areaEdit = null; ly.refresh(); toast('Observações salvas no projeto'); return;
+      db.setSetting('projAreas', areas); st.areaEdit = null; st.areaDraft = null; ly.refresh(); toast('Observações salvas no projeto'); return;
     }
     if (x === 'proj-area-link') {
       const pop = ly.box.querySelector('[data-pd-area-link-pop]');
@@ -453,7 +468,7 @@ function bindProjectDrawer(ly, id, st) {
       if (!pop || !input || !editor) return;
       /* V3.03.53: o campo ficava longe porque a gaveta tem transform (position:fixed se perde). Agora ele é posicionado dentro da barra de formatação, logo abaixo dela. */
       const tb = pop.parentElement.getBoundingClientRect(); const rect = pdAreaRange && !pdAreaRange.collapsed ? pdAreaRange.getBoundingClientRect() : b.getBoundingClientRect();
-      const width = Math.min(680, tb.width);
+      const width = Math.min(820, tb.width);
       pop.style.left = `${Math.max(0, Math.min(rect.left - tb.left, tb.width - width))}px`;
       pop.style.top = `${tb.height + 6}px`;
       pop.hidden = false; input.value = ''; requestAnimationFrame(() => input.focus()); return;

@@ -5871,3 +5871,15 @@ html.v3 .project-drawer .pd-area-link-pop .pd-area-link-close svg { width:30px; 
   html.v3 .project-drawer .pd-area-menu-i .pd-mi-ck svg { width:30px; height:30px; margin:-2px; }
   html.v3 .project-drawer .pd-area-editor a, html.v3 .project-drawer .pd-area-view a { cursor:pointer; }
 }
+
+
+/* V3.03.82 — Observações: igual ao Figma "Aplicar 01/02" (placeholder leve, vão antes da dica, campo de link 820, fechar vermelho) */
+@media (min-width:861px) {
+  html.v3 .project-drawer .pd-area-frame .pd-area-title::placeholder { color:#A8A8A8; font:300 25px/normal Sora, var(--font-ui), sans-serif; opacity:1; }
+  html.v3 .project-drawer .pd-area-frame.has-text .pd-area-title::placeholder { color:transparent !important; }
+  html.v3 .project-drawer .pd-area-frame .pd-area-editor:empty::before { content:none !important; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-hint { margin-left:199px; white-space:nowrap; }
+  html.v3 .project-drawer .pd-area-link-pop { width:820px; }
+  html.v3 .project-drawer .pd-area-link-pop .pd-area-link-close { background:#E5484D !important; color:#fff !important; }
+  html.v3 .project-drawer .pd-area-link-pop .pd-area-link-close:hover { background:#C93A3F !important; color:#fff !important; }
+}
