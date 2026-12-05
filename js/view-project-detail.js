@@ -13,6 +13,21 @@ function horaLer(v) {
 const horaTxt = (v) => v ? v.replace(':', 'h').replace(/h00$/, 'h') : '';
 /* (antes) Hora em passos de 15 min num <select> (o campo de hora escondido não abre no app do Mac). */
 const horaOpcoesHTML = (v) => `<option value="">—</option>` + Array.from({ length: 96 }, (_, i) => { const h = String(Math.floor(i / 4)).padStart(2, '0') + ':' + String(i % 4 * 15).padStart(2, '0'); return `<option value="${h}"${h === v ? ' selected' : ''}>${h.replace(':', 'h')}</option>`; }).join('') + (v && !/:(00|15|30|45)$/.test(v) ? `<option value="${v}" selected>${v.replace(':', 'h')}</option>` : '');
+/* Ícones da gaveta do projeto, iguais aos do Figma (cor via currentColor). */
+const PD_ICO = {
+  playH: '<svg class="pd-play-h" viewBox="-1 -1 22.9539 27.7895" aria-hidden="true"><path d="M4.57229 22.9758L16.8021 15.4497C18.7057 14.2783 18.7057 11.5112 16.8021 10.3398L4.57229 2.81372C2.57348 1.58368 0 3.02173 0 5.36869V20.4208C0 22.7677 2.57348 24.2058 4.57229 22.9758Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  play: '<svg viewBox="0 0 38 38" aria-hidden="true"><path d="M14.8 12.9c0-.9.9-1.4 1.6-1l8.5 5.2c.6.4.6 1.3 0 1.7l-8.5 5.2c-.7.4-1.6-.1-1.6-1V12.9Z" fill="currentColor"/></svg>',
+  dots: '<svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="10.67" cy="19" r="2.67" fill="currentColor"/><circle cx="19" cy="19" r="2.67" fill="currentColor"/><circle cx="27.33" cy="19" r="2.67" fill="currentColor"/></svg>',
+  tick: '<svg viewBox="0 0 38 38" aria-hidden="true"><path d="M11 19.1333L16.6 24.7333L27 13.2667" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  x: '<svg viewBox="0 0 38 38" aria-hidden="true"><path d="M13 13L25 25M25 13L13 25" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  plus: '<svg viewBox="0 0 38 38" aria-hidden="true"><path d="M19 10V28M10 19H28" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  trash: '<svg viewBox="0 0 25 27" aria-hidden="true"><path d="M1 4.125H24M6.01282 4.125V1H18.9872V4.125M4.39103 4.125L6.01282 26H18.9872L20.609 4.125M9.25641 10.375V19.75M15.7436 10.375V19.75" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  cal: '<svg viewBox="0 0 30.5 30.5" aria-hidden="true"><path d="M4.16667 4.16666H26.3333C28.0822 4.16666 29.5 5.58442 29.5 7.33332V26.3333C29.5 28.0822 28.0822 29.5 26.3333 29.5H4.16667C2.41776 29.5 1 28.0822 1 26.3333V7.33332C1 5.58442 2.41776 4.16666 4.16667 4.16666ZM21.5833 1V7.33333M8.91667 1V7.33333M1 12.0833H29.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  edit: '<svg viewBox="0 0 70 70" aria-hidden="true"><path d="M35 47.3333H50" stroke="currentColor" stroke-width="2" fill="none"/><path d="M42.5 19.8333C43.163 19.1703 44.0623 18.7978 45 18.7978C45.9377 18.7978 46.837 19.1703 47.5 19.8333C48.163 20.4964 48.5355 21.3957 48.5355 22.3333C48.5355 23.271 48.163 24.1703 47.5 24.8333L28.3333 44L21.6667 45.6667L23.3333 39L42.5 19.8333Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  close: '<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M33 11L11 33M11 11L33 33" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+};
+/* 14/12/26 às 14h30 (ano com 2 dígitos, como no Figma) */
+const pdDataHora = (dia, hora) => dia ? `${String(dia).slice(8, 10)}/${String(dia).slice(5, 7)}/${String(dia).slice(2, 4)}${hora ? ' às ' + horaTxt(hora) : ''}` : '';
 /* =====================================================================
    DETALHE DO PROJETO (gaveta lateral)
    ===================================================================== */
@@ -24,7 +39,7 @@ function openProject(id, tab = 'time') {
     onMount: (ly) => bindProjectDrawer(ly, id, st)
   });
   l.box.classList.add('project-drawer');
-  const syncProjectDrawerScale = () => document.documentElement.style.setProperty('--project-drawer-scale', String(Math.min(1, window.innerHeight / 1992)));
+  const syncProjectDrawerScale = () => document.documentElement.style.setProperty('--project-drawer-scale', String(Math.min(1, window.innerHeight / 2192)));
   syncProjectDrawerScale();
   if (!window.__projectDrawerScaleListener) {
     window.addEventListener('resize', syncProjectDrawerScale, { passive: true });
@@ -47,11 +62,13 @@ function projectDrawer(id, st) {
     content: (project) => pdContent(project, 'content'),
     time: pdTime, revisions: pdRevisions, finance: pdFinance, history: pdHistory
   }[st.tab](p);
-  return `<div class="dh project-drawer-head"><div class="grow"><div class="row small project-drawer-tags" style="gap:6px">${a ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="agency" data-id="${a.id}" data-tip="Abrir agência">${agencyChip}</button>` : agencyChip}${c ? `<button type="button" class="btn-plain project-client-chip" data-x="open-party" data-kind="client" data-id="${c.id}" data-tip="Abrir cliente">${tag(c.name, c.color, { fg: partyFg('client', c.id) })}</button>` : '<span class="faint small">Sem cliente</span>'}</div><h2>${esc(p.name)}</h2></div>
-    <button class="btn sm" data-x="track" data-tip="Começar a registrar tempo neste projeto">${icon('play')} Registrar tempo</button><button class="btn icon ghost" data-x="edit-project" aria-label="Editar dados" data-tip="Editar os dados do projeto">${icon('edit')}</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar o projeto">${icon('x')}</button></div>
+  const chipCli = c ? `<button type="button" class="btn-plain project-client-chip" data-x="open-party" data-kind="client" data-id="${c.id}" data-tip="Abrir cliente">${tag(c.name, c.color, { fg: partyFg('client', c.id) })}</button>` : '<span class="faint small">Sem cliente</span>';
+  const chipAg = a ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="agency" data-id="${a.id}" data-tip="Abrir agência">${agencyChip}</button>` : agencyChip;
+  return `<div class="dh project-drawer-head"><h2>${esc(p.name)}</h2><div class="pd-h-dir"><div class="pd-h-chips project-drawer-tags">${chipAg}${chipCli}</div>
+    <button class="btn icon" data-x="track" aria-label="Registrar tempo" data-tip="Começar a registrar tempo neste projeto">${PD_ICO.playH}</button><button class="btn icon" data-x="edit-project" aria-label="Editar dados" data-tip="Editar os dados do projeto">${PD_ICO.edit}</button><button class="btn icon" data-act="close-layer" aria-label="Fechar" data-tip="Fechar o projeto">${PD_ICO.close}</button></div></div>
   <div class="tabs" role="tablist">${tabs.map(([k, lab]) => `<button class="${st.tab === k ? 'on' : ''}" data-tab="${k}" role="tab">${lab}</button>`).join('')}</div>
   <div class="db">${body}</div>
-  <div class="df"><button class="btn danger solid left" data-x="del-project" data-tip="Excluir o projeto e seus dados">${icon('trash')} Excluir</button><button class="btn" data-x="archive" data-tip="Arquivar este projeto">${p.archived ? 'Desarquivar' : 'Arquivar'}</button><button class="btn" data-x="edit-project" data-tip="Editar os dados do projeto">${icon('edit')} Editar dados</button></div>`;
+  <div class="df"><button class="btn danger solid left" data-x="del-project" data-tip="Excluir o projeto e seus dados">${PD_ICO.trash} Excluir</button><button class="btn pd-f-cal" data-act="pd-cal" data-id="${p.id}" data-tip="Abrir o Calendário na semana deste projeto">${PD_ICO.cal} Ver no Calendário</button>${st.tab === 'tasks' ? `<button class="btn pd-f-flow" data-x="open-flow" data-id="${p.id}" data-tip="Ver as tarefas deste projeto como fluxo em nós">Ver fluxo em nós</button>` : ''}<span class="grow"></span><button class="btn" data-x="archive" data-tip="Arquivar este projeto">${p.archived ? 'Desarquivar' : 'Arquivar'}</button><button class="btn" data-x="edit-project" data-tip="Editar os dados do projeto">Editar dados</button></div>`;
 }
 
 function pdAreaLinkHref(raw) {
@@ -103,7 +120,7 @@ function pdContent(p, loc = 'content') {
           <div class="pd-area-toolbar">
             <button type="button" class="btn pd-area-action" data-x="proj-area-link" aria-label="Inserir link" data-tip="Vincula um endereço ao texto selecionado">${pdAreaLinkIcon()}</button>
             <button type="button" class="btn pd-area-action pd-area-format-bold" data-x="proj-area-format" data-format="bold" aria-label="Negrito" data-tip="Aplicar ou remover negrito"><b>B</b></button>
-            <button type="button" class="btn pd-area-action pd-area-format-italic" data-x="proj-area-format" data-format="italic" aria-label="Itálico" data-tip="Aplicar ou remover itálico"><i>I</i></button>
+            <button type="button" class="btn pd-area-action pd-area-format-italic" data-x="proj-area-format" data-format="italic" aria-label="Itálico" data-tip="Aplicar ou remover itálico">I</button>
             <select class="btn pd-area-action pd-area-style" data-pd-area-style aria-label="Estilo do texto" data-tip="Escolher texto, título ou estilo leve">
               <option value="p">Texto</option><option value="h2">Título</option><option value="h3">Subtítulo</option><option value="light">Leve</option>
             </select>
@@ -188,12 +205,12 @@ function pdTasks(p) {
     if (!isSub && t.tipo === 'reuniao') {   // tarefa fixa de reuniões: sem prazo, sem status, fora do planejamento; só soma o tempo
       const ms = taskMs(t.id);
       return `<div class="tk tk-reuniao"><div class="tk-l">
-        <div class="tk-nome"><span class="tk-nome-l"><span class="tk-grip tk-grip-fantasma" aria-hidden="true"><svg viewBox="0 0 8 12"><circle cx="2" cy="2" r="1.1"/></svg></span><span class="tk-subtg vazio" aria-hidden="true"></span><input class="tk-in n tk-reu-n" value="${esc(t.name)}" data-pd="tname" data-id="${t.id}" aria-label="Nome" style="--w:${Math.max(4, String(t.name).length + 1)}ch"><span class="tk-reu-ico" data-tip="Tarefa fixa de reuniões: todo registro de reunião deste projeto sem tarefa entra aqui sozinho. Sem prazo e fora do planejamento.">${icon('users')}</span></span><span class="tk-dep">Tarefa fixa · só soma o tempo</span></div>
+        <div class="tk-nome"><span class="tk-nome-l"><span class="tk-grip tk-grip-fantasma" aria-hidden="true"><svg viewBox="0 0 8 12"><circle cx="2" cy="2" r="1.1"/></svg></span><span class="tk-subtg vazio" aria-hidden="true"></span><input class="tk-in n tk-reu-n" value="${esc(t.name)}" data-pd="tname" data-id="${t.id}" aria-label="Nome" style="--w:${Math.max(4, String(t.name).length + 1)}ch"><span class="tk-reu-ico" data-tip="Tarefa fixa de reuniões: todo registro de reunião deste projeto sem tarefa entra aqui sozinho. Sem prazo e fora do planejamento.">${icon('users')}</span></span></div>
         <span class="tk-resp"></span>
         <div class="tk-st"><span class="tk-reu-tag" data-tip="Não tem prazo nem entra no planejamento; só vai somando o tempo das reuniões">Fixa</span></div>
-        <div class="tk-tempo"><span class="tk-t1"><b>${tkHHMM(ms / 60e3)}</b><i>(trabalhado)</i></span></div>
+        <div class="tk-tempo"><span class="tk-t1"><b>${tkHHMM(ms / 60e3)}</b><i>Em Reunião</i></span></div>
         <div class="tk-prazo"><span class="tk-data"><span class="tk-dv faint" data-tip="Reuniões não têm prazo">sem prazo</span></span></div>
-        <span class="tk-acoes"><button class="btn sm icon ghost" data-x="track-task" data-id="${t.id}" aria-label="Registrar reunião" title="Começar a registrar uma reunião deste projeto">${icon('play')}</button></span></div></div>`;
+        <span class="tk-acoes"><button class="btn sm icon ghost" data-x="track-task" data-id="${t.id}" aria-label="Registrar reunião" title="Começar a registrar uma reunião deste projeto">${PD_ICO.play}</button></span></div></div>`;
     }
     const liq = isSub ? db.where('tempo_time_entries', e => e.task_id === t.id).reduce((s, e) => s + entryMs(e), 0) + (typeof sbSubMs === 'function' ? sbSubMs(t.id) : 0) : taskMs(t.id);
     const bruto = db.where('tempo_time_entries', e => (isSub ? e.task_id === t.id : (e.task_id === t.id || subtasksOf(t.id).some(x => x.id === e.task_id)))).reduce((s, e) => s + entryBrutoMs(e), 0);
@@ -201,19 +218,19 @@ function pdTasks(p) {
     const deps = (Array.isArray(t.depends_on) ? t.depends_on : []).map(d => db.get('tempo_tasks', d)?.name).filter(Boolean);
     const rel = tkPrazoRel(t);
     const fimPlan = fila[t.id]?.fim;
-    const estimativa = !t.deadline && fimPlan ? `${fmtDate(ymd(fimPlan))} às ${planoHora(fimPlan.getHours() + fimPlan.getMinutes() / 60).replace(':', 'h').replace(/h00$/, 'h')}` : '';
+    const estimativa = !t.deadline && fimPlan ? pdDataHora(ymd(fimPlan), planoHora(fimPlan.getHours() + fimPlan.getMinutes() / 60)) : '';
     const sugMs = !isSub && typeof subSugTotal === 'function' && subtasksOf(t.id).length ? subSugTotal(t) : 0;
     return `<div class="tk ${isSub ? 'sub' : ''}${aberto ? ' aberta' : ''}${concluida ? ' done' : ''}${souEu(t.owner) ? '' : ' outro'}"${souEu(t.owner) ? '' : ` data-tip="${esc('Tarefa de outra pessoa\nResponsável: ' + (t.owner || '—'))}"`}>
     <div class="tk-l">
-      <button type="button" class="tk-row-check" data-x="tk-toggle-done" data-id="${t.id}" aria-label="${concluida ? 'Reabrir tarefa' : 'Marcar tarefa como concluída'}" title="${concluida ? 'Reabrir tarefa' : 'Marcar como concluída'}">${concluida ? icon('ok') : ''}</button>
+      <button type="button" class="tk-row-check" data-x="tk-toggle-done" data-id="${t.id}" aria-label="${concluida ? 'Reabrir tarefa' : 'Marcar tarefa como concluída'}" title="${concluida ? 'Reabrir tarefa' : 'Marcar como concluída'}">${concluida ? PD_ICO.tick : ''}</button>
       <div class="tk-nome"><span class="tk-nome-l">${!isSub ? `<span class="tk-grip" draggable="true" data-tk-grip data-tip="Arraste para mudar a ordem da tarefa na lista"><svg viewBox="0 0 8 12" aria-hidden="true"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="6" r="1.1"/><circle cx="6" cy="6" r="1.1"/><circle cx="2" cy="10" r="1.1"/><circle cx="6" cy="10" r="1.1"/></svg></span>` : ''}${!isSub && subtasksOf(t.id).length ? (() => { const f = tkSubFechada(t.id), n = subtasksOf(t.id).length; return `<button type="button" class="tk-subtg${f ? ' fechada' : ''}" data-x="tk-subtg" data-id="${t.id}" aria-expanded="${!f}" aria-label="${f ? 'Mostrar' : 'Esconder'} as subtarefas" data-tip="${f ? `Mostrar as ${n} subtarefas` : `Esconder as ${n} subtarefas`}">${icon(f ? 'chevR' : 'chevD')}${f ? `<span class="tk-subn">${n}</span>` : ''}</button>`; })() : (!isSub ? '<span class="tk-subtg vazio" aria-hidden="true"></span>' : '')}<input class="tk-in n" value="${esc(t.name)}" data-pd="tname" data-id="${t.id}" aria-label="Nome"${liq || est ? ` data-tip="${esc(`Líquido ${fmtDur(liq)} · bruto ${fmtDur(bruto)}${est ? ' · estimado ' + fmtH(est * 36e5) : ''}`)}"` : ''}></span>${deps.length ? `<span class="tk-dep">(Depende de ${deps.length > 1 ? deps.length + ' tarefas' : esc(deps[0])})</span>` : ''}</div>
       <input class="tk-in tk-resp" value="${esc(t.owner || '')}" placeholder="—" data-pd="owner" data-id="${t.id}" aria-label="Responsável">
       <div class="tk-st">${comboBtn('work', t.status_id, 'task-status', t.id, { curto: true })}</div>
       ${tkTempoHTML(t, liq, fila)}
       <div class="tk-prazo${estimativa ? ' has-estimativa' : ''}"><label class="tk-data" data-tip="${esc(t.deadline ? `Entrega da tarefa\n${fmtDate(t.deadline)}${t.deadline_time ? ' às ' + horaTxt(t.deadline_time) : ''}${rel ? ' · ' + rel.txt : ''}\nClique para mudar a data` : estimativa ? `Entrega estimada\n${estimativa}\nClique para definir a data` : 'Entrega da tarefa\nSem prazo. Clique para definir a data')}"><span class="tk-dv">${t.deadline ? fmtDate(t.deadline) : estimativa ? 'Entrega estimada' : '<span class="faint">sem prazo</span>'}</span>${estimativa ? `<span class="tk-estimativa">${esc(estimativa)}</span>` : rel ? `<span class="tk-rel ${rel.c}">${rel.txt}</span>` : ''}<input type="date" value="${t.deadline || ''}" data-pd="tdl" data-id="${t.id}" aria-label="Prazo"></label>
       <label class="tk-hora"${t.deadline_time ? ` data-tip="${esc(`Hora da entrega\n${horaTxt(t.deadline_time)}${t.deadline ? ' de ' + fmtDate(t.deadline) : ''}\nDigite para mudar (18h, 18:30…)`)}"` : ''}${!t.deadline_time && fila[t.id]?.fim && fila[t.id].resto > 0 ? ` data-tip="${esc(`Hora da entrega\nSem hora de entrega. Pelo planejamento fica pronta ${fmtDate(ymd(fila[t.id].fim))} às ${planoHora(fila[t.id].fim.getHours() + fila[t.id].fim.getMinutes() / 60)}.\nClique para definir a hora da entrega.`)}"` : ''}><input class="tk-hin" data-pd="thora" data-id="${t.id}" value="${horaTxt(t.deadline_time)}" placeholder="${fila[t.id]?.fim && fila[t.id].resto > 0 ? `≈${planoHora(fila[t.id].fim.getHours() + fila[t.id].fim.getMinutes() / 60).replace(':', 'h')}`.replace(/h00$/, 'h') : '--h--'}" aria-label="Hora do prazo (digite 18h, 18:30…)" autocomplete="off"></label></div>
-      <span class="tk-acoes">${souEu(t.owner) ? `<button class="btn sm icon ghost" data-x="track-task" data-id="${t.id}" aria-label="Registrar tempo">${icon('play')}</button>` : ''}<button class="btn sm icon ghost${!isSub && sugMs ? ' tem-sug' : ''}" data-x="tk-abrir" data-id="${t.id}"${!(!isSub && sugMs) ? ` data-tip="${aberto ? 'Fechar as opções da tarefa' : 'Mais opções: status, tipo, dependências, subtarefa, ajuste, excluir'}"` : ''} aria-label="${aberto ? 'Fechar as opções' : 'Mais opções'}" aria-expanded="${aberto}"${!isSub && sugMs ? ` data-tip="${esc(`Sugestão por programa
-${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${icon(aberto ? 'chevU' : 'dots')}</button></span>
+      <span class="tk-acoes">${souEu(t.owner) ? `<button class="btn sm icon ghost" data-x="track-task" data-id="${t.id}" aria-label="Registrar tempo">${PD_ICO.play}</button>` : ''}<button class="btn sm icon ghost${!isSub && sugMs ? ' tem-sug' : ''}" data-x="tk-abrir" data-id="${t.id}"${!(!isSub && sugMs) ? ` data-tip="${aberto ? 'Fechar as opções da tarefa' : 'Mais opções: status, tipo, dependências, subtarefa, ajuste, excluir'}"` : ''} aria-label="${aberto ? 'Fechar as opções' : 'Mais opções'}" aria-expanded="${aberto}"${!isSub && sugMs ? ` data-tip="${esc(`Sugestão por programa
+${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? icon('chevU') : PD_ICO.dots}</button></span>
     </div>
     ${aberto ? `<div class="tk-mais-p"><div class="tk-op-grupos">
       <div class="tk-op"><span class="tk-op-l">Status</span><label class="check small tk-op-c" data-tip="Ligado: mudar o status do projeto muda o desta tarefa também. Desligado: a tarefa tem o status dela e não acompanha o projeto"><input type="checkbox" data-x-chk="tk-herda" data-id="${t.id}" ${t.status_inherited !== false ? 'checked' : ''}> Segue o projeto</label>
@@ -231,21 +248,36 @@ ${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${icon(aberto
     </div>` : ''}
   </div>`;
   };
-  const entHTML = (e) => `<div class="tk-entrega" data-ent="${e.id}"><span class="tk-ent-a"><span class="tk-ent-grip" draggable="true" data-ent-grip title="Arraste para mudar de lugar entre as tarefas"><svg viewBox="0 0 8 12" aria-hidden="true"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="6" r="1.1"/><circle cx="6" cy="6" r="1.1"/><circle cx="2" cy="10" r="1.1"/><circle cx="6" cy="10" r="1.1"/></svg></span>
-    <input class="tk-ent-nome" value="${esc(e.nome || '')}" placeholder="ENTREGA" data-ent-f="nome" aria-label="Nome da entrega" style="width:${(Math.max(8, String(e.nome || '').length + 1) * .74).toFixed(2)}em" oninput="this.style.width=(Math.max(8,this.value.length+1)*.74).toFixed(2)+'em'"></span>
-    <span class="tk-ent-linha"></span>
-    <span class="tk-ent-b"><span class="tk-ent-dl">DEADLINE</span>
-    <label class="tk-ent-v"><span>${e.dia ? fmtDate(e.dia) : 'data'}</span><input type="date" value="${e.dia || ''}" data-ent-f="dia" aria-label="Data da entrega"></label>
-    <label class="tk-ent-v"><input class="tk-hin ent" data-ent-f="hora" value="${horaTxt(e.hora || '19:00')}" placeholder="19h" aria-label="Hora da entrega (digite 18h, 18:30…)" autocomplete="off"></label>
-    <button type="button" class="tk-ent-x" data-x="ent-del" data-id="${e.id}" aria-label="Apagar entrega" title="Apagar entrega">×</button></span></div>`;
+  /* Entrega (deadline): fechada (preta) quando todas as tarefas dela estão concluídas; aberta (roxa) enquanto falta. */
+  const entDas = projEntregaDasTarefas(p.id);
+  const entHTML = (e) => {
+    const grupo = tks.filter(t => entDas[t.id] && entDas[t.id].id === e.id && statusCat(t.status_id) !== 'cancelled');
+    const fechada = grupo.length > 0 && grupo.every(t => statusCat(t.status_id) === 'done');
+    let linha1;
+    if (fechada) {
+      const fins = grupo.flatMap(t => db.where('tempo_time_entries', x => x.task_id === t.id || subtasksOf(t.id).some(sb => sb.id === x.task_id))).map(x => entryEnd(x)).filter(Boolean).sort();
+      const fim = fins.length ? new Date(fins[fins.length - 1]) : null;
+      linha1 = `<b>Entregue em</b><span>${fim ? pdDataHora(ymd(fim), planoHora(fim.getHours() + fim.getMinutes() / 60)) : '—'}</span>`;
+    } else {
+      const fins = grupo.map(t => fila[t.id]?.fim).filter(Boolean).sort((x, y) => x - y);
+      const fim = fins.length ? fins[fins.length - 1] : null;
+      linha1 = `<b>Prevista para</b><span>${fim ? pdDataHora(ymd(fim), planoHora(fim.getHours() + fim.getMinutes() / 60)) : '—'}</span>`;
+    }
+    return `<div class="tk-entrega${fechada ? ' fechada' : ''}" data-ent="${e.id}"><span class="tk-ent-chk" draggable="true" data-ent-grip data-tip="${fechada ? 'Todas as tarefas desta entrega estão concluídas.\n' : ''}Arraste para mudar de lugar entre as tarefas">${fechada ? PD_ICO.tick : ''}</span>
+    <input class="tk-ent-nome" value="${esc(e.nome || '')}" placeholder="ENTREGA" data-ent-f="nome" aria-label="Nome da entrega">
+    <span class="tk-ent-i1" data-tip="${fechada ? 'Quando a última tarefa desta entrega terminou' : 'Quando a entrega fica pronta pelo planejamento'}">${linha1}</span>
+    <span class="tk-ent-i2"><b>Deadline</b><span class="tk-ent-dv"><label class="tk-ent-v" data-tip="Data do deadline. Clique para mudar"><span>${e.dia ? pdDataHora(e.dia, '') : 'data'}</span><input type="date" value="${e.dia || ''}" data-ent-f="dia" aria-label="Data da entrega"></label><span class="tk-ent-as"> às </span><label class="tk-ent-v" data-tip="Hora do deadline. Digite 18h, 18:30…"><input class="tk-hin ent" data-ent-f="hora" value="${horaTxt(e.hora || '19:00')}" placeholder="19h" aria-label="Hora da entrega (digite 18h, 18:30…)" autocomplete="off"></label></span></span>
+    <span class="tk-ent-bt"><button type="button" class="btn icon tk-ent-b1" data-x="ent-edit" data-id="${e.id}" aria-label="Editar entrega" data-tip="Editar o nome desta entrega">${PD_ICO.dots}</button><button type="button" class="btn icon tk-ent-b2" data-x="ent-del" data-id="${e.id}" aria-label="Apagar entrega" data-tip="Apagar esta entrega (as tarefas continuam)">${PD_ICO.x}</button></span></div>`;
+  };
   // esconder cancelados (24/11): caixinha ao lado de "Ver no Calendário"; vale para todos os projetos
   const semCanc = !!db.setting('tkEsconderCancelados', false);
   const nCanc = tks.filter(t => statusCat(t.status_id) === 'cancelled').length;
   const seq = projSequencia(p.id).filter(x => !(semCanc && x.tipo === 'tarefa' && statusCat(x.t.status_id) === 'cancelled'));
-  return `<div class="row pd-task-actions">${typeof tkResolverBarraHTML === 'function' ? tkResolverBarraHTML(p.id) : ''}${nCanc ? `<label class="check small" style="margin-right:auto" data-tip="Esconde as tarefas canceladas desta lista (vale para todos os projetos)"><input type="checkbox" data-x-chk="esc-canc" ${semCanc ? 'checked' : ''}> Esconder canceladas (${nCanc})</label>` : ''}${!tks.some(t => t.tipo === 'reuniao') ? `<button class="btn sm ghost" data-x="tk-reuniao" data-id="${p.id}" data-tip="Cria a tarefa fixa “Reuniões”: sem prazo, fora do planejamento, só soma o tempo das reuniões. Reuniões sem tarefa deste projeto entram nela sozinhas">${icon('plus')} Tarefa de reuniões</button>` : ''}<button class="btn sm" data-act="pd-cal" data-id="${p.id}">${icon('cal')} Ver no Calendário</button><button class="btn sm" data-x="open-flow" data-id="${p.id}">Ver fluxo em nós</button></div>
+  const barraAcoes = `${typeof tkResolverBarraHTML === 'function' ? tkResolverBarraHTML(p.id) : ''}${nCanc ? `<label class="check small" style="margin-right:auto" data-tip="Esconde as tarefas canceladas desta lista (vale para todos os projetos)"><input type="checkbox" data-x-chk="esc-canc" ${semCanc ? 'checked' : ''}> Esconder canceladas (${nCanc})</label>` : ''}${!tks.some(t => t.tipo === 'reuniao') ? `<button class="btn sm ghost" data-x="tk-reuniao" data-id="${p.id}" data-tip="Cria a tarefa fixa “Reuniões”: sem prazo, fora do planejamento, só soma o tempo das reuniões. Reuniões sem tarefa deste projeto entram nela sozinhas">${icon('plus')} Tarefa de reuniões</button>` : ''}`;
+  return `${barraAcoes.trim() ? `<div class="row pd-task-actions">${barraAcoes}</div>` : ''}
   <div class="panel tk-lista"><div class="panel-b tight">${tks.length ? seq.map(x => x.tipo === 'entrega' ? entHTML(x.e) : row(x.t) + (tkSubFechada(x.t.id) ? '' : subtasksOf(x.t.id).map(s => row(s, true)).join(''))).join('') : `<div class="empty small">Nenhuma tarefa. <button class="btn sm" data-x="video-flow" data-id="${p.id}">Criar fluxo de vídeo pré-montado</button></div>`}</div></div>
-  <div class="panel tk-novas"><div class="panel-b tight"><form class="tk-nova" data-form="add-task"><button type="submit" class="tk-nova-i" aria-label="Adicionar" title="Adicionar">${icon('plus')}</button><input class="tk-in grow" name="name" placeholder="Nova tarefa (Enter para adicionar)" aria-label="Nova tarefa"></form>
-  <form class="tk-nova" data-form="add-ent"><button type="submit" class="tk-nova-i" aria-label="Adicionar" title="Adicionar">${icon('plus')}</button><input class="tk-in grow" name="name" placeholder="Deadline (Enter para adicionar)" aria-label="Nova entrega (deadline)"></form></div></div>`;
+  <div class="panel tk-novas"><div class="panel-b tight"><form class="tk-nova" data-form="add-task"><button type="submit" class="tk-nova-i" aria-label="Adicionar tarefa" data-tip="Adicionar a tarefa">${PD_ICO.plus}</button><input class="tk-in grow" name="name" placeholder=" " aria-label="Nova tarefa" autocomplete="off"><span class="tk-nova-ph" aria-hidden="true"><span>Nova tarefa</span><span>(Enter para adicionar)</span></span></form>
+  <form class="tk-nova" data-form="add-ent"><button type="submit" class="tk-nova-i" aria-label="Adicionar deadline" data-tip="Adicionar o deadline">${PD_ICO.plus}</button><input class="tk-in grow" name="name" placeholder=" " aria-label="Nova entrega (deadline)" autocomplete="off"><span class="tk-nova-ph" aria-hidden="true"><span>Deadline</span><span>(Enter para adicionar)</span></span></form></div></div>`;
 }
 const TK_ABERTAS = new Set();
 /* Subtarefas recolhidas por tarefa (setinha antes do nome); fica salvo. */
@@ -414,6 +446,7 @@ function bindProjectDrawer(ly, id, st) {
     if (x === 'inherit') resetTaskInheritance(db.get('tempo_tasks', bid));
     if (x === 'tk-resolver') return tkResolver(bid);
     if (x === 'tk-alerta') { e.preventDefault(); return tkAlerta(db.get('tempo_tasks', bid), b.dataset.k); }
+    if (x === 'ent-edit') { const inp = ly.box.querySelector(`[data-ent="${bid}"] .tk-ent-nome`); if (inp) { inp.focus(); inp.select(); } return; }
     if (x === 'ent-del') { if (!await confirmBox({ title: 'Apagar esta entrega?', body: 'As tarefas continuam; só o deadline some.', ok: 'Apagar', danger: true })) return; projEntregasSalvar(id, projEntregas(id).filter(z => z.id !== bid)); db.emit(); return; }
     if (x === 'tk-subtg') { const l = [...(db.setting('tkSubFechadas', []) || [])]; const i = l.indexOf(bid); if (i >= 0) l.splice(i, 1); else l.push(bid); db.setSetting('tkSubFechadas', l); ly.refresh(); return; }
     if (x === 'tk-abrir') { TK_ABERTAS.has(bid) ? TK_ABERTAS.delete(bid) : TK_ABERTAS.add(bid); ly.refresh(); return; }

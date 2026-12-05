@@ -71,8 +71,8 @@ function tkTempoHTML(t, liqMs, fila) {
   const aviso1 = estourou && ok ? `<button class="tk-alerta" data-x="tk-alerta" data-k="estourou" data-id="${t.id}" data-tip="${esc(`Passou ${tkHHMM(feito - prev)} do previsto (${tkHHMM(prev)}).\nClique para ajustar.`)}">${icon('alert')}</button>` : '';
   const aviso2 = r?.aviso && ok ? `<button class="tk-alerta" data-x="tk-alerta" data-k="prazo" data-id="${t.id}" data-tip="${esc(`Não dá tempo para ${r.marco ? `a ${r.marco.nome || 'entrega'}` : 'a entrega'} (${tkQuando(r.entrega)}).\n${r.antes ? `Começa depois de “${r.antes.name}”, ~${tkQuando(r.ini)}` : `Começando agora`}; com ${tkHHMM(r.resto)} que faltam, fica pronta ~${tkQuando(r.fim)} (${tkHHMM(r.aviso.atraso)} depois).\nClique para ver as opções.`)}">${icon('alert')}</button>` : '';
   return `<div class="tk-tempo${estourou ? ' estourou' : ''}">
-    <span class="tk-t1">${aviso1}<b>${tkHHMM(feito)}</b><i>(trabalhado)</i></span>
-    <label class="tk-t2">${aviso2}<input class="tk-prev${pv.manual ? '' : ' sug'}${pv.chute ? ' chute' : ''}" value="${pv.manual ? tkHHMM(prev) : ''}" placeholder="${pv.manual ? '--:--' : '≈' + tkHHMM(prev)}" data-pd="tprev" data-id="${t.id}" aria-label="Tempo previsto (ex.: 2, 2:30, 1h30)" data-tip="${esc(tipPrev)}"><i>(previsto)</i></label>
+    <span class="tk-t1">${aviso1}<b>${tkHHMM(feito)}</b><i>Trabalhado</i></span>
+    <label class="tk-t2">${aviso2}<input class="tk-prev${pv.manual ? '' : ' sug'}${pv.chute ? ' chute' : ''}" value="${pv.manual ? tkHHMM(prev) : ''}" placeholder="${pv.manual ? '--:--' : '≈' + tkHHMM(prev)}" data-pd="tprev" data-id="${t.id}" aria-label="Tempo previsto (ex.: 2, 2:30, 1h30)" data-tip="${esc(tipPrev)}"><i>Previsto</i></label>
   </div>`;
 }
 /* Clique no ⚠: opções para resolver. */

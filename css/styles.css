@@ -5333,3 +5333,168 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .project-drawer .project-drawer-head > .btn.icon[data-x="edit-project"],
   html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"] { height: 44px !important; min-height: 44px !important; width: 44px; min-width: 44px; }
 }
+
+/* =====================================================================
+   V3.03.59 — gaveta do projeto igual ao Figma (Layout Tarefas, nó 77:11647).
+   Medidas do Mac (o dobro): a gaveta tem 1440 x 2192 e o app reduz com zoom.
+   ===================================================================== */
+@media (min-width:861px) {
+  html.v3 .project-drawer { height:2192px; border-radius:40px 0 0 40px; overflow:hidden; }
+  /* cabeçalho amarelo 141 */
+  html.v3 .drawer.project-drawer > .project-drawer-head { position:relative; display:block; flex:none; height:141px; min-height:141px; padding:0; gap:0; border:0; background:#ffc400; color:#000; }
+  html.v3 .project-drawer-head h2 { position:absolute; left:38px; top:34px; width:741px; height:88px; margin:0; font:800 70px/1.257 Sora, var(--font-ui), sans-serif; letter-spacing:0; color:#000; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html.v3 .pd-h-dir { position:absolute; right:41px; top:36px; display:flex; align-items:center; gap:20px; height:70px; }
+  html.v3 .pd-h-chips.project-drawer-tags { position:static; left:auto; top:auto; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; flex-wrap:nowrap; min-height:70px; height:70px; gap:0 !important; }
+  html.v3 .pd-h-chips .btn-plain { display:inline-flex; align-items:center; text-decoration:none; padding:0; }
+  html.v3 .pd-h-chips .tag { height:30px; min-height:30px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; padding:0 15.5px; border-radius:999px; font:500 21.495px/1 Sora, var(--font-ui), sans-serif; white-space:nowrap; }
+  html.v3 .pd-h-chips .project-client-chip .tag { min-width:178px; padding:0 22.5px; background:#fff !important; color:#358844 !important; }
+  html.v3 .pd-h-dir > .btn.icon { position:relative; width:70px; min-width:70px; height:70px; min-height:70px; margin:0; padding:0; border:0; border-radius:50%; background:#fff; color:#000; }
+  html.v3 .pd-h-dir > .btn.icon:hover { background:#121212; color:#fff; }
+  html.v3 .pd-h-dir > .btn.icon svg { width:70px; height:70px; }
+  html.v3 .pd-h-dir > .btn[data-act="close-layer"] svg { width:44px; height:44px; }
+  html.v3 .pd-h-dir > .btn[data-x="track"] svg.pd-play-h { position:absolute; left:26.3px; top:21.1px; width:22.95px; height:27.79px; }
+  /* abas: 1368 x 100 */
+  html.v3 .project-drawer .tabs { margin:42px 36px 0; height:100px; min-height:100px; padding:15px; gap:0; justify-content:space-between; background:#dedede; border-radius:98px; }
+  html.v3 .project-drawer .tabs button { flex:none; height:70px; padding:0 29px; border-radius:999px; font:600 25px/1 Sora, var(--font-ui), sans-serif; background:#fff; color:#000; }
+  html.v3 .project-drawer .tabs button.on { background:#000; color:#fff; }
+  html.v3 .project-drawer .tabs button:not(.on):hover { background:#000; color:#fff; }
+  html.v3 .project-drawer .db { padding:42px 33.5px 42px; gap:42px; background:#f1f1ef; }
+  html.v3 .project-drawer .db > .pd-task-actions { margin:0 !important; }
+  /* lista de tarefas */
+  html.v3 .project-drawer .tk-lista { border-radius:40px; background:#fff; }
+  html.v3 .project-drawer .tk-lista .panel-b { padding:0 !important; }
+  html.v3 .project-drawer .tk + .tk { border-top:0; }
+  html.v3 .project-drawer .tk.done + .tk.done { border-top:1px solid #358844; }
+  html.v3 .project-drawer .tk:not(.done):not(.tk-reuniao) + .tk:not(.done):not(.tk-reuniao) { border-top:1px solid #dadde3; }
+  html.v3 .project-drawer .tk-l { grid-template-columns:531px 218px 296px 188px 88px; padding:0 26px; min-height:102px; height:auto; align-items:start; }
+  html.v3 .project-drawer .tk.done > .tk-l, html.v3 .project-drawer .tk-reuniao > .tk-l { min-height:110px; }
+  html.v3 .project-drawer .tk-nome { align-self:start; margin:41px 0 0 59px; }
+  html.v3 .project-drawer .tk.done .tk-nome, html.v3 .project-drawer .tk-reuniao .tk-nome { margin-top:39px; }
+  html.v3 .project-drawer .tk.sub .tk-nome { margin-left:118px; }
+  html.v3 .project-drawer .tk-nome .n { font:500 24px/30px Sora, var(--font-ui), sans-serif; color:#000; }
+  html.v3 .project-drawer .tk-dep { display:none; }
+  html.v3 .project-drawer .tk-st { align-self:start; margin-top:38px; }
+  html.v3 .project-drawer .tk.done .tk-st, html.v3 .project-drawer .tk-reuniao .tk-st { margin-top:36px; }
+  html.v3 .project-drawer .tk-st .combo-btn .tag { min-height:36px; padding:5px 20px; font:500 21px/26px Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .tk-tempo { align-self:start; margin-top:20px; gap:9.22px; }
+  html.v3 .project-drawer .tk-t1, html.v3 .project-drawer .tk-t2 { width:195px; height:30.4px; min-height:30.4px; padding:0 12px 0 5px; gap:8.12px; border-radius:162px; background:#dadde3; align-items:center; }
+  html.v3 .project-drawer .tk-t1 b, html.v3 .project-drawer .tk-t2 b, html.v3 .project-drawer .tk-t2 input.tk-prev { display:inline-flex; align-items:center; justify-content:center; height:22px; min-width:0; padding:0 11px; border-radius:29px; background:#fff; color:#7824ff; font:700 15px/1 Sora, var(--font-ui), sans-serif; letter-spacing:-.45px; }
+  html.v3 .project-drawer .tk-t2 input.tk-prev { width:62px; box-sizing:border-box; border:0; text-align:center; }
+  html.v3 .project-drawer .tk-t1 i, html.v3 .project-drawer .tk-t2 i { font:600 16.245px/1 Sora, var(--font-ui), sans-serif; font-style:normal; color:#000; }
+  html.v3 .project-drawer .tk.done .tk-t1, html.v3 .project-drawer .tk.done .tk-t2, html.v3 .project-drawer .tk-reuniao .tk-t1 { background:#fff; }
+  /* prazo: rótulo em negrito e data em regular, 15px */
+  html.v3 .project-drawer .tk-prazo { align-self:start; margin-top:37px; gap:0; }
+  html.v3 .project-drawer .tk.done .tk-prazo, html.v3 .project-drawer .tk-reuniao .tk-prazo { margin-top:35px; }
+  html.v3 .project-drawer .tk-prazo .tk-dv { font:700 15px/normal Sora, var(--font-ui), sans-serif; color:#000; }
+  html.v3 .project-drawer .tk-prazo .tk-estimativa, html.v3 .project-drawer .tk-prazo .tk-rel { font:400 15px/normal Sora, var(--font-ui), sans-serif; color:#000; }
+  html.v3 .project-drawer .tk-prazo .tk-hin { font:400 15px/normal Sora, var(--font-ui), sans-serif; color:#000; }
+  html.v3 .project-drawer .tk-reuniao .tk-prazo .tk-dv { font:600 15px/normal Sora, var(--font-ui), sans-serif; color:#fff; }
+  /* ações: bolinhas de 38 com 12 de espaço */
+  html.v3 .project-drawer .tk-acoes { align-self:start; margin-top:37px; gap:12px; justify-content:flex-start; }
+  html.v3 .project-drawer .tk.done .tk-acoes, html.v3 .project-drawer .tk-reuniao .tk-acoes { margin-top:35px; }
+  html.v3 .project-drawer .tk-acoes .btn { width:38px; height:38px; min-width:38px; min-height:38px; background:#e8e8e4; color:#000; }
+  html.v3 .project-drawer .tk-acoes .btn svg { width:38px; height:38px; }
+  html.v3 .project-drawer .tk-acoes .btn:hover { background:#000; color:#fff; }
+  html.v3 .project-drawer .tk.done .tk-acoes .btn { background:#fff; color:#000; }
+  html.v3 .project-drawer .tk.done .tk-acoes .btn:hover { background:#000; color:#fff; }
+  /* bolinha de concluir */
+  html.v3 .project-drawer .tk-row-check { left:26px; top:37px; width:38px; height:38px; border:2px solid #000; background:#fff; color:#000; }
+  html.v3 .project-drawer .tk-row-check svg { width:38px; height:38px; margin:-2px; stroke:none; fill:none; stroke-width:initial; }
+  html.v3 .project-drawer .tk.done .tk-row-check { top:35px; width:38px; height:38px; border:0; background:#fff; color:#000; }
+  html.v3 .project-drawer .tk.done .tk-row-check svg { margin:0; }
+  html.v3 .project-drawer .tk.sub .tk-row-check { left:84px; }
+  /* Reuniões (fixa) */
+  html.v3 .project-drawer .tk-reuniao > .tk-l { background:#7824ff; }
+  html.v3 .project-drawer .tk-reuniao .tk-nome { margin-left:59px; }
+  html.v3 .project-drawer .tk-reuniao .tk-nome .n, html.v3 .project-drawer .tk-reuniao .tk-reu-n { font:700 24px/30px Sora, var(--font-ui), sans-serif; color:#fff; }
+  html.v3 .project-drawer .tk-reuniao .tk-nome-l .tk-reu-ico { position:absolute; left:26px; top:36px; width:38px; height:38px; flex:none; margin:0 !important; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; background:#fff; color:#7824ff; }
+  html.v3 .project-drawer .tk-reuniao .tk-nome-l .tk-reu-ico svg { width:20px; height:20px; }
+  html.v3 .project-drawer .tk-reuniao .tk-st { margin-top:35px; }
+  html.v3 .project-drawer .tk-reu-tag { min-height:34px; padding:0 18px; border-radius:999px; background:#fff; color:#7824ff; font:600 20px/1 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .tk-reuniao .tk-tempo { margin-top:38px; }
+  html.v3 .project-drawer .tk-reuniao .tk-t1 { height:32px; min-height:32px; }
+  html.v3 .project-drawer .tk-reuniao .tk-prazo { margin-top:42px; }
+  html.v3 .project-drawer .tk-reuniao .tk-acoes { margin-top:35px; }
+  html.v3 .project-drawer .tk-reuniao .tk-acoes .btn { width:35px; height:35px; min-width:35px; min-height:35px; background:#fff; color:#000; }
+  html.v3 .project-drawer .tk-reuniao .tk-acoes .btn svg { width:35px; height:35px; }
+  html.v3 .project-drawer .tk-reuniao .tk-acoes .btn:hover { background:#000; color:#fff; }
+  /* entregas (deadlines): fechada preta, aberta roxa; 90 de altura */
+  html.v3 .project-drawer .tk-entrega { display:flex !important; align-items:center; position:relative; height:90px; min-height:90px; padding:0 !important; background:#7824ff; color:#fff; border:0 !important; }
+  html.v3 .project-drawer .tk-entrega.fechada { background:#000; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-chk { position:absolute; left:26px; top:26px; width:38px; height:38px; border-radius:50%; background:#fff; color:#000; display:inline-flex; align-items:center; justify-content:center; cursor:grab; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-chk svg { width:38px; height:38px; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-nome { position:absolute; left:84px; top:50%; transform:translateY(-50%); width:470px; height:32px; padding:0; border:0; background:transparent; text-transform:none; color:#fff !important; font:500 24px/32px Sora, var(--font-ui), sans-serif; box-shadow:none; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-i1, html.v3 .project-drawer .tk-entrega .tk-ent-i2 { position:absolute; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; align-items:flex-start; white-space:nowrap; color:#fff; font:400 15px/normal Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-i1 { left:775px; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-i2 { left:1071px; }
+  html.v3 .project-drawer .tk-entrega b { font:700 15px/normal Sora, var(--font-ui), sans-serif; color:#fff; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-dv { display:inline-flex; align-items:baseline; font:400 15px/normal Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-v { position:relative; display:inline-flex; margin:0; padding:0; color:#fff; font:400 15px/normal Sora, var(--font-ui), sans-serif; cursor:pointer; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-v input[type="date"] { position:absolute; inset:0; opacity:0; width:100%; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-v input.tk-hin { width:4.2em; padding:0; border:0; background:transparent; color:#fff; font:400 15px/normal Sora, var(--font-ui), sans-serif; text-align:left; box-shadow:none; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-as { white-space:pre; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-bt { position:absolute; left:1259px; top:26px; display:flex; gap:12px; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-bt .btn { width:38px; height:38px; min-width:38px; min-height:38px; padding:0; border:0; border-radius:50%; background:#fff; color:#000; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-bt .btn svg { width:38px; height:38px; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-bt .btn:hover { background:#000; color:#fff; box-shadow:0 0 0 2px #fff inset; }
+  html.v3 .project-drawer .tk-entrega.fechada .tk-ent-bt .btn:hover { background:#7824ff; color:#fff; box-shadow:none; }
+  /* campos de nova tarefa / deadline: 84 de altura, bolinha roxa */
+  html.v3 .project-drawer .tk-novas { border-radius:40px; background:#fff; overflow:hidden; }
+  html.v3 .project-drawer .tk-novas .panel-b { padding:0 !important; }
+  html.v3 .project-drawer .tk-novas .tk-nova { position:relative; height:84px; min-height:84px; padding:0 26px; gap:19px; align-items:center; }
+  html.v3 .project-drawer .tk-novas .tk-nova + .tk-nova { border-top:1px solid #e8e8e4; }
+  html.v3 .project-drawer .tk-nova-i { flex:none; width:38px; height:38px; border-radius:50%; background:#7824ff; color:#fff; }
+  html.v3 .project-drawer .tk-nova-i svg { width:38px; height:38px; }
+  html.v3 .project-drawer .tk-nova-i:hover { background:#000; }
+  html.v3 .project-drawer .tk-nova .tk-in { flex:1; height:84px; font:400 24px/normal Sora, var(--font-ui), sans-serif; color:#000; background:transparent; }
+  html.v3 .project-drawer .tk-nova-ph { position:absolute; left:83px; top:0; height:84px; display:flex; align-items:center; pointer-events:none; font:400 24px/normal Sora, var(--font-ui), sans-serif; color:rgba(102,102,102,.47); white-space:pre; }
+  html.v3 .project-drawer .tk-nova-ph span + span { position:absolute; left:234px; }
+  html.v3 .project-drawer .tk-nova .tk-in:not(:placeholder-shown) ~ .tk-nova-ph, html.v3 .project-drawer .tk-nova .tk-in:focus ~ .tk-nova-ph { display:none; }
+  /* observações do projeto: 1373 x 800 */
+  html.v3 .project-drawer .pd-area { margin-top:0; }
+  html.v3 .project-drawer .pd-area > .panel { border-radius:40px; min-height:800px; }
+  html.v3 .project-drawer .pd-area .panel-h { position:relative; min-height:83px; height:83px; padding:0 51.5px 0 30.5px; border-bottom:0; align-items:center; }
+  html.v3 .project-drawer .pd-area .panel-h::after { content:''; position:absolute; left:4.5px; right:4.5px; bottom:0; height:2px; border-radius:40px; background:#dadde3; }
+  html.v3 .project-drawer .pd-area .panel-h h3 { font:700 25px/1.3 Sora, var(--font-ui), sans-serif; color:#000; }
+  html.v3 .project-drawer .pd-area .panel-h .small { font:400 20px/1.25 Sora, var(--font-ui), sans-serif; color:#7824ff; }
+  html.v3 .project-drawer .pd-area .panel-b { padding:37px 44.5px 0 30.5px; }
+  html.v3 .project-drawer .pd-area .panel-b.stack { gap:27px; }
+  html.v3 .project-drawer .pd-area .field { gap:18px; }
+  html.v3 .project-drawer .pd-area .field > label { font:600 18px/23px Sora, var(--font-ui), sans-serif; color:#666; }
+  html.v3 .project-drawer .pd-area .field:nth-of-type(2) { margin-left:-4px; gap:4px; }
+  html.v3 .project-drawer .pd-area-title { height:68px; min-height:68px; padding-inline:29px !important; border:0; border-radius:40px; background:#f1f1ef; font:400 25px/normal Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .pd-area-title::placeholder { color:#a8a8a8; }
+  html.v3 .project-drawer .pd-area-toolbar { gap:10px; align-items:center; margin-bottom:23px; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-action { min-width:70px; width:70px; padding:0; border-radius:40px; background:#f1f1ef; color:#000; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-format-bold { font:700 25px/1 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-format-italic { font:600 25px/1 Sora, var(--font-ui), sans-serif; font-style:normal; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-format-italic i { font-style:normal; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-style { width:258px; min-width:258px; padding:0 15px 0 35px; border-radius:40px; font:500 25px/1 Sora, var(--font-ui), sans-serif; background:#f1f1ef url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='34' viewBox='0 0 16 34'%3E%3Cpath d='M8 1 15 12H1Z M8 33 1 22H15Z' fill='%23000'/%3E%3C/svg%3E") no-repeat right 28px center / 16px 34px; }
+  html.v3 .project-drawer .pd-area-hint { margin-left:6px; font:400 18px/23px Sora, var(--font-ui), sans-serif; color:#666; }
+  html.v3 .project-drawer .pd-area-editor { min-height:411px; padding:28px 34px !important; border:3px solid #7824ff !important; border-radius:40px !important; background:#fff; font:300 24px/normal Sora, var(--font-ui), sans-serif; color:#000; }
+  html.v3 .project-drawer .pd-area-editor h2, html.v3 .project-drawer .pd-area-view h2, html.v3 .project-drawer .pd-area-editor h3, html.v3 .project-drawer .pd-area-view h3 { margin:0; font:700 24px/normal Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .pd-area-editor b, html.v3 .project-drawer .pd-area-editor strong, html.v3 .project-drawer .pd-area-view b, html.v3 .project-drawer .pd-area-view strong { font-weight:700; }
+  html.v3 .project-drawer .pd-area-editor a, html.v3 .project-drawer .pd-area-view a { display:inline-block; padding:0 19px; border-radius:40px; background:#7824ff; color:#f7f7f5; font-weight:600; text-decoration:underline; line-height:34px; height:34px; }
+  html.v3 .project-drawer .pd-area-view { font:300 24px/normal Sora, var(--font-ui), sans-serif; color:#000; }
+  /* rodapé branco com sombra */
+  html.v3 .project-drawer .df { position:relative; z-index:2; flex:none; height:118px; min-height:118px; padding:25px 78px 23px 30px; gap:20px; background:#fff; box-shadow:0 -4px 55.2px rgba(0,0,0,.25); align-items:flex-start; }
+  html.v3 .project-drawer .df .btn { height:70px; min-height:70px; padding:0 29px; border-radius:999px; font:600 25px/1 Sora, var(--font-ui), sans-serif; background:#242933 !important; color:#fff !important; border:0 !important; }
+  html.v3 .project-drawer .df .btn:not(.danger):hover { background:#000 !important; }
+  html.v3 .project-drawer .df .btn.danger.solid { gap:14px; padding:0 29px 0 25px; background:#f00 !important; font-weight:500; font-size:24px; }
+  html.v3 .project-drawer .df .btn.danger.solid:hover { background:#b30000 !important; }
+  html.v3 .project-drawer .df .btn svg { width:28px; height:28px; flex:none; color:#fff !important; }
+  html.v3 .project-drawer .df .btn.pd-f-cal { gap:14px; padding:0 27px; background:#7824ff !important; font-weight:500; font-size:24px; }
+  html.v3 .project-drawer .df .btn.pd-f-cal:hover { background:#5a12cc !important; }
+  html.v3 .project-drawer .df .btn.pd-f-flow { background:#f1f1ef !important; color:#000 !important; font-weight:500; font-size:22px; }
+  html.v3 .project-drawer .df .btn.pd-f-flow:hover { background:#000 !important; color:#fff !important; }
+  html.v3 .project-drawer .df .grow { flex:1; }
+}
+@media (max-width:860px) {
+  html.v3 .project-drawer-head h2 { margin:0 0 8px; }
+  html.v3 .pd-h-dir { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  html.v3 .pd-h-chips.project-drawer-tags { position:relative; display:flex; gap:6px; }
+  html.v3 .pd-h-dir > .btn.icon svg { width:100%; height:100%; }
+  html.v3 .project-drawer .tk-nova-ph { display:none; }
+  html.v3 .project-drawer .tk-nova .tk-in:placeholder-shown { background:none; }
+  html.v3 .project-drawer .df .grow { flex:1; }
+}
