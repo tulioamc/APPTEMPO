@@ -1309,3 +1309,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.62 — Tarefas igual ao Figma (VER AQUI): seta em círculo nas linhas, painel Detalhes da tarefa (subtarefas, registro de concluída/reaberta/prazo) e Detalhes do deadline (Marcar como entregue); coluna do prazo mostra Entregue em / Prazo / Entrega estimada.
 - V3.03.63 — Tarefas: barra de cima (Esconder canceladas, aviso e Resolver) e Observações sem rótulos, com o título dentro da caixa, como no Figma.
 - V3.03.64 — Fluxo de nós igual ao Figma: deadline vira quadro (verde entregue / roxo aberto) em volta das etapas, check no cabeçalho da etapa, campos Deadline, Responsável e Custo em pílulas; o quadro arrasta com as etapas.
+- V3.03.65 — Fluxo de nós: o quadro do deadline nunca fica cortado no topo e as etapas ficam mais juntas.

@@ -60,10 +60,10 @@ function flowPositions(tasks, porTarefa = {}) {
     const doGrupo = tasks.filter(t => (porTarefa[t.id]?.id || '_solta') === k); const group = k !== '_solta'; const used = {}; let linhas = 0;
     doGrupo.forEach(t => {
       const col = depth[t.id]; used[col] = (used[col] || 0) + 1; linhas = Math.max(linhas, used[col]);
-      if (t.pos && typeof t.pos.x === 'number') { out[t.id] = t.pos; return; }
-      out[t.id] = { x: 36 + (group ? FC_PAD : 0) + col * (FN_W + 70), y: y0 + (group ? FC_TOP : 0) + (used[col] - 1) * (FN_H + 40) };
+      if (t.pos && typeof t.pos.x === 'number') { out[t.id] = { x: t.pos.x, y: t.pos.y }; return; }
+      out[t.id] = { x: 36 + (group ? FC_PAD : 0) + col * (FN_W + 70), y: y0 + (group ? FC_TOP : 0) + (used[col] - 1) * (FN_H + 28) };
     });
-    y0 += (group ? FC_TOP + FC_BOT : 0) + Math.max(1, linhas) * (FN_H + 40) + 20;
+    y0 += (group ? FC_TOP + FC_BOT : 0) + Math.max(1, linhas) * (FN_H + 28) + 20;
   });
   return out;
 }
@@ -96,6 +96,11 @@ function flowHTML(pid) {
   const tasks = flowTasks(pid);
   const gr = flowGrupos(pid, tasks);
   const pos = flowPositions(tasks, gr.porTarefa);
+  { /* o quadro do deadline cresce para cima e para os lados: se alguma etapa está perto demais da borda, desloca o conjunto só na tela */
+    const gs = gr.ents.map(g => flowRectGrupo(g.ids, pos)).filter(Boolean);
+    const mx = Math.min(0, ...gs.map(r => r.x - 10)), my = Math.min(0, ...gs.map(r => r.y - 10));
+    if (mx < 0 || my < 0) Object.values(pos).forEach(q => { q.x -= mx; q.y -= my; });
+  }
   const rects = gr.ents.map(g => ({ g, r: flowRectGrupo(g.ids, pos) })).filter(x => x.r);
   const W = Math.max(900, ...tasks.map(t => pos[t.id].x + FN_W + 60), ...rects.map(x => x.r.x + x.r.w + 40));
   const H = Math.max(520, ...tasks.map(t => pos[t.id].y + FN_H + 60), ...rects.map(x => x.r.y + x.r.h + 40));
