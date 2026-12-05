@@ -158,6 +158,23 @@ const PD_AREA_ICO = (() => {
 function pdAreaLinkIcon() {
   return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.71"/></svg>';
 }
+/* Cada linha do texto é um bloco (p, h2, h3 ou li). Trocar de estilo só troca a etiqueta do bloco, sem misturar formatações. */
+const PD_AREA_BLOCOS = new Set(['P', 'H2', 'H3', 'LI', 'UL', 'OL']);
+function pdAreaNormaliza(editor) {
+  editor.querySelectorAll('div').forEach(d => { const p = document.createElement('p'); while (d.firstChild) p.appendChild(d.firstChild); d.replaceWith(p); });
+  let atual = null;
+  [...editor.childNodes].forEach(n => {
+    const bloco = n.nodeType === 1 && PD_AREA_BLOCOS.has(n.tagName);
+    if (bloco) { atual = null; return; }
+    if (n.nodeType === 1 && n.tagName === 'BR') { if (atual) { atual = null; n.remove(); } else { const p = document.createElement('p'); n.replaceWith(p); p.appendChild(n); } return; }
+    if (n.nodeType === 3 && !n.nodeValue.trim() && !atual) { n.remove(); return; }
+    if (!atual) { atual = document.createElement('p'); editor.insertBefore(atual, n); }
+    atual.appendChild(n);
+  });
+}
+function pdAreaBlocosDoTrecho(editor, r) {
+  return [...editor.querySelectorAll('p, h2, h3, li')].filter(b => r.intersectsNode(b) || b.contains(r.startContainer));
+}
 function pdAreaFormat(editor, range, format) {
   editor.focus();
   const sel = window.getSelection();
@@ -170,25 +187,60 @@ function pdAreaFormat(editor, range, format) {
   sel.addRange(r);
   if (format === 'bold') { document.execCommand('bold'); return; }
   if (format === 'italic') { document.execCommand('italic'); return; }
-  const tira = (root, range) => { /* tira o estilo leve dos trechos tocados pela seleção */
-    [...root.querySelectorAll('[data-pd-light]')].filter(sp => range.intersectsNode(sp)).forEach(sp => { const pai = sp.parentNode; while (sp.firstChild) pai.insertBefore(sp.firstChild, sp); pai.removeChild(sp); });
-  };
-  const dentroLeve = (() => { let n = r.startContainer; if (n.nodeType === 3) n = n.parentElement; return n?.closest?.('[data-pd-light]') || null; })();
+  pdAreaNormaliza(editor);
+  r = sel.rangeCount ? sel.getRangeAt(0) : r;
+  const tira = (bloco) => { bloco.querySelectorAll('[data-pd-light]').forEach(sp => { while (sp.firstChild) sp.parentNode.insertBefore(sp.firstChild, sp); sp.remove(); }); bloco.normalize(); };
+  const blocos = pdAreaBlocosDoTrecho(editor, r);
+  if (!blocos.length) return;
   if (format === 'light') {
-    if (dentroLeve || (!sel.isCollapsed && [...editor.querySelectorAll('[data-pd-light]')].some(sp => r.intersectsNode(sp)))) { tira(editor, r); return; } /* clicar de novo desliga */
+    const ligado = blocos.some(b => b.querySelector('[data-pd-light]') && [...b.querySelectorAll('[data-pd-light]')].some(sp => r.intersectsNode(sp)));
+    if (ligado) { blocos.forEach(tira); return; } /* clicar de novo desliga */
     if (sel.isCollapsed) { toast('Selecione o trecho para aplicar o estilo leve.'); return; }
-    const current = sel.getRangeAt(0), span = document.createElement('span');
-    span.setAttribute('data-pd-light', 'true');
-    span.appendChild(current.extractContents()); current.insertNode(span);
-    sel.removeAllRanges(); const next = document.createRange(); next.selectNodeContents(span); sel.addRange(next);
+    blocos.forEach(b => {
+      const parte = document.createRange(); parte.selectNodeContents(b);
+      if (b.contains(r.startContainer)) parte.setStart(r.startContainer, r.startOffset);
+      if (b.contains(r.endContainer)) parte.setEnd(r.endContainer, r.endOffset);
+      if (parte.collapsed) return;
+      const span = document.createElement('span'); span.setAttribute('data-pd-light', 'true');
+      span.appendChild(parte.extractContents()); parte.insertNode(span);
+    });
     return;
   }
-  if (format === 'p') tira(editor, r);
-  if (format === 'h2' || format === 'h3') { /* já está nesse estilo: volta para texto */
-    let n = r.startContainer; if (n.nodeType === 3) n = n.parentElement;
-    if (n?.closest?.(format)) format = 'p';
-  }
-  document.execCommand('formatBlock', false, format);
+  /* texto, título ou subtítulo: troca a etiqueta de cada linha tocada; clicar no estilo que já está volta para texto */
+  const ini = { n: r.startContainer, o: r.startOffset }, fim = { n: r.endContainer, o: r.endOffset };
+  const todosJa = blocos.every(b => b.tagName === format.toUpperCase());
+  const alvo = todosJa ? 'p' : format;
+  const troca = new Map();
+  blocos.forEach(b => {
+    if (b.tagName === 'LI') { return; }
+    const novo = document.createElement(alvo);
+    while (b.firstChild) novo.appendChild(b.firstChild);
+    if (alvo !== 'p') novo.querySelectorAll('b, strong').forEach(x => { while (x.firstChild) x.parentNode.insertBefore(x.firstChild, x); x.remove(); });
+    if (alvo === 'p') tira(novo);
+    b.replaceWith(novo); troca.set(b, novo);
+  });
+  const nr = document.createRange();
+  const mapa = (pt) => troca.has(pt.n) ? { n: troca.get(pt.n), o: Math.min(pt.o, troca.get(pt.n).childNodes.length) } : pt;
+  const i2 = mapa(ini), f2 = mapa(fim);
+  try { nr.setStart(i2.n, i2.o); nr.setEnd(f2.n, f2.o); sel.removeAllRanges(); sel.addRange(nr); } catch (_) {}
+}
+
+/* Colar sem formatação: entra só o texto, com cada linha num bloco, listas com "•"/"-" viram lista e endereços viram link */
+function pdAreaTextoParaHtml(txt) {
+  const linkar = (t) => esc(t).replace(/https?:\/\/[^\s<]+/g, (u) => { const m = u.match(/[.,;:!?)\]]+$/); const fim = m ? m[0] : ''; const limpa = fim ? u.slice(0, -fim.length) : u; const href = pdAreaLinkHref(limpa.replace(/&amp;/g, '&')); return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${limpa}</a>${fim}` : u; });
+  const linhas = String(txt || '').replace(/\r/g, '').split('\n').map(l => l.replace(/\s+$/, ''));
+  let out = '', lista = false, vazio = false;
+  const fecha = () => { if (lista) { out += '</ul>'; lista = false; } };
+  linhas.forEach(l => {
+    const t = l.trim();
+    if (!t) { fecha(); if (!vazio && out) { out += '<p><br></p>'; vazio = true; } return; }
+    vazio = false;
+    const m = t.match(/^[•·▪◦\-–*]\s+(.*)$/);
+    if (m) { if (!lista) { out += '<ul>'; lista = true; } out += `<li>${linkar(m[1])}</li>`; return; }
+    fecha(); out += `<p>${linkar(t)}</p>`;
+  });
+  fecha();
+  return out.replace(/(<p><br><\/p>)+$/, '');
 }
 
 function pdOverview(p, areaHtml = '') {
@@ -417,14 +469,17 @@ function bindProjectDrawer(ly, id, st) {
     fr.classList.toggle('has-text', !!(t || x));
     st.areaDraft = { title: fr.querySelector('.pd-area-title')?.value || '', html: pdAreaSafeHtml(fr.querySelector('[data-pd-area-editor]')?.innerHTML || '') };
   });
-  /* colar: entra só texto/links/negrito do app, sem o fundo cinza e as fontes de onde veio */
+  /* colar: sempre sem formatação (sem fundo cinza nem fontes de onde veio), já organizado em linhas, listas e links */
   ly.box.addEventListener('paste', (e) => {
     const ed = e.target.closest?.('[data-pd-area-editor]'); if (!ed) return;
     e.preventDefault();
-    const cd = e.clipboardData, html = cd?.getData('text/html'), txt = cd?.getData('text/plain') || '';
-    const safe = html ? pdAreaSafeHtml(html) : esc(txt).replace(/\r?\n/g, '<br>');
-    document.execCommand('insertHTML', false, safe);
+    const txt = e.clipboardData?.getData('text/plain') || '';
+    document.execCommand('defaultParagraphSeparator', false, 'p');
+    document.execCommand('insertHTML', false, pdAreaTextoParaHtml(txt));
+    pdAreaNormaliza(ed);
+    ed.dispatchEvent(new Event('input', { bubbles: true }));
   });
+  ly.box.addEventListener('focusin', (e) => { if (e.target.closest?.('[data-pd-area-editor]')) document.execCommand('defaultParagraphSeparator', false, 'p'); });
   ly.box.addEventListener('keyup', (e) => { if (e.target.closest?.('[data-pd-area-editor]')) pdAreaSync(); });
   ly.box.addEventListener('mouseup', (e) => { if (e.target.closest?.('[data-pd-area-editor]')) setTimeout(pdAreaSync, 0); });
   ly.box.addEventListener('click', (e) => {
