@@ -5731,3 +5731,21 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
 @media (min-width:861px) {
   html.v3 .project-drawer .tk.sub .tk-prazo, html.v3 .project-drawer .tk.sub .tk-acoes { margin-top:11px !important; align-self:start !important; }
 }
+
+/* =====================================================================
+   V3.03.68 — reordenar tarefas e deadlines arrastando a linha inteira (sem alça)
+   Mãozinha em qualquer espaço da linha que não seja botão ou campo; as outras linhas deslizam ao arrastar.
+   ===================================================================== */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk-lista .tk:not(.sub):not(.tk-reuniao) > .tk-l, html.v3 .project-drawer .tk-lista .tk-entrega { cursor:grab; }
+  html.v3 .project-drawer .tk-lista :is(button, a, label, select, [data-x], .tk-subtg, .tk-row-check, .tk-data, .tk-ent-v) { cursor:pointer; }
+  html.v3 .project-drawer .tk-lista input[type="date"], html.v3 .project-drawer .tk-lista input[type="date"]::-webkit-calendar-picker-indicator { cursor:pointer; }
+  html.v3 .project-drawer .tk-lista input:not([type="date"]):not([type="checkbox"]), html.v3 .project-drawer .tk-lista textarea { cursor:text; }
+  html.v3 .project-drawer .tk-lista .tk-det, html.v3 .project-drawer .tk-lista .tk-ent-det { cursor:auto; }
+  html.v3 .project-drawer .tk-ent-chk, html.v3 .project-drawer .tk-ent-chk * { cursor:inherit; }
+  html.v3 .tk-pegando, html.v3 .tk-pegando * { user-select:none !important; -webkit-user-select:none !important; }
+  html.v3 body.pl-arrastando .project-drawer .tk-lista, html.v3 body.pl-arrastando .project-drawer .tk-lista * { cursor:grabbing !important; }
+  html.v3 .project-drawer .tk-lista .tk-voa { position:relative; z-index:40; opacity:1 !important; box-shadow:0 22px 34px -14px rgba(15,15,16,.45), 0 4px 10px rgba(15,15,16,.12); will-change:transform; }
+  html.v3 .project-drawer .tk-lista .tk-voa.tk-entrega { opacity:1 !important; }
+  html.v3 .project-drawer .tk-lista > * , html.v3 .project-drawer .tk-lista .panel-b > * { will-change:auto; }
+}

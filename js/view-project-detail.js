@@ -226,7 +226,7 @@ function pdTasks(p) {
     return `<div class="tk ${isSub ? 'sub' : ''}${aberto ? ' aberta' : ''}${concluida ? ' done' : ''}${souEu(t.owner) ? '' : ' outro'}"${souEu(t.owner) ? '' : ` data-tip="${esc('Tarefa de outra pessoa\nResponsável: ' + (t.owner || '—'))}"`}>
     <div class="tk-l">
       <button type="button" class="tk-row-check" data-x="tk-toggle-done" data-id="${t.id}" aria-label="${concluida ? 'Reabrir tarefa' : 'Marcar tarefa como concluída'}" title="${concluida ? 'Reabrir tarefa' : 'Marcar como concluída'}">${concluida ? PD_ICO.tick : ''}</button>
-      <div class="tk-nome"><span class="tk-nome-l">${!isSub ? `<span class="tk-grip" draggable="true" data-tk-grip data-tip="Arraste para mudar a ordem da tarefa na lista"><svg viewBox="0 0 8 12" aria-hidden="true"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="6" r="1.1"/><circle cx="6" cy="6" r="1.1"/><circle cx="2" cy="10" r="1.1"/><circle cx="6" cy="10" r="1.1"/></svg></span>` : ''}<input class="tk-in n" value="${esc(t.name)}" data-pd="tname" data-id="${t.id}" aria-label="Nome"${liq || est ? ` data-tip="${esc(`Líquido ${fmtDur(liq)} · bruto ${fmtDur(bruto)}${est ? ' · estimado ' + fmtH(est * 36e5) : ''}`)}"` : ''}>${!isSub && subtasksOf(t.id).length ? (() => { const f = tkSubFechada(t.id), n = subtasksOf(t.id).length; return `<button type="button" class="tk-subtg${f ? ' fechada' : ''}" data-x="tk-subtg" data-id="${t.id}" aria-expanded="${!f}" aria-label="${f ? 'Mostrar' : 'Esconder'} as subtarefas" data-tip="${f ? `Mostrar as ${n} subtarefas` : `Esconder as ${n} subtarefas`}">${icon(f ? 'chevD' : 'chevU')}${f ? `<span class="tk-subn">${n}</span>` : ''}</button>`; })() : ''}</span>${deps.length ? `<span class="tk-dep">(Depende de ${deps.length > 1 ? deps.length + ' tarefas' : esc(deps[0])})</span>` : ''}</div>
+      <div class="tk-nome"><span class="tk-nome-l">${!isSub ? `<span class="tk-grip tk-grip-fantasma" aria-hidden="true"><svg viewBox="0 0 8 12"><circle cx="2" cy="2" r="1.1"/></svg></span>` : ''}<input class="tk-in n" value="${esc(t.name)}" data-pd="tname" data-id="${t.id}" aria-label="Nome"${liq || est ? ` data-tip="${esc(`Líquido ${fmtDur(liq)} · bruto ${fmtDur(bruto)}${est ? ' · estimado ' + fmtH(est * 36e5) : ''}`)}"` : ''}>${!isSub && subtasksOf(t.id).length ? (() => { const f = tkSubFechada(t.id), n = subtasksOf(t.id).length; return `<button type="button" class="tk-subtg${f ? ' fechada' : ''}" data-x="tk-subtg" data-id="${t.id}" aria-expanded="${!f}" aria-label="${f ? 'Mostrar' : 'Esconder'} as subtarefas" data-tip="${f ? `Mostrar as ${n} subtarefas` : `Esconder as ${n} subtarefas`}">${icon(f ? 'chevD' : 'chevU')}${f ? `<span class="tk-subn">${n}</span>` : ''}</button>`; })() : ''}</span>${deps.length ? `<span class="tk-dep">(Depende de ${deps.length > 1 ? deps.length + ' tarefas' : esc(deps[0])})</span>` : ''}</div>
       <input class="tk-in tk-resp" value="${esc(t.owner || '')}" placeholder="—" data-pd="owner" data-id="${t.id}" aria-label="Responsável">
       <div class="tk-st">${isSub ? '' : comboBtn('work', t.status_id, 'task-status', t.id, { curto: true })}</div>
       ${isSub ? `<div class="tk-tempo sub-t">${liq >= 6e4 ? `<b data-tip="Tempo trabalhado na subtarefa">${fmtDur(liq)}</b>` : ''}</div>` : tkTempoHTML(t, liq, fila)}
@@ -268,7 +268,7 @@ ${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? PD
       quando = fim ? [tkDataCurta(ymd(fim)), horaTxt(planoHora(fim.getHours() + fim.getMinutes() / 60))] : ['', ''];
       linha1 = `<b>Prevista para</b><span>${fim ? pdDataHora(ymd(fim), planoHora(fim.getHours() + fim.getMinutes() / 60)) : '—'}</span>`;
     }
-    return `<div class="tk-entrega${fechada ? ' fechada' : ''}" data-ent="${e.id}"><span class="tk-ent-chk" draggable="true" data-ent-grip data-tip="${fechada ? 'Todas as tarefas desta entrega estão concluídas.\n' : ''}Arraste para mudar de lugar entre as tarefas">${fechada ? PD_ICO.tick : ''}</span>
+    return `<div class="tk-entrega${fechada ? ' fechada' : ''}" data-ent="${e.id}"><span class="tk-ent-chk"${fechada ? ' data-tip="Todas as tarefas desta entrega estão concluídas"' : ''}>${fechada ? PD_ICO.tick : ''}</span>
     <input class="tk-ent-nome" value="${esc(e.nome || '')}" placeholder="ENTREGA" data-ent-f="nome" aria-label="Nome da entrega">
     <span class="tk-ent-i1" data-tip="${fechada ? 'Quando a última tarefa desta entrega terminou' : 'Quando a entrega fica pronta pelo planejamento'}">${linha1}</span>
     <span class="tk-ent-i2"><b>Deadline</b><span class="tk-ent-dv"><label class="tk-ent-v" data-tip="Data do deadline. Clique para mudar"><span>${e.dia ? pdDataHora(e.dia, '') : 'data'}</span><input type="date" value="${e.dia || ''}" data-ent-f="dia" aria-label="Data da entrega"></label><span class="tk-ent-as"> às </span><label class="tk-ent-v" data-tip="Hora do deadline. Digite 18h, 18:30…"><input class="tk-hin ent" data-ent-f="hora" value="${horaTxt(e.hora || '19:00')}" placeholder="19h" aria-label="Hora da entrega (digite 18h, 18:30…)" autocomplete="off"></label></span></span>
@@ -553,28 +553,70 @@ function bindProjectDrawer(ly, id, st) {
     db.emit(); toast(c.checked ? 'A tarefa volta a seguir o status do projeto' : 'A tarefa tem status próprio agora'); });
   // esconder canceladas
   ly.box.addEventListener('change', (e) => { const c = e.target.closest?.('[data-x-chk="esc-canc"]'); if (!c) return; db.setSetting('tkEsconderCancelados', c.checked); db.emit(); ly.refresh(); });
-  // reordenar tarefas pela alça de 6 pontinhos (24/11): a ordem nova vira o "order" das tarefas de topo
-  let tkArr = null; let tkBloco = [];   // a tarefa arrasta junto com as subtarefas dela
-  ly.box.addEventListener('dragstart', (e) => { const g = e.target.closest?.('[data-tk-grip]'); if (!g) return; tkArr = g.closest('.tk'); tkBloco = [tkArr]; for (let n = tkArr.nextElementSibling; n && n.classList.contains('sub'); n = n.nextElementSibling) tkBloco.push(n); tkBloco.forEach(x => x.classList.add('arrastando')); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', 'tk'); } catch (err) { /* ok */ } });
-  ly.box.addEventListener('dragover', (e) => { if (!tkArr) return; const alvo = e.target.closest?.('.tk:not(.sub), .tk-entrega'); if (!alvo || alvo === tkArr) return; e.preventDefault();
-    if (tkBloco.includes(alvo)) return;
-    const r = alvo.getBoundingClientRect(); const antes = e.clientY < r.top + r.height / 2;
-    let ref = alvo; if (!antes) { ref = alvo.nextElementSibling; while (ref && ref.classList.contains('sub')) ref = ref.nextElementSibling; }
-    tkBloco.forEach(x => alvo.parentNode.insertBefore(x, ref)); });
-  ly.box.addEventListener('dragend', () => { if (!tkArr) return; tkBloco.forEach(x => x.classList.remove('arrastando')); tkBloco = []; tkArr = null;
-    const ids = [...ly.box.querySelectorAll('.tk:not(.sub) [data-pd="tname"]')].map(x => x.dataset.id);
-    const visto = new Set(ids); const resto = tasksOf(id).filter(t => !visto.has(t.id)).map(t => t.id);   // escondidas (canceladas) vão para o fim, na mesma ordem
-    [...ids, ...resto].forEach((tid, i) => { const t = db.get('tempo_tasks', tid); if (t && (t.order ?? 0) !== i) db.update('tempo_tasks', tid, { order: i }, true); });
-    db.emit(); ly.refresh(); });
-  let entArr = null;
-  ly.box.addEventListener('dragstart', (e) => { const g = e.target.closest?.('[data-ent-grip]'); if (!g) return; entArr = g.closest('[data-ent]'); entArr.classList.add('arrastando'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', entArr.dataset.ent); } catch (err) {} });
-  ly.box.addEventListener('dragover', (e) => { if (!entArr) return; const alvo = e.target.closest?.('.tk, .tk-entrega'); if (!alvo || alvo === entArr) return; e.preventDefault();
-    const r = alvo.getBoundingClientRect(); alvo.parentNode.insertBefore(entArr, e.clientY < r.top + r.height / 2 ? alvo : alvo.nextSibling); });
-  ly.box.addEventListener('dragend', () => { if (!entArr) return; entArr.classList.remove('arrastando');
-    // fica depois da tarefa de topo que está logo acima (subtarefas contam como a tarefa mãe)
-    let ant = entArr.previousElementSibling; while (ant && !(ant.classList.contains('tk') && !ant.classList.contains('sub'))) ant = ant.previousElementSibling;
-    const depois = ant ? ant.querySelector('[data-pd="tname"]')?.dataset.id || null : null; const eid = entArr.dataset.ent; entArr = null;
-    projEntregasSalvar(id, projEntregas(id).map(x => x.id === eid ? { ...x, depois } : x)); db.emit(); ly.refresh(); });
+  // reordenar tarefas e deadlines arrastando a LINHA INTEIRA (V3.03.68): vale qualquer espaço que não seja botão, campo ou texto clicável.
+  // As outras linhas deslizam para abrir espaço (como no Calendário); ao soltar, a ordem das tarefas e o lugar dos deadlines são salvos.
+  const TK_NAO_PEGA = 'button, input, select, textarea, a, label, [data-x], [data-pd], [data-ent-f], [contenteditable="true"], .tk-det, .tk-ent-det, .tk-mais-p, .tk-subtg';
+  const tkUnidades = (lista) => { const out = []; for (const el of lista.children) { if ((el.classList.contains('tk') && !el.classList.contains('sub')) || el.classList.contains('tk-entrega')) out.push([el]); else if (out.length) out[out.length - 1].push(el); } return out; };
+  ly.box.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.pointerType === 'touch' || e.target.closest(TK_NAO_PEGA)) return;
+    const un = e.target.closest('.tk:not(.sub):not(.tk-reuniao), .tk-entrega'); const lista = un?.parentElement; if (!un || !lista?.closest('.tk-lista')) return;
+    ly.box.classList.add('tk-pegando');
+    const z = parseFloat(getComputedStyle(ly.box.querySelector('.project-drawer') || ly.box).getPropertyValue('--project-drawer-scale')) || 1;
+    let vivo = false, bloco = null, outros = [], hs = [], hOut = [], hDrag = 0, base = 0, off0 = 0, grab = 0, k0 = -1, lastY = e.clientY, timer = null, scroller = null;
+    const sc = (() => { let n = lista; while (n && n !== document.body) { const o = getComputedStyle(n).overflowY; if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n; n = n.parentElement; } return null; })();
+    const baseAgora = () => lista.getBoundingClientRect().top + off0;
+    const posicao = () => {   // coloca o bloco arrastado na posição do ponteiro e decide em que lugar da lista ele cai
+      base = baseAgora(); const top = lastY - grab; const centro = top + hDrag / 2;
+      let acc = base, k = 0; for (let i = 0; i < outros.length; i++) { if (acc + hOut[i] / 2 < centro) k = i + 1; acc += hOut[i]; }
+      if (k !== k0) {
+        const antes = outros.map(u => u[0].getBoundingClientRect().top);
+        outros.forEach(u => u.forEach(x => { x.style.transition = 'none'; x.style.transform = ''; }));
+        const ref = outros[k] ? outros[k][0] : null; bloco.forEach(x => lista.insertBefore(x, ref));
+        outros.forEach((u, i) => { const dy = (antes[i] - u[0].getBoundingClientRect().top) / z; if (Math.abs(dy) > .5) u.forEach(x => { x.style.transform = `translateY(${dy}px)`; }); });
+        void lista.offsetHeight;
+        outros.forEach(u => u.forEach(x => { x.style.transition = 'transform .18s ease'; x.style.transform = ''; }));
+        k0 = k;
+      }
+      let nat = base; for (let i = 0; i < k; i++) nat += hOut[i];
+      bloco.forEach(x => { x.style.transform = `translateY(${(top - nat) / z}px)`; });
+    };
+    const mover = (ev) => {
+      lastY = ev.clientY;
+      if (!vivo) {
+        if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 5) return;
+        vivo = true; document.body.classList.add('pl-arrastando'); getSelection()?.removeAllRanges?.(); document.activeElement?.blur?.();
+        const todas = tkUnidades(lista); bloco = todas.find(u => u[0] === un); outros = todas.filter(u => u !== bloco);
+        const r = (u) => { const a = u[0].getBoundingClientRect(), b = u[u.length - 1].getBoundingClientRect(); return { top: a.top, h: b.bottom - a.top }; };
+        const rb = r(bloco); hDrag = rb.h; hOut = outros.map(u => r(u).h); grab = e.clientY - rb.top;
+        off0 = r(todas[0]).top - lista.getBoundingClientRect().top; k0 = todas.indexOf(bloco);
+        bloco.forEach(x => x.classList.add('tk-voa'));
+        timer = setInterval(() => {   // rola a lista quando o ponteiro chega perto da borda
+          if (sc) { const rc = sc.getBoundingClientRect(); const dEdge = lastY < rc.top + 50 ? -(rc.top + 50 - lastY) : lastY > rc.bottom - 50 ? lastY - (rc.bottom - 50) : 0; if (dEdge) sc.scrollTop += Math.max(-18, Math.min(18, dEdge / 3)); }
+          posicao();
+        }, 16);
+      }
+      posicao();
+    };
+    const soltar = () => {
+      window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); window.removeEventListener('pointercancel', soltar);
+      ly.box.classList.remove('tk-pegando');
+      if (!vivo) return;
+      clearInterval(timer); document.body.classList.remove('pl-arrastando');
+      window.addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault(); }, { capture: true, once: true }); setTimeout(() => {}, 0);
+      bloco.forEach(x => { x.style.transition = 'transform .16s ease'; x.style.transform = ''; });
+      setTimeout(() => {
+        [...bloco, ...outros.flat()].forEach(x => { x.style.transition = ''; x.style.transform = ''; x.classList.remove('tk-voa'); });
+        // ordem das tarefas (as escondidas, como canceladas, vão para o fim) e lugar de cada deadline (depois de qual tarefa de topo)
+        const ids = [...lista.querySelectorAll('.tk:not(.sub) [data-pd="tname"]')].map(x => x.dataset.id);
+        const visto = new Set(ids); const resto = tasksOf(id).filter(t => !visto.has(t.id)).map(t => t.id);
+        [...ids, ...resto].forEach((tid, i) => { const t = db.get('tempo_tasks', tid); if (t && (t.order ?? 0) !== i) db.update('tempo_tasks', tid, { order: i }, true); });
+        const depoisDe = {}; for (const en of lista.querySelectorAll('.tk-entrega')) { let ant = en.previousElementSibling; while (ant && !(ant.classList.contains('tk') && !ant.classList.contains('sub'))) ant = ant.previousElementSibling; depoisDe[en.dataset.ent] = ant ? ant.querySelector('[data-pd="tname"]')?.dataset.id || null : null; }
+        const ents = projEntregas(id); if (ents.some(x => (x.depois ?? null) !== (depoisDe[x.id] ?? null))) projEntregasSalvar(id, ents.map(x => x.id in depoisDe ? { ...x, depois: depoisDe[x.id] } : x));
+        db.emit(); ly.refresh();
+      }, 180);
+    };
+    window.addEventListener('pointermove', mover); window.addEventListener('pointerup', soltar); window.addEventListener('pointercancel', soltar);
+  });
   ly.box.addEventListener('change', async (e) => {
     const el = e.target.closest('[data-pd]'); if (!el) return;
     const k = el.dataset.pd; const pr = p();
