@@ -115,8 +115,7 @@ function pdContent(p, loc = 'content') {
     <section class="panel">
       <div class="panel-h"><h3>Observações do projeto</h3><span class="grow"></span><span class="small muted">Salvas neste projeto</span></div>
       <div class="panel-b stack">
-        <div class="field"><label for="pd-area-title">Título</label><input id="pd-area-title" class="input pd-area-title" maxlength="160" value="${esc(area.title || '')}" placeholder="Ex.: briefing, referências, entregas"></div>
-        <div class="field"><label>Texto</label>
+        <div class="field">
           <div class="pd-area-toolbar">
             <button type="button" class="btn pd-area-action" data-x="proj-area-link" aria-label="Inserir link" data-tip="Vincula um endereço ao texto selecionado">${pdAreaLinkIcon()}</button>
             <button type="button" class="btn pd-area-action pd-area-format-bold" data-x="proj-area-format" data-format="bold" aria-label="Negrito" data-tip="Aplicar ou remover negrito"><b>B</b></button>
@@ -130,7 +129,9 @@ function pdContent(p, loc = 'content') {
               <button type="button" class="btn primary icon pd-area-link-apply" data-x="proj-area-link-apply" aria-label="Aplicar link" data-tip="Aplicar link">${icon('check')}</button>
             </div>
           </div>
+          <div class="pd-area-frame"><input id="pd-area-title" class="pd-area-title" aria-label="Título das observações" maxlength="160" value="${esc(area.title || '')}" placeholder="Ex.: briefing, referências, entregas">
           <div class="input pd-area-editor" contenteditable="true" role="textbox" aria-label="Texto das observações" aria-multiline="true" data-pd-area-editor data-placeholder="Escreva as observações do projeto. Você pode formatar trechos e adicionar links.">${pdAreaSafeHtml(area.html || '')}</div>
+          </div>
         </div>
         <div class="row end pd-area-actions">${cancelar}<button type="button" class="btn primary pd-area-action" data-x="proj-area-save" data-tip="Salva as observações neste projeto e sincroniza com seus outros dispositivos">Salvar conteúdo</button></div>
       </div>
@@ -275,7 +276,7 @@ ${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${icon(aberto
   const semCanc = !!db.setting('tkEsconderCancelados', false);
   const nCanc = tks.filter(t => statusCat(t.status_id) === 'cancelled').length;
   const seq = projSequencia(p.id).filter(x => !(semCanc && x.tipo === 'tarefa' && statusCat(x.t.status_id) === 'cancelled'));
-  const barraAcoes = `${typeof tkResolverBarraHTML === 'function' ? tkResolverBarraHTML(p.id) : ''}${nCanc ? `<label class="check small" style="margin-right:auto" data-tip="Esconde as tarefas canceladas desta lista (vale para todos os projetos)"><input type="checkbox" data-x-chk="esc-canc" ${semCanc ? 'checked' : ''}> Esconder canceladas (${nCanc})</label>` : ''}${!tks.some(t => t.tipo === 'reuniao') ? `<button class="btn sm ghost" data-x="tk-reuniao" data-id="${p.id}" data-tip="Cria a tarefa fixa “Reuniões”: sem prazo, fora do planejamento, só soma o tempo das reuniões. Reuniões sem tarefa deste projeto entram nela sozinhas">${icon('plus')} Tarefa de reuniões</button>` : ''}`;
+  const barraAcoes = `<button type="button" class="btn pd-esc-canc${semCanc ? ' on' : ''}" data-x="esc-canc-tg" aria-pressed="${semCanc}" data-tip="${semCanc ? 'Mostrar de novo as tarefas canceladas' : 'Esconde as tarefas canceladas desta lista (vale para todos os projetos)'}">Esconder canceladas${nCanc ? ` (${nCanc})` : ''}</button>${!tks.some(t => t.tipo === 'reuniao') ? `<button class="btn sm ghost" data-x="tk-reuniao" data-id="${p.id}" data-tip="Cria a tarefa fixa “Reuniões”: sem prazo, fora do planejamento, só soma o tempo das reuniões. Reuniões sem tarefa deste projeto entram nela sozinhas">${icon('plus')} Tarefa de reuniões</button>` : ''}${typeof tkResolverBarraHTML === 'function' ? tkResolverBarraHTML(p.id) : ''}`;
   return `${barraAcoes.trim() ? `<div class="row pd-task-actions">${barraAcoes}</div>` : ''}
   <div class="panel tk-lista"><div class="panel-b tight">${tks.length ? seq.map(x => x.tipo === 'entrega' ? entHTML(x.e) : row(x.t) + (tkSubFechada(x.t.id) ? '' : subtasksOf(x.t.id).map(s => row(s, true)).join(''))).join('') : `<div class="empty small">Nenhuma tarefa. <button class="btn sm" data-x="video-flow" data-id="${p.id}">Criar fluxo de vídeo pré-montado</button></div>`}</div></div>
   <div class="panel tk-novas"><div class="panel-b tight"><form class="tk-nova" data-form="add-task"><button type="submit" class="tk-nova-i" aria-label="Adicionar tarefa" data-tip="Adicionar a tarefa">${PD_ICO.plus}</button><input class="tk-in grow" name="name" placeholder=" " aria-label="Nova tarefa" autocomplete="off"><span class="tk-nova-ph" aria-hidden="true"><span>Nova tarefa</span><span>(Enter para adicionar)</span></span></form>
@@ -456,6 +457,7 @@ function bindProjectDrawer(ly, id, st) {
     if (x === 'ent-edit') { const inp = ly.box.querySelector(`[data-ent="${bid}"] .tk-ent-nome`); if (inp) { inp.focus(); inp.select(); } return; }
     if (x === 'ent-del') { if (!await confirmBox({ title: 'Apagar esta entrega?', body: 'As tarefas continuam; só o deadline some.', ok: 'Apagar', danger: true })) return; projEntregasSalvar(id, projEntregas(id).filter(z => z.id !== bid)); db.emit(); return; }
     if (x === 'tk-subtg') { const l = [...(db.setting('tkSubFechadas', []) || [])]; const i = l.indexOf(bid); if (i >= 0) l.splice(i, 1); else l.push(bid); db.setSetting('tkSubFechadas', l); ly.refresh(); return; }
+    if (x === 'esc-canc-tg') { db.setSetting('tkEsconderCancelados', !db.setting('tkEsconderCancelados', false)); db.emit(); ly.refresh(); return; }
     if (x === 'tk-abrir') { TK_ABERTAS.has(bid) ? TK_ABERTAS.delete(bid) : TK_ABERTAS.add(bid); ly.refresh(); return; }
     if (x === 'dep-mais') { const sl = e.target.closest('.tk-deps')?.querySelector('.tk-dep-sel'); if (sl) { sl.hidden = false; sl.focus(); } return; }
     if (x === 'tk-reuniao') { reuniaoTarefa(id, true); reunioesVincular(); db.emit(); toast('Tarefa “Reuniões” criada'); return; }

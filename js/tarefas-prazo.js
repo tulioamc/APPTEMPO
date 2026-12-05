@@ -128,7 +128,7 @@ async function tkResolver(pid) {
 /* Aviso no topo da lista de tarefas quando alguma não cabe. */
 function tkResolverBarraHTML(pid) {
   const n = tkProblemas(pid).length; if (!n) return '';
-  return `<div class="tk-resolver-inline" role="status">${icon('alert')}<span class="tk-resolver-label">${n} tarefa${n > 1 ? 's' : ''} não cabe${n > 1 ? 'm' : ''} no prazo com o tempo previsto</span><button class="btn" data-x="tk-resolver" data-id="${pid}">Resolver</button></div>`;
+  return `<div class="tk-resolver-inline" role="status"><span class="tk-resolver-label">${icon('alert')}${n} tarefa${n > 1 ? 's' : ''} não cabe${n > 1 ? 'm' : ''} no prazo previsto</span><button class="btn tk-resolver-btn" data-x="tk-resolver" data-id="${pid}" data-tip="Mostra as novas entregas propostas e só muda se você confirmar">Resolver</button></div>`;
 }
 
 /* =====================================================================

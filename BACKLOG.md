@@ -1307,3 +1307,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.60 — Gaveta do projeto: deadline com data e hora na mesma linha e campo Previsto sem corte.
 - V3.03.61 — Gaveta do projeto: deadline com data e hora corretamente lado a lado.
 - V3.03.62 — Tarefas igual ao Figma (VER AQUI): seta em círculo nas linhas, painel Detalhes da tarefa (subtarefas, registro de concluída/reaberta/prazo) e Detalhes do deadline (Marcar como entregue); coluna do prazo mostra Entregue em / Prazo / Entrega estimada.
+- V3.03.63 — Tarefas: barra de cima (Esconder canceladas, aviso e Resolver) e Observações sem rótulos, com o título dentro da caixa, como no Figma.
