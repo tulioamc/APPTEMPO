@@ -156,6 +156,7 @@ function nfseReport(itens) {
       if (nfseChave(it.contato) === 'tempo') { if (typeof tempoReport === 'function') tempoReport(it); recebidos.push(it.id); return; }
       /* conversa com a Alyne (Fênix): são as notas EMITIDAS por você; vão para Notas fiscais (mesma leitura da pasta do iCloud) */
       if (/alyne|fenix/.test(nfseChave(it.contato))) { if (typeof nfReport === 'function') nfReport([{ id: it.id, arquivo: it.arquivo || '', texto: it.texto || '' }], []); recebidos.push(it.id); return; }
+      if (it.tipo === 'energia') { energiaReport(it); recebidos.push(it.id); return; }
       if (it.tipo === 'plano') { if (typeof planoAliceReport === 'function') planoAliceReport(it); recebidos.push(it.id); return; }
       const ent = nfseEntradaDoContato(it.contato);
       if (ent) { nfseEntradaReport(it, ent); recebidos.push(it.id); return; }
@@ -240,5 +241,38 @@ function planoAliceReport(it) {
   if (cod && !partes.some(p => p.trim() === cod)) partes.push(cod);
   const nota = partes.join(' · ');
   if (nota !== String(r.note || '')) db.update('tempo_expenses', r.id, { note: nota });
+  return true;
+}
+
+/* Conta de luz (PDF que o Hudson repassa no WhatsApp): o Mac guarda no iCloud e manda { arquivo, texto, data }.
+   Vale o que está na conta: valor e vencimento vão para a despesa "Energia" do mês do vencimento (linha já Paga só ganha o link).
+   Sem ler valor e vencimento, não mexe em nada: só avisa. */
+function energiaParse(texto) {
+  const t = String(texto || '').replace(/\s+/g, ' ');
+  const v = t.match(/vencimento.{0,80}?(?<!\d)(\d{2})\/(\d{2})\/(\d{4})/i);
+  const q = t.match(/(?:total a pagar|valor a pagar|valor do documento)[^,]{0,80}?(?<![\d.\/])(\d{1,3}(?:\.\d{3})*,\d{2})(?!\d)/i);
+  return { vence: v ? `${v[3]}-${v[2]}-${v[1]}` : null, valor: q ? Number(q[1].replace(/\./g, '').replace(',', '.')) : null };
+}
+function energiaReport(it) {
+  const chave = 'energia:' + it.id;
+  const visto = db.all('tempo_notices').some(x => x.key === chave);
+  const avisar = (title, body) => { if (!visto && typeof addNotice === 'function') addNotice({ kind: 'reembolso', key: chave, title, body, data: { arquivo: it.arquivo || null } }); };
+  const { vence, valor } = energiaParse(it.texto);
+  if (!vence || !valor) { avisar('Conta de luz do Hudson: não consegui ler', 'O PDF chegou pelo WhatsApp, mas não li valor e vencimento. Confira o arquivo no iCloud e lance em Energia.'); return false; }
+  const ym = vence.slice(0, 7);
+  const r = (db.all('tempo_expenses') || []).find(x => x.month === ym && x.name === 'Energia');
+  if (!r) { avisar(`Conta de luz: ${fmtMoney(valor)}, mas não achei a despesa`, `Não há "Energia" em ${ym}. O arquivo está no iCloud.`); return false; }
+  const nfc = (x) => String(x || '').normalize('NFC');
+  const patch = {};
+  const caminho = nfc(it.arquivo);
+  if (caminho && !nfc(r.note).includes(caminho)) patch.note = [r.note, `LINK FATURA: ${caminho}`].filter(Boolean).join(' · ');
+  // arquivo já tratado antes (ex.: "Reler" no Mac): não desfaz o que você tenha corrigido na mão
+  if (!visto && r.status !== 'Pago') {
+    if (Number(r.amount) !== valor) patch.amount = valor;
+    if (r.due_date !== vence) patch.due_date = vence;
+    const antes = r.amount != null && Number(r.amount) !== valor ? ` Antes estava ${fmtMoney(Number(r.amount))}.` : '';
+    avisar(`Conta de luz do Hudson: ${fmtMoney(valor)}`, `Vence ${fmtDate(vence)} · lançada em Energia.${antes} Confira com o PDF.`);
+  }
+  if (Object.keys(patch).length) db.update('tempo_expenses', r.id, patch);
   return true;
 }

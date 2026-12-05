@@ -720,6 +720,42 @@ final class WhatsAppMonitor {
                 lidos += 1
                 continue
             }
+            // Hudson (dono do apartamento): repassa o PDF da conta de luz que chega no e-mail dele.
+            // Só PDF da Neoenergia (ou com senha, para o site avisar); cópia no iCloud (_FINANCEIRO/PF) e o site preenche a despesa "Energia".
+            if WhatsAppMonitor.chave(nome).contains("hudson") {
+                guard caminho.lowercased().hasSuffix(".pdf"),
+                      let arquivo = candidatos.first(where: { fm.fileExists(atPath: $0.path) }),
+                      let dados = try? Data(contentsOf: arquivo) else { continue }
+                let sha = WhatsAppMonitor.sha256(dados)
+                if let r = reg[sha] as? [String: Any] {
+                    if !reler || (r["enviado"] as? Bool) != true { continue }
+                }
+                let trancado = PDFDocument(data: dados)?.isLocked ?? false
+                var texto = ""
+                if !trancado {
+                    guard let lido = textoDoArquivo(arquivo, dados) else { continue }
+                    texto = lido
+                    if texto.range(of: "neoenergia|celpe", options: [.regularExpression, .caseInsensitive]) == nil {
+                        reg[sha] = ["enviado": true]; mudou = true; continue   // outro PDF dele: não é conta de luz
+                    }
+                }
+                let data = Date(timeIntervalSince1970: coreData + WhatsAppMonitor.epocaCoreData)
+                var salvo: String?
+                if ICloudTerapias.disponivel {
+                    let dir = ICloudTerapias.root.appendingPathComponent("_FINANCEIRO").appendingPathComponent("PF")
+                    try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+                    let prefixo = trancado ? "Hudson" : "Neoenergia"
+                    let destino = dir.appendingPathComponent("\(prefixo) WhatsApp \(diaFmt.string(from: data)) \(sha.prefix(6)).pdf")
+                    if !fm.fileExists(atPath: destino.path) { try? dados.write(to: destino) }
+                    if fm.fileExists(atPath: destino.path) { salvo = destino.path }
+                }
+                let item: [String: Any] = ["id": sha, "contato": nome, "tipo": "energia", "texto": texto,
+                                           "data": diaFmt.string(from: data), "arquivo": salvo ?? NSNull()]
+                reg[sha] = ["enviado": false, "item": item]
+                mudou = true
+                lidos += 1
+                continue
+            }
             // Pedro / Amanda: só comprovantes (foto ou PDF com Pix/transferência); salva em _Pagamentos
             if WhatsAppMonitor.notasPorChave[WhatsAppMonitor.chave(nome)] == nil, let quem = WhatsAppMonitor.entradaDoContato(nome) {
                 guard let arquivo = candidatos.first(where: { fm.fileExists(atPath: $0.path) }),
