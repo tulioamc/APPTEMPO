@@ -490,6 +490,7 @@ function bindProjectDrawer(ly, id, st) {
     if (a && !e.shiftKey) {
       e.preventDefault(); e.stopPropagation();
       const h = pdAreaLinkHref(a.getAttribute('href'));
+      if (h && typeof isMacApp === 'function' && isMacApp()) { try { window.webkit.messageHandlers.tempo.postMessage({ type: 'open', url: h }); return; } catch (err) { /* cai no navegador */ } }
       if (h) { const t = document.createElement('a'); t.href = h; t.target = '_blank'; t.rel = 'noopener noreferrer'; t.style.display = 'none'; document.body.appendChild(t); t.click(); t.remove(); }
       return;
     }

@@ -5929,3 +5929,10 @@ html.v3 .project-drawer .pd-area-link-pop .pd-area-link-close svg { width:30px; 
   html.v3 .project-drawer .pd-area-actions .pd-area-action[data-x="proj-area-save"] { width:271px !important; min-width:271px; height:70px !important; min-height:70px !important; padding:0 22px !important; border-radius:35px !important; font:600 24px/1 Sora, var(--font-ui), sans-serif !important; background:#121212 !important; color:#fff !important; }
   html.v3 .project-drawer .pd-area-actions .pd-area-action[data-x="proj-area-save"]:hover { background:#7824FF !important; color:#fff !important; }
 }
+
+/* V3.03.89 — rodapé do projeto: texto 24px e ícones com traço de 2px */
+@media (min-width:861px) {
+  html.v3 .project-drawer .df .btn, html.v3 .project-drawer .df .btn.pd-f-flow, html.v3 .project-drawer .df .btn.pd-f-cal, html.v3 .project-drawer .df .btn.danger.solid { font-size:24px !important; }
+  html.v3 .project-drawer .df .btn svg *, html.v3 .project-drawer .df .btn svg { vector-effect:non-scaling-stroke; }
+  html.v3 .project-drawer .df .btn svg path, html.v3 .project-drawer .df .btn svg rect, html.v3 .project-drawer .df .btn svg circle, html.v3 .project-drawer .df .btn svg line { stroke-width:2px; }
+}
