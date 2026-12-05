@@ -9,6 +9,7 @@
 const FN_W = 200, FN_H = 176;
 /* Deadline vira um quadro em volta das etapas dele (V3.03.64, Figma "Fluxo de nós com deadline") */
 const FC_PAD = 21, FC_HEAD = 70, FC_GAP = 33, FC_BOT = 21;
+const FC_MINW = 480;   // largura mínima do quadro: o cabeçalho (nome + Entregue em/Prevista para + Deadline) precisa caber inteiro
 const FC_TOP = FC_HEAD + FC_GAP;   // espaço entre o topo do quadro e a primeira etapa
 
 /* Quais etapas pertencem a cada deadline: as mesmas da lista de tarefas. { porTarefa: {tid: entrega}, ents: [{ e, ids }] } */
@@ -26,7 +27,7 @@ function flowGrupos(pid, tasks) {
 function flowRectGrupo(ids, pos) {
   const xs = ids.map(i => pos[i]).filter(Boolean); if (!xs.length) return null;
   const l = Math.min(...xs.map(a => a.x)) - FC_PAD, t = Math.min(...xs.map(a => a.y)) - FC_TOP;
-  return { x: l, y: t, w: Math.max(...xs.map(a => a.x)) + FN_W + FC_PAD - l, h: Math.max(...xs.map(a => a.y)) + FN_H + FC_BOT - t };
+  return { x: l, y: t, w: Math.max(FC_MINW, Math.max(...xs.map(a => a.x)) + FN_W + FC_PAD - l), h: Math.max(...xs.map(a => a.y)) + FN_H + FC_BOT - t };
 }
 /* Informações do cabeçalho do quadro: fechado (tudo concluído) mostra "Entregue em", aberto "Prevista para". */
 function flowInfoEntrega(pid, e, ids) {
