@@ -6,12 +6,42 @@
    O custo de terceiro, quando preenchido, vira um lançamento de despesa
    ligado ao projeto e à tarefa (entra no orçamento do projeto).
    ===================================================================== */
-const FN_W = 200, FN_H = 146;
+const FN_W = 200, FN_H = 176;
+/* Deadline vira um quadro em volta das etapas dele (V3.03.64, Figma "Fluxo de nós com deadline") */
+const FC_PAD = 21, FC_HEAD = 70, FC_GAP = 33, FC_BOT = 21;
+const FC_TOP = FC_HEAD + FC_GAP;   // espaço entre o topo do quadro e a primeira etapa
+
+/* Quais etapas pertencem a cada deadline: as mesmas da lista de tarefas. { porTarefa: {tid: entrega}, ents: [{ e, ids }] } */
+function flowGrupos(pid, tasks) {
+  const das = projEntregaDasTarefas(pid); const ids = new Set(tasks.map(t => t.id)); const porTarefa = {}; const ents = [];
+  projSequencia(pid).forEach(x => {
+    if (x.tipo !== 'entrega') return;
+    const g = tasks.filter(t => das[t.id] && das[t.id].id === x.e.id && t.tipo !== 'reuniao' && ids.has(t.id)).map(t => t.id);
+    if (!g.length) return;
+    g.forEach(id => { porTarefa[id] = x.e; }); ents.push({ e: x.e, ids: g });
+  });
+  return { porTarefa, ents };
+}
+/* Retângulo do quadro do deadline a partir das posições das etapas dele. */
+function flowRectGrupo(ids, pos) {
+  const xs = ids.map(i => pos[i]).filter(Boolean); if (!xs.length) return null;
+  const l = Math.min(...xs.map(a => a.x)) - FC_PAD, t = Math.min(...xs.map(a => a.y)) - FC_TOP;
+  return { x: l, y: t, w: Math.max(...xs.map(a => a.x)) + FN_W + FC_PAD - l, h: Math.max(...xs.map(a => a.y)) + FN_H + FC_BOT - t };
+}
+/* Informações do cabeçalho do quadro: fechado (tudo concluído) mostra "Entregue em", aberto "Prevista para". */
+function flowInfoEntrega(pid, e, ids) {
+  const tks = ids.map(i => db.get('tempo_tasks', i)).filter(t => t && statusCat(t.status_id) !== 'cancelled');
+  const fechada = tks.length > 0 && tks.every(t => statusCat(t.status_id) === 'done');
+  let quando = '—';
+  if (fechada) { const f = tks.map(t => tkConcluidaEm(t)).filter(Boolean).sort((a, b) => a - b).pop(); quando = f ? tkDHora(f) : '—'; }
+  else { const fila = typeof tkFila === 'function' ? tkFila(pid) : {}; const f = tks.map(t => fila[t.id]?.fim).filter(Boolean).sort((a, b) => a - b).pop(); quando = f ? tkDHora(f) : '—'; }
+  return { fechada, rot: fechada ? 'Entregue em' : 'Prevista para', quando, deadline: e.dia ? pdDataHora(e.dia, e.hora || '') : '—' };
+}
 
 function flowTasks(pid) { return db.where('tempo_tasks', t => t.project_id === pid && !t.parent_id).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)); }
 
-/* Posição: a salva; sem ela, em colunas por profundidade no fluxo. */
-function flowPositions(tasks) {
+/* Posição: a salva; sem ela, em colunas por profundidade no fluxo, um bloco por deadline (soltas primeiro). */
+function flowPositions(tasks, porTarefa = {}) {
   const byId = Object.fromEntries(tasks.map(t => [t.id, t]));
   const depth = {};
   const d = (t, stack = new Set()) => {
@@ -23,12 +53,17 @@ function flowPositions(tasks) {
     return depth[t.id];
   };
   tasks.forEach(t => d(t));
-  const used = {};
-  const out = {};
-  tasks.forEach(t => {
-    if (t.pos && typeof t.pos.x === 'number') { out[t.id] = t.pos; return; }
-    const col = depth[t.id]; used[col] = (used[col] || 0) + 1;
-    out[t.id] = { x: 36 + col * (FN_W + 70), y: 36 + (used[col] - 1) * (FN_H + 40) };
+  const out = {}; const chaves = []; tasks.forEach(t => { const k = porTarefa[t.id]?.id || '_solta'; if (!chaves.includes(k)) chaves.push(k); });
+  chaves.sort((a, b) => (a === '_solta' ? -1 : 0) - (b === '_solta' ? -1 : 0));
+  let y0 = 36;
+  chaves.forEach(k => {
+    const doGrupo = tasks.filter(t => (porTarefa[t.id]?.id || '_solta') === k); const group = k !== '_solta'; const used = {}; let linhas = 0;
+    doGrupo.forEach(t => {
+      const col = depth[t.id]; used[col] = (used[col] || 0) + 1; linhas = Math.max(linhas, used[col]);
+      if (t.pos && typeof t.pos.x === 'number') { out[t.id] = t.pos; return; }
+      out[t.id] = { x: 36 + (group ? FC_PAD : 0) + col * (FN_W + 70), y: y0 + (group ? FC_TOP : 0) + (used[col] - 1) * (FN_H + 40) };
+    });
+    y0 += (group ? FC_TOP + FC_BOT : 0) + Math.max(1, linhas) * (FN_H + 40) + 20;
   });
   return out;
 }
@@ -59,24 +94,32 @@ const FLOW_MIN = 0.3, FLOW_MAX = 2.5;
 function flowHTML(pid) {
   const p = db.get('tempo_projects', pid);
   const tasks = flowTasks(pid);
-  const pos = flowPositions(tasks);
-  const W = Math.max(900, ...tasks.map(t => pos[t.id].x + FN_W + 60));
-  const H = Math.max(520, ...tasks.map(t => pos[t.id].y + FN_H + 60));
+  const gr = flowGrupos(pid, tasks);
+  const pos = flowPositions(tasks, gr.porTarefa);
+  const rects = gr.ents.map(g => ({ g, r: flowRectGrupo(g.ids, pos) })).filter(x => x.r);
+  const W = Math.max(900, ...tasks.map(t => pos[t.id].x + FN_W + 60), ...rects.map(x => x.r.x + x.r.w + 40));
+  const H = Math.max(520, ...tasks.map(t => pos[t.id].y + FN_H + 60), ...rects.map(x => x.r.y + x.r.h + 40));
+  const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12.4l3.4 3.4L17 8.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const conts = rects.map(({ g, r }) => { const inf = flowInfoEntrega(pid, g.e, g.ids);
+    return `<div class="fcont${inf.fechada ? ' ok' : ''}" data-fcont="${g.e.id}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px">
+      <div class="fcont-h" data-fcdrag="${g.e.id}" data-tip="Arraste para mover o deadline com todas as etapas dele"><span class="fcont-nome"><span class="fcont-ck">${inf.fechada ? tick : ''}</span><span class="fcont-t">${esc(g.e.nome || 'ENTREGA')}</span></span>
+      <span class="fcont-i"><b>${inf.rot}</b><span>${esc(inf.quando)}</span></span><span class="fcont-i"><b>Deadline</b><span>${esc(inf.deadline)}</span></span></div></div>`; }).join('');
   const nodes = tasks.map(t => {
     const ps = pos[t.id];
     const cost = flowCostOf(t.id);
     const deps = (Array.isArray(t?.depends_on) ? t.depends_on : []).filter(d => tasks.some(x => x.id === d));
-    return `<div class="fnode" data-fid="${t.id}" style="left:${ps.x}px;top:${ps.y}px;width:${FN_W}px">
-      <div class="fnode-h" data-fdrag="${t.id}"><span class="fnode-name">${esc(t.name)}</span><button type="button" class="btn icon ghost sm" data-fdel="${t.id}" aria-label="Remover etapa" title="Remover etapa">${icon('x')}</button></div>
+    const feita = statusCat(t.status_id) === 'done'; const grp = gr.porTarefa[t.id];
+    return `<div class="fnode${feita ? ' done' : ''}" data-fid="${t.id}"${grp ? ` data-fgrp="${grp.id}"` : ''} style="left:${ps.x}px;top:${ps.y}px;width:${FN_W}px">
+      <div class="fnode-h" data-fdrag="${t.id}"><button type="button" class="fnode-ck" data-fck="${t.id}" aria-label="${feita ? 'Reabrir etapa' : 'Concluir etapa'}" data-tip="${feita ? 'Reabrir a etapa' : 'Marcar a etapa como concluída'}">${feita ? tick : ''}</button><span class="fnode-name">${esc(t.name)}</span><button type="button" class="fnode-x" data-fdel="${t.id}" aria-label="Remover etapa" data-tip="Remover etapa do fluxo">×</button></div>
       <div class="fnode-b">
-        <input class="input sm" value="${esc(t.name)}" data-fname="${t.id}" aria-label="Nome da etapa" placeholder="Nome">
-        <input class="input sm" value="${esc(t.owner || '')}" data-fowner="${t.id}" aria-label="Responsável" placeholder="Responsável (Eu, terceiro…)">
-        <label class="small muted fnode-cost">Deadline <input class="input sm mono" type="date" value="${esc(t.deadline || '')}" data-fdead="${t.id}" aria-label="Deadline desta etapa" title="Data de entrega desta etapa"></label>
-        <label class="small muted fnode-cost">Custo terceiro R$ <input class="input sm mono" type="number" min="0" step="0.01" value="${cost ? Number(cost.amount) : ''}" data-fcost="${t.id}" aria-label="Custo do terceiro nesta etapa"></label>
-        <span class="faint small">${deps.length ? 'depende de ' + deps.length : 'sem dependências'}</span>
+        <input class="fpill" value="${esc(t.name)}" data-fname="${t.id}" aria-label="Nome da etapa" placeholder="Nome">
+        <label class="frow"><span>Deadline</span><input class="fpill" type="date" value="${esc(t.deadline || '')}" data-fdead="${t.id}" aria-label="Deadline desta etapa" data-tip="Data de entrega desta etapa"></label>
+        <label class="frow"><span>Responsável</span><input class="fpill" value="${esc(t.owner || '')}" data-fowner="${t.id}" aria-label="Responsável" placeholder="Eu, terceiro…"></label>
+        <label class="frow"><span>Custo R$</span><input class="fpill mono" type="number" min="0" step="0.01" value="${cost ? Number(cost.amount) : ''}" data-fcost="${t.id}" aria-label="Custo do terceiro nesta etapa" data-tip="Custo de terceiro: vira despesa ligada ao projeto"></label>
+        <span class="fdeps">${deps.length ? 'depende de ' + deps.length : 'sem dependências'}</span>
       </div>
-      <span class="fport fin" data-fin="${t.id}" title="Solte aqui para esta etapa depender da outra" aria-label="Entrada"></span>
-      <span class="fport fout" data-fout="${t.id}" title="Arraste daqui para liberar outra etapa" aria-label="Saída"></span>
+      <span class="fport fin" data-fin="${t.id}" data-tip="Solte aqui para esta etapa depender da outra" aria-label="Entrada"></span>
+      <span class="fport fout" data-fout="${t.id}" data-tip="Arraste daqui para liberar outra etapa" aria-label="Saída"></span>
     </div>`;
   }).join('');
   const edges = tasks.flatMap(t => (Array.isArray(t?.depends_on) ? t.depends_on : []).filter(d => tasks.some(x => x.id === d)).map(d => {
@@ -92,7 +135,7 @@ function flowHTML(pid) {
     <div class="row small muted" style="gap:14px;flex-wrap:wrap;margin-bottom:8px"><span>Arraste pelo cabeçalho para mover. Porta direita → porta esquerda de outra etapa liga; soltar a ligação num espaço vazio cria uma etapa nova já ligada. Clique numa linha para remover a ligação. Zoom: pinça ou alt + rolagem. Espaço + arrastar move o quadro.</span><span class="grow"></span><span>Custo de terceiros no orçamento: <b class="mono">${fmtMoney(cost) || 'R$ 0'}</b></span></div>
     <div class="flow-view" data-flow-view><div class="flow-sizer" data-fw="${W}" data-fh="${H}" style="width:${W * FLOW_S}px;height:${H * FLOW_S}px">
     <div class="flow-canvas" id="flow-canvas" style="width:${W}px;height:${H}px;transform:scale(${FLOW_S})">
-      <svg class="flow-svg" width="${W}" height="${H}" aria-hidden="true">${edges}<path class="fedge fedge-tmp" d="" style="display:none"></path></svg>
+      ${conts}<svg class="flow-svg" width="${W}" height="${H}" aria-hidden="true">${edges}<path class="fedge fedge-tmp" d="" style="display:none"></path></svg>
       ${nodes || '<div class="empty small" style="padding:40px">Nenhuma etapa. Use “Pré-montado (vídeo)” ou “+ Etapa”.</div>'}
     </div></div></div>
   </div>`;
@@ -130,6 +173,10 @@ function redrawEdges(box, pid, tmp) {
   const canvas = box.querySelector('#flow-canvas'); if (!canvas) return;
   const pos = {};
   canvas.querySelectorAll('.fnode').forEach(n => { pos[n.dataset.fid] = { x: parseFloat(n.style.left) || 0, y: parseFloat(n.style.top) || 0 }; });
+  canvas.querySelectorAll('.fcont').forEach(c => {
+    const ids = [...canvas.querySelectorAll(`.fnode[data-fgrp="${c.dataset.fcont}"]`)].map(n => n.dataset.fid); const r = flowRectGrupo(ids, pos); if (!r) return;
+    c.style.left = r.x + 'px'; c.style.top = r.y + 'px'; c.style.width = r.w + 'px'; c.style.height = r.h + 'px';
+  });
   const tasks = flowTasks(pid);
   canvas.querySelectorAll('path[data-edge]').forEach(p => p.remove());
   canvas.querySelectorAll('path.fedge:not(.fedge-tmp)').forEach(p => p.remove());
@@ -179,7 +226,11 @@ function bindFlow(ly, pid) {
     }
     const out = e.target.closest('[data-fout]');
     const head = e.target.closest('[data-fdrag]');
-    if (out) {
+    const gHead = e.target.closest('[data-fcdrag]');
+    if (gHead) {
+      const nos = [...box.querySelectorAll(`.fnode[data-fgrp="${gHead.dataset.fcdrag}"]`)];
+      drag = { mode: 'moveG', sx: e.clientX, sy: e.clientY, nos: nos.map(el => ({ el, ox: parseFloat(el.style.left) || 0, oy: parseFloat(el.style.top) || 0 })), moved: false };
+    } else if (out) {
       drag = { mode: 'link', from: out.dataset.fout };
       e.preventDefault();
     } else if (head && !e.target.closest('input,button')) {
@@ -191,8 +242,15 @@ function bindFlow(ly, pid) {
       if (drag.mode === 'move') {
         const dx = (ev.clientX - drag.sx) / FLOW_S, dy = (ev.clientY - drag.sy) / FLOW_S;
         if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
-        drag.el.style.left = Math.max(0, drag.ox + dx) + 'px';
-        drag.el.style.top = Math.max(0, drag.oy + dy) + 'px';
+        const emG = !!drag.el.dataset.fgrp;
+        drag.el.style.left = Math.max(emG ? FC_PAD : 0, drag.ox + dx) + 'px';
+        drag.el.style.top = Math.max(emG ? FC_TOP : 0, drag.oy + dy) + 'px';
+        redrawEdges(box, pid);
+      } else if (drag.mode === 'moveG') {
+        let dx = (ev.clientX - drag.sx) / FLOW_S, dy = (ev.clientY - drag.sy) / FLOW_S;
+        if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+        dx = Math.max(dx, FC_PAD - Math.min(...drag.nos.map(n => n.ox))); dy = Math.max(dy, FC_TOP - Math.min(...drag.nos.map(n => n.oy)));
+        drag.nos.forEach(n => { n.el.style.left = (n.ox + dx) + 'px'; n.el.style.top = (n.oy + dy) + 'px'; });
         redrawEdges(box, pid);
       } else {
         const c = box.querySelector('#flow-canvas').getBoundingClientRect();
@@ -208,7 +266,11 @@ function bindFlow(ly, pid) {
       window.removeEventListener('pointermove', onMove);
       const d = drag; drag = null;
       if (!d) return;
-      if (d.mode === 'move') {
+      if (d.mode === 'moveG') {
+        if (!d.moved) return;
+        d.nos.forEach(n => db.update('tempo_tasks', n.el.dataset.fid, { pos: { x: parseFloat(n.el.style.left) || 0, y: parseFloat(n.el.style.top) || 0 } }, true));
+        db.emit(); ly.refresh();
+      } else if (d.mode === 'move') {
         if (!d.moved) return;
         const x = parseFloat(d.el.style.left) || 0, y = parseFloat(d.el.style.top) || 0;
         db.update('tempo_tasks', d.id, { pos: { x, y } }, true);
@@ -255,6 +317,12 @@ function bindFlow(ly, pid) {
       const n = flowTasks(pid).length;
       db.insert('tempo_tasks', { project_id: pid, parent_id: null, name: 'Nova etapa', status_id: todo?.id || null, status_inherited: false, deadline: null, notes: '', order: n, work_type_id: null, owner: null, depends_on: [], pos: { x: 36 + (n % 4) * (FN_W + 70), y: 36 + Math.floor(n / 4) * (FN_H + 40) } }, true);
       db.emit(); ly.refresh(); return;
+    }
+    const ck = e.target.closest('[data-fck]');
+    if (ck) {
+      const t = db.get('tempo_tasks', ck.dataset.fck); if (!t) return;
+      const next = statusByCat('work', statusCat(t.status_id) === 'done' ? 'todo' : 'done'); if (!next) return;
+      setTaskStatus(t, next.id); ly.refresh(); return;
     }
     const del = e.target.closest('[data-fdel]');
     if (del) {

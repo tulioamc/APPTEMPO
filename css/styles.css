@@ -5631,3 +5631,46 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .project-drawer .pd-area-frame .pd-area-title { display:block; width:100%; height:auto; min-height:0; padding:0 0 20px !important; border:0 !important; background:transparent !important; border-radius:0; font:700 24px/normal Sora, var(--font-ui), sans-serif; color:#000; outline:0; box-shadow:none; }
   html.v3 .project-drawer .pd-area-frame .pd-area-editor { min-height:300px; padding:0 !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; background:transparent !important; }
 }
+
+/* =====================================================================
+   V3.03.64 — Fluxo de nós igual ao Figma "(VER AQUI) Fluxo de nós com deadline"
+   (medidas do desenho ÷ 1,525: etapa 200 px de largura)
+   ===================================================================== */
+.flow-canvas .flow-svg { z-index: 1; }
+.flow-canvas .fedge { stroke: #000; stroke-width: 1.4; }
+.flow-canvas .fedge-tmp { stroke: #7824FF; }
+.flow-canvas .fhit:hover + .fedge { stroke: #E5353A; }
+.flow-canvas .fnode { z-index: 2; height: 176px; box-sizing: border-box; background: #fff; border: 1.5px solid #000; border-radius: 16px; box-shadow: none; overflow: visible; font-family: Sora, var(--font-ui), sans-serif; color: #121212; }
+.flow-canvas .fnode-h { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 9px 0 10px; box-sizing: border-box; border-bottom: 1.5px solid #000; border-radius: 14px 14px 0 0; background: #fff; cursor: grab; }
+.flow-canvas .fnode.done .fnode-h { background: #77DB89; }
+.flow-canvas .fnode-name { flex: 1; min-width: 0; font: 600 10.5px/1 Sora, var(--font-ui), sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-canvas .fnode-ck { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid #000; background: #fff; color: #000; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; box-sizing: border-box; }
+.flow-canvas .fnode-ck svg { width: 16px; height: 16px; margin: -2px; }
+.flow-canvas .fnode-ck:hover { background: #000; color: #fff; }
+.flow-canvas .fnode.done .fnode-ck { border-color: #fff; }
+.flow-canvas .fnode-x { width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #121212; font: 400 16px/1 Sora, var(--font-ui), sans-serif; cursor: pointer; flex: none; }
+.flow-canvas .fnode-x:hover { background: #000; color: #fff; }
+.flow-canvas .fnode-b { padding: 8px 8px 6px; display: flex; flex-direction: column; gap: 5px; }
+.flow-canvas .fpill { all: unset; box-sizing: border-box; height: 22px; padding: 0 10px; border-radius: 999px; background: #EFEFEC; font: 400 10.5px/22px Sora, var(--font-ui), sans-serif; color: #121212; min-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.flow-canvas .fpill:focus { box-shadow: 0 0 0 2px color-mix(in srgb, #7824FF 35%, transparent); }
+.flow-canvas .fpill::placeholder { color: #9A9A96; }
+.flow-canvas .frow { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 4px; font: 400 10.5px/1 Sora, var(--font-ui), sans-serif; }
+.flow-canvas .frow > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-canvas .frow .fpill { width: auto; }
+.flow-canvas .frow input[type=date] { padding-right: 4px; }
+.flow-canvas .fdeps { font: 400 10.5px/1.2 Sora, var(--font-ui), sans-serif; color: #9A9A96; padding: 2px 2px 0; }
+.flow-canvas .fport { z-index: 3; width: 12px; height: 12px; margin-top: -6px; border: 1.4px solid #000; background: #751DFF; }
+.flow-canvas .fport.fin { left: -7px; }
+.flow-canvas .fport.fout { right: -7px; }
+/* quadro do deadline */
+.flow-canvas .fcont { position: absolute; z-index: 0; box-sizing: border-box; border: 1.5px solid #000; border-radius: 33px; background: #E5D6FE; overflow: hidden; }
+.flow-canvas .fcont.ok { background: #D5F5DC; }
+.flow-canvas .fcont-h { display: flex; align-items: center; gap: 18px; height: 70px; padding: 0 22px 0 21px; box-sizing: border-box; background: #7824FF; color: #fff; border-bottom: 1.5px solid #000; cursor: grab; }
+.flow-canvas .fcont.ok .fcont-h { background: #77DB89; color: #000; }
+.flow-canvas .fcont-nome { display: inline-flex; align-items: center; gap: 10px; flex: 1 1 auto; max-width: 212px; min-width: 150px; height: 31px; padding: 0 12px 0 8px; border-radius: 999px; background: #000; color: #fff; box-sizing: border-box; }
+.flow-canvas .fcont-ck { width: 16px; height: 16px; border-radius: 50%; background: #fff; color: #000; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.flow-canvas .fcont-ck svg { width: 18px; height: 18px; }
+.flow-canvas .fcont-t { font: 600 12.5px/1 Sora, var(--font-ui), sans-serif; text-transform: uppercase; letter-spacing: .03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow-canvas .fcont-i { display: flex; flex-direction: column; gap: 2px; font: 400 11px/1.2 Sora, var(--font-ui), sans-serif; margin-left: auto; white-space: nowrap; }
+.flow-canvas .fcont-i + .fcont-i { margin-left: 0; }
+.flow-canvas .fcont-i b { font-weight: 700; font-size: 11.5px; }
