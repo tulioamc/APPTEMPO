@@ -1305,3 +1305,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.58 — Despesas: plano de saúde da Alice. O app do Mac lê o PDF que ela manda no WhatsApp (conversa Alice Pires), guarda no iCloud (_RAFAEL/_Plano Alice) e o site liga à despesa 'Plano Saúde Alice' do mês com a pílula Plano e o código para abrir. Requer reinstalar o app do Mac. Fênix/Nibo e fatura Nubank ligadas pela tarefa automática de e-mails.
 - V3.03.59 — Gaveta do projeto (aba Tarefas) refeita igual ao Figma: cabeçalho amarelo, abas, linhas de tarefa/reunião/deadline, campos de nova tarefa, observações e rodapé nas medidas do Mac.
 - V3.03.60 — Gaveta do projeto: deadline com data e hora na mesma linha e campo Previsto sem corte.
+- V3.03.61 — Gaveta do projeto: deadline com data e hora corretamente lado a lado.

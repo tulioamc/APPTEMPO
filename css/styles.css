@@ -5509,3 +5509,9 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .project-drawer .tk-t2 input.tk-prev, html.v3 .project-drawer .tk-t1 b { padding:0 6px !important; min-width:50px; }
   html.v3 .project-drawer .tk-t2 input.tk-prev { width:56px !important; }
 }
+/* V3.03.61 — deadline: data e hora lado a lado, sem deslocamento herdado */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk-entrega .tk-ent-dv > .tk-ent-v { left:0 !important; right:auto !important; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-dv > .tk-ent-v:last-child { width:3.6em !important; flex:none; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-dv > .tk-ent-v:last-child input.tk-hin { width:100% !important; }
+}
