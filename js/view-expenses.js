@@ -233,11 +233,25 @@ function exSyncPayment(antes, r) {
 /* Anotação: "LINK COMPROVANTE: <arquivo>" vira botão que mostra o arquivo no Finder (no Mac). */
 function exNotaHTML(nota) {
   const t = String(nota || ''); if (!t) return '<span class="faint">—</span>';
-  // caminho de arquivo (com ou sem o "LINK COMPROVANTE:" na frente, com ou sem espaços no nome) vira o botão do arquivo
-  const m = t.match(/(?:LINK COMPROVANTE:\s*)?((?:~|\/)?[^\s·]*com~apple~CloudDocs\/[^·\n]*?\.(?:pdf|png|jpe?g|heic))/i) || t.match(/LINK COMPROVANTE:\s*(\S+)/);
-  if (!m) return esc(t);
-  const resto = t.replace(m[0], '').replace(/^\s*·\s*|\s*·\s*$/g, '').trim();
-  return `${resto ? esc(resto) + ' ' : ''}<span class="tag c-blue rb-file" role="button" tabindex="0" data-act="file-open" data-path="${esc(m[1])}" data-tip="${esc('Mostrar o comprovante no Finder\n' + m[1].split('/').pop())}">${icon('doc', 'ico')}Comprovante</span>`;
+  // 5/12: todo link da anotação vira pílula curta (Comprovante, Fatura, Nota fiscal, Arquivo ou Link). Caminho do iCloud pode ter espaços ("Mobile Documents").
+  const re = /(?:(LINK\s+(?:COMPROVANTE|FATURA|NF|NOTA|PAGAMENTO|PLANO)):\s*)?((?:~|\/)[^·\n]*?com~apple~CloudDocs\/[^·\n]*?\.(?:pdf|png|jpe?g|heic|docx?|xlsx?|csv))|(?:(LINK\s+\w+):\s*)?(https?:\/\/[^\s·]+)/gi;
+  const rot = (r, caminho) => {
+    const k = String(r || '').toUpperCase().replace(/^LINK\s+/, '');
+    if (k === 'FATURA') return 'Fatura'; if (k === 'NF' || k === 'NOTA') return 'Nota fiscal'; if (k === 'COMPROVANTE' || k === 'PAGAMENTO') return 'Comprovante'; if (k === 'PLANO') return 'Plano';
+    const f = String(caminho || '').split('/').pop();
+    return /fatura/i.test(f) ? 'Fatura' : /nota|nfs?e?[_\s-]/i.test(f) ? 'Nota fiscal' : /comprovante/i.test(f) ? 'Comprovante' : 'Arquivo';
+  };
+  let achou = false; let fim = 0; let out = '';
+  for (const m of t.matchAll(re)) {
+    achou = true;
+    out += esc(t.slice(fim, m.index).replace(/^\s*·\s*|\s*·\s*$/g, '')) + ' ';
+    fim = m.index + m[0].length;
+    if (m[2]) out += `<span class="tag c-blue rb-file" role="button" tabindex="0" data-act="file-open" data-path="${esc(m[2])}" data-tip="${esc('Abrir ' + rot(m[1], m[2]).toLowerCase() + ' no Finder\n' + m[2].split('/').pop())}">${icon('doc', 'ico')}${rot(m[1], m[2])}</span>`;
+    else out += `<a class="tag c-blue rb-file" href="${esc(m[4])}" target="_blank" rel="noopener" data-tip="${esc('Abrir o link\n' + m[4])}">${icon('doc', 'ico')}${m[3] ? rot(m[3], '') : 'Link'}</a>`;
+  }
+  if (!achou) return esc(t);
+  const resto = esc(t.slice(fim).replace(/^\s*·\s*/, '').trim());
+  return (out + (resto ? ' ' + resto : '')).replace(/^\s+/, '').replace(/\s{2,}/g, ' ').trim();
 }
 const EX_COLS = {
   cat: { label: 'Categoria', ico: 'layers', w: 170, cell: r => r.cat ? exCatTags(r.cat) : '<span class="faint">—</span>', edit: { type: 'combo', kind: 'ex_cat', allowEmpty: true, emptyLabel: 'Sem categoria', get: r => r.cat, set: (r, v) => db.update('tempo_expenses', r.id, { cat: v || null }) } },

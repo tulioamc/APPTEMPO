@@ -5285,3 +5285,6 @@ html.v3 .dh.dh-cor .party-color .tag, html.v3 .dh.dh-cor .party-ag .tag { backgr
 .pf-client-sel { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
 .pf-client-btn { flex: 1; min-width: 0; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
 .pf-client-btn .chev { display: inline-flex; opacity: 1; }
+/* V3.03.51 (fila 05/12): chips agência + cliente sempre do mesmo tamanho (mesma altura e peso médio/semi-negrito), como no modal da tarefa */
+html.v3 .ctag { display: inline-flex; align-items: center; gap: 6px; }
+html.v3 .ctag .tag { height: 24px; box-sizing: border-box; padding: 0 11px !important; display: inline-flex; align-items: center; justify-content: center; line-height: 1; font-weight: 600; }
