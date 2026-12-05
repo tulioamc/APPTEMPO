@@ -40,6 +40,7 @@ const NAV = [
   { id: 'timesheet', label: 'Time Sheet', icon: 'clock' },
   { id: 'todo', label: 'To-do', icon: 'check' },
   { id: 'plano', label: 'Calendário', icon: 'cal' },
+  { group: 'Trabalho' },
   { id: 'agencias', label: 'Agências', icon: 'users' },
   { id: 'clientes', label: 'Clientes', icon: 'users' },
   { id: 'projects', label: 'Projetos', icon: 'folder' },
