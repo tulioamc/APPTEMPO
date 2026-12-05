@@ -156,6 +156,7 @@ function nfseReport(itens) {
       if (nfseChave(it.contato) === 'tempo') { if (typeof tempoReport === 'function') tempoReport(it); recebidos.push(it.id); return; }
       /* conversa com a Alyne (Fênix): são as notas EMITIDAS por você; vão para Notas fiscais (mesma leitura da pasta do iCloud) */
       if (/alyne|fenix/.test(nfseChave(it.contato))) { if (typeof nfReport === 'function') nfReport([{ id: it.id, arquivo: it.arquivo || '', texto: it.texto || '' }], []); recebidos.push(it.id); return; }
+      if (it.tipo === 'plano') { if (typeof planoAliceReport === 'function') planoAliceReport(it); recebidos.push(it.id); return; }
       const ent = nfseEntradaDoContato(it.contato);
       if (ent) { nfseEntradaReport(it, ent); recebidos.push(it.id); return; }
       const nome = nfseLinhaDoContato(it.contato);
@@ -219,4 +220,25 @@ function nfseReport(itens) {
   });
   db.emit();
   return recebidos;
+}
+
+/* Plano de saúde da Alice (PDF que ela manda no WhatsApp): o Mac guarda no iCloud e manda { arquivo, codigo, data }.
+   Liga à despesa "Plano Saúde Alice" do mês do recebimento: pílula "Plano" (abre o arquivo) e o código para abrir o PDF na anotação. */
+const PLANO_ALICE = 'Plano Saúde Alice';
+function planoAliceReport(it) {
+  const ym = String(it.data || '').slice(0, 7);
+  const nfc = (x) => String(x || '').normalize('NFC');
+  const r = (db.all('tempo_expenses') || []).find(x => x.month === ym && x.name === PLANO_ALICE);
+  if (!r) {
+    if (typeof addNotice === 'function') addNotice({ kind: 'reembolso', key: 'plano-alice:' + it.id, title: 'Plano da Alice chegou, mas não achei a despesa', body: `Não há "${PLANO_ALICE}" em ${ym}. O arquivo está no iCloud${it.codigo ? ` · código ${it.codigo}` : ''}.`, data: { arquivo: it.arquivo || null } });
+    return false;
+  }
+  const partes = String(r.note || '').split(/\s*·\s*/).filter(Boolean);
+  const caminho = nfc(it.arquivo);
+  if (caminho && !partes.some(p => nfc(p).includes(caminho))) partes.push(`LINK PLANO: ${caminho}`);
+  const cod = it.codigo ? `CÓDIGO: ${it.codigo}` : '';
+  if (cod && !partes.some(p => p.trim() === cod)) partes.push(cod);
+  const nota = partes.join(' · ');
+  if (nota !== String(r.note || '')) db.update('tempo_expenses', r.id, { note: nota });
+  return true;
 }

@@ -618,6 +618,29 @@ final class WhatsAppMonitor {
         return nil
     }
 
+    /// Código para abrir o PDF do plano da Alice: a mensagem dela só com números (3 a 8 dígitos) mais próxima do horário do arquivo, até 2 dias de diferença.
+    /// `perto` = data bruta do WhatsApp (segundos desde 2001). nil = não achou.
+    private func codigoDoPlano(perto: Double, conversa: String) -> String? {
+        guard let db = abrir() else { return nil }
+        defer { sqlite3_close(db) }
+        let sql = """
+        select m.ZTEXT from ZWAMESSAGE m join ZWACHATSESSION s on m.ZCHATSESSION = s.Z_PK
+        where s.ZSESSIONTYPE = 0 and s.ZPARTNERNAME = ? and m.ZTEXT is not null
+          and length(trim(m.ZTEXT)) between 3 and 8 and trim(m.ZTEXT) not glob '*[^0-9]*'
+          and abs(m.ZMESSAGEDATE - ?) <= 172800
+        order by abs(m.ZMESSAGEDATE - ?) limit 1
+        """
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return nil }
+        defer { sqlite3_finalize(stmt) }
+        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+        sqlite3_bind_text(stmt, 1, conversa, -1, transient)
+        sqlite3_bind_double(stmt, 2, perto)
+        sqlite3_bind_double(stmt, 3, perto)
+        guard sqlite3_step(stmt) == SQLITE_ROW, let t = texto(stmt, 0) else { return nil }
+        return t.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// Procura notas (PDF/foto) e comprovantes (PNG/JPG) novos nas conversas de terapia. Cada arquivo é lido uma vez:
     /// guarda uma cópia no iCloud (_RAFAEL/_Terapias/Ano_Mes) e deixa o item na fila até o site confirmar o recebimento.
     @discardableResult
@@ -660,6 +683,38 @@ final class WhatsAppMonitor {
                 }
                 let item: [String: Any] = ["id": sha, "contato": nome, "tipo": "tempo", "texto": texto,
                                            "data": diaFmt.string(from: data), "arquivo": salvo ?? NSNull()]
+                reg[sha] = ["enviado": false, "item": item]
+                mudou = true
+                lidos += 1
+                continue
+            }
+            // Alice Pires: o PDF do plano de saúde dela (com o código para abrir, que ela manda em outra mensagem).
+            // Cópia no iCloud (_RAFAEL/_Plano Alice/Ano_Mes); o site liga à despesa "Plano Saúde Alice" e guarda o código. Só PDF: fotos dela não são lidas.
+            if WhatsAppMonitor.chave(nome).contains("alice pires"), caminho.lowercased().hasSuffix(".pdf") {
+                guard let arquivo = candidatos.first(where: { fm.fileExists(atPath: $0.path) }),
+                      let dados = try? Data(contentsOf: arquivo) else { continue }
+                let sha = WhatsAppMonitor.sha256(dados)
+                if let r = reg[sha] as? [String: Any] {
+                    if !reler || (r["enviado"] as? Bool) != true { continue }
+                }
+                let data = Date(timeIntervalSince1970: coreData + WhatsAppMonitor.epocaCoreData)
+                let anoMes = String(diaFmt.string(from: data).prefix(7)).replacingOccurrences(of: "-", with: "_")
+                var salvo: String?
+                if ICloudTerapias.disponivel {
+                    let dir = ICloudTerapias.root.appendingPathComponent("_RAFAEL").appendingPathComponent("_Plano Alice").appendingPathComponent(anoMes)
+                    try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+                    var destino = dir.appendingPathComponent("PlanoAlice_\(anoMes).pdf")
+                    var n = 2
+                    while fm.fileExists(atPath: destino.path) {
+                        if let d = try? Data(contentsOf: destino), WhatsAppMonitor.sha256(d) == sha { break }
+                        destino = dir.appendingPathComponent("PlanoAlice_\(anoMes) (\(n)).pdf"); n += 1
+                    }
+                    if !fm.fileExists(atPath: destino.path) { try? dados.write(to: destino) }
+                    if fm.fileExists(atPath: destino.path) { salvo = destino.path }
+                }
+                let item: [String: Any] = ["id": sha, "contato": nome, "tipo": "plano", "texto": "",
+                                           "data": diaFmt.string(from: data), "arquivo": salvo ?? NSNull(),
+                                           "codigo": codigoDoPlano(perto: coreData, conversa: nome) ?? NSNull()]
                 reg[sha] = ["enviado": false, "item": item]
                 mudou = true
                 lidos += 1
