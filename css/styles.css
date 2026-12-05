@@ -5726,3 +5726,8 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .project-drawer .pd-task-actions .tk-resolver-label svg, html.v3 .project-drawer .pd-task-actions .tk-resolver-label .tk-tri { width:27px; height:27px; flex:none; }
   html.v3 .project-drawer .pd-task-actions .tk-resolver-btn { padding:0 28px !important; font:600 20px/1 Sora, var(--font-ui), sans-serif !important; }
 }
+
+/* V3.03.67 — subtarefa de 60 px: prazo e botões centralizados na linha */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk.sub .tk-prazo, html.v3 .project-drawer .tk.sub .tk-acoes { margin-top:11px !important; align-self:start !important; }
+}
