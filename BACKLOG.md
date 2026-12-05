@@ -1334,3 +1334,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.87 — Observações: clicar no link abre o endereço em nova aba (no texto em edição e na leitura).
 - V3.03.88 — Observações: ajustes finos contra o Figma (rótulo do estilo 24, botões #F1F1EF, salvar 271x70, caixa 410, item ativo do menu marcado ao abrir).
 - V3.03.89 — Links das observações abrem também no app do Mac; rodapé do projeto com texto 24px e ícones com traço 2px.
+- V3.03.90 — Dica da barra some com o campo de link aberto; textos da gaveta do projeto maiores.

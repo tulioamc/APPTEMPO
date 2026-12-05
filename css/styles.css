@@ -5936,3 +5936,12 @@ html.v3 .project-drawer .pd-area-link-pop .pd-area-link-close svg { width:30px; 
   html.v3 .project-drawer .df .btn svg *, html.v3 .project-drawer .df .btn svg { vector-effect:non-scaling-stroke; }
   html.v3 .project-drawer .df .btn svg path, html.v3 .project-drawer .df .btn svg rect, html.v3 .project-drawer .df .btn svg circle, html.v3 .project-drawer .df .btn svg line { stroke-width:2px; }
 }
+
+/* V3.03.90 — dica da barra some enquanto o campo de link está aberto; textos da gaveta maiores */
+@media (min-width:861px) {
+  html.v3 .project-drawer .pd-area-toolbar:has(.pd-area-link-pop:not([hidden])) .pd-area-hint { visibility:hidden; }
+  html.v3 .project-drawer .kpi .k, html.v3 .project-drawer .kpi .s { font-size:20px; }
+  html.v3 .project-drawer .kpi .v { font-size:26px; }
+  html.v3 .project-drawer .dtabs button, html.v3 .project-drawer .tabs button { font-size:22px; }
+  html.v3 .project-drawer .panel-b .small, html.v3 .project-drawer .panel-b .muted { font-size:20px; }
+}
