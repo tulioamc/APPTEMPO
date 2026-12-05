@@ -189,12 +189,18 @@ function pdAreaFormat(editor, range, format) {
   if (format === 'italic') { document.execCommand('italic'); return; }
   pdAreaNormaliza(editor);
   r = sel.rangeCount ? sel.getRangeAt(0) : r;
-  const tira = (bloco) => { bloco.querySelectorAll('[data-pd-light]').forEach(sp => { while (sp.firstChild) sp.parentNode.insertBefore(sp.firstChild, sp); sp.remove(); }); bloco.normalize(); };
+  const tira = (bloco) => { bloco.querySelectorAll('[data-pd-light]').forEach(sp => { while (sp.firstChild) sp.parentNode.insertBefore(sp.firstChild, sp); sp.remove(); }); };
   const blocos = pdAreaBlocosDoTrecho(editor, r);
   if (!blocos.length) return;
+  const vazia = sel.isCollapsed;
+  const seleciona = (bs) => { /* mantém o trecho selecionado depois de mudar o estilo (ou o cursor, se não havia seleção) */
+    const nr = document.createRange(); const a = bs[0], z = bs[bs.length - 1];
+    if (vazia) { nr.selectNodeContents(z); nr.collapse(false); } else { nr.setStartBefore(a.firstChild || a); nr.setEndAfter(z.lastChild || z); if (bs.length === 1) { nr.selectNodeContents(a); } }
+    sel.removeAllRanges(); sel.addRange(nr);
+  };
   if (format === 'light') {
     const ligado = blocos.some(b => b.querySelector('[data-pd-light]') && [...b.querySelectorAll('[data-pd-light]')].some(sp => r.intersectsNode(sp)));
-    if (ligado) { blocos.forEach(tira); return; } /* clicar de novo desliga */
+    if (ligado) { blocos.forEach(tira); seleciona(blocos); return; } /* clicar de novo desliga */
     if (sel.isCollapsed) { toast('Selecione o trecho para aplicar o estilo leve.'); return; }
     blocos.forEach(b => {
       const parte = document.createRange(); parte.selectNodeContents(b);
@@ -204,10 +210,10 @@ function pdAreaFormat(editor, range, format) {
       const span = document.createElement('span'); span.setAttribute('data-pd-light', 'true');
       span.appendChild(parte.extractContents()); parte.insertNode(span);
     });
+    seleciona(blocos);
     return;
   }
   /* texto, título ou subtítulo: troca a etiqueta de cada linha tocada; clicar no estilo que já está volta para texto */
-  const ini = { n: r.startContainer, o: r.startOffset }, fim = { n: r.endContainer, o: r.endOffset };
   const todosJa = blocos.every(b => b.tagName === format.toUpperCase());
   const alvo = todosJa ? 'p' : format;
   const troca = new Map();
@@ -219,10 +225,7 @@ function pdAreaFormat(editor, range, format) {
     if (alvo === 'p') tira(novo);
     b.replaceWith(novo); troca.set(b, novo);
   });
-  const nr = document.createRange();
-  const mapa = (pt) => troca.has(pt.n) ? { n: troca.get(pt.n), o: Math.min(pt.o, troca.get(pt.n).childNodes.length) } : pt;
-  const i2 = mapa(ini), f2 = mapa(fim);
-  try { nr.setStart(i2.n, i2.o); nr.setEnd(f2.n, f2.o); sel.removeAllRanges(); sel.addRange(nr); } catch (_) {}
+  seleciona([...troca.values()].length ? [...troca.values()] : blocos);
 }
 
 /* Colar sem formatação: entra só o texto, com cada linha num bloco, listas com "•"/"-" viram lista e endereços viram link */
