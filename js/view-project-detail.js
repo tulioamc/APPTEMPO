@@ -111,7 +111,7 @@ function pdContentPreview(p, loc) {
   </section>`;
 }
 function pdContent(p, loc = 'content', draft = null) {
-  const area = draft ? { ...pdAreaStored(p), ...draft } : pdAreaStored(p); /* rascunho: a tela é redesenhada em segundo plano e não pode apagar o que está sendo digitado */
+  const guard = pdAreaStored(p), area = draft ? { ...guard, ...draft } : { ...guard, html: (String(guard.title || '').trim() ? `<h2>${esc(String(guard.title).trim())}</h2>` : '') + (guard.html || '') }; /* rascunho: a tela é redesenhada em segundo plano e não pode apagar o que está sendo digitado */
   const cancelar = loc === 'overview' ? `<button type="button" class="btn pd-area-action" data-x="proj-area-cancel" data-tip="Descarta a edição e volta à leitura">Cancelar</button>` : '';
   return `<div class="pd-area">
     <section class="panel">
@@ -135,8 +135,8 @@ function pdContent(p, loc = 'content', draft = null) {
               <button type="button" class="btn pd-area-link-close" data-x="proj-area-link-close" aria-label="Fechar sem aplicar" data-tip="Fechar sem aplicar (Esc)">${PD_ICO.x}</button>
             </div>
           </div>
-          <div class="pd-area-frame${(area.title || '').trim() || String(area.html || '').replace(/<[^>]*>/g, '').trim() ? ' has-text' : ''}"><input id="pd-area-title" class="pd-area-title" aria-label="Título das observações" maxlength="160" value="${esc(area.title || '')}" placeholder="Ex.: briefing, referências, entregas">
-          <div class="input pd-area-editor" contenteditable="true" role="textbox" aria-label="Texto das observações" aria-multiline="true" data-pd-area-editor data-placeholder="Escreva as observações do projeto. Você pode formatar trechos e adicionar links.">${pdAreaSafeHtml(area.html || '')}</div>
+          <div class="pd-area-frame">
+          <div class="input pd-area-editor" contenteditable="true" role="textbox" aria-label="Texto das observações" aria-multiline="true" data-pd-area-editor data-placeholder="Ex.: briefing, referências, entregas">${pdAreaSafeHtml(area.html || '')}</div>
           </div>
         </div>
         <div class="row end pd-area-actions">${cancelar}<button type="button" class="btn primary pd-area-action" data-x="proj-area-save" data-tip="Salva as observações neste projeto e sincroniza com seus outros dispositivos">Salvar conteúdo</button></div>
@@ -467,10 +467,9 @@ function bindProjectDrawer(ly, id, st) {
   const pdAreaFechaMenu = () => { const l = ly.box.querySelector('[data-pd-area-menu-list]'); if (l) l.hidden = true; ly.box.querySelector('[data-x="proj-area-style-toggle"]')?.setAttribute('aria-expanded', 'false'); };
   /* o texto de exemplo some assim que algo é digitado (no título ou no texto) */
   ly.box.addEventListener('input', (e) => {
-    const fr = e.target.closest?.('.pd-area-frame'); if (!fr) return;
-    const t = fr.querySelector('.pd-area-title')?.value.trim(), x = fr.querySelector('[data-pd-area-editor]')?.textContent.trim();
-    fr.classList.toggle('has-text', !!(t || x));
-    st.areaDraft = { title: fr.querySelector('.pd-area-title')?.value || '', html: pdAreaSafeHtml(fr.querySelector('[data-pd-area-editor]')?.innerHTML || '') };
+    const ed = e.target.closest?.('[data-pd-area-editor]'); if (!ed) return;
+    if (!ed.textContent.trim() && !ed.querySelector('li, a')) ed.innerHTML = ''; /* vazio de verdade: o exemplo volta a aparecer */
+    st.areaDraft = { title: '', html: pdAreaSafeHtml(ed.innerHTML) };
   });
   /* colar: sempre sem formatação (sem fundo cinza nem fontes de onde veio), já organizado em linhas, listas e links */
   ly.box.addEventListener('paste', (e) => {
@@ -512,7 +511,7 @@ function bindProjectDrawer(ly, id, st) {
     if (x === 'proj-area-edit') { st.areaEdit = b.dataset.loc || st.tab; st.areaDraft = null; ly.refresh(); return; }
     if (x === 'proj-area-cancel') { st.areaEdit = null; st.areaDraft = null; ly.refresh(); return; }
     if (x === 'proj-area-save') {
-      const title = ly.box.querySelector('#pd-area-title')?.value.trim() || '';
+      const title = '';
       const editor = ly.box.querySelector('[data-pd-area-editor]');
       const html = pdAreaSafeHtml(editor?.innerHTML || '');
       const areas = { ...(db.setting('projAreas', {}) || {}) };

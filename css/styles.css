@@ -5875,9 +5875,7 @@ html.v3 .project-drawer .pd-area-link-pop .pd-area-link-close svg { width:30px; 
 
 /* V3.03.82 — Observações: igual ao Figma "Aplicar 01/02" (placeholder leve, vão antes da dica, campo de link 820, fechar vermelho) */
 @media (min-width:861px) {
-  html.v3 .project-drawer .pd-area-frame .pd-area-title::placeholder { color:#A8A8A8; font:300 25px/normal Sora, var(--font-ui), sans-serif; opacity:1; }
-  html.v3 .project-drawer .pd-area-frame.has-text .pd-area-title::placeholder { color:transparent !important; }
-  html.v3 .project-drawer .pd-area-frame .pd-area-editor:empty::before { content:none !important; }
+  html.v3 .project-drawer .pd-area-frame .pd-area-editor:empty::before { content:attr(data-placeholder); color:#A8A8A8; font:300 25px/normal Sora, var(--font-ui), sans-serif; pointer-events:none; }
   html.v3 .project-drawer .pd-area-toolbar .pd-area-hint { margin-left:199px; white-space:nowrap; }
   html.v3 .project-drawer .pd-area-link-pop { width:820px; }
   html.v3 .project-drawer .pd-area-link-pop .pd-area-link-close { background:#E5484D !important; color:#fff !important; }
@@ -5897,4 +5895,27 @@ html.v3 .project-drawer .pd-area-link-pop .pd-area-link-close svg { width:30px; 
   html.v3 .project-drawer .pd-area-editor ul, html.v3 .project-drawer .pd-area-view ul { margin:4px 0 8px; padding-left:34px; }
   html.v3 .project-drawer .pd-area-editor li, html.v3 .project-drawer .pd-area-view li { margin:0 0 4px; padding-left:4px; }
   html.v3 .project-drawer .pd-area-editor li::marker, html.v3 .project-drawer .pd-area-view li::marker { color:#7824FF; }
+}
+
+/* V3.03.86 — Observações: medidas finais do Figma "Aplicar 01/02" (uma caixa só, fontes 24, círculos 38, botão salvar 70) */
+@media (min-width:861px) {
+  html.v3 .project-drawer .pd-area .panel-h { height:89px; min-height:89px; padding:0 44px; }
+  html.v3 .project-drawer .pd-area .panel-h::after { left:0; right:0; height:1px; border-radius:0; background:#D9D9D9; }
+  html.v3 .project-drawer .pd-area .panel-h h3 { font:700 26px/1.27 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .pd-area .panel-h .small { font:500 20px/1.25 Sora, var(--font-ui), sans-serif; color:#7824FF; }
+  html.v3 .project-drawer .pd-area .panel-b { padding:40px 44px 40px 44px; }
+  html.v3 .project-drawer .pd-area .panel-b.stack { gap:28px; }
+  html.v3 .project-drawer .pd-area-toolbar { gap:10px; margin-bottom:0; height:70px; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-action { width:70px; min-width:70px; height:70px; min-height:70px; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-style { width:258px; min-width:258px; height:70px; padding:0 15px 0 26px; gap:14px; font:500 24px/1 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-st-chev { width:40px; height:40px; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-hint { width:583px; flex:none; margin-left:199px; font:400 18px/23px Sora, var(--font-ui), sans-serif; color:#666; white-space:nowrap; }
+  html.v3 .project-drawer .pd-area-frame { min-height:410px; padding:28px 34px; border-width:3px; border-radius:40px; }
+  html.v3 .project-drawer .pd-area-frame .pd-area-editor { min-height:354px; font-size:24px; }
+  html.v3 .project-drawer .pd-area-actions .pd-area-action[data-x="proj-area-save"] { width:auto; height:70px; min-height:70px; padding:0 22px; border-radius:35px; font:600 24px/1 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .pd-area-menu-list { box-shadow:0 14px 36px rgba(0,0,0,.2); }
+  html.v3 .project-drawer .pd-area-menu-i { font:500 24px/1 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .pd-area-menu-i.on { padding-right:14px; padding-bottom:2px; }
+  html.v3 .project-drawer .pd-area-menu-i .pd-mi-ck { width:38px; height:38px; }
+  html.v3 .project-drawer .pd-area-menu-i .pd-mi-ck svg { width:38px; height:38px; margin:-2px; }
 }
