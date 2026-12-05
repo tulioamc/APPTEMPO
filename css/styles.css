@@ -5749,3 +5749,16 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .project-drawer .tk-lista .tk-voa.tk-entrega { opacity:1 !important; }
   html.v3 .project-drawer .tk-lista > * , html.v3 .project-drawer .tk-lista .panel-b > * { will-change:auto; }
 }
+
+/* =====================================================================
+   V3.03.69 — todas as faixas da lista de tarefas com a MESMA altura fixa (110 px): tarefa, tarefa concluída, deadline e Reuniões.
+   Antes, tarefa vizinha de deadline ganhava 36 px de folga e as concluídas tinham altura própria.
+   ===================================================================== */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk:not(.sub) > .tk-l { box-sizing:border-box; height:110px !important; min-height:110px !important; max-height:110px !important; padding-block:0 !important; grid-template-rows:110px; align-content:start; align-items:center; }
+  html.v3 .project-drawer .tk:not(.sub) > .tk-l > :is(.tk-nome, .tk-st, .tk-tempo, .tk-prazo, .tk-acoes) { align-self:center !important; margin-top:0 !important; }
+  html.v3 .project-drawer .tk:not(.sub) > .tk-l > .tk-row-check { top:36px !important; }
+  html.v3 .project-drawer .tk-entrega { box-sizing:border-box; height:110px !important; min-height:110px !important; max-height:110px !important; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-chk { top:36px; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-bt { top:36px; }
+}
