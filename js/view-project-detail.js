@@ -120,11 +120,14 @@ function pdContent(p, loc = 'content') {
         <div class="field">
           <div class="pd-area-toolbar">
             <button type="button" class="btn pd-area-action" data-x="proj-area-link" aria-label="Inserir link" data-tip="Vincula um endereço ao texto selecionado">${pdAreaLinkIcon()}</button>
-            <button type="button" class="btn pd-area-action pd-area-format-bold" data-x="proj-area-format" data-format="bold" aria-label="Negrito" data-tip="Aplicar ou remover negrito"><b>B</b></button>
-            <button type="button" class="btn pd-area-action pd-area-format-italic" data-x="proj-area-format" data-format="italic" aria-label="Itálico" data-tip="Aplicar ou remover itálico">I</button>
-            <select class="btn pd-area-action pd-area-style" data-pd-area-style aria-label="Estilo do texto" data-tip="Escolher texto, título ou estilo leve">
-              <option value="p">Texto</option><option value="h2">Título</option><option value="h3">Subtítulo</option><option value="light">Leve</option>
-            </select>
+            <button type="button" class="btn pd-area-action pd-area-format-bold" data-x="proj-area-format" data-format="bold" aria-label="Negrito" data-tip="Aplicar ou remover negrito">${PD_AREA_ICO.bold}</button>
+            <button type="button" class="btn pd-area-action pd-area-format-italic" data-x="proj-area-format" data-format="italic" aria-label="Itálico" data-tip="Aplicar ou remover itálico">${PD_AREA_ICO.italic}</button>
+            <div class="pd-area-menu" data-pd-area-menu>
+              <button type="button" class="btn pd-area-action pd-area-style" data-x="proj-area-style-toggle" aria-haspopup="menu" aria-expanded="false" aria-label="Estilo do texto" data-tip="Escolher texto, título, subtítulo ou estilo leve"><span class="pd-st-ic" data-pd-area-style-ic>${PD_AREA_ICO.p}</span><span class="pd-st-l" data-pd-area-style-label>Texto</span><span class="pd-st-chev">${PD_ICO.cd}</span></button>
+              <div class="pd-area-menu-list" role="menu" data-pd-area-menu-list hidden>
+                ${[['p', 'Texto', 'Parágrafo normal'], ['h2', 'Título', 'Título grande, em negrito'], ['h3', 'Subtítulo', 'Título menor'], ['light', 'Leve', 'Trecho selecionado em peso leve']].map(([k, l, tip]) => `<button type="button" role="menuitem" class="pd-area-menu-i" data-x="proj-area-style" data-style="${k}" data-tip="${tip}"><span class="pd-st-ic">${PD_AREA_ICO[k]}</span><span class="pd-st-l">${l}</span><span class="pd-mi-ck">${PD_ICO.tick}</span></button>`).join('')}
+              </div>
+            </div>
             <span class="small muted pd-area-hint">Selecione um trecho e escolha como formatar ou inserir um link.</span>
             <div class="pd-area-link-pop" data-pd-area-link-pop hidden>
               <input class="input" type="url" data-pd-area-link-input placeholder="Cole ou digite o endereço do link" aria-label="Endereço do link" autocomplete="off">
@@ -141,6 +144,17 @@ function pdContent(p, loc = 'content') {
     </section>
   </div>`;
 }
+const PD_AREA_ICO = (() => {
+  const w = (d, sw = 1.8) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  return {
+    bold: w('<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7.5a3.5 3.5 0 0 1 0 7H7z"/>'),
+    italic: w('<path d="M11 5h6M7 19h6M14 5l-4 14"/>'),
+    p: w('<path d="M4 7h16M4 12h16M4 17h10"/>'),
+    h2: w('<path d="M4 6v12M12 6v12M4 12h8M16 10l3-2v10"/>'),
+    h3: w('<path d="M4 6v12M12 6v12M4 12h8M16 9.5a2 2 0 1 1 3.5 1.3L16 15h4"/>'),
+    light: w('<path d="M5 6h14M12 6v13"/>', 1),
+  };
+})();
 function pdAreaLinkIcon() {
   return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.72-1.71"/></svg>';
 }
@@ -156,13 +170,23 @@ function pdAreaFormat(editor, range, format) {
   sel.addRange(r);
   if (format === 'bold') { document.execCommand('bold'); return; }
   if (format === 'italic') { document.execCommand('italic'); return; }
+  const tira = (root, range) => { /* tira o estilo leve dos trechos tocados pela seleção */
+    [...root.querySelectorAll('[data-pd-light]')].filter(sp => range.intersectsNode(sp)).forEach(sp => { const pai = sp.parentNode; while (sp.firstChild) pai.insertBefore(sp.firstChild, sp); pai.removeChild(sp); });
+  };
+  const dentroLeve = (() => { let n = r.startContainer; if (n.nodeType === 3) n = n.parentElement; return n?.closest?.('[data-pd-light]') || null; })();
   if (format === 'light') {
+    if (dentroLeve || (!sel.isCollapsed && [...editor.querySelectorAll('[data-pd-light]')].some(sp => r.intersectsNode(sp)))) { tira(editor, r); return; } /* clicar de novo desliga */
     if (sel.isCollapsed) { toast('Selecione o trecho para aplicar o estilo leve.'); return; }
     const current = sel.getRangeAt(0), span = document.createElement('span');
     span.setAttribute('data-pd-light', 'true');
     span.appendChild(current.extractContents()); current.insertNode(span);
     sel.removeAllRanges(); const next = document.createRange(); next.selectNodeContents(span); sel.addRange(next);
     return;
+  }
+  if (format === 'p') tira(editor, r);
+  if (format === 'h2' || format === 'h3') { /* já está nesse estilo: volta para texto */
+    let n = r.startContainer; if (n.nodeType === 3) n = n.parentElement;
+    if (n?.closest?.(format)) format = 'p';
   }
   document.execCommand('formatBlock', false, format);
 }
@@ -375,13 +399,32 @@ function bindProjectDrawer(ly, id, st) {
   const ids = () => db.where('tempo_time_entries', e => e.project_id === id && e.state === 'done').map(e => e.id);
   bindResumoClicks(ly.box, ids, { refresh: () => ly.refresh(), reabrir: () => ly.refresh(), selfProject: id });
   let pdAreaRange = null;
+  const pdAreaEd = () => ly.box.querySelector('[data-pd-area-editor]');
+  const pdAreaEstilo = (r) => { let n = r && r.startContainer; if (n && n.nodeType === 3) n = n.parentElement; const ed = pdAreaEd(); if (!n || !ed || !ed.contains(n)) return 'p'; if (n.closest('h2')) return 'h2'; if (n.closest('h3')) return 'h3'; if (n.closest('[data-pd-light]')) return 'light'; return 'p'; };
+  const pdAreaSync = () => { /* guarda a seleção atual e mostra o estilo do trecho no menu */
+    const ed = pdAreaEd(), sel = window.getSelection();
+    if (ed && sel?.rangeCount && ed.contains(sel.anchorNode) && ed.contains(sel.focusNode)) pdAreaRange = sel.getRangeAt(0).cloneRange();
+    const k = pdAreaEstilo(pdAreaRange), lab = ly.box.querySelector('[data-pd-area-style-label]'), ic = ly.box.querySelector('[data-pd-area-style-ic]');
+    if (lab) lab.textContent = { p: 'Texto', h2: 'Título', h3: 'Subtítulo', light: 'Leve' }[k];
+    if (ic) ic.innerHTML = PD_AREA_ICO[k];
+    ly.box.querySelectorAll('[data-x="proj-area-style"]').forEach(i => i.classList.toggle('on', i.dataset.style === k));
+  };
+  const pdAreaFechaMenu = () => { const l = ly.box.querySelector('[data-pd-area-menu-list]'); if (l) l.hidden = true; ly.box.querySelector('[data-x="proj-area-style-toggle"]')?.setAttribute('aria-expanded', 'false'); };
+  ly.box.addEventListener('keyup', (e) => { if (e.target.closest?.('[data-pd-area-editor]')) pdAreaSync(); });
+  ly.box.addEventListener('mouseup', (e) => { if (e.target.closest?.('[data-pd-area-editor]')) setTimeout(pdAreaSync, 0); });
+  ly.box.addEventListener('click', (e) => {
+    /* link dentro do editor: clique abre; Shift+clique deixa editar o texto do link */
+    const a = e.target.closest?.('[data-pd-area-editor] a');
+    if (a && !e.shiftKey) { e.preventDefault(); const h = pdAreaLinkHref(a.getAttribute('href')); if (h) window.open(h, '_blank', 'noopener,noreferrer'); return; }
+    if (!e.target.closest?.('[data-pd-area-menu]')) pdAreaFechaMenu();
+  });
   ly.box.addEventListener('mousedown', (e) => {
-    const control = e.target.closest('[data-x="proj-area-link"],[data-x="proj-area-format"],[data-pd-area-style]');
+    const control = e.target.closest('[data-x="proj-area-link"],[data-x="proj-area-format"],[data-x="proj-area-style-toggle"],[data-x="proj-area-style"],[data-x="proj-area-link-apply"],[data-x="proj-area-link-close"]');
     if (!control) return;
     const editor = ly.box.querySelector('[data-pd-area-editor]');
     const sel = window.getSelection();
     if (editor && sel?.rangeCount && editor.contains(sel.anchorNode) && editor.contains(sel.focusNode)) pdAreaRange = sel.getRangeAt(0).cloneRange();
-    if (control.tagName !== 'SELECT') e.preventDefault();
+    e.preventDefault();
   });
   ly.box.addEventListener('click', async (e) => {
     const tb = e.target.closest('[data-tab]'); if (tb) { st.tab = tb.dataset.tab; ly.refresh(); return; }
@@ -433,9 +476,11 @@ function bindProjectDrawer(ly, id, st) {
       const after = document.createRange(); after.setStartAfter(a); after.collapse(true); sel.removeAllRanges(); sel.addRange(after); pdAreaRange = after.cloneRange();
       pop.hidden = true; return;
     }
+    if (x === 'proj-area-style-toggle') { const l = ly.box.querySelector('[data-pd-area-menu-list]'); if (!l) return; const abrir = l.hidden; pdAreaFechaMenu(); if (abrir) { l.hidden = false; b.setAttribute('aria-expanded', 'true'); } return; }
+    if (x === 'proj-area-style') { const editor = pdAreaEd(); if (!editor) return; pdAreaFechaMenu(); pdAreaFormat(editor, pdAreaRange, b.dataset.style); pdAreaSync(); return; }
     if (x === 'proj-area-format') {
-      const editor = ly.box.querySelector('[data-pd-area-editor]'); if (!editor) return;
-      pdAreaFormat(editor, pdAreaRange, b.dataset.format); return;
+      const editor = pdAreaEd(); if (!editor) return;
+      pdAreaFormat(editor, pdAreaRange, b.dataset.format); pdAreaSync(); return;
     }
     if (x === 'track') { const pr = p(); const c = clientOf(pr); openStartModal({ agency_id: c?.agency_id || '__none', client_id: pr.client_id, project_id: pr.id }); }
     if (x === 'track-task') { const t = db.get('tempo_tasks', bid); const pr = p(); const c = clientOf(pr); openStartModal({ agency_id: c?.agency_id || '__none', client_id: pr.client_id, project_id: pr.id, task_id: t.parent_id || t.id, sub_id: t.parent_id ? t.id : '' }); }

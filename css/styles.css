@@ -5841,3 +5841,33 @@ html.v3 .project-drawer .pd-area-link-pop .pd-lk-ck svg { width:30px; height:30p
 html.v3 .project-drawer .pd-area-link-pop .pd-area-link-close { width:64px; min-width:64px; height:64px !important; min-height:64px !important; flex:none; padding:0; border:0 !important; border-radius:50% !important; background:#F1F1EF !important; color:#000 !important; display:inline-flex; align-items:center; justify-content:center; }
 html.v3 .project-drawer .pd-area-link-pop .pd-area-link-close:hover { background:#242933 !important; color:#fff !important; }
 html.v3 .project-drawer .pd-area-link-pop .pd-area-link-close svg { width:30px; height:30px; }
+
+/* V3.03.81 — Observações: barra de formatação no padrão do app (ícones em traço, menu de estilo próprio, chevron em círculo) */
+.pd-area-menu { position:relative; display:inline-flex; }
+.pd-area-menu-list[hidden] { display:none !important; }
+.pd-area-menu-list { position:absolute; z-index:10020; left:0; top:calc(100% + 8px); min-width:100%; padding:8px; display:flex; flex-direction:column; gap:6px; border-radius:20px; background:#fff; box-shadow:0 12px 36px rgba(0,0,0,.2); }
+.pd-area-menu-i { display:flex; align-items:center; gap:12px; width:100%; height:44px; padding:0 14px; border:0; border-radius:999px; background:#F1F1EF; color:#000; cursor:pointer; font:500 14px/1 inherit; text-align:left; }
+.pd-area-menu-i:hover { background:#242933; color:#fff; }
+.pd-area-menu-i .pd-mi-ck { margin-left:auto; width:20px; height:20px; border:1.5px solid currentColor; border-radius:50%; box-sizing:border-box; display:none; align-items:center; justify-content:center; }
+.pd-area-menu-i.on .pd-mi-ck { display:inline-flex; }
+.pd-area-menu-i .pd-mi-ck svg { width:20px; height:20px; margin:-1.5px; }
+.pd-area-menu-i .pd-st-ic svg, .pd-area-toolbar .pd-st-ic svg { width:20px; height:20px; display:block; }
+.pd-area-toolbar { user-select:none; -webkit-user-select:none; }
+.pd-area-toolbar .pd-area-style { gap:10px; }
+.pd-st-chev { display:inline-flex; width:24px; height:24px; border-radius:50%; border:1.5px solid currentColor; box-sizing:border-box; align-items:center; justify-content:center; flex:none; }
+.pd-st-chev svg { width:24px; height:24px; margin:-1.5px; }
+@media (min-width:861px) {
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-style { appearance:none; width:auto; min-width:258px; padding:0 15px 0 26px; gap:14px; justify-content:flex-start; border:0; border-radius:999px; background:#f1f1ef; color:#121212; font:500 25px/1 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-style:hover { background:#121212; color:#fff; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-style .pd-st-l { flex:1; text-align:left; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-style .pd-st-ic svg { width:30px; height:30px; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-st-chev { width:40px; height:40px; border-width:2px; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-st-chev svg { width:40px; height:40px; margin:-2px; }
+  html.v3 .project-drawer .pd-area-toolbar .pd-area-action svg { width:30px; height:30px; }
+  html.v3 .project-drawer .pd-area-menu-list { top:calc(100% + 10px); min-width:380px; padding:12px; gap:8px; border-radius:44px; }
+  html.v3 .project-drawer .pd-area-menu-i { height:64px; padding:0 22px; gap:16px; font:500 22px/1 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .pd-area-menu-i .pd-st-ic svg { width:28px; height:28px; }
+  html.v3 .project-drawer .pd-area-menu-i .pd-mi-ck { width:30px; height:30px; border-width:2px; }
+  html.v3 .project-drawer .pd-area-menu-i .pd-mi-ck svg { width:30px; height:30px; margin:-2px; }
+  html.v3 .project-drawer .pd-area-editor a, html.v3 .project-drawer .pd-area-view a { cursor:pointer; }
+}
