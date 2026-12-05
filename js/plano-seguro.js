@@ -102,7 +102,7 @@ function planoMudar(rotulo, fn, aviso) {
 }
 ACTIONS['pl-desfazer'] = () => { if (db.undo()) { toast('Desfeito'); if (typeof render === 'function') render(); } else toast('Nada para desfazer'); };
 /* Botão de desfazer do cabeçalho: só aparece quando o último passo foi do Calendário (não desfaz coisa de outra tela). */
-const planoDesfazerHTML = () => { const r = db.desfazerRotulo(); return r ? `<button class="btn sm ghost" data-act="pl-desfazer" data-tip="${esc(`Desfazer: ${r} (Ctrl+Z)`)}">↶ Desfazer</button>` : ''; };
+const planoDesfazerHTML = () => { const r = db.desfazerRotulo(); return r ? `<button class="btn sm icon" data-act="pl-desfazer" aria-label="Desfazer" data-tip="${esc(`Desfazer: ${r} (Ctrl+Z)`)}">${icon('undo')}</button>` : ''; };
 
 /* ---------- 4. Diagnóstico do plano ---------- */
 const TK_HORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/;

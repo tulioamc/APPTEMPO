@@ -370,10 +370,11 @@ function bindProjectDrawer(ly, id, st) {
       const input = pop?.querySelector('[data-pd-area-link-input]');
       const editor = ly.box.querySelector('[data-pd-area-editor]');
       if (!pop || !input || !editor) return;
-      const rect = pdAreaRange && !pdAreaRange.collapsed ? pdAreaRange.getBoundingClientRect() : b.getBoundingClientRect();
-      const width = Math.min(340, window.innerWidth - 16);
-      pop.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
-      pop.style.top = `${Math.max(8, Math.min(rect.top - 48, window.innerHeight - 54))}px`;
+      /* V3.03.53: o campo ficava longe porque a gaveta tem transform (position:fixed se perde). Agora ele é posicionado dentro da barra de formatação, logo abaixo dela. */
+      const tb = pop.parentElement.getBoundingClientRect(); const rect = pdAreaRange && !pdAreaRange.collapsed ? pdAreaRange.getBoundingClientRect() : b.getBoundingClientRect();
+      const width = Math.min(340, tb.width);
+      pop.style.left = `${Math.max(0, Math.min(rect.left - tb.left, tb.width - width))}px`;
+      pop.style.top = `${tb.height + 6}px`;
       pop.hidden = false; input.value = ''; requestAnimationFrame(() => input.focus()); return;
     }
     if (x === 'proj-area-link-apply') {

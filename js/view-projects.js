@@ -142,7 +142,7 @@ function projectRecentes(list) {
 const PROJ_FIM_PERGUNTADO = new Set();
 async function perguntaFimProjeto(pid) {
   const p = db.get('tempo_projects', pid); if (!p) return;
-  const tks = db.where('tempo_tasks', t => t.project_id === pid && statusCat(t.status_id) !== 'cancelled');
+  const tks = db.where('tempo_tasks', t => t.project_id === pid && statusCat(t.status_id) !== 'cancelled' && t.tipo !== 'reuniao');   /* a tarefa fixa de Reuniões nunca termina: fica de fora */
   const tudo = tks.length && tks.every(t => statusCat(t.status_id) === 'done');
   if (!tudo) { PROJ_FIM_PERGUNTADO.delete(pid); return; }
   const st = db.get('tempo_status_options', p.status_id);

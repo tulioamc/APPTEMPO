@@ -336,8 +336,10 @@ function planoItensDoDia(dia, porDia) {
         const depois = dias.some(d => planoFeitosDoDia(d).some(f => f.pid === b.pid && (d > dia || f.ini >= b.fim - 1e-6)));
         st = depois ? 'ajustado' : 'falhou'; }
       it.push({ k: 'naofeito', a: b.ini, b: b.fim, bl: b, st }); }); }
-  const tipoFiltro = { fantasma: 'trabalho', fixo: 'rotina', todo: 'todos', todos: 'todos', feito: 'trabalho', plano: 'trabalho', prazo: 'trabalho' };
-  return it.filter(x => x.b > x.a && (!tipoFiltro[x.k] || planoMostra(tipoFiltro[x.k])));
+  const tipoFiltro = { fantasma: 'planejado', fixo: 'rotina', todo: 'todos', todos: 'todos', feito: 'registrado', plano: 'planejado', prazo: 'planejado' };
+  /* Planejado = tudo (passado, atual e futuro). Só Registrado ligado: o planejado de hoje e do futuro continua, o que já passou some. */
+  const verP = planoMostra('planejado'), verR = planoMostra('registrado'), hojeF = ymd(new Date());
+  return it.filter(x => x.b > x.a && (!tipoFiltro[x.k] || (tipoFiltro[x.k] === 'planejado' ? (verP || (verR && dia >= hojeF)) : planoMostra(tipoFiltro[x.k]))));
 }
 /* Lado a lado: itens que se sobrepõem dividem a largura (colunas por grupo de sobreposição). */
 /* Compromisso da agenda (Google/Apple) que aconteceu enquanto você registrava trabalho vira uma coisa só com o registro:
@@ -505,7 +507,7 @@ function planoItemHTML(x, dia, { alt, unico, auto }) {
     const dadosArraste = bloqueado ? '' : ` data-dg="fixo" data-dia="${dia}" data-g="${esc(m.grupo)}" data-ini="${x.a}" data-fim="${x.b}"`;
     return `<div class="pl-fixo${h < 46 ? ' apertado' : ''}${x._fundo ? ' fundo' : ''}${m.ajustado ? ' ajustado' : ''}${m.real ? ' real' : ''}${bloqueado ? ' pin' : ' maleavel'}${x._porCima ? ' por-cima' : ''}"${dadosArraste}${bloqueado ? ' aria-disabled="true"' : ''} style="${pos}" data-tip="${esc(`${n}\n${planoHora(x.a)}–${planoHora(x.b)}\n${bloqueado ? 'Bloqueado' : 'Maleável'}${x._porCima ? '\nO plano passou por cima deste horário para a tarefa caber na entrega' : ''}${m.real ? '\nAjustado ao que aconteceu (bloco flexível)' : ''}${m.ajustado ? '\nMudado só neste dia' : ''}${bloqueado ? '\nNão pode editar nem desbloquear' : '\nArraste ou puxe as bordas: muda só neste dia'}`)}"><span class="pl-tx"><b>${esc(n)}</b>${curto ? '' : `<em>${planoHora(x.a)}–${planoHora(x.b)}</em>`}</span><span class="pl-fx-bt">${acoes}</span>${bloqueado ? '' : PL_PUX}</div>`; }
   if (x.k === 'evento') { const e = x.e; const bloq = e.origem === 'bloqueio';
-    return `<div class="pl-evento ${e.origem}"${bloq ? ` data-dg="bloq" data-dia="${dia}" data-id="${e.id}" data-ini="${x.a}" data-fim="${x.b}"` : ''} style="${pos}${e.origem === 'rafa' && e.cor ? `;background:${e.cor};color:${e.corTx || '#fff'}` : ''}" data-tip="${esc(`${e.origem === 'google' ? 'Google Agenda' + (e.agenda ? ' · ' + e.agenda : '') : e.origem === 'rafa' ? 'Calendário Rafa · com ' + (e.quemNome || 'ninguém ainda') + ' (não ocupa o seu horário)' : 'Bloqueio'}\n${e.titulo}\n${planoHora(e.ini)}–${planoHora(e.fim)}`)}">${icon(e.origem === 'google' || e.origem === 'rafa' ? 'calendar' : 'clock')}<span class="pl-tx"><b>${esc(e.titulo)}</b>${curto ? '' : `<em>${planoHora(e.ini)}–${planoHora(e.fim)}</em>`}</span>${bloq ? PL_PUX : ''}</div>`; }
+    return `<div class="pl-evento ${e.origem}"${bloq ? ` data-dg="bloq" data-act="pl-bloq-edit" data-dia="${dia}" data-id="${e.id}" data-ini="${x.a}" data-fim="${x.b}"` : ''} style="${pos}${e.origem === 'rafa' && e.cor ? `;background:${e.cor};color:${e.corTx || '#fff'}` : ''}" data-tip="${esc(`${e.origem === 'google' ? 'Google Agenda' + (e.agenda ? ' · ' + e.agenda : '') : e.origem === 'rafa' ? 'Calendário Rafa · com ' + (e.quemNome || 'ninguém ainda') + ' (não ocupa o seu horário)' : 'Bloqueio'}\n${e.titulo}\n${planoHora(e.ini)}–${planoHora(e.fim)}`)}">${icon(e.origem === 'google' || e.origem === 'rafa' ? 'calendar' : 'clock')}<span class="pl-tx"><b>${esc(e.titulo)}</b>${curto ? '' : `<em>${planoHora(e.ini)}–${planoHora(e.fim)}</em>`}</span>${bloq ? PL_PUX : ''}</div>`; }
   if (x.k === 'todo') { const e = x.e;
     const atras = !e.feito && new Date(new Date(dia + 'T00:00:00').getTime() + e.fim * 36e5) < new Date();
     return `<div class="pl-evento todo${e.feito ? ' feito' : ''}${atras ? ' atrasado' : ''}"${e.feito ? '' : ` data-dg="todo" data-dia="${dia}" data-id="${e.id}" data-ini="${x.a}" data-fim="${x.b}"`} style="${pos}" data-act="todo-modal" data-id="${e.id}" data-tip="${esc(`To-do: ${e.titulo}\n${planoHora(e.ini)}–${planoHora(e.fim)}${e.feito ? '\nFeito' : '\nArraste para mudar a hora ou o dia; puxe as bordas para mudar a duração'}${atras ? '\nPassou do horário e está em aberto' : ''}`)}"><button type="button" class="pl-todo-ck${e.feito ? ' on' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'}">${e.feito ? icon('ok') : ''}</button><span class="pl-tx"><b>${esc(e.titulo)}</b></span>${e.feito ? '' : PL_PUX}</div>`; }
@@ -611,7 +613,7 @@ function planoColHTML(dia, porDia, { alt = PL_ALT, unico = false, linhasTopo = 0
     return h.replace(/^<div /, `<div data-fk="${esc(x._fk || '')}" data-lane="${x._lane ?? ''}" data-sk="${esc(sk)}" `);
   }).join('');
   const agora = dia === hoje ? (() => { const n = new Date(); const h = n.getHours() + n.getMinutes() / 60; return `<div class="pl-agora" style="top:${h * alt}px"><span class="pl-agora-h">${planoHora(h).replace(':', 'h')}</span></div>`; })() : '';
-  const livres = planoMostra('trabalho') ? planoLivres(dia, porDia).map(([a, b]) => `<button type="button" class="pl-livre" data-act="pl-livre" data-dia="${dia}" data-a="${a}" data-b="${b}" style="top:${a * alt + 2}px;height:${(b - a) * alt - 4}px" data-tip="Horário livre ${planoHora(a)}–${planoHora(b)}. Clique para encaixar um bloco de projeto, to-do ou bloqueio.">${icon('plus')} livre ${fmtH((b - a) * 36e5)}</button>`).join('') : '';
+  const livres = (planoMostra('registrado') || planoMostra('planejado')) ? planoLivres(dia, porDia).map(([a, b]) => `<button type="button" class="pl-livre" data-act="pl-livre" data-dia="${dia}" data-a="${a}" data-b="${b}" style="top:${a * alt + 2}px;height:${(b - a) * alt - 4}px" data-tip="Horário livre ${planoHora(a)}–${planoHora(b)}. Clique para encaixar um bloco de projeto, to-do ou bloqueio.">${icon('plus')} livre ${fmtH((b - a) * 36e5)}</button>`).join('') : '';
   const h = v?.horas || 0, est = planoEsticados()[dia], fer = planoFer(dia);
   const wd = new Date(dia + 'T12:00:00').getDay();
   const sexta = wd === 5 ? `<button class="btn sm ghost pl-rafa${planoSextaRafa(dia) ? ' on' : ''}" data-act="pl-sexta" data-dia="${dia}" title="Sexta com o Rafa (T) ou com a Amanda (A)? Clique para trocar só esta sexta (muda também no Dias de Rafa).">Rafa <span class="pl-rafa-i">${planoSextaRafa(dia) ? icon('ok') : icon('menos')}</span></button>` : '';
@@ -649,10 +651,10 @@ function planoSemanaHTML(porDia) {
 }
 
 /* Filtros do calendário (Mês): esconder Alice, Rafa, trabalho, to-dos ou rotina. Guardado em planoMesFiltro { k: false }. */
-const PL_FILTROS = [['alice', 'Alice'], ['rafa', 'Rafa'], ['trabalho', 'Trabalho'], ['todos', 'To-dos'], ['rotina', 'Rotina']];
+const PL_FILTROS = [['alice', 'Alice'], ['rafa', 'Rafa'], ['registrado', 'Registrado'], ['planejado', 'Planejado'], ['todos', 'To-dos'], ['rotina', 'Rotina']];
 // 'Não rolou' (planejado que não aconteceu) começa desligado; os outros começam ligados
-const PL_FILTRO_PADRAO = { naofeito: false, corcli: false };
-const planoMostra = (k) => { const v = (db.setting('planoMesFiltro', {}) || {})[k]; return v === undefined ? PL_FILTRO_PADRAO[k] !== false : v !== false; };
+const PL_FILTRO_PADRAO = { naofeito: false, corcli: false, planejado: false };   // Planejado desligado: o planejado que já passou some; ligado, aparece tudo (passado, atual e futuro)
+const planoMostra = (k) => { const f = db.setting('planoMesFiltro', {}) || {}; let v = f[k]; if (v === undefined && k === 'registrado') v = f.trabalho; return v === undefined ? PL_FILTRO_PADRAO[k] !== false : v !== false; };
 /* Filtros sempre à vista: um botão por tipo (ligado = aparece), no padrão dos seletores do app. */
 function planoFiltroHTML() {
   return `<div class="seg pl-filtros" role="group" aria-label="Mostrar no calendário"><span class="pl-filtros-l">Mostrar</span>${PL_FILTROS.map(([k, l]) => `<button type="button" class="${planoMostra(k) ? 'on' : ''}" data-act="pl-filtro" data-k="${k}" aria-pressed="${planoMostra(k)}">${l}</button>`).join('')}<button type="button" class="pl-nr-btn${planoMostra('naofeito') ? ' on' : ''}" data-act="pl-filtro" data-k="naofeito" aria-pressed="${planoMostra('naofeito')}" data-tip="Não rolou: esmaece o calendário e mostra o plano da manhã por cima. Verde = rolou, amarelo = não rolou mas foi ajustado, vermelho = não rolou e não foi feito.">Não rolou</button>${(() => { const cs = agendaContas(); const vis = cs.filter(c => !agendaContasOff()[c]).length; const erro = typeof AGG !== 'undefined' && (AGG.erro || (AGG.errosContas || []).length);
@@ -692,7 +694,7 @@ function planoMesCelHTML(dia, porDia, hoje, cfg) {
   const ev = planoEventos(dia); const prz = planoPrazos(dia);
   const rafa = typeof rafaDiaDe === 'function' ? rafaDiaDe(dia) : null;
   const al = planoMostra('alice') && typeof aliceChipsHTML === 'function' ? aliceChipsHTML(dia) : '';
-  const verRafa = planoMostra('rafa'), verTrab = planoMostra('trabalho'), verTodo = planoMostra('todos'), verRot = planoMostra('rotina');
+  const verRafa = planoMostra('rafa'), verR = planoMostra('registrado'), verP = planoMostra('planejado'), verTodo = planoMostra('todos'), verRot = planoMostra('rotina');
   const topo = [
     fer ? `<div class="pl-mc-tag fer" title="${esc(fer.nome)}">[FERIADO] ${esc(fer.nome)}</div>` : '',
     ...prz.map(p => `<div class="pl-mc-tag prazo" title="Prazo: ${esc(p.name)}">${icon('flag')} ${esc(p.name)}</div>`),
@@ -702,7 +704,8 @@ function planoMesCelHTML(dia, porDia, hoje, cfg) {
   // rotina (fixos) só na semana atual, para os meses seguintes não ficarem carregados; to-dos e projetos previstos sempre
   const semIni = (() => { const h = new Date(hoje + 'T12:00:00'); h.setDate(h.getDate() - ((h.getDay() + 6) % 7)); return ymd(h); })();
   const semanaAtual = dia >= semIni && dia <= (() => { const f = new Date(semIni + 'T12:00:00'); f.setDate(f.getDate() + 6); return ymd(f); })();
-  const previstos = dia >= hoje && verTrab ? Object.keys(plan).filter(k => plan[k] > 0.001).sort((a, b) => plan[b] - plan[a]) : [];
+  const planM = dia >= hoje ? plan : planoSomaPor((planoFotos()[dia] || []).map(b => ({ pid: b.pid, h: b.fim - b.ini })));   // dia que passou: o plano da manhã
+  const previstos = (dia >= hoje ? (verR || verP) : verP) ? Object.keys(planM).filter(k => planM[k] > 0.001).sort((a, b) => planM[b] - planM[a]) : [];
   const horarios = [
     ...(verRot && semanaAtual ? planoFixosDoDia(dia).filter(f => planoRotinaDoDia(dia).find(r => r.id === f[3]?.rid)?.mes).map(f => ({ ini: f[0], titulo: f[2], cls: 'fixo' })) : []),
     ...ev.filter(e => !e.diaTodo && (verTodo || e.origem !== 'todo')).map(e => ({ ini: e.ini, titulo: e.titulo, cls: e.origem + (e.feito ? ' feito' : '') }))
@@ -716,8 +719,8 @@ function planoMesCelHTML(dia, porDia, hoje, cfg) {
         ${topo}
       </div>
       ${horarios.length || previstos.length ? `<div class="pl-mc-dir" data-pl-noclick>${previstos.map(pid => { const p = db.get('tempo_projects', pid); const cl = p ? clientOf(p)?.name : ''; const nm = `${cl ? '[' + cl + '] ' : ''}${p?.name || 'Sem projeto'}`;
-        return `<div class="pl-mc-prev${plan[pid] && dia === hoje ? ' hoje' : ''}" style="--fc:${planoCorCli(pid === '_' ? null : pid)}" title="${esc(`Previsto: ${nm} · ${fmtH(plan[pid] * 36e5)}`)}"><span>${esc(nm)}</span><em>${fmtH(plan[pid] * 36e5)}</em></div>`; }).join('')}${horarios.map(h => `<div class="pl-mc-hr ${h.cls}" title="${esc(planoHora(h.ini) + ' ' + h.titulo)}"><b>${planoHora(h.ini)}</b> ${esc(h.titulo)}</div>`).join('')}</div>` : ''}
-      ${pids.length && verTrab ? `<div class="pl-mc-reg"><div class="pl-mc-tt${!topo.trim() && !(horarios.length || previstos.length) ? ' sem-linha' : ''}"><span>Tempo trabalhado</span><em>${fmtH(tot * 36e5)}</em></div>${proj}</div>` : ''}
+        return `<div class="pl-mc-prev${planM[pid] && dia === hoje ? ' hoje' : ''}" style="--fc:${planoCorCli(pid === '_' ? null : pid)}" title="${esc(`${dia < hoje ? 'Planejado' : 'Previsto'}: ${nm} · ${fmtH(planM[pid] * 36e5)}`)}"><span>${esc(nm)}</span><em>${fmtH(planM[pid] * 36e5)}</em></div>`; }).join('')}${horarios.map(h => `<div class="pl-mc-hr ${h.cls}" title="${esc(planoHora(h.ini) + ' ' + h.titulo)}"><b>${planoHora(h.ini)}</b> ${esc(h.titulo)}</div>`).join('')}</div>` : ''}
+      ${pids.length && verR ? `<div class="pl-mc-reg"><div class="pl-mc-tt${!topo.trim() && !(horarios.length || previstos.length) ? ' sem-linha' : ''}"><span>Tempo trabalhado</span><em>${fmtH(tot * 36e5)}</em></div>${proj}</div>` : ''}
     </div>
   </div>`;
 }
@@ -767,7 +770,7 @@ function planoDiaHTML(dia, porDia) {
     ${fer ? `<div class="pl-mc-tag fer">[FERIADO] ${esc(fer.nome)}</div>` : ''}
     ${planoNotasHTML(dia)}
     ${(() => { const r = typeof rafaDiaDe === 'function' ? rafaDiaDe(dia) : null; return r?.who ? `<div class="small">Rafa: ${planoRafaLetraHTML(dia)} ${esc(RF_NOME?.[r.who] || '')}${r.auto ? ' <span class="faint">(marcado pelo app)</span>' : ''}${r.horario ? ' · ' + esc(r.horario) : ''}</div>` : ''; })()}
-    ${(() => { const c = planoCapacidade(dia, porDia); return c ? `<div class="pl-pvr-box"><div class="row between small"><b>${c.livre > 0.01 ? `Cabe mais ${fmtH(c.livre * 36e5)}` : 'Dia cheio'}</b><span class="muted">${fmtH((c.feito + c.plan + c.livre) * 36e5)} de trabalho</span></div><span class="pl-cap grande">${planoCapHTML(dia, porDia).replace(/^<span class="pl-cap"[^>]*>|<\/span>$/g, '')}</span><div class="row small" style="gap:12px"><span><i class="pl-cap-dot f"></i>feito ${fmtH(c.feito * 36e5)}</span><span><i class="pl-cap-dot p"></i>planejado ${fmtH(c.plan * 36e5)}</span><span><i class="pl-cap-dot l"></i>livre ${fmtH(c.livre * 36e5)}</span></div></div>` : ''; })()}
+    ${(() => { const c = planoCapacidade(dia, porDia); return c ? `<div class="pl-pvr-box"><div class="row between small"><b>${c.livre > 0.01 ? `Cabe mais ${fmtH(c.livre * 36e5)}` : 'Dia cheio'}${(c.feito + c.plan) / c.cap >= 0.8 ? ` <em class="pl-cap-pct${(c.feito + c.plan) / c.cap > 1.0001 ? ' estouro' : ' quase'}" data-tip="Feito + planejado em relação ao que cabe no dia">${Math.round((c.feito + c.plan) / c.cap * 100)}%</em>` : ''}</b><span class="muted">${fmtH((c.feito + c.plan + c.livre) * 36e5)} de trabalho</span></div><span class="pl-cap grande">${(() => { const pc = (x) => (x / c.tot * 100).toFixed(1); return `<span class="pl-cap-f" style="width:${pc(c.feito)}%"></span><span class="pl-cap-p" style="width:${pc(c.plan)}%"></span>`; })()}</span><div class="row small" style="gap:12px"><span><i class="pl-cap-dot f"></i>feito ${fmtH(c.feito * 36e5)}</span><span><i class="pl-cap-dot p"></i>planejado ${fmtH(c.plan * 36e5)}</span><span><i class="pl-cap-dot l"></i>livre ${fmtH(c.livre * 36e5)}</span></div></div>` : ''; })()}
     ${(() => { const pr = planoVsReal(dia); return pr ? `<div class="pl-pvr-box"><b>${fmtH(pr.reg * 36e5)} de ${fmtH(pr.plan * 36e5)} planejadas</b> <span class="pl-pvr ${pr.pct >= 80 ? 'ok' : pr.pct >= 50 ? 'meio' : 'baixo'}">${pr.pct}%</span><div class="small muted">Comparado com o plano do começo do dia; o que não aconteceu aparece tracejado.</div>${dia === ymd(new Date()) ? `<button class="btn sm" style="margin-top:6px" data-act="pl-empurrar" data-dia="${dia}" data-tip="Leva para o próximo dia útil os blocos que você fixou daqui para a frente e os to-dos abertos de hoje com hora">Empurrar para amanhã</button>` : ''}</div>` : ''; })()}
     ${planoDiaUtil(dia) ? (() => { const cfg = planoCfg(); const est = planoEsticados()[dia]; const hd = est ?? cfg.horasDia; return `<div class="row between small"><span>Horas de trabalho neste dia <span class="faint" data-tip="Quanto o app pode planejar de trabalho neste dia. O padrão é ${cfg.horasDia} h; estique quando precisar virar a noite, ou encurte num dia mais leve.">(padrão ${cfg.horasDia} h)</span></span><span class="row" style="gap:4px"><button class="btn sm" data-act="pl-dia" data-dia="${dia}" data-d="-1" aria-label="Menos 1 hora">−</button><b class="mono">${hd} h</b><button class="btn sm" data-act="pl-dia" data-dia="${dia}" data-d="1" aria-label="Mais 1 hora">+</button></span></div>`; })() : ''}
     <div><div class="lbl">Projetos do dia</div>${linhas ? `<div class="bars">${linhas}</div>` : '<div class="small muted">Nada registrado nem planejado.</div>'}</div>
@@ -986,6 +989,24 @@ ACTIONS['pl-bloq'] = (el) => {
   });
 };
 
+/* Editar compromisso (bloqueio): clicar no bloco abre nome, dia e horários; dá para apagar daqui (V3.03.53). */
+ACTIONS['pl-bloq-edit'] = (el) => {
+  const b = planoBloqueios().find(q => q.id === el.dataset.id); if (!b) return;
+  const l = openLayer({ html: `<div class="dh"><h2>Editar compromisso</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+    <div class="db grid2"><div class="field span2"><label for="pb-n">O quê</label><input id="pb-n" class="input" value="${esc(b.nome || '')}" placeholder="Médico, reunião, compromisso…"></div>
+    <div class="field span2"><label for="pb-d">Dia</label><input id="pb-d" type="date" class="input" value="${esc(b.dia)}"></div>
+    <div class="field"><label for="pb-i">Início</label><input id="pb-i" type="time" class="input" value="${planoHora(b.ini)}"></div><div class="field"><label for="pb-f">Fim</label><input id="pb-f" type="time" class="input" value="${planoHora(b.fim)}"></div></div>
+    <div class="df"><button class="btn danger" data-pb-del>Apagar</button><span class="grow"></span><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-pb-ok>Salvar</button></div>` });
+  l.box.addEventListener('click', (e) => {
+    if (e.target.closest('[data-pb-del]')) { l.close(); planoMudar('Compromisso apagado', () => db.setSetting('planoBloqueios', planoBloqueios().filter(q => q.id !== b.id))); return; }
+    if (!e.target.closest('[data-pb-ok]')) return;
+    const h = (v) => { const [a, c] = String(v || '').split(':').map(Number); return a + (c || 0) / 60; };
+    const ini = h($('#pb-i', l.box).value), fim = h($('#pb-f', l.box).value), dia = $('#pb-d', l.box).value;
+    if (!dia || !(fim > ini)) return toast('Confira o dia e os horários.');
+    const nome = $('#pb-n', l.box).value.trim(); l.close();
+    planoMudar('Compromisso editado', () => db.setSetting('planoBloqueios', planoBloqueios().map(q => q.id === b.id ? { ...q, dia, ini, fim, nome } : q)));
+  });
+};
 
 ACTIONS['pl-reorg'] = async (el) => {
   const dia = el.dataset.dia; const n = planoPins().filter(p => p.dia === dia).length;
@@ -1165,7 +1186,7 @@ ACTIONS['pl-encaixar'] = (el) => {
     if (d.kind === 'plano' && d.modo !== 'move' && d.el.dataset.tid) {
       const t = db.get('tempo_tasks', d.el.dataset.tid); const pv = t && typeof tkPrevMin === 'function' ? tkPrevMin(t) : null;
       if (d.meta && pv) { const nv = Math.max(15, Math.round((pv + ((b - a) - (d.fim - d.ini)) * 60) / 15) * 15); linhas.push(`Previsão da tarefa: ${fmtH(pv * 60e3)} → ${fmtH(nv * 60e3)}`); }
-      else linhas.push('Segure ⌘ para mudar também a previsão da tarefa');
+      else linhas.push('Esticar além da previsão amplia a previsão · segure ⌘ para também encolhê-la');
     }
     if (['plano', 'bloq', 'todo', 'fixo'].includes(d.kind)) linhas.push(d.alt ? 'Ímã solto (Option)' : d.grudou ? 'Grudou na borda · segure Option para soltar o ímã' : 'Segure Option para soltar o ímã');
     tip.dataset.sub = linhas.join('\n');
@@ -1286,7 +1307,11 @@ ACTIONS['pl-encaixar'] = (el) => {
       if (x.kind === 'plano') { planoPinsSalvar(novosPins);
         // ⌘ ao puxar a borda: a previsão da tarefa acompanha a mudança do bloco
         if (x.meta && x.modo !== 'move' && x.el.dataset.tid) { const t = db.get('tempo_tasks', x.el.dataset.tid); const pv = t && typeof tkPrevMin === 'function' ? tkPrevMin(t) : null;
-          if (t && pv) db.update('tempo_tasks', t.id, { est_min: Math.max(15, Math.round((pv + ((b - a) - (x.fim - x.ini)) * 60) / 15) * 15) }, true); } }
+          if (t && pv) db.update('tempo_tasks', t.id, { est_min: Math.max(15, Math.round((pv + ((b - a) - (x.fim - x.ini)) * 60) / 15) * 15) }, true); }
+        // V3.03.53: esticar o bloco além da previsão amplia a previsão (sem isso o motor cortava o bloco de volta ao tamanho antigo)
+        else if (!x.meta && x.modo !== 'move' && x.el.dataset.tid && (b - a) - (x.fim - x.ini) > 0.01) { const t = db.get('tempo_tasks', x.el.dataset.tid); const pv = t && typeof tkPrevMin === 'function' ? tkPrevMin(t) : 0;
+          const soma = (novosPins || []).filter(q => q.tid === x.el.dataset.tid).reduce((t0, q) => t0 + Number(q.h), 0) * 60;
+          if (t && soma > (pv || 0) + 1) db.update('tempo_tasks', t.id, { est_min: Math.max(15, Math.ceil(soma / 15) * 15) }, true); } }
       else if (x.kind === 'fixo') {
         const m = { ...planoRotinaDia() }; m[x.dia] = { ...(m[x.dia] || {}), [x.el.dataset.g]: { ini: a, fim: b } }; db.setSetting('planoRotinaDia', m);
       } else if (x.kind === 'todo') {
