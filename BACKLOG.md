@@ -1315,3 +1315,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.68 — Reordenar tarefas e deadlines arrastando a linha inteira (sem alça): mãozinha em qualquer espaço que não seja botão/campo, as outras linhas deslizam ao arrastar; o deadline pode ir antes de qualquer tarefa.
 - V3.03.69 — Faixas da lista de tarefas todas com a mesma altura fixa (110 px): tarefa, concluída, deadline e Reuniões (o fio entre faixas não soma mais 1 px).
 - V3.03.70 — Fluxo de nós: o quadro do deadline tem largura mínima para o cabeçalho (nome, Entregue em/Prevista para e Deadline) caber inteiro.
+- V3.03.71 — Nome do deadline aproveita o espaço até 10 px antes do status (antes cortava em 294 px).

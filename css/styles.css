@@ -5769,3 +5769,8 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .project-drawer .tk:not(.done):not(.tk-reuniao) + .tk:not(.done):not(.tk-reuniao):not(.sub) > .tk-l { box-shadow:inset 0 1px 0 #dadde3; }
   html.v3 .project-drawer .tk.done + .tk.done:not(.sub) > .tk-l { box-shadow:inset 0 1px 0 #358844; }
 }
+
+/* V3.03.71 — nome do deadline usa o espaço todo até 10 px antes do status (a coluna do status começa em 557 px) */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk-entrega .tk-ent-nome { width:463px !important; max-width:463px !important; min-width:0; }
+}
