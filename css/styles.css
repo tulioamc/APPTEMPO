@@ -5166,9 +5166,10 @@ html.v3 .project-drawer .tk-entrega .tk-ent-a, html.v3 .project-drawer .tk-entre
 html.v3 .project-drawer .tk-entrega .tk-ent-a { left:6.14% !important; right:auto !important; width:18.28%; max-width:18.28%; }
 html.v3 .project-drawer .tk-entrega .tk-ent-b { inset:0 !important; height:100%; transform:none !important; display:block !important; min-width:0; }
 html.v3 .project-drawer .tk-entrega .tk-ent-dl, html.v3 .project-drawer .tk-entrega .tk-ent-v, html.v3 .project-drawer .tk-entrega .tk-ent-x { position:absolute !important; top:50% !important; transform:translateY(-50%) !important; margin:0 !important; padding:0 !important; }
-html.v3 .project-drawer .tk-entrega .tk-ent-dl { left:56.65% !important; }
-html.v3 .project-drawer .tk-entrega .tk-ent-v:first-of-type { left:71.13% !important; }
-html.v3 .project-drawer .tk-entrega .tk-ent-v:nth-of-type(2) { left:84.58% !important; }
+html.v3 .project-drawer .tk-entrega .tk-ent-dl { left:56.96% !important; }
+html.v3 .project-drawer .tk-entrega .tk-ent-v:first-of-type { left:77.72% !important; }
+html.v3 .project-drawer .tk-entrega .tk-ent-v:nth-of-type(2) { left:89% !important; }
+html.v3 .project-drawer .tk-entrega .tk-ent-v:nth-of-type(2) { width:6.5% !important; max-width:6.5%; }
 html.v3 .project-drawer .tk-entrega .tk-ent-x { left:96.8% !important; right:auto !important; transform:translate(-50%,-50%) !important; }
 html.v3 .project-drawer .tk-entrega .tk-ent-nome { width:auto !important; max-width:100%; text-transform:none !important; color:#fff !important; font:500 20px/1.25 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .tk-entrega .tk-ent-v, html.v3 .project-drawer .tk-entrega .tk-ent-v span, html.v3 .project-drawer .tk-entrega .tk-ent-v input, html.v3 .project-drawer .tk-entrega .tk-ent-x { color:#fff !important; font:600 20px/1.25 Sora, var(--font-ui), sans-serif; }
@@ -5324,3 +5325,11 @@ html.v3 .pl-evento.todo.feito .pl-tx b { opacity: .6; }
 .vc-cell.cheio.vc-red:hover { background: color-mix(in oklab, #e5484d 32%, var(--surface)); }
 .vc-h.vc-red-h { background: #e5484d; color: #fff; }
 .vc-h.vc-red-h small { color: rgba(255,255,255,.85); }
+
+/* V3.03.57 — Projeto aberto: Editar e Fechar do mesmo tamanho do botão "Registrar tempo" (círculo = altura do botão) */
+html.v3 .project-drawer .project-drawer-head > .btn.icon[data-x="edit-project"],
+html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"] { height: 70px !important; min-height: 70px !important; width: 70px; min-width: 70px; flex: none; }
+@media (max-width: 860px) {
+  html.v3 .project-drawer .project-drawer-head > .btn.icon[data-x="edit-project"],
+  html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"] { height: 44px !important; min-height: 44px !important; width: 44px; min-width: 44px; }
+}
