@@ -283,7 +283,7 @@ function openProjectForm(id, clientId, onCreated) {
     html: `<div class="dh"><h2>${p ? 'Editar projeto' : 'Novo projeto'}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <form class="db" id="pf">
       <div class="field"><label for="pf-name">Nome do projeto *</label><input id="pf-name" class="input" name="name" required value="${esc(p?.name || '')}" autofocus></div>
-      <div class="field"><label for="pf-client">Cliente *</label><div class="row" style="flex-wrap:nowrap"><select id="pf-client" class="input" name="client_id" required>${clientSelectOptions(p?.client_id || clientId)}</select><button type="button" class="btn" data-x="newclient">${icon('plus')} Cliente</button></div><span class="hint">A agência vem do cadastro do cliente.</span></div>
+      <div class="field"><label for="pf-client">Cliente *</label><div class="row" style="flex-wrap:nowrap"><select id="pf-client" class="input pf-client-sel" name="client_id" required tabindex="-1" aria-hidden="true">${clientSelectOptions(p?.client_id || clientId)}</select><button type="button" class="input combo-btn pf-client-btn" id="pf-client-btn" aria-haspopup="listbox" data-tip="Escolher o cliente (digite para buscar)"></button><button type="button" class="btn" data-x="newclient">${icon('plus')} Cliente</button></div><span class="hint">A agência vem do cadastro do cliente.</span></div>
       <div class="field"><label for="pf-wt">Tipo de trabalho${p ? '' : ' *'}</label><select id="pf-wt" class="input" name="work_type_id" ${p ? '' : 'required'}>${options(workTypes(), p?.work_type_id, { empty: true, emptyLabel: 'Escolha…' })}</select><span class="hint">As tarefas herdam; dá para mudar em cada tarefa sem mexer no projeto.</span></div>
       <div class="grid2">
         <div class="field"><label for="pf-st">Status</label><select id="pf-st" class="input" name="status_id">${options(statuses('work'), p?.status_id || statusByCat('work', 'todo')?.id)}</select></div>
@@ -303,12 +303,15 @@ function openProjectForm(id, clientId, onCreated) {
   // "Sem prazo final": esconde e apaga a data e a hora do prazo; desmarcado, volta a pedir
   l.box.addEventListener('change', (e) => { if (!e.target.matches('[data-x="sem-prazo"]')) return; const w = $('[data-prazo-campos]', l.box); const sem = e.target.checked;
     if (w) w.style.display = sem ? 'none' : ''; if (sem) { const d = $('#pf-dl', l.box); if (d) d.value = ''; const h = $('[name="deadline_time"]', l.box); if (h) h.value = ''; } });
+  const pfCliBtn = () => { const sel = $('#pf-client', l.box), bt = $('#pf-client-btn', l.box); if (!sel || !bt) return; const it = comboItems('client').find(x => x.id === sel.value); bt.innerHTML = (it ? it.html : '<span class="faint">Escolher cliente…</span>') + '<span class="chev">' + icon('chevD') + '</span>'; };
+  pfCliBtn();
+  $('#pf-client-btn', l.box)?.addEventListener('click', (e) => { e.stopPropagation(); const sel = $('#pf-client', l.box); openCombo(e.currentTarget, { kind: 'client', value: sel.value, onPick: (v) => { sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true })); pfCliBtn(); } }); });
   l.box.addEventListener('change', (e) => { if (e.target.id === 'pf-client') $('#pf-fee-wrap', l.box).innerHTML = feeFieldInner(null, e.target.value); });
   l.box.addEventListener('change', (e) => { if (e.target.id === 'pf-client' || e.target.id === 'pf-fee' || e.target.id === 'pf-pay') syncFee(l.box); });
   syncFee(l.box);
   l.box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-x]'); if (!b) return;
-    if (b.dataset.x === 'newclient') { openPartyForm('client', null, (c) => { $('#pf-client', l.box).innerHTML = clientSelectOptions(c.id); }); return; }
+    if (b.dataset.x === 'newclient') { openPartyForm('client', null, (c) => { $('#pf-client', l.box).innerHTML = clientSelectOptions(c.id); pfCliBtn(); }); return; }
     const f = formData($('#pf', l.box));
     if (!f.name.trim()) return toast('Dê um nome ao projeto.');
     if (!f.client_id) return toast('Escolha o cliente.');

@@ -141,7 +141,7 @@ function openParty(kind, id) {
       const ps = partyProjects(kind, id); const ms = ps.reduce((s, p) => s + projectMs(p.id), 0);
       const sum = (fn) => ps.reduce((s, p) => s + (fn(p) || 0), 0);
       const ag = kind === 'client' ? db.get('tempo_agencies', x.agency_id) : null;
-      const hdCor = kind === 'client' && x.color ? hexOf(x.color) : '';
+      const hdCor = x.color ? hexOf(x.color) : '';
       return `<div class="dh${hdCor ? ' dh-cor' : ''}"${hdCor ? ` style="background:${hdCor};color:${textOn(hdCor)}"` : ''}><div class="grow"><div class="small muted">${kind === 'agency' ? 'Agência contratante' : 'Cliente' + (ag ? '' : ' direto')}</div>${kind === 'agency'
   ? `<h2 class="party-name">${esc(x.name)}</h2><button type="button" class="party-color row" style="gap:8px" data-act="party-color" data-kind="${kind}" data-id="${id}" title="Mudar cor" aria-label="Mudar cor">${tag(x.name, x.color, { upper: true, fg: partyFg(kind, id) })}<span class="tag tg abbr mono small" style="${cssTb(x.color)}${partyFg(kind, id) ? ';color:' + partyFg(kind, id) : ''}">${esc(agencyAbbr(x))}</span></button>`
   : `${ag ? `<button type="button" class="party-ag" data-x="open-agency" data-id="${ag.id}" title="Abrir a agência">${agencyTag(ag)}</button>` : ''}<h2 class="party-name">${esc(x.name)}</h2><button type="button" class="party-color row" style="gap:8px" data-act="party-color" data-kind="${kind}" data-id="${id}" title="Mudar cor" aria-label="Mudar cor">${clientTag(x)}</button>`}</div><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>

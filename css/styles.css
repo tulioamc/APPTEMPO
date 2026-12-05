@@ -5277,3 +5277,11 @@ html.v3 .modal .btn.danger:hover, html.v3 .dh .btn.danger:hover { background: co
 html.v3 .rf-cell.rf-auto, html.v3 .rf-cell.rf-auto:not(.rf-none) { border: 0 !important; }
 /* V3.03.48: horário produtivo sem listras diagonais (fica só a linha fina à esquerda e a dica) */
 html.v3 .pl-grade > .pl-melhor { background: none !important; }
+/* V3.03.49 (fila 05/12): janela da agência/cliente na cor dela; pílulas brancas com texto preto; pílulas de sigla com largura padrão */
+html.v3 .dh.dh-cor .party-name { color: inherit; }
+html.v3 .dh.dh-cor .party-color .tag, html.v3 .dh.dh-cor .party-ag .tag { background: #fff !important; color: #121212 !important; }
+.cell-name .tag.abbr { min-width: 40px; justify-content: center; }
+/* V3.03.49: cliente do projeto com busca (o select nativo fica escondido só para guardar o valor) */
+.pf-client-sel { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+.pf-client-btn { flex: 1; min-width: 0; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+.pf-client-btn .chev { display: inline-flex; opacity: 1; }
