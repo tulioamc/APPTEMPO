@@ -3,7 +3,7 @@
 const {
   userFromRequest, rest, parseOfx, classify, gmailAccessToken, gmail, collectOfx,
 } = require('../../lib/tempo-server');
-const { parseFaturaNubank, parseNibo, juntarLinks, urlEmail } = require('../../lib/email-links');
+const { parseFaturaNubank, parseNibo, juntarLinks, urlEmail, parsePagamentoNubank, casarFaturaCartao, aplicarPagamentos, COBRANCAS, parseCobranca, escolherDespesa } = require('../../lib/email-links');
 
 // ---------- avisos "Você recebeu uma transferência pelo Pix" (chegam na hora, antes do extrato) ----------
 const shiftDay = (ymd, n) => { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -66,7 +66,57 @@ async function ligarEmails(token, integ) {
     const d = parseNibo(bodyText(msg.payload));
     if (d) ligados += await ligarDespesa(integ.user_id, d.month, ['Imposto Simples', 'Fenix'], [d.link, urlEmail(msg.threadId, conta)], d.due);
   }
+  ligados += await ligarPagamentos(token, integ);
+  ligados += await ligarCobrancas(token, integ, conta);
   return ligados;
+}
+
+/* pagamentos da fatura (inclusive parciais): soma no valor de 'Cartão Nubank' e explica na note */
+async function ligarPagamentos(token, integ) {
+  const lista = await gmail(token, 'messages?maxResults=30&q=' + encodeURIComponent('from:todomundo@nubank.com.br subject:"Pagamento de fatura realizado" newer_than:60d'));
+  if (!(lista.messages || []).length) return 0;
+  const cartao = await rest(`tempo_expenses?user_id=eq.${integ.user_id}&name=in.("Cartão Nubank")&select=id,note,amount,due_date`);
+  const porDespesa = new Map();
+  for (const m of lista.messages) {
+    const msg = await gmail(token, 'messages/' + m.id + '?format=full');
+    if (!/pagamento de fatura realizado/i.test(hdr(msg, 'subject'))) continue;
+    const p = parsePagamentoNubank(bodyText(msg.payload), Number(msg.internalDate));
+    const d = p && casarFaturaCartao(cartao, p.paidOn);
+    if (!d) continue;
+    if (!porDespesa.has(d.id)) porDespesa.set(d.id, { d, pags: [] });
+    porDespesa.get(d.id).pags.push({ ...p, when: Number(msg.internalDate) });
+  }
+  let n = 0;
+  for (const { d, pags } of porDespesa.values()) {
+    pags.sort((a, b) => a.when - b.when);
+    const patch = aplicarPagamentos(d, pags);
+    if (!patch) continue;
+    await rest(`tempo_expenses?id=eq.${d.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
+    n++;
+  }
+  return n;
+}
+
+/* Claro, SulAmérica e escola: liga o e-mail da cobrança à despesa de mesmo vencimento (só quando é inequívoco) */
+async function ligarCobrancas(token, integ, conta) {
+  let n = 0;
+  for (const cfg of COBRANCAS) {
+    const lista = await gmail(token, 'messages?maxResults=20&q=' + encodeURIComponent(`from:${cfg.de} newer_than:40d`));
+    for (const m of lista.messages || []) {
+      const msg = await gmail(token, 'messages/' + m.id + '?format=full');
+      const due = parseCobranca(cfg, hdr(msg, 'subject'), (msg.snippet || '') + ' ' + bodyText(msg.payload));
+      if (!due) continue;
+      const nomes = cfg.nomes.map(x => '"' + x + '"').join(',');
+      const rows = await rest(`tempo_expenses?user_id=eq.${integ.user_id}&month=eq.${due.slice(0, 7)}&name=in.(${nomes})&select=id,name,note,due_date`);
+      const r = escolherDespesa(cfg, rows, due);
+      if (!r) continue;
+      const nova = juntarLinks(r.note, [urlEmail(msg.threadId, conta)]);
+      if (nova === (r.note || '')) continue;
+      await rest(`tempo_expenses?id=eq.${r.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ note: nova }) });
+      n++;
+    }
+  }
+  return n;
 }
 
 async function syncOne(integ) {
