@@ -647,6 +647,7 @@ async function boot() {
   ensureDirectAgency();
   ensureMonthSheets();
   exEnsureMonths();
+  try { planoMigraBloqueios(); } catch (e) { console.warn('planoMigraBloqueios', e); }
   if (!online && !db.all('tempo_projects').length && !db.setting('startedEmpty', false)) seedDemo();
   const now = new Date().toISOString();
   db.all('tempo_reminders').forEach(r => { if (r.freq === 'interval' && !r.lastFired) remState[r.id] = now; });

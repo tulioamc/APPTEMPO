@@ -126,7 +126,7 @@ function agendaTodosEventos() {
    A volta (Tempo → Google) leva só o FUTURO: blocos planejados (e bloqueios) de agora em diante, com id estável por
    projeto e dia. O que foi feito (registro) nunca vai para o Google: o Tempo é passado, presente e futuro; o Google é futuro. */
 function planoEventos(dia, paraPlano = false) {
-  const out = planoBloqueios().filter(b => b.dia === dia).map(b => ({ id: b.id, ini: Number(b.ini), fim: Number(b.fim), titulo: b.nome || 'Bloqueio', origem: 'bloqueio' }));
+  const out = planoBloqueios().filter(b => b.dia === dia).map(b => ({ id: b.id, ini: Number(b.ini), fim: Number(b.fim), titulo: b.nome || 'Compromisso', origem: 'bloqueio' }));
   const d0 = new Date(dia + 'T00:00:00').getTime(), d1 = d0 + 864e5;
   agendaTodosEventos().forEach(ev => {
     if (ev.oculto && !paraPlano) return;
@@ -136,6 +136,12 @@ function planoEventos(dia, paraPlano = false) {
   // to-dos com data: com hora = compromisso no horário (fim marcado ou estimativa; no mínimo 30 min no gráfico); só com data = no topo do dia
   db.all('tempo_notices').filter(n => n.kind === 'todo' && n.data?.due && n.data.due.slice(0, 10) === dia).forEach(n => {
     const feito = n.status === 'done';
+    /* compromisso = to-do marcado: vira bloco próprio no calendário (ocupa o horário, não aglomera com os to-dos) */
+    if (n.data.compromisso === true && !(typeof todoSemHora === 'function' && todoSemHora(n.data))) {
+      const [ch, cm] = n.data.due.slice(11, 16).split(':').map(Number); const ci = ch + cm / 60;
+      const cf = n.data.end ? (([a, b]) => a + b / 60)(n.data.end.split(':').map(Number)) : ci + (Number(n.data.est) > 0 ? Number(n.data.est) : 60) / 60;
+      out.push({ id: n.id, ini: ci, fim: Math.min(24, Math.max(cf, ci + TODO_MIN_H)), titulo: n.title, origem: 'bloqueio', todo: true, feito }); return;
+    }
     if (typeof todoSemHora === 'function' && todoSemHora(n.data)) { out.push({ id: n.id, ini: 0, fim: 0, titulo: n.title, origem: 'todo', diaTodo: true, feito }); return; }
     const [hh, mm] = n.data.due.slice(11, 16).split(':').map(Number); const ini = hh + mm / 60;
     let fim = n.data.end ? (([a, b]) => a + b / 60)(n.data.end.split(':').map(Number)) : ini + (Number(n.data.est) > 0 ? Number(n.data.est) : 30) / 60;
@@ -169,6 +175,15 @@ const planoSomaPor = (lista, campo = 'h') => lista.reduce((m, x) => { const k = 
 const planoCfg = () => ({ ...PLANO_PADRAO, ...(db.setting('planoCfg', null) || {}) });
 const planoEsticados = () => db.setting('planoDias', {}) || {};        // { 'AAAA-MM-DD': horas } dia esticado/encurtado
 const planoBloqueios = () => db.setting('planoBloqueios', []) || [];   // [{ id, dia, ini, fim, nome }] (horas decimais)
+
+/* V3.03.102: "bloqueio" virou "compromisso" (um to-do com hora marcada). Os bloqueios antigos viram to-dos uma vez só. */
+function planoMigraBloqueios() {
+  const lista = db.setting('planoBloqueios', []) || []; if (!lista.length) return 0;
+  const hm = (h) => planoHora(Number(h));
+  lista.forEach(b => { if (!b.dia) return;
+    db.insert('tempo_notices', { kind: 'todo', key: '', status: 'open', title: b.nome || 'Compromisso', body: '', data: { due: `${b.dia}T${hm(b.ini)}`, end: Number(b.fim) < 24 ? hm(b.fim) : null, semHora: false, compromisso: true }, decision: '', decided_at: null, snooze_until: null }, true); });
+  db.setSetting('planoBloqueios', []); db.emit(); return lista.length;
+}
 
 /* Dia útil para o plano: seg–sex, fora de feriado e férias. */
 function planoDiaUtil(dia) {
@@ -507,7 +522,7 @@ function planoItemHTML(x, dia, { alt, unico, auto }) {
     const dadosArraste = bloqueado ? '' : ` data-dg="fixo" data-dia="${dia}" data-g="${esc(m.grupo)}" data-ini="${x.a}" data-fim="${x.b}"`;
     return `<div class="pl-fixo${h < 46 ? ' apertado' : ''}${x._fundo ? ' fundo' : ''}${m.ajustado ? ' ajustado' : ''}${m.real ? ' real' : ''}${bloqueado ? ' pin' : ' maleavel'}${x._porCima ? ' por-cima' : ''}"${dadosArraste}${bloqueado ? ' aria-disabled="true"' : ''} style="${pos}" data-tip="${esc(`${n}\n${planoHora(x.a)}–${planoHora(x.b)}\n${bloqueado ? 'Bloqueado' : 'Maleável'}${x._porCima ? '\nO plano passou por cima deste horário para a tarefa caber na entrega' : ''}${m.real ? '\nAjustado ao que aconteceu (bloco flexível)' : ''}${m.ajustado ? '\nMudado só neste dia' : ''}${bloqueado ? '\nNão pode editar nem desbloquear' : '\nArraste ou puxe as bordas: muda só neste dia'}`)}"><span class="pl-tx"><b>${esc(n)}</b>${curto ? '' : `<em>${planoHora(x.a)}–${planoHora(x.b)}</em>`}</span><span class="pl-fx-bt">${acoes}</span>${bloqueado ? '' : PL_PUX}</div>`; }
   if (x.k === 'evento') { const e = x.e; const bloq = e.origem === 'bloqueio';
-    return `<div class="pl-evento ${e.origem}"${bloq ? ` data-dg="bloq" data-act="pl-bloq-edit" data-dia="${dia}" data-id="${e.id}" data-ini="${x.a}" data-fim="${x.b}"` : ''} style="${pos}${e.origem === 'rafa' && e.cor ? `;background:${e.cor};color:${e.corTx || '#fff'}` : ''}" data-tip="${esc(`${e.origem === 'google' ? 'Google Agenda' + (e.agenda ? ' · ' + e.agenda : '') : e.origem === 'rafa' ? 'Calendário Rafa · com ' + (e.quemNome || 'ninguém ainda') + ' (não ocupa o seu horário)' : 'Bloqueio'}\n${e.titulo}\n${planoHora(e.ini)}–${planoHora(e.fim)}`)}">${icon(e.origem === 'google' || e.origem === 'rafa' ? 'calendar' : 'clock')}<span class="pl-tx"><b>${esc(e.titulo)}</b>${curto ? '' : `<em>${planoHora(e.ini)}–${planoHora(e.fim)}</em>`}</span>${bloq ? PL_PUX : ''}</div>`; }
+    return `<div class="pl-evento ${e.origem}${e.feito ? ' feito' : ''}"${bloq ? ` data-dg="bloq" data-act="${e.todo ? 'todo-modal' : 'pl-bloq-edit'}"${e.todo ? ' data-todo="1"' : ''} data-dia="${dia}" data-id="${e.id}" data-ini="${x.a}" data-fim="${x.b}"` : ''} style="${pos}${e.origem === 'rafa' && e.cor ? `;background:${e.cor};color:${e.corTx || '#fff'}` : ''}" data-tip="${esc(`${e.origem === 'google' ? 'Google Agenda' + (e.agenda ? ' · ' + e.agenda : '') : e.origem === 'rafa' ? 'Calendário Rafa · com ' + (e.quemNome || 'ninguém ainda') + ' (não ocupa o seu horário)' : 'Compromisso'}\n${e.titulo}\n${planoHora(e.ini)}–${planoHora(e.fim)}`)}">${e.todo ? `<button type="button" class="pl-todo-ck${e.feito ? ' on' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'}">${e.feito ? icon('ok') : ''}</button>` : icon(e.origem === 'google' || e.origem === 'rafa' ? 'calendar' : 'clock')}<span class="pl-tx"><b>${esc(e.titulo)}</b>${curto ? '' : `<em>${planoHora(e.ini)}–${planoHora(e.fim)}</em>`}</span>${bloq ? PL_PUX : ''}</div>`; }
   if (x.k === 'todo') { const e = x.e;
     const atras = !e.feito && new Date(new Date(dia + 'T00:00:00').getTime() + e.fim * 36e5) < new Date();
     return `<div class="pl-evento todo${e.feito ? ' feito' : ''}${atras ? ' atrasado' : ''}"${e.feito ? '' : ` data-dg="todo" data-dia="${dia}" data-id="${e.id}" data-ini="${x.a}" data-fim="${x.b}"`} style="${pos}" data-act="todo-modal" data-id="${e.id}" data-tip="${esc(`To-do: ${e.titulo}\n${planoHora(e.ini)}–${planoHora(e.fim)}${e.feito ? '\nFeito' : '\nArraste para mudar a hora ou o dia; puxe as bordas para mudar a duração'}${atras ? '\nPassou do horário e está em aberto' : ''}`)}"><button type="button" class="pl-todo-ck${e.feito ? ' on' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'}">${e.feito ? icon('ok') : ''}</button><span class="pl-tx"><b>${esc(e.titulo)}</b></span>${e.feito ? '' : PL_PUX}</div>`; }
@@ -776,7 +791,7 @@ function planoDiaHTML(dia, porDia) {
     <div><div class="lbl">Projetos do dia</div>${linhas ? `<div class="bars">${linhas}</div>` : '<div class="small muted">Nada registrado nem planejado.</div>'}</div>
     ${prz.length ? `<div><div class="lbl">Prazos</div>${prz.map(p => `<div class="small">${icon('flag')} ${esc(p.name)}</div>`).join('')}</div>` : ''}
     <div><div class="lbl">Compromissos</div>${ev.length ? ev.map(e => `<div class="small row between"><span>${e.diaTodo ? 'Dia todo' : planoHora(e.ini) + '–' + planoHora(e.fim)} · ${esc(e.titulo)} <span class="faint">${e.origem === 'google' ? 'Google' : e.origem === 'todo' ? 'to-do' : e.origem === 'rafa' ? 'Rafa' : 'bloqueio'}</span></span>${e.origem === 'bloqueio' ? `<button class="btn sm ghost" data-act="pl-bloq-del" data-id="${e.id}" aria-label="Remover bloqueio">${icon('x')}</button>` : ''}</div>`).join('') : '<div class="small muted">Nenhum.</div>'}
-      <button class="btn sm" style="margin-top:6px" data-act="pl-bloq" data-dia="${dia}">${icon('plus')} Bloqueio</button></div>
+      <button class="btn sm" style="margin-top:6px" data-act="pl-bloq" data-dia="${dia}">${icon('plus')} Compromisso</button></div>
     ${sd.length ? `<div><div class="lbl">To-do sem data <span class="faint">(${sd.length})</span></div>${sd.slice(0, 12).map(n => `<div class="small row between pl-sd"><span data-act="todo-modal" data-id="${n.id}" style="cursor:pointer">${esc(n.title)}</span><button class="btn sm ghost" data-act="pl-encaixar" data-id="${n.id}" data-dia="${dia}" title="Põe no primeiro horário livre deste dia (30 min, ou a estimativa)">Encaixar</button></div>`).join('')}${sd.length > 12 ? `<div class="small muted">+${sd.length - 12}</div>` : ''}</div>` : ''}
   </div>`;
   const lt = planoEventos(dia).filter(e => e.diaTodo).length;
@@ -970,22 +985,22 @@ ACTIONS['pl-dia'] = (el) => {
   planoMudar('Horas do dia mudadas', () => db.setSetting('planoDias', m), false);
 };
 
-ACTIONS['pl-bloq-del'] = (el) => planoMudar('Bloqueio removido', () => db.setSetting('planoBloqueios', planoBloqueios().filter(b => b.id !== el.dataset.id)));
+ACTIONS['pl-bloq-del'] = (el) => planoMudar('Compromisso removido', () => db.setSetting('planoBloqueios', planoBloqueios().filter(b => b.id !== el.dataset.id)));
 
 ACTIONS['pl-bloq'] = (el) => {
   const diaPre = el?.dataset?.dia || (planoModo() === 'dia' && PLANO.dia) || ymd(new Date());
-  const l = openLayer({ html: `<div class="dh"><h2>Novo bloqueio</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+  const l = openLayer({ html: `<div class="dh"><h2>Novo compromisso</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db grid2"><div class="field span2"><label for="pb-n">O quê</label><input id="pb-n" class="input" placeholder="Médico, reunião, compromisso…"></div>
     <div class="field span2"><label for="pb-d">Dia</label><input id="pb-d" type="date" class="input" value="${diaPre}"></div>
     <div class="field"><label for="pb-i">Início</label><input id="pb-i" type="time" class="input" value="15:00"></div><div class="field"><label for="pb-f">Fim</label><input id="pb-f" type="time" class="input" value="16:00"></div></div>
-    <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-pb-ok>Bloquear</button></div>` });
+    <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-pb-ok>Marcar</button></div>` });
   l.box.addEventListener('click', (e) => {
     if (!e.target.closest('[data-pb-ok]')) return;
     const h = (v) => { const [a, b] = String(v || '').split(':').map(Number); return a + (b || 0) / 60; };
     const ini = h($('#pb-i', l.box).value), fim = h($('#pb-f', l.box).value), dia = $('#pb-d', l.box).value;
     if (!dia || !(fim > ini)) return toast('Confira o dia e os horários.');
     const nome = $('#pb-n', l.box).value.trim(); l.close();
-    planoMudar('Bloqueio marcado', () => db.setSetting('planoBloqueios', [...planoBloqueios(), { id: uid(), dia, ini, fim, nome }]), 'Bloqueio marcado; o plano se reorganiza em volta');
+    planoMudar('Compromisso marcado', () => db.insert('tempo_notices', { kind: 'todo', key: '', status: 'open', title: nome || 'Compromisso', body: '', data: { due: `${dia}T${planoHora(ini)}`, end: fim < 24 ? planoHora(fim) : null, semHora: false, compromisso: true }, decision: '', decided_at: null, snooze_until: null }, true), 'Compromisso marcado; o plano se reorganiza em volta');
   });
 };
 
@@ -1302,7 +1317,7 @@ ACTIONS['pl-encaixar'] = (el) => {
     }
     if (x.kind === 'prazo') b = a;
     if (x.kind === 'plano' && x.meta && x.modo !== 'move' && x.el.dataset.tid) extra += ' · previsão da tarefa atualizada';
-    const ROT = { plano: 'Bloco fixado', fixo: 'Rotina mudada só neste dia', todo: 'To-do movido', prazo: 'Entrega movida', bloq: 'Bloqueio movido' };
+    const ROT = { plano: 'Bloco fixado', fixo: 'Rotina mudada só neste dia', todo: 'To-do movido', prazo: 'Entrega movida', bloq: 'Compromisso movido' };
     planoMudar(ROT[x.kind] || 'Item movido', () => {
       if (x.kind === 'plano') { planoPinsSalvar(novosPins);
         // ⌘ ao puxar a borda: a previsão da tarefa acompanha a mudança do bloco
@@ -1327,6 +1342,9 @@ ACTIONS['pl-encaixar'] = (el) => {
       } else if (x.kind === 'prazo') {
         const t = db.get('tempo_tasks', x.el.dataset.id);
         if (t) { if (dia !== t.deadline) changeTaskDeadline(t, dia, 'Movido no calendário'); db.update('tempo_tasks', t.id, { deadline_time: planoHora(a) }, true); }
+      } else if (x.kind === 'bloq' && x.el.dataset.todo) {
+        const n = db.get('tempo_notices', x.el.dataset.id);
+        if (n) db.update('tempo_notices', n.id, { data: { ...(n.data || {}), due: `${dia}T${planoHora(a)}`, end: b < 24 ? planoHora(b) : null, semHora: false } }, true);
       } else if (x.kind === 'bloq') {
         db.setSetting('planoBloqueios', planoBloqueios().map(bq => bq.id === x.el.dataset.id ? { ...bq, dia, ini: a, fim: b } : bq));
       }
@@ -1393,10 +1411,10 @@ function planoCriarMenu(dia, a, b, fim) {
   const l = openLayer({
     html: `<div class="dh"><h2>${fmtDate(dia)} · ${planoHora(a)}–${planoHora(b)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack" style="gap:10px">${(() => { const mh = typeof melhorHorario === 'function' ? melhorHorario() : null; return mh && a < mh.fim && b > mh.ini ? `<div class="subtle-box small">Esse horário cai no seu melhor horário (${mh.ini}h–${mh.fim}h). Bom para bloco de projeto; para reunião ou to-do, prefira outro.</div>` : ''; })()}
-      <div class="field"><label for="pn-t">Nome</label><input id="pn-t" class="input" placeholder="Para bloqueio ou to-do" autocomplete="off"></div>
+      <div class="field"><label for="pn-t">Nome</label><input id="pn-t" class="input" placeholder="Para compromisso ou to-do" autocomplete="off"></div>
       <div class="field"><label for="pn-p">Projeto (para bloco de trabalho)</label><select id="pn-p" class="input"><option value="">—</option>${projs.map(p => `<option value="${p.id}">${esc(p.name)}${clientOf(p) ? ' · ' + esc(clientOf(p).name) : ''}</option>`).join('')}</select></div>
     </div>
-    <div class="df"><button class="btn" data-pn="bloq">${icon('clock')} Bloqueio</button><button class="btn" data-pn="todo">${icon('check')} To-do</button><button class="btn" data-pn="entrega" data-tip="Marca a entrega (deadline) do projeto escolhido neste dia e hora">${icon('flag')} Entrega</button><button class="btn primary" data-pn="proj">Bloco de projeto</button></div>`,
+    <div class="df"><button class="btn" data-pn="bloq" data-tip="To-do com hora marcada que aparece como bloco próprio no calendário">${icon('clock')} Compromisso</button><button class="btn" data-pn="todo">${icon('check')} To-do</button><button class="btn" data-pn="entrega" data-tip="Marca a entrega (deadline) do projeto escolhido neste dia e hora">${icon('flag')} Entrega</button><button class="btn primary" data-pn="proj">Bloco de projeto</button></div>`,
     onClose: fim,
   });
   setTimeout(() => l.box.querySelector('#pn-t')?.focus(), 30);
@@ -1408,7 +1426,7 @@ function planoCriarMenu(dia, a, b, fim) {
     l.close();
     planoMudar('Criado', () => {
       if (bt.dataset.pn === 'entrega') projEntregasSalvar(pid, [...projEntregas(pid), { id: uid(), dia, hora: planoHora(a), nome: nome || 'Entrega' }]);
-      else if (bt.dataset.pn === 'bloq') db.setSetting('planoBloqueios', [...planoBloqueios(), { id: uid(), dia, ini: a, fim: b, nome: nome || 'Bloqueio' }]);
+      else if (bt.dataset.pn === 'bloq') db.insert('tempo_notices', { kind: 'todo', key: '', status: 'open', title: nome || 'Compromisso', body: '', data: { due: `${dia}T${planoHora(a)}`, end: b < 24 ? planoHora(b) : null, semHora: false, compromisso: true }, decision: '', decided_at: null, snooze_until: null }, true);
       else if (bt.dataset.pn === 'todo') db.insert('tempo_notices', { kind: 'todo', key: '', status: 'open', title: nome, body: '', data: { due: `${dia}T${planoHora(a)}`, end: b < 24 ? planoHora(b) : null, semHora: false }, decision: '', decided_at: null, snooze_until: null }, true);
       else {   // bloco de projeto: se cair em cima de outro fixado, o outro vai para depois (nunca sobrepõe)
         const novo = { id: uid(), dia, pid, ini: a, h: b - a };

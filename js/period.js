@@ -132,7 +132,7 @@ ACTIONS['resumo-det'] = (el) => {
     if (d.est) li.push(['Estimativa', d.est + ' min']); if (n.body) li.push(['Nota', n.body]);
   } else if (tipo === 'c') {
     const e = (typeof planoEventos === 'function' ? planoEventos(dia) : []).find(x => String(x.id) === a); if (!e) return; titulo = e.titulo;
-    li.push(['Horário', e.diaTodo ? 'Dia todo' : `${hora(e.ini)}–${hora(e.fim)}`], ['Origem', e.origem === 'google' ? 'Google Agenda' + (e.agenda ? ' · ' + e.agenda : '') : 'Bloqueio do plano']);
+    li.push(['Horário', e.diaTodo ? 'Dia todo' : `${hora(e.ini)}–${hora(e.fim)}`], ['Origem', e.origem === 'google' ? 'Google Agenda' + (e.agenda ? ' · ' + e.agenda : '') : 'Compromisso']);
   } else if (tipo === 'e') {
     const pr = db.get('tempo_projects', a); const x = (typeof projEntregas === 'function' ? projEntregas(a) : []).filter(e => e.dia === dia)[Number(b2)]; titulo = x?.nome || 'Entrega';
     li.push(['Projeto', pr?.name || '—'], ['Hora', x?.hora || 'no dia']);
