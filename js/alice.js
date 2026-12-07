@@ -89,13 +89,13 @@ function alVarreduraDevida(agora = new Date()) {
   const u = db.setting('aliceUltimaVarredura', '');
   return !u || new Date(u) < marca;
 }
-let alProcurando = false, alPedidoEm = 0, alNaoAntes = 0;
+let alProcurando = false, alPedidoEm = 0, alNaoAntes = 0, alTudo = false;   // alTudo: veio do "Reler WhatsApp" do menu (varre de novo a conversa toda, ignora o último id lido)
 /* Pede ao app do Mac para ler o WhatsApp da Alice (só mensagens novas). auto = veio do agendamento (espera o WhatsApp abrir). */
-function alProcurar(auto) {
+function alProcurar(auto, tudo) {
   if (!isMacApp()) { if (!auto) toast('Procurar no WhatsApp só funciona no app do Mac.'); return false; }
   if (alProcurando && Date.now() - alPedidoEm < 120000) { if (!auto) toast('Já estou procurando…'); return false; }
-  alProcurando = true; alPedidoEm = Date.now();
-  try { window.webkit.messageHandlers.tempo.postMessage({ type: 'aliceProcurar', desde: Number(db.setting('aliceUltimoId', 0)) || 0, auto: !!auto }); }
+  alProcurando = true; alPedidoEm = Date.now(); alTudo = !!tudo;
+  try { window.webkit.messageHandlers.tempo.postMessage({ type: 'aliceProcurar', desde: tudo ? 0 : (Number(db.setting('aliceUltimoId', 0)) || 0), auto: !!auto }); }
   catch (e) { alProcurando = false; if (!auto) toast('Não consegui falar com o app do Mac.'); return false; }
   return true;
 }
@@ -119,7 +119,8 @@ function alResultado(r) {
   const id = Number(r.ultimoId) || 0; if (id > (Number(db.setting('aliceUltimoId', 0)) || 0)) db.setSetting('aliceUltimoId', id);
   db.emit();
   const el = typeof document !== 'undefined' && document.getElementById('al-ultima'); if (el) el.textContent = alUltimaTexto();
-  if (!auto) toast(avisos ? `Achei ${avisos} ${avisos === 1 ? 'coisa nova' : 'coisas novas'} no WhatsApp da Alice. Veja os avisos.` : 'Nada novo no WhatsApp da Alice.', { ms: 6000 });
+  const tudo = alTudo; alTudo = false;
+  if (!auto) toast(avisos ? `Achei ${avisos} ${avisos === 1 ? 'coisa nova' : 'coisas novas'} no WhatsApp${tudo ? '' : ' da Alice'}. Veja os avisos.` : (tudo ? 'Reli as conversas que ligam despesas (notas, comprovantes, Alice): nada novo.' : 'Nada novo no WhatsApp da Alice.'), { ms: 6000 });
 }
 if (window.TempoBridge) window.TempoBridge.aliceResultado = alResultado;
 function alUltimaTexto() {

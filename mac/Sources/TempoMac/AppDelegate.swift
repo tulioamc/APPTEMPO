@@ -188,8 +188,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     @objc private func rereadWhatsApp() {
         showNotice("Tempo", "Lendo o WhatsApp dos últimos 3 meses (só o que for novidade)…")
         whatsapp.lerNovidades { [weak self] n in
-            self?.showNotice("Tempo", n == 0 ? "Nada novo no WhatsApp: o que já estava registrado foi pulado." : "\(n) notas e comprovantes novos lidos e salvos no iCloud.")
-            self?.web.evaluateJavaScript("typeof alProcurar === 'function' && alProcurar(false); true", completionHandler: nil)
+            self?.showNotice("Tempo", n == 0 ? "Li todas as conversas com despesa ligada (notas, comprovantes, Alice): nada novo nos arquivos." : "\(n) notas e comprovantes novos lidos e salvos no iCloud.")
+            self?.web.evaluateJavaScript("typeof alProcurar === 'function' && alProcurar(false, true); true", completionHandler: nil)
         }
     }
     @objc private func rereadNotes() {
