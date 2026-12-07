@@ -1372,3 +1372,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.04.20 — 'Reler WhatsApp nos últimos 3 meses' também varre de novo a conversa da Alice inteira (ignora o último id lido) e avisa que leu todas as conversas com despesa ligada. Swift mexido (AppDelegate): reinstalar o app do Mac
 - V3.04.21 — Despesas: sai 'Importar CSV do Notion'; entram 'Atualizar' (só novidades) e 'Forçar varredura de 1 mês' (janela com Cancelar / Atualizar / Sim, forçar). Swift mexido (AppDelegate/WhatsApp): reinstalar o app do Mac
 - V3.04.22 — comprovante de boleto da CASSI (Caixa de Assistência dos Funcionários do Banco) liga sozinho à despesa Plano Saúde Alice
+- V3.04.23 — Imposto Simples (Despesas): previsão em cinza = notas fiscais válidas do mês passado × % médio (DAS ÷ notas dos últimos 3 meses); a cobrança real atualiza depois

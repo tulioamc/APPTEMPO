@@ -252,9 +252,11 @@ function nfMesesSimples() {
 }
 /* Imposto real: DAS ÷ receita declarada nos últimos 3 meses que têm os dois (para o orçamento ter uma noção real da nota) */
 function nfMediaImposto3m() {
-  const ms = nfMesesSimples().filter(m => m.das && m.declarado).slice(0, 3);
+  /* V3.04.23: % = DAS pago ÷ notas válidas do mês (a mesma conta da janela Notas fiscais); sem notas lidas, usa a receita declarada */
+  const base = (m) => (m.notas > 0 ? m.notas : Number(m.declarado) || 0);
+  const ms = nfMesesSimples().filter(m => m.das && base(m) > 0).slice(0, 3);
   if (!ms.length) return null;
-  const das = ms.reduce((t, m) => t + Number(m.das), 0), rec = ms.reduce((t, m) => t + Number(m.declarado), 0);
+  const das = ms.reduce((t, m) => t + Number(m.das), 0), rec = ms.reduce((t, m) => t + base(m), 0);
   return rec ? { pct: das / rec * 100, meses: ms.map(m => m.ym) } : null;
 }
 /* DAS do mês: a competência de ontem-mês vence no dia 20 do mês seguinte (fim de semana passa para o dia útil seguinte).
@@ -272,14 +274,17 @@ function nfDasProximo(hoje) {
   const venceEm = nfDasVence(ym).slice(0, 7);
   /* a conta "Imposto Simples" do mês do vencimento (Despesas) decide: Pago ou Não teve = resolvido */
   const pago = db.all('tempo_expenses').filter(x => nfEhDas(x) && (((x.due_date || '').slice(0, 7) === venceEm && ['Pago', 'Não teve'].includes(x.status)) || ((x.paid_on || '').slice(0, 7) === venceEm && x.amount))).length;
-  const s = db.setting('simples', {}) || {}; let valor = (s.das || {})[ym] != null ? Number(s.das[ym]) : null, estimado = false;
+  const s = db.setting('simples', {}) || {}; let valor = (s.das || {})[ym] != null ? Number(s.das[ym]) : null, estimado = false, porNotas = false;
   if (valor == null) {
-    const entrou = db.all('tempo_payments').filter(x => (x.date || '').slice(0, 7) === ym).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+    /* V3.04.23: previsão pelas notas fiscais válidas emitidas na competência (mês passado); sem notas, cai no que entrou em pagamentos */
+    const nfMes = (nfMesesSimples().find(m => m.ym === ym) || {}).notas || 0;
+    const entrou = nfMes > 0 ? nfMes : db.all('tempo_payments').filter(x => (x.date || '').slice(0, 7) === ym).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+    porNotas = nfMes > 0;
     const med = typeof nfMediaImposto3m === 'function' ? nfMediaImposto3m() : null; const pct = med ? med.pct : Number(db.setting('impostoPct', 6)) || 6;
     valor = entrou * pct / 100; estimado = true;
   }
   const temConta = db.all('tempo_expenses').some(x => nfEhDas(x) && (x.due_date || '').slice(0, 7) === venceEm);
-  return { ym, vence: nfDasVence(ym), valor, estimado, pago: pago > 0, temConta };
+  return { ym, vence: nfDasVence(ym), valor, estimado, porNotas, pago: pago > 0, temConta };
 }
 const NF_EDITA = new Set();   // notas com agência/cliente abertos para trocar (o resto mostra só os chips)
 ACTIONS['nf-edita'] = (el) => { const id = el.dataset.id; if (NF_EDITA.has(id)) NF_EDITA.delete(id); else NF_EDITA.add(id); render(); };

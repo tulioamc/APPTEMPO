@@ -11,7 +11,7 @@ function integDas(today) {
   const ym = d.vence.slice(0, 7);
   const conta = db.all('tempo_expenses').find(x => typeof nfEhDas === 'function' && nfEhDas(x) && ((x.due_date || '').slice(0, 7) === ym || x.month === ym));
   const v = Math.round(d.valor * 100) / 100;
-  const nota = d.estimado ? 'Valor estimado pelo Tempo (entradas do mês × imposto médio)' : 'Valor da declaração do Simples';
+  const nota = d.estimado ? (d.porNotas ? 'Valor estimado pelo Tempo (notas fiscais do mês passado × imposto médio)' : 'Valor estimado pelo Tempo (entradas do mês × imposto médio)') : 'Valor da declaração do Simples';
   if (!conta) {
     db.insert('tempo_expenses', { month: ym, kind: 'out', name: 'Imposto Simples', cat: 'EMPRESA/Impostos', note: nota, amount: null, amount_sug: v, due_date: d.vence, paid_on: null, status: 'Não pago', inst_no: null, inst_total: null, order: db.all('tempo_expenses').filter(x => x.month === ym).length }, true);
     if (SCAN_SEEN) SCAN_CHANGED = true;
