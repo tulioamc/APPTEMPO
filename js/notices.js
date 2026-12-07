@@ -470,9 +470,7 @@ function scanAlerts() {
       if (ultimo !== today) { try { localStorage.setItem(k, today); } catch (e) {} notifyNative(titulo, corpo); }
     }
   });
-  /* Conversa longa com amigos no WhatsApp: um aviso por dia quando passa do limite que você definiu (Contatos). */
-  if (!FERIAS_HOJE) { const ms = waAmigosHojeMs(today), lim = waAmigosLimiteMin();
-    if (ms >= lim * 60e3) addNotice({ kind: 'wa-alerta', key: `wa-amigos:${today}`, title: `Hoje: ${fmtDur(ms)} no WhatsApp com amigos`, body: `Passou dos ${lim} min que você definiu. Contatos sem tipo contam como amigo.`, entity: 'wa', data: { ms } }); }
+  /* V3.04.30: o aviso "X min no WhatsApp com amigos" foi desligado (Tulio, 07/12). Os que sobraram abertos são ignorados. */
   /* Contatos do WhatsApp sem classificar há mais de 3 dias: um aviso, que some quando você classifica todos. */
   const waVelhos = (db.all('tempo_wa_contacts') || []).filter(c => !c.tipo_id && c.created_at && daysBetween(ymd(new Date(c.created_at)), today) >= 3)
     .sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)));
@@ -544,6 +542,7 @@ function avisosResolvidosSozinhos() {
   if (!db.loaded && db.loaded !== undefined) return;
   const pend = db.all('tempo_notices').filter(n => ['pending', 'snoozed'].includes(n.status));
   const fecha = (n, txt) => { decideNotice(n, 'accepted', 'Resolvido: ' + txt); SCAN_CHANGED = true; };
+  pend.filter(n => n.kind === 'wa-alerta').forEach(n => { decideNotice(n, 'ignored', 'Aviso desligado'); SCAN_CHANGED = true; });
   const temSessoes = db.all('tempo_time_entries').length > 0;
   pend.forEach(n => {
     try {

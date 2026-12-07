@@ -66,7 +66,7 @@ function projectDrawer(id, st) {
   }[st.tab](p);
   const chipCli = c ? `<button type="button" class="btn-plain project-client-chip" data-x="open-party" data-kind="client" data-id="${c.id}" data-tip="Abrir cliente">${tag(c.name, c.color, { fg: partyFg('client', c.id) })}</button>` : '<span class="faint small">Sem cliente</span>';
   const chipAg = a ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="agency" data-id="${a.id}" data-tip="Abrir agência">${agencyChip}</button>` : agencyChip;
-  return `<div class="dh project-drawer-head"><h2>${esc(p.name)}</h2><div class="pd-h-dir"><div class="pd-h-chips project-drawer-tags">${chipAg}${chipCli}</div>
+  return `<div class="dh project-drawer-head"><h2${p.name.length > 15 ? ' class="pd-2l"' : ''}>${esc(p.name)}</h2><div class="pd-h-dir"><div class="pd-h-chips project-drawer-tags">${chipAg}${chipCli}</div>
     <button class="btn icon" data-x="track" aria-label="Registrar tempo" data-tip="Começar a registrar tempo neste projeto">${PD_ICO.playH}</button><button class="btn icon" data-x="edit-project" aria-label="Editar dados" data-tip="Editar os dados do projeto">${PD_ICO.edit}</button><button class="btn icon" data-act="close-layer" aria-label="Fechar" data-tip="Fechar o projeto">${PD_ICO.close}</button></div></div>
   <div class="tabs" role="tablist">${tabs.map(([k, lab]) => `<button class="${st.tab === k ? 'on' : ''}" data-tab="${k}" role="tab">${lab}</button>`).join('')}</div>
   <div class="db">${body}</div>

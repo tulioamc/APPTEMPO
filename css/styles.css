@@ -1745,7 +1745,7 @@ td.nf-dif { color: var(--warn, #c77700); font-weight: 600; }
 .pl-mc-chips .pl-rf.X { background: #8E6BD8; color: #EEE7FB; }
 .al-chip.c { background: #4683E6; color: #CFE0F8; }
 .al-chip.f { background: #64C78A; color: #D2F7E3; }
-.al-chip.m { background: #FF0000; color: #FDD8D8; }
+.al-chip.m { background: #E5484D; color: #FDD8D8; }
 .al-chip.pm { background: #E7A243; color: #FCE8B4; }
 .pl-rf.T { color: #5507D2; } .pl-rf.A { color: #F470B8; }
 
@@ -5483,7 +5483,7 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .project-drawer .df { position:relative; z-index:2; flex:none; height:118px; min-height:118px; padding:25px 78px 23px 30px; gap:20px; background:#fff; box-shadow:0 -4px 55.2px rgba(0,0,0,.25); align-items:flex-start; }
   html.v3 .project-drawer .df .btn { height:70px; min-height:70px; padding:0 29px; border-radius:999px; font:600 25px/1 Sora, var(--font-ui), sans-serif; background:#242933 !important; color:#fff !important; border:0 !important; }
   html.v3 .project-drawer .df .btn:not(.danger):hover { background:#000 !important; }
-  html.v3 .project-drawer .df .btn.danger.solid { gap:14px; padding:0 29px 0 25px; background:#f00 !important; font-weight:500; font-size:24px; }
+  html.v3 .project-drawer .df .btn.danger.solid { gap:14px; padding:0 29px 0 25px; background:#E5484D !important; font-weight:500; font-size:24px; }
   html.v3 .project-drawer .df .btn.danger.solid:hover { background:#b30000 !important; }
   html.v3 .project-drawer .df .btn svg { width:28px; height:28px; flex:none; color:#fff !important; }
   html.v3 .project-drawer .df .btn.pd-f-cal { gap:14px; padding:0 27px; background:#7824ff !important; font-weight:500; font-size:24px; }
@@ -5590,8 +5590,8 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .project-drawer .tkd-log li.pz::before { background:#7824FF; }
   html.v3 .project-drawer .tkd-acoes { display:flex; align-items:center; gap:340px; margin-top:28px; }
   html.v3 .project-drawer .tkd-acoes .btn { height:70px !important; min-height:70px !important; padding:0 29px !important; border-radius:999px !important; border:0 !important; font:600 24px/1 Sora, var(--font-ui), sans-serif !important; display:inline-flex !important; align-items:center; }
-  html.v3 .project-drawer .tkd-apagar { background:#FF0000 !important; color:#F1F1EF !important; }
-  html.v3 .project-drawer .tkd-apagar:hover { background:#B80000 !important; color:#fff !important; }
+  html.v3 .project-drawer .tkd-apagar { background:#E5484D !important; color:#F1F1EF !important; }
+  html.v3 .project-drawer .tkd-apagar:hover { background:#C93D41 !important; color:#fff !important; }
   html.v3 .project-drawer .tkd-fechar { background:#242933 !important; color:#F1F1EF !important; }
   html.v3 .project-drawer .tkd-fechar:hover { background:#000 !important; color:#fff !important; }
   html.v3 .project-drawer .tkd-entregue { background:#000 !important; color:#fff !important; }
@@ -5624,8 +5624,8 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .project-drawer .pd-task-actions .tk-resolver-inline { display:inline-flex; align-items:center; gap:12px; background:transparent !important; padding:0 !important; min-height:0; }
   html.v3 .project-drawer .pd-task-actions .tk-resolver-label { display:inline-flex; align-items:center; gap:12px; height:50px; padding:0 26px; border-radius:999px; background:#fff; color:#E5484D; font:400 20px/1 Sora, var(--font-ui), sans-serif; }
   html.v3 .project-drawer .pd-task-actions .tk-resolver-label svg { width:22px; height:22px; color:#E5484D; }
-  html.v3 .project-drawer .pd-task-actions .tk-resolver-btn { height:50px !important; min-height:50px !important; padding:0 26px !important; border:0 !important; border-radius:999px !important; background:#FF0000 !important; color:#fff !important; font:700 20px/1 Sora, var(--font-ui), sans-serif !important; }
-  html.v3 .project-drawer .pd-task-actions .tk-resolver-btn:hover { background:#B80000 !important; color:#fff !important; }
+  html.v3 .project-drawer .pd-task-actions .tk-resolver-btn { height:50px !important; min-height:50px !important; padding:0 26px !important; border:0 !important; border-radius:999px !important; background:#E5484D !important; color:#fff !important; font:700 20px/1 Sora, var(--font-ui), sans-serif !important; }
+  html.v3 .project-drawer .pd-task-actions .tk-resolver-btn:hover { background:#C93D41 !important; color:#fff !important; }
 
   /* Observações: sem rótulos "Título"/"Texto"; o título é a 1ª linha, em negrito, dentro da caixa roxa */
   html.v3 .project-drawer .pd-area .field:nth-of-type(2) { margin-left:0; gap:0; }
@@ -6175,3 +6175,22 @@ html.v3 .pl-dv-hj .hj-panel .hj-l .hj-est { display: none; }
 @media (max-width: 900px) {
   html.v3 .pl-diaview.com-hj { grid-template-columns: 1fr; grid-template-areas: "cal" "hj" "lado"; }
 }
+
+/* V3.04.30 — fila de ajustes de 07/12 */
+/* Botão nunca branco sobre branco em repouso: dentro de painel branco, os controles do calendário ficam cinza (#EFEFEC) */
+html.v3 .panel .pl-control:not(.icon), html.v3 .panel .pl-control.icon { background: var(--surface-2) !important; }
+html.v3 .panel .pl-control:not(.icon):hover, html.v3 .panel .pl-control.icon:hover { background: var(--fg) !important; color: var(--surface) !important; }
+/* Despesas: filtros de período (Este mês, Últimos 3…) sobre fundo cinza: pílula branca com texto preto */
+html.v3 .ex-presets { background: transparent; padding: 0; gap: 8px; }
+html.v3 .ex-presets button { background: var(--surface); color: var(--fg); height: 30px; padding: 0 14px; }
+html.v3 .ex-presets button:hover { background: var(--fg); color: var(--surface); }
+/* Time Sheet: tesoura (Ajustar tempo) com o tamanho da pílula ao lado e sempre legível, também sobre a linha lilás */
+html.v3 .entry .ent-cut { width: 24px; height: 24px; min-width: 24px; padding: 0; border-radius: 50%; background: var(--surface) !important; color: var(--fg) !important; }
+html.v3 .entry .ent-cut svg { width: 14px; height: 14px; }
+html.v3 .entry .ent-cut:hover { background: var(--fg) !important; color: var(--surface) !important; }
+/* Projeto (gaveta): o triângulo de alerta do "Previsto" cabe dentro da pílula de 30 px */
+html.v3 .project-drawer .tk-t1 .tk-alerta, html.v3 .project-drawer .tk-t2 .tk-alerta { width: 20px !important; height: 20px !important; top: 5px !important; right: 8px !important; }
+html.v3 .project-drawer .tk-alerta svg, html.v3 .project-drawer .tk-alerta .tk-tri { width: 20px !important; height: 20px !important; }
+/* Título longo do projeto na gaveta: até duas linhas (nome com mais de 15 letras) em vez de reticências */
+html.v3 .project-drawer-head h2.pd-2l { font-size: 40px; line-height: 44px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 720px) { html.v3 .project-drawer-head h2.pd-2l { font-size: 22px; line-height: 1.08; } }

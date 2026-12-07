@@ -552,7 +552,7 @@ ACTIONS['rc-resumo'] = () => { RC.resumo = !RC.resumo; render(); };
 ACTIONS['rc-hoje'] = () => { RC.dia = ymd(new Date()); RF.ym = RC.dia.slice(0, 7); render(); };
 ACTIONS['rc-ir-dia'] = (el) => { RC.dia = el.dataset.day; RC.vista = 'dia'; render(); };
 /* um compromisso do mês: bloco na cor de quem vai, com o nome do compromisso e de quem vai */
-const rcMiniBloco = (d) => `<span class="rc-mb" style="${rcBlocoStyle(d)}" data-tip="${rcBlocoTip(d)}"><span class="rc-l1"><b>${esc(d.titulo)}</b><span class="rc-hi">${rcFh(d.ini)}</span></span>${rcQuemCurto(d) ? `<span class="rc-qm">${rcQuemCurto(d)}</span>` : ''}</span>`;
+const rcMiniBloco = (d) => `<span class="rc-mb" style="${rcBlocoStyle(d)}" data-tip="${rcBlocoTip(d)}"><span class="rc-l1"><b>${esc(d.titulo)}</b><span class="rc-hi">${d.diaTodo ? "" : rcFh(d.ini)}</span></span>${rcQuemCurto(d) ? `<span class="rc-qm">${rcQuemCurto(d)}</span>` : ''}</span>`;
 const rcBlocoStyle = rcBlocoEstilo;
 /* colunas com horário (semana e dia): blocos posicionados pela hora, lado a lado quando se sobrepõem */
 function rcColunaHTML(dia) {

@@ -252,6 +252,12 @@ const historyOf = (projectId) => db.where('tempo_status_history', h => h.project
 const statusName = (id) => db.get('tempo_status_options', id)?.name || '—';
 
 /* Muda o status do projeto e propaga só para tarefas/subtarefas que ainda herdam. */
+/* V3.04.30: concluir (ou entregar) uma tarefa/projeto encerra o cronômetro e os registros abertos dela. Antes o relógio continuava contando. */
+function encerrarRegistrosDe(filtro) {
+  const abertos = db.all('tempo_time_entries').filter(e => ['running', 'paused'].includes(e.state) && filtro(e));
+  abertos.forEach(e => { try { stopEntry(e, null, null); } catch (x) { console.warn('encerrar registro', x); } });
+  return abertos.length;
+}
 function setProjectStatus(p, statusId) {
   if (p.status_id === statusId) return;
   const from = p.status_id;
@@ -266,6 +272,7 @@ function setProjectStatus(p, statusId) {
     if (t.status_id !== statusId) { db.update('tempo_tasks', t.id, { status_id: statusId }, true); n++; }
   });
   if (n) logEvent('project', p.id, 'propagation', `${n} tarefa(s) herdaram o novo status`, null, null, { project_id: p.id });
+  if (st?.category === 'done') encerrarRegistrosDe(e => e.project_id === p.id);
   db.emit();
 }
 /* Mudança manual em tarefa: vira exceção e não propaga para cima nem para irmãs. */
@@ -275,7 +282,7 @@ function setTaskStatus(t, statusId) {
   db.update('tempo_tasks', t.id, { status_id: statusId, status_inherited: false }, true);
   logEvent('task', t.id, 'status', `${t.parent_id ? 'Subtarefa' : 'Tarefa'} “${t.name}”: ${statusName(from)} → ${statusName(statusId)}`, from, statusId, { project_id: t.project_id });
   if (statusCat(statusId) === 'active') { reopenProjectIfDone(t.project_id); iniciarProjetoSeAFazer(t.project_id); }
-  if (statusCat(statusId) === 'done') startDependentTasks(t);
+  if (statusCat(statusId) === 'done') { startDependentTasks(t); encerrarRegistrosDe(e => e.task_id === t.id || (e.task_id && (db.get('tempo_tasks', e.task_id) || {}).parent_id === t.id)); }
   db.emit();
   if (['done', 'cancelled'].includes(statusCat(statusId)) && typeof perguntaFimProjeto === 'function') setTimeout(() => perguntaFimProjeto(t.project_id), 0);
 }

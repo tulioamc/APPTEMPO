@@ -97,6 +97,18 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     const b = e.target.closest?.('.plg-bar[data-plg]'); if (!b || window.__plgMoved) return;
     const t = db.get('tempo_tasks', b.dataset.plg); if (t) ACTIONS['proj-open']({ dataset: { id: t.project_id, tab: 'tasks', tk: t.id } });
   });
+  /* V3.04.30: clicar (sem arrastar) no deadline do Calendário abre o projeto/tarefa; clicar no cartão de Tarefas pendentes abre a tarefa.
+     Arrastar e segurar continuam como antes (o arrasto não gera clique). */
+  document.addEventListener('click', (e) => {
+    const pz = e.target.closest?.('.pl-prazo[data-dg="prazo"]');
+    if (pz) {
+      if (pz.dataset.ent) ACTIONS['proj-open']({ dataset: { id: pz.dataset.pid, tab: 'tasks', tk: '' } });
+      else { const t = db.get('tempo_tasks', pz.dataset.id); if (t) ACTIONS['proj-open']({ dataset: { id: t.project_id, tab: 'tasks', tk: t.id } }); }
+      return;
+    }
+    const cd = e.target.closest?.('.pl-bj-card[data-bj]');
+    if (cd) { const t = db.get('tempo_tasks', cd.dataset.bj); ACTIONS['proj-open']({ dataset: { id: t ? t.project_id : cd.dataset.pid, tab: 'tasks', tk: t ? t.id : '' } }); }
+  });
 }
 
 /* Espaço + arrastar (como no Illustrator): com o mouse sobre o Gantt ou a grade do Calendário, segurar a barra de espaço vira a mãozinha. */

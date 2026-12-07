@@ -33,13 +33,16 @@ function reuniaoComecou(quandoISO) {
   const p = reuniaoProjetoDaAgenda() || reuniaoProjetoPadrao();
   if (!p) { toast('Reunião detectada, mas não sei de qual projeto. Inicie o registro e escolha o projeto.', { ms: 9000 }); return; }
   const tk = reuniaoTarefa(p.id, true);
+  /* V3.04.30: a sessão da reunião sempre nasce na tarefa Reuniões e com o tipo de trabalho Reunião (antes, trocar de projeto
+     herdava o último tipo usado, ex.: Direção de arte, ou reaproveitava outra sessão do projeto). */
+  const wtR = db.all('tempo_work_types').find(w => !w.archived && /reuni/i.test(w.name || ''));
+  const wt = wtR ? wtR.id : (tk.work_type_id || null);
+  if (wtR && tk.work_type_id !== wtR.id) db.update('tempo_tasks', tk.id, { work_type_id: wtR.id }, true);
   db.setSetting('reuniaoAntes', cur ? cur.id : null);
-  if (cur || openEntries().length) switchTo(p, tk.id);
-  else {
-    const c = clientOf(p);
-    startEntry({ agency_id: c?.agency_id || null, client_id: c?.id || null, project_id: p.id, task_id: tk.id, work_type_id: tk.work_type_id || null, revision_id: null, notes: 'Reunião (detectada pelo Mac)' }, quando);
-    db.emit();
-  }
+  if (cur) pauseEntry(cur, null, { to: p.id });
+  const c = clientOf(p);
+  startEntry({ agency_id: c?.agency_id || null, client_id: c?.id || null, project_id: p.id, task_id: tk.id, work_type_id: wt, revision_id: null, notes: 'Reunião (detectada pelo Mac)' }, quando);
+  db.emit();
   db.setSetting('reuniaoAutoId', (db.all('tempo_time_entries').find(e => e.state === 'running') || {}).id || null);
   toast(`Reunião detectada: gravando em ${esc(p.name)} › Reuniões`, { ms: 10000, actions: [{ label: 'Trocar projeto', run: () => ACTIONS['ts-switch']() }] });
 }
