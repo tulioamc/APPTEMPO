@@ -607,9 +607,10 @@ ACTIONS['mac-update'] = async () => {
 ACTIONS['file-open'] = async (el) => {
   const path = el.dataset.path; if (!path) return;
   if (isMacApp()) { try { window.webkit.messageHandlers.tempo.postMessage({ type: 'open', path }); } catch (e) { toast('Não consegui abrir o arquivo.'); } return; }
-  // celular/navegador: o iCloud não tem link público. Mostra onde o arquivo está no app Arquivos.
+  // celular/navegador: abre a cópia leve que o app do Mac guardou na nuvem; se ainda não subiu, mostra onde está no iCloud.
+  if (typeof docsAbrir === 'function' && await docsAbrir(path)) return;
   const rel = path.split('CloudDocs/')[1] || path.split('/').pop();
-  toast(`Arquivo no iCloud Drive: ${rel}\nNo iPhone: app Arquivos › iCloud Drive.`, { ms: 9000 });
+  toast(`Esse arquivo ainda não foi enviado pelo Mac. Está no iCloud Drive: ${rel}`, { ms: 9000 });
 };
 ACTIONS['app-update'] = async () => {
   try {

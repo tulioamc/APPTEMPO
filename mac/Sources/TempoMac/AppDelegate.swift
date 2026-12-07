@@ -368,6 +368,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         case "terapia": handleTerapia(d); return
         case "update": runUpdate(manual: true); return
         case "open": handleOpen(d); return
+        case "docsPedir": handleDocsPedir(d); return
         case "exame": handleExame(d); return
         case "pdf": handlePDF(d); return
         case "pdfRenomear": handlePDFRenomear(d); return
@@ -382,6 +383,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         }
         guard let title = d["title"] as? String, let body = d["body"] as? String else { return }
         showNotice(title, body)
+    }
+
+    /// Documentos para abrir pelo celular: o site pede os arquivos citados nas Anotações/Reembolsos; o Mac devolve cada um
+    /// já leve (o menor entre PDF e JPG do mesmo documento; acima de 1 MB é recomprimido) em TempoBridge.docPronto.
+    private func handleDocsPedir(_ d: [String: Any]) {
+        guard let paths = d["paths"] as? [String] else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            for bruto in paths {
+                guard bruto.contains("com~apple~CloudDocs/") else { continue }
+                let path = (bruto as NSString).expandingTildeInPath
+                guard let (dados, ext) = DocsLeves.leve(path: path) else { continue }
+                let arr = (try? JSONSerialization.data(withJSONObject: [bruto])).flatMap { String(data: $0, encoding: .utf8) } ?? "[\"\"]"
+                let js = "window.TempoBridge && window.TempoBridge.docPronto && window.TempoBridge.docPronto((\(arr))[0], '\(ext)', '\(dados.base64EncodedString())'); true"
+                DispatchQueue.main.async { self?.web.evaluateJavaScript(js, completionHandler: nil) }
+            }
+        }
     }
 
     /// Print da página do app (pedido pela janelinha de ajustes, que se esconde antes). Devolve um JPEG em window.TempoPrint.

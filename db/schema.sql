@@ -510,3 +510,18 @@ alter table tempo_exames add column if not exists palavras jsonb not null defaul
 alter table tempo_exames add column if not exists texto_ocr text not null default '';
 
 alter table tempo_exames add column if not exists paciente text not null default 'Rafael';
+
+-- Documentos na nuvem (07/12/2026): cópia leve (<= 1 MB) dos PDFs/JPGs de despesas e reembolsos, para abrir pelo celular.
+-- O app do Mac envia; o celular pede um link temporário. Bucket privado "docs", pasta = id do usuário.
+create table if not exists tempo_docs (
+  path text primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  obj text not null, bytes integer not null default 0, ext text not null default 'pdf',
+  created_at timestamptz not null default now()
+);
+alter table tempo_docs enable row level security;
+drop policy if exists own_rows on tempo_docs;
+create policy own_rows on tempo_docs for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+insert into storage.buckets (id, name, public, file_size_limit) values ('docs', 'docs', false, 2097152) on conflict (id) do nothing;
+drop policy if exists docs_own on storage.objects;
+create policy docs_own on storage.objects for all to authenticated using (bucket_id = 'docs' and (storage.foldername(name))[1] = auth.uid()::text) with check (bucket_id = 'docs' and (storage.foldername(name))[1] = auth.uid()::text);
