@@ -221,7 +221,7 @@ ACTIONS['etapa-fim'] = (el) => {
     <div class="db stack" style="gap:12px"><div class="small muted">${esc(mae.name)} · etapa atual desde ${fmtTime(ini)} (${fmtDur(Date.now() - new Date(ini).getTime())}). Esse tempo fica marcado como a etapa que você terminou (continua na sessão); o cronômetro segue.</div>
       <div class="field"><label for="et-nome">Qual etapa terminei?</label><input id="et-nome" class="input" list="et-subs" placeholder="Ex.: Animar Cena 01" value="${esc(atual?.name || '')}" autofocus autocomplete="off"><datalist id="et-subs">${subs.map(s => `<option value="${esc(s.name)}">`).join('')}</datalist>${subs.length ? `<div class="sp-chips" style="margin-top:6px">${chips('#et-nome')}</div>` : ''}</div>
       <div class="field"><label for="et-prox">E qual é a próxima? <span class="faint">(opcional)</span></label><input id="et-prox" class="input" list="et-subs" placeholder="Ex.: Animar Cena 02" autocomplete="off">${subs.length ? `<div class="sp-chips" style="margin-top:6px">${chips('#et-prox', atual?.id)}</div>` : ''}</div>
-      <div class="field"><label for="et-fim">Terminei às <span class="faint">(vazio = agora)</span></label><input id="et-fim" class="input sm" style="width:96px" placeholder="hh:mm" inputmode="numeric" autocomplete="off"></div></div>
+      <div class="field"><label for="et-fim">Terminei às <span class="faint">(vazio = agora)</span></label><input id="et-fim" class="input sm hora" maxlength="5" placeholder="00:00" inputmode="numeric" autocomplete="off"></div></div>
     <div class="df"><button class="btn primary" data-et-ok data-tip="Registrar a etapa (Enter)">Registrar etapa</button></div>` });
   const ok = () => {
     const nome = (ly.box.querySelector('#et-nome')?.value || '').trim(); if (!nome) { toast('Dê um nome para a etapa'); return; }
@@ -229,7 +229,7 @@ ACTIONS['etapa-fim'] = (el) => {
     const iniMs = new Date(ini).getTime(); let fimMs = Date.now();
     const fimTxt = (ly.box.querySelector('#et-fim')?.value || '').trim();
     if (fimTxt) {
-      const h = parseHora(fimTxt); if (!h) { toast('Use a hora no formato hh:mm'); return; }
+      const h = parseHora(fimTxt); if (!h) { toast('Use a hora no formato 00:00'); return; }
       const d = new Date(); d.setHours(Number(h.slice(0, 2)), Number(h.slice(3)), 0, 0);
       if (d.getTime() > Date.now() + 60e3) { toast('A hora de fim não pode ser no futuro'); return; }
       fimMs = Math.min(d.getTime(), Date.now());

@@ -179,8 +179,8 @@ function prefReminders() {
     </div>
     <div class="row">
       ${r.days === 'custom' ? `<div class="days">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label><input type="checkbox" ${(r.customDays || []).map(Number).includes(d) ? 'checked' : ''} data-on="rem-day" data-id="${r.id}" data-d="${d}"><span>${WEEKDAYS[d]}</span></label>`).join('')}</div>` : ''}
-      ${r.days === 'date' || r.freq === 'once' ? `<input type="date" class="input" style="width:auto" value="${r.date || ''}" data-on="rem" data-id="${r.id}" data-k="date" aria-label="Data">` : ''}
-      ${r.freq === 'interval' ? `<span class="row small">a cada <input type="number" min="0.25" step="0.25" class="input sm" style="width:70px" value="${r.intervalHours}" data-on="rem" data-id="${r.id}" data-k="intervalHours" aria-label="Horas"> hora(s)</span>` : `<input type="time" class="input" style="width:auto" value="${r.time}" data-on="rem" data-id="${r.id}" data-k="time" aria-label="Horário">`}
+      ${r.days === 'date' || r.freq === 'once' ? `${dataCurtaHTML(r.date, `data-on="rem" data-id="${r.id}" data-k="date"`)}` : ''}
+      ${r.freq === 'interval' ? `<span class="row small">a cada <input type="number" min="0.25" step="0.25" class="input sm" style="width:70px" value="${r.intervalHours}" data-on="rem" data-id="${r.id}" data-k="intervalHours" aria-label="Horas"> hora(s)</span>` : `<input type="text" inputmode="numeric" maxlength="5" placeholder="00:00" autocomplete="off" class="input hora" value="${r.time}" data-on="rem" data-id="${r.id}" data-k="time" aria-label="Horário">`}
       <label class="check small"><input type="checkbox" ${r.nightWeekendOnly ? 'checked' : ''} data-on="rem" data-id="${r.id}" data-k="nightWeekendOnly"> Só à noite (22h–8h) e fins de semana</label>
     </div>
     <div class="small muted">${remSummary(r)}</div>

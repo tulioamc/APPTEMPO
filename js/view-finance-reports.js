@@ -205,7 +205,7 @@ VIEWS.reports = () => {
 
   const html = `<div class="panel"><div class="filters">
     <div class="seg">${periods.map(([k, l]) => `<button class="${r.period === k ? 'on' : ''}" data-act="rep-set" data-k="period" data-v="${k}">${l}</button>`).join('')}</div>
-    ${r.period === 'custom' ? `<span class="row" style="gap:4px"><input id="rp-from" type="date" class="input" style="min-width:0;width:140px" value="${r.from}" data-on="rep" data-k="from" aria-label="De"><span class="faint">–</span><input id="rp-to" type="date" class="input" style="min-width:0;width:140px" value="${r.to}" data-on="rep" data-k="to" aria-label="Até"></span>` : `<span class="small muted">${fmtDate(d.from)} – ${fmtDate(d.to)}</span>`}
+    ${r.period === 'custom' ? `<span class="row" style="gap:4px"><input id="rp-from" type="date" class="input" value="${r.from}" data-on="rep" data-k="from" aria-label="De"><span class="faint">–</span><input id="rp-to" type="date" class="input" value="${r.to}" data-on="rep" data-k="to" aria-label="Até"></span>` : `<span class="small muted">${fmtDate(d.from)} – ${fmtDate(d.to)}</span>`}
     <span class="grow"></span>
     <select id="rp-ag" class="input" data-on="rep" data-k="agency" aria-label="Agência">${options(agencies(), r.agency, { empty: true, emptyLabel: 'Todas as agências' })}<option value="__none" ${r.agency === '__none' ? 'selected' : ''}>Sem agência (direto)</option></select>
     <select id="rp-cl" class="input" data-on="rep" data-k="client" aria-label="Cliente">${options(r.agency ? clients(r.agency) : clients(), r.client, { empty: true, emptyLabel: 'Todos os clientes' })}</select>

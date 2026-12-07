@@ -89,7 +89,7 @@ function filterBar(f, ns, { situ = false, extra = '' } = {}) {
     ${'wt' in f ? `<select id="${ns}-wt" class="input" data-on="flt" data-ns="${ns}" data-k="wt" aria-label="Tipo de trabalho">${options(workTypes(), f.wt, { empty: true, emptyLabel: 'Todos os tipos' })}</select>` : ''}
     <select id="${ns}-year" class="input" style="min-width:96px" data-on="flt" data-ns="${ns}" data-k="year" aria-label="Ano">${options(years().map(y => ({ id: y, name: y })), f.year, { empty: true, emptyLabel: 'Ano' })}</select>
     <select id="${ns}-month" class="input" style="min-width:110px" data-on="flt" data-ns="${ns}" data-k="month" aria-label="Mês">${options(MONTHS.map((m, i) => ({ id: pad(i + 1), name: m[0].toUpperCase() + m.slice(1) })), f.month, { empty: true, emptyLabel: 'Mês' })}</select>
-    <span class="row" style="gap:4px"><input id="${ns}-from" type="date" class="input" style="min-width:0;width:140px" value="${f.from}" data-on="flt" data-ns="${ns}" data-k="from" aria-label="De"><span class="faint">–</span><input id="${ns}-to" type="date" class="input" style="min-width:0;width:140px" value="${f.to}" data-on="flt" data-ns="${ns}" data-k="to" aria-label="Até"></span>
+    <span class="row" style="gap:4px"><input id="${ns}-from" type="date" class="input" value="${f.from}" data-on="flt" data-ns="${ns}" data-k="from" aria-label="De"><span class="faint">–</span><input id="${ns}-to" type="date" class="input" value="${f.to}" data-on="flt" data-ns="${ns}" data-k="to" aria-label="Até"></span>
     ${active ? `<button class="btn sm ghost" data-act="flt-clear" data-ns="${ns}">${icon('x')} Limpar filtros (${active})</button>` : ''}
     </div></div>
     ${extra}

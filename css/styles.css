@@ -3090,7 +3090,7 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
   .rc-rot-res .rc-rot-chev { grid-column: 3; grid-row: 1; }
   .rc-alt { flex-direction: column; align-items: stretch; }
   .rc-alt input[type=date], .rc-alt input { width: 100% !important; max-width: none !important; }
-  .rc-rot-l select, .rc-rot-l input[type=time] { width: 100%; }
+  .rc-rot-l select, .rc-rot-l input.hora { width: 100%; }
   .rc-rot-l { grid-template-columns: 1fr 1fr !important; }
   .rc-rot-l > button.icon { justify-self: end; }
 }
@@ -3177,7 +3177,7 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .rc-dbl { cursor: pointer; }
 .rc-dbl-h { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .rc-dbl-h[hidden] { display: none; }
-.rc-dbl-h input[type=time] { background: rgba(255,255,255,.9); color: #111; border: 0; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: .9em; }
+.rc-dbl-h input.hora { background: rgba(255,255,255,.9); color: #111; border: 0; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: .9em; }
 .rc-dbl-h .small { opacity: .8; }
 /* sem ninguém: só o bloco preto; a escolha aparece ao tocar no bloco */
 .rc-dbl:not(.aberto) .rc-qd.vazio { display: none; }
@@ -3885,7 +3885,7 @@ html.v3 .pl-grade > .pl-melhor { position: absolute; left: 0; right: 0; z-index:
 .pl-rot-alt .btn:not(.primary) { background: #fff; }
 /* Rotina: colunas fixas, cabeçalho alinhado às linhas e horários inteiros */
 html.v3 .pl-rot-cab, html.v3 .pl-rot-l { grid-template-columns: 170px 172px 92px 92px 140px 86px 30px 86px 120px 28px !important; column-gap: 8px; }
-html.v3 .pl-rot-l input[type=time] { width: 92px; min-width: 92px; padding-left: 10px; padding-right: 8px; }
+html.v3 .pl-rot-l input.hora { padding-left: 10px; padding-right: 8px; }
 html.v3 .pl-rot-l > select, html.v3 .pl-rot-l > input { width: 100%; }
 html.v3 .pl-rot-l .pl-rot-dias { display: inline-flex; gap: 3px; }
 html.v3 .pl-rot-l .pl-rot-pin { justify-self: center; }
@@ -5979,3 +5979,34 @@ html.v3 .hj-l.feita input[type=checkbox]:checked {
 
 /* V3.03.104 — Pílula colorida é só o nome dentro: sem bolinha, em todo o app (regra do Tulio, 07/12) */
 html.v3 .tag.pill::before, .tag.pill::before { content: none !important; display: none !important; }
+
+/* V3.04.01 — Campos de hora e data curtos, do tamanho do que cabe neles (regra do Tulio, 07/12).
+   Hora sempre 00:00 (5 caracteres); data da agenda dd/mm (campo .dcurta); data com ano dd/mm/aaaa. */
+html.v3 { --w-hora: 5.6em; --w-dcurta: 7.4em; --w-data: 10.6em; }
+html.v3 input.input.hora, html.v3 input.input.td-hora, html.v3 input.input.td-dur {
+  width: var(--w-hora); min-width: var(--w-hora); max-width: var(--w-hora); flex: 0 0 auto; padding-inline: 12px; font-variant-numeric: tabular-nums;
+}
+
+html.v3 input.input[type="date"]:not(.dcurta-n) { width: var(--w-data); min-width: var(--w-data); max-width: var(--w-data); flex: 0 0 auto; padding-inline: 12px; font-variant-numeric: tabular-nums; }
+html.v3 input.input[type="date"]:not(.dcurta-n)::-webkit-calendar-picker-indicator { margin-left: 2px; }
+/* data curta: campo de texto + botão de calendário; o input de data de verdade fica escondido por baixo */
+.dcurta { position: relative; display: inline-flex; align-items: center; width: var(--w-dcurta, 7.4em); min-width: var(--w-dcurta, 7.4em); max-width: var(--w-dcurta, 7.4em); flex: 0 0 auto; vertical-align: middle; }
+.dcurta > .dcurta-t { width: 100% !important; max-width: none !important; min-width: 0; padding-right: 34px; font-variant-numeric: tabular-nums; }
+.dcurta > .dcurta-n { position: absolute !important; left: 0; bottom: 0; width: 100% !important; height: 100%; opacity: 0; pointer-events: none; padding: 0; border: 0; margin: 0; }
+.dcurta > .dcurta-cal { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%; border: 0; background: transparent; color: var(--fg-2); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.dcurta > .dcurta-cal:hover { background: var(--surface-3); color: var(--fg); }
+.dcurta > .dcurta-cal svg { width: 16px; height: 16px; }
+.dcurta.sm > .dcurta-t { padding-right: 28px; }
+.dcurta.sm > .dcurta-cal { width: 24px; height: 24px; right: 3px; }
+.dcurta.sm > .dcurta-cal svg { width: 14px; height: 14px; }
+
+/* V3.04.01 — Janela "Editar to-do" no desenho do Figma (03.4): linha da data com "em X dias" e Hoje/Amanhã à direita;
+   Começo, Fim, É prazo, Alarme e Duração numa linha; Compromisso e deslocamentos logo abaixo. */
+.td-modal .td-linha { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.td-modal .td-linha > .field { flex: 0 0 auto; min-width: 0; }
+.td-modal .td-linha .em-dias-x { align-self: center; gap: 8px; }
+.td-modal .td-linha .em-dias-x input { width: 4.6em; text-align: center; padding-inline: 8px; }
+.td-modal .td-linha[data-dias-wrap] { align-items: center; }
+.td-modal .td-ck { display: inline-flex; align-items: center; gap: 8px; height: var(--ctl-h, 38px); white-space: nowrap; }
+.td-modal .td-compromisso { padding-top: 4px; }
+.td-modal .td-linha > .grow ~ .field { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }

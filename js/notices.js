@@ -149,7 +149,7 @@ ACTIONS['notice-snooze'] = (el) => {
   const id = el.dataset.id; const amanha = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return ymd(d); })();
   const l = openLayer({ html: `<div class="dh"><h2>Adiar aviso</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack"><div class="row" style="gap:6px;flex-wrap:wrap">${[1, 2, 3, 7, 14].map(n => `<button class="btn sm" data-d="${n}">${n === 1 ? 'Amanhã' : n + ' dias'}</button>`).join('')}</div>
-      <div class="row" style="gap:8px;align-items:center"><label class="small" for="nt-dias">Ou em</label><input id="nt-dias" class="input sm" type="number" min="1" max="365" style="width:80px" placeholder="dias"><label class="small" for="nt-data">ou na data</label><input id="nt-data" class="input sm" type="date" min="${amanha}" style="width:150px"><button class="btn primary sm" data-x="ok">Adiar</button></div></div>` });
+      <div class="row" style="gap:8px;align-items:center"><label class="small" for="nt-dias">Ou em</label><input id="nt-dias" class="input sm" type="number" min="1" max="365" style="width:80px" placeholder="dias"><label class="small" for="nt-data">ou na data</label>${dataCurtaHTML('', `id="nt-data" min="${amanha}"`, { sm: true })}<button class="btn primary sm" data-x="ok">Adiar</button></div></div>` });
   const adia = (dias, data) => {
     let alvo = data; if (!alvo) { const d = new Date(); d.setDate(d.getDate() + dias); alvo = ymd(d); }
     if (!alvo || alvo < amanha) { toast('Escolha uma data a partir de amanhã.'); return; }
@@ -649,27 +649,27 @@ function openTodoModal(id, opts = {}) {
   const salvar = (box) => { todoSalvarModal(n.id, box); };
   openLayer({
     render: () => `<div class="dh"><h2>${d.compromisso ? 'Editar compromisso' : 'Editar to-do'}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
-      <div class="db stack" style="gap:12px">
+      <div class="db stack td-modal" style="gap:16px">
         <div class="field"><label for="td-t">Tarefa</label><input id="td-t" class="input" value="${esc(n.title)}" autocomplete="off"></div>
-        <div class="stack" style="gap:6px" data-dias-wrap>
-        <div class="field"><label for="td-d">Data</label><input id="td-d" type="date" class="input" style="width:100%;min-width:0" value="${dia}"></div>
-        ${emDiasHTML(true)}
-        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end">
-          <div class="field" style="min-width:0"><label for="td-h">Começo</label><input id="td-h" type="text" inputmode="numeric" maxlength="5" placeholder="hh:mm" class="input td-hora" style="width:100%;min-width:0" value="${hora || ''}" data-tip="Digite só os números: 1300 vira 13:00, 930 vira 09:30"></div>
-          <div class="field" style="min-width:0"><label for="td-f">Fim</label><input id="td-f" type="text" inputmode="numeric" maxlength="5" placeholder="hh:mm" class="input td-hora" style="width:100%;min-width:0" value="${d.end || ''}" data-tip="Digite só os números: 1730 vira 17:30"></div>
-          <label class="check small" style="height:var(--ctl-h,40px);display:flex;align-items:center;gap:6px" data-tip="Aparece como &quot;até hoje 18h&quot;: é um limite, não um horário marcado"><input type="checkbox" id="td-prazo" ${d.deadline ? 'checked' : ''}> É prazo</label>
+        <div class="field"><label for="td-d">Data</label>
+          <div class="td-linha" data-dias-wrap>${dataCurtaHTML(dia, 'id="td-d"')}<span class="em-dias-x small muted">em <input type="number" min="0" max="999" step="1" class="input" data-dias-n aria-label="Prazo em quantos dias a partir de hoje" data-tip="Data daqui a X dias (dias corridos)" placeholder="X"> dias</span><span class="grow"></span><button type="button" class="btn" data-dias="0" data-tip="Data de hoje">Hoje</button><button type="button" class="btn" data-dias="1" data-tip="Data de amanhã">Amanhã</button></div></div>
+        <div class="td-linha td-horarios">
+          <div class="field"><label for="td-h">Começo</label><input id="td-h" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" class="input td-hora" value="${hora || ''}" data-tip="Digite só os números: 1300 vira 13:00, 930 vira 09:30"></div>
+          <div class="field"><label for="td-f">Fim</label><input id="td-f" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" class="input td-hora" value="${d.end || ''}" data-tip="Digite só os números: 1730 vira 17:30"></div>
+          <label class="check small td-ck" data-tip="Aparece como &quot;até hoje 18h&quot;: é um limite, não um horário marcado"><input type="checkbox" id="td-prazo" ${d.deadline ? 'checked' : ''}> É prazo</label>
+          <label class="check small td-ck" data-tip="Cria um lembrete com alarme no app Lembretes (Mac e iPhone). Precisa de dia e hora."><input type="checkbox" id="td-a" ${d.alarm ? 'checked' : ''}> Alarme</label>
+          <span class="grow"></span>
+          <div class="field"><label for="td-e">Duração</label><input id="td-e" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" class="input td-dur" value="${d.est ? todoDurFmt(d.est) : ''}" data-tip="Tempo estimado, em 00:00: 0030 vira 00:30, 130 vira 01:30. Muda o Fim quando há Começo"></div>
         </div>
+        <div class="td-linha td-compromisso">
+          <label class="check small td-ck" data-tip="Compromisso é um to-do com hora marcada: aparece na lista de To-Do e, no calendário, como bloco próprio (não agrupa com os outros to-dos). Precisa de dia e hora."><input type="checkbox" id="td-c" ${d.compromisso ? 'checked' : ''}> Compromisso</label>
+          <span class="grow"></span>
+          <div class="field"><label for="td-da">Deslocamento antes</label><input id="td-da" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" class="input td-dur" value="${d.travelBefore ? todoDurFmt(d.travelBefore) : ''}" data-tip="Tempo de deslocamento até chegar. No calendário aparece como uma faixa listrada antes do compromisso e ocupa o horário"></div>
+          <div class="field"><label for="td-dd">Deslocamento depois</label><input id="td-dd" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" class="input td-dur" value="${d.travelAfter ? todoDurFmt(d.travelAfter) : ''}" data-tip="Tempo de deslocamento na volta. No calendário aparece como uma faixa listrada depois do compromisso e ocupa o horário"></div>
         </div>
         <div class="field"><label for="td-l">Projeto ou cliente</label><select id="td-l" class="input">${opt('', 'Nenhum')}
           ${projs.length ? `<optgroup label="Projetos">${projs.map(p => { const c = db.get('tempo_clients', p.client_id); return opt('p:' + p.id, p.name + (c ? ' · ' + c.name : '')); }).join('')}</optgroup>` : ''}
           ${cls.length ? `<optgroup label="Clientes">${cls.map(c => opt('c:' + c.id, c.name)).join('')}</optgroup>` : ''}</select></div>
-        <div class="row gap-s" style="flex-wrap:wrap;align-items:flex-end">
-          <div class="field"><label for="td-e">Duração (tempo estimado)</label><input id="td-e" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" class="input td-dur" style="width:120px" value="${d.est ? todoDurFmt(d.est) : ''}" data-tip="Quanto tempo leva, em 00:00: 0030 vira 00:30, 130 vira 01:30. Muda o Fim quando há Começo"></div>
-          <div class="field"><label for="td-da">Deslocamento antes</label><input id="td-da" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" class="input td-dur" style="width:120px" value="${d.travelBefore ? todoDurFmt(d.travelBefore) : ''}" data-tip="Tempo de deslocamento até chegar. No calendário aparece como uma faixa listrada antes do compromisso e ocupa o horário"></div>
-          <div class="field"><label for="td-dd">Deslocamento depois</label><input id="td-dd" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" class="input td-dur" style="width:120px" value="${d.travelAfter ? todoDurFmt(d.travelAfter) : ''}" data-tip="Tempo de deslocamento na volta. No calendário aparece como uma faixa listrada depois do compromisso e ocupa o horário"></div>
-          <label class="check small" style="margin-bottom:8px" data-tip="Cria um lembrete com alarme no app Lembretes (Mac e iPhone). Precisa de dia e hora."><input type="checkbox" id="td-a" ${d.alarm ? 'checked' : ''}> Alarme</label>
-          <label class="check small" style="margin-bottom:8px" data-tip="Compromisso é um to-do com hora marcada: aparece na lista de To-Do e, no calendário, como bloco próprio (não agrupa com os outros to-dos). Precisa de dia e hora."><input type="checkbox" id="td-c" ${d.compromisso ? 'checked' : ''}> Compromisso</label>
-        </div>
         <div class="field"><label for="td-n">Anotação</label><textarea id="td-n" class="input" rows="3">${esc(n.body || '')}</textarea></div>
         ${d.adiou ? `<span class="small muted">Adiado ${d.adiou}x.</span>` : ''}
       </div>
@@ -1205,25 +1205,22 @@ function openTodoModalVarios(ids) {
   const lblV = (l, f) => `${l}${f.ok ? '' : ` <span class="muted">· ${VAR}</span>`}`;
   openLayer({
     render: () => `<div class="dh"><h2>Editar ${ns.length} to-dos</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
-      <div class="db stack" style="gap:12px">
+      <div class="db stack td-modal" style="gap:16px">
         <div class="small muted">Só o que você mexer vale para todos. O título de cada um fica como está.</div>
         <div class="todo-var-lista small">${ns.map(n => `<span class="tag">${esc(n.title)}</span>`).join('')}</div>
-        <div class="stack" style="gap:6px" data-dias-wrap>
-        <div class="field"><label for="tv-d">${lblV('Data', fDia)}</label><input id="tv-d" data-c="dia" type="date" class="input" style="width:100%;min-width:0" value="${fDia.ok ? fDia.v : ''}" data-tip="Muda só o dia: cada to-do mantém a hora que tinha, a não ser que você mude o Começo"></div>
-        ${emDiasHTML(true)}
-        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end">
-          <div class="field" style="min-width:0"><label for="tv-h">${lblV('Começo', fHora)}</label><input id="tv-h" data-c="hora" type="text" inputmode="numeric" maxlength="5" placeholder="${fHora.ok ? 'hh:mm' : VAR}" class="input td-hora" style="width:100%;min-width:0" value="${fHora.ok ? fHora.v : ''}" data-tip="Digite só os números: 1300 vira 13:00. Vale para todos"></div>
-          <div class="field" style="min-width:0"><label for="tv-f">${lblV('Fim', fFim)}</label><input id="tv-f" data-c="fim" type="text" inputmode="numeric" maxlength="5" placeholder="${fFim.ok ? 'hh:mm' : VAR}" class="input td-hora" style="width:100%;min-width:0" value="${fFim.ok ? fFim.v : ''}" data-tip="Digite só os números: 1730 vira 17:30. Vale para todos"></div>
-          <label class="check small" style="height:var(--ctl-h,40px);display:flex;align-items:center;gap:6px" data-tip="Aparece como &quot;até hoje 18h&quot;: é um limite, não um horário marcado${fPrazo.ok ? '' : '. Hoje está diferente entre os selecionados'}"><input type="checkbox" id="tv-prazo" data-c="prazo" ${fPrazo.ok && fPrazo.v ? 'checked' : ''}> ${lblV('É prazo', fPrazo)}</label>
-        </div>
+        <div class="field"><label for="tv-d">${lblV('Data', fDia)}</label>
+          <div class="td-linha" data-dias-wrap>${dataCurtaHTML(fDia.ok ? fDia.v : '', 'id="tv-d" data-c="dia"')}<span class="em-dias-x small muted">em <input type="number" min="0" max="999" step="1" class="input" data-dias-n aria-label="Data em quantos dias a partir de hoje" data-tip="Data daqui a X dias (dias corridos)" placeholder="X"> dias</span><span class="grow"></span><button type="button" class="btn" data-dias="0" data-tip="Data de hoje">Hoje</button><button type="button" class="btn" data-dias="1" data-tip="Data de amanhã">Amanhã</button></div></div>
+        <div class="td-linha td-horarios">
+          <div class="field"><label for="tv-h">${lblV('Começo', fHora)}</label><input id="tv-h" data-c="hora" type="text" inputmode="numeric" maxlength="5" placeholder="${fHora.ok ? '00:00' : VAR}" class="input td-hora" value="${fHora.ok ? fHora.v : ''}" data-tip="Digite só os números: 1300 vira 13:00. Vale para todos"></div>
+          <div class="field"><label for="tv-f">${lblV('Fim', fFim)}</label><input id="tv-f" data-c="fim" type="text" inputmode="numeric" maxlength="5" placeholder="${fFim.ok ? '00:00' : VAR}" class="input td-hora" value="${fFim.ok ? fFim.v : ''}" data-tip="Digite só os números: 1730 vira 17:30. Vale para todos"></div>
+          <label class="check small td-ck" data-tip="Aparece como &quot;até hoje 18h&quot;: é um limite, não um horário marcado${fPrazo.ok ? '' : '. Hoje está diferente entre os selecionados'}"><input type="checkbox" id="tv-prazo" data-c="prazo" ${fPrazo.ok && fPrazo.v ? 'checked' : ''}> ${lblV('É prazo', fPrazo)}</label>
+          <label class="check small td-ck" data-tip="Cria um lembrete com alarme no app Lembretes (Mac e iPhone). Só vale para os que têm dia e hora."><input type="checkbox" id="tv-a" data-c="alarme" ${fAl.ok && fAl.v ? 'checked' : ''}> ${lblV('Alarme', fAl)}</label>
+          <span class="grow"></span>
+          <div class="field"><label for="tv-e">${lblV('Duração', fEst)}</label><input id="tv-e" data-c="est" type="text" inputmode="numeric" maxlength="5" class="input td-dur" placeholder="${fEst.ok ? '00:00' : VAR}" value="${fEst.ok && fEst.v ? todoDurFmt(fEst.v) : ''}" data-tip="Em 00:00: 0030 vira 00:30, 130 vira 01:30"></div>
         </div>
         <div class="field"><label for="tv-l">${lblV('Projeto ou cliente', fLig)}</label><select id="tv-l" data-c="lig" class="input">${fLig.ok ? '' : `<option value="__manter" selected>Manter o de cada um (${VAR})</option>`}${opt('', 'Nenhum')}
           ${projs.length ? `<optgroup label="Projetos">${projs.map(p => { const c = db.get('tempo_clients', p.client_id); return opt('p:' + p.id, p.name + (c ? ' · ' + c.name : '')); }).join('')}</optgroup>` : ''}
           ${cls.length ? `<optgroup label="Clientes">${cls.map(c => opt('c:' + c.id, c.name)).join('')}</optgroup>` : ''}</select></div>
-        <div class="row gap-s" style="flex-wrap:wrap;align-items:flex-end">
-          <div class="field"><label for="tv-e">${lblV('Duração (tempo estimado)', fEst)}</label><input id="tv-e" data-c="est" type="text" inputmode="numeric" maxlength="5" class="input td-dur" style="width:120px" placeholder="${fEst.ok ? '00:00' : VAR}" value="${fEst.ok && fEst.v ? todoDurFmt(fEst.v) : ''}" data-tip="Em 00:00: 0030 vira 00:30, 130 vira 01:30"></div>
-          <label class="check small" style="margin-bottom:8px" data-tip="Cria um lembrete com alarme no app Lembretes (Mac e iPhone). Só vale para os que têm dia e hora."><input type="checkbox" id="tv-a" data-c="alarme" ${fAl.ok && fAl.v ? 'checked' : ''}> ${lblV('Alarme', fAl)}</label>
-        </div>
         <div class="field"><label for="tv-n">${lblV('Anotação', fNota)}</label><textarea id="tv-n" data-c="nota" class="input" rows="3" placeholder="${fNota.ok ? '' : VAR + ' (escreva para trocar a de todos)'}">${fNota.ok ? esc(fNota.v) : ''}</textarea></div>
       </div>
       <div class="df"><button class="btn danger" data-x="del" data-tip="Exclui os ${ns.length} to-dos selecionados">Excluir ${ns.length}</button><span class="grow"></span><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-x="ok">Salvar</button></div>`,

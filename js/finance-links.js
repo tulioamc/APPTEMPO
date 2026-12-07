@@ -367,7 +367,7 @@ function pfInvestHTML() {
   const names = last ? last.boxes.map(b => b.name) : ['Turbo Ultravioleta', 'APARTAMENTO', 'FREELAS', 'GIRO'];
   const form = `<div class="panel" style="margin-bottom:14px"><div class="panel-h"><h3>Atualizar caixinhas</h3><span class="small muted">use o saldo que aparece no app do Nubank</span></div><div class="panel-b">
     <form data-form="cx-snap" class="stack" style="gap:8px">
-      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="small muted">Data do saldo</span><input type="date" name="date" class="input" value="${today}" style="width:170px"></div>
+      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span class="small muted">Data do saldo</span><input type="date" name="date" class="input" value="${today}"></div>
       ${names.map((n, i) => `<div class="row" style="gap:8px;align-items:center"><input class="input" name="n${i}" value="${esc(n)}" style="width:240px"><input class="input" name="v${i}" type="number" step="0.01" min="0" placeholder="0,00" style="width:170px;text-align:right"></div>`).join('')}
       <div class="row" style="gap:8px"><button type="button" class="btn sm ghost" data-act="cx-add-row">+ caixinha</button><button class="btn primary sm">Salvar atualização</button></div>
     </form></div></div>`;

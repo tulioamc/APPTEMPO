@@ -128,7 +128,7 @@ ACTIONS['foco-abrir'] = async () => {
       <div class="small muted">Por quanto tempo? <span class="faint">(vale o que você escolheu ou digitou por último)</span></div>
       <div class="row" style="gap:6px;flex-wrap:wrap" data-foco-chips>${FOCO_OPCOES.map(m => `<button type="button" class="btn ${m === FOCO_PADRAO ? 'primary' : ''}" data-min="${m}">${m} min</button>`).join('')}</div>
       <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><label for="foco-outro" class="small">Outro</label><input id="foco-outro" class="input sm" type="number" min="5" max="480" step="5" placeholder="minutos" style="width:110px">
-        <label for="foco-hora" class="small">ou terminar às</label><input id="foco-hora" class="input sm" type="time" style="width:110px" data-tip="Hora em que o foco termina hoje (se já passou, amanhã)"></div>
+        <label for="foco-hora" class="small">ou terminar às</label><input id="foco-hora" class="input sm hora" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" autocomplete="off" data-tip="Hora em que o foco termina hoje (se já passou, amanhã)"></div>
       <label class="foco-chip" style="align-self:flex-start" data-tip="${rodando ? 'O foco termina sozinho quando você encerrar a sessão que está rodando (tarefa ou projeto), valendo para qualquer tempo escolhido' : 'Precisa de uma sessão rodando'}"><input type="checkbox" id="foco-fimtarefa"${rodando ? '' : ' disabled'}><i></i>Terminar quando acabar a tarefa</label>
       <div class="row" style="justify-content:flex-end"><button type="button" class="btn primary" data-x="ativar">Ativar</button></div></div>` });
   // o que vale é o último que você mexeu: um botão de minutos, o campo "Outro" ou a hora
@@ -139,7 +139,7 @@ ACTIONS['foco-abrir'] = async () => {
   const entrada = (id, t) => l.box.querySelector(id).addEventListener('input', (e) => { if (!e.target.value) return; modo = { t, v: e.target.value }; marca(-1); l.box.querySelector(t === 'min' ? '#foco-hora' : '#foco-outro').value = ''; });
   entrada('#foco-outro', 'min'); entrada('#foco-hora', 'hora');
   const ativar = () => {
-    const min = modo.t === 'chip' ? modo.v : modo.t === 'min' ? Number(modo.v) : focoMinAteHora(modo.v);
+    const min = modo.t === 'chip' ? modo.v : modo.t === 'min' ? Number(modo.v) : focoMinAteHora(horaNorm(l.box.querySelector('#foco-hora').value) || '');
     if (!(min >= 5)) { toast(modo.t === 'hora' ? 'A hora de término precisa ser daqui a 5 minutos ou mais.' : 'Digite os minutos (5 ou mais).'); return; }
     const todos = focoItens(); const sel = focoMarcados(l.box);
     db.setSetting('focoDesmarcados', { apps: todos.apps.filter(x => !sel.apps.includes(x)), sites: todos.sites.filter(x => !sel.sites.includes(x)) });   // lembra o que você desmarcou para a próxima vez
@@ -158,7 +158,7 @@ function focoEditar(f) {
   const l = openLayer({ html: `<div class="dh">${icon('target')}<h2>Foco ativo</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack"><div class="small muted">Até ${hh}${ab ? ` · ${ab} ${ab === 1 ? 'abertura' : 'aberturas'} de distração` : ''}${f.sessao ? ' · termina quando a sessão acabar' : ''}. Marcado = fica escondido.</div>
       ${focoSelecaoHTML({ apps: f.apps || focoItens().apps, sites: f.sites || focoItens().sites })}
-      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label for="foco-hora2" class="small">Terminar às</label><input id="foco-hora2" class="input sm" type="time" value="${esc(hh)}" style="width:110px" data-tip="Muda a hora em que o foco termina"></div>
+      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label for="foco-hora2" class="small">Terminar às</label><input id="foco-hora2" class="input sm hora" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" autocomplete="off" value="${esc(hh)}" data-tip="Muda a hora em que o foco termina"></div>
       <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-x="rebloquear" data-tip="Tudo que você liberou (3 minutos ou por hoje) volta a ser escondido e a perguntar">Bloquear de novo o que liberei</button><span class="grow"></span><button class="btn danger" data-x="encerrar">Encerrar foco</button><button class="btn primary" data-x="salvar">Salvar</button></div></div>` });
   l.box.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-x]'); if (!b) return;

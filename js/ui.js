@@ -202,7 +202,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.
 // Campo de data vazio: ao clicar, mostra a data de hoje como sugestão; digitar troca só a parte digitada.
 // Se sair sem mexer, volta a ficar vazio.
 document.addEventListener('focusin', (e) => {
-  const el = e.target; if (!el.matches || !el.matches('input[type="date"]') || el.value) return;
+  const el = e.target; if (!el.matches || !el.matches('input[type="date"]') || el.matches('.dcurta-n') || el.value) return;
   el.dataset.prefill = '1'; el.value = ymd(new Date());
 }, true);
 document.addEventListener('input', (e) => { if (e.target.dataset && e.target.dataset.prefill) e.target.dataset.touched = '1'; }, true);
@@ -242,9 +242,88 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-di
 document.addEventListener('change', (e) => { const el = e.target.closest && e.target.closest('[data-dias-n]'); if (el) emDiasApply(el); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-dias-n]')) { e.preventDefault(); emDiasApply(e.target); } });
 
+/* V3.04.01 — Data curta (dd/mm) para a agenda: to-do, compromisso, planejamento, Rafa e lembretes.
+   Mostra um campo de texto curto e guarda o valor num input type="date" escondido logo ao lado, que leva
+   id, data-on e os outros atributos: o resto do código continua lendo e ouvindo o input de data como antes.
+   Digite só os números: 2412 vira 24/12 (ano atual, ou o próximo se a data já passou há mais de 6 meses);
+   241227 vira 24/12/27. Outro ano aparece como dd/mm/aa. O botão de calendário abre o seletor do sistema. */
+function dcurtaTxt(v) {
+  const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return '';
+  return Number(m[1]) === new Date().getFullYear() ? `${m[3]}/${m[2]}` : `${m[3]}/${m[2]}/${m[1].slice(2)}`;
+}
+function dcurtaParse(s) {
+  s = String(s || '').trim(); if (!s) return '';
+  let m = s.match(/^(\d{1,2})\s*[/.-]\s*(\d{1,2})(?:\s*[/.-]\s*(\d{2}|\d{4}))?$/);
+  if (!m) { const g = s.replace(/\D/g, ''); if (g.length === 4 || g.length === 6 || g.length === 8) m = [s, g.slice(0, 2), g.slice(2, 4), g.slice(4) || undefined]; else return null; }
+  const d = Number(m[1]), mo = Number(m[2]); let y = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : null;
+  if (!y) { const hoje = new Date(); hoje.setHours(0, 0, 0, 0); y = hoje.getFullYear(); if (new Date(y, mo - 1, d) < new Date(hoje.getTime() - 183 * 864e5)) y++; }
+  const dt = new Date(y, mo - 1, d); if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  return ymd(dt);
+}
+/* attrs = atributos do input de data (id, data-on, aria-label…); sm = versão pequena. */
+function dataCurtaHTML(value, attrs = '', { sm = false, label = 'Data' } = {}) {
+  return `<span class="dcurta${sm ? ' sm' : ''}"><input type="text" class="input${sm ? ' sm' : ''} dcurta-t" inputmode="numeric" maxlength="8" placeholder="dd/mm" autocomplete="off" value="${dcurtaTxt(value)}" aria-label="${esc(label)}" data-tip="Digite só os números: 2412 vira 24/12. Outro ano: 241227"><input type="date" class="dcurta-n" tabindex="-1" aria-hidden="true" value="${esc(value || '')}" ${attrs}><button type="button" class="dcurta-cal" tabindex="-1" aria-label="Abrir calendário" data-tip="Abrir calendário">${icon('calendar')}</button></span>`;
+}
+function dcurtaCommit(t) {
+  const w = t.closest('.dcurta'); const n = w && w.querySelector('.dcurta-n'); if (!n) return;
+  const v = dcurtaParse(t.value);
+  if (v === null) { t.value = dcurtaTxt(n.value); toast('Data inválida: use dd/mm, por exemplo 24/12.'); return; }
+  t.value = dcurtaTxt(v);
+  if (n.value === v) return;
+  n.value = v; n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true }));
+}
+if (typeof document !== 'undefined') {
+  const dcSync = (n) => { const x = n.closest('.dcurta')?.querySelector('.dcurta-t'); if (x && document.activeElement !== x) x.value = dcurtaTxt(n.value); };
+  document.addEventListener('input', (e) => {
+    const t = e.target; if (!t.matches) return;
+    if (t.matches('.dcurta-n')) { dcSync(t); return; }
+    if (!t.matches('.dcurta-t')) return;
+    // digitando só números, as barras entram sozinhas; quem digita "5/1" escreve do seu jeito
+    if (t.value.includes('/') && !/^\d{2}\/\d{0,2}(\/\d{0,2})?$/.test(t.value)) return;
+    const g = t.value.replace(/\D/g, '').slice(0, 6);
+    t.value = g.length > 4 ? `${g.slice(0, 2)}/${g.slice(2, 4)}/${g.slice(4)}` : g.length > 2 ? `${g.slice(0, 2)}/${g.slice(2)}` : g;
+  }, true);
+  document.addEventListener('change', (e) => {
+    const t = e.target; if (!t.matches) return;
+    if (t.matches('.dcurta-t')) { e.stopPropagation(); dcurtaCommit(t); }
+    else if (t.matches('.dcurta-n')) dcSync(t);
+  }, true);
+  // Enter confirma a data antes de quem estiver ouvindo o Enter (ex.: Salvar do to-do) ler o valor
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches && e.target.matches('.dcurta-t')) dcurtaCommit(e.target); }, true);
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('.dcurta-cal'); if (!b) return;
+    e.preventDefault(); const n = b.closest('.dcurta').querySelector('.dcurta-n');
+    try { n.showPicker(); } catch (err) { b.closest('.dcurta').querySelector('.dcurta-t').focus(); }
+  });
+  // o rótulo aponta para o input escondido: manda o foco para o campo de texto
+  document.addEventListener('focusin', (e) => { const n = e.target; if (n.matches && n.matches('.dcurta-n')) { const x = n.closest('.dcurta')?.querySelector('.dcurta-t'); if (x) x.focus(); } }, true);
+}
+
+/* V3.04.01 — Campo de hora (.hora): texto curto, sempre 00:00, igual em qualquer idioma do sistema
+   (o type="time" virava 08:00 AM no Mac em inglês). Digite só os números: 930 vira 09:30, 13 vira 13:00.
+   Ao sair do campo a hora é normalizada antes de quem ouve o change ler o valor; inválida volta ao que era. */
+function horaNorm(x) {
+  const s = String(x || '').trim().toLowerCase(); if (!s) return '';
+  const m = s.match(/^(\d{1,2})\s*(?:[:h]\s*(\d{1,2})?)?$/) || s.match(/^(\d{1,2})(\d{2})$/);
+  if (!m) return null;
+  const h = Number(m[1]), mi = Number(m[2] || 0);
+  return h <= 23 && mi <= 59 ? `${pad(h)}:${pad(mi)}` : null;
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('focusin', (e) => { const t = e.target; if (t.matches && t.matches('input.hora')) t.dataset.antes = t.value; }, true);
+  document.addEventListener('input', (e) => {
+    const t = e.target; if (!t.matches || !t.matches('input.hora') || t.value.includes(':')) return;
+    const g = t.value.replace(/\D/g, '').slice(0, 4);
+    t.value = g.length === 4 ? `${g.slice(0, 2)}:${g.slice(2)}` : g;
+  }, true);
+  const horaFix = (t) => { const v = horaNorm(t.value); if (v === null) { t.value = t.dataset.antes || ''; toast('Hora inválida: use 00:00, por exemplo 09:30.'); } else t.value = v; };
+  document.addEventListener('change', (e) => { const t = e.target; if (t.matches && t.matches('input.hora')) horaFix(t); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches && e.target.matches('input.hora')) horaFix(e.target); }, true);
+}
+
 /* Campo de data: clicar em qualquer lugar dele abre o calendariozinho (antes só abria no ícone; na tabela de Projetos nem aparecia) */
 if (typeof document !== 'undefined') {
   const abrePicker = (ev) => { const el = ev.target; if (!el || el.tagName !== 'INPUT' || !/^(date|datetime-local|month|time)$/.test(el.type) || el.disabled || el.readOnly) return; try { el.showPicker && el.showPicker(); } catch (e) { /* sem gesto do usuário: ignora */ } };
   document.addEventListener('click', abrePicker, true);
-  document.addEventListener('focusin', (ev) => { if (/^(date|datetime-local)$/.test(ev.target?.type || '')) abrePicker(ev); }, true);
+  document.addEventListener('focusin', (ev) => { if (/^(date|datetime-local)$/.test(ev.target?.type || '') && !ev.target.classList.contains('dcurta-n')) abrePicker(ev); }, true);
 }

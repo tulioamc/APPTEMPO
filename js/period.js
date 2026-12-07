@@ -351,7 +351,7 @@ ACTIONS['ts-periodo-mais'] = () => {
     html: `<div class="dh"><h2>Período do relatório</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar">${icon('x')}</button></div>
     <div class="db stack" style="gap:16px">
       <div class="field"><label>Atalhos</label><div class="row" style="gap:6px;flex-wrap:wrap">${TS_PERIODS_MAIS.map(([k, t]) => `<button class="btn sm" data-pp="${k}" data-tip="${esc(k === 'ano' ? 'O ano do dia aberto' : `Os últimos ${k === 'm3' ? 3 : 6} meses, até o dia aberto`)}">${t}</button>`).join('')}</div></div>
-      <div class="field"><label>De um dia a outro</label><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input type="date" class="input sm" id="ts-de" value="${ymd(a)}" aria-label="Dia inicial" data-tip="Primeiro dia do período" style="width:auto"><span class="muted small">até</span><input type="date" class="input sm" id="ts-ate" value="${ymd(b)}" aria-label="Dia final" data-tip="Último dia do período" style="width:auto"></div></div>
+      <div class="field"><label>De um dia a outro</label><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><input type="date" class="input sm" id="ts-de" value="${ymd(a)}" aria-label="Dia inicial" data-tip="Primeiro dia do período"><span class="muted small">até</span><input type="date" class="input sm" id="ts-ate" value="${ymd(b)}" aria-label="Dia final" data-tip="Último dia do período"></div></div>
     </div>
     <div class="df"><button class="btn" data-pp="">Cancelar</button><button class="btn primary" data-pp="custom" data-tip="Mostrar o relatório do primeiro ao último dia escolhidos">Aplicar</button></div>`,
   });

@@ -262,8 +262,8 @@ function pdOverview(p, areaHtml = '') {
     <span class="k">Status</span><div>${comboBtn('work', p.status_id, 'proj-status', p.id)} <span class="small faint">propaga para tarefas que herdam</span></div>
     <span class="k">Pagamento</span><div>${comboBtn('payment', p.payment_status_id, 'proj-pay', p.id)}</div>
     <span class="k">Tipo de trabalho</span><div>${comboBtn('wt', p.work_type_id, 'proj-wt', p.id)} <span class="small faint">tarefas herdam; mudar uma tarefa não muda o projeto</span></div>
-    <span class="k">Prazo atual</span><div class="row" data-dias-wrap><input type="date" class="input sm" style="width:auto" value="${p.deadline || ''}" data-pd="deadline">${emDiasHTML(false)} ${deadlineCell(p)}</div>
-    <span class="k">Prazo original</span><div class="row"><input type="date" class="input sm" style="width:auto" value="${p.deadline_original || ''}" data-pd="orig" aria-label="Prazo original"> ${changes.length ? `<span class="small muted">· ${changes.length} adiamento(s)</span>` : ''}</div>
+    <span class="k">Prazo atual</span><div class="row" data-dias-wrap><input type="date" class="input sm" value="${p.deadline || ''}" data-pd="deadline">${emDiasHTML(false)} ${deadlineCell(p)}</div>
+    <span class="k">Prazo original</span><div class="row"><input type="date" class="input sm" value="${p.deadline_original || ''}" data-pd="orig" aria-label="Prazo original"> ${changes.length ? `<span class="small muted">· ${changes.length} adiamento(s)</span>` : ''}</div>
     <span class="k">Entrega</span><div>${p.sent_at ? fmtDateTime(p.sent_at) : '—'} ${del ? (del.late ? `<span class="tag c-red">${del.days} dia(s) de atraso</span>` : `<span class="tag c-green">no prazo</span>`) : ''}</div>
     <span class="k">Observação</span><div class="muted">${esc(p.notes || '—')}</div>
     ${p.description ? `<span class="k">Descrição</span><div class="muted">${esc(p.description)}</div>` : ''}
@@ -438,7 +438,7 @@ function pdFinance(p) {
   <div class="panel"><div class="panel-h"><h3>Pagamentos recebidos</h3></div><div class="panel-b tight">
     ${pays.length ? `<table class="grid static compact"><thead><tr><th>Data</th><th class="money">Valor</th><th>Nota</th><th>Observação</th><th></th></tr></thead><tbody>${pays.map(x => `<tr><td>${fmtDate(x.date)}</td><td class="money">${fmtMoney(x.amount)}</td><td>${typeof nfsDoPagamento === 'function' ? nfChips(nfsDoPagamento(x.id), { label: true }) : ''}</td><td class="muted">${esc(x.note)}</td><td class="right"><button class="btn sm icon ghost" data-x="pay-del" data-id="${x.id}" aria-label="Excluir pagamento">${icon('trash')}</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty small">Nenhum pagamento registrado.</div>'}
   </div></div>
-  <form class="row" data-form="add-pay"><input class="input mono" style="max-width:170px" name="amount" ${moneyAttrs(null)} placeholder="R$ 0,00" aria-label="Valor"><input type="date" class="input" style="max-width:170px" name="date" value="${ymd(new Date())}" aria-label="Data"><input class="input grow" name="note" placeholder="Observação (parcela, PIX…)" aria-label="Observação"><button class="btn primary">${icon('plus')} Registrar pagamento</button></form>
+  <form class="row" data-form="add-pay"><input class="input mono" style="max-width:170px" name="amount" ${moneyAttrs(null)} placeholder="R$ 0,00" aria-label="Valor"><input type="date" class="input" name="date" value="${ymd(new Date())}" aria-label="Data"><input class="input grow" name="note" placeholder="Observação (parcela, PIX…)" aria-label="Observação"><button class="btn primary">${icon('plus')} Registrar pagamento</button></form>
   <label class="check small"><input type="checkbox" id="pd-autopay" checked> Ao registrar, atualizar o status para Pago / Pago Parcial conforme o saldo</label>`;
 }
 

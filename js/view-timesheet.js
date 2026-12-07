@@ -121,7 +121,7 @@ VIEWS.timesheet = () => {
   ${activeProjectsHTML(a)}
   <div class="panel">
     <div class="panel-h">
-      <div class="date-nav"><button class="btn sm icon" data-act="ts-shift" data-d="-1" aria-label="Dia anterior">${icon('chevL')}</button><input type="date" id="ts-date" class="input sm" style="width:auto" value="${S.tsDay}" data-on="ts-date"><button class="btn sm icon" data-act="ts-shift" data-d="1" aria-label="Próximo dia">${icon('chevR')}</button>${!isToday(day) ? `<button class="btn sm" data-act="ts-day" data-day="${ymd(new Date())}">Hoje</button>` : ''}</div>
+      <div class="date-nav"><button class="btn sm icon" data-act="ts-shift" data-d="-1" aria-label="Dia anterior">${icon('chevL')}</button><input type="date" id="ts-date" class="input sm" value="${S.tsDay}" data-on="ts-date"><button class="btn sm icon" data-act="ts-shift" data-d="1" aria-label="Próximo dia">${icon('chevR')}</button>${!isToday(day) ? `<button class="btn sm" data-act="ts-day" data-day="${ymd(new Date())}">Hoje</button>` : ''}</div>
       <span class="grow"></span><div class="row" style="gap:6px"><button class="btn sm ${corridoOn() ? '' : 'primary'}" data-act="ts-view" data-v="dia">Dia</button><button class="btn sm ${corridoOn() ? 'primary' : ''}" data-act="ts-view" data-v="corrido">Recentes</button></div><span class="muted small">${corridoOn() ? 'projetos mais recentes' : entries.length + ' sessão(ões)'}</span>
       <button class="btn sm" data-act="ts-manual">${icon('plus')} Apontamento manual</button>
     </div>
@@ -560,7 +560,7 @@ function openStartPicker({ day, title, hint = '', before = null, excludeId = nul
     <div class="db"><div class="stack" style="gap:8px">
       <span class="small muted">${after ? `Sugestões do log desde o fim da última sessão (${hmOf(new Date(after).toISOString())}).` : `Sugestões do log de atividade de ${esc(fmtDate(today))}.`} Marque uma para começar a partir dali, ou digite a hora.</span>
       ${sugs.length ? sugs.map(x => `<label class="row" style="gap:10px;align-items:center;padding:4px 0"><input type="checkbox" data-fg="${new Date(x.iso).getTime()}"><span class="mono small">${hmOf(x.iso)}</span><span${x.reuniao ? ' style="font-weight:600"' : ''}>${x.reuniao ? `${icon('users', 'ico')} ` : ''}${esc(x.label)}</span></label>`).join('') : '<div class="empty small">Sem sugestões de registro neste dia.</div>'}
-      <div class="row" style="gap:8px;align-items:center"><span class="small">Ou hora manual</span><input id="fg-hora" class="input sm mono" placeholder="hh:mm" inputmode="numeric" style="width:90px"></div>
+      <div class="row" style="gap:8px;align-items:center"><span class="small">Ou hora manual</span><input id="fg-hora" class="input sm mono hora" maxlength="5" placeholder="00:00" inputmode="numeric"></div>
     </div></div>
     <div class="df"><span class="left small muted">${esc(hint)}</span><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-fg-go>Continuar</button></div>` });
   l.box.addEventListener('change', (e) => {
@@ -772,7 +772,7 @@ function openStartModal(preset, startMs = null) {
     if (!e.target.closest('[data-x="go"]')) return;
     const f = formData(l.box);
     const ini = parseStartField(f.started_at);
-    if (ini === false) return toast('Use a hora no formato hh:mm.');
+    if (ini === false) return toast('Use a hora no formato 00:00.');
     if (ini && ini > Date.now()) return toast('O início não pode ser no futuro.');
     const ent = startEntry({ ...selToEntry(sel), work_type_id: f.work_type_id || null, notes: f.notes || '', revision_id: null }, ini);
     if (ent && ini && Math.abs(new Date(entryStart(ent)).getTime() - ini) > 60e3) toast(`Começa às ${fmtTime(entryStart(ent))}: antes disso o tempo já está em outra sessão.`);
@@ -826,7 +826,7 @@ function openEntryModal(id, startIso = null, endIso = null) {
   const campoTempo = (i, k, iso, aberto) => {
     const p = partesDe(iso);
     return `<input class="input sm seg-d" data-seg="${i}" data-k="${k}" data-part="d" value="${p.d}" placeholder="dd/mm/aaaa" inputmode="numeric" autocomplete="off" aria-label="Data ${k === 's' ? 'de início' : 'de fim'}">
-      <input class="input sm seg-t" data-seg="${i}" data-k="${k}" data-part="t" value="${p.t}" placeholder="${aberto ? 'em andamento' : 'hh:mm'}" inputmode="numeric" autocomplete="off" aria-label="Hora ${k === 's' ? 'de início' : 'de fim'}">`;
+      <input class="input sm seg-t" data-seg="${i}" data-k="${k}" data-part="t" value="${p.t}" placeholder="${aberto ? 'em andamento' : '00:00'}" inputmode="numeric" autocomplete="off" aria-label="Hora ${k === 's' ? 'de início' : 'de fim'}">`;
   };
   const segBox = (i) => {
     const s = segs[i];
@@ -904,7 +904,7 @@ function openEntryModal(id, startIso = null, endIso = null) {
     const tEl = l.box.querySelector(`[data-seg="${i}"][data-k="${k}"][data-part="t"]`);
     const dia = parseDataBR(dEl.value), hora = parseHora(tEl.value);
     if (!dia && !hora && k === 'e' && !dEl.value.trim() && !tEl.value.trim()) { segs[i].e = null; return redraw(); }
-    if (!dia || !hora) { toast('Use data dd/mm/aaaa e hora hh:mm.'); return redraw(); }
+    if (!dia || !hora) { toast('Use data dd/mm/aaaa e hora 00:00.'); return redraw(); }
     segs[i][k] = new Date(`${dia}T${hora}`).toISOString(); redraw();
   });
   l.box.addEventListener('click', async (ev) => {
@@ -985,7 +985,7 @@ function openEntryModal(id, startIso = null, endIso = null) {
    datas e horas (o title vira data-tip para não aparecer a dica nativa do sistema). Com mais de uma linha, a primeira
    é o título. Aparece depois de 300 ms parado em cima; elementos grandes (barras, blocos) ancoram no mouse. */
 let stripTip = null, tipAlvo = null, tipTimer = null, tipMouse = { x: 0, y: 0 };
-const TIP_SEL = '[data-tipg], [data-tip], [title], button[aria-label], a[aria-label], select[aria-label], input[type="date"][aria-label], input[type="time"][aria-label], .tk-hin[aria-label]';
+const TIP_SEL = '[data-tipg], [data-tip], [title], button[aria-label], a[aria-label], select[aria-label], input[type="date"][aria-label], input.hora[aria-label], .tk-hin[aria-label]';
 function tipAlvoDe(t) {
   // o mais perto do mouse ganha (ex.: o pin dentro do bloco da rotina mostra a dica dele, não a do bloco)
   for (let el = t?.closest?.(TIP_SEL); el; el = el.parentElement?.closest?.(TIP_SEL)) {
