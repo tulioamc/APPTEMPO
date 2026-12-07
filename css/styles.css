@@ -6143,3 +6143,10 @@ html.v3 .opt-row.ex-ord.sobre { box-shadow: 0 -2px 0 var(--fg); }
 }
 html.v3 .project-drawer .tkd-tog.on { background:var(--surface-2); color:var(--fg); }
 html.v3 .project-drawer .tkd-tog input:checked + .tkd-cb, html.v3 .project-drawer .tkd-tog.on .tkd-cb { background:#121212; border-color:#121212; color:#fff; }
+
+/* V3.04.27 — Tarefas do projeto: a coluna do nome encolhe (era 531px fixa); com os chips de tempo mais largos (V3.04.14)
+   a linha passava da gaveta e o play batia na borda direita. */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk-l { grid-template-columns:minmax(0,1fr) 218px 296px 188px 88px !important; }
+  html.v3 .project-drawer .tk-l > .tk-nome { min-width:0; }
+}

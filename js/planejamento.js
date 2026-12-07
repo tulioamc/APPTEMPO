@@ -499,6 +499,26 @@ function planoFaixas(itens0, unico = true, dia = '') {
   });
   return [...out, ...prazos];
 }
+/* V3.04.27 — Dia: duas metades (pedido do Tulio, 07/12). Esquerda = to-dos, rotina, planejado e agenda; direita = registros.
+   Em cada metade, o que acontece no mesmo horário fica lado a lado, dividindo a metade. Prazos (linhas) seguem a largura toda. */
+function planoDuasMetades(itens0) {
+  const prazos = itens0.filter(x => x.k === 'prazo'); prazos.forEach(x => { x._left = 0; x._w = 100; x._z = 90; });
+  const out = [];
+  [itens0.filter(x => x.k !== 'prazo' && x.k !== 'feito'), itens0.filter(x => x.k === 'feito')].forEach((grupo, gi) => {
+    const ord = grupo.slice().sort((x, y) => x.a - y.a || (y.b - y.a) - (x.b - x.a));
+    const faixas = [];
+    ord.forEach(x => { let l = 0; while (faixas[l] && planoFimVisual(faixas[l]) > x.a + 1e-9) l++; faixas[l] = x; x._l = l; });
+    ord.forEach((x, k) => {
+      const fimX = planoFimVisual(x);
+      const juntos = ord.filter(o => o.a < fimX - 1e-9 && planoFimVisual(o) > x.a + 1e-9);
+      const nc = 1 + Math.max(...juntos.map(o => o._l));
+      const w = 50 / nc;
+      x._left = gi * 50 + x._l * w; x._w = w - (gi === 0 ? 0.6 : 0); x._n = 1; x._z = k + 1; x._cima = false; x._sobre = false; x._txtFrac = undefined;
+      x._lane = gi; out.push(x);
+    });
+  });
+  return [...out, ...prazos];
+}
 /* Como no Google Agenda: o que se sobrepõe na tela divide a largura. Item curto (to-do sem duração, compromisso de
    poucos minutos) ocupa na tela pelo menos ~20 min de altura, então conta com esse tamanho para não ficar um por cima do outro. */
 const PL_MIN_VISUAL = 0.34;
@@ -638,7 +658,8 @@ function planoColHTML(dia, porDia, { alt = PL_ALT, unico = false, linhasTopo = 0
   PL_ALT_AGORA = alt;
   // largura aproximada da coluna (px), para a regra do texto dos to-dos: Dia = 1/3 da área (3 faixas); Semana = 1/7
   try { const W = Math.max(600, (window.innerWidth || 1400) - 300); PL_COLW_AGORA = unico ? W : W / 7; } catch (e) { PL_COLW_AGORA = 160; }
-  const lista = planoFaixas(planoJuntaAgenda(planoRegistro15(planoItensDoDia(dia, porDia))), unico ? false : unico, dia);
+  const itens0 = planoJuntaAgenda(planoRegistro15(planoItensDoDia(dia, porDia)));
+  const lista = unico ? planoDuasMetades(itens0) : planoFaixas(itens0, false, dia);
   // Registros repetidos (27/11): só o primeiro bloco de cada projeto/tarefa no dia mostra o texto; os outros ficam só com a cor (o texto volta no hover)
   const primeiro = {}; lista.forEach(x => { if (x.k !== 'feito' || !x.f) return; const k = (x.f.pid || '') + '|' + (x.f.tid || ''); if (!primeiro[k] || x.a < primeiro[k].a) primeiro[k] = x; });
   const itens = lista.map(x => {
