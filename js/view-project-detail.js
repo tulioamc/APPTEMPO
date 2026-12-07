@@ -552,13 +552,13 @@ function bindProjectDrawer(ly, id, st) {
       if (range.collapsed) a.textContent = raw; else a.appendChild(range.extractContents());
       range.insertNode(a);
       const after = document.createRange(); after.setStartAfter(a); after.collapse(true); sel.removeAllRanges(); sel.addRange(after); pdAreaRange = after.cloneRange();
-      pop.hidden = true; return;
+      pop.hidden = true; editor.dispatchEvent(new Event('input', { bubbles: true })); return; /* V3.04.29: guarda o link no rascunho (antes, qualquer atualização da gaveta apagava o link) */
     }
     if (x === 'proj-area-style-toggle') { const l = ly.box.querySelector('[data-pd-area-menu-list]'); if (!l) return; const abrir = l.hidden; pdAreaFechaMenu(); if (abrir) { pdAreaSync(); l.hidden = false; b.setAttribute('aria-expanded', 'true'); } return; }
-    if (x === 'proj-area-style') { const editor = pdAreaEd(); if (!editor) return; pdAreaFechaMenu(); pdAreaFormat(editor, pdAreaRange, b.dataset.style); pdAreaSync(); return; }
+    if (x === 'proj-area-style') { const editor = pdAreaEd(); if (!editor) return; pdAreaFechaMenu(); pdAreaFormat(editor, pdAreaRange, b.dataset.style); pdAreaSync(); editor.dispatchEvent(new Event('input', { bubbles: true })); return; }
     if (x === 'proj-area-format') {
       const editor = pdAreaEd(); if (!editor) return;
-      pdAreaFormat(editor, pdAreaRange, b.dataset.format); pdAreaSync(); return;
+      pdAreaFormat(editor, pdAreaRange, b.dataset.format); pdAreaSync(); editor.dispatchEvent(new Event('input', { bubbles: true })); return;
     }
     if (x === 'track') { const pr = p(); const c = clientOf(pr); openStartModal({ agency_id: c?.agency_id || '__none', client_id: pr.client_id, project_id: pr.id }); }
     if (x === 'track-task') { const t = db.get('tempo_tasks', bid); const pr = p(); const c = clientOf(pr); openStartModal({ agency_id: c?.agency_id || '__none', client_id: pr.client_id, project_id: pr.id, task_id: t.parent_id || t.id, sub_id: t.parent_id ? t.id : '' }); }
