@@ -33,8 +33,9 @@ function gridTable({ id, cols, rows, rowAttrs = () => '', defHidden = [], defSor
   const t = tableState(id, cols, defHidden, defSort);
   // group: tabelas irmãs (ex.: Entradas e Saídas) dividem as larguras, para as colunas ficarem alinhadas
   const gid = group || id; const wt = group ? tableState(group, cols, defHidden, defSort) : t;
-  TABLE_DEFS[id] = { cols, rowById: rowById || ((rid) => rows.find(r => r.id === rid)) };
-  const vis = t.order.filter(k => !t.hidden.includes(k));
+  TABLE_DEFS[id] = { cols, group, rowById: rowById || ((rid) => rows.find(r => r.id === rid)) };
+  /* V3.04.31: tabelas irmãs (group) dividem também a ORDEM e as colunas visíveis: mexeu numa, mexe em todas */
+  const vis = wt.order.filter(k => !wt.hidden.includes(k));
   let list = rows;
   // ordenação: até 3 critérios, na ordem em que foram escolhidos (o mais recente é o primeiro)
   const sorts = sortable ? t.sorts.filter(s => cols[s.key]?.sort) : [];
@@ -97,7 +98,7 @@ document.addEventListener('dragover', (e) => {
 document.addEventListener('drop', (e) => {
   if (!dragCol) return; const th = e.target.closest?.('th[data-col]');
   if (th && th.dataset.table === dragCol.table && th.dataset.col !== dragCol.col) {
-    e.preventDefault(); const t = S.tables[dragCol.table]; const after = th.classList.contains('drop-r');
+    e.preventDefault(); const t = S.tables[(TABLE_DEFS[dragCol.table] || {}).group || dragCol.table]; const after = th.classList.contains('drop-r');
     t.order = t.order.filter(k => k !== dragCol.col); let i = t.order.indexOf(th.dataset.col); if (after) i++; t.order.splice(i, 0, dragCol.col);
     dragCol = null; saveTables();
   }
@@ -197,12 +198,12 @@ ACTIONS.tcols = (el) => {
   const ex = $('.colmenu.tc'); if (ex) { ex.remove(); return; }
   const id = el.dataset.table; const def = TABLE_DEFS[id]; if (!def) return;
   const m = document.createElement('div'); m.className = 'colmenu tc';
-  const draw = () => { const t = S.tables[id]; m.innerHTML = `<div class="lbl" style="padding:4px 6px">Colunas visíveis</div>${t.order.map(k => `<label class="ci check"><input type="checkbox" data-c="${k}" ${!t.hidden.includes(k) ? 'checked' : ''}> <span class="grow">${def.cols[k].label}</span></label>`).join('')}<div class="small muted" style="padding:6px">Arraste o cabeçalho para reordenar e a divisória para mudar a largura (duplo clique volta ao padrão).</div><button class="btn sm ghost" data-reset>Restaurar padrão</button>`; };
+  const draw = () => { const t = S.tables[def.group || id]; m.innerHTML = `<div class="lbl" style="padding:4px 6px">Colunas visíveis</div>${t.order.map(k => `<label class="ci check"><input type="checkbox" data-c="${k}" ${!t.hidden.includes(k) ? 'checked' : ''}> <span class="grow">${def.cols[k].label}</span></label>`).join('')}<div class="small muted" style="padding:6px">Arraste o cabeçalho para reordenar e a divisória para mudar a largura (duplo clique volta ao padrão).</div><button class="btn sm ghost" data-reset>Restaurar padrão</button>`; };
   draw();
   m.addEventListener('click', (e) => {
-    e.stopPropagation(); const t = S.tables[id];
+    e.stopPropagation(); const t = S.tables[def.group || id];
     const cb = e.target.closest('[data-c]'); if (cb) { t.hidden = t.hidden.filter(x => x !== cb.dataset.c); if (!cb.checked) t.hidden.push(cb.dataset.c); saveTables(); place(); draw(); return; }
-    if (e.target.closest('[data-reset]')) { delete S.tables[id]; saveTables(); m.remove(); }
+    if (e.target.closest('[data-reset]')) { delete S.tables[def.group || id]; saveTables(); m.remove(); }
   });
   const place = () => { document.body.appendChild(m); const r = el.getBoundingClientRect(); m.style.top = (r.bottom + window.scrollY + 6) + 'px'; m.style.left = Math.max(8, Math.min(window.innerWidth - 260, r.right + window.scrollX - 250)) + 'px'; };
   place();

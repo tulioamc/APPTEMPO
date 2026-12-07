@@ -391,7 +391,8 @@ function hojeTarefasHTML(cur) {
   const feitasHoje = {}; db.all('tempo_time_entries').forEach(e => { if (!e.task_id || ja.has(e.task_id)) return; const t = db.get('tempo_tasks', e.task_id); if (!t || statusCat(t.status_id) !== 'done') return;
     (e.segments || []).forEach(sg => { const a = Math.max(h0, new Date(sg.s).getTime()), b = Math.min(h0 + 864e5, sg.e ? new Date(sg.e).getTime() : Date.now()); if (b <= a) return;
       const f = feitasHoje[t.id] ||= { tid: t.id, pid: e.project_id, ini: 24, h: 0, feita: true }; f.ini = Math.min(f.ini, (a - h0) / 36e5); f.h += (b - a) / 36e5; }); });
-  const itens = [...grupos.map(g => ({ t: g.ini, h: linha(g) })), ...Object.values(feitasHoje).map(g => ({ t: g.ini, h: linha(g) })), ...todos.map(e => ({ t: e.ini, h: linhaTodo(e) }))].sort((x, y) => x.t - y.t);
+  /* V3.04.31: o que ainda não foi feito vem primeiro (por horário); o que já foi feito fica embaixo */
+  const itens = [...grupos.map(g => ({ t: g.ini, f: !!g.feita, h: linha(g) })), ...Object.values(feitasHoje).map(g => ({ t: g.ini, f: true, h: linha(g) })), ...todos.map(e => ({ t: e.ini, f: !!e.feito, h: linhaTodo(e) }))].sort((x, y) => (x.f - y.f) || (x.t - y.t));
   const resumo = `${fmtH(feito * 36e5)} feito · ${fmtH(plan * 36e5)} planejado`;
   const n0 = new Date(); const fimDia = n0.getHours() * 60 + n0.getMinutes() >= 19 * 60 + 30 && !HJ_VER_LISTA;
   const corpo = (HJ_PRAZOS ? hjPrazosHTML() : fimDia ? hjFimDoDiaHTML(hoje) : (itens.length ? itens.map(x => x.h).join('') : '<div class="empty small">Nada planejado para o resto do dia.</div>'));

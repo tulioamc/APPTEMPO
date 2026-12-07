@@ -1380,3 +1380,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.04.28 — Calendário Dia: aba "Tarefas de hoje" (mesmas funções do Time Sheet) entre a grade e o resumo; cabeçalho das metades na ordem certa (agenda | registrado)
 - V3.04.29 — 'Rodada de revisão/rodada' renomeada para 'Ajuste' em todo o app (editor do registro, projeto, relatórios, avisos); tabelas do banco não mudam
 - V3.04.30 — fila de ajustes: botões Hoje/período/tesoura legíveis, alerta do Previsto dentro da pílula, vermelho único, aviso WhatsApp amigos desligado, concluir encerra registros abertos, reunião do Mac nasce como Reunião, clique em deadline e em Tarefas pendentes abre a tarefa, título longo do projeto em 2 linhas, dia todo sem 0h (Rafa)
+- V3.04.31 — Tarefas de hoje: não feitos primeiro; Despesas: tabelas irmãs (Entradas/Saídas) dividem ordem e colunas visíveis (mexeu numa, mexe em todas)
