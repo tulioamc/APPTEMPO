@@ -1740,7 +1740,7 @@ td.nf-dif { color: var(--warn, #c77700); font-weight: 600; }
 /* chips do calendário cheios (22/11): fundo forte, letra clara, sem borda */
 .pl-mc-chips .pl-rf, .al-chip { border: 0 !important; border-radius: 6px; padding: 4px 7px; font-weight: 800; }
 .pl-mc-chips .pl-rf.T { background: #5507D2; color: #E2DAF8; }
-.pl-mc-chips .pl-rf.A { background: #F470B8; color: #3A0A24; }   /* texto escuro: o rosa claro sobre o rosa não tinha contraste */
+.pl-mc-chips .pl-rf.A { background: #FF3976; color: #fff; }   /* V3.04.10: bolinha (A) em #FF3976 com letra branca (pedido do Tulio) */
 .pl-mc-chips .pl-rf.M { background: #2E9E6B; color: #DDF3E8; }
 .pl-mc-chips .pl-rf.X { background: #8E6BD8; color: #EEE7FB; }
 .al-chip.c { background: #4683E6; color: #CFE0F8; }
@@ -6049,3 +6049,25 @@ html.v3 .todo-dayh .todo-dayh-chev svg { width: 14px; height: 14px; }
 html.v3 .btn.ok { background: var(--ok) !important; color: var(--ok-on) !important; font-weight: 600; }
 html.v3 .btn.ok:hover { background: color-mix(in srgb, var(--ok) 85%, #000) !important; }
 html.v3 .btn.ok svg { width: 16px; height: 16px; }
+
+/* V3.04.10 — Botão "Rafa ✓" do cabeçalho da sexta: a bolinha do check fica concêntrica com o canto da pílula (mesma distância em cima, embaixo e à direita) */
+html.v3 .pl-cab .pl-rafa { padding: 0 2px 0 10px !important; }
+/* V3.04.10 — Tarefas: mais espaço entre a pílula do tempo e "Trabalhado"/"Previsto" (as duas pílulas seguem do mesmo tamanho) */
+html.v3 .project-drawer .tk-t1, html.v3 .project-drawer .tk-t2 { gap: 12px !important; }
+
+/* V3.04.10 — Rotina do Rafa: campos e botões com cara de campo e de botão (padrão do app).
+   Antes: campo cinza sobre fundo cinza, letra de 11px, hora cortada ("07:0"), dias sem forma de botão. */
+html.v3 #rc-rot-corpo .input, html.v3 #rc-rot-corpo select.input { background: #fff; border: 1px solid var(--line-strong); border-radius: 999px; height: 36px; min-height: 36px; padding: 0 14px; font-size: 13px; color: var(--fg); box-sizing: border-box; }
+html.v3 #rc-rot-corpo .input:focus, html.v3 #rc-rot-corpo select.input:focus { border-color: var(--fg); box-shadow: 0 0 0 3px var(--surface-3); outline: 0; }
+html.v3 #rc-rot-corpo .input.hora { width: 84px; min-width: 84px; text-align: center; padding: 0 10px; font-variant-numeric: tabular-nums; }
+html.v3 #rc-rot-corpo .rc-alt, html.v3 #rc-rot-corpo .rc-rot-l { background: var(--surface-2); border-radius: 20px; padding: 12px 14px; gap: 10px; }
+html.v3 #rc-rot-corpo .rc-periodo { border-radius: 20px; border: 1px solid var(--line); }
+html.v3 #rc-rot-corpo .rc-periodo-editor { padding: 12px 14px 14px; gap: 14px; }
+html.v3 #rc-rot-corpo .rc-periodo-datas label, html.v3 #rc-rot-corpo .rc-periodo-config label, html.v3 #rc-rot-corpo .rc-periodo-dias .small { font-size: 12px; font-weight: 600; color: var(--fg-2); }
+html.v3 #rc-rot-corpo .rc-dias { gap: 6px; flex-wrap: wrap; }
+html.v3 #rc-rot-corpo .rc-dias button { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1px solid var(--line-strong); color: var(--fg); font-size: 12px; font-weight: 600; }
+html.v3 #rc-rot-corpo .rc-dias button:hover { background: var(--surface-3); }
+html.v3 #rc-rot-corpo .rc-dias button.on { background: var(--fg); color: #fff; border-color: var(--fg); }
+html.v3 #rc-rot-corpo .rc-alt .seg button { height: 32px; padding: 0 14px; font-size: 13px; }
+html.v3 #rc-rot-corpo .rc-periodo-config { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+html.v3 #rc-rot-corpo .rc-periodo-datas input { min-width: 96px; }

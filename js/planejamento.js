@@ -140,7 +140,8 @@ function planoEventos(dia, paraPlano = false) {
     if (n.data.compromisso === true && !(typeof todoSemHora === 'function' && todoSemHora(n.data))) {
       const [ch, cm] = n.data.due.slice(11, 16).split(':').map(Number); const ci = ch + cm / 60;
       const cf = n.data.end ? (([a, b]) => a + b / 60)(n.data.end.split(':').map(Number)) : ci + (Number(n.data.est) > 0 ? Number(n.data.est) : 60) / 60;
-      const cfim = Math.min(24, Math.max(cf, ci + TODO_MIN_H));
+      const viraNoite = !!n.data.end && cf <= ci + 1e-6;   /* V3.04.10: fim menor que o começo (21:30 → 02:00) = termina no dia seguinte */
+      const cfim = viraNoite ? 24 : Math.min(24, Math.max(cf, ci + TODO_MIN_H));
       out.push({ id: n.id, ini: ci, fim: cfim, titulo: n.title, origem: 'bloqueio', todo: true, feito });
       /* deslocamento: faixa listrada antes/depois do compromisso; ocupa o horário (o plano passa em volta) */
       const tA = Number(n.data.travelBefore) / 60, tD = Number(n.data.travelAfter) / 60;
@@ -155,6 +156,12 @@ function planoEventos(dia, paraPlano = false) {
     /* to-do NÃO ocupa o horário do planejamento (25/11): pode coexistir com tarefas planejadas; o plano passa por baixo e a grade desenha o to-do por cima */
     out.push({ id: n.id, ini, fim: Math.min(24, fim), titulo: n.title, origem: 'todo', feito, ocupa: false });
   });
+  /* continuação, no dia seguinte, dos compromissos que passam da meia-noite */
+  const ontem = ymd(new Date(new Date(dia + 'T12:00:00').getTime() - 864e5));
+  db.all('tempo_notices').filter(n => n.kind === 'todo' && n.data?.compromisso === true && n.data.due && n.data.end && n.data.due.slice(0, 10) === ontem).forEach(n => {
+    const [ch, cm] = n.data.due.slice(11, 16).split(':').map(Number); const [eh, em] = n.data.end.split(':').map(Number);
+    if (eh + em / 60 <= ch + cm / 60 + 1e-6 && eh + em / 60 > 0) out.push({ id: n.id, ini: 0, fim: Math.max(eh + em / 60, TODO_MIN_H), titulo: n.title, origem: 'bloqueio', todo: true, feito: n.status === 'done' });
+  });
   if (typeof rcEventosTulio === 'function' && planoMostra('rafa')) out.push(...rcEventosTulio(dia));   // compromissos do Rafa com outra pessoa: aparecem, sem ocupar
   return out.sort((x, y) => x.ini - y.ini);
 }
@@ -166,7 +173,7 @@ function planoFeitosDoDia(dia) {
   const brutos = [];
   db.all('tempo_time_entries').forEach(e => (e.segments || []).forEach(sg => {
     if (!sg.s) return; const a = Math.max(d0, new Date(sg.s).getTime()), b = Math.min(d1, sg.e ? new Date(sg.e).getTime() : Date.now());
-    if (b > a) brutos.push({ pid: e.project_id || null, tid: e.task_id || null, a, b });
+    if (b > a) brutos.push({ pid: e.project_id || null, tid: e.task_id || null, a, b, eid: e.id });
   }));
   brutos.sort((x, y) => x.a - y.a);
   const out = [];
@@ -403,6 +410,17 @@ function planoCascata(itens) {
     let l = 0; while (faixas[l] && planoFimVisual(faixas[l]) > x.a + 1e-9) l++;
     faixas[l] = x; x._l = l;
   });
+  /* V3.04.10: no Dia (coluna larga), os blocos ocupam metade da largura e os que acontecem juntos ficam lado a lado, sem dividir o mesmo espaço nem se cobrir */
+  if (colW >= 480) {
+    ord.forEach((x, k) => {
+      const fimX = planoFimVisual(x);
+      const juntos = ord.filter(o => o.a < fimX - 1e-9 && planoFimVisual(o) > x.a + 1e-9);
+      const nc = 1 + Math.max(...juntos.map(o => o._l));
+      const w = nc <= 2 ? 50 : 100 / nc;
+      x._left = x._l * w; x._w = w; x._n = 1; x._z = k + 1; x._cima = false; x._txtFrac = undefined;
+    });
+    return ord;
+  }
   ord.forEach((x, k) => {
     const fimX = planoFimVisual(x);
     const coberto = ord.some(o => o._l > x._l && o.a < fimX - 1e-9 && planoFimVisual(o) > x.a + 1e-9);
@@ -547,7 +565,7 @@ function planoItemHTML(x, dia, { alt, unico, auto }) {
     // registrado no mesmo desenho do planejado (chip do cliente · tarefa / projeto · hora · duração), na cor do cliente
     const cc = cl ? hexOf(cl.color || 'gray') : planoCor(f.pid); const ct = typeof textOn === 'function' ? textOn(cc) : '#fff';
     const nome = tk ? tk.name : pr?.name || 'Sem projeto';
-    return `<div class="pl-feito cli${x.agenda ? ' com-agenda' : ''}" data-pid="${esc(f.pid || '')}" data-tid="${esc(f.tid || '')}" style="${pos};--fc:${cc};--cc:${cc};--ct:${ct}" data-tip="${esc(`Registrado: ${tk ? tk.name + ' · ' : ''}${pr?.name || 'Sem projeto'}${cl ? '\n' + cl.name : ''}\n${planoHora(f.ini)}–${planoHora(f.fim)} · ${fmtH(f.ms)} trabalhado${x.agenda ? '\n' + x.agenda.map(e => `Agenda: ${e.titulo} (${planoHora(e.ini)}–${planoHora(e.fim)})`).join('\n') : ''}`)}"${f.pid ? ` data-act="proj-open" data-id="${f.pid}"${f.tid ? ` data-tab="tasks" data-tk="${f.tid}"` : ''}` : ''}>${h >= 24 ? `<span class="pl-tx"><b>${planoCliChip(pr)}${esc(nome)}</b>${!curto ? `<em>${tk && pr ? esc(pr.name) + ' · ' : ''}${planoHora(f.ini)} · ${fmtH(f.ms)}${unico && cl ? ' · ' + esc(cl.name) : ''}${x.agenda ? ' · ' + esc(x.agenda[0].titulo) : ''}</em>` : ''}</span>` : ''}${x.agenda ? `<span class="pl-feito-ag">${icon('calendar')}</span>` : ''}</div>`; }
+    return `<div class="pl-feito cli${x.agenda ? ' com-agenda' : ''}" data-pid="${esc(f.pid || '')}" data-tid="${esc(f.tid || '')}" style="${pos};--fc:${cc};--cc:${cc};--ct:${ct}" data-tip="${esc(`Registrado: ${tk ? tk.name + ' · ' : ''}${pr?.name || 'Sem projeto'}${cl ? '\n' + cl.name : ''}\n${planoHora(f.ini)}–${planoHora(f.fim)} · ${fmtH(f.ms)} trabalhado${x.agenda ? '\n' + x.agenda.map(e => `Agenda: ${e.titulo} (${planoHora(e.ini)}–${planoHora(e.fim)})`).join('\n') : ''}`)}"${f.pid ? ` data-act="proj-open" data-id="${f.pid}"${f.tid ? ` data-tab="tasks" data-tk="${f.tid}"` : ''}` : f.eid ? ` data-act="ts-edit" data-id="${f.eid}"` : ''}>${h >= 24 ? `<span class="pl-tx"><b>${planoCliChip(pr)}${esc(nome)}</b>${!curto ? `<em>${tk && pr ? esc(pr.name) + ' · ' : ''}${planoHora(f.ini)} · ${fmtH(f.ms)}${unico && cl ? ' · ' + esc(cl.name) : ''}${x.agenda ? ' · ' + esc(x.agenda[0].titulo) : ''}</em>` : ''}</span>` : ''}${x.agenda ? `<span class="pl-feito-ag">${icon('calendar')}</span>` : ''}</div>`; }
   const b = x.bl; const p = db.get('tempo_projects', b.pid); const c = planoCor(b.pid);
   // "Cor do cliente": o texto segue a cor de texto definida no cliente (senão, preto ou branco pela leitura) e o chip fica invertido
   // "Cor do cliente" fica sempre ligado (27/11): o botão saiu
@@ -574,16 +592,16 @@ function planoNotasHTML(dia) {
    (quarto com menos de 5 min de registro fica vazio), e quartos seguidos do mesmo projeto se juntam. */
 function planoRegistro15(itens) {
   const feitos = itens.filter(x => x.k === 'feito'); if (!feitos.length) return itens;
-  const Q = 0.25, slots = {};
-  feitos.forEach(x => { for (let q = Math.floor(x.a / Q) * Q; q < x.b; q += Q) { const ov = Math.min(x.b, q + Q) - Math.max(x.a, q); if (ov <= 0) continue; const k = q.toFixed(2); const m = (slots[k] ||= {}); const pid = (x.f.pid || '_') + '|' + (x.f.tid || ''); m[pid] = (m[pid] || 0) + ov; } });
+  const Q = 0.25, slots = {}, eids = {};
+  feitos.forEach(x => { for (let q = Math.floor(x.a / Q) * Q; q < x.b; q += Q) { const ov = Math.min(x.b, q + Q) - Math.max(x.a, q); if (ov <= 0) continue; const k = q.toFixed(2); const m = (slots[k] ||= {}); const pid = (x.f.pid || '_') + '|' + (x.f.tid || ''); m[pid] = (m[pid] || 0) + ov; (eids[k] ||= {})[pid] ||= x.f.eid; } });
   const blocos = [];
   Object.keys(slots).map(Number).sort((a, b) => a - b).forEach(q => {
-    const m = slots[q.toFixed(2)]; const [pid, h] = Object.entries(m).sort((a, b) => b[1] - a[1])[0];
+    const m = slots[q.toFixed(2)]; const [pid, h] = Object.entries(m).sort((a, b) => b[1] - a[1])[0]; const eid = (eids[q.toFixed(2)] || {})[pid];
     if (Object.values(m).reduce((t, v) => t + v, 0) < 5 / 60) return;
     const l = blocos[blocos.length - 1];
-    if (l && l.pid === pid && Math.abs(l.b - q) < 1e-6) { l.b = q + Q; l.h += h; } else blocos.push({ pid, a: q, b: q + Q, h });
+    if (l && l.pid === pid && Math.abs(l.b - q) < 1e-6) { l.b = q + Q; l.h += h; } else blocos.push({ pid, a: q, b: q + Q, h, eid });
   });
-  const novos = blocos.map(bl => { const [p0, t0] = bl.pid.split('|'); const pid = p0 === '_' ? null : p0; return { k: 'feito', a: bl.a, b: bl.b, f: { pid, tid: t0 || null, ini: bl.a, fim: bl.b, ms: bl.h * 36e5 } }; });
+  const novos = blocos.map(bl => { const [p0, t0] = bl.pid.split('|'); const pid = p0 === '_' ? null : p0; return { k: 'feito', a: bl.a, b: bl.b, f: { pid, tid: t0 || null, ini: bl.a, fim: bl.b, ms: bl.h * 36e5, eid: bl.eid } }; });
   return [...itens.filter(x => x.k !== 'feito'), ...novos];
 }
 /* Capacidade do dia: feito (registrado), planejado e livre (horas de trabalho que sobram). */

@@ -817,7 +817,14 @@ const todoAdiou = (antes, depois) => !!(antes && depois && depois.slice(0, 10) >
 /* To-do só com data (sem hora): guardado às 20h com semHora; os antigos (sem a marca) às 20h e sem fim contam igual. */
 const todoSemHora = (d) => !!d && !!d.due && (d.semHora === true || (d.semHora === undefined && d.due.slice(11, 16) === '20:00' && !d.end));
 const todoDueDay = (n) => n.data?.due ? n.data.due.slice(0, 10) : null;
-const todoIsLate = (n) => n.status !== 'done' && !!n.data?.due && new Date(n.data.end ? n.data.due.slice(0, 10) + 'T' + n.data.end : n.data.due) < new Date();
+/* fim do compromisso como Date; se o fim é menor que o começo (21:30 → 02:00), termina no dia seguinte */
+function todoFimDate(n) {
+  if (!n.data.end) return new Date(n.data.due);
+  const d = new Date(n.data.due.slice(0, 10) + 'T' + n.data.end);
+  if (n.data.due.length >= 16 && n.data.end <= n.data.due.slice(11, 16)) d.setDate(d.getDate() + 1);
+  return d;
+}
+const todoIsLate = (n) => n.status !== 'done' && !!n.data?.due && todoFimDate(n) < new Date();
 
 /* "adiou" conta quantas vezes o to-do foi adiado: a data foi trocada para um dia depois do que estava
    (vencida ou não). Trazer para antes não conta. Não sobe sozinho com o tempo. Uma vez, zera os contadores antigos (que subiam a cada dia). */
@@ -1074,7 +1081,7 @@ function todoRelatorio(all, per, semFds) {
   const lista = all.filter(n => n.decision !== 'Dispensado');
   const feitas = lista.filter(n => n.status === 'done' && n.decided_at && conta(ymd(new Date(n.decided_at))));
   const comDia = lista.filter(n => conta(todoDueDay(n)));
-  const limite = (n) => new Date(n.data.end ? n.data.due.slice(0, 10) + 'T' + n.data.end : n.data.due).getTime();
+  const limite = (n) => todoFimDate(n).getTime();
   const atrasadas = comDia.filter(n => n.status === 'done' ? (n.decided_at && new Date(n.decided_at).getTime() > limite(n)) : todoIsLate(n));
   const noPrazo = comDia.filter(n => n.status === 'done' && n.decided_at && new Date(n.decided_at).getTime() <= limite(n));
   const adiamentos = comDia.reduce((t, n) => t + (n.data?.adiou || 0), 0), adiadas = comDia.filter(n => n.data?.adiou).length;

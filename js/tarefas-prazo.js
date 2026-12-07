@@ -15,6 +15,7 @@ function tkLerMin(v) {
   if ((m = /^(\d+):(\d{1,2})$/.exec(s))) return +m[1] * 60 + +m[2];
   if ((m = /^(\d+)\s*h\s*(\d{1,2})?\s*(m|min)?$/.exec(s))) return +m[1] * 60 + (+m[2] || 0);
   if ((m = /^(\d+)\s*(m|min)$/.exec(s))) return +m[1];
+  if ((m = /^(\d{1,2})(\d{2})$/.exec(s)) && +m[2] < 60) return +m[1] * 60 + +m[2];   /* V3.04.10: 0045 / 130 → 00:45 / 01:30 (como o campo de hora) */
   if (/^\d+(\.\d+)?$/.test(s)) return Math.round(parseFloat(s) * 60);
   return null;
 }
@@ -609,4 +610,13 @@ function tkEntDetHTML(e, fechada, rot, quando, grupo) {
       <div class="tked-box"><span class="tkd-l">${rot}</span><div class="tked-in">${campo('Data', `<span class="tkd-v tkd-date ro" data-tip="${fechada ? 'Quando a última tarefa terminou' : 'Quando fica pronta pelo planejamento'}"><span>${qd || '—'}</span></span>`)}${campo('Hora', `<span class="tkd-v tkd-hora ro"><span>${qh || '—'}</span></span>`)}</div></div></div>
     <div class="tkd-acoes"><button type="button" class="btn tkd-apagar" data-x="ent-del" data-id="${e.id}" data-tip="Apagar este deadline (as tarefas continuam)">Apagar deadline</button>${fechada ? '' : `<button type="button" class="btn tkd-entregue" data-x="ent-entregar" data-id="${e.id}" data-tip="Conclui todas as tarefas deste deadline">Marcar como entregue</button>`}</div>
   </div>`;
+}
+
+/* V3.04.10 — Tempo previsto: digitar 0045 vira 00:45 na hora (mesma máscara do campo de hora). */
+if (typeof document !== 'undefined') {
+  document.addEventListener('input', (e) => {
+    const t = e.target; if (!t.matches || !t.matches('input.tk-prev') || t.value.includes(':')) return;
+    const g = t.value.replace(/\D/g, '');
+    if (g.length === 4 && t.value === g) t.value = `${g.slice(0, 2)}:${g.slice(2)}`;
+  }, true);
 }
