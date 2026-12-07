@@ -559,6 +559,7 @@ function avisosResolvidosSozinhos() {
       if (n.kind === 'start' && temSessoes && d.entry_id && !db.get('tempo_time_entries', d.entry_id)) return fecha(n, 'a sessão não existe mais');
       if (n.kind === 'start' && d.entry_id) {
         const prov = db.get('tempo_time_entries', d.entry_id); const at = activeEntry();
+        if (prov && (prov.task_id || prov.state === 'done' || (prov.project_id || null) !== (d.project_id || null))) return fecha(n, 'a atividade já foi atribuída ou encerrada');
         if (prov && prov.state !== 'done' && Date.now() - new Date(entryStart(prov)).getTime() > 36e5) return fecha(n, 'a sessão já roda há mais de 1h');
         if (prov && at && at.id !== prov.id && new Date(entryStart(at)).getTime() <= new Date(entryStart(prov)).getTime()) return fecha(n, 'a sessão atual já cobre essa atividade');
       }
