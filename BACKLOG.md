@@ -1338,3 +1338,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.91 — Dica da barra não quebra mais de linha; ícones da barra/menu com traço de 2px.
 - V3.03.92 — Energia: o app do Mac lê o PDF da conta de luz que o Hudson manda no WhatsApp, guarda em _FINANCEIRO/PF e o site preenche valor, vencimento e link na despesa Energia. Falta conferir com uma conta real (reinstalar o app do Mac).
 - V3.03.93 — Sincronização do Gmail passa a somar pagamentos da fatura Nubank (inclusive parciais) no valor de Cartão Nubank, com a explicação na note, e a ligar e-mails de Claro, SulAmérica e escola às despesas de mesmo vencimento. Só mexe quando o casamento é inequívoco; valor escrito à mão e despesas que já têm LINK FATURA ficam como estão. A tarefa agendada de vínculos foi desativada: agora é só o código do app.
+- V3.03.94 — Dias de Rafa (anual): os totais T / A / T/A de cada mês agora saem dos mesmos pontos desenhados, então nunca divergem deles.

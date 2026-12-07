@@ -234,16 +234,16 @@ VIEWS.rafa = () => {
     const qtd = new Date(anoVisao, mi + 1, 0).getDate();
     const inicio = rafaWd(anoVisao, mi + 1, 1); // Alinha a primeira data à semana Seg–Dom do calendário mensal.
     const vazios = Array.from({ length: inicio }, () => '<span class="rf-year-empty" aria-hidden="true"></span>').join('');
+    const c = { T: 0, A: 0, X: 0 };   /* contagem sai dos mesmos pontos desenhados: nunca diverge deles */
     const dias = Array.from({ length: qtd }, (_, di) => {
       const dt = new Date(anoVisao, mi, di + 1);
       const iso = ymd(dt), r = map[iso] || {};
       const who = r.who === 'M' ? 'T' : (r.who || null);
+      if (who && c[who] !== undefined) c[who]++;
       const classes = ['rf-year-dot', 'rf-' + (who || 'none'), r.auto && who ? 'rf-auto' : ''].filter(Boolean).join(' ');
       const tip = [`${di + 1} de ${nome} de ${anoVisao}`, who ? RF_NOME[who] : 'Sem marcação', r.auto && who ? 'Preenchido pelo app' : ''].filter(Boolean).join(' · ');
       return `<span class="${classes}" title="${esc(tip)}" aria-label="${esc(tip)}"></span>`;
     }).join('');
-    const mesRows = yearRows.filter(r => Number(r.day.slice(5, 7)) === mi + 1);
-    const c = rafaCount(mesRows);
     const nomeMes = nome.charAt(0).toUpperCase() + nome.slice(1);
     return `<section class="rf-year-month" aria-label="${esc(nomeMes)} ${anoVisao}"><div class="rf-year-card">
       <div class="rf-year-name">${esc(nomeMes)} ${anoVisao}</div>
