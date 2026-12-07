@@ -588,6 +588,7 @@ function bindProjectDrawer(ly, id, st) {
     if (x === 'tk-abrir') { const ja = TK_ABERTAS.has(bid); TK_ABERTAS.clear(); if (!ja) TK_ABERTAS.add(bid); ly.refresh(); return; }   // V3.04.05: abrir uma tarefa fecha as outras
     if (x === 'dep-mais') { const sl = e.target.closest('.tk-deps')?.querySelector('.tk-dep-sel'); if (sl) { sl.hidden = false; sl.focus(); } return; }
     if (x === 'tk-reuniao') { reuniaoTarefa(id, true); reunioesVincular(); db.emit(); toast('Tarefa “Reuniões” criada'); return; }
+    if (x === 'tk-forado') { const l = [...(db.setting('tkSemPrazo', []) || [])]; const i = l.indexOf(bid); if (i >= 0) l.splice(i, 1); else l.push(bid); db.setSetting('tkSemPrazo', l); db.emit(); toast(i >= 0 ? 'Tarefa volta a seguir o deadline' : 'Tarefa fora do deadline: sem prazo'); return; }
     if (x === 'tk-sempressa') { const t = db.get('tempo_tasks', bid); if (t) { db.update('tempo_tasks', t.id, { sem_pressa: !t.sem_pressa }, true); db.emit(); toast(t.sem_pressa ? 'Sem pressa desligado' : 'Sem pressa: vai depois de todas as outras'); } return; }
     if (x === 'add-sub') { const t = db.get('tempo_tasks', bid); db.insert('tempo_tasks', { project_id: id, parent_id: t.id, name: 'Nova subtarefa', status_id: t.status_id, status_inherited: true, deadline: null, notes: '', order: subtasksOf(t.id).length }); setTimeout(() => { const ins = $$('[data-pd="tname"]', ly.box); const last = ins.find(i => db.get('tempo_tasks', i.dataset.id)?.name === 'Nova subtarefa'); last?.select(); }, 30); }
     if (x === 'del-task') {

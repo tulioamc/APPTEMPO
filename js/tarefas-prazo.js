@@ -244,7 +244,7 @@ function tkMotor(agora = new Date(), dias = 120, opts = null) {
       const pv = tkPrev(t); const feito = Math.max(0, taskMs(t.id) - (hojeMs.t[t.id] || 0)) / 60e3;   // até ontem
       const prevSim = pv.manual ? pv.min * H.fator : pv.min;
       itens.push({ id: t.id, t, p, pid: p.id, nome: t.name, eu: souEu(t.owner), deps: (Array.isArray(t?.depends_on) ? t.depends_on : []).filter(d => abertas.some(x => x.id === d)),
-        resto: Math.ceil(Math.max(0, (Number.isFinite(prevSim) ? prevSim : 60) - feito) / 15 - 1e-6) * 15, feitoMin: feito, prev: pv.min, entrega: (() => { const a = tkEntrega(t), b = tkDataOk(entregaData(entDe[t.id])); return a && b ? (a < b ? a : b) : a || b || (p.deadline ? tkDataOk((p.deadline_time ? diaDe(p.deadline, Number(p.deadline_time.slice(0, 2)) + Number(p.deadline_time.slice(3, 5)) / 60) : fimExp(p.deadline))) : null); })(), marco: entDe[t.id] || null, chave: tkChave(t, p, agora) });
+        resto: Math.ceil(Math.max(0, (Number.isFinite(prevSim) ? prevSim : 60) - feito) / 15 - 1e-6) * 15, feitoMin: feito, prev: pv.min, entrega: (() => { if (tkForaDoDeadline(t.id)) return tkEntrega(t); const a = tkEntrega(t), b = tkDataOk(entregaData(entDe[t.id])); return a && b ? (a < b ? a : b) : a || b || (p.deadline ? tkDataOk((p.deadline_time ? diaDe(p.deadline, Number(p.deadline_time.slice(0, 2)) + Number(p.deadline_time.slice(3, 5)) / 60) : fimExp(p.deadline))) : null); })(), marco: entDe[t.id] || null, chave: tkChave(t, p, agora) });
     });
     else if (Number(p.estimated_hours) > 0) {
       const falta = Number(p.estimated_hours) * 60 - Math.max(0, projectMs(p.id) - (hojeMs.p[p.id] || 0)) / 60e3;
@@ -591,6 +591,7 @@ function tkDetHTML(t, fila) {
     </div>
     <div class="tkd-r4">
       ${campo('Depende de', `<div class="tkd-deps">${depsHTML(t)}</div>`, 'c-dep')}
+      ${!t.parent_id ? campo('Deadline', `<button type="button" class="tkd-v tkd-tog${tkForaDoDeadline(t.id) ? ' on' : ''}" data-x="tk-forado" data-id="${t.id}" aria-pressed="${tkForaDoDeadline(t.id)}" data-tip="Ligado: a tarefa fica sem prazo, mesmo estando acima de um deadline na lista"><span class="tkd-cb">${PD_ICO.tick}</span>Fora do deadline</button>`, 'c-fora') : ''}
     </div>
     <div class="tkd-sec"><span class="tkd-l">Subtarefas</span>${subs.length ? `<div class="tkd-subs">${subs.map(subRow).join('')}</div>` : ''}
       <form class="tkd-nova" data-form="add-sub"><input type="hidden" name="parent" value="${t.id}"><button type="submit" class="tkd-nova-i" aria-label="Adicionar subtarefa" data-tip="Adicionar a subtarefa">${PD_ICO.plus}</button><input class="tkd-nova-in" name="name" placeholder="Nova subtarefa (Enter para adicionar)" aria-label="Nova subtarefa" autocomplete="off"></form></div>

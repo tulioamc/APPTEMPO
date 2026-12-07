@@ -6136,3 +6136,10 @@ html.v3 .project-drawer .tk-t1 i, html.v3 .project-drawer .tk-t2 i { position:re
 html.v3 .opt-row.ex-ord { display: flex; align-items: center; gap: 8px; cursor: grab; }
 html.v3 .opt-row.ex-ord.arrastando { opacity: .45; }
 html.v3 .opt-row.ex-ord.sobre { box-shadow: 0 -2px 0 var(--fg); }
+/* V3.04.26 — gaveta da tarefa: "Sem pressa", "Segue o projeto" e "Fora do deadline" não são conclusão: check preto com tique branco
+   (regra do check, V3.04.03); "Depende de" e "Deadline" lado a lado. */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tkd-r4 { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:flex-start; }
+}
+html.v3 .project-drawer .tkd-tog.on { background:var(--surface-2); color:var(--fg); }
+html.v3 .project-drawer .tkd-tog input:checked + .tkd-cb, html.v3 .project-drawer .tkd-tog.on .tkd-cb { background:#121212; border-color:#121212; color:#fff; }
