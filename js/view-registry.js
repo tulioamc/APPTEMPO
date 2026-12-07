@@ -137,7 +137,7 @@ function openParty(kind, id) {
   const l = openLayer({
     kind: 'drawer',
     render: () => {
-      const x = db.get(T, id); if (!x) return `<div class="dh"><h2>Removido</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer">${icon('x')}</button></div>`;
+      const x = db.get(T, id); if (!x) return `<div class="dh"><h2>Removido</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" data-tip="Fechar">${icon('x')}</button></div>`;
       const ps = partyProjects(kind, id); const ms = ps.reduce((s, p) => s + projectMs(p.id), 0);
       const sum = (fn) => ps.reduce((s, p) => s + (fn(p) || 0), 0);
       const ag = kind === 'client' ? db.get('tempo_agencies', x.agency_id) : null;

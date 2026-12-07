@@ -325,7 +325,7 @@ function openQuote(id, preset = {}) {
         <div class="row"><input type="date" class="input" style="max-width:170px" id="fu-d" value="${ymd(new Date())}" aria-label="Data do contato"><input class="input grow" id="fu-n" placeholder="O que foi conversado" aria-label="Contato"><button type="button" class="btn" data-x="fu">Registrar contato</button></div></div>` : ''}
       ${modo === 'simples' && x?.calc && !calcDaProposta(x.calc) && x.calc.computed ? `<div class="subtle-box small">Valor calculado na calculadora antiga: <b>${fmtMoney(x.calc.computed)}</b></div>` : ''}
     </div>${modo === 'calc' ? `<aside class="qf-dir">${resumoCalc(c)}</aside>` : ''}</form>
-    <div class="df">${x ? `<button class="btn danger left" data-x="del">${icon('trash')}</button>` : ''}
+    <div class="df">${x ? `<button class="btn danger left" data-x="del" data-tip="Excluir">${icon('trash')}</button>` : ''}
       ${linked ? `<button class="btn" data-x="sync-proj">${icon('arrowR')} Atualizar projeto</button><button class="btn" data-x="open-proj">${icon('folder')} Abrir projeto</button>` : x ? `<button class="btn" data-x="convert">${icon('arrowR')} Converter em projeto</button>` : ''}
       ${x ? `<button class="btn" data-x="dup" data-tip="Nova proposta igual a esta, com número novo">${icon('copy')} Duplicar</button>` : ''}
       <button type="button" class="btn" data-act="qt-ese" data-n="${esc(q.name || 'Esta proposta')}" data-h="${modo === 'calc' ? Math.round(c.h || 0) : ''}" data-v="${modo === 'calc' ? Math.round(c.total || 0) : ''}" data-tip="Abre o simulador E se… com esta proposta: efeito na meta do mês e se cabe nas horas livres dos próximos 30 dias">E se eu aceitar?</button>

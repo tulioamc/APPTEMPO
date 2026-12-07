@@ -571,7 +571,7 @@ function applyAppearance() {
   root.dataset.accent = db.setting('accent', 'cobalto');   // o visual troca o azul padrão por tinta preta (fim de css/styles.css)
   const css = (c, dark) => `--accent:${c};--accent-soft:color-mix(in srgb, ${c} ${dark ? 22 : 12}%, var(--surface));--accent-line:color-mix(in srgb, ${c} ${dark ? 45 : 35}%, var(--surface));--accent-fg:${dark ? '#0D1030' : '#FFFFFF'};`;
   $('#accent-style').textContent = `:root{${css(l)}} @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){${css(d, 1)}}} :root[data-theme="dark"]{${css(d, 1)}}`;
-  root.style.setProperty('--font-ui', fontFamilyOf(db.setting('font', 'sonoma')));
+  root.style.setProperty('--font-ui', fontFamilyOf(db.setting('font', 'sora')));
   applyThemeVars();
   root.style.setProperty('--fs', db.setting('fontSize', 14) + 'px');
   root.style.setProperty('--row-pad', db.setting('rowPad', 3) + 'px');

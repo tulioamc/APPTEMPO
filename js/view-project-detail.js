@@ -53,7 +53,7 @@ function openProject(id, tab = 'time') {
 }
 function projectDrawer(id, st) {
   const p = db.get('tempo_projects', id);
-  if (!p) return `<div class="dh"><h2>Projeto removido</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer">${icon('x')}</button></div>`;
+  if (!p) return `<div class="dh"><h2>Projeto removido</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" data-tip="Fechar">${icon('x')}</button></div>`;
   const a = agencyOf(p), c = clientOf(p);
   const agencyChip = a ? tag(String(a.name || '').trim().slice(0, 2).toUpperCase(), a.color, { fg: partyFg('agency', a.id) }) : '<span class="faint small">Direto</span>';
   const tabs = [['time', 'Tempo'], ['overview', 'Visão geral'], ['tasks', `Tarefas (${db.where('tempo_tasks', t => t.project_id === id).length})`], ['content', 'Conteúdo'], ['revisions', `Revisões (${db.where('tempo_revisions', r => r.project_id === id).length})`], ['finance', 'Financeiro'], ['history', 'Histórico']];
@@ -399,7 +399,7 @@ function pdRevisions(p) {
   return `<div class="row small muted">${inc} rodada(s) incluída(s) no orçamento · ${rs.length} registrada(s) · ${fmtH(revisionMs(p.id))} gastas em ajustes</div>
   ${rs.map(r => { const ms = db.where('tempo_time_entries', e => e.revision_id === r.id).reduce((s, e) => s + entryMs(e), 0); return `<div class="panel"><div class="panel-h"><h3>Rodada ${r.number}</h3>${r.number > inc ? '<span class="tag c-orange">extra</span>' : ''}${r.resent_at ? `<span class="tag c-green">reenviada ${fmtDate(r.resent_at)}</span>` : '<span class="tag c-yellow">em ajuste</span>'}<span class="grow"></span><span class="mono small">${fmtDur(ms)}</span></div>
     <div class="panel-b stack" style="gap:8px"><div>${esc(r.description)}</div><div class="small muted">Pedido em ${fmtDateTime(r.requested_at)}${r.requested_by ? ' por ' + esc(r.requested_by) : ''}</div>
-    <div class="row">${r.resent_at ? '' : `<button class="btn sm" data-x="rev-resent" data-id="${r.id}">Marcar reenvio agora</button>`}<button class="btn sm" data-x="rev-track" data-id="${r.id}">${icon('play')} Registrar tempo nesta rodada</button><button class="btn sm ghost danger" data-x="rev-del" data-id="${r.id}">${icon('trash')}</button></div></div></div>`; }).join('')}
+    <div class="row">${r.resent_at ? '' : `<button class="btn sm" data-x="rev-resent" data-id="${r.id}">Marcar reenvio agora</button>`}<button class="btn sm" data-x="rev-track" data-id="${r.id}">${icon('play')} Registrar tempo nesta rodada</button><button class="btn sm ghost danger" data-x="rev-del" data-tip="Excluir revisão" data-id="${r.id}">${icon('trash')}</button></div></div></div>`; }).join('')}
   <form class="panel" data-form="add-rev"><div class="panel-h"><h3>Novo pedido de ajuste</h3></div><div class="panel-b stack">
     <div class="field"><label for="rv-desc">O que foi pedido *</label><textarea id="rv-desc" class="input" name="description" required></textarea></div>
     <div class="grid2"><div class="field"><label for="rv-by">Quem pediu</label><input id="rv-by" class="input" name="requested_by"></div><div class="field"><label for="rv-at">Data do pedido</label><input id="rv-at" type="datetime-local" class="input" name="requested_at" value="${toLocalInput(nowISO())}"></div></div>

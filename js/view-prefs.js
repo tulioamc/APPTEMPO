@@ -28,7 +28,7 @@ ACTIONS['per-add'] = (el) => {
 ACTIONS['per-del'] = (el) => { const k = el.dataset.k, arr = (db.setting(k, []) || []).slice(); arr.splice(Number(el.dataset.i), 1); db.setSetting(k, arr); render(); };
 
 function prefAppearance() {
-  const th = db.setting('theme', 'system'), ac = db.setting('accent', 'cobalto'), fo = db.setting('font', 'sonoma'), fs = db.setting('fontSize', 14), rd = db.setting('radius', DEFAULT_RADIUS), rp = db.setting('rowPad', 3), rf = db.setting('rowPadFin', 0);
+  const th = db.setting('theme', 'system'), ac = db.setting('accent', 'cobalto'), fo = db.setting('font', 'sora'), fs = db.setting('fontSize', 14), rd = db.setting('radius', DEFAULT_RADIUS), rp = db.setting('rowPad', 3), rf = db.setting('rowPadFin', 0);
   return `<div class="panel"><div class="panel-h"><h3>Tema</h3></div><div class="panel-b stack">
     <div class="seg">${[['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Escuro']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-act="set" data-k="theme" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="field"><span class="lbl">Cor de destaque</span><div class="row">${Object.entries(ACCENTS).map(([k, [c]]) => `<button class="swatch ${ac === k ? 'on' : ''}" style="background:${c};width:30px;height:30px" data-act="set" data-k="accent" data-v="${k}" data-tip="${k}" aria-label="${k}"></button>`).join('')}</div></div>
@@ -238,10 +238,10 @@ function prefData() {
 ACTIONS['bk-export'] = async () => {
   const json = JSON.stringify({ app: 'tempo', version: 1, exported_at: nowISO(), data: db.snapshot() });
   try { await navigator.clipboard.writeText(json); toast('Backup copiado. Cole num arquivo de texto e salve como .json.'); }
-  catch (e) { const l = openLayer({ wide: true, html: `<div class="dh"><h2>Backup</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer">${icon('x')}</button></div><div class="db"><textarea class="input mono" style="min-height:320px;font-size:.75em">${esc(json)}</textarea></div>` }); $('textarea', l.box).select(); }
+  catch (e) { const l = openLayer({ wide: true, html: `<div class="dh"><h2>Backup</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" data-tip="Fechar">${icon('x')}</button></div><div class="db"><textarea class="input mono" style="min-height:320px;font-size:.75em">${esc(json)}</textarea></div>` }); $('textarea', l.box).select(); }
 };
 ACTIONS['bk-import'] = () => {
-  const l = openLayer({ wide: true, html: `<div class="dh"><h2>Restaurar backup</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer">${icon('x')}</button></div><div class="db"><div class="field"><label for="bk-file">Arquivo .json</label><input id="bk-file" type="file" accept=".json,application/json" class="input"></div><div class="field"><label for="bk-txt">Ou cole o conteúdo</label><textarea id="bk-txt" class="input mono" style="min-height:200px;font-size:.8em"></textarea></div><div class="banner danger small">Restaurar substitui todos os dados atuais.</div></div><div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn danger solid" data-x="go">Substituir dados</button></div>` });
+  const l = openLayer({ wide: true, html: `<div class="dh"><h2>Restaurar backup</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" data-tip="Fechar">${icon('x')}</button></div><div class="db"><div class="field"><label for="bk-file">Arquivo .json</label><input id="bk-file" type="file" accept=".json,application/json" class="input"></div><div class="field"><label for="bk-txt">Ou cole o conteúdo</label><textarea id="bk-txt" class="input mono" style="min-height:200px;font-size:.8em"></textarea></div><div class="banner danger small">Restaurar substitui todos os dados atuais.</div></div><div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn danger solid" data-x="go">Substituir dados</button></div>` });
   $('#bk-file', l.box).addEventListener('change', async (e) => { const f = e.target.files[0]; if (f) $('#bk-txt', l.box).value = await f.text(); });
   l.box.addEventListener('click', (e) => {
     if (!e.target.closest('[data-x="go"]')) return;
@@ -341,13 +341,13 @@ const fontFamilyOf = (k) => {
     });
     return `"tempo-${k}", "Manrope", sans-serif`;
   }
-  return FONTS.sonoma[1];
+  return FONTS.sora[1];
 };
 function themeColorField(k, label, c) {
   return `<label class="theme-pick" style="display:flex;flex-direction:column;gap:4px"><span class="small faint">${label}</span><input type="color" value="${c}" data-input="theme-draft" data-k="${k}" aria-label="${label}"></label>`;
 }
 function themePanelHTML() {
-  const d = themeDraftGet(), cur = db.setting('activeTheme', ''), fo = db.setting('font', 'sonoma'), fonts = customFontsOf(), themes = themesOf();
+  const d = themeDraftGet(), cur = db.setting('activeTheme', ''), fo = db.setting('font', 'sora'), fonts = customFontsOf(), themes = themesOf();
   return `<div class="panel"><div class="panel-h"><h3>Temas</h3></div><div class="panel-b stack">
     <span class="hint">Escolha as cores de destaque, de fundo e de texto, e a fonte. Salve o conjunto com um nome e aplique quando quiser. As cores valem nos modos Claro e Escuro.</span>
     <div class="row" style="flex-wrap:wrap;gap:8px">
@@ -383,7 +383,7 @@ ACTIONS['theme-apply'] = (el) => {
 };
 ACTIONS['theme-save'] = () => {
   const d = themeDraftGet(); const list = themesOf();
-  const t = { id: 't' + Date.now().toString(36), name: (d.name || '').trim() || `Tema ${list.length + 1}`, mode: d.mode || 'light', accent: d.accent, bg: d.bg, fg: d.fg, font: db.setting('font', 'sonoma') };
+  const t = { id: 't' + Date.now().toString(36), name: (d.name || '').trim() || `Tema ${list.length + 1}`, mode: d.mode || 'light', accent: d.accent, bg: d.bg, fg: d.fg, font: db.setting('font', 'sora') };
   db.setSetting('themes', [...list, t]); db.setSetting('activeTheme', t.id);
   themePreview = null; themeDraft = null; toast(`Tema "${t.name}" salvo`);
 };
@@ -395,7 +395,7 @@ ACTIONS['theme-del'] = (el) => {
 ACTIONS['theme-reset-draft'] = () => { themeDraft = null; themePreview = null; applyThemeVars(); render(); };
 ACTIONS['font-del'] = (el) => {
   const fonts = { ...customFontsOf() }; delete fonts[el.dataset.id];
-  db.setSetting('customFonts', fonts); if (db.setting('font', 'sonoma') === el.dataset.id) db.setSetting('font', 'sonoma');
+  db.setSetting('customFonts', fonts); if (db.setting('font', 'sora') === el.dataset.id) db.setSetting('font', 'sora');
   toast('Fonte excluída');
 };
 CHANGES['font-upload'] = (el) => {
