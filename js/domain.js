@@ -408,6 +408,12 @@ function createAdjustTask(t, newDate, reason) {
   const todo = db.where('tempo_status_options', s => s.kind === 'work' && s.category === 'todo')[0];
   const nt = db.insert('tempo_tasks', { project_id: t.project_id, parent_id: t.parent_id || null, name: `${base} (Ajuste ${String(n).padStart(2, '0')})`, status_id: todo?.id || t.status_id, status_inherited: false, deadline: newDate, notes: reason || '', order: 99, work_type_id: t.work_type_id || null }, true);
   logEvent('task', nt.id, 'created', `Ajuste ${String(n).padStart(2, '0')} de “${base}”${reason ? ' — ' + reason : ''}`, null, null, { project_id: t.project_id });
+  // V3.04.04: ajuste reabre o projeto concluído, que volta para "A fazer"
+  const pr = db.get('tempo_projects', t.project_id);
+  if (pr && db.get('tempo_status_options', pr.status_id)?.category === 'done' && todo) {
+    db.update('tempo_projects', pr.id, { status_id: todo.id }, true);
+    logEvent('project', pr.id, 'status', `Status: ${statusName(pr.status_id)} → ${todo.name} (reaberto por ajuste)`, pr.status_id, todo.id);
+  }
   db.emit();
   return nt;
 }

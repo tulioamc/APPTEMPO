@@ -14,3 +14,13 @@ test('ajuste vira "nome (Ajuste NN)" e conta os anteriores, inclusive no formato
   assert.equal(m.createAdjustTask(t, null, '').name, 'Bolsa Térmica (Ajuste 04)');
   assert.ok(m.ADJUST_RE.test('Bolsa Térmica (Ajuste 01)') && !m.ADJUST_RE.test('Bolsa Térmica'));
 });
+
+test('ajuste reabre projeto concluído e ele volta para A fazer', () => {
+  const m = load(['js/store.js', 'js/domain.js'], ['db', 'createAdjustTask'], { logEvent() {}, statusName: () => '' });
+  m.db.data = m.db.empty(); m.db.loaded = true;
+  m.db.data.tempo_status_options = [{ id: 's-todo', kind: 'work', category: 'todo', name: 'A fazer' }, { id: 's-done', kind: 'work', category: 'done', name: 'Concluído' }];
+  const p = m.db.insert('tempo_projects', { name: 'P', status_id: 's-done' }, true);
+  const t = m.db.insert('tempo_tasks', { project_id: p.id, name: 'Bolsa', status_id: 's-done' }, true);
+  m.createAdjustTask(t, null, '');
+  assert.equal(m.db.get('tempo_projects', p.id).status_id, 's-todo');
+});
