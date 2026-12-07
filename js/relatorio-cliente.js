@@ -36,7 +36,7 @@ function relClienteHTML(kind, id, ym) {
   <div style="margin-top:26px">${kind === 'agency' ? 'Agência' : 'Cliente'}: ${esc(x?.name || '')}<br>Período: ${RC_MESES[Number(m) - 1].toLowerCase()} de ${a}</div>
   ${d.linhas.length ? d.linhas.map(l => `<h2><span>${esc(l.p.name)}</span><span>${h(l.ms)}</span></h2>
     ${l.tarefas.map(([n, ms]) => `<div class="t"><span>${esc(n)}</span><span>${h(ms)}</span></div>`).join('')}
-    ${l.entregue || l.rodadas ? `<div class="t faint"><span>${[l.entregue ? `Entregue em ${fmtDate(l.p.sent_at)}` : '', l.rodadas ? `${l.rodadas} rodada(s) de ajuste reenviada(s)` : ''].filter(Boolean).join(' · ')}</span><span></span></div>` : ''}`).join('')
+    ${l.entregue || l.rodadas ? `<div class="t faint"><span>${[l.entregue ? `Entregue em ${fmtDate(l.p.sent_at)}` : '', l.rodadas ? `${l.rodadas} ajuste(s) reenviada(s)` : ''].filter(Boolean).join(' · ')}</span><span></span></div>` : ''}`).join('')
     : '<p style="margin-top:40px">Nenhuma hora registrada neste mês.</p>'}
   <div class="tot"><span>Total de horas no mês</span><span>${h(d.total)}</span></div>
   <div class="pe"><div><img src="${location.origin}/icons/assinatura.png" alt="">${rod.linhas.map(esc).join('<br>')}</div><div class="cargo">${esc(rod.cargo)}</div></div>

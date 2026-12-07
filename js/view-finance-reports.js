@@ -215,7 +215,7 @@ VIEWS.reports = () => {
     <div class="kpi"><span class="k">Horas registradas</span><span class="v">${fmtH(tot)}</span><span class="s">${d.entries.length} sessões · média ${fmtH(workdays ? tot / workdays : 0)}/${byMonth ? 'mês' : 'dia útil'} · bruto ${fmtH(brutoRep)} · pausas ${fmtH(Math.max(0, brutoRep - tot))}</span></div>
     <div class="kpi"><span class="k">Recebido no período</span><span class="v">${fmtMoney0(received)}</span><span class="s">${d.pays.length} pagamento(s)</span></div>
     <div class="kpi"><span class="k">Recebido ÷ horas</span><span class="v">${tot > 60000 && received ? fmtMoney(received / hours(tot)) : '—'}</span><span class="s">valor por hora no período</span></div>
-    <div class="kpi"><span class="k">Em revisões</span><span class="v">${fmtH(d.entries.filter(e => e.revision_id).reduce((s, e) => s + entryMs(e), 0))}</span><span class="s">${tot ? Math.round(d.entries.filter(e => e.revision_id).reduce((s, e) => s + entryMs(e), 0) / tot * 100) : 0}% do tempo</span></div>
+    <div class="kpi"><span class="k">Em ajustes</span><span class="v">${fmtH(d.entries.filter(e => e.revision_id).reduce((s, e) => s + entryMs(e), 0))}</span><span class="s">${tot ? Math.round(d.entries.filter(e => e.revision_id).reduce((s, e) => s + entryMs(e), 0) / tot * 100) : 0}% do tempo</span></div>
     <div class="kpi"><span class="k">Reuniões</span><span class="v">${fmtH(d.entries.filter(e => db.get('tempo_work_types', e.work_type_id)?.name === 'Reunião').reduce((s, e) => s + entryMs(e), 0))}</span><span class="s">tipo “Reunião”</span></div>
   </div>
 
@@ -224,7 +224,7 @@ VIEWS.reports = () => {
 
   <div class="panel"><div class="panel-h"><h3>Rentabilidade por projeto</h3><span class="small muted">horas totais do projeto (todas as datas)</span><span class="grow"></span>${colsBtn('profit')}<button class="btn sm" data-act="csv-copy" data-kind="profit">${icon('copy')} Copiar CSV</button></div><div class="panel-b tight">
     ${prof.length ? gridTable({ id: 'profit', cols: profitCols(med), rows: prof.map(x => ({ ...x, id: x.p.id })), footer: false, defSort: { key: 'rate', dir: -1 }, rowAttrs: x => `data-act="proj-open" data-id="${x.p.id}"` }) + `
-    <div class="small muted" style="padding:10px 16px">Em vermelho: horas acima do estimado ou R$/hora abaixo de 70% da mediana (${med ? fmtMoney(med) : '—'}). Em laranja: mais rodadas que as incluídas.</div>` : '<div class="empty small">Nenhum projeto com horas registradas.</div>'}
+    <div class="small muted" style="padding:10px 16px">Em vermelho: horas acima do estimado ou R$/hora abaixo de 70% da mediana (${med ? fmtMoney(med) : '—'}). Em laranja: mais ajustes que os incluídos.</div>` : '<div class="empty small">Nenhum projeto com horas registradas.</div>'}
   </div></div>
 
   <div class="grid2" style="align-items:start">
@@ -237,12 +237,12 @@ VIEWS.reports = () => {
       ${cycle.map(([lab, v, n]) => `<div class="row between small"><span class="muted">${lab}</span><span class="mono">${v === null ? '—' : v.toFixed(1).replace('.', ',') + ' dias'} <span class="faint">(${n})</span></span></div>`).join('')}
     </div></div>
   </div>
-  <div class="panel"><div class="panel-h"><h3>Clientes com mais revisões</h3></div><div class="panel-b">${revRows.length ? `<div class="bars">${revRows.map(x => `<div class="bar-row"><span class="lab">${esc(x.c.name)}</span><div class="bar-track"><div class="bar-fill fill" style="--tb:${corGraf(hexOf('orange'))};width:${x.n / revRows[0].n * 100}%"></div></div><span class="val">${x.n} rodada(s) · ${fmtDur(x.ms)}</span></div>`).join('')}</div>` : '<div class="muted small">Nenhuma rodada de revisão registrada.</div>'}</div></div>
+  <div class="panel"><div class="panel-h"><h3>Clientes com mais ajustes</h3></div><div class="panel-b">${revRows.length ? `<div class="bars">${revRows.map(x => `<div class="bar-row"><span class="lab">${esc(x.c.name)}</span><div class="bar-track"><div class="bar-fill fill" style="--tb:${corGraf(hexOf('orange'))};width:${x.n / revRows[0].n * 100}%"></div></div><span class="val">${x.n} ajuste(s) · ${fmtDur(x.ms)}</span></div>`).join('')}</div>` : '<div class="muted small">Nenhum ajuste registrado.</div>'}</div></div>
   ${repClientesHTML(d)}`;
   return { title: 'Receita PJ', actions: `<button class="btn" data-act="csv-copy" data-kind="entries">${icon('copy')} Copiar sessões (CSV)</button>`, html };
 };
 /* Por cliente, no período do relatório: produção × reunião × retrabalho (horas líquidas).
-   Reunião = tarefa fixa "Reuniões" (tipo reunião) ou tipo de trabalho Reunião. Retrabalho = registro ligado a uma rodada de revisão
+   Reunião = tarefa fixa "Reuniões" (tipo reunião) ou tipo de trabalho Reunião. Retrabalho = registro ligado a um ajuste
    ou feito depois de o projeto ser concluído/entregue. */
 function repClientesHTML(d) {
   const wtR = workTypes().find(w => /reuni/i.test(w.name || ''))?.id;
@@ -256,7 +256,7 @@ function repClientesHTML(d) {
   const pc = (v, t) => t ? Math.round(v / t * 100) : 0;
   const barra = (o) => { const prod = o.tot - o.reu - o.ret; const seg = (v, cor, tip) => v > 0 ? `<i style="width:${(v / o.tot * 100).toFixed(1)}%;background:${cor}" data-tip="${tip}: ${fmtDur(v)} (${pc(v, o.tot)}%)"></i>` : '';
     return `<div class="rep-pilha">${seg(prod, corGraf(hexOf('blue')), 'Produção')}${seg(o.reu, corGraf(hexOf('yellow')), 'Reunião')}${seg(o.ret, corGraf(hexOf('red')), 'Retrabalho')}</div>`; };
-  return `<div class="panel"><div class="panel-h"><h3>Produção, reunião e retrabalho por cliente</h3><span class="grow"></span><span class="small muted" data-tip="Retrabalho = registro ligado a uma rodada de revisão ou feito depois de o projeto ser concluído. Reunião = tarefa Reuniões do projeto ou tipo de trabalho Reunião.">no período · horas líquidas</span></div><div class="panel-b">
+  return `<div class="panel"><div class="panel-h"><h3>Produção, reunião e retrabalho por cliente</h3><span class="grow"></span><span class="small muted" data-tip="Retrabalho = registro ligado a um ajuste ou feito depois de o projeto ser concluído. Reunião = tarefa Reuniões do projeto ou tipo de trabalho Reunião.">no período · horas líquidas</span></div><div class="panel-b">
     <div class="rep-leg small"><span><i style="background:${corGraf(hexOf('blue'))}"></i>Produção</span><span><i style="background:${corGraf(hexOf('yellow'))}"></i>Reunião</span><span><i style="background:${corGraf(hexOf('red'))}"></i>Retrabalho</span></div>
     ${rows.map(o => `<div class="rep-cli-l"><span class="lab">${o.c ? tag(o.c.name, o.c.color || 'gray') : '<span class="muted">Sem cliente</span>'}</span>${barra(o)}<span class="mono small" data-tip="Total líquido · reunião · retrabalho">${fmtDur(o.tot)} · <span data-tip="Reunião">${pc(o.reu, o.tot)}%</span> · <span data-tip="Retrabalho"${pc(o.ret, o.tot) >= 20 ? ' style="color:var(--danger)"' : ''}>${pc(o.ret, o.tot)}%</span></span></div>`).join('')}
   </div></div>`;
@@ -269,8 +269,8 @@ function profitCols(med) {
     est: { label: 'Horas est.', ico: 'clock', w: 100, money: true, sort: x => x.est, cell: x => x.est ? x.est + ' h' : '' },
     real: { label: 'Horas reais', ico: 'clock', w: 110, money: true, sort: x => x.ms, cell: x => fmtH(x.ms) },
     pct: { label: 'Real ÷ est.', ico: 'hash', w: 100, money: true, sort: x => x.pct || 0, cell: x => `<span style="${x.pct > 1 ? 'color:var(--danger);font-weight:600' : ''}">${x.pct ? Math.round(x.pct * 100) + '%' : ''}</span>` },
-    rev: { label: 'Em revisões', ico: 'clock', w: 110, money: true, sort: x => x.rev, cell: x => x.rev ? fmtDur(x.rev) : '' },
-    revs: { label: 'Rodadas', ico: 'hash', w: 90, money: true, sort: x => x.revs, cell: x => `<span style="${x.revs > (x.p.revisions_included ?? 99) ? 'color:var(--warn);font-weight:600' : ''}">${x.revs || ''}</span>` },
+    rev: { label: 'Em ajustes', ico: 'clock', w: 110, money: true, sort: x => x.rev, cell: x => x.rev ? fmtDur(x.rev) : '' },
+    revs: { label: 'Ajustes', ico: 'hash', w: 90, money: true, sort: x => x.revs, cell: x => `<span style="${x.revs > (x.p.revisions_included ?? 99) ? 'color:var(--warn);font-weight:600' : ''}">${x.revs || ''}</span>` },
     rate: { label: 'R$/hora efetivo', ico: 'hash', w: 140, money: true, sort: x => x.rate || 0, cell: x => `<span style="${med && x.rate && x.rate < med * .7 ? 'color:var(--danger);font-weight:600' : ''}">${x.rate ? fmtMoney(x.rate) : '—'}</span>` }
   };
 }
@@ -282,9 +282,9 @@ function toCSV(rows) { return rows.map(r => r.map(v => { const s = String(v ?? '
 ACTIONS['csv-copy'] = async (el) => {
   const k = el.dataset.kind; let rows;
   const n = (v) => v === null || v === undefined || v === '' ? '' : String(Math.round(Number(v) * 100) / 100).replace('.', ',');
-  if (k === 'entries') { const d = reportData(); rows = [['Data', 'Início', 'Fim', 'Horas', 'Agência', 'Cliente', 'Projeto', 'Tarefa', 'Subtarefa', 'Tipo', 'Revisão', 'Notas']].concat(d.entries.map(e => { const x = entryPath(e); return [fmtDate(entryStart(e)), fmtTime(entryStart(e)), fmtTime(entryEnd(e)), n(hours(entryMs(e))), x.agency?.name, x.client?.name, x.project?.name, x.task?.name, x.subtask?.name, db.get('tempo_work_types', e.work_type_id)?.name, e.revision_id ? 'sim' : '', e.notes]; })); }
+  if (k === 'entries') { const d = reportData(); rows = [['Data', 'Início', 'Fim', 'Horas', 'Agência', 'Cliente', 'Projeto', 'Tarefa', 'Subtarefa', 'Tipo', 'Ajuste', 'Notas']].concat(d.entries.map(e => { const x = entryPath(e); return [fmtDate(entryStart(e)), fmtTime(entryStart(e)), fmtTime(entryEnd(e)), n(hours(entryMs(e))), x.agency?.name, x.client?.name, x.project?.name, x.task?.name, x.subtask?.name, db.get('tempo_work_types', e.work_type_id)?.name, e.revision_id ? 'sim' : '', e.notes]; })); }
   if (k === 'finance') rows = [['Agência', 'Cliente', 'Projeto', 'Status', 'Pagamento', 'Orçamento', 'Valor pago', 'Valor restante', 'Observação']].concat(filterProjects(S.fin).map(p => [agencyOf(p)?.name, clientOf(p)?.name, p.name, statusName(p.status_id), statusName(p.payment_status_id), n(p.budget), n(paidOf(p)), n(remainingOf(p)), p.notes]));
-  if (k === 'profit') rows = [['Projeto', 'Cliente', 'Orçamento', 'Horas estimadas', 'Horas reais', 'Horas em revisão', 'R$/hora efetivo']].concat(reportData().projs.filter(p => projectMs(p.id)).map(p => [p.name, clientOf(p)?.name, n(p.budget), n(p.estimated_hours), n(hours(projectMs(p.id))), n(hours(revisionMs(p.id))), n(effectiveRate(p))]));
+  if (k === 'profit') rows = [['Projeto', 'Cliente', 'Orçamento', 'Horas estimadas', 'Horas reais', 'Horas em ajuste', 'R$/hora efetivo']].concat(reportData().projs.filter(p => projectMs(p.id)).map(p => [p.name, clientOf(p)?.name, n(p.budget), n(p.estimated_hours), n(hours(projectMs(p.id))), n(hours(revisionMs(p.id))), n(effectiveRate(p))]));
   const csv = toCSV(rows);
   try { await navigator.clipboard.writeText(csv); toast(`${rows.length - 1} linha(s) copiadas. Cole no Excel, Numbers ou Google Sheets.`); }
   catch (e) { const l = openLayer({ wide: true, html: `<div class="dh"><h2>CSV</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" data-tip="Fechar">${icon('x')}</button></div><div class="db"><p class="small muted" style="margin:0">Selecione e copie o texto abaixo.</p><textarea class="input mono" style="min-height:300px;font-size:.8em">${esc(csv)}</textarea></div>` }); $('textarea', l.box).select(); }

@@ -911,7 +911,7 @@ function openEntryModal(id, startIso = null, endIso = null) {
       ${showPicker ? `${sugTxt && sel.project_id ? `<div class="banner info small" style="margin-bottom:8px">${icon('bell')} Sugestão já marcada ${esc(sugTxt)}. Se estiver certo, é só salvar; senão, escolha outro.</div>` : ''}<div data-picker></div>` : `<div class="row subtle-box"><div class="timer-path grow">${selPathLinksHTML(sel)}</div><button class="btn sm" data-x="pick">Alterar</button></div>`}
       <div class="grid2">
         <div class="field"><label for="em-wt">Tipo de trabalho</label><select id="em-wt" class="input" name="work_type_id">${options(workTypes(), e?.work_type_id || defaultWorkType(sel), { empty: true, emptyLabel: 'Sem tipo' })}</select></div>
-        <div class="field"><label for="em-rev">Rodada de revisão</label><select id="em-rev" class="input" name="revision_id" ${revs.length ? '' : 'disabled'}>${options(revs, e?.revision_id, { empty: true, emptyLabel: revs.length ? 'Não é revisão' : 'Projeto sem rodadas', label: r => `Rodada ${r.number} — ${r.description.slice(0, 40)}` })}</select></div>
+        <div class="field"><label for="em-rev">Ajuste</label><select id="em-rev" class="input" name="revision_id" ${revs.length ? '' : 'disabled'}>${options(revs, e?.revision_id, { empty: true, emptyLabel: revs.length ? 'Não é ajuste' : 'Projeto sem ajustes', label: r => `Ajuste ${r.number} — ${r.description.slice(0, 40)}` })}</select></div>
       </div>
       ${e ? `<div class="act-sec"><div class="lbl">Produtividade</div>${prodMiniHTML([e])}</div>` : ''}
       ${e ? actSectionHTML(e) : ''}
@@ -934,7 +934,7 @@ function openEntryModal(id, startIso = null, endIso = null) {
   const syncRev = (ly) => {
     const r = ly.box.querySelector('#em-rev'); const w = ly.box.querySelector('#em-wt'); if (!r) return;
     const revs = sel.project_id ? db.where('tempo_revisions', x => x.project_id === sel.project_id) : [];
-    r.disabled = !revs.length; r.innerHTML = options(revs, '', { empty: true, emptyLabel: revs.length ? 'Não é revisão' : 'Projeto sem rodadas', label: x => `Rodada ${x.number} — ${x.description.slice(0, 40)}` });
+    r.disabled = !revs.length; r.innerHTML = options(revs, '', { empty: true, emptyLabel: revs.length ? 'Não é ajuste' : 'Projeto sem ajustes', label: x => `Ajuste ${x.number} — ${x.description.slice(0, 40)}` });
     const d = defaultWorkType(sel); if (d && w) w.value = d;
   };
   const l = openLayer({ wide: true, render: render_, onClose: () => { ACT_SEL = null; if (typeof sbReset === 'function') sbReset(); if (window.actRedrawHook === hook) window.actRedrawHook = null; }, onMount: (ly) => { if (showPicker) bindPicker(ly, sel, () => syncRev(ly)); } });

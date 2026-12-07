@@ -116,7 +116,7 @@ function axRetroHTML() {
   const sugerida = Math.round(hora * (1 + ipca / 100) / 5) * 5;
   const real = a.hora;
   const conselho = !real ? '' : real < hora * 0.8
-    ? `A hora real do ano (${axR$(real)}) ficou bem abaixo da hora cobrada (${axR$(hora)}): antes de reajustar, o que mais pesa é estimar melhor as horas e cobrar as rodadas extras.`
+    ? `A hora real do ano (${axR$(real)}) ficou bem abaixo da hora cobrada (${axR$(hora)}): antes de reajustar, o que mais pesa é estimar melhor as horas e cobrar os ajustes extras.`
     : `A hora real do ano (${axR$(real)}) ${real >= hora ? 'passou' : 'ficou perto'} da hora cobrada (${axR$(hora)}): dá para reajustar com segurança.`;
   const top = a.cli.slice(0, 5);
   return `<div class="panel"><div class="panel-h"><h3>Retrospectiva ${ano}</h3><span class="grow"></span>${axOlhoBtn()}</div><div class="panel-b stack" style="gap:14px">

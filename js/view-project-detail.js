@@ -56,7 +56,7 @@ function projectDrawer(id, st) {
   if (!p) return `<div class="dh"><h2>Projeto removido</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" data-tip="Fechar">${icon('x')}</button></div>`;
   const a = agencyOf(p), c = clientOf(p);
   const agencyChip = a ? tag(String(a.name || '').trim().slice(0, 2).toUpperCase(), a.color, { fg: partyFg('agency', a.id) }) : '<span class="faint small">Direto</span>';
-  const tabs = [['time', 'Tempo'], ['overview', 'Visão geral'], ['tasks', `Tarefas (${db.where('tempo_tasks', t => t.project_id === id).length})`], ['content', 'Conteúdo'], ['revisions', `Revisões (${db.where('tempo_revisions', r => r.project_id === id).length})`], ['finance', 'Financeiro'], ['history', 'Histórico']];
+  const tabs = [['time', 'Tempo'], ['overview', 'Visão geral'], ['tasks', `Tarefas (${db.where('tempo_tasks', t => t.project_id === id).length})`], ['content', 'Conteúdo'], ['revisions', `Ajustes (${db.where('tempo_revisions', r => r.project_id === id).length})`], ['finance', 'Financeiro'], ['history', 'Histórico']];
   const areaSection = (loc) => st.areaEdit === loc ? pdContent(p, loc, st.areaDraft) : pdContentPreview(p, loc);
   const body = {
     overview: (project) => pdOverview(project, areaSection('overview')),
@@ -256,7 +256,7 @@ function pdOverview(p, areaHtml = '') {
     <div class="kpi" data-tip="Conversas com contatos de trabalho deste projeto fora do cronômetro (dentro dele já estão nas horas)"><span class="k">WhatsApp</span><span class="v">${waMs ? fmtH(waMs) : '—'}</span><span class="s">${waMs ? `total com horas: ${fmtH(ms + waMs)}` : 'nada fora do cronômetro'}</span></div>
     <div class="kpi"><span class="k">R$/hora efetivo</span><span class="v">${rate ? fmtMoney(rate) : '—'}</span><span class="s">${margemAoVivoHTML(p, rate) || (waMs && rateWa ? `com WhatsApp: ${fmtMoney(rateWa)}` : 'orçamento ÷ horas reais')}</span></div>
     <div class="kpi"><span class="k">Recebido</span><span class="v">${fmtMoney0(paidOf(p))}</span><span class="s">${p.budget ? 'de ' + fmtMoney(p.budget) : 'sem orçamento'}</span></div>
-    <div class="kpi"><span class="k">Revisões</span><span class="v">${revs}</span><span class="s">${p.revisions_included ?? 0} incluídas${revs > (p.revisions_included ?? 0) ? ` · <b style="color:var(--warn)">${revs - (p.revisions_included ?? 0)} extra</b>` : ''}</span></div>
+    <div class="kpi"><span class="k">Ajustes</span><span class="v">${revs}</span><span class="s">${p.revisions_included ?? 0} incluídas${revs > (p.revisions_included ?? 0) ? ` · <b style="color:var(--warn)">${revs - (p.revisions_included ?? 0)} extra</b>` : ''}</span></div>
   </div>
   <div class="props">
     <span class="k">Status</span><div>${comboBtn('work', p.status_id, 'proj-status', p.id)} <span class="small faint">propaga para tarefas que herdam</span></div>
@@ -396,14 +396,14 @@ function pdTime(p) {
 function pdRevisions(p) {
   const rs = db.where('tempo_revisions', r => r.project_id === p.id).sort((a, b) => a.number - b.number);
   const inc = p.revisions_included ?? 0;
-  return `<div class="row small muted">${inc} rodada(s) incluída(s) no orçamento · ${rs.length} registrada(s) · ${fmtH(revisionMs(p.id))} gastas em ajustes</div>
-  ${rs.map(r => { const ms = db.where('tempo_time_entries', e => e.revision_id === r.id).reduce((s, e) => s + entryMs(e), 0); return `<div class="panel"><div class="panel-h"><h3>Rodada ${r.number}</h3>${r.number > inc ? '<span class="tag c-orange">extra</span>' : ''}${r.resent_at ? `<span class="tag c-green">reenviada ${fmtDate(r.resent_at)}</span>` : '<span class="tag c-yellow">em ajuste</span>'}<span class="grow"></span><span class="mono small">${fmtDur(ms)}</span></div>
+  return `<div class="row small muted">${inc} ajuste(s) incluído(s) no orçamento · ${rs.length} registrada(s) · ${fmtH(revisionMs(p.id))} gastas em ajustes</div>
+  ${rs.map(r => { const ms = db.where('tempo_time_entries', e => e.revision_id === r.id).reduce((s, e) => s + entryMs(e), 0); return `<div class="panel"><div class="panel-h"><h3>Ajuste ${r.number}</h3>${r.number > inc ? '<span class="tag c-orange">extra</span>' : ''}${r.resent_at ? `<span class="tag c-green">reenviada ${fmtDate(r.resent_at)}</span>` : '<span class="tag c-yellow">em ajuste</span>'}<span class="grow"></span><span class="mono small">${fmtDur(ms)}</span></div>
     <div class="panel-b stack" style="gap:8px"><div>${esc(r.description)}</div><div class="small muted">Pedido em ${fmtDateTime(r.requested_at)}${r.requested_by ? ' por ' + esc(r.requested_by) : ''}</div>
-    <div class="row">${r.resent_at ? '' : `<button class="btn sm" data-x="rev-resent" data-id="${r.id}">Marcar reenvio agora</button>`}<button class="btn sm" data-x="rev-track" data-id="${r.id}">${icon('play')} Registrar tempo nesta rodada</button><button class="btn sm ghost danger" data-x="rev-del" data-tip="Excluir revisão" data-id="${r.id}">${icon('trash')}</button></div></div></div>`; }).join('')}
+    <div class="row">${r.resent_at ? '' : `<button class="btn sm" data-x="rev-resent" data-id="${r.id}">Marcar reenvio agora</button>`}<button class="btn sm" data-x="rev-track" data-id="${r.id}">${icon('play')} Registrar tempo neste ajuste</button><button class="btn sm ghost danger" data-x="rev-del" data-tip="Excluir revisão" data-id="${r.id}">${icon('trash')}</button></div></div></div>`; }).join('')}
   <form class="panel" data-form="add-rev"><div class="panel-h"><h3>Novo pedido de ajuste</h3></div><div class="panel-b stack">
     <div class="field"><label for="rv-desc">O que foi pedido *</label><textarea id="rv-desc" class="input" name="description" required></textarea></div>
     <div class="grid2"><div class="field"><label for="rv-by">Quem pediu</label><input id="rv-by" class="input" name="requested_by"></div><div class="field"><label for="rv-at">Data do pedido</label><input id="rv-at" type="datetime-local" class="input" name="requested_at" value="${toLocalInput(nowISO())}"></div></div>
-    <div><button class="btn primary">${icon('plus')} Registrar rodada ${rs.length + 1}</button></div></div></form>`;
+    <div><button class="btn primary">${icon('plus')} Registrar ajuste ${rs.length + 1}</button></div></div></form>`;
 }
 
 /* Projeto não cobrado (pessoal, por conta própria): quanto teria custado pela hora de trabalho.
@@ -567,7 +567,7 @@ function bindProjectDrawer(ly, id, st) {
     if (x === 'archive') { const pr = p(); db.update('tempo_projects', id, { archived: !pr.archived }); logEvent('project', id, 'archive', pr.archived ? 'Arquivado' : 'Desarquivado'); toast(pr.archived ? 'Projeto arquivado' : 'Projeto desarquivado'); }
     if (x === 'del-project') {
       const n = db.where('tempo_time_entries', e => e.project_id === id).length;
-      if (!await confirmBox({ title: 'Excluir projeto?', body: `Remove o projeto, suas tarefas, revisões, pagamentos e <b>${n} sessão(ões) de tempo</b>. Para só tirar da lista, use Arquivar.`, ok: 'Excluir tudo', danger: true })) return;
+      if (!await confirmBox({ title: 'Excluir projeto?', body: `Remove o projeto, suas tarefas, ajustes, pagamentos e <b>${n} sessão(ões) de tempo</b>. Para só tirar da lista, use Arquivar.`, ok: 'Excluir tudo', danger: true })) return;
       ['tempo_tasks', 'tempo_time_entries', 'tempo_revisions', 'tempo_payments', 'tempo_deadline_changes', 'tempo_status_history'].forEach(t => db.where(t, r => r.project_id === id).forEach(r => db.remove(t, r.id, true)));
       ly.close(); db.remove('tempo_projects', id); toast('Projeto excluído');
     }
@@ -601,8 +601,8 @@ function bindProjectDrawer(ly, id, st) {
     if (x === 'pd-ncpausa' || x === 'pd-ncocio') { const m = { ...(db.setting('projNaoCobrado', {}) || {}) }; const cur = m[id] || {}; const k = x === 'pd-ncpausa' ? 'pausa' : 'ocio'; const atual = k === 'pausa' ? cur.pausa !== false : cur.ocio === true; m[id] = { on: true, rate: pdNcDe(p()).rate, ...cur, [k]: !atual }; db.setSetting('projNaoCobrado', m); ly.refresh(); return; }
     if (x === 'pd-naocob' || x === 'pd-ncpadrao') { const m = { ...(db.setting('projNaoCobrado', {}) || {}) }; const cur = pdNcDe(p()); m[id] = x === 'pd-naocob' ? { ...(m[id] || {}), on: !cur.on, rate: cur.rate } : { ...(m[id] || {}), on: true, rate: null }; db.setSetting('projNaoCobrado', m); ly.refresh(); return; }
     if (x === 'rev-resent') { const r = db.get('tempo_revisions', bid); db.update('tempo_revisions', bid, { resent_at: nowISO() }, true); logEvent('revision', bid, 'resent', `Reenvio da rodada ${r.number}`, null, null, { project_id: id }); db.emit(); }
-    if (x === 'rev-track') { const pr = p(); const c = clientOf(pr); ly.close(); openStartModal({ agency_id: c?.agency_id || '__none', client_id: pr.client_id, project_id: pr.id }); toast('Ao encerrar, abra a sessão e vincule à rodada.'); }
-    if (x === 'rev-del') { if (!await confirmBox({ title: 'Excluir rodada?', body: 'As sessões vinculadas continuam, sem o vínculo.', ok: 'Excluir', danger: true })) return; db.where('tempo_time_entries', e => e.revision_id === bid).forEach(e => db.update('tempo_time_entries', e.id, { revision_id: null }, true)); db.remove('tempo_revisions', bid); }
+    if (x === 'rev-track') { const pr = p(); const c = clientOf(pr); ly.close(); openStartModal({ agency_id: c?.agency_id || '__none', client_id: pr.client_id, project_id: pr.id }); toast('Ao encerrar, abra a sessão e vincule ao ajuste.'); }
+    if (x === 'rev-del') { if (!await confirmBox({ title: 'Excluir ajuste?', body: 'As sessões vinculadas continuam, sem o vínculo.', ok: 'Excluir', danger: true })) return; db.where('tempo_time_entries', e => e.revision_id === bid).forEach(e => db.update('tempo_time_entries', e.id, { revision_id: null }, true)); db.remove('tempo_revisions', bid); }
     if (x === 'pay-del') { const pay = db.get('tempo_payments', bid); if (!await confirmBox({ title: 'Excluir pagamento?', body: `${fmtMoney(pay.amount)} de ${fmtDate(pay.date)}.`, ok: 'Excluir', danger: true })) return; db.remove('tempo_payments', bid, true); logEvent('payment', bid, 'payment_deleted', `Pagamento de ${fmtMoney(pay.amount)} excluído`, null, null, { project_id: id }); db.emit(); }
   });
   ly.box.addEventListener('keydown', (e) => {
@@ -642,7 +642,7 @@ function bindProjectDrawer(ly, id, st) {
       if (!f.description.trim()) return toast('Descreva o pedido de ajuste.');
       const n = db.where('tempo_revisions', r => r.project_id === id).length + 1;
       const r = db.insert('tempo_revisions', { project_id: id, number: n, description: f.description.trim(), requested_by: f.requested_by, requested_at: fromLocalInput(f.requested_at) || nowISO(), resent_at: null, notes: '' }, true);
-      logEvent('revision', r.id, 'revision', `Pedido de ajuste ${n}: ${r.description}`, null, null, { project_id: id }); db.emit(); toast(`Rodada ${n} registrada`);
+      logEvent('revision', r.id, 'revision', `Pedido de ajuste ${n}: ${r.description}`, null, null, { project_id: id }); db.emit(); toast(`Ajuste ${n} registrado`);
     }
     if (kind === 'add-pay') {
       const amount = numIn(f.amount); if (!amount) return toast('Informe o valor recebido.');

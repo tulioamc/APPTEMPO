@@ -68,7 +68,7 @@ VIEWS.metas = () => ({
   html: (() => { const analSem = prodAnaliseHTML(prodWeeklyLatest(), 'Análise da semana', 'A análise da semana aparece aqui depois da primeira geração, toda segunda às 7h13 (Recife).'); const analMes = prodAnaliseHTML(prodMensalLatest(), 'Análise do mês', 'A análise do mês aparece aqui depois da primeira geração, no dia 1 às 7h20 (Recife).'); const prod = prodMetasHTML(); const fin = metasFinanceiroHTML(); const port = metasPortfolioHTML(); return `<div class="stack" style="gap:14px">${analSem}${analMes}${fin}${port}${relClienteFormHTML()}<span class="lbl">Produtividade</span>${prod}</div>`; })(),
 });
 
-/* Relatório mensal do cliente: só o que interessa a ele (horas nos projetos dele, rodadas de alteração e previsto).
+/* Relatório mensal do cliente: só o que interessa a ele (horas nos projetos dele, ajustes e previsto).
    Sem valores internos de hora, produtividade, distração ou pausa. */
 function relMsNoMes(e, a, b) {
   return (e.segments || []).reduce((t, s) => {
@@ -80,7 +80,7 @@ function relMsNoMes(e, a, b) {
 function relClienteFormHTML() {
   const cls = db.all('tempo_clients').filter(c => !c.archived).sort((x, y) => String(x.name).localeCompare(String(y.name), 'pt-BR'));
   const mk = ymd(new Date()).slice(0, 7);
-  return `<div class="panel"><div class="panel-h"><h3>Relatório mensal do cliente</h3><span class="small muted">para enviar ao cliente: só horas, entregas e rodadas</span></div><div class="panel-b"><div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end">
+  return `<div class="panel"><div class="panel-h"><h3>Relatório mensal do cliente</h3><span class="small muted">para enviar ao cliente: só horas, entregas e ajustes</span></div><div class="panel-b"><div class="row" style="flex-wrap:wrap;gap:8px;align-items:flex-end">
     <div class="field" style="min-width:220px"><label for="rc-cli">Cliente</label><select id="rc-cli" class="input">${cls.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
     <div class="field" style="max-width:180px"><label for="rc-mes">Mês</label><input id="rc-mes" type="month" class="input" value="${mk}"></div>
     <button class="btn primary" data-act="rel-cliente-gerar">Gerar relatório</button></div></div></div>`;
@@ -113,7 +113,7 @@ function openRelatorioCliente(cid, mk) {
       <div class="stack" style="gap:4px"><b style="font-size:18px">${esc(cli.name)}</b><span class="small muted">Período: ${esc(mesNome)}</span></div>
       <div class="row between" style="flex-wrap:wrap;gap:8px"><span>Horas trabalhadas no mês</span><b class="mono">${fmtDur(totalMes)}</b></div>
       ${(() => { const u = typeof feeUsoMes === 'function' ? feeUsoMes(cid, mk) : null; if (!u || !u.lim) return ''; const pc = u.usedH / u.lim * 100; return `<div class="row between" style="flex-wrap:wrap;gap:8px"><span>Horas do fee mensal${u.k.startsWith('agency') ? ' (' + esc(u.nome) + ')' : ''}</span><b class="mono">${fmtH(u.usedH * 36e5).replace(':', 'h')} de ${String(u.lim).replace('.', ',')} h (${Math.round(pc)}%)</b></div>${pc > 100 ? `<div class="small">Passou ${fmtH((u.usedH - u.lim) * 36e5).replace(':', 'h')} do limite do fee neste mês.</div>` : ''}`; })()}
-      <table class="tbl"><thead><tr><th>Projeto</th><th>Horas no mês</th><th>Horas no total</th><th>Previsto</th><th>Rodadas de alteração</th></tr></thead><tbody>${linhasHTML}</tbody></table>
+      <table class="tbl"><thead><tr><th>Projeto</th><th>Horas no mês</th><th>Horas no total</th><th>Previsto</th><th>Ajustes</th></tr></thead><tbody>${linhasHTML}</tbody></table>
       <span class="small muted">Gerado em ${esc(new Date().toLocaleDateString('pt-BR'))}. Horas são tempo líquido de trabalho, sem pausas.</span>
     </div>` });
   return l;
