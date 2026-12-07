@@ -200,7 +200,7 @@ enum ICloudTerapias {
 
 /// WhatsApp Desktop: mensagens que você mandou (por contato e por dia) e notas fiscais / comprovantes
 /// enviados nas conversas de terapia. Lê só nome da conversa, tipo, data e se a mensagem foi sua;
-/// o texto das mensagens (ZTEXT) nunca é lido (exceção: na conversa da Alice, só as mensagens dela com "menstru…" ou "cistite"). Os arquivos (PDF/foto) são lidos no próprio Mac.
+/// o texto das mensagens (ZTEXT) nunca é lido (exceção: na conversa da Alice, só as mensagens com "menstru…", "cistite" ou o link de cobrança do Nubank). Os arquivos (PDF/foto) são lidos no próprio Mac.
 /// Precisa de Acesso Total ao Disco para o Tempo (Ajustes do Sistema > Privacidade e Segurança).
 final class WhatsAppMonitor {
     /// Contagem de hoje e de ontem -> window.TempoBridge.reportWhatsApp (chamado na thread principal).
@@ -346,7 +346,7 @@ final class WhatsAppMonitor {
         select m.Z_PK, m.ZMESSAGEDATE + ?, m.ZTEXT
         from ZWAMESSAGE m join ZWACHATSESSION s on m.ZCHATSESSION = s.Z_PK
         where s.ZSESSIONTYPE = 0 and s.ZPARTNERNAME like ? and m.ZMESSAGEDATE + ? >= ? and m.Z_PK > ?
-          and (m.ZTEXT like '%menstru%' or m.ZTEXT like '%cistite%' or m.ZTEXT like '%cistíte%')
+          and (m.ZTEXT like '%menstru%' or m.ZTEXT like '%cistite%' or m.ZTEXT like '%cistíte%' or m.ZTEXT like '%nubank.com.br/cobranca%')
         order by m.Z_PK
         """
         var stmt: OpaquePointer?
@@ -363,9 +363,11 @@ final class WhatsAppMonitor {
         while sqlite3_step(stmt) == SQLITE_ROW {
             let pk = sqlite3_column_int64(stmt, 0)
             let t = texto(stmt, 2) ?? ""
-            let tipo = t.range(of: "menstru", options: [.caseInsensitive, .diacriticInsensitive]) != nil ? "M" : "C"
+            // Cobrança da psicóloga (link de Pix do Nubank): vai com o texto inteiro para o site lançar valor e link (V3.04.19)
+            let ehCobranca = t.range(of: "nubank.com.br/cobranca", options: .caseInsensitive) != nil
+            let tipo = ehCobranca ? "K" : (t.range(of: "menstru", options: [.caseInsensitive, .diacriticInsensitive]) != nil ? "M" : "C")
             var item: [String: Any] = ["id": "wa\(pk)", "ts": sqlite3_column_double(stmt, 1), "tipo": tipo, "curta": t.count <= 60]
-            if t.count <= 60 { item["texto"] = t }
+            if t.count <= 60 || ehCobranca { item["texto"] = t }
             out.append(item)
             ultimo = max(ultimo, pk)
         }
@@ -708,6 +710,32 @@ final class WhatsAppMonitor {
                 if ehDiarista, ICloudTerapias.disponivel, ["png", "jpg", "jpeg", "pdf"].contains(ext) {
                     let am = anoMes
                     salvo = (try? ICloudTerapias.salvarComprovantePF(anoMes: am, nome: "\(quemPaga)_\(am)_Comprovante.\(ext)", dados: dados))?.path
+                }
+                let item: [String: Any] = ["id": sha, "contato": nome, "tipo": "tempo", "texto": texto,
+                                           "data": diaFmt.string(from: data), "arquivo": salvo ?? NSNull()]
+                reg[sha] = ["enviado": false, "item": item]
+                mudou = true
+                lidos += 1
+                continue
+            }
+            // Alice Pires, imagem: só interessa o comprovante de Pix da psicóloga ("KM Psicologia") que você manda. Lê o texto no próprio Mac;
+            // se não for esse comprovante, descarta (nada é guardado nem enviado). Cópia em _FINANCEIRO/PF/COMPROVANTES e o site liga à despesa "Psicóloga (Alice)". (V3.04.19)
+            if WhatsAppMonitor.chave(nome).contains("alice pires"), ["png", "jpg", "jpeg"].contains(URL(fileURLWithPath: caminho).pathExtension.lowercased()) {
+                guard let arquivo = candidatos.first(where: { fm.fileExists(atPath: $0.path) }),
+                      let dados = try? Data(contentsOf: arquivo) else { continue }
+                let sha = WhatsAppMonitor.sha256(dados)
+                if let r = reg[sha] as? [String: Any] {
+                    if !reler || (r["enviado"] as? Bool) != true { continue }
+                }
+                guard let texto = textoDoArquivo(arquivo, dados) else { continue }
+                let ehPsic = texto.range(of: "km\\s*psicolog", options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) != nil
+                    && texto.range(of: "pix|comprovante|transfer", options: [.regularExpression, .caseInsensitive]) != nil
+                if !ehPsic { reg[sha] = ["enviado": true]; mudou = true; continue }
+                let data = Date(timeIntervalSince1970: coreData + WhatsAppMonitor.epocaCoreData)
+                let anoMes = janelaMes(data)
+                var salvo: String?
+                if ICloudTerapias.disponivel {
+                    salvo = (try? ICloudTerapias.salvarComprovantePF(anoMes: anoMes, nome: "PsicologaAlice_\(anoMes)_Comprovante.\(arquivo.pathExtension.lowercased())", dados: dados))?.path
                 }
                 let item: [String: Any] = ["id": sha, "contato": nome, "tipo": "tempo", "texto": texto,
                                            "data": diaFmt.string(from: data), "arquivo": salvo ?? NSNull()]

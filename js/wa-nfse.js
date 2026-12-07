@@ -159,7 +159,7 @@ function nfseReport(itens) {
   itens.forEach(it => {
     try {
       /* grupo "tempo": tudo o que você joga lá (protocolos de reembolso etc.) */
-      if (nfseChave(it.contato) === 'tempo') { if (typeof tempoReport === 'function') tempoReport(it); recebidos.push(it.id); return; }
+      if (nfseChave(it.contato) === 'tempo' || it.tipo === 'tempo') { if (typeof tempoReport === 'function') tempoReport(it); recebidos.push(it.id); return; }
       /* conversa com a Alyne (Fênix): são as notas EMITIDAS por você; vão para Notas fiscais (mesma leitura da pasta do iCloud) */
       if (/alyne|fenix/.test(nfseChave(it.contato))) { if (typeof nfReport === 'function') nfReport([{ id: it.id, arquivo: it.arquivo || '', texto: it.texto || '' }], []); recebidos.push(it.id); return; }
       if (it.tipo === 'energia') { energiaReport(it); recebidos.push(it.id); return; }

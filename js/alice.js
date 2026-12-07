@@ -66,6 +66,7 @@ function alReport(itens) {
   (itens || []).forEach(it => {
     if (!it || !it.id || vistos.has(it.id)) return;
     vistos.add(it.id); novo = true;
+    if (it.tipo === 'K') { try { if (typeof psicCobrancaReport === 'function' && psicCobrancaReport(it)) avisos++; } catch (e) { console.warn('psicCobrancaReport', e); } return; }   // cobrança da psicóloga (V3.04.19)
     const tipo = it.tipo === 'M' ? 'M' : 'C';
     const dia = alDataDoTexto(it.texto, Number(it.ts) || Date.now() / 1000);
     if (alTem(dia, tipo) || abertos.has(`${dia}|${tipo}`)) return;      // já marcado, ou já perguntei desse dia
@@ -131,7 +132,7 @@ ACTIONS['alice-painel'] = () => {
   const c = alCiclos(); const prox = c.prev[0];
   openLayer({ html: `<div class="dh">${icon('calendar')}<h2>Ciclo da Alice</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack" style="gap:10px">
-      <div class="small muted">O app do Mac olha o WhatsApp da Alice uma vez por dia e pergunta (nos Avisos) se ela teve cistite ou menstruou. Só lê as mensagens dessa conversa (dela e suas) com essas palavras.</div>
+      <div class="small muted">O app do Mac olha o WhatsApp da Alice uma vez por dia e pergunta (nos Avisos) se ela teve cistite ou menstruou. Só lê as mensagens dessa conversa (dela e suas) com essas palavras, o link de cobrança do Nubank da psicóloga e o comprovante de Pix para a KM Psicologia.</div>
       <div class="row" style="gap:8px;align-items:center"><span class="grow">Última varredura</span><b id="al-ultima" data-tip="Quando o app do Mac olhou o WhatsApp da Alice pela última vez">${esc(alUltimaTexto())}</b></div>
       <label class="row" style="gap:8px;align-items:center"><span class="grow">Procurar todo dia às</span><input type="text" inputmode="numeric" maxlength="5" placeholder="00:00" autocomplete="off" class="input hora" value="${esc(alHorario())}" data-on="alice-horario" data-tip="Horário da varredura diária. Se o app estiver fechado ou o WhatsApp não estiver aberto, roda assim que abrir."></label>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-act="alice-procurar" data-tip="${esc(isMacApp() ? 'Lê o WhatsApp da Alice agora, sem esperar o horário' : 'Só funciona no app do Mac')}">${icon('search')} Procurar agora</button></div>

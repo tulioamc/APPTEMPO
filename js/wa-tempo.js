@@ -80,6 +80,7 @@ const TEMPO_PAGAMENTOS = [
   { quem: /genier/i, linha: /^diarista/i, rotulo: 'Genier (diarista)' },
   { quem: /f[êe]nix|nibo|pjbank/i, linha: /^f[êe]nix/i, rotulo: 'Fênix' },
   { quem: /isaac|escola|col[ée]gio/i, linha: /^escola/i, rotulo: 'Escola do Rafa' },
+  { quem: /km\s*psicolog/i, linha: /^psic[óo]loga/i, rotulo: 'Psicóloga (Alice)' },   // 07/12: destino do Pix = "KM Psicologia"
 ];
 const tempoEhComprovante = (t) => /pix|comprovante|transfer[êe]ncia/i.test(String(t || ''));
 function tempoPagamentoDe(texto) {
@@ -154,4 +155,30 @@ function tempoReport(it) {
     if (Array.isArray(res.protocolos) && res.protocolos.length) { aplicar(res.protocolos.map(p => ({ sr: String(p.sr).replace(/\D/g, ''), valor: Number(p.valor) || null, protocolo: p.protocolo ? String(p.protocolo).replace(/\D/g, '') : null })).filter(p => p.sr.length === 10)); db.emit(); }
     else aviso('tempo:' + it.id, 'Grupo "tempo": não sei o que fazer com isto', `${res.outro || 'Conteúdo não reconhecido'}. Ainda não tenho rotina para esse tipo de coisa.`);
   }).catch(e => { aviso('tempo:' + it.id, 'Grupo "tempo": não consegui ler o que chegou', e.message === 'sem chave' ? 'Não é um protocolo que eu conheça e não há chave da API nos Ajustes para eu tentar entender.' : `A API não respondeu (${e.message}).`); db.emit(); });
+}
+
+
+/* COBRANÇA DA PSICÓLOGA DA ALICE (link do Nubank no WhatsApp da Alice) — V3.04.19
+   O Mac manda { id, ts, tipo: 'K', texto } com o texto da mensagem. Lança o valor e o link (LINK FATURA) na despesa
+   "Psicóloga (Alice)" aberta do mês. O valor é sempre múltiplo de R$ 137,50 (uma sessão): se não for, só avisa e não lança. */
+const PSIC_SESSAO = 137.5;
+const psicMultiplo = (v) => Number.isFinite(v) && v > 0 && Math.abs(v / PSIC_SESSAO - Math.round(v / PSIC_SESSAO)) < 1e-6;
+function psicCobrancaReport(it) {
+  const texto = String(it.texto || '');
+  const link = (texto.match(/https:\/\/nubank\.com\.br\/cobranca\/[\w-]+/i) || [])[0];
+  const m = texto.match(/R\$\s?([\d.]+,\d{2})/); const valor = m ? Number(m[1].replace(/\./g, '').replace(',', '.')) : null;
+  if (!link || !valor || typeof addNotice !== 'function') return false;
+  const chave = 'psic:' + it.id;
+  if (db.all('tempo_notices').some(x => x.key === chave)) return false;
+  const dia = new Date((Number(it.ts) || Date.now() / 1000) * 1000);
+  const row = tempoLinhaDespesa({ linha: /^psic[óo]loga/i }, ymd(dia).slice(0, 7));
+  const aviso = (title, body) => addNotice({ kind: 'reembolso', key: chave, title, body, entity: 'expense', data: {} });
+  if (!row) { aviso(`Cobrança da psicóloga: ${fmtMoney(valor)}`, 'Não achei a despesa "Psicóloga (Alice)" em aberto. Lance na mão em Despesas.'); return true; }
+  const nota = String(row.note || '').includes(link) ? row.note : [String(row.note || '').trim(), `LINK FATURA: ${link}`].filter(Boolean).join(' · ');
+  const sessoes = Math.round(valor / PSIC_SESSAO);
+  if (!psicMultiplo(valor)) { db.update('tempo_expenses', row.id, { note: nota }, true); aviso(`Cobrança da psicóloga: ${fmtMoney(valor)} não bate com as sessões`, `Cada sessão é R$ 137,50 e esse valor não é múltiplo disso. Guardei só o link em "${row.name}" de ${row.month}; confira o valor com ela.`); return true; }
+  if (row.amount && !nfseIgual(row.amount, valor)) { db.update('tempo_expenses', row.id, { note: nota }, true); aviso(`Cobrança da psicóloga: ${fmtMoney(valor)} (${sessoes} sessões)`, `A despesa "${row.name}" de ${row.month} tem ${fmtMoney(row.amount)}. Guardei o link e deixei o valor como estava; ajuste em Despesas se o novo estiver certo.`); return true; }
+  db.update('tempo_expenses', row.id, { note: nota, amount: valor }, true);
+  aviso(`Cobrança da psicóloga: ${fmtMoney(valor)} (${sessoes} sessões) lançada`, `Despesa "${row.name}" de ${row.month}: valor e link do Nubank na Anotação.`);
+  return true;
 }
