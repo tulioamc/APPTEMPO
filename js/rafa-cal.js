@@ -117,7 +117,10 @@ const rcFh1 = (h) => { const t = Math.round(h * 60), H = Math.floor(t / 60), M =
 
 /* O que o Tulio tem de fazer entra no Calendário dele (bloco fixo "Rafa: …") */
 function rcFixosTulio(dia) {
-  return rcDemandas(dia).filter(d => d.quem === 'T' && !d.dorme && !d.auto).map(d => [d.ini, d.fim, 'Rafa: ' + d.titulo, { grupo: 'rafa-' + d.id, rid: 'rc-' + d.id, ajustado: false, flex: false, real: false, pin: true, rafaCal: true }]);
+  /* Itens "quem dormiu leva" que caíram no Tulio entram também (ex.: Fabi/Sarah (AT) · casa do Túlio), menos os que a rotina pessoal dele já tem no mesmo horário com o Rafa no nome (ex.: Levar o Rafa à escola). */
+  const minhas = typeof planoRotinaDoDia === 'function' ? planoRotinaDoDia(dia).filter(r => planoRegraVale(r, dia) && /rafa/i.test(r.nome || '')).map(r => [Number(r.ini), Number(r.fim)]) : [];
+  const jaTem = (d) => /levar|buscar|escola|acordar/i.test(d.titulo) || minhas.some(([a, b]) => Math.min(b, d.fim) - Math.max(a, d.ini) > 0.01);
+  return rcDemandas(dia).filter(d => d.quem === 'T' && !d.auto && (!d.dorme || !jaTem(d))).map(d => [d.ini, d.fim, 'Rafa: ' + d.titulo, { grupo: 'rafa-' + d.id, rid: 'rc-' + d.id, ajustado: false, flex: false, real: false, pin: true, rafaCal: true }]);
 }
 
 /* Compromissos do Rafa (não rotina) com outra pessoa: aparecem no Calendário do Tulio, sem ocupar o horário dele. */
