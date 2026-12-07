@@ -1047,7 +1047,7 @@ function todoTodasHTML(all) {
     const open = abertos.includes(k);
     const conta = [abertas ? `${n2(abertas)} ${abertas === 1 ? 'aberta' : 'abertas'}` : '', feitas ? `${n2(feitas)} ${feitas === 1 ? 'concluída' : 'concluídas'}` : '', late ? `<span class="late">${n2(late)} ${late === 1 ? 'atrasada' : 'atrasadas'}</span>` : ''].filter(Boolean).join(' · ');
     const ord = [...todoManualSort(it.filter(n => n.status !== 'done')), ...it.filter(n => n.status === 'done').sort((a, b) => String(a.decided_at).localeCompare(String(b.decided_at)))];
-    return `<div class="todo-day"><button class="todo-dayh" data-act="todo-dia" data-day="${k}">${icon(open ? 'chevD' : 'chevR')} ${k === todoToday() ? 'Hoje · ' : ''}${d}.${m}.${y} <span class="small muted" style="margin-left:8px">${conta}</span></button>${open ? ord.map(todoItemHTML).join('') : ''}</div>`;
+    return `<div class="todo-day"><button class="todo-dayh" data-act="todo-dia" data-day="${k}" aria-expanded="${open}" data-tip="${open ? 'Fechar' : 'Abrir'} este dia"><span class="todo-dayh-chev">${icon(open ? 'chevD' : 'chevR')}</span>${k === todoToday() ? 'Hoje · ' : ''}${d}/${m}${Number(y) === new Date().getFullYear() ? '' : '/' + y} <span class="small muted" style="margin-left:8px">${conta}</span></button>${open ? ord.map(todoItemHTML).join('') : ''}</div>`;
   }).join('');
 }
 ACTIONS['todo-dia'] = (el) => {

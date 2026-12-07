@@ -6010,3 +6010,36 @@ html.v3 input.input[type="date"]:not(.dcurta-n)::-webkit-calendar-picker-indicat
 .td-modal .td-ck { display: inline-flex; align-items: center; gap: 8px; height: var(--ctl-h, 38px); white-space: nowrap; }
 .td-modal .td-compromisso { padding-top: 4px; }
 .td-modal .td-linha > .grow ~ .field { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+
+/* V3.04.03 — Cor do check (regra do Tulio, 07/12, substitui a da V3.03.104):
+   VERDE só em check de conclusão ou positivo (to-do feito, "marcar como feito", aprovado). Formato sempre o mesmo (círculo com tique).
+   Qualquer outro checkbox (opção, filtro, alarme, compromisso, seleção): PRETO com tique branco; em fundo escuro, BRANCO com tique preto.
+   Check de conclusão em fundo verde continua invertido (preto com tique branco). Para um check novo de conclusão, use a classe .ck-ok. */
+html.v3 input[type=checkbox]:checked,
+html.v3 .todo input[type=checkbox]:checked,
+html.v3 .side-panel .todo input[type=checkbox]:checked {
+  background-color: #121212; border: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E");
+}
+html.v3 input[type=checkbox][data-act="todo-toggle"]:checked,
+html.v3 input[type=checkbox][data-act="resumo-chk"]:checked,
+html.v3 input[type=checkbox][data-act="wa-rev"][data-v="ok"]:checked,
+html.v3 .pl-evento.todo.feito input[type=checkbox]:checked,
+html.v3 input[type=checkbox].ck-ok:checked {
+  background-color: var(--ok); border: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23121212' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E");
+}
+/* fundo escuro (barra lateral, moldura, botão/cartão preto): branco com tique preto */
+html.v3 :is(.sidebar, .nav, .fundo-escuro, .btn.primary) input[type=checkbox]:checked:not([data-act="todo-toggle"]):not(.ck-ok) {
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23121212' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E");
+}
+/* conclusão sobre fundo verde (linha feita do Hoje): continua invertido */
+html.v3 .hj-l.feita input[type=checkbox]:checked {
+  background-color: #121212;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E");
+}
+/* V3.04.03 — cabeçalho de dia na aba "Todas" do To-do: chevron dentro de círculo de 22px (antes o ícone crescia e ocupava a lista) */
+html.v3 .todo-dayh { gap: 8px; }
+html.v3 .todo-dayh .todo-dayh-chev { width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--surface-3); display: inline-grid; place-items: center; }
+html.v3 .todo-dayh .todo-dayh-chev svg { width: 14px; height: 14px; }
