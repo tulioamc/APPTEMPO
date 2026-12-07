@@ -311,6 +311,30 @@ function projEntregaDasTarefas(pid) {
   seq.forEach(x => { if (x.tipo === 'tarefa') pend.push(x.t.id); else { pend.forEach(id => { m[id] = x.e; }); pend = []; } });
   return m;
 }
+/* V3.04.05 — Prazo do projeto = o último deadline da lista (regra do Tulio, 07/12). Só vale para projetos que têm
+   deadlines na lista. Se o último item (sem contar a tarefa fixa de Reuniões) é um deadline com data, o prazo do projeto
+   é essa data/hora; se depois dele há tarefa (ex.: um ajuste), o projeto fica sem prazo até haver um deadline no fim. */
+function projPrazoDaLista(pid) {
+  if (!projEntregas(pid).length) return undefined;
+  const seq = projSequencia(pid).filter(x => x.tipo === 'entrega' || !ehReuniaoTk(x.t));
+  const u = seq[seq.length - 1];
+  return u && u.tipo === 'entrega' && u.e.dia ? { deadline: u.e.dia, deadline_time: u.e.hora || null } : { deadline: null, deadline_time: null };
+}
+function projPrazoSincronizar(pid) {
+  const p = db.get('tempo_projects', pid); if (!p) return false;
+  const alvo = projPrazoDaLista(pid); if (!alvo) return false;
+  if ((p.deadline || null) === alvo.deadline && (p.deadline_time || null) === alvo.deadline_time) return false;
+  const patch = { deadline: alvo.deadline, deadline_time: alvo.deadline_time };
+  if (!p.deadline_original && alvo.deadline) patch.deadline_original = alvo.deadline;
+  db.update('tempo_projects', pid, patch, true);
+  logEvent('project', pid, 'deadline', alvo.deadline ? `Prazo segue o último deadline: ${fmtDate(alvo.deadline)}${alvo.deadline_time ? ' ' + alvo.deadline_time : ''}` : 'Sem prazo: há tarefa depois do último deadline', p.deadline || null, alvo.deadline);
+  return true;
+}
+function projPrazosSincronizar() {
+  let mudou = false;
+  Object.keys(db.setting('projEntregas', {}) || {}).forEach(pid => { if (projPrazoSincronizar(pid)) mudou = true; });
+  if (mudou) db.emit();
+}
 const entregaData = (e) => e && e.dia ? new Date(`${e.dia}T${e.hora || '19:00'}:00`) : null;
 /* Prazo da tarefa criada por último no projeto (tarefa nova começa com ele). */
 function ultimoPrazoDoProjeto(pid) {
@@ -406,7 +430,7 @@ function createAdjustTask(t, newDate, reason) {
   const base = t.name.replace(ADJUST_RE, '');
   const n = db.where('tempo_tasks', x => x.project_id === t.project_id && x.name.replace(ADJUST_RE, '') === base && ADJUST_RE.test(x.name)).length + 1;
   const todo = db.where('tempo_status_options', s => s.kind === 'work' && s.category === 'todo')[0];
-  const nt = db.insert('tempo_tasks', { project_id: t.project_id, parent_id: t.parent_id || null, name: `${base} (Ajuste ${String(n).padStart(2, '0')})`, status_id: todo?.id || t.status_id, status_inherited: false, deadline: newDate, notes: reason || '', order: 99, work_type_id: t.work_type_id || null }, true);
+  const nt = db.insert('tempo_tasks', { project_id: t.project_id, parent_id: t.parent_id || null, name: `${base} (Ajuste ${String(n).padStart(2, '0')})`, status_id: todo?.id || t.status_id, status_inherited: false, deadline: newDate, notes: reason || '', order: Math.max(99, ...db.where('tempo_tasks', x => x.project_id === t.project_id && (x.parent_id || null) === (t.parent_id || null)).map(x => Number(x.order) || 0)) + 1, work_type_id: t.work_type_id || null }, true);
   logEvent('task', nt.id, 'created', `Ajuste ${String(n).padStart(2, '0')} de “${base}”${reason ? ' — ' + reason : ''}`, null, null, { project_id: t.project_id });
   // V3.04.04: ajuste reabre o projeto concluído, que volta para "A fazer"
   const pr = db.get('tempo_projects', t.project_id);
@@ -414,6 +438,7 @@ function createAdjustTask(t, newDate, reason) {
     db.update('tempo_projects', pr.id, { status_id: todo.id }, true);
     logEvent('project', pr.id, 'status', `Status: ${statusName(pr.status_id)} → ${todo.name} (reaberto por ajuste)`, pr.status_id, todo.id);
   }
+  projPrazoSincronizar(t.project_id);
   db.emit();
   return nt;
 }

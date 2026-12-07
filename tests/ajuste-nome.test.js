@@ -24,3 +24,22 @@ test('ajuste reabre projeto concluído e ele volta para A fazer', () => {
   m.createAdjustTask(t, null, '');
   assert.equal(m.db.get('tempo_projects', p.id).status_id, 's-todo');
 });
+
+test('prazo do projeto = último deadline da lista; ajuste depois dele deixa o projeto sem prazo', () => {
+  const m = load(['js/store.js', 'js/domain.js'], ['db', 'createAdjustTask', 'projPrazoDaLista', 'projPrazoSincronizar', 'projEntregasSalvar'], { logEvent() {}, statusName: () => '' });
+  m.db.data = m.db.empty(); m.db.loaded = true;
+  m.db.data.tempo_status_options = [{ id: 's-todo', kind: 'work', category: 'todo', name: 'A fazer' }, { id: 's-done', kind: 'work', category: 'done', name: 'Concluído' }];
+  const p = m.db.insert('tempo_projects', { name: 'P', status_id: 's-done', deadline: '2026-12-01' }, true);
+  const a = m.db.insert('tempo_tasks', { project_id: p.id, name: 'A', status_id: 's-done', order: 0 }, true);
+  const b = m.db.insert('tempo_tasks', { project_id: p.id, name: 'B', status_id: 's-done', order: 1 }, true);
+  m.projEntregasSalvar(p.id, [{ id: 'e1', nome: 'Entrega 1', dia: '2026-12-03', hora: '18:00', depois: a.id }, { id: 'e2', nome: 'Final', dia: '2026-12-05', hora: null, depois: b.id }]);
+  m.projPrazoSincronizar(p.id);
+  assert.equal(m.db.get('tempo_projects', p.id).deadline, '2026-12-05');
+  const aj = m.createAdjustTask(b, null, '');
+  assert.ok(aj.order > b.order);
+  assert.equal(m.db.get('tempo_projects', p.id).deadline, null);
+  m.projEntregasSalvar(p.id, [...m.db.setting('projEntregas')[p.id], { id: 'e3', nome: 'Ajuste', dia: '2026-12-10', hora: '12:00', depois: aj.id }]);
+  m.projPrazoSincronizar(p.id);
+  const pr = m.db.get('tempo_projects', p.id);
+  assert.equal(pr.deadline, '2026-12-10'); assert.equal(pr.deadline_time, '12:00');
+});

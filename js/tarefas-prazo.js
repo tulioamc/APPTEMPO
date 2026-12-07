@@ -96,7 +96,7 @@ async function tkAlerta(t, k) {
   if (v === 'resolver') return tkResolver(t.project_id);
   if (v === 'entrega') { const [dia, hora] = fimTxt.split(' '); if (dia !== t.deadline) { if (!await taskDeadlineFlow(t, dia)) return; } db.update('tempo_tasks', t.id, { deadline_time: hora }); }
   if (v === 'cabe') db.update('tempo_tasks', t.id, { est_min: r.aviso.cabe });
-  if (v === 'antes') { TK_ABERTAS.add(r.antes.id); render(); setTimeout(() => document.querySelector(`[data-pd="tprev"][data-id="${r.antes.id}"]`)?.focus(), 80); }
+  if (v === 'antes') { TK_ABERTAS.clear(); TK_ABERTAS.add(r.antes.id); render(); setTimeout(() => document.querySelector(`[data-pd="tprev"][data-id="${r.antes.id}"]`)?.focus(), 80); }
 }
 /* Janela com botões de escolha; devolve a chave escolhida ou null. */
 function choiceBox({ title, body, opts }) {

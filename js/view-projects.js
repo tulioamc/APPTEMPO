@@ -161,7 +161,7 @@ function projectTable(list) {
 }
 ACTIONS['proj-open'] = (el) => {
   const tk = el.dataset.tk;   // bloco de tarefa no Calendário: abre o projeto já na tarefa, aberta e destacada
-  if (tk && typeof TK_ABERTAS !== 'undefined') TK_ABERTAS.add(tk);
+  if (tk && typeof TK_ABERTAS !== 'undefined') { TK_ABERTAS.clear(); TK_ABERTAS.add(tk); }
   openProject(el.dataset.id, el.dataset.tab || 'time');
   if (tk) setTimeout(() => { const r = document.querySelector(`[data-pd="tname"][data-id="${tk}"]`)?.closest('.tk'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('tk-foco'); setTimeout(() => r.classList.remove('tk-foco'), 2000); } }, 120);
 };
