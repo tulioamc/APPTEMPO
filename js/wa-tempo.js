@@ -80,6 +80,7 @@ const TEMPO_PAGAMENTOS = [
   { quem: /genier/i, linha: /^diarista/i, rotulo: 'Genier (diarista)' },
   { quem: /f[êe]nix|nibo|pjbank/i, linha: /^f[êe]nix/i, rotulo: 'Fênix' },
   { quem: /isaac|escola|col[ée]gio/i, linha: /^escola/i, rotulo: 'Escola do Rafa' },
+  { quem: /cassi|caixa de assist[êe]ncia dos funcion/i, linha: /^plano sa[úu]de alice/i, rotulo: 'Plano Saúde Alice' },   // 07/12: CASSI = plano de saúde da Alice
   { quem: /km\s*psicolog/i, linha: /^psic[óo]loga/i, rotulo: 'Psicóloga (Alice)' },   // 07/12: destino do Pix = "KM Psicologia"
 ];
 const tempoEhComprovante = (t) => /pix|comprovante|transfer[êe]ncia/i.test(String(t || ''));
