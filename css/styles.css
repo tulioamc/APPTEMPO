@@ -1429,7 +1429,7 @@ tr.tot td:first-child { border-top-left-radius: 0; }
 .pl-mes-cab, .pl-mes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .pl-mes-cab { font-size: .75em; color: var(--fg-3); text-transform: uppercase; letter-spacing: .04em; padding: 0 2px 6px; }
 .pl-mes-cab span { padding-left: 6px; }
-.pl-mes-scroll { max-height: 72vh; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.pl-mes-scroll { max-height: 72vh; overflow-y: auto; overscroll-behavior: auto; padding-right: 2px; }
 .pl-mes-rot { grid-column: 1 / -1; position: sticky; top: 0; z-index: 3; background: var(--surface-1, #fff); font-weight: 700; padding: 10px 4px 6px; border-bottom: 1px solid var(--line); }
 .pl-mc { min-height: 92px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 6px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; background: var(--surface-1, #fff); min-width: 0; overflow: hidden; }
 .pl-mc.par { background: color-mix(in oklab, var(--surface-2) 45%, var(--surface-1, #fff)); }
@@ -1471,7 +1471,7 @@ tr.tot td:first-child { border-top-left-radius: 0; }
 .pl-rot-dias button { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-1, #fff); font-size: .75em; font-weight: 600; color: var(--fg-3); cursor: pointer; padding: 0; }
 .pl-rot-dias button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 @media (max-width: 800px) { .pl-rot-cab { display: none; } .pl-rot-l { grid-template-columns: 1fr 1fr; } }
-.pl-scroll { max-height: 74vh; overflow-y: auto; overscroll-behavior: contain; position: relative; }
+.pl-scroll { max-height: 74vh; overflow-y: auto; overscroll-behavior: auto; position: relative; }   /* V3.04.11: no limite de cima/baixo, a rolagem continua na janela inteira (antes: contain, que travava) */
 .pl-scroll .pl-cab { position: sticky; top: 0; z-index: 6; background: var(--surface-1, #fff); padding-bottom: 4px; }
 .pl-evento.todo { border: 1px solid var(--accent); border-left-width: 3px; background: color-mix(in oklab, var(--accent) 10%, var(--surface-1, #fff)); color: var(--fg); cursor: grab; touch-action: none; z-index: 3; }
 .pl-evento.todo.feito { opacity: .5; text-decoration: line-through; cursor: pointer; }
