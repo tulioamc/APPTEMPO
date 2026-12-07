@@ -1,0 +1,26 @@
+// Comprovante de Pix da Genier no grupo "tempo": liga à despesa Diarista, confere o valor e marca como Pago.
+const test = require('node:test'), assert = require('node:assert');
+const { load } = require('./helpers');
+const novo = (linhas) => {
+  const m = load(['js/store.js', 'js/domain.js', 'js/wa-nfse.js', 'js/wa-tempo.js'], ['db', 'tempoComprovanteReport', 'tempoPagamentoDe'], { ACTIONS: {}, CHANGES: {}, addNotice: (n) => { (novo.avisos = novo.avisos || []).push(n); }, fmtMoney: (v) => 'R$ ' + v, fmtDate: (d) => d });
+  m.db.data = m.db.empty(); m.db.data.tempo_expenses = linhas; m.db.data.tempo_notices = [];
+  return m;
+};
+const it = { id: 'c1', data: '2026-12-06', arquivo: '/icloud/_FINANCEIRO/PF/COMPROVANTES/2026_12/Diarista_2026_12_Comprovante.png', texto: 'Comprovante Pix Valor R$ 800,00 Data 06/12/2026 Para Genier da Silva Bezerra' };
+
+test('reconhece a Genier no texto do comprovante', () => {
+  const m = novo([]);
+  assert.ok(m.tempoPagamentoDe(it.texto));
+  assert.equal(m.tempoPagamentoDe('Para Outra Pessoa'), null);
+});
+test('valor igual: marca a Diarista como Pago e guarda o link', () => {
+  const m = novo([{ id: 'd1', month: '2026-12', kind: 'out', name: 'Diarista', amount: 800, status: 'Não pago', note: '' }]);
+  m.tempoComprovanteReport(it, m.tempoPagamentoDe(it.texto));
+  const r = m.db.data.tempo_expenses[0];
+  assert.equal(r.status, 'Pago'); assert.equal(r.paid_on, '2026-12-06'); assert.ok(r.note.includes('LINK COMPROVANTE: ' + it.arquivo));
+});
+test('valor diferente: não marca, só pergunta', () => {
+  const m = novo([{ id: 'd1', month: '2026-12', kind: 'out', name: 'Diarista', amount: 640, status: 'Não pago', note: '' }]);
+  m.tempoComprovanteReport(it, m.tempoPagamentoDe(it.texto));
+  assert.equal(m.db.data.tempo_expenses[0].status, 'Não pago');
+});

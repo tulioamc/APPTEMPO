@@ -71,11 +71,61 @@ function tempoLigar(p, ym, arquivo, dia) {
   return { ok: true, nome: row.name, status };
 }
 
+
+/* COMPROVANTE DE PIX DE QUEM VOCÊ PAGA (grupo "tempo")
+   Quem recebe o Pix (nome que aparece no comprovante) → despesa do mês. "Genier" é a diarista (linha "Diarista").
+   Confere o valor com a linha: igual = marca como Pago e deixa o link do arquivo na Anotação; diferente = pergunta antes.
+   Se a linha já está Pago, só guarda o link do arquivo. */
+const TEMPO_PAGAMENTOS = [{ quem: /genier/i, linha: /^diarista/i, rotulo: 'Genier (diarista)' }];
+const tempoEhComprovante = (t) => /pix|comprovante|transfer[êe]ncia/i.test(String(t || ''));
+function tempoPagamentoDe(texto) { return TEMPO_PAGAMENTOS.find(x => x.quem.test(String(texto || ''))) || null; }
+function tempoLinhaDespesa(cfg, ym) {
+  const rows = db.all('tempo_expenses').filter(r => r.kind === 'out' && cfg.linha.test(String(r.name || '').trim()));
+  const abertas = rows.filter(r => r.status !== 'Pago').sort((a, b) => String(a.month).localeCompare(String(b.month)));
+  return abertas.find(r => r.month === ym) || abertas[0] || rows.find(r => r.month === ym) || null;
+}
+function tempoPagamentoAplicar(d) {
+  const r = db.get('tempo_expenses', d.linha); if (!r) return false;
+  const link = d.arquivo ? `LINK COMPROVANTE: ${String(d.arquivo).normalize('NFC')}` : '';
+  const nota = link && !String(r.note || '').includes(link) ? [String(r.note || '').trim(), link].filter(Boolean).join(' · ') : r.note;
+  const antes = { ...r };
+  const upd = { note: nota };
+  if (r.status !== 'Pago') Object.assign(upd, { status: 'Pago', paid_on: d.pagoEm || ymd(new Date()), amount: d.valor ?? r.amount });
+  db.update('tempo_expenses', r.id, upd, true);
+  if (typeof exSyncPayment === 'function') exSyncPayment(antes, db.get('tempo_expenses', r.id));
+  return true;
+}
+function tempoComprovanteReport(it, cfg) {
+  const chave = 'tempo-pg:' + it.id;
+  if (db.all('tempo_notices').some(x => x.key === chave)) return;
+  const valor = nfseValorBR(it.texto), pagoEm = nfseIsoBR(it.texto) || it.data;
+  const ym = String(pagoEm || it.data || '').slice(0, 7);
+  const row = tempoLinhaDespesa(cfg, ym);
+  const d = { saida: true, tipo: 'comprovante', nome: cfg.rotulo, valor, pagoEm, arquivo: it.arquivo || null, linha: row ? row.id : null };
+  const aviso = (kind, title, body) => addNotice({ kind, key: chave, title, body, entity: 'expense', data: d });
+  if (!row) return aviso('nfse', `Comprovante de ${cfg.rotulo}: ${fmtMoney(valor) || 'valor não lido'}`, 'Não achei a despesa para ligar. Lance na mão em Despesas.');
+  const igual = valor && nfseIgual(row.amount, valor);
+  if (row.status === 'Pago') { tempoPagamentoAplicar(d); return aviso('reembolso', `Comprovante de ${cfg.rotulo}: link guardado`, `A despesa "${row.name}" de ${row.month} já estava como Pago; só guardei o link do comprovante na Anotação.`); }
+  if (igual || (!row.amount && valor)) {
+    tempoPagamentoAplicar(d);
+    return aviso('reembolso', `Comprovante de ${cfg.rotulo}: ${fmtMoney(valor)} · marcado como Pago`, `Despesa "${row.name}" de ${row.month}, paga em ${fmtDate(pagoEm)}. ${igual ? 'O valor bateu com a linha.' : 'A linha estava sem valor: usei o do comprovante.'} O link está na Anotação.`);
+  }
+  aviso('nfse', `Comprovante de ${cfg.rotulo}: ${fmtMoney(valor) || 'valor não lido'}`, `A despesa "${row.name}" de ${row.month} tem ${fmtMoney(row.amount)}. Confirme para marcar como Pago em ${fmtDate(pagoEm)} com o valor do comprovante.`);
+}
+ACTIONS['tempo-pg-usar'] = (el) => {
+  const n = db.get('tempo_notices', el.dataset.id); if (!n) return;
+  if (tempoPagamentoAplicar(n.data || {})) { decideNotice(n, 'accepted', 'Marcado como Pago'); toast('Despesa marcada como Paga.'); }
+  else toast('Não achei a despesa para ligar.');
+  db.emit();
+};
+
 /* Item do Mac: { id, contato: 'tempo', tipo: 'tempo', texto, data, arquivo }. */
 function tempoReport(it) {
   const ym = nfseJanelaMes(it.data); if (!ym) return;
   const aviso = (key, title, body) => addNotice({ kind: 'reembolso', key, title, body, entity: 'reimb', data: {} });
   const lista = tempoProtocolos(it.texto);
+  const pg = !lista.length && tempoEhComprovante(it.texto) ? tempoPagamentoDe(it.texto) : null;
+  if (pg) { tempoComprovanteReport(it, pg); return; }
   const aplicar = (ps) => ps.forEach(p => {
     const key = 'proto:' + p.sr;
     const r = tempoLigar(p, ym, it.arquivo, it.data);

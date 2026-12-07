@@ -136,6 +136,23 @@ enum ICloudTerapias {
         return destino
     }
 
+    /// Comprovantes de Pix de quem você paga (ex.: diarista), vindos do grupo "tempo": <iCloud>/_FINANCEIRO/PF/COMPROVANTES/<Ano_Mes>/Diarista_2026_12_Comprovante.png (+ PDF ao lado)
+    static func salvarComprovantePF(anoMes: String, nome: String, dados: Data) throws -> URL {
+        let dir = root.appendingPathComponent("_FINANCEIRO").appendingPathComponent("PF").appendingPathComponent("COMPROVANTES").appendingPathComponent(anoMes)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let base = (nome as NSString).deletingPathExtension, ext = (nome as NSString).pathExtension
+        var destino = dir.appendingPathComponent(nome)
+        var n = 2
+        while FileManager.default.fileExists(atPath: destino.path) {
+            if let d = try? Data(contentsOf: destino), WhatsAppMonitor.sha256(d) == WhatsAppMonitor.sha256(dados) { return destino }   // já salvo
+            destino = dir.appendingPathComponent("\(base) (\(n)).\(ext)")
+            n += 1
+        }
+        try dados.write(to: destino)
+        garantirPDF(destino)
+        return destino
+    }
+
     /// Prints do grupo "tempo" (protocolos de reembolso): <iCloud>/_RAFAEL/_Terapias/<Ano_Mes>/protocolo/
     static func salvarProtocolo(anoMes: String, nome: String, dados: Data) throws -> URL {
         let dir = pasta(anoMes).appendingPathComponent("protocolo")
@@ -670,7 +687,10 @@ final class WhatsAppMonitor {
                 let anoMes = janelaMes(data)
                 var salvo: String?
                 let ext = arquivo.pathExtension.lowercased()
-                if ICloudTerapias.disponivel, ["png", "jpg", "jpeg"].contains(ext) {
+                let ehDiarista = texto.range(of: "genier", options: [.caseInsensitive, .diacriticInsensitive]) != nil
+                    && texto.range(of: "pix|comprovante|transfer", options: [.regularExpression, .caseInsensitive]) != nil
+                    && texto.range(of: "SR\\D{0,15}\\d{10}", options: [.regularExpression, .caseInsensitive]) == nil
+                if !ehDiarista, ICloudTerapias.disponivel, ["png", "jpg", "jpeg"].contains(ext) {
                     var srs: [String] = []
                     if let re = try? NSRegularExpression(pattern: "(?:SR|Solicita[çc][aã]o)\\D{0,15}(\\d{10})", options: [.caseInsensitive]) {
                         let ns = texto as NSString
@@ -680,6 +700,11 @@ final class WhatsAppMonitor {
                     }
                     let miolo = srs.isEmpty ? String(sha.prefix(8)) : srs.prefix(3).joined(separator: "_")
                     salvo = (try? ICloudTerapias.salvarProtocolo(anoMes: anoMes, nome: "Protocolo_\(miolo).\(ext)", dados: dados))?.path
+                }
+                // Comprovante de Pix da diarista (Genier): guarda em _FINANCEIRO/PF/COMPROVANTES; o site liga à despesa "Diarista"
+                if ehDiarista, ICloudTerapias.disponivel, ["png", "jpg", "jpeg", "pdf"].contains(ext) {
+                    let am = anoMes
+                    salvo = (try? ICloudTerapias.salvarComprovantePF(anoMes: am, nome: "Diarista_\(am)_Comprovante.\(ext)", dados: dados))?.path
                 }
                 let item: [String: Any] = ["id": sha, "contato": nome, "tipo": "tempo", "texto": texto,
                                            "data": diaFmt.string(from: data), "arquivo": salvo ?? NSNull()]
