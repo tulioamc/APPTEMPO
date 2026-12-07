@@ -1364,3 +1364,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.04.12 — aviso "Detectada atividade" some sozinho quando a sessão provisória já recebeu tarefa/projeto ou foi encerrada
 - V3.04.13 — gaveta: detalhes do deadline como último da lista seguem a curva (sem linha reta atrás); Calendário Rafa: edição do período em campos compactos (desktop) e horas lado a lado (celular)
 - V3.04.14 — chips Trabalhado/Previsto da lista de tarefas mais largos (218px)
+- V3.04.15 — Rotina fixa do Calendário: dias em círculo preto, pin preto, cabeçalho no padrão

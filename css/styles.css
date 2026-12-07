@@ -6101,3 +6101,15 @@ html.v3 #rc-rot-corpo .rc-periodo-datas input { min-width: 96px; }
   html.v3 .project-drawer .tk-t1, html.v3 .project-drawer .tk-t2, html.v3 .project-drawer .tk-reuniao .tk-t1 { width:218px !important; }
   html.v3 .project-drawer .tk-t1 i, html.v3 .project-drawer .tk-t2 i { white-space:nowrap; }
 }
+
+/* V3.04.15 — Rotina fixa do Calendário nas regras do app: dias em círculo preto com letra branca (como os outros checks), pin preto, cabeçalho no padrão, linhas alinhadas */
+html.v3 .pl-rot-l .pl-rot-dias { gap:4px; }
+html.v3 .pl-rot-dias button { width:28px; height:28px; border-radius:50%; border:1px solid var(--line-strong); background:#fff; color:var(--fg-3); font:600 12px/1 Sora, var(--font-ui), sans-serif; }
+html.v3 .pl-rot-dias button:hover { background:var(--surface-3); color:var(--fg); }
+html.v3 .pl-rot-dias button.on { background:#121212; border-color:#121212; color:#fff; }
+html.v3 .pl-rot-dias button.on:hover { background:#000; }
+html.v3 .pl-rot-pin { color:var(--fg-3); opacity:1; }
+html.v3 .pl-rot-pin.on { color:#121212; }
+html.v3 .pl-rot-cab { font-size:12px; font-weight:600; color:var(--fg-2); padding-bottom:8px; }
+html.v3 .pl-rot-l { padding:6px 0; }
+html.v3 .pl-rot-l .check { white-space:nowrap; }
