@@ -61,7 +61,13 @@ function nfseNota(rowId, rotulo, caminho) {
   const tipo = rotulo === 'LINK NF' ? 'nota' : 'comprovante';
   db.update('tempo_reimb_rows', rowId, { files: [...atual, { tipo, path: caminho }] }, true);
 }
-const nfseIsoBR = (txt) => { const m = String(txt || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : null; };
+const nfseIsoBR = (txt) => {
+  const t = String(txt || ''); const m = t.match(/(\d{2})\/(\d{2})\/(\d{4})/); if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  // comprovante do Nubank: "06 DEZ 2026 - 23:37:09"
+  const meses = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+  const n = t.toUpperCase().match(/\b(\d{1,2})\s+(JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)\.?\s+(\d{4})\b/);
+  return n ? `${n[3]}-${String(meses.indexOf(n[2]) + 1).padStart(2, '0')}-${n[1].padStart(2, '0')}` : null;
+};
 const nfseValorBR = (txt) => { const v = [...String(txt || '').matchAll(/R\$\s?([\d.]+,\d{2})/g)].map(m => Number(m[1].replace(/\./g, '').replace(',', '.'))); return v.length ? v[0] : null; };
 
 /* Linha do contato no mês (cria se não existir, sem valor real). */

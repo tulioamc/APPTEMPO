@@ -78,16 +78,19 @@ function tempoLigar(p, ym, arquivo, dia) {
    Se a linha já está Pago, só guarda o link do arquivo. */
 const TEMPO_PAGAMENTOS = [
   { quem: /genier/i, linha: /^diarista/i, rotulo: 'Genier (diarista)' },
-  { quem: /f[êe]nix|nibo/i, linha: /^f[êe]nix/i, rotulo: 'Fênix' },
+  { quem: /f[êe]nix|nibo|pjbank/i, linha: /^f[êe]nix/i, rotulo: 'Fênix' },
   { quem: /isaac|escola|col[ée]gio/i, linha: /^escola/i, rotulo: 'Escola do Rafa' },
 ];
 const tempoEhComprovante = (t) => /pix|comprovante|transfer[êe]ncia/i.test(String(t || ''));
 function tempoPagamentoDe(texto) {
   const conhecido = TEMPO_PAGAMENTOS.find(x => x.quem.test(String(texto || '')));
   if (conhecido) return conhecido;
-  // destinatário desconhecido: liga pelo valor, se só uma despesa em aberto tem esse valor
+  // destinatário sem rotina própria (ex.: Claro tem duas faturas): liga pelo valor, se só uma despesa do mês bate
   const v = nfseValorBR(texto); if (!v) return null;
-  const c = db.all('tempo_expenses').filter(r => r.kind === 'out' && r.status !== 'Pago' && nfseIgual(r.amount, v));
+  const ym = String(nfseIsoBR(texto) || '').slice(0, 7);
+  const bate = (r) => r.kind === 'out' && nfseIgual(r.amount, v);
+  const abertas = db.all('tempo_expenses').filter(r => bate(r) && r.status !== 'Pago');
+  const c = abertas.length ? abertas : db.all('tempo_expenses').filter(r => bate(r) && (!ym || r.month === ym));
   const nomes = [...new Set(c.map(r => String(r.name || '').trim()))];
   if (nomes.length !== 1) return null;
   return { linha: new RegExp('^' + nomes[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i'), rotulo: nomes[0] };

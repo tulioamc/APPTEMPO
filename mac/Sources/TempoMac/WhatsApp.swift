@@ -690,8 +690,9 @@ final class WhatsAppMonitor {
                 let ehDiarista = texto.range(of: "pix|comprovante|transfer", options: [.regularExpression, .caseInsensitive]) != nil
                     && texto.range(of: "SR\\D{0,15}\\d{10}", options: [.regularExpression, .caseInsensitive]) == nil
                 let quemPaga = texto.range(of: "genier", options: [.caseInsensitive, .diacriticInsensitive]) != nil ? "Diarista"
-                    : texto.range(of: "f[eê]nix|nibo", options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) != nil ? "Fenix"
-                    : texto.range(of: "isaac|escola|col[eé]gio", options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) != nil ? "Escola" : "Comprovante"
+                    : texto.range(of: "f[eê]nix|nibo|pjbank", options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) != nil ? "Fenix"
+                    : texto.range(of: "isaac|escola|col[eé]gio", options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) != nil ? "Escola"
+                    : texto.range(of: "\\bclaro\\b", options: [.regularExpression, .caseInsensitive]) != nil ? "Claro" : "Comprovante"
                 if !ehDiarista, ICloudTerapias.disponivel, ["png", "jpg", "jpeg"].contains(ext) {
                     var srs: [String] = []
                     if let re = try? NSRegularExpression(pattern: "(?:SR|Solicita[çc][aã]o)\\D{0,15}(\\d{10})", options: [.caseInsensitive]) {
@@ -716,7 +717,7 @@ final class WhatsAppMonitor {
                 continue
             }
             // Alice Pires: o PDF do plano de saúde dela (com o código para abrir, que ela manda em outra mensagem).
-            // Cópia no iCloud (_RAFAEL/_Plano Alice/Ano_Mes); o site liga à despesa "Plano Saúde Alice" e guarda o código. Só PDF: fotos dela não são lidas.
+            // Cópia no iCloud (_FINANCEIRO/PF/PLANO ALICE/Ano_Mes); o site liga à despesa "Plano Saúde Alice" e guarda o código. Só PDF: fotos dela não são lidas.
             if WhatsAppMonitor.chave(nome).contains("alice pires"), caminho.lowercased().hasSuffix(".pdf") {
                 guard let arquivo = candidatos.first(where: { fm.fileExists(atPath: $0.path) }),
                       let dados = try? Data(contentsOf: arquivo) else { continue }
@@ -728,7 +729,7 @@ final class WhatsAppMonitor {
                 let anoMes = String(diaFmt.string(from: data).prefix(7)).replacingOccurrences(of: "-", with: "_")
                 var salvo: String?
                 if ICloudTerapias.disponivel {
-                    let dir = ICloudTerapias.root.appendingPathComponent("_RAFAEL").appendingPathComponent("_Plano Alice").appendingPathComponent(anoMes)
+                    let dir = ICloudTerapias.root.appendingPathComponent("_FINANCEIRO").appendingPathComponent("PF").appendingPathComponent("PLANO ALICE").appendingPathComponent(anoMes)
                     try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
                     var destino = dir.appendingPathComponent("PlanoAlice_\(anoMes).pdf")
                     var n = 2

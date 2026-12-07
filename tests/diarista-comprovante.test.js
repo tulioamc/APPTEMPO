@@ -39,3 +39,18 @@ test('destinatário desconhecido: liga pelo valor quando só uma despesa bate', 
   m.tempoComprovanteReport({ ...it, texto: t }, cfg);
   assert.equal(m.db.data.tempo_expenses[0].status, 'Pago');
 });
+test('comprovante do Nubank: data por extenso e destinatário PJBank (Fênix)', () => {
+  const m = novo([{ id: 'f1', month: '2026-12', kind: 'out', name: 'Fenix', amount: null, status: 'Não pago', note: '' }]);
+  const t = { ...it, texto: 'Comprovante de pagamento 06 DEZ 2026 - 23:47:04 Valor R$ 214,00 Pix Nome PJBANK PAGAMENTOS S.A.' };
+  m.tempoComprovanteReport(t, m.tempoPagamentoDe(t.texto));
+  const r = m.db.data.tempo_expenses[0];
+  assert.equal(r.status, 'Pago'); assert.equal(r.paid_on, '2026-12-06');
+});
+test('duas faturas Claro: cada comprovante cai na despesa de mesmo valor, mesmo já paga', () => {
+  const m = novo([{ id: 'c1', month: '2026-12', kind: 'out', name: 'Claro (celular e Internet)', amount: 340.53, status: 'Pago', paid_on: '2026-12-06', note: '' }, { id: 'c2', month: '2026-12', kind: 'out', name: 'Claro (chip da viagem)', amount: 301.4, status: 'Pago', paid_on: '2026-12-06', note: '' }]);
+  const t = { ...it, texto: '06 DEZ 2026 - 23:55:05 Valor R$ 301,40 Pix CLARO S A' };
+  assert.equal(m.tempoPagamentoDe(t.texto).rotulo, 'Claro (chip da viagem)');
+  m.tempoComprovanteReport(t, m.tempoPagamentoDe(t.texto));
+  assert.ok(m.db.data.tempo_expenses[1].note.includes('LINK COMPROVANTE'));
+  assert.equal(m.db.data.tempo_expenses[0].note, '');
+});
