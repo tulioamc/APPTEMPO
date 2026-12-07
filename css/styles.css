@@ -6113,3 +6113,18 @@ html.v3 .pl-rot-pin.on { color:#121212; }
 html.v3 .pl-rot-cab { font-size:12px; font-weight:600; color:var(--fg-2); padding-bottom:8px; }
 html.v3 .pl-rot-l { padding:6px 0; }
 html.v3 .pl-rot-l .check { white-space:nowrap; }
+
+/* V3.04.16 — texto Trabalhado/Previsto alinhado na vertical com o número dentro da pílula (estava ~2px mais baixo) */
+html.v3 .project-drawer .tk-t1 i, html.v3 .project-drawer .tk-t2 i { position:relative; top:-2px; }
+
+/* V3.04.16 — bolinhas nunca ovais: dias da rotina com largura/altura fixas que não encolhem */
+html.v3 .pl-rot-dias button { flex:none; width:28px; min-width:28px; max-width:28px; height:28px; min-height:28px; aspect-ratio:1/1; box-sizing:border-box; padding:0; }
+html.v3 .pl-rot-dias { flex:none; }
+html.v3 .pl-rot-l .pl-rot-dias { flex-wrap:nowrap; }
+html.v3 #rc-rot-corpo .rc-dias button { flex:none; aspect-ratio:1/1; padding:0; box-sizing:border-box; }
+
+/* V3.04.16 — checkbox desmarcado: anel feito com borda real (o anel por sombra interna aparecia borrado/com sombra no app do Mac) */
+html.v3 input[type=checkbox]:not(:checked), html.v3 .todo input[type=checkbox]:not(:checked), html.v3 .side-panel .todo input[type=checkbox]:not(:checked) { box-sizing:border-box; border:1.6px solid #8d8d88; box-shadow:none; background-color:#fff; }
+html.v3 input[type=checkbox]:not(:checked):hover { border-color:var(--fg); box-shadow:none; }
+html.v3 input[type=checkbox]:focus { outline:none; }
+html.v3 input[type=checkbox]:focus-visible { outline:2px solid var(--fg); outline-offset:1px; }
