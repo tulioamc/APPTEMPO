@@ -24,3 +24,18 @@ test('valor diferente: não marca, só pergunta', () => {
   m.tempoComprovanteReport(it, m.tempoPagamentoDe(it.texto));
   assert.equal(m.db.data.tempo_expenses[0].status, 'Não pago');
 });
+test('Fênix e escola: reconhece o destinatário e marca pela data do comprovante', () => {
+  const m = novo([{ id: 'f1', month: '2026-12', kind: 'out', name: 'Fenix', amount: null, status: 'Não pago', note: '' }]);
+  const t = { ...it, texto: 'Comprovante Pix Valor R$ 214,00 Data 08/12/2026 Para Fenix Innovation Ltda' };
+  assert.equal(m.tempoPagamentoDe(t.texto).rotulo, 'Fênix');
+  m.tempoComprovanteReport(t, m.tempoPagamentoDe(t.texto));
+  const r = m.db.data.tempo_expenses[0];
+  assert.equal(r.status, 'Pago'); assert.equal(r.paid_on, '2026-12-08'); assert.equal(r.amount, 214);
+});
+test('destinatário desconhecido: liga pelo valor quando só uma despesa bate', () => {
+  const m = novo([{ id: 'e1', month: '2026-12', kind: 'out', name: 'Escola Rafa + Taxa', amount: 2588, status: 'Não pago', note: '' }, { id: 'e2', month: '2026-12', kind: 'out', name: 'Luz', amount: 100, status: 'Não pago', note: '' }]);
+  const t = 'Pix enviado R$ 2.588,00 em 05/12/2026 para Fulano XYZ';
+  const cfg = m.tempoPagamentoDe(t); assert.equal(cfg.rotulo, 'Escola Rafa + Taxa');
+  m.tempoComprovanteReport({ ...it, texto: t }, cfg);
+  assert.equal(m.db.data.tempo_expenses[0].status, 'Pago');
+});

@@ -687,9 +687,11 @@ final class WhatsAppMonitor {
                 let anoMes = janelaMes(data)
                 var salvo: String?
                 let ext = arquivo.pathExtension.lowercased()
-                let ehDiarista = texto.range(of: "genier", options: [.caseInsensitive, .diacriticInsensitive]) != nil
-                    && texto.range(of: "pix|comprovante|transfer", options: [.regularExpression, .caseInsensitive]) != nil
+                let ehDiarista = texto.range(of: "pix|comprovante|transfer", options: [.regularExpression, .caseInsensitive]) != nil
                     && texto.range(of: "SR\\D{0,15}\\d{10}", options: [.regularExpression, .caseInsensitive]) == nil
+                let quemPaga = texto.range(of: "genier", options: [.caseInsensitive, .diacriticInsensitive]) != nil ? "Diarista"
+                    : texto.range(of: "f[eê]nix|nibo", options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) != nil ? "Fenix"
+                    : texto.range(of: "isaac|escola|col[eé]gio", options: [.regularExpression, .caseInsensitive, .diacriticInsensitive]) != nil ? "Escola" : "Comprovante"
                 if !ehDiarista, ICloudTerapias.disponivel, ["png", "jpg", "jpeg"].contains(ext) {
                     var srs: [String] = []
                     if let re = try? NSRegularExpression(pattern: "(?:SR|Solicita[çc][aã]o)\\D{0,15}(\\d{10})", options: [.caseInsensitive]) {
@@ -704,7 +706,7 @@ final class WhatsAppMonitor {
                 // Comprovante de Pix da diarista (Genier): guarda em _FINANCEIRO/PF/COMPROVANTES; o site liga à despesa "Diarista"
                 if ehDiarista, ICloudTerapias.disponivel, ["png", "jpg", "jpeg", "pdf"].contains(ext) {
                     let am = anoMes
-                    salvo = (try? ICloudTerapias.salvarComprovantePF(anoMes: am, nome: "Diarista_\(am)_Comprovante.\(ext)", dados: dados))?.path
+                    salvo = (try? ICloudTerapias.salvarComprovantePF(anoMes: am, nome: "\(quemPaga)_\(am)_Comprovante.\(ext)", dados: dados))?.path
                 }
                 let item: [String: Any] = ["id": sha, "contato": nome, "tipo": "tempo", "texto": texto,
                                            "data": diaFmt.string(from: data), "arquivo": salvo ?? NSNull()]

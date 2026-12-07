@@ -1341,3 +1341,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.03.94 — Dias de Rafa (anual): os totais T / A / T/A de cada mês agora saem dos mesmos pontos desenhados, então nunca divergem deles.
 - V3.03.95 — Grupo "tempo": comprovante de Pix da Genier (diarista) liga à despesa Diarista, confere o valor, marca como Pago e guarda o link; arquivo vai para _FINANCEIRO/PF/COMPROVANTES (Mac, ainda não compilado).
 - V3.03.96 — Tabela de despesas: tocar num link (fatura, nota, e-mail) agora abre o link em vez de abrir o editor da célula; no celular, o arquivo do iCloud mostra onde está no app Arquivos.
+- V3.03.97 — Grupo "tempo": comprovantes de Pix da Fênix e da escola também são lidos: liga à despesa pelo destinatário (ou, se for outro nome, pelo valor), marca como Pago na data do comprovante e guarda o link; arquivo vai para _FINANCEIRO/PF/COMPROVANTES (Mac, ainda não compilado).
