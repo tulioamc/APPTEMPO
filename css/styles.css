@@ -6071,3 +6071,27 @@ html.v3 #rc-rot-corpo .rc-dias button.on { background: var(--fg); color: #fff; b
 html.v3 #rc-rot-corpo .rc-alt .seg button { height: 32px; padding: 0 14px; font-size: 13px; }
 html.v3 #rc-rot-corpo .rc-periodo-config { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 html.v3 #rc-rot-corpo .rc-periodo-datas input { min-width: 96px; }
+
+/* V3.04.13 — detalhes do deadline como último da lista: o canto de baixo acompanha a curva da lista (antes a borda roxa ficava cortada, sobrando uma linha reta atrás da gaveta) */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk-lista .panel-b > .tk-ent-det:last-child { border-radius:0 0 37px 37px; border-bottom-width:3px; }
+}
+
+/* V3.04.13 — Calendário Rafa, edição do período da rotina: campos compactos numa só área em vez de esticados pela tela */
+@media (min-width:861px) {
+  html.v3 #rc-rot-corpo .rc-periodo-editor { flex-direction:row; flex-wrap:wrap; align-items:flex-end; gap:14px 22px; }
+  html.v3 #rc-rot-corpo .rc-periodo-datas { display:flex; gap:12px; max-width:none; }
+  html.v3 #rc-rot-corpo .rc-periodo-datas label { width:104px; }
+  html.v3 #rc-rot-corpo .rc-periodo-dias { gap:6px; }
+  html.v3 #rc-rot-corpo .rc-periodo-config { display:contents; }
+  html.v3 #rc-rot-corpo .rc-periodo-config label { width:96px; }
+  html.v3 #rc-rot-corpo .rc-periodo-config label:nth-child(3) { width:300px; }
+  html.v3 #rc-rot-corpo .rc-periodo-config label:nth-child(4) { width:140px; }
+  html.v3 #rc-rot-corpo .rc-periodo-config label.rc-periodo-precisa { width:auto; }
+  html.v3 #rc-rot-corpo .rc-periodo-config input.hora { padding:0 12px; text-align:center; }
+}
+@media (max-width:860px) {
+  html.v3 #rc-rot-corpo .rc-periodo-config { grid-template-columns:1fr 1fr; }
+  html.v3 #rc-rot-corpo .rc-periodo-config label:nth-child(n+3) { grid-column:1 / -1; }
+  html.v3 #rc-rot-corpo .rc-periodo-config input.hora { text-align:center; }
+}
