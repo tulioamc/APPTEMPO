@@ -181,13 +181,13 @@ function pjcHTML(p, { extra = '' } = {}) {
   const { tks, feitas, pct } = pjcDados(p); const c = clientOf(p); const aberto = PJC_ABERTOS.has(p.id);
   const st = db.get('tempo_status_options', p.status_id);
   const barra = `<span class="pjc-bar"><i style="width:${pct}%"></i></span><span class="pjc-pct mono">${tks.length ? pct + '%' : '—'}</span>`;
-  if (!aberto) return `<div class="pjc" data-act="pjc" data-id="${p.id}" title="Clique para ver as tarefas">
+  if (!aberto) return `<div class="pjc" data-act="pjc" data-id="${p.id}" data-tip="Clique para ver as tarefas">
     <div class="pjc-l1"><span class="pjc-nome">${esc(p.name)}</span>${barra}</div>
     <div class="pjc-l2">${st ? `<span class="pjc-meta">${icon('clock')}${esc(st.name)}</span>` : ''}${pjcPrazoHTML(p)}<span class="grow"></span>${c ? clientTag(c) : ''}</div>${extra}</div>`;
   const lista = tks.map(t => { const ok = statusCat(t.status_id) === 'done';
     return `<div class="pjc-tk${ok ? ' ok' : ''}"><button class="pjc-ck" data-act="pjc-tk" data-id="${t.id}" aria-label="${ok ? 'Reabrir' : 'Concluir'}">${ok ? icon('ok') : ''}</button><span>${esc(t.name)}</span>${t.deadline ? `<span class="faint small mono">${fmtDate(t.deadline).slice(0, 5)}</span>` : ''}</div>`; }).join('');
   return `<div class="pjc aberto">
-    <div class="pjc-cab"><button class="pjc-nome grande" data-act="pjc-abrir" data-id="${p.id}" title="Abrir o projeto">${esc(p.name)}</button><button class="btn sm" data-act="ap-resumo" data-id="${p.id}">Resumo</button><button class="btn sm icon ghost" data-act="pjc" data-id="${p.id}" aria-label="Recolher">${icon('chevU')}</button></div>
+    <div class="pjc-cab"><button class="pjc-nome grande" data-act="pjc-abrir" data-id="${p.id}" data-tip="Abrir o projeto">${esc(p.name)}</button><button class="btn sm" data-act="ap-resumo" data-id="${p.id}">Resumo</button><button class="btn sm icon ghost" data-act="pjc" data-id="${p.id}" aria-label="Recolher">${icon('chevU')}</button></div>
     <div class="pjc-l1"><span class="pjc-meta">${feitas} de ${tks.length}</span>${barra}</div>
     <div class="pjc-tks">${lista || '<div class="small muted">Sem tarefas.</div>'}</div>
     <div class="pjc-props"><span class="pjc-meta">${icon('clock')}Status</span>${comboBtn('work', p.status_id, 'proj-status', p.id)}${p.deadline ? `<span class="pjc-meta">${icon('flag')}Prazo</span><span class="small">${fmtDate(p.deadline)} ${pjcPrazoHTML(p)}</span>` : ''}${c ? `<span class="pjc-meta">Cliente</span><span>${clientTag(c)}</span>` : ''}</div>${extra}</div>`;

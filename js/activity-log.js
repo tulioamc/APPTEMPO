@@ -124,7 +124,7 @@ function logBlocksOf(day, recs) {
     const a = Math.max(new Date(r.from).getTime(), dayStart), b = Math.min(new Date(r.to).getTime(), dayStart + LOG_DAY_MS);
     if (b <= a) return '';
     const left = (a - dayStart) / LOG_DAY_MS * 100, width = Math.max(0.25, (b - a) / LOG_DAY_MS * 100);
-    return `<span class="log-blk" style="left:${left}%;width:${width}%;background:${colorOf[r.gid] || 'var(--accent)'}" title="${esc(r.app)}${r.doc ? ' · ' + esc(r.doc) : ''} · ${fmtTime(r.from)}–${fmtTime(r.to)}"></span>`;
+    return `<span class="log-blk" style="left:${left}%;width:${width}%;background:${colorOf[r.gid] || 'var(--accent)'}" data-tip="${esc(r.app)}${r.doc ? ' · ' + esc(r.doc) : ''} · ${fmtTime(r.from)}–${fmtTime(r.to)}"></span>`;
   }).join('');
   return { blocks, an };
 }

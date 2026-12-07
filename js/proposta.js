@@ -244,7 +244,7 @@ function openPropostaPDF(qid) {
   const x = db.get('tempo_quotes', qid); if (!x) return;
   const e = propEstado(x);
   if (!e.num) e.num = propProximoNum();
-  const prev = () => `<iframe class="prop-prev" title="Prévia da proposta" srcdoc="${esc(propHTML(e))}"></iframe>`;
+  const prev = () => `<iframe class="prop-prev" data-tip="Prévia da proposta" srcdoc="${esc(propHTML(e))}"></iframe>`;
   const draw = () => `<div class="dh">${icon('doc')}<h2>Proposta em PDF · ${esc(x.name)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db"><div class="prop-grid">
       <div class="stack" style="gap:10px">
@@ -254,9 +254,9 @@ function openPropostaPDF(qid) {
         <div class="field"><label for="pp-ct">Contato</label><input id="pp-ct" class="input" data-p="contato" value="${esc(e.contato)}"></div>
         <div class="field"><label for="pp-ds">Descrição do escopo</label><textarea id="pp-ds" class="input" rows="5" data-p="desc">${esc(e.desc)}</textarea></div>
         <div class="field"><span class="lbl">Itens</span>
-          <div class="row" style="gap:14px;flex-wrap:wrap;margin-bottom:8px">${[['terc', 'Terceirizados', 'Separa o valor dos terceirizados do seu dentro de cada entrega'], ['etapas', 'Separar etapas', 'Cada entrega com o subtotal e as etapas embaixo'], ['imposto', 'Imposto', 'Itens sem imposto, com subtotal + imposto = total no fim']].map(([k2, lab, tip]) => `<label class="check small" title="${tip}"><input type="checkbox" data-sep="${k2}" ${e.sep?.[k2] ? 'checked' : ''}> ${lab}</label>`).join('')}</div>
+          <div class="row" style="gap:14px;flex-wrap:wrap;margin-bottom:8px">${[['terc', 'Terceirizados', 'Separa o valor dos terceirizados do seu dentro de cada entrega'], ['etapas', 'Separar etapas', 'Cada entrega com o subtotal e as etapas embaixo'], ['imposto', 'Imposto', 'Itens sem imposto, com subtotal + imposto = total no fim']].map(([k2, lab, tip]) => `<label class="check small" data-tip="${tip}"><input type="checkbox" data-sep="${k2}" ${e.sep?.[k2] ? 'checked' : ''}> ${lab}</label>`).join('')}</div>
           ${e.itens.map((i, n) => `<div class="row" style="flex-wrap:nowrap;gap:6px;margin-bottom:6px;${Number(i.nivel) ? 'padding-left:22px' : ''}"><input class="input sm grow" data-it="${n}" data-k="desc" value="${esc(i.desc)}" aria-label="Item"><input class="input sm" style="width:110px" data-it="${n}" data-k="unit" value="${esc(i.unit)}" placeholder="R$/und" aria-label="Valor unitário"><input class="input sm" style="width:70px" data-it="${n}" data-k="qtd" value="${esc(i.qtd)}" placeholder="qtd" aria-label="Quantidade"><input class="input sm mono" style="width:110px" data-it="${n}" data-k="valor" type="number" value="${Math.round(Number(i.valor) || 0)}" aria-label="Valor"><button type="button" class="btn sm icon ghost" data-itdel="${n}" aria-label="Remover">${icon('x')}</button></div>`).join('')}
-          <div class="row" style="gap:6px"><button type="button" class="btn sm" data-itadd>${icon('plus')} Item</button><button type="button" class="btn sm" data-itrefaz title="Volta aos itens calculados pela proposta">Refazer pelos valores</button></div>
+          <div class="row" style="gap:6px"><button type="button" class="btn sm" data-itadd>${icon('plus')} Item</button><button type="button" class="btn sm" data-itrefaz data-tip="Volta aos itens calculados pela proposta">Refazer pelos valores</button></div>
           <span class="hint">Total dos itens: <b data-tot>${fmtMoney0(e.itens.filter(i => !Number(i.nivel)).reduce((s, i) => s + (Number(i.valor) || 0), 0))}</b>${e.sep?.imposto && e.imposto ? ' + imposto' : ''} · proposta: ${fmtMoney0(x.value)}</span></div>
         <div class="field"><label for="pp-cd">Condições (uma por linha)</label><textarea id="pp-cd" class="input" rows="8" data-p="cond">${esc(e.cond.join('\n'))}</textarea><button type="button" class="btn sm" style="margin-top:6px;align-self:flex-start" data-condrefaz>Condições padrão</button></div>
       </div>

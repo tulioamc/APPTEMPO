@@ -60,7 +60,7 @@ function dayReviewHTML(day, entries) {
     <div class="small muted" style="margin-top:4px">${btpLineHTML(bruto, trab, Math.max(0, bruto - trab), { cap: true })}</div>
     <div style="height:6px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin:8px 0"><span style="display:block;height:100%;width:${pct}%;background:var(--accent)"></span></div>
     <div class="small" data-tip="${esc(`Meta do dia: ${metaH} h\nTrabalhado: ${fmtDur(trab)} · ${Math.round(trab / metaMs * 100)}%`)}">${pct >= 100 ? 'Meta batida' : `Faltam ${fmtDur(Math.max(0, metaMs - trab))} para a meta`}</div>
-    ${gaps.length ? `<div class="lbl" style="margin-top:10px">Lacunas</div>${gaps.map(([a, b]) => `<div class="row between small"><span class="mono" data-act="gap-log" data-a="${a}" data-b="${b}" style="cursor:pointer;text-decoration:underline dotted" title="Ver a atividade desta lacuna">${fmtTime(new Date(a).toISOString())}–${fmtTime(new Date(b).toISOString())}</span><span class="row" style="gap:8px"><span class="mono">${fmtDur(b - a)}</span><button class="btn sm" data-act="ts-manual" data-a="${a}" data-b="${b}">Lançar</button></span></div>`).join('')}` : ''}
+    ${gaps.length ? `<div class="lbl" style="margin-top:10px">Lacunas</div>${gaps.map(([a, b]) => `<div class="row between small"><span class="mono" data-act="gap-log" data-a="${a}" data-b="${b}" style="cursor:pointer;text-decoration:underline dotted" data-tip="Ver a atividade desta lacuna">${fmtTime(new Date(a).toISOString())}–${fmtTime(new Date(b).toISOString())}</span><span class="row" style="gap:8px"><span class="mono">${fmtDur(b - a)}</span><button class="btn sm" data-act="ts-manual" data-a="${a}" data-b="${b}">Lançar</button></span></div>`).join('')}` : ''}
   </div>`;
 }
 CHANGES['meta-dia'] = (el) => { db.setSetting('metaDia', Number(el.value) || 6); render(); };
@@ -86,14 +86,14 @@ VIEWS.timesheet = () => {
       <div class="timer-digits" data-tick="${a.id}" data-fmt="big">${bigClock(entryMs(a))}</div>
       <div class="timer-path">${timerPathHTML(sel)}</div>${timerTarefaHTML(sel)}${hjProximaLinha(a)}
       <div class="timer-actions grade">
-        ${a.state === 'running' ? `<button class="btn" data-act="ts-pause" title="Pausa o cronômetro">${icon('pause')} Pausar</button>` : `<button class="btn primary" data-act="ts-resume" title="Retoma o cronômetro">${icon('play')} Retomar</button>`}
-        <button class="btn danger" data-act="ts-stop" title="Encerra a sessão">${icon('stop')} Encerrar</button>
-        ${typeof etapaMae === 'function' && etapaMae(a) ? `<button class="btn" data-act="etapa-fim" data-id="${a.id}" title="Marca o fim de uma etapa: diz qual terminou e qual é a próxima. O tempo desde a última marca fica marcado nessa subtarefa (continua na sessão); o cronômetro segue">${icon('flag')} Terminei uma etapa</button>` : ''}
-        <button class="btn" data-act="ts-switch" title="Encerra e começa em outro projeto">Trocar de projeto</button>
-        <button class="btn" data-act="corte-sessao" data-id="${a.id}" title="Cortar, mover e trocar a tarefa dos trechos da sessão">${icon('scissors')} Ajustar tempo</button>
-        <button class="btn" data-act="ts-log-start" data-id="${a.id}" title="Puxa o início da sessão para trás, usando a atividade do log">Início pelo log</button>
+        ${a.state === 'running' ? `<button class="btn" data-act="ts-pause" data-tip="Pausa o cronômetro">${icon('pause')} Pausar</button>` : `<button class="btn primary" data-act="ts-resume" data-tip="Retoma o cronômetro">${icon('play')} Retomar</button>`}
+        <button class="btn danger" data-act="ts-stop" data-tip="Encerra a sessão">${icon('stop')} Encerrar</button>
+        ${typeof etapaMae === 'function' && etapaMae(a) ? `<button class="btn" data-act="etapa-fim" data-id="${a.id}" data-tip="Marca o fim de uma etapa: diz qual terminou e qual é a próxima. O tempo desde a última marca fica marcado nessa subtarefa (continua na sessão); o cronômetro segue">${icon('flag')} Terminei uma etapa</button>` : ''}
+        <button class="btn" data-act="ts-switch" data-tip="Encerra e começa em outro projeto">Trocar de projeto</button>
+        <button class="btn" data-act="corte-sessao" data-id="${a.id}" data-tip="Cortar, mover e trocar a tarefa dos trechos da sessão">${icon('scissors')} Ajustar tempo</button>
+        <button class="btn" data-act="ts-log-start" data-id="${a.id}" data-tip="Puxa o início da sessão para trás, usando a atividade do log">Início pelo log</button>
         ${focoBtnHTML()}
-        <button class="btn" data-act="ts-edit" data-id="${a.id}" title="Abre a janela completa da sessão">${icon('edit')} Sessão atual</button>
+        <button class="btn" data-act="ts-edit" data-id="${a.id}" data-tip="Abre a janela completa da sessão">${icon('edit')} Sessão atual</button>
       </div>
       ${typeof etapasHTML === 'function' ? etapasHTML(a) : ''}
       ${sessionSumHTML(a)}
@@ -105,7 +105,7 @@ VIEWS.timesheet = () => {
       <span class="timer-state"><span class="dot"></span>Sem sessão ativa</span>
       <div class="timer-digits faint">00:00<span class="sec">:00</span></div>
       <div class="timer-actions linha1"><button class="btn primary" data-act="ts-start">${icon('play')} Iniciar registro</button>${focoBtnHTML()}<button class="btn" data-act="ts-forgot">${icon('plus')} Esqueci de iniciar</button></div>
-      ${rec.length ? `<div class="stack" style="gap:6px"><span class="lbl">Continuar de onde parou</span><div class="recent">${rec.map((r, i) => `<button class="btn sm" data-act="ts-quick" data-i="${i}" title="${esc(selPath(r.sel).join(' › '))}">${icon('play')} ${esc(r.label)}</button>`).join('')}</div></div>` : ''}
+      ${rec.length ? `<div class="stack" style="gap:6px"><span class="lbl">Continuar de onde parou</span><div class="recent">${rec.map((r, i) => `<button class="btn sm" data-act="ts-quick" data-i="${i}" data-tip="${esc(selPath(r.sel).join(' › '))}">${icon('play')} ${esc(r.label)}</button>`).join('')}</div></div>` : ''}
     </div>`;
   }
 
@@ -182,7 +182,7 @@ function dayStrip(entries, day) {
 function nowNeedleHTML(base, span) {
   const t = Date.now() - base.getTime();
   if (t < 0 || t > span) return '';
-  return `<span class="now-needle" data-now-needle="${base.getTime()}" data-span="${span}" style="left:${t / span * 100}%" title="Agora"></span>`;
+  return `<span class="now-needle" data-now-needle="${base.getTime()}" data-span="${span}" style="left:${t / span * 100}%" data-tip="Agora"></span>`;
 }
 function updateNowNeedle(el) { const t = Date.now() - Number(el.dataset.nowNeedle), span = Number(el.dataset.span); if (t < 0 || t > span) { el.style.display = 'none'; return; } el.style.left = (t / span * 100) + '%'; }
 function updateLiveStrip(el) { const span = Number(el.closest('.day-strip').dataset.span); const st = Number(el.dataset.st); const en = Math.min(span, Date.now() - Number(el.dataset.stripLive)); el.style.width = Math.max(.3, (en - st) / span * 100) + '%'; }
@@ -353,7 +353,7 @@ function metaMesStripHTML() {
     <div class="pm-bar" style="flex:1;min-width:160px"><span style="width:${Math.round(pct)}%"></span></div>
     <span class="small">${txt}</span>
     <span class="mono small muted">${valor}</span>
-    <button class="btn sm icon ghost" data-act="meta-olho" aria-label="Mostrar ou esconder valores" title="Mostrar ou esconder valores">${icon(aberto ? 'eye' : 'eyeOff')}</button></div></div>`;
+    <button class="btn sm icon ghost" data-act="meta-olho" aria-label="Mostrar ou esconder valores" data-tip="Mostrar ou esconder valores">${icon(aberto ? 'eye' : 'eyeOff')}</button></div></div>`;
 }
 ACTIONS['meta-olho'] = () => { db.setSetting('metaOlho', !db.setting('metaOlho', false)); render(); };
 /* Celular: "Rafa hoje" — o que sobra para o Tulio fazer com o Rafa hoje (levar, buscar, terapia). Escondido no computador (CSS). */
@@ -382,7 +382,7 @@ function hojeTarefasHTML(cur) {
   const linha = (g) => { const p = db.get('tempo_projects', g.pid); const t = g.tid ? db.get('tempo_tasks', g.tid) : null; const c = p && clientOf(p);
     const feita = !!g.feita; const rodando = !feita && cur && cur.state === 'running' && cur.project_id === g.pid && (!g.tid || cur.task_id === g.tid);
     const ck = !g.tid ? '<span></span>' : feita ? `<button class="hj-ck ok" data-act="hj-reabrir" data-tid="${g.tid}" aria-label="Reabrir tarefa">${icon('ok')}</button>`
-      : `<button class="hj-ck${rodando ? ' rodando' : ''}" data-act="hj-feita" data-tid="${g.tid}" aria-label="Concluir tarefa" title="Concluir${rodando ? ' e passar para a próxima tarefa' : ''}"></button>`;
+      : `<button class="hj-ck${rodando ? ' rodando' : ''}" data-act="hj-feita" data-tid="${g.tid}" aria-label="Concluir tarefa" data-tip="Concluir${rodando ? ' e passar para a próxima tarefa' : ''}"></button>`;
     const acao = feita ? '<span></span>' : rodando ? '<span class="hj-agora">Em andamento</span>' : `<button class="btn sm icon hj-play" data-act="hj-play" data-pid="${g.pid}" data-tid="${g.tid || ''}" aria-label="Iniciar o cronômetro nesta tarefa">${icon('play')}</button>`;
     return `<div class="hj-l${feita ? ' feita' : ''}">${ck}<span class="hj-h mono">${planoHora(g.ini).replace(':', 'h')}</span><button class="hj-n" data-act="proj-open" data-id="${g.pid}" data-tab="tasks"${g.tid ? ` data-tk="${g.tid}"` : ''}><b>${esc(t ? t.name : p?.name || 'Projeto')}</b>${t && p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</button>${acao}${c ? clientTag(c) : '<span></span>'}<span class="mono small hj-dur">${g.h ? `${fmtH(g.h * 36e5)} <span class="hj-est">${feita ? '(feito)' : '(estimado)'}</span>` : ''}</span></div>`; };
   const linhaTodo = (e) => `<div class="hj-l${e.feito ? ' feita' : ''}"><button class="hj-ck${e.feito ? ' ok' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'} to-do">${e.feito ? icon('ok') : ''}</button><span class="hj-h mono">${planoHora(e.ini).replace(':', 'h')}</span><button class="hj-n" data-act="todo-modal" data-id="${e.id}"><b>${esc(e.titulo)}</b><span class="small hj-sub">to-do</span></button><span></span><span></span><span></span></div>`;
@@ -396,7 +396,7 @@ function hojeTarefasHTML(cur) {
   const n0 = new Date(); const fimDia = n0.getHours() * 60 + n0.getMinutes() >= 19 * 60 + 30 && !HJ_VER_LISTA;
   const corpo = (HJ_PRAZOS ? hjPrazosHTML() : fimDia ? hjFimDoDiaHTML(hoje) : (itens.length ? itens.map(x => x.h).join('') : '<div class="empty small">Nada planejado para o resto do dia.</div>'));
   const titulo = HJ_PRAZOS ? 'Próximos prazos' : fimDia ? 'Fim do dia' : 'Tarefas de hoje';
-  return `<div class="panel hj-panel${fechado ? ' fechado' : ''}"><div class="panel-h"><button class="btn sm icon ghost" data-act="hj-toggle" aria-expanded="${!fechado}" title="${fechado ? 'Mostrar' : 'Esconder'}">${icon(fechado ? 'chevR' : 'chevD')}</button><h3 data-act="hj-toggle" style="cursor:pointer">${titulo}</h3><span class="small muted">${resumo}</span>${hjSaudeChip()}<span class="grow"></span>${fimDia || HJ_VER_LISTA ? `<button class="btn sm ghost" data-act="hj-lista">${HJ_VER_LISTA ? 'Ver resumo' : 'Ver lista'}</button>` : ''}<button class="btn sm hj-bt-prazos${HJ_PRAZOS ? ' on' : ' ghost'}" data-act="hj-prazos" title="Entregas e prazos dos próximos 14 dias">${icon('flag')} Próximos prazos</button><button class="btn sm ghost hj-bt-cal" data-act="hj-cal" title="Abre o Calendário na semana de hoje">Ver no Calendário</button></div>${fechado ? '' : `<div class="panel-b tight">${corpo}</div>`}</div>`;
+  return `<div class="panel hj-panel${fechado ? ' fechado' : ''}"><div class="panel-h"><button class="btn sm icon ghost" data-act="hj-toggle" aria-expanded="${!fechado}" data-tip="${fechado ? 'Mostrar' : 'Esconder'}">${icon(fechado ? 'chevR' : 'chevD')}</button><h3 data-act="hj-toggle" style="cursor:pointer">${titulo}</h3><span class="small muted">${resumo}</span>${hjSaudeChip()}<span class="grow"></span>${fimDia || HJ_VER_LISTA ? `<button class="btn sm ghost" data-act="hj-lista">${HJ_VER_LISTA ? 'Ver resumo' : 'Ver lista'}</button>` : ''}<button class="btn sm hj-bt-prazos${HJ_PRAZOS ? ' on' : ' ghost'}" data-act="hj-prazos" data-tip="Entregas e prazos dos próximos 14 dias">${icon('flag')} Próximos prazos</button><button class="btn sm ghost hj-bt-cal" data-act="hj-cal" data-tip="Abre o Calendário na semana de hoje">Ver no Calendário</button></div>${fechado ? '' : `<div class="panel-b tight">${corpo}</div>`}</div>`;
 }
 let HJ_PRAZOS = false, HJ_VER_LISTA = false;
 /* Chip do plano na tela inicial: só aparece quando há aviso (clique abre a janela de conserto). */
@@ -435,7 +435,7 @@ function hjFimDoDiaHTML(hoje) {
   db.all('tempo_time_entries').forEach(e => (e.segments || []).forEach(sg => { if (!sg.s) return; const a = Math.max(h0, new Date(sg.s).getTime()), b = Math.min(h0 + 864e5, sg.e ? new Date(sg.e).getTime() : Date.now()); if (b <= a) return;
     const k = (e.project_id || '_') + '|' + (e.task_id || ''); const f = feitos[k] ||= { pid: e.project_id, tid: e.task_id, ms: 0 }; f.ms += b - a; }));
   const lf = Object.values(feitos).sort((a, b) => b.ms - a.ms).map(f => { const p = db.get('tempo_projects', f.pid); const t = f.tid ? db.get('tempo_tasks', f.tid) : null; const ok = t && statusCat(t.status_id) === 'done';
-    return `<div class="hj-l${ok ? ' feita' : ''}">${t ? `<button class="hj-ck${ok ? ' ok' : ''}" data-act="${ok ? 'hj-reabrir' : 'hj-feita'}" data-tid="${t.id}" aria-label="${ok ? 'Reabrir tarefa' : 'Concluir tarefa'}" title="${ok ? 'Reabrir tarefa' : 'Concluir tarefa'}">${ok ? icon('ok') : ''}</button>` : '<span class="hj-ck" data-tip="Registro sem tarefa: não há o que concluir"></span>'}<span></span><span class="hj-n"><b>${esc(t ? t.name : p?.name || 'Sem projeto')}</b>${t && p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</span><span></span>${p && clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span class="mono small hj-dur">${fmtH(f.ms)}</span></div>`; }).join('');
+    return `<div class="hj-l${ok ? ' feita' : ''}">${t ? `<button class="hj-ck${ok ? ' ok' : ''}" data-act="${ok ? 'hj-reabrir' : 'hj-feita'}" data-tid="${t.id}" aria-label="${ok ? 'Reabrir tarefa' : 'Concluir tarefa'}" data-tip="${ok ? 'Reabrir tarefa' : 'Concluir tarefa'}">${ok ? icon('ok') : ''}</button>` : '<span class="hj-ck" data-tip="Registro sem tarefa: não há o que concluir"></span>'}<span></span><span class="hj-n"><b>${esc(t ? t.name : p?.name || 'Sem projeto')}</b>${t && p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</span><span></span>${p && clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span class="mono small hj-dur">${fmtH(f.ms)}</span></div>`; }).join('');
   const pr = typeof planoVsReal === 'function' ? planoVsReal(hoje) : null;
   const nao = (pr?.blocos || []).filter(b => !b.ok); const porP = {}; nao.forEach(b => { porP[b.pid] = (porP[b.pid] || 0) + (b.fim - b.ini); });
   const pend = db.all('tempo_tasks').filter(t => t.deadline && t.deadline <= hoje && !['done', 'cancelled'].includes(statusCat(t.status_id)) && db.get('tempo_projects', t.project_id) && ['todo', 'active'].includes(statusCat(db.get('tempo_projects', t.project_id).status_id)));
@@ -478,15 +478,15 @@ function activeProjectsHTML(cur) {
     const c = clientOf(p);
     let acao;
     if (cur && cur.project_id === p.id) acao = '<span class="hj-agora">agora</span>';
-    else if (cur) acao = `<button class="btn sm" data-act="ts-switch-proj" data-id="${esc(p.id)}" title="Trocar a sessão para este projeto">${icon('play')} Trocar</button>`;
+    else if (cur) acao = `<button class="btn sm" data-act="ts-switch-proj" data-id="${esc(p.id)}" data-tip="Trocar a sessão para este projeto">${icon('play')} Trocar</button>`;
     else acao = `<button class="btn sm primary" data-act="ts-start-proj" data-id="${esc(p.id)}">${icon('play')} Iniciar</button>`;
     const est = Number(p.estimated_hours) > 0 ? Number(p.estimated_hours) * 3600e3 : 0;
     const estPct = est ? st.total / est * 100 : 0;
     const ultima = st.last ? `${fmtDate(ymd(new Date(st.last)))} às ${fmtTime(new Date(st.last).toISOString())}` : 'nunca';
-    const pin = `<button class="btn sm icon ghost ap-pin${fixo ? ' on' : ''}" data-act="ap-pin" data-id="${esc(p.id)}" title="${fixo ? 'Desafixar' : 'Fixar no topo'}" aria-label="${fixo ? 'Desafixar' : 'Fixar no topo'}">${icon('pin')}</button>`;
+    const pin = `<button class="btn sm icon ghost ap-pin${fixo ? ' on' : ''}" data-act="ap-pin" data-id="${esc(p.id)}" data-tip="${fixo ? 'Desafixar' : 'Fixar no topo'}" aria-label="${fixo ? 'Desafixar' : 'Fixar no topo'}">${icon('pin')}</button>`;
     return `<div class="ap-cardw${fixo ? ' ap-fixo' : ''}">${pjcHTML(p, { extra: `<div class="pjc-acoes"><span class="small muted mono" data-tip="${esc(`Hoje ${fmtDur(st.hoje)} · semana ${fmtDur(st.semana)}\nTotal ${fmtDur(st.total)}${est ? ` de ${Number(p.estimated_hours)} h estimadas` : ''}\nÚltima sessão: ${ultima}`)}">hoje ${fmtDur(st.hoje)}</span><span class="grow"></span>${pin}${acao}</div>` })}</div>`;
   }).join('');
-  return `<div class="panel${fechado ? ' fechado' : ''}"><div class="panel-h"><button class="btn sm icon ghost" data-act="ap-toggle" aria-expanded="${!fechado}" title="${fechado ? 'Mostrar' : 'Esconder'}">${icon(fechado ? 'chevR' : 'chevD')}</button><h3 data-act="ap-toggle" style="cursor:pointer">Projetos ativos</h3><span class="small muted">${base.length}</span></div>${fechado ? '' : `<div class="panel-b"><div class="ap-grid">${cards}</div></div>`}</div>`;
+  return `<div class="panel${fechado ? ' fechado' : ''}"><div class="panel-h"><button class="btn sm icon ghost" data-act="ap-toggle" aria-expanded="${!fechado}" data-tip="${fechado ? 'Mostrar' : 'Esconder'}">${icon(fechado ? 'chevR' : 'chevD')}</button><h3 data-act="ap-toggle" style="cursor:pointer">Projetos ativos</h3><span class="small muted">${base.length}</span></div>${fechado ? '' : `<div class="panel-b"><div class="ap-grid">${cards}</div></div>`}</div>`;
 }
 ACTIONS['ap-toggle'] = () => db.setSetting('apFechado', !db.setting('apFechado', false));
 ACTIONS['ap-resumo'] = (el) => openProject(el.dataset.id, 'overview');
@@ -1057,9 +1057,9 @@ function entryRowHTML(e, sess) {
   const nome = sess ? `<span data-tip="${esc(entryTitle(e))}">Sessão ${String(sess).padStart(2, '0')}</span>` : esc(entryTitle(e));
   return `<div class="entry" data-act="ts-edit" data-id="${e.id}">
           <span class="when">${fmtTime(entryStart(e))}–${e.state === 'done' ? fmtTime(entryEnd(e)) : '…'}</span>
-          <div class="what${sess ? ' sess' : ''}"><div class="t">${nome} ${e.state !== 'done' ? `<span class="tag pill c-blue small">${e.state === 'running' ? 'em andamento' : 'pausada'}</span>` : ''}${e.edits?.length ? ' <span class="inh" title="Editada">editada</span>' : ''}${e.revision_id ? ' <span class="inh">revisão</span>' : ''}</div>
+          <div class="what${sess ? ' sess' : ''}"><div class="t">${nome} ${e.state !== 'done' ? `<span class="tag pill c-blue small">${e.state === 'running' ? 'em andamento' : 'pausada'}</span>` : ''}${e.edits?.length ? ' <span class="inh" data-tip="Editada">editada</span>' : ''}${e.revision_id ? ' <span class="inh">revisão</span>' : ''}</div>
           ${sess ? '' : `<div class="p">${entryPathHTML(e)}${e.notes && x.project ? ' · ' + esc(e.notes.split('\n')[0]) : ''}</div>`}</div>
-          <span class="ent-tag">${wtTag(e.work_type_id)}<button class="btn icon ghost ent-cut" data-act="corte-sessao" data-id="${e.id}" aria-label="Ajustar tempo" title="Ajustar tempo (cortar e mover trechos)">${icon('scissors')}</button></span><span class="dur" data-tip="${esc(`Trabalho ${fmtDur(entryMs(e))}\nBruto ${fmtDur(entryBrutoMs(e))} · pausas ${fmtDur(pauseGapsOf([e]).reduce((t, g) => t + (new Date(g.e) - new Date(g.s)), 0))}\n${(e.segments || []).length} intervalo(s)`)}" ${e.state !== 'done' ? `data-tick="${e.id}"` : ''}>${e.state !== 'done' ? fmtClock(entryMs(e)) : fmtDur(entryMs(e))}</span><span class="ent-caret" aria-hidden="true"></span>
+          <span class="ent-tag">${wtTag(e.work_type_id)}<button class="btn icon ghost ent-cut" data-act="corte-sessao" data-id="${e.id}" aria-label="Ajustar tempo" data-tip="Ajustar tempo (cortar e mover trechos)">${icon('scissors')}</button></span><span class="dur" data-tip="${esc(`Trabalho ${fmtDur(entryMs(e))}\nBruto ${fmtDur(entryBrutoMs(e))} · pausas ${fmtDur(pauseGapsOf([e]).reduce((t, g) => t + (new Date(g.e) - new Date(g.s)), 0))}\n${(e.segments || []).length} intervalo(s)`)}" ${e.state !== 'done' ? `data-tick="${e.id}"` : ''}>${e.state !== 'done' ? fmtClock(entryMs(e)) : fmtDur(entryMs(e))}</span><span class="ent-caret" aria-hidden="true"></span>
         </div>`;
 }
 /* Cabeçalho das colunas da lista do dia (mesma grade das linhas). */
@@ -1083,7 +1083,7 @@ function groupedRowsHTML(entries, opts = {}) {
       <summary class="entry grp-sum" data-act="ts-resumo" data-title="${esc(entryTitle(list[0]))}" data-ids="${list.map(e => e.id).join(',')}">
         <span class="when">${fmtTime(first)}–${fmtTime(last)}</span>
         <div class="what"><div class="t">${esc(entryTitle(list[0]))} <span class="tag pill small">${list.length} sessões</span></div><div class="p">${entryPathHTML(list[0])}</div></div>
-        <span class="ent-tag">${tags}</span><span class="dur" data-tip="${esc(`${list.length} sessões · trabalho ${fmtDur(total)}\nMédia por sessão: ${fmtDur(total / list.length)}\nMaior: ${fmtDur(Math.max(...list.map(entryMs)))}`)}">${fmtDur(total)}</span><button type="button" class="grp-caret" data-act="grp-caret" aria-label="Ver sessões" title="Ver sessões">▾</button>
+        <span class="ent-tag">${tags}</span><span class="dur" data-tip="${esc(`${list.length} sessões · trabalho ${fmtDur(total)}\nMédia por sessão: ${fmtDur(total / list.length)}\nMaior: ${fmtDur(Math.max(...list.map(entryMs)))}`)}">${fmtDur(total)}</span><button type="button" class="grp-caret" data-act="grp-caret" aria-label="Ver sessões" data-tip="Ver sessões">▾</button>
       </summary>
       <div class="grp-kids">${list.map((e, i) => entryRowHTML(e, opts.sess ? i + 1 : 0)).join('')}</div>
     </details>`;

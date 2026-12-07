@@ -152,7 +152,7 @@ function anItem(txt, n, acao) {
   const p = anPartes(txt);
   if (!p.t && p.c.length <= 90) { p.t = p.c.replace(/\.$/, ''); p.c = ''; }   // frase curta: vira só o título
   if (p.c) p.c = p.c.charAt(0).toUpperCase() + p.c.slice(1);
-  return `<div class="an-it${n ? ' num' : ''}">${n ? `<span class="an-it-n">${n}</span>` : ''}<div class="an-it-b">${p.t ? `<div class="an-it-t">${anLk(esc(p.t))}</div>` : ''}${p.c ? `<div class="an-it-c">${anLk(anRealce(p.c))}</div>` : ''}</div>${acao && AN_TELA?.tela ? `<button type="button" class="btn sm ghost an-todo" data-act="an-todo" data-txt="${esc(anTodoTxt(txt))}" title="Criar um to-do com este item">${icon('plus')} To-do</button>` : ''}</div>`;
+  return `<div class="an-it${n ? ' num' : ''}">${n ? `<span class="an-it-n">${n}</span>` : ''}<div class="an-it-b">${p.t ? `<div class="an-it-t">${anLk(esc(p.t))}</div>` : ''}${p.c ? `<div class="an-it-c">${anLk(anRealce(p.c))}</div>` : ''}</div>${acao && AN_TELA?.tela ? `<button type="button" class="btn sm ghost an-todo" data-act="an-todo" data-txt="${esc(anTodoTxt(txt))}" data-tip="Criar um to-do com este item">${icon('plus')} To-do</button>` : ''}</div>`;
 }
 function anItens(xs, numerado, acao) { return Array.isArray(xs) && xs.length ? `<div class="an-its">${xs.map((x, i) => anItem(x, numerado ? i + 1 : 0, acao)).join('')}</div>` : ''; }
 const anLk = (h) => (AN_TELA?.tela && typeof anLinkProj === 'function' ? anLinkProj(h) : h);
@@ -180,7 +180,7 @@ function anKpiHTML(k) {
   let det = String(k.detalhe || ''), meta = '';
   const mm = det.match(/^(Meta[^:.]*?)(?::\s*(batida|não batida|bateu|não bateu))?\.\s*/i);
   if (mm) { det = det.slice(mm[0].length); const ok = mm[2] ? !/não/i.test(mm[2]) : null; meta = `<span class="an-meta-p ${ok === true ? 'bom' : ok === false ? 'ruim' : ''}">${ok === true ? '✓ ' : ok === false ? '✕ ' : ''}${esc(mm[1])}${mm[2] ? ' · ' + esc(mm[2]) : ''}</span>`; }
-  return `<div class="an-kpi ${cls}"><div class="k">${esc(k.rotulo || '')}</div><div class="an-kpi-vr"><span class="v">${esc(k.valor ?? '')}</span>${tend ? `<span class="an-tend ${k.tendencia}" title="Comparado ao período anterior: ${tend[1]}">${tend[0]} ${tend[1]}</span>` : ''}</div>${meta}${det ? `<div class="d">${anRealce(det)}</div>` : ''}</div>`;
+  return `<div class="an-kpi ${cls}"><div class="k">${esc(k.rotulo || '')}</div><div class="an-kpi-vr"><span class="v">${esc(k.valor ?? '')}</span>${tend ? `<span class="an-tend ${k.tendencia}" data-tip="Comparado ao período anterior: ${tend[1]}">${tend[0]} ${tend[1]}</span>` : ''}</div>${meta}${det ? `<div class="d">${anRealce(det)}</div>` : ''}</div>`;
 }
 
 /* Corpo do relatório (igual na tela e no PDF). pdf = true abre as seções recolhidas. */
@@ -319,7 +319,7 @@ function anComparaHTML(v, w, rotW) {
     const dtxt = !sinal ? 'igual' : `${sinal > 0 ? '▲ +' : '▼ −'}${fmt(Math.abs(d), u)}`;
     return `<tr><td>${nome}</td><td class="num mono"><b>${fmt(a, u)}</b></td><td class="num mono muted">${fmt(b, u)}</td><td class="num"><span class="an-dif ${cls}">${dtxt}</span></td></tr>`;
   }).join('');
-  return `<div class="an-cmp"><div class="an-cmp-h"><span class="an-sec-ic">${icon('chart')}</span><h4>Comparando com ${esc(rotW)}</h4><button class="btn sm icon ghost" data-act="an-cmp-x" aria-label="Fechar a comparação" title="Fechar a comparação">${icon('x')}</button></div>
+  return `<div class="an-cmp"><div class="an-cmp-h"><span class="an-sec-ic">${icon('chart')}</span><h4>Comparando com ${esc(rotW)}</h4><button class="btn sm icon ghost" data-act="an-cmp-x" aria-label="Fechar a comparação" data-tip="Fechar a comparação">${icon('x')}</button></div>
     <table class="an-cmp-t"><thead><tr><th></th><th class="num">Este período</th><th class="num">${esc(rotW)}</th><th class="num">Diferença</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="an-note">Calculado do registro do app com as regras da Produtividade (quando o período tem registro). Verde = melhorou, vermelho = piorou; ocioso e dias não são julgados.</div></div>`;
 }
@@ -373,7 +373,7 @@ function anMetaBarra(x, ctx, nova) {
   if (!nova && typeof x.conquistada === 'boolean' && ok !== x.conquistada) return '';
   const p = alvo.n > 0 ? Math.min(1, v / alvo.n) : 0;
   const txt = ok ? (sobe ? 'bateu' : 'dentro do limite') : sobe ? `faltam ${fmt(alvo.n - v)}` : `passou ${fmt(v - alvo.n)}`;
-  return `<div class="an-mbar ${ok ? 'ok' : sobe ? '' : 'over'}"><span style="width:${Math.round(p * 100)}%"></span></div><div class="an-mbar-t"><b>${fmt(v)}</b> de ${fmt(alvo.n)} · ${txt}${aoVivo ? ' · <em class="an-vivo" title="Atualiza sozinho com o registro do app">ao vivo</em>' : ''}</div>`;
+  return `<div class="an-mbar ${ok ? 'ok' : sobe ? '' : 'over'}"><span style="width:${Math.round(p * 100)}%"></span></div><div class="an-mbar-t"><b>${fmt(v)}</b> de ${fmt(alvo.n)} · ${txt}${aoVivo ? ' · <em class="an-vivo" data-tip="Atualiza sozinho com o registro do app">ao vivo</em>' : ''}</div>`;
 }
 
 /* 3) Itens que viram ação: "+ To-do" nas prioridades e sugestões; nomes de projeto viram link para o projeto. */
@@ -384,7 +384,7 @@ function anLinkProj(html) {
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const re = new RegExp(`(^|[^\\wÀ-ú])(${ps.map(p => escRe(esc(p.name))).join('|')})(?=$|[^\\wÀ-ú])`, 'g');
   const porNome = new Map(ps.map(p => [esc(p.name), p.id]));
-  return html.split(/(<[^>]+>)/).map(part => part.startsWith('<') ? part : part.replace(re, (m, pre, nome) => `${pre}<button type="button" class="an-proj" data-act="proj-open" data-id="${porNome.get(nome)}" title="Abrir o projeto">${nome}</button>`)).join('');
+  return html.split(/(<[^>]+>)/).map(part => part.startsWith('<') ? part : part.replace(re, (m, pre, nome) => `${pre}<button type="button" class="an-proj" data-act="proj-open" data-id="${porNome.get(nome)}" data-tip="Abrir o projeto">${nome}</button>`)).join('');
 }
 ACTIONS['an-todo'] = (el) => {
   const txt = el.dataset.txt || ''; if (!txt) return;
@@ -452,7 +452,7 @@ VIEWS.analises = () => {
   // comparar com outra análise do mesmo tipo (a anterior vem sugerida primeiro)
   const outras = item ? lista.filter(x => x.key !== item.key) : [];
   const cmpItem = AN.cmp ? outras.find(x => x.key === AN.cmp) || null : null;
-  const cmpSel = outras.length ? `<select class="input sm" data-on="an-cmp" aria-label="Comparar com outro período" title="Mostra os números deste período lado a lado com outro"><option value="">Comparar com…</option>${outras.map(x => `<option value="${esc(x.key)}" ${cmpItem && cmpItem.key === x.key ? 'selected' : ''}>${esc(anData(anIni(x.v)))} a ${esc(anData(anFim(x.v)))}</option>`).join('')}</select>` : '';
+  const cmpSel = outras.length ? `<select class="input sm" data-on="an-cmp" aria-label="Comparar com outro período" data-tip="Mostra os números deste período lado a lado com outro"><option value="">Comparar com…</option>${outras.map(x => `<option value="${esc(x.key)}" ${cmpItem && cmpItem.key === x.key ? 'selected' : ''}>${esc(anData(anIni(x.v)))} a ${esc(anData(anFim(x.v)))}</option>`).join('')}</select>` : '';
   const pdf = item ? `<button class="btn sm" data-act="an-pdf" data-tip="Gera o relatório em PDF (A4) e abre">${icon('doc', 'ico')} PDF</button>` : '';
   const corpo = item
     ? `<article class="an-rel"><header class="an-capa"><div class="tag">Análise ${esc(t.label.toLowerCase())}</div><h2>${esc(anTitulo(t, item.v))}</h2><div class="per">Período de ${anData(anIni(item.v))} a ${anData(anFim(item.v))} · gerada em ${esc(String(item.v.gerado_em || '').slice(0, 16).replace('T', ' '))}</div></header><div class="an-body">${anCorpoHTML(item.v, false, { t, key: item.key, cmp: cmpItem, cmpRot: cmpItem ? `${anData(anIni(cmpItem.v))} a ${anData(anFim(cmpItem.v))}` : '' })}</div></article>`

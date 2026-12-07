@@ -170,5 +170,5 @@ function alMapa() {
 /* Chips do dia no calendário (ao lado esquerdo do A/T). */
 function aliceChipsHTML(dia) {
   const s = alMapa()[dia]; if (!s || !s.size) return '';
-  return ['M', 'PM', 'F', 'C'].filter(t => s.has(t)).map(t => `<span class="al-chip ${AL_INFO[t][2]}" data-tip="${esc(AL_INFO[t][1])}" title="${esc(AL_INFO[t][1])}">${AL_INFO[t][0]}</span>`).join('');
+  return ['M', 'PM', 'F', 'C'].filter(t => s.has(t)).map(t => `<span class="al-chip ${AL_INFO[t][2]}" data-tip="${esc(AL_INFO[t][1])}">${AL_INFO[t][0]}</span>`).join('');
 }

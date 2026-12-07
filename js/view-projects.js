@@ -14,7 +14,7 @@ const projEdit = {
   est: { type: 'number', get: p => p.estimated_hours, set: (p, v) => db.update('tempo_projects', p.id, { estimated_hours: v }) },
   notes: { type: 'text', get: p => p.notes, set: (p, v) => db.update('tempo_projects', p.id, { notes: v }) }
 };
-const openBtn = (act, id, extra = '') => `<button class="open-btn" data-act="${act}" data-id="${id}" ${extra} title="Abrir">${icon('arrowR')}<span>Abrir</span></button>`;
+const openBtn = (act, id, extra = '') => `<button class="open-btn" data-act="${act}" data-id="${id}" ${extra} data-tip="Abrir">${icon('arrowR')}<span>Abrir</span></button>`;
 const PCOLS = {
   agency:   { label: 'Agência', ico: 'spin', w: 150, sort: p => agencyOf(p)?.name || '~', cell: p => agencyTag(agencyOf(p)) },
   client:   { label: 'Cliente', ico: 'users', w: 210, sort: p => clientOf(p)?.name || '', cell: p => clientTag(clientOf(p)), edit: projEdit.client },
@@ -47,7 +47,7 @@ function deadlineCell(p) {
   const d = daysBetween(ymd(new Date()), p.deadline);
   const late = !done && d < 0; const soon = !done && d >= 0 && d <= 3;
   const n = deadlineChanges(p.id).length;
-  return `<span class="nowrap ${late ? '' : ''}" style="${late ? 'color:var(--danger);font-weight:600' : soon ? 'color:var(--warn);font-weight:600' : ''}">${fmtDate(p.deadline)}</span>${n ? ` <span class="inh" title="${n} adiamento(s)">+${n}</span>` : ''}`;
+  return `<span class="nowrap ${late ? '' : ''}" style="${late ? 'color:var(--danger);font-weight:600' : soon ? 'color:var(--warn);font-weight:600' : ''}">${fmtDate(p.deadline)}</span>${n ? ` <span class="inh" data-tip="${n} adiamento(s)">+${n}</span>` : ''}`;
 }
 const refDate = (p) => p.deadline || ymd(p.created_at);
 
@@ -207,12 +207,12 @@ function projectCalendar(list) {
   const add = (d, html) => { if (!d) return; const k = typeof d === 'string' && d.length === 10 ? d : ymd(d); (ev[k] ||= []).push(html); };
   list.forEach(p => {
     const col = db.get('tempo_status_options', p.status_id)?.color || 'gray';
-    add(p.deadline, `<button class="ev tg" style="--tb:${hexOf(col)}" data-act="proj-open" data-id="${p.id}" title="Prazo: ${esc(p.name)}">⏱ ${esc(p.name)}</button>`);
-    if (p.deadline_original && p.deadline_original !== p.deadline) add(p.deadline_original, `<button class="ev c-gray" style="text-decoration:line-through" data-act="proj-open" data-id="${p.id}" title="Prazo original: ${esc(p.name)}">${esc(p.name)}</button>`);
-    if (p.sent_at) add(p.sent_at, `<button class="ev c-purple" data-act="proj-open" data-id="${p.id}" title="Entrega: ${esc(p.name)}">↗ ${esc(p.name)}</button>`);
+    add(p.deadline, `<button class="ev tg" style="--tb:${hexOf(col)}" data-act="proj-open" data-id="${p.id}" data-tip="Prazo: ${esc(p.name)}">⏱ ${esc(p.name)}</button>`);
+    if (p.deadline_original && p.deadline_original !== p.deadline) add(p.deadline_original, `<button class="ev c-gray" style="text-decoration:line-through" data-act="proj-open" data-id="${p.id}" data-tip="Prazo original: ${esc(p.name)}">${esc(p.name)}</button>`);
+    if (p.sent_at) add(p.sent_at, `<button class="ev c-purple" data-act="proj-open" data-id="${p.id}" data-tip="Entrega: ${esc(p.name)}">↗ ${esc(p.name)}</button>`);
   });
-  db.all('tempo_tasks').forEach(t => { if (t.deadline && ids.has(t.project_id)) add(t.deadline, `<button class="ev c-blue" data-act="proj-open" data-id="${t.project_id}" title="Tarefa: ${esc(t.name)}">☐ ${esc(t.name)}</button>`); });
-  db.all('tempo_payments').forEach(x => { if (x.date && ids.has(x.project_id)) add(x.date, `<button class="ev c-green" data-act="proj-open" data-id="${x.project_id}" title="Pagamento ${fmtMoney(x.amount)}">R$ ${esc(db.get('tempo_projects', x.project_id)?.name)}</button>`); });
+  db.all('tempo_tasks').forEach(t => { if (t.deadline && ids.has(t.project_id)) add(t.deadline, `<button class="ev c-blue" data-act="proj-open" data-id="${t.project_id}" data-tip="Tarefa: ${esc(t.name)}">☐ ${esc(t.name)}</button>`); });
+  db.all('tempo_payments').forEach(x => { if (x.date && ids.has(x.project_id)) add(x.date, `<button class="ev c-green" data-act="proj-open" data-id="${x.project_id}" data-tip="Pagamento ${fmtMoney(x.amount)}">R$ ${esc(db.get('tempo_projects', x.project_id)?.name)}</button>`); });
   const days = [...Array(42)].map((_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
   const prev = new Date(base); prev.setMonth(prev.getMonth() - 1); const next = new Date(base); next.setMonth(next.getMonth() + 1);
   return `<div class="row" style="padding:12px 16px"><button class="btn sm icon" data-act="cal-go" data-m="${ymd(prev)}" aria-label="Mês anterior">${icon('chevL')}</button><b style="min-width:150px;text-align:center">${MONTHS[base.getMonth()][0].toUpperCase() + MONTHS[base.getMonth()].slice(1)} ${base.getFullYear()}</b><button class="btn sm icon" data-act="cal-go" data-m="${ymd(next)}" aria-label="Próximo mês">${icon('chevR')}</button><button class="btn sm" data-act="cal-go" data-m="">Hoje</button>
@@ -354,10 +354,10 @@ function syncFee(box) {
   const fee = statuses('payment').find(x => x.name === 'Fee');
   const naoFat = statuses('payment').find(x => x.name === 'Não faturado');
   const on = !!(cb && cb.checked && !cb.disabled && fee);
-  if (on) { pay.value = fee.id; pay.disabled = true; bud.value = ''; bud.readOnly = true; bud.title = 'Projeto no fee não tem valor por projeto'; }
-  else { pay.disabled = false; bud.readOnly = false; bud.removeAttribute('title'); if (fee && pay.value === fee.id && naoFat) pay.value = naoFat.id; }
+  if (on) { pay.value = fee.id; pay.disabled = true; bud.value = ''; bud.readOnly = true; bud.dataset.tip = 'Projeto no fee não tem valor por projeto'; }
+  else { pay.disabled = false; bud.readOnly = false; bud.removeAttribute('data-tip'); if (fee && pay.value === fee.id && naoFat) pay.value = naoFat.id; }
   const pess = statuses('payment').find(x => x.name === 'Projeto pessoal');
-  if (pess && pay.value === pess.id) { bud.value = ''; bud.readOnly = true; bud.title = 'Projeto pessoal não tem receita'; }
+  if (pess && pay.value === pess.id) { bud.value = ''; bud.readOnly = true; bud.dataset.tip = 'Projeto pessoal não tem receita'; }
 }
 function feePayId(chosenId, box) {
   const fee = statuses('payment').find(x => x.name === 'Fee'); const cb = $('#pf-fee', box);

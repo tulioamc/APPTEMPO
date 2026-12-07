@@ -109,12 +109,12 @@ VIEWS.reportspf = () => {
 
   const monthBars = months.map(m => {
     const o = byMonth[m].out, i = byMonth[m].in, s = i - o;
-    return `<div class="pf-col" title="${pfMonthLabel(m)}\nSaídas: ${pfR(o)}\nEntradas: ${pfR(i)}\nSaldo: ${pfR(s)}"><div class="pf-col-v mono small">${pfR(o)}</div><div class="pf-bar-wrap"><div class="pf-bar ${m === last ? 'now' : ''}" style="height:${Math.max(3, Math.round((o / max) * 100))}%" title="Saídas ${pfR(o)}"></div></div>
+    return `<div class="pf-col" data-tip="${pfMonthLabel(m)}\nSaídas: ${pfR(o)}\nEntradas: ${pfR(i)}\nSaldo: ${pfR(s)}"><div class="pf-col-v mono small">${pfR(o)}</div><div class="pf-bar-wrap"><div class="pf-bar ${m === last ? 'now' : ''}" style="height:${Math.max(3, Math.round((o / max) * 100))}%" data-tip="Saídas ${pfR(o)}"></div></div>
       <div class="pf-col-l small muted">${pfMonthLabel(m)}</div>
       <div class="small ${i && s < 0 ? 'pf-neg' : 'muted'}">${i ? 'saldo ' + pfR(s) : ''}</div></div>`;
   }).join('');
 
-  const head = `<th>Categoria</th>${months.map(m => `<th class="num">${pfMonthLabel(m)}</th>`).join('')}<th class="num">Total</th><th class="num">Média/mês</th><th class="num" title="Quanto o último mês ficou acima (vermelho) ou abaixo (verde) da média dos meses anteriores">${pfMonthLabel(last)} vs média</th>`;
+  const head = `<th>Categoria</th>${months.map(m => `<th class="num">${pfMonthLabel(m)}</th>`).join('')}<th class="num">Total</th><th class="num">Média/mês</th><th class="num" data-tip="Quanto o último mês ficou acima (vermelho) ou abaixo (verde) da média dos meses anteriores">${pfMonthLabel(last)} vs média</th>`;
   const cmpCell = (delta, diff) => `<td class="num">${pfChip(delta)} <span class="small muted mono">${pfDiffTxt(diff)}</span></td>`;
   const body = cats.map((c, i) => `<tr class="pf-tr" data-tipg="${esc(JSON.stringify({ ...c.serie, c: pfCor(c.k, i) }))}"><td><span class="pf-cat"><i style="background:${pfCor(c.k, i)}"></i>${esc(c.k)}</span></td>${c.vals.map(v => `<td class="num mono" ${v ? `data-tip="${esc(pfR(v))}"` : ''}>${v ? pfK(v) : '<span class="faint">—</span>'}</td>`).join('')}
     <td class="num mono" data-tip="${esc(pfR(c.total))}"><b>${pfK(c.total)}</b></td><td class="num mono" data-tip="${esc(pfR(c.total / months.length))}">${pfK(c.total / months.length)}</td>${cmpCell(c.delta, c.diff)}</tr>`).join('');

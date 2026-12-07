@@ -153,13 +153,13 @@ function openCorte({ from, to, origemId = null, titulo = 'Tempo não computado',
       <div class="cr-leg" id="cr-leg"></div>
       <div class="cr-tip" id="cr-tip" aria-live="polite"></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">
-        <button class="btn" data-x="cr-cut" title="Atalho: C">${icon('scissors')} Cortar no cursor <kbd>C</kbd></button>
-        <button class="btn" data-x="cr-add" title="Atalho: N">${icon('plus')} Novo trecho <kbd>N</kbd></button>
-        <button class="btn" data-x="cr-auto" title="Atalho: S">${icon('wand')} Sugerir <kbd>S</kbd></button>
-        <button class="btn" data-x="cr-idle" title="Atalho: I">${icon('clock')} Tirar ociosos <kbd>I</kbd></button>
-        <button class="btn" data-x="cr-undo" title="Atalho: ⌘Z">${icon('undo')} Desfazer <kbd>⌘Z</kbd></button>
+        <button class="btn" data-x="cr-cut" data-tip="Atalho: C">${icon('scissors')} Cortar no cursor <kbd>C</kbd></button>
+        <button class="btn" data-x="cr-add" data-tip="Atalho: N">${icon('plus')} Novo trecho <kbd>N</kbd></button>
+        <button class="btn" data-x="cr-auto" data-tip="Atalho: S">${icon('wand')} Sugerir <kbd>S</kbd></button>
+        <button class="btn" data-x="cr-idle" data-tip="Atalho: I">${icon('clock')} Tirar ociosos <kbd>I</kbd></button>
+        <button class="btn" data-x="cr-undo" data-tip="Atalho: ⌘Z">${icon('undo')} Desfazer <kbd>⌘Z</kbd></button>
         <span class="grow"></span>
-        <button class="btn icon" data-x="cr-zm" aria-label="Menos zoom" title="Menos zoom (−)">−</button><button class="btn icon" data-x="cr-zp" aria-label="Mais zoom" title="Mais zoom (+)">+</button><button class="btn" data-x="cr-zt" title="Mostrar tudo (0)">Tudo <kbd>0</kbd></button>
+        <button class="btn icon" data-x="cr-zm" aria-label="Menos zoom" data-tip="Menos zoom (−)">−</button><button class="btn icon" data-x="cr-zp" aria-label="Mais zoom" data-tip="Mais zoom (+)">+</button><button class="btn" data-x="cr-zt" data-tip="Mostrar tudo (0)">Tudo <kbd>0</kbd></button>
       </div>
       <div class="small muted">Arraste em área vazia para criar · alças mudam o tamanho · arrastar o meio move · <kbd>←</kbd><kbd>→</kbd> movem 1 min (<kbd>Shift</kbd> muda o fim) · <kbd>Delete</kbd> apaga o trecho · <kbd>+</kbd><kbd>−</kbd> zoom · <kbd>Ctrl</kbd>+roda também dá zoom, a roda sozinha anda para o lado</div>
       <div id="cr-list"></div>
@@ -190,7 +190,7 @@ function openCorte({ from, to, origemId = null, titulo = 'Tempo não computado',
         let tot = 0, l = '';
         segs.forEach(s => {
           tot += s.task ? s.b - s.a : 0; const g = sug(s);
-          l += `<div class="cr-row${s.id === sel ? ' on' : ''}" data-row="${s.id}"><b class="cr-t">${hm(s.a)} a ${hm(s.b)}</b><span class="muted cr-d">${s.b - s.a} min</span><select class="input" data-sid="${s.id}" aria-label="Tarefa do trecho">${corteTarefaOpcoes(s.task)}</select>${g && g.key === s.task ? `<span class="small muted" title="Mesmo arquivo usado antes nessa tarefa">sugerida · ${esc(String(g.arquivo).split('/').pop())}</span>` : ''}<span class="grow"></span><button class="btn icon ghost" data-del="${s.id}" aria-label="Apagar trecho" title="Apagar (Delete)">${icon('trash')}</button></div>`;
+          l += `<div class="cr-row${s.id === sel ? ' on' : ''}" data-row="${s.id}"><b class="cr-t">${hm(s.a)} a ${hm(s.b)}</b><span class="muted cr-d">${s.b - s.a} min</span><select class="input" data-sid="${s.id}" aria-label="Tarefa do trecho">${corteTarefaOpcoes(s.task)}</select>${g && g.key === s.task ? `<span class="small muted" data-tip="Mesmo arquivo usado antes nessa tarefa">sugerida · ${esc(String(g.arquivo).split('/').pop())}</span>` : ''}<span class="grow"></span><button class="btn icon ghost" data-del="${s.id}" aria-label="Apagar trecho" data-tip="Apagar (Delete)">${icon('trash')}</button></div>`;
         });
         $('#cr-list').innerHTML = l || `<div class="small muted">Nenhum trecho. Arraste na faixa para criar um.</div>`;
         const por = {}; segs.forEach(s => { if (s.task) por[s.task] = (por[s.task] || 0) + s.b - s.a; });

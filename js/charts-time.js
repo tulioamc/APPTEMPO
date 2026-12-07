@@ -10,7 +10,7 @@ function stdBarsHTML(items, fmtVal, total = null) {
   if (!rows.length) return '<div class="faint small">Sem registro.</div>';
   const tot = total || rows.reduce((s, i) => s + i.v, 0);
   const max = Math.max(...rows.map(i => i.v));
-  const bars = rows.map(i => `<div class="bar-row" data-hk="${esc(i.key)}" data-hkv="${i.v}"><span class="lab" title="${esc(i.label)}">${esc(i.label)}</span><div class="bar-track"><div class="bar-fill" style="width:${(i.v / max * 100).toFixed(1)}%;background:${corGraf(i.color) || GRAF_CORES[0]}"></div></div><span class="val mono">${fmtVal(i.v)} · ${hkPct(i.v, tot)}</span></div>`).join('');
+  const bars = rows.map(i => `<div class="bar-row" data-hk="${esc(i.key)}" data-hkv="${i.v}"><span class="lab" data-tip="${esc(i.label)}">${esc(i.label)}</span><div class="bar-track"><div class="bar-fill" style="width:${(i.v / max * 100).toFixed(1)}%;background:${corGraf(i.color) || GRAF_CORES[0]}"></div></div><span class="val mono">${fmtVal(i.v)} · ${hkPct(i.v, tot)}</span></div>`).join('');
   const chips = rows.map(i => `<span class="act-chip" data-hk="${esc(i.key)}" data-hkv="${i.v}" style="--tb:${corGraf(i.color) || GRAF_CORES[0]}"><i></i>${esc(i.label)} <span class="faint">${hkPct(i.v, tot)} · ${fmtVal(i.v)}</span></span>`).join('');
   return `<div data-hkroot data-hktot="${tot}" data-hkfmt="${fmtKey(fmtVal)}"><div class="bars">${bars}</div><div class="act-chips" style="margin-top:8px">${chips}</div></div>`;
 }
@@ -37,7 +37,7 @@ function monthsHTML(entries, keyOf, labelOf, colorOf) {
   if (!totals.some(Boolean)) return '<div class="faint small">Sem tempo nos últimos 12 meses.</div>';
   const cols = months.map((m, idx) => {
     const parts = Object.entries(data[m.k] || {}).sort((a, b) => b[1] - a[1]);
-    return `<div class="mcol" title="${m.name}: ${fmtH(totals[idx])}"><div class="mstack" style="height:${(totals[idx] / max * 100).toFixed(1)}%">${parts.map(([k, ms]) => `<span data-hk="${esc(labelOf(k))}" style="flex:0 0 ${(ms / totals[idx] * 100).toFixed(2)}%;background:${corGraf(colorOf(k))}" title="${esc(labelOf(k))} · ${fmtH(ms)} · ${hkPct(ms, totals[idx])} deste mês"></span>`).join('')}</div><span class="mlab">${m.name}</span></div>`;
+    return `<div class="mcol" data-tip="${m.name}: ${fmtH(totals[idx])}"><div class="mstack" style="height:${(totals[idx] / max * 100).toFixed(1)}%">${parts.map(([k, ms]) => `<span data-hk="${esc(labelOf(k))}" style="flex:0 0 ${(ms / totals[idx] * 100).toFixed(2)}%;background:${corGraf(colorOf(k))}" data-tip="${esc(labelOf(k))} · ${fmtH(ms)} · ${hkPct(ms, totals[idx])} deste mês"></span>`).join('')}</div><span class="mlab">${m.name}</span></div>`;
   }).join('');
   const grand = totals.reduce((s, v) => s + v, 0);
   const kt = (k) => months.reduce((s, m) => s + ((data[m.k] || {})[k] || 0), 0);
@@ -87,7 +87,7 @@ function linhaMiniSVG(rotulos, valores, fmt = (v) => String(v), cor = GRAF_CORES
 function tipGrafHTML(raw, fixo = false) {
   let d; try { d = JSON.parse(raw); } catch (e) { return ''; }
   const exato = d.u === 'R$' ? (v) => fmtMoney(v) || 'R$ 0' : d.u === 'h' ? (v) => fmtH(v) : (v) => String(v);
-  if (fixo) return `<div class="tg-fixo-h"><b>${esc(d.t || '')}</b><button type="button" class="btn sm icon ghost" data-tg-x aria-label="Fechar o gráfico" title="Fechar o gráfico">${icon('x')}</button></div>${d.s ? `<div class="small muted">${esc(d.s)}</div>` : ''}${linhaMiniSVG(d.r || [], d.v || [], (v) => (Math.abs(v) >= 1000 && d.u === 'R$' ? 'R$ ' + (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : d.u === 'R$' ? 'R$ ' + Math.round(v).toLocaleString('pt-BR') : exato(v)), corGraf(d.c) || GRAF_CORES[0], 460, 190, exato)}<div class="tg-fixo-rod small muted">Passe o mouse nas bolinhas para ver o valor de cada mês.</div>`;
+  if (fixo) return `<div class="tg-fixo-h"><b>${esc(d.t || '')}</b><button type="button" class="btn sm icon ghost" data-tg-x aria-label="Fechar o gráfico" data-tip="Fechar o gráfico">${icon('x')}</button></div>${d.s ? `<div class="small muted">${esc(d.s)}</div>` : ''}${linhaMiniSVG(d.r || [], d.v || [], (v) => (Math.abs(v) >= 1000 && d.u === 'R$' ? 'R$ ' + (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : d.u === 'R$' ? 'R$ ' + Math.round(v).toLocaleString('pt-BR') : exato(v)), corGraf(d.c) || GRAF_CORES[0], 460, 190, exato)}<div class="tg-fixo-rod small muted">Passe o mouse nas bolinhas para ver o valor de cada mês.</div>`;
   const fmt = d.u === 'R$' ? (v) => (Math.abs(v) >= 1000 ? 'R$ ' + (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : 'R$ ' + Math.round(v).toLocaleString('pt-BR')) : d.u === 'h' ? (v) => fmtH(v) : (v) => String(Math.round(v));
   return `<div class="tip-h">${esc(d.t || '')}</div>${d.s ? `<div>${esc(d.s)}</div>` : ''}${linhaMiniSVG(d.r || [], d.v || [], fmt, corGraf(d.c) || GRAF_CORES[0])}`;
 }

@@ -62,7 +62,7 @@ function corridoProjHTML(p) {
     <summary class="entry grp-sum" ${pr.id ? `data-act="proj-open" data-id="${p.pid}"` : `data-act="ts-resumo" data-title="${esc(pr.name)}" data-ids="${ids}"`}>
       <span class="when" data-tip="Primeira e última sessão do projeto">${when}</span>
       <div class="what cor-what"><div class="t">${esc(pr.name)}</div><div class="p">${cl ? clientTag(cl) : '<span class="faint">Sem cliente</span>'}<span class="cor-n" data-tip="Sessões registradas neste projeto no período">${p.list.length} ${p.list.length === 1 ? 'sessão' : 'sessões'}</span></div></div>
-      <span class="ent-tag">${tags}</span><span class="dur">${fmtDur(total)}</span><button type="button" class="grp-caret" data-act="grp-caret" aria-label="Ver tarefas" title="Ver tarefas">▾</button>
+      <span class="ent-tag">${tags}</span><span class="dur">${fmtDur(total)}</span><button type="button" class="grp-caret" data-act="grp-caret" aria-label="Ver tarefas" data-tip="Ver tarefas">▾</button>
     </summary>
     <div class="cor-body">${taskHTML}</div>
   </details>`;
@@ -260,8 +260,8 @@ function resumoBodyHTML(es, opts = {}) {
   } else {
     const tot = Math.max(1, actHidePausas() ? totalBruto - totalPausa - actUnspecMs(es) : totalBruto);
     let off = 0, parts = '';
-    an.groups.filter(g => !g.hidden).forEach(g => { const w = g.ms / tot * 100; if (w <= 0) return; parts += `<span class="seg-b act-b" data-g="${esc(g.id)}"${g.id === 'outros' ? ' data-par="outros" data-tbc="' + esc(g.color) + '"' + othAttr : ''} title="${esc(g.label)} · ${fmtDur(g.ms)}" style="--tb:${g.color};left:${off}%;width:${Math.max(.3, w)}%"></span>`; off += w; });
-    if (!actHidePausas()) pauseBucketsOf(Object.entries(pauseByWhy).map(([k, ms]) => ({ key: k, label: pauseLabel(k), ms }))).forEach(bk => { const w = bk.ms / tot * 100; if (w <= 0) return; parts += `<span class="seg-b pausa" data-pk="${bk.kind}" title="${esc(bk.label)} · ${fmtDur(bk.ms)}" style="--ph:${bk.color};--pg:${pauseGapOf(bk.color)};left:${off}%;width:${Math.max(.3, w)}%"></span>`; off += w; });
+    an.groups.filter(g => !g.hidden).forEach(g => { const w = g.ms / tot * 100; if (w <= 0) return; parts += `<span class="seg-b act-b" data-g="${esc(g.id)}"${g.id === 'outros' ? ' data-par="outros" data-tbc="' + esc(g.color) + '"' + othAttr : ''} data-tip="${esc(g.label)} · ${fmtDur(g.ms)}" style="--tb:${g.color};left:${off}%;width:${Math.max(.3, w)}%"></span>`; off += w; });
+    if (!actHidePausas()) pauseBucketsOf(Object.entries(pauseByWhy).map(([k, ms]) => ({ key: k, label: pauseLabel(k), ms }))).forEach(bk => { const w = bk.ms / tot * 100; if (w <= 0) return; parts += `<span class="seg-b pausa" data-pk="${bk.kind}" data-tip="${esc(bk.label)} · ${fmtDur(bk.ms)}" style="--ph:${bk.color};--pg:${pauseGapOf(bk.color)};left:${off}%;width:${Math.max(.3, w)}%"></span>`; off += w; });
     const unMs = actUnspecMs(es);
     if (unMs > 0 && off < 100 && !actHidePausas()) { const w = Math.min(100 - off, unMs / tot * 100); parts += `<span class="seg-b unspec" style="left:${off}%;width:${Math.max(.3, w)}%" data-tip="${esc(ACT_UNSPEC_TIP + '\nTotal: ' + fmtDur(unMs))}"></span>`; off += w; }
     const restMs = Math.max(0, totalBruto - an.groups.reduce((t, g) => t + g.ms, 0) - totalPausa - unMs);

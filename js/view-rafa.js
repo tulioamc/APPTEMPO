@@ -61,7 +61,7 @@ function rafaNotas(dia) {
   const r = rafaDiaDe(dia); return r && r.note ? [{ t: r.note, q: rafaNotaQuem(dia) }] : [];
 }
 const RF_NQ = [['T', 'Tulio'], ['A', 'Amanda'], ['N', 'Neutro']];
-const rafaNotaLinhaHTML = (n) => `<div class="rf-nota nq-${n.q || 'N'}" data-q="${n.q || 'N'}"><textarea class="input" rows="1" placeholder="ex.: dentista às 16h10">${esc(n.t || '')}</textarea><div class="seg">${RF_NQ.map(([k, l]) => `<button type="button" class="${(n.q || 'N') === k ? 'on' : ''}" data-act="rafa-nq" data-q="${k}">${l}</button>`).join('')}</div><button type="button" class="icon-btn ghost" data-act="rafa-nota-del" title="Tirar nota" aria-label="Tirar nota">×</button></div>`;
+const rafaNotaLinhaHTML = (n) => `<div class="rf-nota nq-${n.q || 'N'}" data-q="${n.q || 'N'}"><textarea class="input" rows="1" placeholder="ex.: dentista às 16h10">${esc(n.t || '')}</textarea><div class="seg">${RF_NQ.map(([k, l]) => `<button type="button" class="${(n.q || 'N') === k ? 'on' : ''}" data-act="rafa-nq" data-q="${k}">${l}</button>`).join('')}</div><button type="button" class="icon-btn ghost" data-act="rafa-nota-del" data-tip="Tirar nota" aria-label="Tirar nota">×</button></div>`;
 ACTIONS['rafa-nq'] = (el) => { const l = el.closest('.rf-nota'); if (!l) return; l.dataset.q = el.dataset.q; l.className = 'rf-nota nq-' + el.dataset.q; el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); };
 ACTIONS['rafa-nota-add'] = () => { const box = document.getElementById('rf-notas'); if (!box) return; box.insertAdjacentHTML('beforeend', rafaNotaLinhaHTML({ t: '', q: 'N' })); box.lastElementChild.querySelector('textarea').focus(); };
 ACTIONS['rafa-al'] = (el) => { const on = !el.classList.contains('on'); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); };
@@ -190,7 +190,7 @@ VIEWS.rafa = () => {
     const we = rafaWd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()) >= 5 ? ' rf-we' : '';
     const off = inMes ? '' : ' rf-off';
     const tip = [who ? RF_NOME[who] : 'Sem marcação', r.auto && who ? 'marcado pelo app' : '', r.horario, r.note].filter(Boolean).join(' · ');
-    return `<button type="button" class="rf-cell rf-${who || 'none'}${we}${off}${r.auto && who ? ' rf-auto' : ''}" data-act="rafa-open" data-day="${iso}" title="${esc(tip + (who ? ' · arraste para outro dia para trocar' : ''))}"${who ? ' draggable="true"' : ''} data-rf-drag="${iso}">
+    return `<button type="button" class="rf-cell rf-${who || 'none'}${we}${off}${r.auto && who ? ' rf-auto' : ''}" data-act="rafa-open" data-day="${iso}" data-tip="${esc(tip + (who ? ' · arraste para outro dia para trocar' : ''))}"${who ? ' draggable="true"' : ''} data-rf-drag="${iso}">
       <span class="rf-top"><span class="rf-n">${dt.getDate()}</span>${r.horario ? `<span class="rf-hr">${esc(r.horario)}</span>` : ''}</span>
       <span class="rf-w">${who === 'X' ? 'T/A' : (who || '·')}</span>
       ${rafaNotas(iso).map(n => `<span class="rf-obs nq-${n.q || 'N'}">${esc(n.t)}</span>`).join('')}${typeof rcComps === 'function' ? rcComps().filter(c => c.dia === iso).sort((x, y) => (x.ini || '').localeCompare(y.ini || '')).map(c => `<span class="rf-obs rf-comp" style="color:${c.quem ? rcCor(c.quem) : '#111'}" data-tip="${esc(`${c.ini}–${c.fim} ${c.titulo}${c.quem ? '\nCom ' + rcNome(c.quem) : ''}`)}">${esc(rcFh(rcHora(c.ini)) + ' ' + c.titulo)}</span>`).join('') : ''}</button>`;
@@ -242,16 +242,16 @@ VIEWS.rafa = () => {
       if (who && c[who] !== undefined) c[who]++;
       const classes = ['rf-year-dot', 'rf-' + (who || 'none'), r.auto && who ? 'rf-auto' : ''].filter(Boolean).join(' ');
       const tip = [`${di + 1} de ${nome} de ${anoVisao}`, who ? RF_NOME[who] : 'Sem marcação', r.auto && who ? 'Preenchido pelo app' : ''].filter(Boolean).join(' · ');
-      return `<span class="${classes}" title="${esc(tip)}" aria-label="${esc(tip)}"></span>`;
+      return `<span class="${classes}" data-tip="${esc(tip)}" aria-label="${esc(tip)}"></span>`;
     }).join('');
     const nomeMes = nome.charAt(0).toUpperCase() + nome.slice(1);
     return `<section class="rf-year-month" aria-label="${esc(nomeMes)} ${anoVisao}"><div class="rf-year-card">
       <div class="rf-year-name">${esc(nomeMes)} ${anoVisao}</div>
       <div class="rf-year-dots">${vazios}${dias}</div>
       <div class="rf-year-counts">
-        <span class="rf-year-count-t" title="${c.T} noites com Túlio"><b>T</b> ${String(c.T).padStart(2, '0')}</span>
-        <span class="rf-year-count-a" title="${c.A} noites com Amanda"><b>A</b> ${String(c.A).padStart(2, '0')}</span>
-        <span class="rf-year-count-x" title="${c.X} trocas no dia"><b>T/A</b> ${String(c.X).padStart(2, '0')}</span>
+        <span class="rf-year-count-t" data-tip="${c.T} noites com Túlio"><b>T</b> ${String(c.T).padStart(2, '0')}</span>
+        <span class="rf-year-count-a" data-tip="${c.A} noites com Amanda"><b>A</b> ${String(c.A).padStart(2, '0')}</span>
+        <span class="rf-year-count-x" data-tip="${c.X} trocas no dia"><b>T/A</b> ${String(c.X).padStart(2, '0')}</span>
       </div>
       </div></section>`;
   }).join('');
@@ -261,8 +261,8 @@ VIEWS.rafa = () => {
         <b class="rf-year-title">${anoVisao}</b>
         <div class="rf-year-actions">
           <div class="seg"><button type="button" data-act="rafa-mode" data-mode="month">Mensal</button><button type="button" class="on" data-act="rafa-mode" data-mode="year">Anual</button></div>
-          <button class="btn sm ghost" data-act="rafa-year-nav" data-d="-1" title="Ano anterior" aria-label="Ano anterior">‹</button>
-          <button class="btn sm ghost" data-act="rafa-year-nav" data-d="1" title="Próximo ano" aria-label="Próximo ano">›</button>
+          <button class="btn sm ghost" data-act="rafa-year-nav" data-d="-1" data-tip="Ano anterior" aria-label="Ano anterior">‹</button>
+          <button class="btn sm ghost" data-act="rafa-year-nav" data-d="1" data-tip="Próximo ano" aria-label="Próximo ano">›</button>
           <button class="btn sm ghost" data-act="rafa-today">Hoje</button>
         </div>
       </div>

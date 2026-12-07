@@ -11,7 +11,7 @@ ACTIONS['pref-tab'] = (el) => { S.pref = el.dataset.v; render(); };
 function prefPeriods() {
   const lista = (key, titulo, dica) => { const arr = db.setting(key, []) || [];
     return `<div class="panel"><div class="panel-h"><h3>${titulo}</h3><span class="small muted">${dica}</span></div><div class="panel-b stack">
-      ${arr.length ? arr.map((p, i) => `<div class="row between small"><span>${fmtDate(p.inicio)} a ${fmtDate(p.fim)}${p.nome ? ' · ' + esc(p.nome) : ''}</span><button class="icon-btn ghost" data-act="per-del" data-k="${key}" data-i="${i}" title="Remover">×</button></div>`).join('') : '<span class="faint small">Nenhum período.</span>'}
+      ${arr.length ? arr.map((p, i) => `<div class="row between small"><span>${fmtDate(p.inicio)} a ${fmtDate(p.fim)}${p.nome ? ' · ' + esc(p.nome) : ''}</span><button class="icon-btn ghost" data-act="per-del" data-k="${key}" data-i="${i}" data-tip="Remover">×</button></div>`).join('') : '<span class="faint small">Nenhum período.</span>'}
       <div class="row" style="flex-wrap:wrap;gap:8px"><input id="per-${key}-i" type="date" class="input sm" aria-label="Início"><input id="per-${key}-f" type="date" class="input sm" aria-label="Fim"><input id="per-${key}-n" class="input sm" placeholder="Nome (opcional)" style="max-width:200px"><button class="btn sm" data-act="per-add" data-k="${key}">Adicionar</button></div></div></div>`; };
   const hoje = ymd(new Date()), ano = new Date().getFullYear();
   const prox = [...feriadosDoAno(ano), ...feriadosDoAno(ano + 1)].filter(f => f.data >= hoje).slice(0, 12);
@@ -31,7 +31,7 @@ function prefAppearance() {
   const th = db.setting('theme', 'system'), ac = db.setting('accent', 'cobalto'), fo = db.setting('font', 'sonoma'), fs = db.setting('fontSize', 14), rd = db.setting('radius', DEFAULT_RADIUS), rp = db.setting('rowPad', 3), rf = db.setting('rowPadFin', 0);
   return `<div class="panel"><div class="panel-h"><h3>Tema</h3></div><div class="panel-b stack">
     <div class="seg">${[['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Escuro']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-act="set" data-k="theme" data-v="${k}">${l}</button>`).join('')}</div>
-    <div class="field"><span class="lbl">Cor de destaque</span><div class="row">${Object.entries(ACCENTS).map(([k, [c]]) => `<button class="swatch ${ac === k ? 'on' : ''}" style="background:${c};width:30px;height:30px" data-act="set" data-k="accent" data-v="${k}" title="${k}" aria-label="${k}"></button>`).join('')}</div></div>
+    <div class="field"><span class="lbl">Cor de destaque</span><div class="row">${Object.entries(ACCENTS).map(([k, [c]]) => `<button class="swatch ${ac === k ? 'on' : ''}" style="background:${c};width:30px;height:30px" data-act="set" data-k="accent" data-v="${k}" data-tip="${k}" aria-label="${k}"></button>`).join('')}</div></div>
   </div></div>
   <div class="panel"><div class="panel-h"><h3>Texto</h3></div><div class="panel-b stack">
     <div class="field"><label for="pf-font">Fonte</label><select id="pf-font" class="input" style="max-width:360px" data-on="set" data-k="font">${Object.entries(FONTS).map(([k, [l]]) => `<option value="${k}" ${fo === k ? 'selected' : ''}>${l}</option>`).join('')}${Object.entries(customFontsOf()).map(([k, f]) => `<option value="${k}" ${fo === k ? 'selected' : ''}>${esc(f.label)}</option>`).join('')}</select>
@@ -52,7 +52,7 @@ CHANGES.set = (el) => { let v = el.value; if (['radius', 'fontSize', 'rowPad', '
 
 function optionRows(list, kind) {
   return list.map((o, i) => `<div class="opt-row${kind === 'wt' ? ' wt' : ''}">
-    <button class="swatch fill" style="${cssTb(o.color)};flex:none" data-act="opt-color" data-t="${kind === 'wt' ? 'tempo_work_types' : 'tempo_status_options'}" data-id="${o.id}" title="Mudar cor" aria-label="Mudar cor"></button>
+    <button class="swatch fill" style="${cssTb(o.color)};flex:none" data-act="opt-color" data-t="${kind === 'wt' ? 'tempo_work_types' : 'tempo_status_options'}" data-id="${o.id}" data-tip="Mudar cor" aria-label="Mudar cor"></button>
     <span style="white-space:nowrap;overflow:hidden">${tag(o.name, o.color, { pill: kind !== 'wt' })}</span>
     <input class="input sm" value="${esc(o.name)}" data-on="opt" data-t="${kind === 'wt' ? 'tempo_work_types' : 'tempo_status_options'}" data-id="${o.id}" data-k="name" aria-label="Nome">
     ${kind !== 'wt' ? `<select class="input sm" data-on="opt" data-t="tempo_status_options" data-id="${o.id}" data-k="category" aria-label="Significado">${({ work: [['todo', 'A fazer'], ['active', 'Em andamento'], ['done', 'Concluído'], ['cancelled', 'Cancelado']], payment: [['open', 'Em aberto'], ['closed', 'Quitado']], quote: [['open', 'Em aberto'], ['won', 'Aprovado'], ['lost', 'Perdido']] })[kind].map(([v, l]) => `<option value="${v}" ${o.category === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}
@@ -63,7 +63,7 @@ function optionRows(list, kind) {
 }
 function wtRows(list) {
   return list.map((o, i) => `<div class="opt-row wt">
-    <button class="swatch fill" style="${cssTb(o.color)};flex:none" data-act="opt-color" data-t="tempo_work_types" data-id="${o.id}" title="Mudar cor" aria-label="Mudar cor"></button>
+    <button class="swatch fill" style="${cssTb(o.color)};flex:none" data-act="opt-color" data-t="tempo_work_types" data-id="${o.id}" data-tip="Mudar cor" aria-label="Mudar cor"></button>
     <span style="white-space:nowrap;overflow:hidden">${tag(o.name, o.color, { pill: false })}</span>
     <input class="input sm" value="${esc(o.name)}" data-on="opt" data-t="tempo_work_types" data-id="${o.id}" data-k="name" aria-label="Nome">
     <button class="btn sm icon ghost" data-act="opt-move" data-kind="wt" data-id="${o.id}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir">${icon('chevU')}</button>
@@ -75,7 +75,7 @@ function wtRows(list) {
 function prefTypes() {
   const arch = db.all('tempo_work_types').filter(w => w.archived).sort((a, b) => a.order - b.order);
   const archPanel = arch.length ? `<div class="panel"><div class="panel-h"><h3>Arquivados</h3><span class="small muted">somem das listas; os registros antigos continuam com eles</span></div><div class="panel-b">${arch.map(o => `<div class="opt-row arch">
-    <button class="swatch fill" style="${cssTb(o.color)};flex:none" data-act="opt-color" data-t="tempo_work_types" data-id="${o.id}" title="Mudar cor" aria-label="Mudar cor"></button>
+    <button class="swatch fill" style="${cssTb(o.color)};flex:none" data-act="opt-color" data-t="tempo_work_types" data-id="${o.id}" data-tip="Mudar cor" aria-label="Mudar cor"></button>
     <span style="white-space:nowrap;overflow:hidden">${tag(o.name, o.color, { pill: false })}</span><span></span>
     <button class="btn sm" data-act="wt-merge" data-id="${o.id}">Mesclar</button>
     <button class="btn sm danger" data-act="wt-delete" data-id="${o.id}">Apagar</button>
@@ -167,7 +167,7 @@ function prefReminders() {
   const rs = db.all('tempo_reminders'); const pending = rs.filter(r => !r.done); const done = rs.filter(r => r.done);
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   const card = (r) => `<div class="rem-card ${r.active ? '' : 'off'}">
-    <div class="row"><label class="switch" title="Ativar ou desativar"><input type="checkbox" ${r.active ? 'checked' : ''} data-on="rem" data-id="${r.id}" data-k="active" aria-label="Ativo"><span></span></label>
+    <div class="row"><label class="switch" data-tip="Ativar ou desativar"><input type="checkbox" ${r.active ? 'checked' : ''} data-on="rem" data-id="${r.id}" data-k="active" aria-label="Ativo"><span></span></label>
       <input class="input" style="flex:1;min-width:160px;font-weight:600" id="rem-name-${r.id}" value="${esc(r.name)}" data-on="rem" data-id="${r.id}" data-k="name" aria-label="Nome do lembrete">
       <button class="btn sm" data-act="rem-rename" data-id="${r.id}">${icon('edit')} Renomear</button>
       <button class="btn sm" data-act="rem-test" data-id="${r.id}">Testar</button>
@@ -352,7 +352,7 @@ function themePanelHTML() {
     <span class="hint">Escolha as cores de destaque, de fundo e de texto, e a fonte. Salve o conjunto com um nome e aplique quando quiser. As cores valem nos modos Claro e Escuro.</span>
     <div class="row" style="flex-wrap:wrap;gap:8px">
       <button class="btn sm ${!cur ? 'primary' : ''}" data-act="theme-apply" data-id="">Padrão do app</button>
-      ${themes.map(t => `<span class="row" style="gap:4px"><button class="btn sm ${cur === t.id ? 'primary' : ''}" data-act="theme-apply" data-id="${t.id}"><span class="swatch-mini" style="background:${t.accent}"></span>${esc(t.name)}</button><button class="btn sm ghost" data-act="theme-del" data-id="${t.id}" title="Excluir tema" aria-label="Excluir tema ${esc(t.name)}">×</button></span>`).join('')}
+      ${themes.map(t => `<span class="row" style="gap:4px"><button class="btn sm ${cur === t.id ? 'primary' : ''}" data-act="theme-apply" data-id="${t.id}"><span class="swatch-mini" style="background:${t.accent}"></span>${esc(t.name)}</button><button class="btn sm ghost" data-act="theme-del" data-id="${t.id}" data-tip="Excluir tema" aria-label="Excluir tema ${esc(t.name)}">×</button></span>`).join('')}
     </div>
     <div class="row" style="gap:8px;align-items:center"><span class="small faint">Base</span><div class="seg">${[['light', 'Dia'], ['dark', 'Noite']].map(([k, l]) => `<button class="${(d.mode || 'light') === k ? 'on' : ''}" data-act="theme-mode" data-v="${k}">${l}</button>`).join('')}</div></div>
     <div class="row" style="gap:16px;flex-wrap:wrap;align-items:flex-end">
@@ -368,7 +368,7 @@ function themePanelHTML() {
     <div class="field"><span class="lbl">Fonte própria</span>
       <div class="row" style="gap:8px;flex-wrap:wrap">
         <button class="btn sm" data-act="font-pick">Enviar fonte do computador</button><input id="font-file" type="file" accept=".woff2,.woff,.ttf,.otf" data-on="font-upload" hidden>
-        ${Object.entries(fonts).map(([k, f]) => `<span class="row" style="gap:4px"><button class="btn sm ${fo === k ? 'primary' : ''}" data-act="set" data-k="font" data-v="${k}">${esc(f.label)}</button><button class="btn sm ghost" data-act="font-del" data-id="${k}" title="Excluir fonte" aria-label="Excluir fonte ${esc(f.label)}">×</button></span>`).join('')}
+        ${Object.entries(fonts).map(([k, f]) => `<span class="row" style="gap:4px"><button class="btn sm ${fo === k ? 'primary' : ''}" data-act="set" data-k="font" data-v="${k}">${esc(f.label)}</button><button class="btn sm ghost" data-act="font-del" data-id="${k}" data-tip="Excluir fonte" aria-label="Excluir fonte ${esc(f.label)}">×</button></span>`).join('')}
       </div>
       <span class="hint">.woff2, .woff, .ttf ou .otf, até 2 MB. Fica salva no app e entra na lista de fontes acima.</span>
     </div>
@@ -432,7 +432,7 @@ function vhCalcHTML(c, r, botao) {
         <div class="field"><label>Horas por dia</label><input class="input mono" type="number" min="0" step="0.5" value="${c.horas}" data-vh="horas"></div>
         <div class="field"><label>Dias por semana</label><input class="input mono" type="number" min="0" max="7" step="1" value="${c.dias}" data-vh="dias"></div>
         <div class="field"><label>Quanto quero receber por mês (R$)</label><input class="input mono" type="number" min="0" step="100" value="${c.receber}" data-vh="receber"></div>
-        <div class="field"><span class="lbl">Impostos</span><div class="row" style="gap:10px;align-items:center"><label class="check small"><input type="checkbox" data-vh="imposto" ${c.imposto ? 'checked' : ''}> Somar impostos</label>${vhImpostoMedio() ? '<span class="small faint" title="Média das notas fiscais">média das notas</span>' : ''}<input class="input mono" type="number" min="0" max="60" step="0.1" value="${c.pct}" data-vh="pct" style="width:80px" aria-label="Percentual de imposto" ${c.imposto ? '' : 'disabled'}><span class="small muted">%</span></div></div>
+        <div class="field"><span class="lbl">Impostos</span><div class="row" style="gap:10px;align-items:center"><label class="check small"><input type="checkbox" data-vh="imposto" ${c.imposto ? 'checked' : ''}> Somar impostos</label>${vhImpostoMedio() ? '<span class="small faint" data-tip="Média das notas fiscais">média das notas</span>' : ''}<input class="input mono" type="number" min="0" max="60" step="0.1" value="${c.pct}" data-vh="pct" style="width:80px" aria-label="Percentual de imposto" ${c.imposto ? '' : 'disabled'}><span class="small muted">%</span></div></div>
       </div>
       <div class="row between" style="align-items:flex-end;flex-wrap:wrap;gap:12px">
         <div><div class="small muted" data-vh-det>${vhDetalhe(c, r)}</div><div style="font-size:2em;font-weight:800" class="mono" data-vh-val>${fmtMoney(r.hora) || 'R$ —'}<span class="small muted" style="font-weight:500"> /hora</span></div></div>
@@ -490,7 +490,7 @@ async function vhSalvar(root, alvoId, depois) {
 }
 ACTIONS['vh-salvar'] = (el) => vhSalvar(el.closest('.vh-calc') || document, null);
 /* Botão "calculadora" ao lado de todo campo de valor-hora. alvoId = id do campo (vazio = valor padrão). */
-const vhBotaoHTML = (alvoId = '') => `<button type="button" class="btn sm ghost vh-btn" data-act="vh-abrir" data-alvo="${alvoId}" title="Calculadora do valor da hora" aria-label="Calculadora do valor da hora">${icon('calc')}</button>`;
+const vhBotaoHTML = (alvoId = '') => `<button type="button" class="btn sm ghost vh-btn" data-act="vh-abrir" data-alvo="${alvoId}" data-tip="Calculadora do valor da hora" aria-label="Calculadora do valor da hora">${icon('calc')}</button>`;
 ACTIONS['vh-abrir'] = (el) => {
   const alvo = el.dataset.alvo || ''; const c = vhInicial(); const r = vhCalc(c);
   const l = openLayer({ html: `<div class="dh"><h2>Calculadora do valor da hora</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>

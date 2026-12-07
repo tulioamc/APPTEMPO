@@ -6,10 +6,10 @@ function openModelos(onUsar) {
     const lista = Object.entries(ms).sort((a, b) => a[1].nome.localeCompare(b[1].nome));
     return `<div class="dh">${icon('doc')}<h2>Modelos</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack" style="gap:4px">${lista.map(([k, m]) => `<div class="row mod-row" style="flex-wrap:nowrap;gap:6px;align-items:center">
-        <button type="button" class="btn sm icon ghost" data-mfav="${k}" aria-label="${fav.includes(k) ? 'Tirar dos favoritos' : 'Favoritar'}" title="${fav.includes(k) ? 'Tirar dos favoritos' : 'Favorito: aparece direto na proposta'}" style="${fav.includes(k) ? 'color:#e9a400' : ''}">${fav.includes(k) ? '★' : '☆'}</button>
-        <button type="button" class="btn sm ghost grow" style="justify-content:flex-start" data-musar="${k}" title="Usar este modelo">${esc(m.nome)} <span class="faint small">${m.etapas.length} etapa(s)${m.video ? ' · vídeo' : ''}</span></button>
-        <button type="button" class="btn sm icon ghost" data-medit="${k}" aria-label="Editar" title="Editar">${icon('edit')}</button>
-        <button type="button" class="btn sm icon ghost" data-mdel="${k}" aria-label="Apagar" title="Apagar">${icon('trash')}</button></div>`).join('') || '<div class="muted small">Nenhum modelo.</div>'}</div>
+        <button type="button" class="btn sm icon ghost" data-mfav="${k}" aria-label="${fav.includes(k) ? 'Tirar dos favoritos' : 'Favoritar'}" data-tip="${fav.includes(k) ? 'Tirar dos favoritos' : 'Favorito: aparece direto na proposta'}" style="${fav.includes(k) ? 'color:#e9a400' : ''}">${fav.includes(k) ? '★' : '☆'}</button>
+        <button type="button" class="btn sm ghost grow" style="justify-content:flex-start" data-musar="${k}" data-tip="Usar este modelo">${esc(m.nome)} <span class="faint small">${m.etapas.length} etapa(s)${m.video ? ' · vídeo' : ''}</span></button>
+        <button type="button" class="btn sm icon ghost" data-medit="${k}" aria-label="Editar" data-tip="Editar">${icon('edit')}</button>
+        <button type="button" class="btn sm icon ghost" data-mdel="${k}" aria-label="Apagar" data-tip="Apagar">${icon('trash')}</button></div>`).join('') || '<div class="muted small">Nenhum modelo.</div>'}</div>
     <div class="df">${modelosOcultos().some(k => MODELOS[k]) ? '<button class="btn left ghost" data-mrestaura>Restaurar os prontos apagados</button>' : ''}<button class="btn" data-act="close-layer">Fechar</button><button class="btn primary" data-mnovo>${icon('plus')} Criar novo</button></div>`;
   };
   const l = openLayer({ render: draw });
@@ -37,7 +37,7 @@ function openEditorModelo(chave, onSalvar) {
     <div class="db stack" style="gap:10px">
       <div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap"><div class="field grow"><label for="me-n">Nome</label><input id="me-n" class="input" data-me="nome" value="${esc(m.nome)}" placeholder="Ex.: Pacote de ícones"></div>
         <label class="check small" style="padding-bottom:8px"><input type="checkbox" data-me-video ${m.video ? 'checked' : ''}> É vídeo <span class="faint">(horas e dias por minuto)</span></label></div>
-      <div class="me-line me-head small faint"><span></span><span>Etapa</span><span>Tipo</span><span>Qtd</span><span>Horas</span><span>Dias</span><span title="Termina com aprovação do cliente">Aprov.</span><span title="Em paralelo com a de cima">Paral.</span><span title="Terceirizado">Terc.</span><span></span></div>
+      <div class="me-line me-head small faint"><span></span><span>Etapa</span><span>Tipo</span><span>Qtd</span><span>Horas</span><span>Dias</span><span data-tip="Termina com aprovação do cliente">Aprov.</span><span data-tip="Em paralelo com a de cima">Paral.</span><span data-tip="Terceirizado">Terc.</span><span></span></div>
       ${m.etapas.map((e, i) => `<div class="me-line"><span class="row" style="gap:0;flex-direction:column"><button type="button" class="btn sm icon ghost me-seta" data-meup="${i}" ${i ? '' : 'disabled'} aria-label="Subir">${icon('chevU')}</button><button type="button" class="btn sm icon ghost me-seta" data-medown="${i}" ${i < m.etapas.length - 1 ? '' : 'disabled'} aria-label="Descer">${icon('chevD')}</button></span>
         <input class="input sm" data-mei="${i}" data-k="name" value="${esc(e.name)}" placeholder="Etapa" aria-label="Etapa">
         <select class="input sm" data-mei="${i}" data-k="wtId" aria-label="Tipo">${options(tipos, e.wtId, { empty: true, emptyLabel: 'Tipo' })}</select>

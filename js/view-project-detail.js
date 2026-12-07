@@ -269,7 +269,7 @@ function pdOverview(p, areaHtml = '') {
     ${p.description ? `<span class="k">Descrição</span><div class="muted">${esc(p.description)}</div>` : ''}
   </div>
   ${areaHtml}
-  ${changes.length ? `<div class="stack" style="gap:6px"><span class="lbl">Alterações de prazo</span><div class="timeline">${changes.map(d => `<div class="tl"><span class="w">${fmtDate(d.at)}</span><span class="b"></span><span>${fmtDate(d.from)} → <b>${d.to ? fmtDate(d.to) : 'sem prazo'}</b>${d.reason ? ` <span class="muted">— ${esc(d.reason)}</span>` : ''} <button class="btn sm icon ghost" data-x="del-change" data-id="${d.id}" aria-label="Apagar alteração" title="Apagar esta alteração do histórico">${icon('trash')}</button></span></div>`).join('')}</div></div>` : ''}
+  ${changes.length ? `<div class="stack" style="gap:6px"><span class="lbl">Alterações de prazo</span><div class="timeline">${changes.map(d => `<div class="tl"><span class="w">${fmtDate(d.at)}</span><span class="b"></span><span>${fmtDate(d.from)} → <b>${d.to ? fmtDate(d.to) : 'sem prazo'}</b>${d.reason ? ` <span class="muted">— ${esc(d.reason)}</span>` : ''} <button class="btn sm icon ghost" data-x="del-change" data-id="${d.id}" aria-label="Apagar alteração" data-tip="Apagar esta alteração do histórico">${icon('trash')}</button></span></div>`).join('')}</div></div>` : ''}
   ${orcadoRealizadoHTML(p)}
   <div class="panel"><div class="panel-h"><h3>Marcos do projeto</h3></div><div class="panel-b stack">
     <div class="grid2">${MILESTONES.map(([k, lab]) => `<div class="field"><label for="ms-${k}">${lab}</label><input id="ms-${k}" type="datetime-local" class="input sm" value="${toLocalInput(p[k])}" data-pd="ms" data-k="${k}"></div>`).join('')}</div>
@@ -293,7 +293,7 @@ function pdTasks(p) {
         <div class="tk-st"><span class="tk-reu-tag" data-tip="Não tem prazo nem entra no planejamento; só vai somando o tempo das reuniões">Fixa</span></div>
         <div class="tk-tempo"><span class="tk-t1"><b>${tkHHMM(ms / 60e3)}</b><i>Em Reunião</i></span></div>
         <div class="tk-prazo"><span class="tk-data"><span class="tk-dv faint" data-tip="Reuniões não têm prazo">sem prazo</span></span></div>
-        <span class="tk-acoes"><button class="btn sm icon ghost" data-x="track-task" data-id="${t.id}" aria-label="Registrar reunião" title="Começar a registrar uma reunião deste projeto">${PD_ICO.play}</button></span></div></div>`;
+        <span class="tk-acoes"><button class="btn sm icon ghost" data-x="track-task" data-id="${t.id}" aria-label="Registrar reunião" data-tip="Começar a registrar uma reunião deste projeto">${PD_ICO.play}</button></span></div></div>`;
     }
     const liq = isSub ? db.where('tempo_time_entries', e => e.task_id === t.id).reduce((s, e) => s + entryMs(e), 0) + (typeof sbSubMs === 'function' ? sbSubMs(t.id) : 0) : taskMs(t.id);
     const bruto = db.where('tempo_time_entries', e => (isSub ? e.task_id === t.id : (e.task_id === t.id || subtasksOf(t.id).some(x => x.id === e.task_id)))).reduce((s, e) => s + entryBrutoMs(e), 0);
@@ -305,7 +305,7 @@ function pdTasks(p) {
     const sugMs = !isSub && typeof subSugTotal === 'function' && subtasksOf(t.id).length ? subSugTotal(t) : 0;
     return `<div class="tk ${isSub ? 'sub' : ''}${aberto ? ' aberta' : ''}${concluida ? ' done' : ''}${souEu(t.owner) ? '' : ' outro'}"${souEu(t.owner) ? '' : ` data-tip="${esc('Tarefa de outra pessoa\nResponsável: ' + (t.owner || '—'))}"`}>
     <div class="tk-l">
-      <button type="button" class="tk-row-check" data-x="tk-toggle-done" data-id="${t.id}" aria-label="${concluida ? 'Reabrir tarefa' : 'Marcar tarefa como concluída'}" title="${concluida ? 'Reabrir tarefa' : 'Marcar como concluída'}">${concluida ? PD_ICO.tick : ''}</button>
+      <button type="button" class="tk-row-check" data-x="tk-toggle-done" data-id="${t.id}" aria-label="${concluida ? 'Reabrir tarefa' : 'Marcar tarefa como concluída'}" data-tip="${concluida ? 'Reabrir tarefa' : 'Marcar como concluída'}">${concluida ? PD_ICO.tick : ''}</button>
       <div class="tk-nome"><span class="tk-nome-l">${!isSub ? `<span class="tk-grip tk-grip-fantasma" aria-hidden="true"><svg viewBox="0 0 8 12"><circle cx="2" cy="2" r="1.1"/></svg></span>` : ''}<input class="tk-in n" value="${esc(t.name)}" data-pd="tname" data-id="${t.id}" aria-label="Nome"${liq || est ? ` data-tip="${esc(`Líquido ${fmtDur(liq)} · bruto ${fmtDur(bruto)}${est ? ' · estimado ' + fmtH(est * 36e5) : ''}`)}"` : ''}>${!isSub && subtasksOf(t.id).length ? (() => { const f = tkSubFechada(t.id), n = subtasksOf(t.id).length; return `<button type="button" class="tk-subtg${f ? ' fechada' : ''}" data-x="tk-subtg" data-id="${t.id}" aria-expanded="${!f}" aria-label="${f ? 'Mostrar' : 'Esconder'} as subtarefas" data-tip="${f ? `Mostrar as ${n} subtarefas` : `Esconder as ${n} subtarefas`}">${icon(f ? 'chevD' : 'chevU')}${f ? `<span class="tk-subn">${n}</span>` : ''}</button>`; })() : ''}</span>${deps.length ? `<span class="tk-dep">(Depende de ${deps.length > 1 ? deps.length + ' tarefas' : esc(deps[0])})</span>` : ''}</div>
       <input class="tk-in tk-resp" value="${esc(t.owner || '')}" placeholder="—" data-pd="owner" data-id="${t.id}" aria-label="Responsável">
       <div class="tk-st">${isSub ? '' : comboBtn('work', t.status_id, 'task-status', t.id, { curto: true })}</div>
@@ -325,7 +325,7 @@ ${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? PD
         ${!isSub ? `<button class="btn sm ${t.sem_pressa ? 'on' : ''}" data-x="tk-sempressa" data-id="${t.id}" data-tip="${t.sem_pressa ? 'Sem pressa (ligado): vai depois de todas as outras tarefas no planejamento e anda conforme entram novas. Se tiver entrega, volta ao normal 2 dias úteis antes. Clique para desligar' : 'Sem pressa: a tarefa vai depois de todas as outras no planejamento e anda conforme entram novas; com entrega, volta ao normal 2 dias úteis antes para não passar do prazo'}">${t.sem_pressa ? '✓ ' : ''}Sem pressa</button>` : ''}
         <span class="tk-op-meio">${!isSub ? `<button class="btn sm" data-x="add-sub" data-id="${t.id}" data-tip="Criar uma subtarefa dentro desta">${icon('plus')} Subtarefa</button>` : ''}
         ${!isSub && !ADJUST_RE.test(t.name) ? `<button class="btn sm" data-x="add-adjust" data-id="${t.id}" data-tip="Registrar um ajuste desta tarefa (cria “Ajuste NN: nome da tarefa” para você preencher o prazo)">${icon('plus')} Ajuste</button>` : ''}
-        </span><button class="btn sm icon ghost tk-op-del" data-x="del-task" data-id="${t.id}" aria-label="Excluir" title="Excluir esta tarefa">${icon('trash')}</button>
+        </span><button class="btn sm icon ghost tk-op-del" data-x="del-task" data-id="${t.id}" aria-label="Excluir" data-tip="Excluir esta tarefa">${icon('trash')}</button>
       </div>
     </div>` : tkDetHTML(t, fila)) : ''}
   </div>`;
@@ -794,10 +794,10 @@ function depsHTML(t) {
   // o + fica ao lado da primeira; ao clicar, surge a caixa nova embaixo para escolher a próxima.
   const deps = (Array.isArray(t.depends_on) ? t.depends_on : []).filter(d => db.get('tempo_tasks', d));
   const opts = tasksOf(t.project_id).filter(x => !x.parent_id && x.id !== t.id && !deps.includes(x.id) && x.tipo !== 'reuniao').map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
-  const sel = (vis) => opts ? `<select class="input sm tk-dep-sel" data-pd="dep-add" data-id="${t.id}" aria-label="Adicionar dependência" title="Esta tarefa só começa depois da escolhida terminar"${vis ? '' : ' hidden'}><option value="">Escolher tarefa…</option>${opts}</select>` : '';
+  const sel = (vis) => opts ? `<select class="input sm tk-dep-sel" data-pd="dep-add" data-id="${t.id}" aria-label="Adicionar dependência" data-tip="Esta tarefa só começa depois da escolhida terminar"${vis ? '' : ' hidden'}><option value="">Escolher tarefa…</option>${opts}</select>` : '';
   if (!deps.length) return `<span class="tk-deps"><span class="tk-dep-l">${sel(true) || '<span class="faint small">—</span>'}</span></span>`;
   const caixa = (d, i) => { const x = db.get('tempo_tasks', d);
-    return `<span class="tk-dep-l"><span class="tk-dep-cx" data-tip="${esc(x.name)}"><span class="tk-dep-nm">${esc(x.name)}</span><button type="button" class="tk-dep-x" data-x="dep-del" data-id="${t.id}" data-dep="${d}" aria-label="Remover dependência" title="Remover: deixa de esperar esta tarefa">×</button></span>${i === 0 && opts ? `<button type="button" class="tk-dep-mais" data-x="dep-mais" data-id="${t.id}" aria-label="Adicionar outra" title="Esperar mais uma tarefa">+</button>` : ''}</span>`; };
+    return `<span class="tk-dep-l"><span class="tk-dep-cx" data-tip="${esc(x.name)}"><span class="tk-dep-nm">${esc(x.name)}</span><button type="button" class="tk-dep-x" data-x="dep-del" data-id="${t.id}" data-dep="${d}" aria-label="Remover dependência" data-tip="Remover: deixa de esperar esta tarefa">×</button></span>${i === 0 && opts ? `<button type="button" class="tk-dep-mais" data-x="dep-mais" data-id="${t.id}" aria-label="Adicionar outra" data-tip="Esperar mais uma tarefa">+</button>` : ''}</span>`; };
   return `<span class="tk-deps">${deps.map(caixa).join('')}${opts ? `<span class="tk-dep-l tk-dep-novo">${sel(false)}</span>` : ''}</span>`;
 }
 /* Mudança de prazo de tarefa: pede o motivo e, se já havia prazo, pergunta se é ajuste. Retorna false se cancelou. */

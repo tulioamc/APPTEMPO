@@ -125,7 +125,7 @@ function sidebarNavHTML() {
   NAV.forEach(n => {
     if (n.group) { cur = n.group; const f = folded.includes(n.group); out.push(`<button class="nav-group nav-fold" data-act="nav-fold" data-g="${n.group}" aria-expanded="${!f}">${n.group}${icon(f ? 'chevR' : 'chevD')}</button>`); return; }
     if (cur && folded.includes(cur)) return;
-    out.push(`<button class="nav-btn ${navOn(n.id) ? 'active' : ''}" data-act="go" data-route="${n.id}" ${n.tip ? `data-tip="${esc(n.tip)}"` : ''} ${navOn(n.id) ? 'aria-current="page"' : ''}>${icon(n.icon)}<span>${n.label}</span>${n.pend && pendingOf(n.id).length ? `<span class="count pend-count" data-act="pend" data-id="${n.id}" role="button" tabindex="0" title="Ver o que está pendente">${pendingOf(n.id).length}</span>` : ''}</button>`);
+    out.push(`<button class="nav-btn ${navOn(n.id) ? 'active' : ''}" data-act="go" data-route="${n.id}" ${n.tip ? `data-tip="${esc(n.tip)}"` : ''} ${navOn(n.id) ? 'aria-current="page"' : ''}>${icon(n.icon)}<span>${n.label}</span>${n.pend && pendingOf(n.id).length ? `<span class="count pend-count" data-act="pend" data-id="${n.id}" role="button" tabindex="0" data-tip="Ver o que está pendente">${pendingOf(n.id).length}</span>` : ''}</button>`);
   });
   return out.join('');
 }
@@ -137,18 +137,18 @@ function sidebarHTML() {
   ${sidebarNavHTML()}
   <div class="sidebar-foot">
     ${a ? `<button class="mini-timer" data-act="go" data-route="timesheet"><span class="row small"><span class="dot ${a.state === 'running' ? 'live' : 'paused'}"></span>${a.state === 'running' ? 'Registrando' : 'Pausado'}</span><span class="t" data-tick="${a.id}">${fmtClock(entryMs(a))}</span><span class="small muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(entryTitle(a))}</span>${pausesOf(a.id).length ? `<span class="small" style="color:var(--warn);font-weight:600">${pausesOf(a.id).length} pausa(s) para revisar</span>` : ''}</button>` : ''}
-    <div class="data-mode"><span class="dot ${db.adapter.persistent ? 'live' : 'mem'}"></span><span class="dm-txt">${db.adapter.waiting ? `Sem conexão · ${db.unsent()} alteraç${db.unsent() === 1 ? 'ão' : 'ões'} aguardando envio` : db.syncError ? 'Falha de sincronização' : db.adapter.persistent ? 'Sincronizado' : 'Em memória · some ao recarregar'} · ${APP_VERSION}</span><a href="#" class="btn sm ghost" data-act="app-update" title="${window.TEMPO_NEW_VERSION ? 'Nova versão ' + esc(window.TEMPO_NEW_VERSION) + ' disponível' : 'Recarregar com a versão mais nova'}" ${window.TEMPO_NEW_VERSION ? 'data-nova="1"' : ''}>Atualizar</a>${db.adapter.persistent ? `<a href="#" class="btn sm ghost" data-act="signout">Sair</a>` : ''}</div>
-    ${window.TEMPO_MAC_UPDATE ? `<button class="btn sm primary" data-act="mac-update" style="margin-top:6px;width:100%" title="O app do Mac fecha e abre sozinho em cerca de 1 minuto">Atualizar app do Mac (${esc(window.TEMPO_MAC_UPDATE)})</button>` : ''}
+    <div class="data-mode"><span class="dot ${db.adapter.persistent ? 'live' : 'mem'}"></span><span class="dm-txt">${db.adapter.waiting ? `Sem conexão · ${db.unsent()} alteraç${db.unsent() === 1 ? 'ão' : 'ões'} aguardando envio` : db.syncError ? 'Falha de sincronização' : db.adapter.persistent ? 'Sincronizado' : 'Em memória · some ao recarregar'} · ${APP_VERSION}</span><a href="#" class="btn sm ghost" data-act="app-update" data-tip="${window.TEMPO_NEW_VERSION ? 'Nova versão ' + esc(window.TEMPO_NEW_VERSION) + ' disponível' : 'Recarregar com a versão mais nova'}" ${window.TEMPO_NEW_VERSION ? 'data-nova="1"' : ''}>Atualizar</a>${db.adapter.persistent ? `<a href="#" class="btn sm ghost" data-act="signout">Sair</a>` : ''}</div>
+    ${window.TEMPO_MAC_UPDATE ? `<button class="btn sm primary" data-act="mac-update" style="margin-top:6px;width:100%" data-tip="O app do Mac fecha e abre sozinho em cerca de 1 minuto">Atualizar app do Mac (${esc(window.TEMPO_MAC_UPDATE)})</button>` : ''}
   </div>`;
 }
 
 function topTimerHTML() {
   const a = activeEntry();
   if (!a) return '';   // sem sessão: iniciar fica só na tela inicial ("Iniciar registro"), sem o botão de setinha aqui
-  const trocar = S.route !== 'timesheet' ? '' : `<button class="btn icon" data-act="ts-switch" aria-label="Trocar de projeto" title="Trocar de projeto sem pausar">${icon('switchplay')}</button>`;
+  const trocar = S.route !== 'timesheet' ? '' : `<button class="btn icon" data-act="ts-switch" aria-label="Trocar de projeto" data-tip="Trocar de projeto sem pausar">${icon('switchplay')}</button>`;
   return (a.state === 'running'
-    ? `<button class="btn icon" data-act="ts-pause" aria-label="Pausar" title="Pausar">${icon('pause')}</button>`
-    : `<button class="btn icon" data-act="ts-resume" aria-label="Retomar" title="Retomar">${icon('play')}</button>`) + trocar;
+    ? `<button class="btn icon" data-act="ts-pause" aria-label="Pausar" data-tip="Pausar">${icon('pause')}</button>`
+    : `<button class="btn icon" data-act="ts-resume" aria-label="Retomar" data-tip="Retomar">${icon('play')}</button>`) + trocar;
 }
 function mobileTimerHTML() {
   const a = activeEntry();

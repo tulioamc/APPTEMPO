@@ -81,10 +81,10 @@ function customColorsInUse() {
 
 function colorPicker(name, current) {
   const cur = hexOf(current); const customs = customColorsInUse(); if (!COLORS.includes(cur) && !customs.includes(cur)) customs.push(cur);
-  const sw = (c, title) => `<button type="button" class="swatch fill ${c === cur ? 'on' : ''}" style="${cssTb(c)}" data-act="pick-swatch" data-color="${c}" title="${title}" aria-label="${title}"></button>`;
+  const sw = (c, title) => `<button type="button" class="swatch fill ${c === cur ? 'on' : ''}" style="${cssTb(c)}" data-act="pick-swatch" data-color="${c}" data-tip="${title}" aria-label="${title}"></button>`;
   return `<div class="swatches" role="radiogroup">${COLORS.map(c => sw(c, COLOR_NAMES[c])).join('')}
     ${customs.length ? `<span class="sw-sep" aria-hidden="true"></span>${customs.map(c => sw(c, 'Personalizada ' + c)).join('')}` : ''}
-    <label class="swatch swatch-add" title="Escolher outra cor">+<input type="color" value="${cur.toLowerCase()}" data-color-free aria-label="Escolher outra cor"></label>
+    <label class="swatch swatch-add" data-tip="Escolher outra cor">+<input type="color" value="${cur.toLowerCase()}" data-color-free aria-label="Escolher outra cor"></label>
     <input type="hidden" name="${name}" value="${cur}"></div>`;
 }
 /* arrastar no seletor nativo dispara 'input' a cada tom: mostra só uma bolinha de prévia (.live),
@@ -94,7 +94,7 @@ document.addEventListener('input', (e) => {
   const wrap = inp.closest('.swatches'); const hex = inp.value.toUpperCase();
   let live = $('.swatch.live', wrap);
   if (!live) { live = document.createElement('button'); live.type = 'button'; live.className = 'swatch fill live'; live.dataset.act = 'pick-swatch'; inp.closest('label').before(live); }
-  live.dataset.color = hex; live.style.cssText = cssTb(hex); live.title = 'Personalizada ' + hex;
+  live.dataset.color = hex; live.style.cssText = cssTb(hex); live.dataset.tip = 'Personalizada ' + hex;
   $$('.swatch.on', wrap).forEach(s => s.classList.remove('on')); live.classList.add('on');
 });
 /* 'change' só ao fechar o seletor: confirma a cor escolhida (uma vez) */
@@ -118,9 +118,9 @@ function openColorPop(anchor, current, onPick, opts = {}) {
   if (opts.onText) {
     const fg = (opts.currentText || '').toUpperCase();
     pop.insertAdjacentHTML('beforeend', `<div class="tc-sec"><div class="tc-h small muted">Cor da letra</div><div class="swatches">
-      <button type="button" class="swatch tx ${!fg ? 'on' : ''}" data-act="pick-text" data-color="" title="Padrão do tema" aria-label="Padrão">A</button>
-      ${TEXT_COLORS.map(c => `<button type="button" class="swatch tx ${fg === c ? 'on' : ''}" style="color:${c}${c === '#FFFFFF' ? ';background:#374151' : ''}" data-act="pick-text" data-color="${c}" title="${c}" aria-label="Letra ${c}">A</button>`).join('')}
-      <label class="swatch swatch-add" title="Outra cor">+<input type="color" value="${fg || '#111111'}" data-text-free aria-label="Outra cor da letra"></label></div></div>`);
+      <button type="button" class="swatch tx ${!fg ? 'on' : ''}" data-act="pick-text" data-color="" data-tip="Padrão do tema" aria-label="Padrão">A</button>
+      ${TEXT_COLORS.map(c => `<button type="button" class="swatch tx ${fg === c ? 'on' : ''}" style="color:${c}${c === '#FFFFFF' ? ';background:#374151' : ''}" data-act="pick-text" data-color="${c}" data-tip="${c}" aria-label="Letra ${c}">A</button>`).join('')}
+      <label class="swatch swatch-add" data-tip="Outra cor">+<input type="color" value="${fg || '#111111'}" data-text-free aria-label="Outra cor da letra"></label></div></div>`);
   }
   document.body.appendChild(pop);
   const r = anchor.getBoundingClientRect(); pop.style.top = (r.bottom + window.scrollY + 6) + 'px'; pop.style.left = Math.max(8, Math.min(window.innerWidth - 300, r.left + window.scrollX)) + 'px';

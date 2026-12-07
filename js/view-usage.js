@@ -85,12 +85,12 @@ function usageBarHTML(segs, base, h = 34) {
     const p = usePct(s.ms, scale);
     const tip = esc(s.tip || `${s.label} · ${usePctTxt(p)} · ${fmtDur(s.ms)}`);
     const lbl = p >= 9 ? `<b>${esc(s.label)}</b>${usePctTxt(p)}${p >= 22 ? ` · ${fmtDur(s.ms)}` : ''}` : '';
-    if (s.subs) return `<span class="usage-seg usage-rest" data-hk="${esc(s.id)}" style="width:${p.toFixed(2)}%" title="${tip}">${s.subs.map(x => `<i class="usage-sub" data-par="${esc(s.id)}" data-tbc="${esc(x.color)}" style="flex:${x.ms} 1 0" title="${esc(`${x.label} · ${fmtDur(x.ms)}`)}"></i>`).join('')}</span>`;
-    if (s.id === '_pausas') return `<span class="usage-seg usage-pausa" data-hk="_pausas" style="width:${p.toFixed(2)}%" title="${tip}">${lbl}</span>`;
-    return `<span class="usage-seg" data-hk="${esc(s.id)}" style="width:${p.toFixed(2)}%;background:${esc(s.color)}" title="${tip}">${lbl}</span>`;
+    if (s.subs) return `<span class="usage-seg usage-rest" data-hk="${esc(s.id)}" style="width:${p.toFixed(2)}%" data-tip="${tip}">${s.subs.map(x => `<i class="usage-sub" data-par="${esc(s.id)}" data-tbc="${esc(x.color)}" style="flex:${x.ms} 1 0" data-tip="${esc(`${x.label} · ${fmtDur(x.ms)}`)}"></i>`).join('')}</span>`;
+    if (s.id === '_pausas') return `<span class="usage-seg usage-pausa" data-hk="_pausas" style="width:${p.toFixed(2)}%" data-tip="${tip}">${lbl}</span>`;
+    return `<span class="usage-seg" data-hk="${esc(s.id)}" style="width:${p.toFixed(2)}%;background:${esc(s.color)}" data-tip="${tip}">${lbl}</span>`;
   }).join('');
   const rem = scale - tot;
-  return `<div class="usage-stack" style="height:${h}px">${parts}${rem > 0 ? `<span class="usage-seg usage-rem" style="width:${usePct(rem, scale).toFixed(2)}%" title="Fora da base"></span>` : ''}</div>`;
+  return `<div class="usage-stack" style="height:${h}px">${parts}${rem > 0 ? `<span class="usage-seg usage-rem" style="width:${usePct(rem, scale).toFixed(2)}%" data-tip="Fora da base"></span>` : ''}</div>`;
 }
 /* Rosca em SVG: cada fatia é um arco com data-g, para o hover dos chips funcionar igual à barra. */
 function usageDonutHTML(segs, base) {

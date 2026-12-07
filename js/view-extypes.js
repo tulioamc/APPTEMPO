@@ -13,7 +13,7 @@ function exTypesPanel() {
   const rows = Object.entries(EX_CATS).flatMap(([g, subs]) => subs.map(sub => {
     const key = `${g}/${sub}`;
     return `<div class="opt-row" style="grid-template-columns:28px minmax(0,240px) 1fr 110px">
-      <button class="swatch fill" style="${cssTb(exColor(key))};flex:none" data-act="ex-color" data-key="${esc(key)}" title="Mudar cor" aria-label="Mudar cor"></button>
+      <button class="swatch fill" style="${cssTb(exColor(key))};flex:none" data-act="ex-color" data-key="${esc(key)}" data-tip="Mudar cor" aria-label="Mudar cor"></button>
       <input class="input" value="${esc(sub)}" data-on="ex-ren" data-key="${esc(key)}" aria-label="Nome">
       <span class="small muted">${esc(EX_GROUP_LABEL[g] || g)}</span>
       <button class="btn sm" data-act="ex-merge" data-key="${esc(key)}">Mesclar</button>

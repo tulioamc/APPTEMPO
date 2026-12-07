@@ -77,9 +77,9 @@ function openPartyForm(kind, id, cb, preset = {}) {
       <div class="field"><span class="lbl">Cor da etiqueta</span>${colorPicker('color', x?.color || (preset.agency_id ? colorVariant(db.get('tempo_agencies', preset.agency_id).color, clients(preset.agency_id).map(k => k.color)) : presetAt(db.all(kind === 'agency' ? 'tempo_agencies' : 'tempo_clients').length)))}</div>
       <div class="field"><span class="lbl">Cor da letra</span><input type="hidden" id="pt-fg" name="fg" value="${esc(partyFg(kind, id) || '')}">
         <div class="swatches" role="radiogroup">
-          <button type="button" class="swatch tx ${!partyFg(kind, id) ? 'on' : ''}" data-fg="" title="Padrão do tema" aria-label="Padrão">A</button>
-          ${TEXT_COLORS.map(c => `<button type="button" class="swatch tx ${partyFg(kind, id) === c ? 'on' : ''}" style="color:${c}${c === '#FFFFFF' ? ';background:#374151' : ''}" data-fg="${c}" title="${c}" aria-label="Letra ${c}">A</button>`).join('')}
-          <label class="swatch swatch-add" title="Outra cor">+<input type="color" value="${partyFg(kind, id) || '#111111'}" data-fg-free aria-label="Outra cor da letra"></label>
+          <button type="button" class="swatch tx ${!partyFg(kind, id) ? 'on' : ''}" data-fg="" data-tip="Padrão do tema" aria-label="Padrão">A</button>
+          ${TEXT_COLORS.map(c => `<button type="button" class="swatch tx ${partyFg(kind, id) === c ? 'on' : ''}" style="color:${c}${c === '#FFFFFF' ? ';background:#374151' : ''}" data-fg="${c}" data-tip="${c}" aria-label="Letra ${c}">A</button>`).join('')}
+          <label class="swatch swatch-add" data-tip="Outra cor">+<input type="color" value="${partyFg(kind, id) || '#111111'}" data-fg-free aria-label="Outra cor da letra"></label>
         </div>
         <span class="hint">Vale para a etiqueta do ${lab} em todo o app.</span></div>
     </form>
@@ -129,7 +129,7 @@ function partySecoesHTML(secs) {
   const ord = db.setting('partySecOrdem', null) || PARTY_SEC_PADRAO; const fech = db.setting('partySecFechado', {}) || {};
   const pos = (k) => { const i = ord.indexOf(k); return i < 0 ? 100 + PARTY_SEC_PADRAO.indexOf(k) : i; };
   return secs.filter(([, , html]) => html).sort((a, b) => pos(a[0]) - pos(b[0])).map(([k, t, html]) => `<section class="pty-sec${fech[k] ? ' fechada' : ''}" data-sec="${k}">
-    <div class="pty-sec-h"><span class="pty-grip" draggable="true" data-grip title="Arraste para mudar a ordem (vale para todos)"><svg viewBox="0 0 8 12" aria-hidden="true"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="6" r="1.1"/><circle cx="6" cy="6" r="1.1"/><circle cx="2" cy="10" r="1.1"/><circle cx="6" cy="10" r="1.1"/></svg></span><button type="button" class="pty-sec-t" data-x="sec-tog" data-k="${k}" aria-expanded="${!fech[k]}"><span class="pty-chev">${icon('chevD')}</span>${esc(t)}</button></div>
+    <div class="pty-sec-h"><span class="pty-grip" draggable="true" data-grip data-tip="Arraste para mudar a ordem (vale para todos)"><svg viewBox="0 0 8 12" aria-hidden="true"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="6" r="1.1"/><circle cx="6" cy="6" r="1.1"/><circle cx="2" cy="10" r="1.1"/><circle cx="6" cy="10" r="1.1"/></svg></span><button type="button" class="pty-sec-t" data-x="sec-tog" data-k="${k}" aria-expanded="${!fech[k]}"><span class="pty-chev">${icon('chevD')}</span>${esc(t)}</button></div>
     ${fech[k] ? '' : `<div class="pty-sec-b">${html}</div>`}</section>`).join('');
 }
 function openParty(kind, id) {
@@ -143,8 +143,8 @@ function openParty(kind, id) {
       const ag = kind === 'client' ? db.get('tempo_agencies', x.agency_id) : null;
       const hdCor = x.color ? hexOf(x.color) : '';
       return `<div class="dh${hdCor ? ' dh-cor' : ''}"${hdCor ? ` style="background:${hdCor};color:${textOn(hdCor)}"` : ''}><div class="grow"><div class="small muted">${kind === 'agency' ? 'Agência contratante' : 'Cliente' + (ag ? '' : ' direto')}</div>${kind === 'agency'
-  ? `<h2 class="party-name">${esc(x.name)}</h2><button type="button" class="party-color row" style="gap:8px" data-act="party-color" data-kind="${kind}" data-id="${id}" title="Mudar cor" aria-label="Mudar cor">${tag(x.name, x.color, { upper: true, fg: partyFg(kind, id) })}<span class="tag tg abbr mono small" style="${cssTb(x.color)}${partyFg(kind, id) ? ';color:' + partyFg(kind, id) : ''}">${esc(agencyAbbr(x))}</span></button>`
-  : `${ag ? `<button type="button" class="party-ag" data-x="open-agency" data-id="${ag.id}" title="Abrir a agência">${agencyTag(ag)}</button>` : ''}<h2 class="party-name">${esc(x.name)}</h2><button type="button" class="party-color row" style="gap:8px" data-act="party-color" data-kind="${kind}" data-id="${id}" title="Mudar cor" aria-label="Mudar cor">${clientTag(x)}</button>`}</div><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+  ? `<h2 class="party-name">${esc(x.name)}</h2><button type="button" class="party-color row" style="gap:8px" data-act="party-color" data-kind="${kind}" data-id="${id}" data-tip="Mudar cor" aria-label="Mudar cor">${tag(x.name, x.color, { upper: true, fg: partyFg(kind, id) })}<span class="tag tg abbr mono small" style="${cssTb(x.color)}${partyFg(kind, id) ? ';color:' + partyFg(kind, id) : ''}">${esc(agencyAbbr(x))}</span></button>`
+  : `${ag ? `<button type="button" class="party-ag" data-x="open-agency" data-id="${ag.id}" data-tip="Abrir a agência">${agencyTag(ag)}</button>` : ''}<h2 class="party-name">${esc(x.name)}</h2><button type="button" class="party-color row" style="gap:8px" data-act="party-color" data-kind="${kind}" data-id="${id}" data-tip="Mudar cor" aria-label="Mudar cor">${clientTag(x)}</button>`}</div><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
       <div class="db">
         <div class="kpis"><div class="kpi"><span class="k">Projetos</span><span class="v">${ps.length}</span></div><div class="kpi"><span class="k">Horas</span><span class="v">${fmtH(ms)}</span><span class="s">bruto ${fmtH(ps.reduce((t, p) => t + db.where('tempo_time_entries', e => e.project_id === p.id).reduce((u, e) => u + entryBrutoMs(e), 0), 0))}</span></div><div class="kpi"><span class="k">Orçado</span><span class="v">${fmtMoney0(sum(p => Number(p.budget)))}</span></div><div class="kpi"><span class="k">Em aberto</span><span class="v">${fmtMoney0(sum(remainingOf))}</span></div></div>
         ${partySecoesHTML([

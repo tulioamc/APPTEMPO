@@ -113,7 +113,7 @@ function actSetColor(gid, color) {
   if (color) m[key] = color; else delete m[key];
   db.setSetting('actColors', m); db.emit();
 }
-const actSwatches = (gid) => `<div class="act-swatches">${ACT_PALETTE.map(c => `<button type="button" class="act-swatch" data-x="act-color" data-c="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}<button type="button" class="act-swatch none" data-x="act-color" data-c="" aria-label="Cor padrão">×</button><label class="act-swatch" title="Outra cor" style="position:relative;background:conic-gradient(#EF4444,#F59E0B,#84CC16,#06B6D4,#2563EB,#DB2777,#EF4444);cursor:pointer"><input type="color" data-x="act-custom" data-g="${esc(gid || '')}" value="#2563eb" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0" aria-label="Outra cor"></label></div>`;
+const actSwatches = (gid) => `<div class="act-swatches">${ACT_PALETTE.map(c => `<button type="button" class="act-swatch" data-x="act-color" data-c="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}<button type="button" class="act-swatch none" data-x="act-color" data-c="" aria-label="Cor padrão">×</button><label class="act-swatch" data-tip="Outra cor" style="position:relative;background:conic-gradient(#EF4444,#F59E0B,#84CC16,#06B6D4,#2563EB,#DB2777,#EF4444);cursor:pointer"><input type="color" data-x="act-custom" data-g="${esc(gid || '')}" value="#2563eb" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0" aria-label="Outra cor"></label></div>`;
 
 /* ---------- LISTA ÚNICA DE ATIVIDADE ----------
    Todo registro do Mac fica numa lista só: o log do dia (actlog:), a lixeira (lixeira:) e, para dias antigos,
@@ -636,7 +636,7 @@ function actOthMembersAttr(A) {
   return m.length ? ` data-members="${esc(JSON.stringify(m))}"` : '';
 }
 function actChipsHTML(A, mode) {
-  return `<div class="act-chips">${A.groups.filter(g => !g.hidden).map(g => `<button type="button" class="act-chip" data-x="act-chip"${g.id === 'outros' ? ' data-hl="outros"' + actOthMembersAttr(A) : ''} data-g="${esc(g.id)}" data-ms="${g.ms}" data-mode="${mode}" data-label="${esc(g.label)}" style="--tb:${g.color}" data-tip="${esc(actTip(g))}"><i></i>${esc(g.label)}${mode !== "site" && g.items.length > 1 ? ` <span class="act-more" title="Ver os ${g.items.length} arquivos">+${g.items.length}</span>` : ''} <span class="faint">${fmtDur(g.ms)}</span></button>`).join('')}</div>`;
+  return `<div class="act-chips">${A.groups.filter(g => !g.hidden).map(g => `<button type="button" class="act-chip" data-x="act-chip"${g.id === 'outros' ? ' data-hl="outros"' + actOthMembersAttr(A) : ''} data-g="${esc(g.id)}" data-ms="${g.ms}" data-mode="${mode}" data-label="${esc(g.label)}" style="--tb:${g.color}" data-tip="${esc(actTip(g))}"><i></i>${esc(g.label)}${mode !== "site" && g.items.length > 1 ? ` <span class="act-more" data-tip="Ver os ${g.items.length} arquivos">+${g.items.length}</span>` : ''} <span class="faint">${fmtDur(g.ms)}</span></button>`).join('')}</div>`;
 }
 
 /* Tempo "fora" da sessão (trechos movidos para outro projeto ou troca de projeto): só para mostrar. */
@@ -749,7 +749,7 @@ function openActGroup(entryId, gid, onDone) {
     render: () => `<div class="dh"><h2>${esc(g.label)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
       <div class="db stack" style="gap:8px">
         <span class="lbl">${String(g.id).startsWith('app:') ? 'Tempo por arquivo' : 'Tempo por versão'}</span>
-        ${actRowsOf(g).map(r => `<label class="row between" style="cursor:pointer;gap:10px"><span class="row" style="gap:8px;min-width:0">${g.items.length > 1 ? `<input type="checkbox" data-sel="${esc(r.keys.join('\n'))}">` : ''}<span title="${esc(r.tip)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap${r.win ? ';color:var(--fg-2)' : ''}">${esc(r.name)}</span></span><span class="mono small">${fmtDur(r.ms)}</span></label>`).join('')}
+        ${actRowsOf(g).map(r => `<label class="row between" style="cursor:pointer;gap:10px"><span class="row" style="gap:8px;min-width:0">${g.items.length > 1 ? `<input type="checkbox" data-sel="${esc(r.keys.join('\n'))}">` : ''}<span data-tip="${esc(r.tip)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap${r.win ? ';color:var(--fg-2)' : ''}">${esc(r.name)}</span></span><span class="mono small">${fmtDur(r.ms)}</span></label>`).join('')}
         <div class="row between"><span class="lbl">Total</span><span class="mono small">${fmtDur(g.ms)}</span></div>
         ${g.items.length > 1 ? `<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-x="act-split">Separar selecionados</button><button class="btn ghost" data-x="act-ungroup">Desfazer agrupamento</button></div>` : ''}
         ${others.length ? `<div class="field"><label for="act-target">Agrupar com outro</label><select id="act-target" class="input">${others.map(o => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('')}</select></div><div class="row"><button class="btn" data-x="act-merge">Agrupar</button></div>` : ''}
@@ -945,18 +945,18 @@ function openActColor(gid, label, onDone) {
   const atual = actCorAtual(gid); let pend = atual; let mudou = false;
   const quem = actQuemUsa(); const rec = actRecentes();
   const dica = (c) => { const n = (quem[c] || []).filter(x => x !== label); return `${c}${n.length ? ' · usada em ' + n.join(', ') : ''}`; };
-  const sw = (c) => `<button type="button" class="cp-sw" data-c="${c}" style="--c:${c}" title="${esc(dica(c))}" aria-label="Cor ${c}"></button>`;
+  const sw = (c) => `<button type="button" class="cp-sw" data-c="${c}" style="--c:${c}" data-tip="${esc(dica(c))}" aria-label="Cor ${c}"></button>`;
   const extra = atual && !ACT_PALETA.includes(atual) && !rec.includes(atual) ? [atual] : [];
   const l = openLayer({ html: `<div class="dh"><h2>Cor de ${esc(label || 'grupo')}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack cp" style="gap:14px">
       <div class="cp-grid">${ACT_PALETA.map(sw).join('')}</div>
       ${rec.length || extra.length ? `<div class="field"><span class="lbl">Cores recentes</span><div class="cp-grid cp-rec">${[...extra, ...rec].map(sw).join('')}</div></div>` : ''}
-      <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><span class="cp-prev" data-cp="prev" title="Cor escolhida"></span>
-        <label class="small" for="cp-hex">Hexadecimal</label><input id="cp-hex" class="input sm mono" style="width:110px" maxlength="7" placeholder="#RRGGBB" autocomplete="off" title="Digite a cor em hexadecimal (ex.: #3B82F6)">
-        <label class="cp-nat" title="Abrir o seletor de cores do sistema"><input type="color" id="cp-nat" value="${atual || '#3B82F6'}"><span>Mais cores…</span></label></div>
+      <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><span class="cp-prev" data-cp="prev" data-tip="Cor escolhida"></span>
+        <label class="small" for="cp-hex">Hexadecimal</label><input id="cp-hex" class="input sm mono" style="width:110px" maxlength="7" placeholder="#RRGGBB" autocomplete="off" data-tip="Digite a cor em hexadecimal (ex.: #3B82F6)">
+        <label class="cp-nat" data-tip="Abrir o seletor de cores do sistema"><input type="color" id="cp-nat" value="${atual || '#3B82F6'}"><span>Mais cores…</span></label></div>
       <div class="small muted">Escolha a cor e confirme em OK. Passe o mouse numa cor para ver onde ela já é usada.</div>
     </div>
-    <div class="df"><button class="btn ghost" data-cp="padrao" title="Volta para a cor padrão deste item">Cor padrão</button><span class="grow"></span><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-cp="ok" disabled>OK</button></div>` });
+    <div class="df"><button class="btn ghost" data-cp="padrao" data-tip="Volta para a cor padrão deste item">Cor padrão</button><span class="grow"></span><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-cp="ok" disabled>OK</button></div>` });
   const q = (s) => l.box.querySelector(s);
   const mostra = () => {
     const prev = q('[data-cp="prev"]'); if (prev) prev.style.background = pend || 'transparent';

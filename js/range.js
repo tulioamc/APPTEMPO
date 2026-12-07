@@ -141,7 +141,7 @@ function openZoomOf(ents, a, b) {
       const x = pct(s1), y = pct(e1); if (y <= x) return;
       projBar += `<span class="seg-b fill act-b" style="--tb:${col};left:${x}%;width:${Math.max(.3, y - x)}%" data-tip="${esc(`${lbl} · ${fmtDur(pr.ms)}`)}"></span>`;
     });
-    projLegend += `<span class="act-chip" style="--tb:${col}" title="${esc(lbl)}"><i></i>${esc(pr.p.name)} · ${fmtDur(pr.ms)}</span>`;
+    projLegend += `<span class="act-chip" style="--tb:${col}" data-tip="${esc(lbl)}"><i></i>${esc(pr.p.name)} · ${fmtDur(pr.ms)}</span>`;
   });
   let bars = '';
   A.records.forEach(r => {
