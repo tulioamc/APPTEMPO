@@ -1363,3 +1363,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.04.11 — Calendário (Dia, Semana, Mês): quando a rolagem da grade chega ao limite de cima ou de baixo, a rolagem continua na janela inteira (overscroll-behavior: auto).
 - V3.04.12 — aviso "Detectada atividade" some sozinho quando a sessão provisória já recebeu tarefa/projeto ou foi encerrada
 - V3.04.13 — gaveta: detalhes do deadline como último da lista seguem a curva (sem linha reta atrás); Calendário Rafa: edição do período em campos compactos (desktop) e horas lado a lado (celular)
+- V3.04.14 — chips Trabalhado/Previsto da lista de tarefas mais largos (218px)

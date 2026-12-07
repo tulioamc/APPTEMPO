@@ -6095,3 +6095,9 @@ html.v3 #rc-rot-corpo .rc-periodo-datas input { min-width: 96px; }
   html.v3 #rc-rot-corpo .rc-periodo-config label:nth-child(n+3) { grid-column:1 / -1; }
   html.v3 #rc-rot-corpo .rc-periodo-config input.hora { text-align:center; }
 }
+
+/* V3.04.13 — chips Trabalhado/Previsto da lista de tarefas: um pouco mais largos para caber "Trabalhado" inteiro */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk-t1, html.v3 .project-drawer .tk-t2, html.v3 .project-drawer .tk-reuniao .tk-t1 { width:218px !important; }
+  html.v3 .project-drawer .tk-t1 i, html.v3 .project-drawer .tk-t2 i { white-space:nowrap; }
+}
