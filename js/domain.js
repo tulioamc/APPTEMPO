@@ -614,6 +614,8 @@ function stopEntry(e, at, cut) {
   if (corte) segs = cutSegmentsAt(segs, corte);
   const last = segs[segs.length - 1];
   if (last && !last.e) last.e = end;
+  /* V3.04.17: sessão que durou menos de 1 minuto é descartada (começou e parou logo, sem trabalho de verdade) */
+  if (!e.manual && segs.reduce((t, x) => t + ((x.e ? new Date(x.e) : new Date(end)) - new Date(x.s)), 0) < 60e3) { db.remove('tempo_time_entries', e.id, true); return; }
   const edits = corte ? [...(e.edits || []), { at: nowISO(), reason: `Encerrada às ${fmtTime(corte)}, começo da parada (o tempo parado até o clique em encerrar não conta)`, before: e.segments }] : (e.edits || []);
   db.update('tempo_time_entries', e.id, { state: 'done', segments: segs, edits });
 }
