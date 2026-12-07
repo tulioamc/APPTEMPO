@@ -727,6 +727,29 @@ final class WhatsAppMonitor {
                 }
                 let data = Date(timeIntervalSince1970: coreData + WhatsAppMonitor.epocaCoreData)
                 let anoMes = String(diaFmt.string(from: data).prefix(7)).replacingOccurrences(of: "-", with: "_")
+                // Só boleto do plano (PDF com senha) fica em PLANO ALICE. Nota da psicóloga (NFS-e, sem senha) vai para COMPROVANTES/<mês>; o resto (viagem, TRE etc.) vai para "_Fora do plano" e não vira item.
+                let pdfAlice = PDFDocument(data: dados)
+                let textoAlice = (pdfAlice?.string ?? "").lowercased()
+                let ehBoleto = pdfAlice?.isEncrypted == true || pdfAlice?.isLocked == true
+                if !ehBoleto {
+                    let ehNota = textoAlice.isEmpty || textoAlice.contains("nfs-e") || textoAlice.contains("danfse") || textoAlice.contains("nota fiscal") || textoAlice.contains("psicolog")
+                    if ICloudTerapias.disponivel {
+                        let pf = ICloudTerapias.root.appendingPathComponent("_FINANCEIRO").appendingPathComponent("PF")
+                        let dir = ehNota ? pf.appendingPathComponent("COMPROVANTES").appendingPathComponent(anoMes)
+                                         : pf.appendingPathComponent("_Fora do plano (Alice - viagem e outros)").appendingPathComponent(anoMes)
+                        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+                        let base = ehNota ? "PsicologaAlice_\(anoMes)_Nota" : "Alice_\(anoMes)_\(String(sha.prefix(6)))"
+                        var destino = dir.appendingPathComponent("\(base).pdf"); var k = 2
+                        while fm.fileExists(atPath: destino.path) {
+                            if let d = try? Data(contentsOf: destino), WhatsAppMonitor.sha256(d) == sha { break }
+                            destino = dir.appendingPathComponent("\(base) (\(k)).pdf"); k += 1
+                        }
+                        if !fm.fileExists(atPath: destino.path) { try? dados.write(to: destino) }
+                    }
+                    reg[sha] = ["enviado": true]
+                    mudou = true
+                    continue
+                }
                 var salvo: String?
                 if ICloudTerapias.disponivel {
                     let dir = ICloudTerapias.root.appendingPathComponent("_FINANCEIRO").appendingPathComponent("PF").appendingPathComponent("PLANO ALICE").appendingPathComponent(anoMes)
