@@ -107,28 +107,6 @@ CHANGES['ex-status'] = (el) => {
   const r = db.get('tempo_expenses', el.dataset.id); if (!r) return;
   exSetStatus(r, el.value);
 };
-CHANGES['ex-import'] = async (el) => {
-  const file = el.files[0]; if (!file) return;
-  const { rows } = parseCSV(await file.text());
-  const existing = new Set(exMonths()); const skipped = new Set(); let n = 0;
-  const pos = {};
-  rows.forEach(o => {
-    const name = (o['Despesa'] || '').trim(); const val = rbMoney(o['Valor']);
-    if (!name || val === null) return;
-    const iso = rbISO(o['Data']); const ym = iso ? iso.slice(0, 7) : ymd(new Date()).slice(0, 7);
-    if (existing.has(ym)) { skipped.add(ym); return; }
-    const kind = val < 0 ? 'in' : 'out';
-    const p = (o['Pagamento'] || '').trim();
-    const status = p === EX_OFF || p === 'Não teve este mes' ? EX_OFF : (p === 'Pago' || p === 'Recebido') ? EX_DONE[kind] : EX_OPEN[kind];
-    const key = ym + kind; pos[key] = (pos[key] ?? -1) + 1;
-    db.insert('tempo_expenses', { month: ym, kind, name, cat: '', note: (o['Anotação'] || '').trim(), amount: Math.abs(val), due_date: iso || null, paid_on: status === EX_DONE[kind] ? (iso || null) : null, status, inst_no: null, inst_total: null, order: pos[key] }, true);
-    n++;
-  });
-  db.emit(); el.value = '';
-  S.exMonth = exMonths()[0];
-  toast(`${n} linhas importadas${skipped.size ? `; já existiam: ${[...skipped].map(rbLabel).join(', ')}` : ''}`);
-  render();
-};
 
 
 /* Freelas automáticos em Entradas (daqui pra frente, a partir de nov/2026):
@@ -404,7 +382,7 @@ VIEWS.expenses = () => {
 
   return {
     title: 'Despesas',
-    actions: `<label class="btn sm">${icon('upload')} Importar CSV do Notion<input type="file" accept=".csv,text/csv" hidden data-on="ex-import"></label>`,
+    actions: `<button class="btn sm" data-act="varre-atualizar" data-tip="Procura só as novidades desde a última leitura: e-mail (DAS, faturas) e WhatsApp (notas, comprovantes, cobranças)">${icon('search')} Atualizar</button><button class="btn sm" data-act="varre-forcar" data-tip="Relê tudo do último mês no e-mail e no WhatsApp, mesmo o que já foi lido">${icon('search')} Forçar varredura de 1 mês</button>`,
     html: `${controls}${createBtn}${body}
       <p class="small faint">Valores sempre positivos: entradas com + e saídas com −. Entradas e Saídas = todas as linhas exceto "Não teve"; Saldo do mês = Entradas − Saídas. Realizado = só o que já foi recebido ou pago. Clique no mês para abrir ou fechar.</p>`
   };
@@ -541,3 +519,32 @@ function exDetalhe(id) {
   l.box.addEventListener('click', (e) => { if (e.target.closest('[data-x="editar"]')) { l.close(); exPorDiaEditar(id); } });
 }
 ACTIONS['ex-open'] = (el) => exDetalhe(el.dataset.id);
+
+
+/* V3.04.21 — Varredura de e-mail e WhatsApp pelas Despesas (no lugar do "Importar CSV do Notion", que saiu).
+   Atualizar = só o que é novidade desde a última leitura. Forçar = relê 1 mês (pergunta antes). WhatsApp só no app do Mac. */
+let VARRE_BUSY = false;
+async function varreRodar(forcar) {
+  if (VARRE_BUSY) { toast('Já estou varrendo…'); return; }
+  VARRE_BUSY = true;
+  try {
+    const feitos = [];
+    if (typeof bankRefresh === 'function') { try { await bankRefresh(true); feitos.push('e-mail'); } catch (e) { /* segue com o WhatsApp */ } }
+    if (typeof isMacApp === 'function' && isMacApp()) {
+      try { window.webkit.messageHandlers.tempo.postMessage({ type: 'whatsappVarrer', forcar: !!forcar }); feitos.push('WhatsApp'); } catch (e) { /* sem ponte do Mac */ }
+      if (typeof alProcurar === 'function') alProcurar(false, !!forcar);
+    }
+    try { if (typeof db.refresh === 'function') await db.refresh(); } catch (e) { /* mostra o que tem */ }
+    db.emit();
+    toast(feitos.length ? `${forcar ? 'Varredura de 1 mês' : 'Atualização'} em ${feitos.join(' e ')} pedida. O resultado aparece nos Avisos e nas despesas.` : 'Nada para varrer aqui: o e-mail não está conectado e o WhatsApp só funciona no app do Mac.', { ms: 6000 });
+  } finally { VARRE_BUSY = false; }
+}
+ACTIONS['varre-atualizar'] = () => { varreRodar(false); };
+ACTIONS['varre-forcar'] = async () => {
+  const r = await escolhaBox({
+    title: 'Forçar varredura de 1 mês?',
+    body: 'Tem certeza? Vou reler <b>tudo do último mês</b> no e-mail e no WhatsApp (notas, comprovantes, faturas, DAS e cobranças), inclusive o que já foi lido antes. Nada é duplicado: o que já está lançado só ganha o link que faltar.<br><br>Se você só quer o que chegou desde a última leitura, aperte <b>Atualizar</b>.',
+    opcoes: [{ id: 'atualizar', label: 'Atualizar' }, { id: 'forcar', label: 'Sim, forçar' }]
+  });
+  if (r === 'atualizar') varreRodar(false); else if (r === 'forcar') varreRodar(true);
+};

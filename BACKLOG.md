@@ -1370,3 +1370,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.04.18 — Trabalhado/Previsto: número e texto centralizados na pílula (descem ~2px; a .16 tinha subido o texto)
 - V3.04.19 — Psicóloga da Alice: cobrança por link do Nubank (WhatsApp da Alice) lança valor (múltiplo de 137,50) e LINK FATURA; comprovante Pix 'KM Psicologia' (grupo TEMPO ou conversa da Alice) marca como Pago. Swift mexido: reinstalar o app do Mac
 - V3.04.20 — 'Reler WhatsApp nos últimos 3 meses' também varre de novo a conversa da Alice inteira (ignora o último id lido) e avisa que leu todas as conversas com despesa ligada. Swift mexido (AppDelegate): reinstalar o app do Mac
+- V3.04.21 — Despesas: sai 'Importar CSV do Notion'; entram 'Atualizar' (só novidades) e 'Forçar varredura de 1 mês' (janela com Cancelar / Atualizar / Sim, forçar). Swift mexido (AppDelegate/WhatsApp): reinstalar o app do Mac

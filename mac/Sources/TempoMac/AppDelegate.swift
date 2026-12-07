@@ -192,6 +192,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             self?.web.evaluateJavaScript("typeof alProcurar === 'function' && alProcurar(false, true); true", completionHandler: nil)
         }
     }
+    /// Botões Atualizar / Forçar varredura de 1 mês (Despesas). Atualizar = só o que for novidade; forçar = relê as notas e comprovantes de 30 dias, mesmo os já registrados.
+    /// A conversa da Alice (link de cobrança) o site pede à parte, por alProcurar.
+    private func handleVarreduraWhatsApp(_ d: [String: Any]) {
+        let forcar = (d["forcar"] as? Bool) ?? false
+        showNotice("Tempo", forcar ? "Varrendo o WhatsApp do último mês…" : "Procurando novidades no WhatsApp…")
+        let fim: (Int) -> Void = { [weak self] n in
+            self?.showNotice("Tempo", n == 0 ? "WhatsApp: nada novo nas notas e comprovantes." : "WhatsApp: \(n) notas e comprovantes lidos e salvos no iCloud.")
+        }
+        if forcar { whatsapp.relerNotas(dias: 30, done: fim) } else { whatsapp.lerNovidades(dias: 90, done: fim) }
+    }
     @objc private func rereadNotes() {
         showNotice("Tempo", "Relendo notas e comprovantes dos últimos 3 meses…")
         whatsapp.relerNotas { [weak self] n in
@@ -378,6 +388,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         case "nfReler": notas.reler(); return
         case "notasReler": rereadNotes(); return
         case "aliceProcurar": handleAlice(d); return
+        case "whatsappVarrer": handleVarreduraWhatsApp(d); return
         case "print": handlePrint(); return
         default: break
         }

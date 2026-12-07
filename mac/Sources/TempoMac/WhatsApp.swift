@@ -267,20 +267,20 @@ final class WhatsAppMonitor {
 
     /// Menu "Reler notas dos últimos 3 meses": lê de novo as notas e comprovantes, mesmo os que já estão no registro,
     /// para salvar no iCloud o que faltar. O site não duplica: o que já foi lançado só ganha o link do arquivo.
-    func relerNotas(done: @escaping (Int) -> Void) {
+    func relerNotas(dias: Double = 90, done: @escaping (Int) -> Void) {
         queue.async { [weak self] in
             guard let self = self else { return }
-            let n = self.lerNotas(desde: Date().addingTimeInterval(-90 * 86400).timeIntervalSince1970, reler: true)
+            let n = self.lerNotas(desde: Date().addingTimeInterval(-dias * 86400).timeIntervalSince1970, reler: true)
             self.run()
             DispatchQueue.main.async { done(n) }
         }
     }
 
     /// Menu "Reler WhatsApp nos últimos 3 meses": lê os últimos 90 dias, mas só o que é novidade (o que já está no registro é pulado).
-    func lerNovidades(done: @escaping (Int) -> Void) {
+    func lerNovidades(dias: Double = 90, done: @escaping (Int) -> Void) {
         queue.async { [weak self] in
             guard let self = self else { return }
-            let n = self.lerNotas(desde: Date().addingTimeInterval(-90 * 86400).timeIntervalSince1970, reler: false)
+            let n = self.lerNotas(desde: Date().addingTimeInterval(-dias * 86400).timeIntervalSince1970, reler: false)
             self.run()
             DispatchQueue.main.async { done(n) }
         }
