@@ -7,7 +7,7 @@ const setup = () => {
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true; return m;
 };
-const seg = '2026-12-07'; // segunda
+const seg = '2027-12-06'; // segunda (sempre no futuro: o teste de "ainda não cobra" falhava no próprio dia)
 test('lados: Tulio/Adélia/Alice são do Tulio; Amanda/Buba/Fernanda/Niegile da Amanda', () => {
   const m = setup(); ['T', 'AD', 'AL'].forEach(i => assert.equal(m.rcLado(i), 'T')); ['A', 'BU', 'FE', 'NI'].forEach(i => assert.equal(m.rcLado(i), 'A'));
 });

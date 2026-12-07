@@ -636,8 +636,9 @@ ACTIONS['todo-save'] = (el) => {
 
 /* Janela de edição do to-do: tarefa, dia, hora, fim, prazo, projeto ou cliente, estimativa, alarme e anotação.
    A ligação escolhida aqui vale e não é refeita pelo texto (link_manual). */
-function openTodoModal(id) {
+function openTodoModal(id, opts = {}) {
   const n = db.get('tempo_notices', id); if (!n) return;
+  let salvou = false;
   const d = n.data || {};
   const [dia, hora0] = d.due ? d.due.split('T') : ['', '']; const hora = todoSemHora(d) ? '' : hora0;
   const ativo = (p) => !p.archived && !['done', 'closed', 'cancelled'].includes(db.get('tempo_status_options', p.status_id)?.category);
@@ -663,7 +664,9 @@ function openTodoModal(id) {
           ${projs.length ? `<optgroup label="Projetos">${projs.map(p => { const c = db.get('tempo_clients', p.client_id); return opt('p:' + p.id, p.name + (c ? ' · ' + c.name : '')); }).join('')}</optgroup>` : ''}
           ${cls.length ? `<optgroup label="Clientes">${cls.map(c => opt('c:' + c.id, c.name)).join('')}</optgroup>` : ''}</select></div>
         <div class="row gap-s" style="flex-wrap:wrap;align-items:flex-end">
-          <div class="field"><label for="td-e">Estimativa (min)</label><input id="td-e" type="number" min="0" step="5" class="input" style="width:120px" value="${d.est || ''}"></div>
+          <div class="field"><label for="td-e">Duração (tempo estimado)</label><input id="td-e" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" class="input td-dur" style="width:120px" value="${d.est ? todoDurFmt(d.est) : ''}" data-tip="Quanto tempo leva, em 00:00: 0030 vira 00:30, 130 vira 01:30. Muda o Fim quando há Começo"></div>
+          <div class="field"><label for="td-da">Deslocamento antes</label><input id="td-da" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" class="input td-dur" style="width:120px" value="${d.travelBefore ? todoDurFmt(d.travelBefore) : ''}" data-tip="Tempo de deslocamento até chegar. No calendário aparece como uma faixa listrada antes do compromisso e ocupa o horário"></div>
+          <div class="field"><label for="td-dd">Deslocamento depois</label><input id="td-dd" type="text" inputmode="numeric" maxlength="5" placeholder="00:00" class="input td-dur" style="width:120px" value="${d.travelAfter ? todoDurFmt(d.travelAfter) : ''}" data-tip="Tempo de deslocamento na volta. No calendário aparece como uma faixa listrada depois do compromisso e ocupa o horário"></div>
           <label class="check small" style="margin-bottom:8px" data-tip="Cria um lembrete com alarme no app Lembretes (Mac e iPhone). Precisa de dia e hora."><input type="checkbox" id="td-a" ${d.alarm ? 'checked' : ''}> Alarme</label>
           <label class="check small" style="margin-bottom:8px" data-tip="Compromisso é um to-do com hora marcada: aparece na lista de To-Do e, no calendário, como bloco próprio (não agrupa com os outros to-dos). Precisa de dia e hora."><input type="checkbox" id="td-c" ${d.compromisso ? 'checked' : ''}> Compromisso</label>
         </div>
@@ -674,19 +677,39 @@ function openTodoModal(id) {
     onMount: (ly) => {
       const t = ly.box.querySelector('#td-t'); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
       ly.box.addEventListener('input', (ev) => {
-        const i = ev.target; if (!i.matches?.('.td-hora')) return;
+        const i = ev.target; if (!i.matches?.('.td-hora, .td-dur')) return;
         const dg = i.value.replace(/\D/g, '').slice(0, 4);
         if (dg.length >= 3) i.value = dg.length === 3 ? `${dg[0]}:${dg.slice(1)}` : `${dg.slice(0, 2)}:${dg.slice(2)}`; else i.value = dg;
       });
-      ly.box.addEventListener('focusout', (ev) => { const i = ev.target; if (i.matches?.('.td-hora') && i.value) { const h = todoHoraNorm(i.value); i.value = h; } });
+      ly.box.addEventListener('focusout', (ev) => {
+        const i = ev.target; const q = (s) => ly.box.querySelector(s);
+        if (i.matches?.('.td-hora') && i.value) { const h = todoHoraNorm(i.value); i.value = h; }
+        if (i.matches?.('.td-dur')) i.value = i.value ? todoDurFmt(todoDurParse(i.value)) : '';
+        // duração e fim andam juntos quando há começo
+        const h0 = todoHoraMin(todoHoraNorm(q('#td-h').value));
+        if (h0 !== null && (i.id === 'td-e' || i.id === 'td-h')) { const d0 = todoDurParse(q('#td-e').value); if (d0 > 0) { const f = h0 + d0; q('#td-f').value = f < 24 * 60 ? `${pad(Math.floor(f / 60))}:${pad(f % 60)}` : ''; } }
+        else if (h0 !== null && i.id === 'td-f') { const f0 = todoHoraMin(todoHoraNorm(i.value)); if (f0 !== null && f0 > h0) q('#td-e').value = todoDurFmt(f0 - h0); }
+      });
       ly.box.addEventListener('click', (ev) => {
-        if (ev.target.closest('[data-x="ok"]')) { salvar(ly.box); ly.close(); }
+        if (ev.target.closest('[data-x="ok"]')) { salvou = true; salvar(ly.box); ly.close(); }
         else if (ev.target.closest('[data-x="del"]')) { ly.close(); ACTIONS['todo-del']({ dataset: { id: n.id } }); }
       });
-      ly.box.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { ev.preventDefault(); if (ev.target.matches('[data-dias-n]')) emDiasApply(ev.target); salvar(ly.box); ly.close(); } });
+      ly.box.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { ev.preventDefault(); if (ev.target.matches('[data-dias-n]')) emDiasApply(ev.target); salvou = true; salvar(ly.box); ly.close(); } });
     },
+    onClose: () => { if (opts.novo && !salvou && db.get('tempo_notices', id)) { db.remove('tempo_notices', id, true); db.emit(); } },
   });
 }
+/* Duração em 00:00: "30" → 00:30 · "130" → 01:30 · "1:30" → 01:30 · "0030" → 00:30; devolve minutos (0 se vazio/inválido). */
+const todoHoraMin = (h) => { const m = String(h || '').match(/^(\d{1,2}):(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+function todoDurParse(x) {
+  const s = String(x || '').trim().toLowerCase(); if (!s) return 0;
+  let m = s.match(/^(\d{1,3})\s*[:h]\s*(\d{0,2})$/);
+  if (m) { const mi = Number(m[2] || 0); return mi > 59 ? 0 : Number(m[1]) * 60 + mi; }
+  m = s.match(/^\d+$/); if (!m) return 0;
+  if (s.length <= 2) return Number(s);
+  const mi = Number(s.slice(-2)); return mi > 59 ? 0 : Number(s.slice(0, -2)) * 60 + mi;
+}
+const todoDurFmt = (min) => { const m = Math.max(0, Math.round(Number(min) || 0)); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
 /* "1300" → 13:00, "930" → 09:30, "13" → 13:00, "13h30" → 13:30; inválido → '' */
 function todoHoraNorm(x) {
   const m = String(x || '').trim().toLowerCase().match(/^(\d{1,2})\s*(?:[:h]\s*(\d{1,2})?)?$/) || String(x || '').trim().match(/^(\d{1,2})(\d{2})$/);
@@ -699,7 +722,7 @@ function todoSalvarModal(id, box) {
   const v = (s) => box.querySelector(s);
   const old = n.data || {}; const data = { ...old };
   let dia = v('#td-d').value, hora = todoHoraNorm(v('#td-h').value), fim = todoHoraNorm(v('#td-f').value);
-  let prazo = v('#td-prazo').checked, titulo = v('#td-t').value.trim() || n.title, estTxt = Number(v('#td-e').value);
+  let prazo = v('#td-prazo').checked, titulo = v('#td-t').value.trim() || n.title || 'Compromisso', estTxt = todoDurParse(v('#td-e').value);
   // o que está escrito na tarefa vale como no "adicionar": "reunião sexta 15h" define dia e hora e sai do título
   const p = parseTodoText(titulo);
   if (p.due) {
@@ -717,6 +740,10 @@ function todoSalvarModal(id, box) {
   data.link_manual = true;
   if (v('#td-c')?.checked && due && hora) data.compromisso = true; else delete data.compromisso;
   const est = estTxt; if (est > 0) data.est = est; else delete data.est;
+  const dA = todoDurParse(v('#td-da')?.value), dD = todoDurParse(v('#td-dd')?.value);
+  if (dA > 0) data.travelBefore = dA; else delete data.travelBefore;
+  if (dD > 0) data.travelAfter = dD; else delete data.travelAfter;
+  if (data.due && !data.end && data.compromisso && est > 0 && hora) { const fm = (todoHoraMin(hora) || 0) + est; if (fm < 24 * 60) data.end = `${pad(Math.floor(fm / 60))}:${pad(fm % 60)}`; }
   if (v('#td-a').checked && due) { if (!old.alarm || old.due !== due) data.alarm_criado = false; data.alarm = true; }
   else { delete data.alarm; delete data.alarm_criado; }
   db.update('tempo_notices', id, { title: titulo, body: v('#td-n').value.trim(), data }, true);
@@ -728,10 +755,10 @@ ACTIONS['todo-modal'] = (el) => openTodoModal(el.dataset.id);
 function todoItemHTML(t) {
   const est = t.data?.est;
   const real = t.data?.taskId ? db.where('tempo_time_entries', e => e.task_id === t.data.taskId).reduce((s, e) => s + entryMs(e), 0) : 0;
-  const estTxt = est ? `<span class="todo-due">${real ? fmtDur(real) + ' / ' : 'est. '}${fmtDur(est * 60000)}</span>` : '';
+  const estTxt = est ? `<span class="todo-due">${real ? todoDurFmt(real / 60000) + ' / ' : 'est. '}${todoDurFmt(est)}</span>` : '';
   const lig = t.data?.project_id ? db.get('tempo_projects', t.data.project_id) : (t.data?.client_id ? db.get('tempo_clients', t.data.client_id) : null);
   const ligTxt = lig && !t.data?.taskId ? `<span class="todo-due todo-lig" data-act="todo-modal" data-id="${t.id}" data-tip="${t.data.project_id ? 'Projeto' : 'Cliente'} ligado${t.data.link_manual ? '' : ' pelo texto'}. Clique para trocar.">${esc(lig.name)}</span>` : '';
-  const tipTodo = [t.title, lig && !t.data?.taskId ? `${t.data.project_id ? 'Projeto' : 'Cliente'}: ${lig.name}` : '', est ? `${real ? 'Feito ' + fmtDur(real) + ' de ' : 'Estimativa: '}${fmtDur(est * 60000)}` : '', t.data?.adiou ? `Adiado ${t.data.adiou}x` : '', t.data?.due ? todoDueLabel(t.data) : '', t.status !== 'done' ? 'Shift+clique seleciona vários' : ''].filter(Boolean).join('\n');
+  const tipTodo = [t.title, lig && !t.data?.taskId ? `${t.data.project_id ? 'Projeto' : 'Cliente'}: ${lig.name}` : '', est ? `${real ? 'Feito ' + todoDurFmt(real / 60000) + ' de ' : 'Duração: '}${todoDurFmt(est)}` : '', t.data?.adiou ? `Adiado ${t.data.adiou}x` : '', t.data?.due ? todoDueLabel(t.data) : '', t.status !== 'done' ? 'Shift+clique seleciona vários' : ''].filter(Boolean).join('\n');
   const sel = t.status !== 'done' && (S.todoSel || []).includes(t.id);
   return `<div class="todo ${t.status === 'done' ? 'done' : ''}${sel ? ' sel' : ''}" data-tid="${t.id}" data-tip="${esc(tipTodo)}" ${t.status === 'done' || todoSortMode() === 'alpha' || S.todoEdit === t.id ? '' : 'draggable="true"'}><input type="checkbox" data-act="todo-toggle" data-id="${t.id}" ${t.status === 'done' ? 'checked' : ''}>${S.todoEdit === t.id ? `<input id="todo-edit" class="input grow" data-id="${t.id}" value="${esc(todoEditRaw(t))}" oninput="todoAlarmPeek(this,'todo-edit-alarm-wrap','todo-edit-alarm')" onkeydown="ACTIONS['todo-key'](event)" onblur="ACTIONS['todo-cancel']()"><label id="todo-edit-alarm-wrap" class="row gap-s small" onmousedown="event.preventDefault()" style="display:${parseTodoText(todoEditRaw(t)).due ? 'inline-flex' : 'none'};align-items:center;white-space:nowrap"><input type="checkbox" id="todo-edit-alarm" ${t.data?.alarm ? 'checked' : ''}> Alarme</label>` : `<span class="grow todo-title" data-act="todo-modal" data-id="${t.id}" title="Clique para editar">${esc(t.title)}</span>`}<span class="todo-meta">${ligTxt}${estTxt}${t.data?.adiou ? `<span class="todo-due" data-tip="Vezes que a data foi trocada para depois">adiado ${t.data.adiou}x</span>` : ''}${t.data?.compromisso ? `<span class="todo-due" data-tip="Compromisso: aparece no calendário como bloco próprio">compromisso</span>` : ''}${t.data?.due ? `<span class="todo-due todo-quando ${t.status !== 'done' && new Date(t.data.end ? t.data.due.slice(0, 10) + 'T' + t.data.end : t.data.due) < new Date() ? 'late' : ''}">${esc(todoDueLabelLista(t.data))}</span>` : ''}</span><button class="btn sm icon ghost" data-act="todo-play" data-id="${t.id}" aria-label="Começar registro" title="Começar registro">${icon('play')}</button><button class="icon-btn ghost" data-act="todo-del" data-id="${t.id}" title="Remover">×</button></div>`;
 }
@@ -1194,7 +1221,7 @@ function openTodoModalVarios(ids) {
           ${projs.length ? `<optgroup label="Projetos">${projs.map(p => { const c = db.get('tempo_clients', p.client_id); return opt('p:' + p.id, p.name + (c ? ' · ' + c.name : '')); }).join('')}</optgroup>` : ''}
           ${cls.length ? `<optgroup label="Clientes">${cls.map(c => opt('c:' + c.id, c.name)).join('')}</optgroup>` : ''}</select></div>
         <div class="row gap-s" style="flex-wrap:wrap;align-items:flex-end">
-          <div class="field"><label for="tv-e">${lblV('Estimativa (min)', fEst)}</label><input id="tv-e" data-c="est" type="number" min="0" step="5" class="input" style="width:120px" placeholder="${fEst.ok ? '' : VAR}" value="${fEst.ok ? fEst.v : ''}"></div>
+          <div class="field"><label for="tv-e">${lblV('Duração (tempo estimado)', fEst)}</label><input id="tv-e" data-c="est" type="text" inputmode="numeric" maxlength="5" class="input td-dur" style="width:120px" placeholder="${fEst.ok ? '00:00' : VAR}" value="${fEst.ok && fEst.v ? todoDurFmt(fEst.v) : ''}" data-tip="Em 00:00: 0030 vira 00:30, 130 vira 01:30"></div>
           <label class="check small" style="margin-bottom:8px" data-tip="Cria um lembrete com alarme no app Lembretes (Mac e iPhone). Só vale para os que têm dia e hora."><input type="checkbox" id="tv-a" data-c="alarme" ${fAl.ok && fAl.v ? 'checked' : ''}> ${lblV('Alarme', fAl)}</label>
         </div>
         <div class="field"><label for="tv-n">${lblV('Anotação', fNota)}</label><textarea id="tv-n" data-c="nota" class="input" rows="3" placeholder="${fNota.ok ? '' : VAR + ' (escreva para trocar a de todos)'}">${fNota.ok ? esc(fNota.v) : ''}</textarea></div>
@@ -1208,7 +1235,7 @@ function openTodoModalVarios(ids) {
         const dg = i.value.replace(/\D/g, '').slice(0, 4);
         if (dg.length >= 3) i.value = dg.length === 3 ? `${dg[0]}:${dg.slice(1)}` : `${dg.slice(0, 2)}:${dg.slice(2)}`; else i.value = dg;
       });
-      ly.box.addEventListener('focusout', (ev) => { const i = ev.target; if (i.matches?.('.td-hora') && i.value) i.value = todoHoraNorm(i.value); });
+      ly.box.addEventListener('focusout', (ev) => { const i = ev.target; if (i.matches?.('.td-hora') && i.value) i.value = todoHoraNorm(i.value); if (i.matches?.('.td-dur') && i.value) i.value = todoDurFmt(todoDurParse(i.value)); });
       const salvar = () => {
         const c = {}; const v = (k) => ly.box.querySelector(`[data-c="${k}"]`); const m = (k) => v(k)?.dataset.mexido === '1';
         if (m('dia')) c.dia = v('dia').value;
@@ -1216,7 +1243,7 @@ function openTodoModalVarios(ids) {
         if (m('fim')) c.fim = todoHoraNorm(v('fim').value);
         if (m('prazo')) c.prazo = v('prazo').checked;
         if (m('lig') && v('lig').value !== '__manter') c.lig = v('lig').value;
-        if (m('est')) c.est = Number(v('est').value) || 0;
+        if (m('est')) c.est = todoDurParse(v('est').value);
         if (m('alarme')) c.alarme = v('alarme').checked;
         if (m('nota')) c.nota = v('nota').value.trim();
         const ids2 = ns.map(n => n.id);

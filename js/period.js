@@ -129,7 +129,7 @@ ACTIONS['resumo-det'] = (el) => {
   } else if (tipo === 't') {
     const n = db.get('tempo_notices', a); if (!n) return; titulo = n.title; const d = n.data || {};
     li.push(['Quando', d.due ? `${fmtDate(d.due.split('T')[0])}${typeof todoSemHora === 'function' && todoSemHora(d) ? '' : ' · ' + d.due.split('T')[1]}` : '—'], ['Situação', n.status === 'done' ? 'Feito' : 'A fazer']);
-    if (d.est) li.push(['Estimativa', d.est + ' min']); if (n.body) li.push(['Nota', n.body]);
+    if (d.est) li.push(['Estimativa', (typeof todoDurFmt === 'function' ? todoDurFmt(d.est) : d.est + ' min')]); if (n.body) li.push(['Nota', n.body]);
   } else if (tipo === 'c') {
     const e = (typeof planoEventos === 'function' ? planoEventos(dia) : []).find(x => String(x.id) === a); if (!e) return; titulo = e.titulo;
     li.push(['Horário', e.diaTodo ? 'Dia todo' : `${hora(e.ini)}–${hora(e.fim)}`], ['Origem', e.origem === 'google' ? 'Google Agenda' + (e.agenda ? ' · ' + e.agenda : '') : 'Compromisso']);
@@ -170,7 +170,7 @@ function resumoDiaPanelHTML(day) {
   // to-dos, compromissos e entregas
   const evs = typeof planoEventos === 'function' ? planoEventos(dia) : [];
   const todos = evs.filter(e => e.origem === 'todo').sort((x, y) => (x.diaTodo ? -1 : 0) - (y.diaTodo ? -1 : 0) || x.ini - y.ini);
-  const comp = evs.filter(e => e.origem !== 'todo').sort((x, y) => x.ini - y.ini);
+  const comp = evs.filter(e => e.origem !== 'todo' && e.origem !== 'desloc').sort((x, y) => x.ini - y.ini);
   const entregas = projects().filter(p => !p.archived && ['todo', 'active'].includes(statusCat(p.status_id))).flatMap(p => (typeof projEntregas === 'function' ? projEntregas(p.id) : []).filter(e => e.dia === dia).map(e => ({ p, e })));
   const prazos = db.all('tempo_tasks').filter(t => t.deadline === dia && !t.parent_id && !['done', 'cancelled'].includes(statusCat(t.status_id)));
   const todoEstado = (e) => (e.feito ? 'feito' : dia < hoje || (dia === hoje && !e.diaTodo && e.fim <= agoraH) ? 'faltou' : 'falta');

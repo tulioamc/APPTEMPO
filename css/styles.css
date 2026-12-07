@@ -1594,6 +1594,8 @@ tr.tot td:first-child { border-top-left-radius: 0; }
 .pl-grade > .pl-evento, .pl-grade > .pl-fixo { border-radius: 6px !important; }
 .pl-grade > .pl-evento.google { border: 0 !important; background: color-mix(in oklab, #4285F4 18%, var(--surface-1, #fff)) !important; color: #1A4FB4; }
 .pl-grade > .pl-evento.bloqueio { border: 0 !important; background: color-mix(in oklab, #64748B 16%, var(--surface-1, #fff)) !important; }
+.pl-grade > .pl-evento.desloc { border: 0 !important; color: #64748B !important; background: repeating-linear-gradient(135deg, color-mix(in oklab, #64748B 22%, var(--surface-1, #fff)) 0 5px, color-mix(in oklab, #64748B 8%, var(--surface-1, #fff)) 5px 10px) !important; pointer-events: auto; cursor: default; }
+.pl-grade > .pl-evento.desloc .pl-tx { font-size: 11px; }
 .pl-grade > .pl-evento.todo { border: 0 !important; background: color-mix(in oklab, var(--accent) 14%, var(--surface-1, #fff)) !important; }
 .pl-grade > .pl-fixo { border-left: 0 !important; }
 .pl-grade > .pl-naofeito { border: 1.5px dashed color-mix(in oklab, var(--fc) 70%, transparent) !important; }
