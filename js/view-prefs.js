@@ -51,7 +51,7 @@ CHANGES['set-bool'] = (el) => { db.setSetting(el.dataset.k, !!el.checked); };
 CHANGES.set = (el) => { let v = el.value; if (['radius', 'fontSize', 'rowPad', 'rowPadFin', 'idleMinutes'].includes(el.dataset.k)) v = Math.max(0, Number(v) || 0); db.setSetting(el.dataset.k, v); };
 
 function optionRows(list, kind) {
-  return list.map((o, i) => `<div class="opt-row${kind === 'wt' ? ' wt' : ''}">
+  return list.map((o, i) => `<div class="opt-row${kind === 'wt' ? ' wt' : ''}" draggable="true" data-ord-kind="${kind}" data-ord-id="${o.id}" data-tip="Arraste para mudar a ordem">
     <button class="swatch fill" style="${cssTb(o.color)};flex:none" data-act="opt-color" data-t="${kind === 'wt' ? 'tempo_work_types' : 'tempo_status_options'}" data-id="${o.id}" data-tip="Mudar cor" aria-label="Mudar cor"></button>
     <span style="white-space:nowrap;overflow:hidden">${tag(o.name, o.color, { pill: kind !== 'wt' })}</span>
     <input class="input sm" value="${esc(o.name)}" data-on="opt" data-t="${kind === 'wt' ? 'tempo_work_types' : 'tempo_status_options'}" data-id="${o.id}" data-k="name" aria-label="Nome">
@@ -87,7 +87,11 @@ function prefTypes() {
 function prefStatus() {
   const block = (kind, title, hint) => `<div class="panel"><div class="panel-h"><h3>${title}</h3><span class="small muted">${hint}</span></div><div class="panel-b">${optionRows(statuses(kind), kind)}
     <form class="row" style="margin:12px 0 0 244px" data-form="add-opt" data-kind="${kind}"><input class="input" style="max-width:300px" name="name" placeholder="Novo status" aria-label="Novo status"><button class="btn primary">${icon('plus')} Adicionar</button></form></div></div>`;
-  return block('work', 'Status do trabalho', 'projetos, tarefas e subtarefas') + block('payment', 'Status de pagamento', 'independente do status do trabalho') + block('quote', 'Status de orçamento', 'propostas enviadas') +
+  const exBloco = (k, titulo) => { const itens = exStatusOrdem(k); const combo = exComboItems(k === 'in' ? 'ex_in' : 'ex_out');
+    return `<div class="panel"><div class="panel-h"><h3>${titulo}</h3><span class="small muted">a ordem daqui vale ao classificar a coluna Status em Despesas; arraste ou use as setas</span></div><div class="panel-b">${itens.map((n, i) => `<div class="opt-row ex-ord" draggable="true" data-ord-kind="ex:${k}" data-ord-id="${esc(n)}" data-tip="Arraste para mudar a ordem"><span style="white-space:nowrap">${(combo.find(c => c.id === n) || {}).html || esc(n)}</span><span class="grow"></span>
+      <button class="btn sm icon ghost" data-act="ex-st-move" data-k="${k}" data-s="${esc(n)}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir" data-tip="Subir">${icon('chevU')}</button>
+      <button class="btn sm icon ghost" data-act="ex-st-move" data-k="${k}" data-s="${esc(n)}" data-d="1" ${i === itens.length - 1 ? 'disabled' : ''} aria-label="Descer" data-tip="Descer">${icon('chevD')}</button></div>`).join('')}</div></div>`; };
+  return block('work', 'Status do trabalho', 'projetos, tarefas e subtarefas') + block('payment', 'Status de pagamento', 'independente do status do trabalho') + block('quote', 'Status de orçamento', 'propostas enviadas') + exBloco('out', 'Status das despesas (saídas)') + exBloco('in', 'Status das despesas (entradas)') +
     `<div class="small muted">O “significado” diz ao app como tratar cada status: quais contam como ativos, concluídos ou em aberto nos filtros e relatórios.</div>`;
 }
 ACTIONS['opt-color'] = (el) => { const t = el.dataset.t, id = el.dataset.id; openColorPop(el, db.get(t, id).color, (c) => db.update(t, id, { color: c })); };
@@ -498,3 +502,30 @@ ACTIONS['vh-abrir'] = (el) => {
   l.box.classList.add('vh-pop');
   l.box.addEventListener('click', (e) => { if (e.target.closest('[data-vh-ok]')) vhSalvar(l.box.querySelector('.vh-calc'), alvo, () => l.close()); });
 };
+
+
+/* V3.04.25 — ordem dos status: setas e arrastar. Os status do trabalho/pagamento/orçamento já guardam "order"; os das Despesas ficam em exStatusOrder. */
+function prefOrdemMover(kind, id, para) {   // para = índice de destino (antes de qual posição)
+  if (kind.startsWith('ex:')) {
+    const k = kind.slice(3); const l = exStatusOrdem(k).slice(); const i = l.indexOf(id); if (i < 0) return;
+    l.splice(i, 1); l.splice(Math.max(0, Math.min(para, l.length)), 0, id);
+    db.setSetting('exStatusOrder', { ...(db.setting('exStatusOrder', {}) || {}), [k]: l }); db.emit(); return;
+  }
+  const list = kind === 'wt' ? workTypes() : statuses(kind); const T = kind === 'wt' ? 'tempo_work_types' : 'tempo_status_options';
+  const i = list.findIndex(o => o.id === id); if (i < 0) return;
+  const [o] = list.splice(i, 1); list.splice(Math.max(0, Math.min(para, list.length)), 0, o);
+  list.forEach((x, n) => db.update(T, x.id, { order: n }, true)); db.emit();
+}
+ACTIONS['ex-st-move'] = (el) => { const k = el.dataset.k; const l = exStatusOrdem(k); const i = l.indexOf(el.dataset.s); const j = i + Number(el.dataset.d); if (i < 0 || j < 0 || j >= l.length) return; prefOrdemMover('ex:' + k, el.dataset.s, j); };
+if (typeof document !== 'undefined') {
+  let arrastando = null;
+  document.addEventListener('dragstart', (e) => { const r = e.target.closest && e.target.closest('.opt-row[data-ord-kind]'); if (!r || e.target.closest('input,select,button')) return; arrastando = { kind: r.dataset.ordKind, id: r.dataset.ordId }; r.classList.add('arrastando'); try { e.dataTransfer.setData('text/plain', r.dataset.ordId); e.dataTransfer.effectAllowed = 'move'; } catch (x) { /* sem dataTransfer */ } });
+  document.addEventListener('dragover', (e) => { const r = e.target.closest && e.target.closest('.opt-row[data-ord-kind]'); if (arrastando && r && r.dataset.ordKind === arrastando.kind) e.preventDefault(); });
+  document.addEventListener('drop', (e) => {
+    const r = e.target.closest && e.target.closest('.opt-row[data-ord-kind]'); if (!arrastando || !r || r.dataset.ordKind !== arrastando.kind) return;
+    e.preventDefault(); const ordem = [...r.parentElement.querySelectorAll(':scope > .opt-row[data-ord-kind]')].map(x => x.dataset.ordId);
+    const de = ordem.indexOf(arrastando.id), para = ordem.indexOf(r.dataset.ordId); const k = arrastando.kind; arrastando = null;
+    if (de >= 0 && para >= 0 && de !== para) prefOrdemMover(k, ordem[de], para);
+  });
+  document.addEventListener('dragend', () => { arrastando = null; document.querySelectorAll('.opt-row.arrastando').forEach(x => x.classList.remove('arrastando')); });
+}

@@ -6131,3 +6131,8 @@ html.v3 input[type=checkbox]:focus-visible { outline:2px solid var(--fg); outlin
 /* V3.04.17 — Trabalhado/Previsto: número e texto descem ~1px para centralizar na pílula (a V3.04.16 tinha subido o texto por engano) */
 html.v3 .project-drawer .tk-t1 b, html.v3 .project-drawer .tk-t2 b, html.v3 .project-drawer .tk-t2 input.tk-prev { line-height:27px !important; align-items:flex-start !important; }
 html.v3 .project-drawer .tk-t1 i, html.v3 .project-drawer .tk-t2 i { position:relative; top:2px; }
+
+/* V3.04.25 — Preferências > Status das despesas: linhas arrastáveis (ordem da classificação) */
+html.v3 .opt-row.ex-ord { display: flex; align-items: center; gap: 8px; cursor: grab; }
+html.v3 .opt-row.ex-ord.arrastando { opacity: .45; }
+html.v3 .opt-row.ex-ord.sobre { box-shadow: 0 -2px 0 var(--fg); }

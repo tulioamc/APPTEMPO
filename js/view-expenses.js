@@ -17,6 +17,8 @@ const EX_COR_FIXA = { 'PESSOAL/Livros': '#F5C9A0' };
 EX_CATS.PESSOAL.push('Livros');
 EX_CATS.EMPRESA.push('Fee');   // fee/salário (retirada da empresa) é PJ; entra com a cor azul das entradas
 const EX_STATUS = { out: ['Não pago', 'Pago', 'Não teve'], in: ['Não recebido', 'Recebido', 'Não teve'] };
+/* V3.04.25: ordem dos status das Despesas (Preferências > Status): vale na classificação e na lista de escolha */
+const exStatusOrdem = (k) => { const base = EX_STATUS[k]; const o = (db.setting('exStatusOrder', {}) || {})[k]; return Array.isArray(o) ? [...o.filter(x => base.includes(x)), ...base.filter(x => !o.includes(x))] : base; };
 const EX_DONE = { out: 'Pago', in: 'Recebido' };
 const EX_OPEN = { out: 'Não pago', in: 'Não recebido' };
 const EX_OFF = 'Não teve';
@@ -177,7 +179,7 @@ function exMonthTotals(ym) {
 function exComboItems(kind) {
   if (kind === 'ex_cat') return Object.entries(EX_CATS).flatMap(([main, subs]) => subs.map(sub => ({ id: `${main}/${sub}`, name: sub, color: main === 'PESSOAL' ? 'blue' : 'purple', html: `<span class="faint small">${main} · </span>${esc(sub)}` })));
   const k = kind === 'ex_in' ? 'in' : 'out';
-  return EX_STATUS[k].map(s => { const color = s === EX_DONE[k] ? 'green' : s === EX_OFF ? 'gray' : 'red'; return { id: s, name: s, color, html: tag(s, color, { pill: true }) }; });
+  return exStatusOrdem(k).map(s => { const color = s === EX_DONE[k] ? 'green' : s === EX_OFF ? 'gray' : 'red'; return { id: s, name: s, color, html: tag(s, color, { pill: true }) }; });
 }
 function exSetStatus(r, v) {
   const done = v === EX_DONE[r.kind];
@@ -237,7 +239,7 @@ const EX_COLS = {
   due_date: { label: 'Vencimento', ico: 'cal', w: 120, cell: r => r.due_date ? fmtDate(r.due_date) : '<span class="faint">—</span>', sort: r => r.due_date || '', edit: { type: 'date', get: r => r.due_date, set: (r, v) => db.update('tempo_expenses', r.id, { due_date: v || null }) } },
   amount: { label: 'Valor', ico: 'money', sort: r => r.amount || 0, money: true, w: 130, cell: r => { const v = exIsSug(r) ? `<span class="ex-sug" data-tip="${exPorDiaTxt(r) ? 'Conta das sessões. Clique para confirmar ou mudar (ou marque como pago); até lá não entra na soma.' : 'Sugestão do mês anterior. Clique para confirmar ou mudar; até lá não entra na soma.'}"><span class="ex-sign">${r.kind === 'in' ? '+' : '−'}</span> ${fmtMoney(r.amount_sug)}</span>` : `<span class="ex-sign">${r.kind === 'in' ? '+' : '−'}</span> ${fmtMoney(r.amount || 0)}`;
     return exPorDiaTxt(r) ? `<span class="ex-val"><span class="faint small ex-ses" data-tip="Valor por sessão (Abrir na linha para mudar)">${exPorDiaTxt(r)}</span><span>${v}</span></span>` : v; }, val: r => (r.status === EX_OFF ? 0 : (r.amount || 0)), edit: { type: 'money', get: r => exIsSug(r) ? r.amount_sug : r.amount, confirm: exIsSug, set: (r, v) => db.update('tempo_expenses', r.id, { amount: Math.abs(v || 0), amount_sug: null }) } },
-  status: { label: 'Status', ico: 'spin', w: 150, sort: r => { const l = EX_STATUS[r.kind === 'in' ? 'in' : 'out'] || []; const i = l.indexOf(r.status); return i < 0 ? 99 : i; }, cell: r => { const c = exComboItems(r.kind === 'in' ? 'ex_in' : 'ex_out').find(x => x.id === r.status); return c ? c.html : esc(r.status || ''); }, edit: { type: 'combo', kind: r => r.kind === 'in' ? 'ex_in' : 'ex_out', get: r => r.status, set: (r, v) => exSetStatus(r, v) } },
+  status: { label: 'Status', ico: 'spin', w: 150, sort: r => { const l = exStatusOrdem(r.kind === 'in' ? 'in' : 'out'); const i = l.indexOf(r.status); return i < 0 ? 99 : i; }, cell: r => { const c = exComboItems(r.kind === 'in' ? 'ex_in' : 'ex_out').find(x => x.id === r.status); return c ? c.html : esc(r.status || ''); }, edit: { type: 'combo', kind: r => r.kind === 'in' ? 'ex_in' : 'ex_out', get: r => r.status, set: (r, v) => exSetStatus(r, v) } },
   paid_on: { label: 'Paga em', ico: 'cal', w: 120, cell: r => r.paid_on ? fmtDate(r.paid_on) : '<span class="faint">—</span>', sort: r => r.paid_on || '', edit: { type: 'date', get: r => r.paid_on, set: (r, v) => db.update('tempo_expenses', r.id, { paid_on: v || null }) } },
   inst: { label: 'Parcela', ico: 'hash', w: 90, sort: r => Number(r.inst_no) || 0, cell: r => exInstLabel(r) || '<span class="faint">—</span>', edit: { type: 'text', get: r => exInstLabel(r), set: (r, v) => { const m = String(v || '').match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/); db.update('tempo_expenses', r.id, m ? { inst_no: Number(m[1]), inst_total: Number(m[2]) } : { inst_no: null, inst_total: null }); } } },
   note: { label: 'Anotação', ico: 'text', w: 240, sort: r => r.note || '', cell: r => exNotaHTML(r.note), edit: { type: 'text', get: r => r.note, set: (r, v) => db.update('tempo_expenses', r.id, { note: (v || '').trim() }) } },
