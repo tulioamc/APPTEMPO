@@ -842,7 +842,9 @@ function planoDiaHTML(dia, porDia) {
     ${sd.length ? `<div><div class="lbl">To-do sem data <span class="faint">(${sd.length})</span></div>${sd.slice(0, 12).map(n => `<div class="small row between pl-sd"><span data-act="todo-modal" data-id="${n.id}" style="cursor:pointer">${esc(n.title)}</span><button class="btn sm ghost" data-act="pl-encaixar" data-id="${n.id}" data-dia="${dia}" data-tip="Põe no primeiro horário livre deste dia (30 min, ou a estimativa)">Encaixar</button></div>`).join('')}${sd.length > 12 ? `<div class="small muted">+${sd.length - 12}</div>` : ''}</div>` : ''}
   </div>`;
   const lt = planoEventos(dia).filter(e => e.diaTodo).length;
-  return `<div class="pl-diaview"><div><div class="pl-colrot"><span></span><span>Registrado</span><span>Agenda · planejado, rotina, to-dos e compromissos</span></div><div class="pl-scroll" data-pl-scroll><div class="pl-semana pl-um"><div class="pl-regua-col">${lt ? `<div style="height:${lt * 20}px"></div>` : ''}${planoRegua()}</div>${planoColHTML(dia, porDia, { unico: true, linhasTopo: lt, cabecalho: false })}</div></div></div>${lado}</div>`;
+  /* V3.04.28 — a mesma aba "Tarefas de hoje" do Time Sheet, entre a grade e o resumo (pedido do Tulio, 07/12) */
+  const hj = typeof hojeTarefasHTML === 'function' ? hojeTarefasHTML(typeof activeEntry === 'function' ? activeEntry() : null) : '';
+  return `<div class="pl-diaview${hj ? ' com-hj' : ''}"><div class="pl-dv-cal"><div class="pl-colrot"><span></span><span>Agenda · planejado, rotina, to-dos e compromissos</span><span>Registrado</span></div><div class="pl-scroll" data-pl-scroll><div class="pl-semana pl-um"><div class="pl-regua-col">${lt ? `<div style="height:${lt * 20}px"></div>` : ''}${planoRegua()}</div>${planoColHTML(dia, porDia, { unico: true, linhasTopo: lt, cabecalho: false })}</div></div></div>${hj ? `<div class="pl-dv-hj">${hj}</div>` : ''}${lado}</div>`;
 }
 
 /* ---------- Tarefas (Gantt): projetos ativos nas linhas, dias nas colunas ----------
