@@ -205,7 +205,7 @@ ACTIONS['ts-day'] = (el) => { S.tsDay = el.dataset.day; if (S.route !== 'timeshe
 ACTIONS['ts-start'] = () => openStartModal();
 ACTIONS['ts-quick'] = async (el) => {
   const r = recentSelections(5)[Number(el.dataset.i)]; if (!r) return;
-  if (activeEntry() && !await encerrarParaIniciar(presetLabel(r.sel))) return;
+  if (activeEntry() && !await encerrarParaIniciar(selToEntry(r.sel))) return;
   startEntry({ ...selToEntry(r.sel), work_type_id: r.wt, notes: '', revision_id: null }); toast('Registro iniciado');
 };
 ACTIONS['ts-pause'] = () => { const a = activeEntry(); if (a?.state === 'running') { pauseEntry(a); toast('Sessão pausada'); } };
@@ -498,7 +498,7 @@ ACTIONS['ap-pin'] = (el) => {
 };
 ACTIONS['ts-start-proj'] = async (el) => {
   const p = db.get('tempo_projects', el.dataset.id); if (!p) return;
-  if (activeEntry() && !await encerrarParaIniciar(tkProjectLabel(p))) return;
+  if (activeEntry() && !await encerrarParaIniciar(selToEntry({ project_id: p.id }))) return;
   const sel = { project_id: p.id };
   startEntry({ ...selToEntry(sel), work_type_id: defaultWorkType(sel) || null, notes: '', revision_id: null });
   toast(`Registro iniciado em ${p.name}`);
@@ -742,15 +742,19 @@ function lastSessionText(sel) {
 }
 /* V3.04.06 — Play com outro registro rodando: em vez de negar, pergunta se encerra o atual.
    Não → continua no registro de antes. Sim → encerra (e computa) todas as sessões abertas e devolve true. */
-function entryLabel(e) {
-  const p = db.get('tempo_projects', e.project_id); const t = db.get('tempo_tasks', e.task_id);
-  return [p ? tkProjectLabel(p) : (db.get('tempo_clients', e.client_id)?.name || 'Sem projeto'), t?.name].filter(Boolean).join(' · ');
+/* Caminho em chips: (agência) (cliente) Projeto › Tarefa. Usado na pergunta de encerrar o registro. */
+function entryChipsHTML(e) {
+  const x = entryPath(e);
+  const head = x.client ? clientTag(x.client) : (x.agency ? agencyTag(x.agency) : '');
+  const rest = [x.project?.name, (x.subtask || x.task)?.name].filter(Boolean).map(n => `<b>${esc(n)}</b>`);
+  if (!head && !rest.length) return '<b>Sem projeto</b>';
+  return `<span style="display:inline-flex;gap:6px;align-items:center;vertical-align:middle;margin-right:4px">${head}</span> ${rest.join(' <span class="faint">›</span> ')}`;
 }
 async function encerrarParaIniciar(destino) {
   const a = activeEntry(); if (!a) return true;
   const ok = await confirmBox({
     title: 'Encerrar o registro atual?',
-    body: `Está registrando em <b>${esc(entryLabel(a))}</b> (${fmtDur(entryMs(a))}).<br>Encerrar e começar um registro novo${destino ? ` em <b>${esc(destino)}</b>` : ''}, com o cronômetro zerado?`,
+    body: `<div>Está registrando em:</div><div style="margin:6px 0 14px">${entryChipsHTML(a)} (${fmtDur(entryMs(a))})</div><div>Encerrar e começar novo registro${destino ? ' em:' : ''}</div>${destino ? `<div style="margin:6px 0 14px">${entryChipsHTML(destino)}</div>` : ''}<div>com cronômetro zerado?</div>`,
     ok: 'Encerrar e começar', no: 'Continuar no atual' });
   if (!ok) { toast('Continua no registro atual'); return false; }
   const todas = openEntries(); const ms = entryMs(a);
@@ -765,7 +769,7 @@ function presetLabel(preset) {
 }
 async function openStartModal(preset, startMs = null) {
   if (activeEntry()) {
-    if (!await encerrarParaIniciar(presetLabel(preset))) return;
+    if (!await encerrarParaIniciar(preset?.project_id ? selToEntry(preset) : null)) return;
     // já sabe o destino (play de tarefa ou projeto): começa direto, cronômetro do zero
     if (preset && preset.project_id) {
       const sel = { ...preset }; const e = startEntry({ ...selToEntry(sel), work_type_id: defaultWorkType(sel) || null, notes: '', revision_id: null });
