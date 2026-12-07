@@ -155,7 +155,7 @@ function planoEventos(dia, paraPlano = false) {
     /* to-do NÃO ocupa o horário do planejamento (25/11): pode coexistir com tarefas planejadas; o plano passa por baixo e a grade desenha o to-do por cima */
     out.push({ id: n.id, ini, fim: Math.min(24, fim), titulo: n.title, origem: 'todo', feito, ocupa: false });
   });
-  if (typeof rcEventosTulio === 'function') out.push(...rcEventosTulio(dia));   // compromissos do Rafa com outra pessoa: aparecem, sem ocupar
+  if (typeof rcEventosTulio === 'function' && planoMostra('rafa')) out.push(...rcEventosTulio(dia));   // compromissos do Rafa com outra pessoa: aparecem, sem ocupar
   return out.sort((x, y) => x.ini - y.ini);
 }
 /* To-dos abertos sem data. */
@@ -360,7 +360,7 @@ function planoItensDoDia(dia, porDia) {
   const tipoFiltro = { fantasma: 'planejado', fixo: 'rotina', todo: 'todos', todos: 'todos', feito: 'registrado', plano: 'planejado', prazo: 'planejado' };
   /* Planejado = tudo (passado, atual e futuro). Só Registrado ligado: o planejado de hoje e do futuro continua, o que já passou some. */
   const verP = planoMostra('planejado'), verR = planoMostra('registrado'), hojeF = ymd(new Date());
-  return it.filter(x => x.b > x.a && (!tipoFiltro[x.k] || (tipoFiltro[x.k] === 'planejado' ? (verP || (verR && dia >= hojeF)) : planoMostra(tipoFiltro[x.k]))));
+  return it.filter(x => x.b > x.a && (!tipoFiltro[x.k] || (tipoFiltro[x.k] === 'planejado' ? (verP || (verR && dia >= hojeF)) : planoMostra(x.k === 'fixo' && x.m?.rafaCal ? 'rafa' : tipoFiltro[x.k]))));   /* V3.04.08: o que é do Tulio no Calendário do Rafa liga/desliga com o botão Rafa */
 }
 /* Lado a lado: itens que se sobrepõem dividem a largura (colunas por grupo de sobreposição). */
 /* Compromisso da agenda (Google/Apple) que aconteceu enquanto você registrava trabalho vira uma coisa só com o registro:
