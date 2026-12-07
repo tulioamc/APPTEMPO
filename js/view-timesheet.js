@@ -772,9 +772,9 @@ async function perguntaConcluiu(e) {
   const feito = statuses('work').find(x => x.category === 'done'); if (!feito) return;
   if (statusCat(alvo.status_id) === 'done') return;
   const ok = await confirmBox({
-    title: t ? 'Tarefa concluída?' : 'Projeto concluído?',
-    body: `<div>${t ? 'A tarefa' : 'O projeto'}</div><div style="margin:6px 0 14px">${entryChipsHTML(e)}</div><div>${t ? 'foi concluída?' : 'foi concluído?'}</div>`,
-    ok: 'Sim, concluir', no: 'Não, só trocar' });
+    title: t ? 'Concluir a tarefa?' : 'Concluir o projeto?',
+    body: `<div>Você encerrou o registro em:</div><div style="margin:6px 0 14px">${entryChipsHTML(e)}</div><div>Marcar ${t ? 'a tarefa como concluída' : 'o projeto como concluído'}?</div>`,
+    ok: t ? 'Concluir tarefa' : 'Concluir projeto', no: 'Não, só trocar de registro', verde: true });
   if (!ok) return;
   if (t) setTaskStatus(db.get('tempo_tasks', t.id), feito.id); else setProjectStatus(db.get('tempo_projects', pr.id), feito.id);
   db.emit(); toast(t ? 'Tarefa concluída' : 'Projeto concluído');

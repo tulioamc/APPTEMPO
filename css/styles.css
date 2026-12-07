@@ -6043,3 +6043,9 @@ html.v3 .hj-l.feita input[type=checkbox]:checked {
 html.v3 .todo-dayh { gap: 8px; }
 html.v3 .todo-dayh .todo-dayh-chev { width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--surface-3); display: inline-grid; place-items: center; }
 html.v3 .todo-dayh .todo-dayh-chev svg { width: 14px; height: 14px; }
+
+/* V3.04.07 — botão verde de conclusão (com check): .btn.ok. Verde só para conclusão; texto fixo escuro sobre o verde.
+   !important porque a regra de .btn dentro de modal/painel (com vários :not) tem mais peso. */
+html.v3 .btn.ok { background: var(--ok) !important; color: var(--ok-on) !important; font-weight: 600; }
+html.v3 .btn.ok:hover { background: color-mix(in srgb, var(--ok) 85%, #000) !important; }
+html.v3 .btn.ok svg { width: 16px; height: 16px; }
