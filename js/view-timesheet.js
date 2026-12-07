@@ -748,13 +748,13 @@ function entryChipsHTML(e) {
   const head = x.client ? clientTag(x.client) : (x.agency ? agencyTag(x.agency) : '');
   const rest = [x.project?.name, (x.subtask || x.task)?.name].filter(Boolean).map(n => `<b>${esc(n)}</b>`);
   if (!head && !rest.length) return '<b>Sem projeto</b>';
-  return `<span style="display:inline-flex;gap:6px;align-items:center;vertical-align:middle;margin-right:4px">${head}</span> ${rest.join(' <span class="faint">›</span> ')}`;
+  return `${head ? `<div style="display:flex;gap:6px;margin-bottom:4px">${head}</div>` : ''}${rest.length ? `<div class="small">${rest.join(' <span class="faint">›</span> ')}</div>` : ''}`;
 }
 async function encerrarParaIniciar(destino) {
   const a = activeEntry(); if (!a) return true;
   const ok = await confirmBox({
     title: 'Encerrar o registro atual?',
-    body: `<div>Está registrando em:</div><div style="margin:6px 0 14px">${entryChipsHTML(a)} (${fmtDur(entryMs(a))})</div><div>Encerrar e começar novo registro${destino ? ' em:' : ''}</div>${destino ? `<div style="margin:6px 0 14px">${entryChipsHTML(destino)}</div>` : ''}<div>com cronômetro zerado?</div>`,
+    body: `<div>Está registrando em:</div><div style="margin:6px 0 14px">${entryChipsHTML(a)}<div class="small muted">(${fmtDur(entryMs(a))})</div></div><div>Encerrar e começar novo registro${destino ? ' em:' : ''}</div>${destino ? `<div style="margin:6px 0 14px">${entryChipsHTML(destino)}</div>` : ''}<div>com cronômetro zerado?</div>`,
     ok: 'Encerrar e começar', no: 'Continuar no atual' });
   if (!ok) { toast('Continua no registro atual'); return false; }
   const todas = openEntries(); const ms = entryMs(a);
