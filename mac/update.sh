@@ -4,13 +4,16 @@
 set -e
 cd "$(dirname "$0")"
 REPO="$(cd .. && pwd)"
-before=$(git -C "$REPO" rev-parse HEAD)
-git -C "$REPO" pull --ff-only -q
-after=$(git -C "$REPO" rev-parse HEAD)
-if [ "$before" = "$after" ] && [ -x .build/release/TempoMac ]; then
+git -C "$REPO" pull --ff-only -q || true
+# Carimbo = hash da pasta mac/ no momento da última compilação. Assim recompila também quando o código já foi
+# trazido por outro caminho (ex.: o Claude sincronizou a pasta), e não recompila à toa quando só o site mudou.
+atual=$(git -C "$REPO" rev-parse HEAD:mac)
+carimbo=$(cat .build/built-mac 2>/dev/null || true)
+if [ "$atual" = "$carimbo" ] && [ -x .build/release/TempoMac ]; then
   if [ ! -d "$HOME/Applications/Tempo.app" ]; then bash ./make-app.sh >/dev/null; fi
   echo "SEM_MUDANCA"; exit 0
 fi
 swift build -c release -q
 bash ./make-app.sh >/dev/null
+echo "$atual" > .build/built-mac
 echo "ATUALIZADO"
