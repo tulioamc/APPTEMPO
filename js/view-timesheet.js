@@ -760,7 +760,24 @@ async function encerrarParaIniciar(destino) {
   const todas = openEntries(); const ms = entryMs(a);
   for (const x of todas) { await stopEntryAsk(x); if (typeof etapaFechaAoEncerrar === 'function') etapaFechaAoEncerrar(x.id); }
   toast(`Registro anterior encerrado · ${fmtDur(ms)}`);
+  await perguntaConcluiu(a);
   return !activeEntry();
+}
+/* V3.04.07 — Depois de encerrar para começar outro: a tarefa (ou o projeto, se não havia tarefa) que ficou para trás foi concluída?
+   Não → só troca. Sim → status vira Concluído em todos os lugares (propaga como qualquer conclusão). */
+async function perguntaConcluiu(e) {
+  const t = e.task_id ? db.get('tempo_tasks', e.task_id) : null;
+  const pr = db.get('tempo_projects', e.project_id);
+  const alvo = t || pr; if (!alvo) return;
+  const feito = statuses('work').find(x => x.category === 'done'); if (!feito) return;
+  if (statusCat(alvo.status_id) === 'done') return;
+  const ok = await confirmBox({
+    title: t ? 'Tarefa concluída?' : 'Projeto concluído?',
+    body: `<div>${t ? 'A tarefa' : 'O projeto'}</div><div style="margin:6px 0 14px">${entryChipsHTML(e)}</div><div>${t ? 'foi concluída?' : 'foi concluído?'}</div>`,
+    ok: 'Sim, concluir', no: 'Não, só trocar' });
+  if (!ok) return;
+  if (t) setTaskStatus(db.get('tempo_tasks', t.id), feito.id); else setProjectStatus(db.get('tempo_projects', pr.id), feito.id);
+  db.emit(); toast(t ? 'Tarefa concluída' : 'Projeto concluído');
 }
 function presetLabel(preset) {
   const p = db.get('tempo_projects', preset?.project_id); if (!p) return '';
