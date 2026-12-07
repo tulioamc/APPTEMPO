@@ -1367,3 +1367,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.04.15 — Rotina fixa do Calendário: dias em círculo preto, pin preto, cabeçalho no padrão
 - V3.04.16 — texto Trabalhado/Previsto alinhado ao número; dias da rotina fixa sempre circulares (flex:none); checkbox desmarcado com borda real
 - V3.04.17 — registro encerrado com menos de 1 minuto é descartado
+- V3.04.18 — Trabalhado/Previsto: número e texto centralizados na pílula (descem ~2px; a .16 tinha subido o texto)
