@@ -203,9 +203,9 @@ CHANGES['ts-date'] = (el) => { if (el.value) { S.tsDay = el.value; render(); } }
 ACTIONS['ts-shift'] = (el) => { const d = parseYmd(S.tsDay); d.setDate(d.getDate() + Number(el.dataset.d)); S.tsDay = ymd(d); render(); };
 ACTIONS['ts-day'] = (el) => { S.tsDay = el.dataset.day; if (S.route !== 'timesheet') go('timesheet'); else render(); };
 ACTIONS['ts-start'] = () => openStartModal();
-ACTIONS['ts-quick'] = (el) => {
-  if (activeEntry()) return toast('Já existe uma sessão ativa. Encerre-a antes de iniciar outra.');
+ACTIONS['ts-quick'] = async (el) => {
   const r = recentSelections(5)[Number(el.dataset.i)]; if (!r) return;
+  if (activeEntry() && !await encerrarParaIniciar(presetLabel(r.sel))) return;
   startEntry({ ...selToEntry(r.sel), work_type_id: r.wt, notes: '', revision_id: null }); toast('Registro iniciado');
 };
 ACTIONS['ts-pause'] = () => { const a = activeEntry(); if (a?.state === 'running') { pauseEntry(a); toast('Sessão pausada'); } };
@@ -496,9 +496,9 @@ ACTIONS['ap-pin'] = (el) => {
   const k = list.indexOf(id); if (k >= 0) list.splice(k, 1); else list.push(id);
   db.setSetting('apFixados', list);
 };
-ACTIONS['ts-start-proj'] = (el) => {
-  if (activeEntry()) return toast('Já existe uma sessão ativa. Use "Trocar para este".');
+ACTIONS['ts-start-proj'] = async (el) => {
   const p = db.get('tempo_projects', el.dataset.id); if (!p) return;
+  if (activeEntry() && !await encerrarParaIniciar(tkProjectLabel(p))) return;
   const sel = { project_id: p.id };
   startEntry({ ...selToEntry(sel), work_type_id: defaultWorkType(sel) || null, notes: '', revision_id: null });
   toast(`Registro iniciado em ${p.name}`);
@@ -740,8 +740,39 @@ function lastSessionText(sel) {
   const note = (last.notes || '').split('\n').find(l => l.trim() && !/^\d{2}:\d{2}–/.test(l));
   return `Última sessão desta tarefa: ${fmtDate(ymd(new Date(entryStart(last))))} · ${fmtTime(entryStart(last))}–${fmtTime(entryEnd(last))} · ${fmtDur(entryMs(last))}${note ? ' · ' + note : ''}`;
 }
-function openStartModal(preset, startMs = null) {
-  if (activeEntry()) { toast('Já existe uma sessão ativa. Encerre ou pause antes de iniciar outra.'); go('timesheet'); return; }
+/* V3.04.06 — Play com outro registro rodando: em vez de negar, pergunta se encerra o atual.
+   Não → continua no registro de antes. Sim → encerra (e computa) todas as sessões abertas e devolve true. */
+function entryLabel(e) {
+  const p = db.get('tempo_projects', e.project_id); const t = db.get('tempo_tasks', e.task_id);
+  return [p ? tkProjectLabel(p) : (db.get('tempo_clients', e.client_id)?.name || 'Sem projeto'), t?.name].filter(Boolean).join(' · ');
+}
+async function encerrarParaIniciar(destino) {
+  const a = activeEntry(); if (!a) return true;
+  const ok = await confirmBox({
+    title: 'Encerrar o registro atual?',
+    body: `Está registrando em <b>${esc(entryLabel(a))}</b> (${fmtDur(entryMs(a))}).<br>Encerrar e começar um registro novo${destino ? ` em <b>${esc(destino)}</b>` : ''}, com o cronômetro zerado?`,
+    ok: 'Encerrar e começar', no: 'Continuar no atual' });
+  if (!ok) { toast('Continua no registro atual'); return false; }
+  const todas = openEntries(); const ms = entryMs(a);
+  for (const x of todas) { await stopEntryAsk(x); if (typeof etapaFechaAoEncerrar === 'function') etapaFechaAoEncerrar(x.id); }
+  toast(`Registro anterior encerrado · ${fmtDur(ms)}`);
+  return !activeEntry();
+}
+function presetLabel(preset) {
+  const p = db.get('tempo_projects', preset?.project_id); if (!p) return '';
+  const t = db.get('tempo_tasks', preset.sub_id) || db.get('tempo_tasks', preset.task_id);
+  return [tkProjectLabel(p), t?.name].filter(Boolean).join(' · ');
+}
+async function openStartModal(preset, startMs = null) {
+  if (activeEntry()) {
+    if (!await encerrarParaIniciar(presetLabel(preset))) return;
+    // já sabe o destino (play de tarefa ou projeto): começa direto, cronômetro do zero
+    if (preset && preset.project_id) {
+      const sel = { ...preset }; const e = startEntry({ ...selToEntry(sel), work_type_id: defaultWorkType(sel) || null, notes: '', revision_id: null });
+      if (e) { db.emit(); toast(`Registro iniciado em ${presetLabel(preset)}`); }
+      return;
+    }
+  }
   const sel = Object.assign(blankSel(), preset || {});
   // sem nada escolhido: já vem com a sugestão marcada (pasta do arquivo aberto desde a última sessão, ou a última sessão)
   let sugTxt = '';
