@@ -189,6 +189,8 @@ function formData(root) {
 const ACTIONS = {};
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]'); if (!el) return;
+  // link de verdade dentro de uma célula/linha clicável: deixa o navegador abrir (antes o clique da célula engolia o link)
+  const a = e.target.closest('a[href]'); if (a && a !== el && el.contains(a) && !a.dataset.act && !/^#?$/.test(a.getAttribute('href'))) return;
   const fn = ACTIONS[el.dataset.act]; if (!fn) return;
   e.preventDefault(); fn(el, e);
 });
