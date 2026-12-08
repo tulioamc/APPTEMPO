@@ -147,6 +147,42 @@ function confirmBox({ title, body, ok = 'Confirmar', no = 'Cancelar', danger = f
   });
 }
 
+/* Confirmação forte (V3.04.40): mostra o impacto e pede a senha da conta antes de uma ação que apaga dados.
+   extra: HTML com campos [data-campo] (ex.: para onde mover os clientes). Resolve com os campos ({} se não houver) ou null se cancelar.
+   Sem conexão com o Supabase (modo demonstração), pede para digitar EXCLUIR. */
+function senhaBox({ title, body, ok = 'Excluir', extra = '' }) {
+  const cli = db.adapter && db.adapter.client;
+  return new Promise(res => {
+    let done = false;
+    const campo = cli ? `<div class="field"><label for="sb-senha">Senha da sua conta</label><input id="sb-senha" type="password" class="input" autocomplete="current-password" placeholder="Digite a senha para confirmar"></div>`
+      : `<div class="field"><label for="sb-senha">Digite EXCLUIR para confirmar</label><input id="sb-senha" type="text" class="input" autocomplete="off"></div>`;
+    const l = openLayer({
+      html: `<div class="dh"><h2>${esc(title)}</h2></div><div class="db"><div class="stack">${body ? `<div>${body}</div>` : ''}${extra}${campo}<div class="small sb-erro" role="alert"></div></div></div>
+      <div class="df"><button class="btn" data-x="no">Cancelar</button><button class="btn danger solid" data-x="yes">${esc(ok)}</button></div>`,
+      onClose: () => { if (!done) res(null); }
+    });
+    const inp = l.box.querySelector('#sb-senha'), erro = l.box.querySelector('.sb-erro'), btn = l.box.querySelector('[data-x="yes"]');
+    setTimeout(() => inp && inp.focus(), 30);
+    const conferir = async () => {
+      const v = inp.value; erro.textContent = '';
+      if (!cli) { if (v.trim().toUpperCase() !== 'EXCLUIR') { erro.textContent = 'Digite EXCLUIR para confirmar.'; return; } }
+      else {
+        if (!v) { erro.textContent = 'Digite a senha.'; return; }
+        btn.disabled = true; erro.textContent = 'Conferindo…';
+        try {
+          const email = (await cli.auth.getSession()).data?.session?.user?.email;
+          const r = email ? await cli.auth.signInWithPassword({ email, password: v }) : { error: { message: 'sem sessão' } };
+          if (r.error) { btn.disabled = false; erro.textContent = 'Senha incorreta.'; inp.select(); return; }
+        } catch (e) { btn.disabled = false; erro.textContent = 'Não deu para conferir a senha agora. Tente de novo.'; return; }
+      }
+      const campos = {}; l.box.querySelectorAll('[data-campo]').forEach(c => { campos[c.dataset.campo] = c.value; });
+      done = true; l.close(); res(campos);
+    };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); conferir(); } });
+    l.box.addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if (!b) return; if (b.dataset.x === 'yes') return conferir(); done = true; res(null); l.close(); });
+  });
+}
+
 /* Pergunta com várias respostas: resolve com o id da opção escolhida, ou null se fechar. */
 function escolhaBox({ title, body, opcoes }) {
   return new Promise(res => {

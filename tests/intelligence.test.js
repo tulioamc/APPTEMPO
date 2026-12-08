@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert');
 const { load } = require('./helpers');
 function setup(extra = {}) {
-  const m = load(['js/store.js', 'js/domain.js', 'js/intelligence.js'], ['db', 'iaExecutar', 'iaPerguntar', 'iaMd', 'IA', 'VIEWS', 'iaConvs', 'IA_TOOLS'],
+  const m = load(['js/store.js', 'js/domain.js', 'js/intelligence.js', ...(extra.__files || [])], ['db', 'iaExecutar', 'iaPerguntar', 'iaMd', 'IA', 'VIEWS', 'iaConvs', 'IA_TOOLS', 'iaAcao'],
     { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, toast() {}, render() {}, icon: () => '', confirmBox: async () => true,
       statusCat: (id) => m.db.get('tempo_status_options', id)?.category, bankToken: async () => 'tk', ...extra });
   m.db.data = m.db.empty(); m.db.loaded = true;
@@ -103,4 +103,43 @@ test('consumo: custo pela tabela, explicação do dia caro e chamada simples reg
   const por = iaExplicaDia([{ usd: 0.5, n: 6, q: 'Relatório do ano', img: true }, { usd: 0.02, n: 1, q: 'b' }], base);
   assert.ok(por.some(x => /Relatório do ano/.test(x))); assert.ok(por.some(x => /imagem/.test(x)));
   assert.match(iaConsumoHTML('mes'), /Consumo da IA/);
+});
+
+// V3.04.40: alterar, arquivar, excluir (com senha) e criar to-do pelo chat.
+function setupAcoes(senha) {
+  const chamadas = [];
+  const t = setup({ __files: ['js/view-registry.js', 'js/intelligence-acoes.js'], senhaBox: async (o) => { chamadas.push(o); return senha; }, logEvent() {}, fmtDate: (d) => d, fmtMoney: (v) => 'R$ ' + v });
+  return { t, chamadas };
+}
+const resolveCartao = async (t, p, sim = true) => { for (let i = 0; i < 20 && !t.IA.pendente; i++) await new Promise(r => setTimeout(r, 0)); t.IA.pendente.res(sim); return p; };
+test('IA busca agências com contagens e exclui a Cliente Direto vazia pedindo a senha', async () => {
+  const { t, chamadas } = setupAcoes({});
+  t.db.insert('tempo_agencies', { id: 'd1', name: 'Cliente Direto' }, true);
+  t.db.insert('tempo_agencies', { id: 'd2', name: 'Cliente Direto' }, true);
+  t.db.insert('tempo_clients', { id: 'c2', name: 'Padaria', agency_id: 'd1' }, true);
+  const b = t.iaExecutar('buscar', { tipo: 'agencia', busca: 'cliente direto' });
+  assert.equal(b.quantidade, 2); assert.deepEqual(b.itens.map(i => i.clientes), [1, 0]);
+  const r = await resolveCartao(t, t.iaAcao({ name: 'excluir', input: { tipo: 'agencia', id: 'd2' } }));
+  assert.equal((await r).feito, true); assert.equal(chamadas.length, 1, 'pediu a senha');
+  assert.ok(!t.db.get('tempo_agencies', 'd2')); assert.ok(t.db.get('tempo_agencies', 'd1'));
+});
+test('excluir agência com clientes move os clientes; sem senha não faz nada', async () => {
+  const { t } = setupAcoes(null);
+  t.db.insert('tempo_agencies', { id: 'd1', name: 'Cliente Direto' }, true);
+  const r = await resolveCartao(t, t.iaAcao({ name: 'excluir', input: { tipo: 'agencia', id: 'ag' } }));
+  assert.equal((await r).cancelado, true); assert.ok(t.db.get('tempo_agencies', 'ag'));
+  const ok = setupAcoes({}); const u = ok.t; u.db.insert('tempo_agencies', { id: 'd1', name: 'Cliente Direto' }, true);
+  const r2 = await resolveCartao(u, u.iaAcao({ name: 'excluir', input: { tipo: 'agencia', id: 'ag' } }));
+  assert.equal((await r2).feito, true); assert.equal(u.db.get('tempo_clients', 'cl').agency_id, 'd1'); assert.ok(u.db.get('tempo_projects', 'p1'));
+});
+test('alterar valor do projeto, arquivar cliente e criar compromisso', async () => {
+  const { t, chamadas } = setupAcoes({});
+  const a = await resolveCartao(t, t.iaAcao({ name: 'alterar', input: { tipo: 'projeto', id: 'p1', campos: { valor: 4500 } } }));
+  assert.equal((await a).feito, true); assert.equal(t.db.get('tempo_projects', 'p1').budget, 4500);
+  assert.ok((await t.iaAcao({ name: 'alterar', input: { tipo: 'projeto', id: 'p1', campos: { cor: 'azul' } } })).erro);
+  const b = await resolveCartao(t, t.iaAcao({ name: 'arquivar', input: { tipo: 'cliente', id: 'cl' } }));
+  assert.equal((await b).feito, true); assert.equal(t.db.get('tempo_clients', 'cl').archived, true);
+  const c = await resolveCartao(t, t.iaAcao({ name: 'criar_todo', input: { titulo: 'Reunião', dia: '2026-12-10', hora: '14h', compromisso: true } }));
+  const n = t.db.get('tempo_notices', (await c).id); assert.equal(n.data.due, '2026-12-10T14:00'); assert.equal(n.data.compromisso, true);
+  assert.equal(chamadas.length, 0, 'sem senha fora de excluir');
 });

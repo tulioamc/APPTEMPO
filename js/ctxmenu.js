@@ -111,6 +111,7 @@ function ctxItems(t) {
     add('Abrir agência', () => openParty('agency', a.id));
     add('Novo cliente desta agência', () => openPartyForm('client', null, null, { agency_id: a.id }));
     add(a.archived ? 'Desarquivar' : 'Arquivar', () => { db.update('tempo_agencies', a.id, { archived: !a.archived }); toast(a.archived ? 'Agência desarquivada' : 'Agência arquivada'); });
+    add('Excluir agência…', async () => { if (await agenciaExcluirPerguntando(a.id)) toast('Agência excluída'); });
     add('Copiar nome', () => navigator.clipboard?.writeText(a.name).then(() => toast('Nome copiado')));
   }
 

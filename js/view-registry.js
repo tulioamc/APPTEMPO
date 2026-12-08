@@ -158,7 +158,7 @@ function openParty(kind, id) {
           ['projetos', 'Projetos', `<div class="panel"><div class="panel-h"><h3>Projetos</h3><span class="grow"></span>${kind === 'client' ? `<button class="btn sm" data-act="proj-new" data-client="${id}">${icon('plus')} Criar projeto</button>` : ''}</div><div class="panel-b tight">${ps.length ? `<div class="pjc-grid">${ps.sort((a, b) => (['todo', 'active'].includes(statusCat(b.status_id)) - ['todo', 'active'].includes(statusCat(a.status_id))) || String(b.created_at).localeCompare(String(a.created_at))).map(p => pjcHTML(p, { extra: `<div class="pjc-acoes small muted"><span class="mono">${fmtH(projectMs(p.id))}</span>${statusTag(p.payment_status_id, false)}<span class="grow"></span><span class="mono">${fmtMoney(p.budget)}</span></div>` })).join('')}</div>` : '<div class="empty small">Nenhum projeto.</div>'}</div></div>`],
         ])}
       </div>
-      ${kind === 'agency' && isDirectAgency(x) ? `<div class="df"><span class="small muted grow">Agência interna: clientes sem agência contratante. Não pode ser editada nem excluída.</span></div>` : `<div class="df"><button class="btn danger left" data-x="del">${icon('trash')} Excluir</button><button class="btn" data-x="arch">${x.archived ? 'Desarquivar' : 'Arquivar'}</button><button class="btn primary" data-x="edit">${icon('edit')} Editar</button></div>`}`;
+      <div class="df"><button class="btn danger left" data-x="del">${icon('trash')} Excluir</button><button class="btn" data-x="arch">${x.archived ? 'Desarquivar' : 'Arquivar'}</button>${kind === 'agency' && isDirectAgency(x) ? '' : `<button class="btn primary" data-x="edit">${icon('edit')} Editar</button>`}</div>`;
     }
   });
   l.live = true;
@@ -180,7 +180,14 @@ function openParty(kind, id) {
     if (b.dataset.x === 'open-client') openParty('client', b.dataset.id);
     if (b.dataset.x === 'open-agency') { e.preventDefault(); openParty('agency', b.dataset.id); }
     if (b.dataset.x === 'new-client') openPartyForm('client', null, null, { agency_id: id });
-    if (b.dataset.x === 'arch') { db.update(T, id, { archived: !x.archived }); toast(x.archived ? 'Arquivado' : 'Desarquivado'); }
+    if (b.dataset.x === 'arch') {
+      if (kind === 'agency' && !x.archived) { const im = agenciaImpacto(id); if (!await confirmBox({ title: `Arquivar ${x.name}?`, body: `Sai das listas e só aparece com <b>Mostrar arquivados</b>. ${im.clientes || im.projetos ? `Tem ${im.clientes} cliente(s) e ${im.projetos} projeto(s), que continuam onde estão.` : 'Não tem clientes nem projetos.'}`, ok: 'Arquivar' })) return; }
+      db.update(T, id, { archived: !x.archived }); toast(x.archived ? 'Arquivado' : 'Desarquivado');
+    }
+    if (b.dataset.x === 'del' && kind === 'agency') {
+      if (!await agenciaExcluirPerguntando(id)) return;
+      l.close(); toast('Agência excluída'); return;
+    }
     if (b.dataset.x === 'del') {
       const ps = partyProjects(kind, id).length + db.all('tempo_projects').filter(p => p.archived && (kind === 'agency' ? agencyOf(p)?.id === id : p.client_id === id)).length;
       const cs = kind === 'agency' ? db.all('tempo_clients').filter(c => c.agency_id === id).length : 0;
@@ -190,6 +197,40 @@ function openParty(kind, id) {
       l.close(); db.remove(T, id); toast('Excluído');
     }
   });
+}
+
+/* Excluir agência (V3.04.40): qualquer agência, inclusive Cliente Direto. Os clientes (com seus projetos e horas)
+   passam para outra agência escolhida; nada de projeto ou registro é apagado. Pede a senha da conta. */
+function agenciaImpacto(id) {
+  const cls = db.where('tempo_clients', c => c.agency_id === id); const cids = new Set(cls.map(c => c.id));
+  const ps = db.all('tempo_projects').filter(p => cids.has(p.client_id));
+  return { clientes: cls.length, projetos: ps.length, registros: db.where('tempo_time_entries', e => e.agency_id === id || cids.has(e.client_id)).length, propostas: db.where('tempo_quotes', q => q.agency_id === id).length };
+}
+function agenciaExcluir(id, destinoId) {
+  const dest = destinoId && destinoId !== id && db.get('tempo_agencies', destinoId) ? destinoId : null;
+  const im = agenciaImpacto(id);
+  if ((im.clientes || im.registros || im.propostas) && !dest) throw new Error('escolha para qual agência vão os clientes');
+  db.where('tempo_clients', c => c.agency_id === id).forEach(c => db.update('tempo_clients', c.id, { agency_id: dest }, true));
+  ['tempo_time_entries', 'tempo_quotes', 'tempo_wa_contacts'].forEach(t => db.where(t, r => r.agency_id === id).forEach(r => db.update(t, r.id, { agency_id: dest }, true)));
+  db.remove('tempo_agencies', id, true); db.emit();
+  return { excluida: true, clientes_movidos: im.clientes, para: dest ? db.get('tempo_agencies', dest)?.name : null };
+}
+function agenciaDestinoPadrao(id) {
+  const outras = db.all('tempo_agencies').filter(a => a.id !== id);
+  const ag = db.get('tempo_agencies', id);
+  return (isDirectAgency(ag) ? outras.find(isDirectAgency) : null) || outras.find(a => isDirectAgency(a) && !a.archived) || outras.find(isDirectAgency) || null;
+}
+async function agenciaExcluirPerguntando(id) {
+  const x = db.get('tempo_agencies', id); if (!x) return false; const im = agenciaImpacto(id);
+  const precisa = im.clientes || im.registros || im.propostas;
+  const outras = db.all('tempo_agencies').filter(a => a.id !== id).sort(agencySort);
+  if (precisa && !outras.length) { await confirmBox({ title: 'Não dá para excluir', body: 'É a única agência e ela tem clientes. Crie outra agência para receber os clientes antes.', ok: 'Entendi' }); return false; }
+  const padrao = agenciaDestinoPadrao(id);
+  const corpo = precisa ? `Tem <b>${im.clientes} cliente(s)</b>, <b>${im.projetos} projeto(s)</b>, ${im.registros} registro(s) de tempo e ${im.propostas} proposta(s). Nada disso é apagado: tudo passa para a agência escolhida abaixo.` : 'Não tem clientes, projetos nem registros.';
+  const extra = precisa ? `<div class="field"><label for="sb-dest">Mover os clientes para</label><select id="sb-dest" class="input" data-campo="destino">${outras.map(a => `<option value="${a.id}" ${padrao && a.id === padrao.id ? 'selected' : ''}>${esc(a.name)}${a.archived ? ' (arquivada)' : ''}</option>`).join('')}</select></div>` : '';
+  const r = await senhaBox({ title: `Excluir ${x.name}?`, body: `${corpo}${isDirectAgency(x) && !outras.some(isDirectAgency) ? ' Se não sobrar nenhuma Cliente Direto, o app cria outra vazia ao abrir.' : ''}`, extra, ok: 'Excluir agência' });
+  if (!r) return false;
+  agenciaExcluir(id, r.destino || null); return true;
 }
 
 /* Fee mensal: agência ou cliente com pagamento mensal fixo. Projetos com "Fee" não têm valor próprio.
