@@ -5050,11 +5050,11 @@ html.v3 .project-drawer .btn.icon { width:40px; height:40px; min-width:40px; min
 html.v3 .project-drawer .btn.sm.icon { width:36px; height:36px; min-width:36px; min-height:36px; }
 html.v3 .drawer.project-drawer > .project-drawer-head {
   flex:none; height:179px; min-height:179px; box-sizing:border-box; padding:34px 38px 10px;
-  gap:20px; align-items:flex-start; border:0; background:#ffc400; color:#121212;
+  gap:20px; align-items:flex-start; border:0; background:var(--pd-head, #ffc400); color:var(--pd-head-fg, #121212);
 }
 html.v3 .project-drawer-head > .grow { position:relative; align-self:stretch; display:flex; flex-direction:column; justify-content:flex-start; gap:0; min-width:0; }
 html.v3 .project-drawer-tags { position:absolute; left:0; top:0; min-height:42px; align-items:center; flex-wrap:wrap; }
-html.v3 .project-drawer-head h2 { position:absolute; left:0; top:41px; width:741px; max-width:100%; margin:0; font:800 70px/1.257 Sora, var(--font-ui), sans-serif; letter-spacing:-.025em; color:#121212; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.v3 .project-drawer-head h2 { position:absolute; left:0; top:41px; width:741px; max-width:100%; margin:0; font:800 70px/1.257 Sora, var(--font-ui), sans-serif; letter-spacing:-.025em; color:var(--pd-head-fg, #121212); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 html.v3 .project-drawer-tags > .btn-plain { display:inline-flex; align-items:center; text-decoration:none; }
 html.v3 .project-drawer-tags .tag { min-height:42px; box-sizing:border-box; display:inline-flex; align-items:center; padding:0 18px; font:500 18px/1 Sora, var(--font-ui), sans-serif; }
 html.v3 .project-drawer .project-client-chip .tag { background:#fff !important; color:#358844 !important; }
@@ -5344,8 +5344,8 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
 @media (min-width:861px) {
   html.v3 .project-drawer { height:2192px; border-radius:40px 0 0 40px; overflow:hidden; }
   /* cabeçalho amarelo 141 */
-  html.v3 .drawer.project-drawer > .project-drawer-head { position:relative; display:block; flex:none; height:141px; min-height:141px; padding:0; gap:0; border:0; background:#ffc400; color:#000; }
-  html.v3 .project-drawer-head h2 { position:absolute; left:38px; top:34px; width:741px; height:88px; margin:0; font:800 70px/1.257 Sora, var(--font-ui), sans-serif; letter-spacing:0; color:#000; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html.v3 .drawer.project-drawer > .project-drawer-head { position:relative; display:block; flex:none; height:141px; min-height:141px; padding:0; gap:0; border:0; background:var(--pd-head, #ffc400); color:var(--pd-head-fg, #000); }
+  html.v3 .project-drawer-head h2 { position:absolute; left:38px; top:34px; width:741px; height:88px; margin:0; font:800 70px/1.257 Sora, var(--font-ui), sans-serif; letter-spacing:0; color:var(--pd-head-fg, #000); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   html.v3 .pd-h-dir { position:absolute; right:41px; top:36px; display:flex; align-items:center; gap:20px; height:70px; }
   html.v3 .pd-h-chips.project-drawer-tags { position:static; left:auto; top:auto; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; flex-wrap:nowrap; min-height:70px; height:70px; gap:0 !important; }
   html.v3 .pd-h-chips .btn-plain { display:inline-flex; align-items:center; text-decoration:none; padding:0; }
