@@ -83,7 +83,7 @@ VIEWS.usoapp = () => {
         <div class="row small muted" style="gap:14px;flex-wrap:wrap"><span data-tip="Tempo com a tela aberta e a janela à frente">Tempo no app: <b class="mono">${usoDur(tot)}</b></span><span data-tip="Quantas vezes você entrou em alguma tela">Aberturas: <b>${ab}</b></span>${USO.rows === null ? '<span>Carregando…</span>' : ''}</div>
         ${usoListaHTML(rows)}
         <div class="small muted">Telas em cinza não existem mais no app; telas que mudaram de nome aparecem com o nome novo.</div>
-      </section></div>`,
+      </section>${typeof iaConsumoHTML === 'function' ? iaConsumoHTML(USO.periodo) : ''}</div>`,
   };
 };
 ACTIONS['uso-per'] = (el) => { USO.periodo = el.dataset.v; render(); };

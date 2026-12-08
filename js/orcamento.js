@@ -251,9 +251,8 @@ const mediaDaEtapa = (nome) => mediasReais()[_normEtapa(nome)] || null;
 const prazoGrupo = (st, gid) => Math.ceil(st.lines.filter(l => l.grp === gid && !l.par).reduce((s, l) => s + (Number(l.prazo) || 0) * multEtapa(st, l), 0));
 
 /* Escopo por texto: o Claude lê o pedido do cliente e devolve projetos e etapas no formato da calculadora.
-   Chamada direta do navegador à API da Anthropic com a chave dos Ajustes ('anthropicKey'). */
+   V3.04.38: passa pelo servidor (/api/ia/chat, mesma chave do Intelligence) e entra no consumo da IA. */
 async function escopoPorTexto(texto) {
-  const key = db.setting('anthropicKey', ''); if (!key) throw new Error('sem chave');
   const ref = Object.values(todosModelos()).map(m => `- ${m.nome}${m.video ? ' (vídeo, horas e dias por minuto)' : ''}: ${m.etapas.map(e => `${e.name} ${e.terc ? '(terceirizado)' : e.par ? '(paralelo)' : e.h + ' h'} ${e.prazo ? e.prazo + ' dias' : ''}`).join('; ')}`).join('\n');
   const sistema = `Você monta orçamentos para um designer e motion designer freelancer brasileiro (identidade visual, design gráfico, motion 2D/3D, 3D).
 Responda SÓ com JSON, sem texto em volta, no formato:
@@ -262,14 +261,7 @@ Responda SÓ com JSON, sem texto em volta, no formato:
 Regras: um projeto por entrega distinta (ex.: identidade, manual, cada vídeo); vídeos iguais podem ser projetos separados; horas são do trabalho do designer (terceirizado = 0 h, mas com dias);
 para vídeo, horas e dias são por minuto e video_min é a duração; use quantidade quando o pedido for por unidade (ex.: 50 ícones, horas por ícone).
 Use como referência os modelos do designer:\n${ref}`;
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-    body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 2000, system: sistema, messages: [{ role: 'user', content: texto }] }),
-  });
-  const j = await r.json();
-  if (!r.ok) throw new Error(j?.error?.message || 'erro da API');
-  const txt = (j.content || []).map(c => c.text || '').join('');
+  const txt = await iaTexto({ system: sistema, texto, max: 2000, origem: 'orcamento', q: 'Escopo do orçamento pelo texto' });
   const m = txt.match(/\{[\s\S]*\}/); if (!m) throw new Error('resposta sem JSON');
   return JSON.parse(m[0]);
 }

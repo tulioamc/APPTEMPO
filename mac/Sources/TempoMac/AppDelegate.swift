@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     private var statusItem: NSStatusItem!
     private var quickTodoKey: EventHotKeyRef?
     private var ajusteKey: EventHotKeyRef?
+    private var iaKey: EventHotKeyRef?
     private var ajustePasteCount = -1
     private var timerRunning = false
     private var timerPaused = false
@@ -324,6 +325,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     @objc private func focoLigar(_ sender: NSMenuItem) { enqueue("focoMenu", [sender.tag]) }
     @objc private func focoEncerrar() { enqueue("focoMenu", [0]) }
 
+    /// Tempo Intelligence (V3.04.38): foto da janela do app para a IA ver a tela. Devolve JPEG em base64 em TempoBridge.snapshotPronto.
+    private func handleSnapshot() {
+        let cfg = WKSnapshotConfiguration()
+        if web.bounds.width > 1600 { cfg.snapshotWidth = NSNumber(value: 1600) }
+        web.takeSnapshot(with: cfg) { [weak self] img, _ in
+            var b64 = ""
+            if let img = img, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+               let jpg = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.7]) { b64 = jpg.base64EncodedString() }
+            self?.web.evaluateJavaScript("window.TempoBridge && window.TempoBridge.snapshotPronto && window.TempoBridge.snapshotPronto(\"\(b64)\"); true", completionHandler: nil)
+        }
+    }
+
     /// Relatório da aba Análises em PDF: o site manda o HTML pronto; salva em iCloud/Tempo/Análises e abre.
     private func handlePDF(_ d: [String: Any]) {
         guard let html = d["html"] as? String, !html.isEmpty else { return }
@@ -390,6 +403,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         case "aliceProcurar": handleAlice(d); return
         case "whatsappVarrer": handleVarreduraWhatsApp(d); return
         case "print": handlePrint(); return
+        case "snapshot": handleSnapshot(); return
         default: break
         }
         guard let title = d["title"] as? String, let body = d["body"] as? String else { return }
@@ -705,7 +719,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil, MemoryLayout<EventHotKeyID>.size, nil, &hk)
             }
             let app = Unmanaged<AppDelegate>.fromOpaque(userData).takeUnretainedValue()
-            DispatchQueue.main.async { if hk.id == 2 { app.abrirAjuste() } else { app.quickTodo() } }
+            DispatchQueue.main.async { if hk.id == 3 { app.abrirIA() } else if hk.id == 2 { app.abrirAjuste() } else { app.quickTodo() } }
             return noErr
         }, 1, &spec, Unmanaged.passUnretained(self).toOpaque(), nil)
         let id = EventHotKeyID(signature: OSType(0x54445430), id: 1)   // 'TDT0'
@@ -713,6 +727,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         // ⌃⌥F: janelinha de ajuste do app (F de feedback); não choca com atalhos do sistema
         let idF = EventHotKeyID(signature: OSType(0x54445430), id: 2)
         RegisterEventHotKey(UInt32(kVK_ANSI_F), UInt32(controlKey | optionKey), idF, GetApplicationEventTarget(), 0, &ajusteKey)
+        // ⌃⌥I: Tempo Intelligence (V3.04.38) de qualquer app
+        let idI = EventHotKeyID(signature: OSType(0x54445430), id: 3)
+        RegisterEventHotKey(UInt32(kVK_ANSI_I), UInt32(controlKey | optionKey), idI, GetApplicationEventTarget(), 0, &iaKey)
+    }
+    /* ⌃⌥I: traz o Tempo para a frente e abre a conversa do Intelligence com o contexto da tela aberta. */
+    @objc func abrirIA() {
+        showWindow()
+        web.evaluateJavaScript("typeof ACTIONS !== 'undefined' && ACTIONS['ia-modal'] && ACTIONS['ia-modal'](); true", completionHandler: nil)
     }
     /* ⌃⌥F: traz o Tempo para a frente e abre a janelinha de ajuste. Se tiver uma imagem copiada nova (print com
        ⌃⇧⌘4), ela já entra anexada; a mesma imagem não entra duas vezes. */

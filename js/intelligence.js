@@ -1,22 +1,25 @@
 /* =====================================================================
    TEMPO INTELLIGENCE (V3.04.36) — conversa com os seus dados
+   V3.04.38: botão Perguntar (faísca) no topo de todas as telas, com o texto da tela e, no Mac, print da janela; consumo em Uso do app.
    ---------------------------------------------------------------------
    Passos 1 e 2 do épico do backlog. A IA (Claude, pela rota /api/ia/chat, que só guarda a chave) não lê o banco:
    ela pede consultas prontas, que rodam AQUI com os dados já carregados e as mesmas contas das telas
    (projectMs, paidOf, remainingOf…). Só lê, exceto criar projeto (V3.04.37), que mostra um cartão e grava só com a confirmação. As conversas ficam em tempo_settings, chave iaConversas.
    ===================================================================== */
 
-const IA = { conv: null, busy: false, passo: '', erro: '', rascunho: '', pendente: null };
+const IA = { conv: null, busy: false, passo: '', erro: '', rascunho: '', pendente: null, layer: null, convPagina: null, print: false };
 const IA_MAX_CONVS = 20, IA_MAX_RODADAS = 8, IA_RES_MAX = 6000;
 
 const iaConvs = () => (db.setting('iaConversas', []) || []);
 function iaSalvar(conv) {
   // resultados de consulta grandes são cortados no histórico salvo (a resposta já foi dada com eles inteiros)
-  const leve = { ...conv, api: conv.api.map(m => Array.isArray(m.content) ? { ...m, content: m.content.map(c => c.type === 'tool_result' && String(c.content || '').length > IA_RES_MAX ? { ...c, content: String(c.content).slice(0, IA_RES_MAX) + '…(cortado)' } : c) } : m) };
+  const leve = { ...conv, api: conv.api.map(m => Array.isArray(m.content) ? { ...m, content: m.content.map(c => c.type === 'image' ? { type: 'text', text: '[print da tela]' } : c.type === 'tool_result' && String(c.content || '').length > IA_RES_MAX ? { ...c, content: String(c.content).slice(0, IA_RES_MAX) + '…(cortado)' } : c) } : m) };
   const outras = iaConvs().filter(c => c.id !== conv.id);
   db.setSetting('iaConversas', [leve, ...outras].slice(0, IA_MAX_CONVS));
 }
 const iaConvAtual = () => IA.conv || null;
+/* redesenha a tela e, se estiver aberta, a janela de conversa do topo */
+function iaAtualiza() { render(); if (IA.layer) { IA.layer.refresh(true); } setTimeout(() => { const m = (IA.layer ? IA.layer.box : document).querySelector('#ia-msgs'); if (m) m.scrollTop = m.scrollHeight; }, 30); }
 
 /* ---------- datas e somas ---------- */
 const iaDia = (s, fim) => { const d = parseYmd(String(s || '').slice(0, 10)); if (!d || isNaN(d)) return null; if (fim) d.setHours(23, 59, 59, 999); return d.getTime(); };
@@ -212,7 +215,7 @@ function iaExecutar(nome, inp) {
 }
 const IA_ROTULO = { cadastros: 'cadastros', criar_projeto: 'criar projeto', horas_trabalhadas: 'horas', projetos: 'projetos', recebimentos_pj: 'recebimentos', despesas_pf: 'despesas', todos: 'to-dos', registros: 'registros' };
 
-function iaSistema() {
+function iaSistema(conv) {
   const h = new Date();
   return `Você é o Tempo Intelligence, o analista dentro do APP TEMPO, o app de controle de tempo, projetos e finanças de um designer/animador freelancer que trabalha para agências (PJ) e controla as finanças pessoais (PF).
 Hoje é ${IA_DSEM[h.getDay()]}, ${ymd(h)} (horário de Recife).
@@ -224,15 +227,21 @@ Regras:
 - PJ e PF ficam separados; só cruze se a pergunta pedir.
 - Não confunda correlação com causa.
 - Formato: frases curtas, negrito com **texto** e listas com "- ". Sem tabelas e sem títulos com #.
-- Você lê os dados e só pode CRIAR projetos novos (ferramenta criar_projeto). Antes, confira o cliente em cadastros. O app pede a confirmação do usuário: não peça confirmação por texto, chame a ferramenta direto quando tiver cliente, nome e etapas. Se faltar algo essencial, pergunte. Qualquer outra alteração: diga onde fazer no app.`;
+- Você lê os dados e só pode CRIAR projetos novos (ferramenta criar_projeto). Antes, confira o cliente em cadastros. O app pede a confirmação do usuário: não peça confirmação por texto, chame a ferramenta direto quando tiver cliente, nome e etapas. Se faltar algo essencial, pergunte. Qualquer outra alteração: diga onde fazer no app.${conv && conv.contexto ? `
+
+O usuário abriu esta conversa a partir de uma tela do app. Considere o que está nela (texto visível, pode estar cortado):
+<tela>
+${conv.contexto}
+</tela>
+Se houver um print da tela na mensagem, use-o também.` : ''}`;
 }
 
 /* ---------- conversa com o servidor ---------- */
 async function iaToken() { try { return await bankToken(); } catch (e) { return null; } }
-async function iaChamar(messages) {
+async function iaChamar(messages, conv, gasto) {
   const token = await iaToken();
   if (!token) throw new Error('Entre na sua conta para usar o Tempo Intelligence.');
-  const pedir = () => fetch('/api/ia/chat', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ system: iaSistema(), tools: IA_TOOLS, messages }) });
+  const pedir = () => fetch('/api/ia/chat', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ system: iaSistema(conv), tools: IA_TOOLS, messages }) });
   /* conexão que cai no meio (no iPhone: "Load failed", ao sair do app ou bloquear a tela) tenta mais uma vez */
   let r;
   try { r = await pedir(); }
@@ -244,6 +253,7 @@ async function iaChamar(messages) {
   if (r.status === 501) throw new Error('Falta a chave da IA no servidor (ANTHROPIC_API_KEY no Vercel).');
   if (r.status === 504) throw new Error('A IA demorou demais para responder. Tente de novo ou divida a pergunta.');
   if (!r.ok) throw new Error(j.error || 'A IA não respondeu (' + r.status + ').');
+  if (gasto && j.usage) { const u = j.usage; gasto.ti += u.input_tokens || 0; gasto.to += u.output_tokens || 0; gasto.cw += u.cache_creation_input_tokens || 0; gasto.cr += u.cache_read_input_tokens || 0; gasto.m = j.model || gasto.m; gasto.chamadas++; }
   return j;
 }
 
@@ -252,29 +262,34 @@ async function iaAcao(u) {
   const A = IA_ACOES[u.name]; let pl;
   try { pl = A.plano(u.input || {}); } catch (e) { return { erro: String(e.message || e) }; }
   if (!pl.ok) return pl;
-  const ok = await new Promise(res => { IA.pendente = { html: A.html(pl), ok: A.ok, res }; IA.passo = ''; render(); setTimeout(() => { const m = document.getElementById('ia-msgs'); if (m) m.scrollTop = m.scrollHeight; }, 30); });
-  IA.pendente = null; IA.passo = 'Pensando…'; render();
+  const ok = await new Promise(res => { IA.pendente = { html: A.html(pl), ok: A.ok, res }; IA.passo = ''; iaAtualiza(); });
+  IA.pendente = null; IA.passo = 'Pensando…'; iaAtualiza();
   if (!ok) return { cancelado: true, motivo: 'o usuário cancelou; nada foi gravado' };
   try { const r = A.fazer(pl); toast('Projeto criado'); return r; } catch (e) { return { erro: String(e.message || e) }; }
 }
 async function iaPerguntar(texto) {
   texto = String(texto || '').trim(); if (!texto || IA.busy) return;
   let conv = iaConvAtual();
-  if (!conv) conv = IA.conv = { id: uid(), titulo: texto.slice(0, 60), em: nowISO(), api: [] };
+  if (!conv) conv = IA.conv = { id: uid(), titulo: texto.slice(0, 60), em: nowISO(), api: [], ...(IA.layer ? { contexto: IA.contexto || '', tela: IA.telaNome || '' } : {}) };
   const antes = conv.api.length;
-  conv.api.push({ role: 'user', content: texto });
-  const q = document.getElementById('ia-q'); if (q) q.value = '';
-  IA.busy = true; IA.erro = ''; IA.rascunho = ''; IA.passo = 'Pensando…'; render();
+  const q = (IA.layer ? IA.layer.box : document).querySelector('#ia-q'); if (q) q.value = '';
+  IA.busy = true; IA.erro = ''; IA.rascunho = ''; IA.passo = 'Pensando…';
+  const gasto = { ti: 0, to: 0, cw: 0, cr: 0, m: '', chamadas: 0, n: 0, img: false };
   try {
+    let img = null;
+    if (IA.layer && IA.print) { IA.passo = 'Tirando o print da tela…'; iaAtualiza(); img = await iaPrint(); if (img) gasto.img = true; }
+    conv.api.push({ role: 'user', content: img ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img } }, { type: 'text', text: texto }] : texto });
+    IA.passo = 'Pensando…'; iaAtualiza();
     for (let i = 0; ; i++) {
-      const r = await iaChamar(conv.api);
+      const r = await iaChamar(conv.api, conv, gasto);
       conv.api.push({ role: 'assistant', content: r.content });
       if (r.stop_reason !== 'tool_use') break;
       const usos = r.content.filter(c => c.type === 'tool_use');
       const ultima = i >= IA_MAX_RODADAS;
-      IA.passo = 'Consultando ' + [...new Set(usos.map(u => IA_ROTULO[u.name] || u.name))].join(', ') + '…'; render();
+      IA.passo = 'Consultando ' + [...new Set(usos.map(u => IA_ROTULO[u.name] || u.name))].join(', ') + '…'; iaAtualiza();
       const resultados = [];
       for (const u of usos) {
+        gasto.n++;
         if (ultima) { resultados.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify({ erro: 'limite de consultas desta pergunta atingido; responda com o que já tem' }) }); continue; }
         resultados.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(IA_ACOES[u.name] ? await iaAcao(u) : iaExecutar(u.name, u.input)) });
       }
@@ -285,8 +300,134 @@ async function iaPerguntar(texto) {
   } catch (e) {
     conv.api.length = antes; IA.erro = String(e.message || e); IA.rascunho = texto;
     if (!conv.api.length) IA.conv = null;
-  } finally { IA.busy = false; IA.passo = ''; render(); setTimeout(() => { const el = document.getElementById('ia-msgs'); if (el) el.scrollTop = el.scrollHeight; }, 30); }
+  } finally {
+    if (gasto.chamadas) iaRegistrarUso({ usage: { input_tokens: gasto.ti, output_tokens: gasto.to, cache_creation_input_tokens: gasto.cw, cache_read_input_tokens: gasto.cr }, model: gasto.m, origem: IA.layer ? 'perguntar' : 'intel', q: texto, n: gasto.n, img: gasto.img, conv: conv.id, chamadas: gasto.chamadas });
+    IA.busy = false; IA.passo = ''; iaAtualiza();
+  }
 }
+
+/* ---------- print da janela (só no app do Mac) ---------- */
+function iaPrint() {
+  if (!(typeof isMacApp === 'function' && isMacApp())) return Promise.resolve(null);
+  return new Promise(res => {
+    const ov = IA.layer && IA.layer.ov; if (ov) ov.style.visibility = 'hidden';
+    const fim = (b64) => { clearTimeout(t); if (ov) ov.style.visibility = ''; window.TempoBridge = window.TempoBridge || {}; window.TempoBridge.snapshotPronto = null; res(b64 || null); };
+    const t = setTimeout(() => fim(null), 5000);
+    window.TempoBridge = window.TempoBridge || {};
+    window.TempoBridge.snapshotPronto = (b64) => fim(b64);
+    setTimeout(() => { try { window.webkit.messageHandlers.tempo.postMessage({ type: 'snapshot' }); } catch (e) { fim(null); } }, 80);
+  });
+}
+
+/* ---------- consumo (tempo_settings iaUso) ---------- */
+/* preço por milhão de tokens em US$ (tabela da Anthropic, 12/2026): entrada, saída, gravação de cache, leitura de cache */
+const IA_PRECO = { 'claude-sonnet-5-5': [2, 10, 2.5, 0.1], 'claude-haiku-5-5': [0.1, 0.5, 0.125, 0.01], 'claude-opus-5-5': [4, 20, 5, 0.2], 'gpt-4o-mini': [0.15, 0.6, 0, 0] };
+const iaPreco = (m) => IA_PRECO[Object.keys(IA_PRECO).find(k => String(m || '').startsWith(k))] || IA_PRECO['claude-sonnet-5-5'];
+function iaCustoUSD(m, u) { const p = iaPreco(m); return ((u.input_tokens || 0) * p[0] + (u.output_tokens || 0) * p[1] + (u.cache_creation_input_tokens || 0) * p[2] + (u.cache_read_input_tokens || 0) * p[3]) / 1e6; }
+const IA_ORIGEM = { intel: 'Intelligence', perguntar: 'Perguntar (topo)', exames: 'Leitura de exames', orcamento: 'Escopo do orçamento', whatsapp: 'Prints do WhatsApp', outro: 'Outro' };
+function iaRegistrarUso({ usage, model, origem = 'outro', q = '', n = 0, img = false, conv = null, chamadas = 1 }) {
+  if (!usage) return;
+  const u = usage; const usd = iaCustoUSD(model, u);
+  const item = { em: nowISO(), o: origem, m: model || '', ti: u.input_tokens || 0, to: u.output_tokens || 0, cw: u.cache_creation_input_tokens || 0, cr: u.cache_read_input_tokens || 0, usd: Math.round(usd * 1e6) / 1e6, q: String(q || '').slice(0, 80), n, img: !!img, c: conv, ch: chamadas };
+  db.setSetting('iaUso', [...(db.setting('iaUso', []) || []), item].slice(-3000));
+}
+/* Chamada simples (sem consultas) pelo servidor, para outras telas: devolve o texto da resposta. */
+async function iaTexto({ system, texto, max = 1500, origem = 'outro', q = '' }) {
+  const token = await iaToken(); if (!token) throw new Error('sem login');
+  const r = await fetch('/api/ia/chat', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ system, max_tokens: max, messages: [{ role: 'user', content: texto }] }) });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 501) throw new Error('sem chave');
+  if (!r.ok) throw new Error(j.error || 'erro da IA');
+  iaRegistrarUso({ usage: j.usage, model: j.model, origem, q });
+  return (j.content || []).map(c => c.text || '').join('');
+}
+const iaUSD = (v) => 'US$ ' + (v < 0.01 && v > 0 ? v.toFixed(4) : v.toFixed(2)).replace('.', ',');
+const iaMediana = (a) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y), k = Math.floor(b.length / 2); return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2; };
+/* Por que um dia gastou mais que o normal: compara com a mediana dos dias com uso nos 30 dias antes. */
+function iaExplicaDia(itens, base) {
+  const por = []; const usd = itens.reduce((s, x) => s + x.usd, 0);
+  const nNormal = iaMediana(base.map(d => d.itens.length)) || 1;
+  if (itens.length >= nNormal * 1.5 && itens.length > 1) por.push(`${itens.length} perguntas, quando o normal é ${Math.round(nNormal)} por dia`);
+  const caro = [...itens].sort((a, b) => b.usd - a.usd)[0];
+  if (caro && usd && caro.usd / usd > 0.4) por.push(`a pergunta "${caro.q}" sozinha custou ${iaUSD(caro.usd)}`);
+  const cons = itens.reduce((s, x) => s + (x.n || 0), 0) / itens.length, consNormal = iaMediana(base.flatMap(d => d.itens.map(x => x.n || 0)));
+  if (cons >= 3 && cons > consNormal * 1.5) por.push(`perguntas que pediram muitas consultas aos dados (${cons.toFixed(1).replace('.', ',')} em média, normal ${consNormal.toFixed(1).replace('.', ',')})`);
+  const convs = {}; itens.forEach(x => { if (x.c) convs[x.c] = (convs[x.c] || 0) + 1; });
+  const longa = Object.values(convs).sort((a, b) => b - a)[0] || 0;
+  if (longa >= 5) por.push(`uma conversa longa (${longa} perguntas seguidas): cada pergunta reenvia o histórico todo`);
+  const imgs = itens.filter(x => x.img).length; if (imgs) por.push(`${imgs} com imagem (print da tela ou páginas de exame), que custam mais`);
+  const ex = itens.filter(x => x.o === 'exames').length; if (ex) por.push(`${ex} leitura(s) de exame`);
+  const sem = itens.reduce((s, x) => s + x.ti, 0), cache = itens.reduce((s, x) => s + x.cr, 0);
+  if (sem > 50000 && cache < sem * 0.3) por.push('pouco reaproveitamento do cache (perguntas espaçadas ou em telas diferentes)');
+  if (!por.length) por.push('respostas mais longas que o normal');
+  return por;
+}
+function iaConsumoHTML(periodo) {
+  const todos = db.setting('iaUso', []) || [];
+  const [de, ate] = typeof usoIntervalo === 'function' ? usoIntervalo(periodo) : ['0000', '9999'];
+  const lista = todos.filter(x => { const d = ymd(x.em); return d >= de && d <= ate; });
+  const total = lista.reduce((s, x) => s + x.usd, 0);
+  const dias = {}; todos.forEach(x => { const d = ymd(x.em); (dias[d] = dias[d] || { dia: d, itens: [] }).itens.push(x); });
+  const diasArr = Object.values(dias).map(d => ({ ...d, usd: d.itens.reduce((s, x) => s + x.usd, 0) })).sort((a, b) => a.dia.localeCompare(b.dia));
+  const noPer = diasArr.filter(d => d.dia >= de && d.dia <= ate);
+  const altos = noPer.map(d => { const base = diasArr.filter(x => x.dia < d.dia && x.dia >= ymd(new Date(parseYmd(d.dia).getTime() - 30 * 864e5))); const med = iaMediana(base.map(x => x.usd)); return { ...d, med, base }; })
+    .filter(d => d.base.length >= 3 && d.usd > Math.max(d.med * 2, 0.05)).sort((a, b) => b.usd - a.usd).slice(0, 5);
+  const porOrig = {}; lista.forEach(x => { porOrig[x.o] = (porOrig[x.o] || 0) + x.usd; });
+  const origens = Object.entries(porOrig).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(...noPer.map(d => d.usd), 0.0001);
+  const barras = periodo === 'dia'
+    ? lista.slice().reverse().map(x => `<div class="ia-uso-lin" data-tip="${esc(`${IA_ORIGEM[x.o] || x.o} · ${fmtTime(x.em)}
+${x.ti + x.cr + x.cw} tokens de entrada, ${x.to} de saída${x.n ? `
+${x.n} consulta(s) aos dados` : ''}`)}"><span class="ia-uso-d mono">${fmtTime(x.em)}</span><span class="ia-uso-q">${esc(x.q || IA_ORIGEM[x.o] || '')}</span><span class="mono">${iaUSD(x.usd)}</span></div>`).join('')
+    : noPer.slice(-62).map(d => `<div class="ia-uso-lin" data-tip="${esc(`${d.itens.length} uso(s) da IA`)}"><span class="ia-uso-d mono">${fmtDateShort(d.dia)}</span><span class="uso-bar"><i style="width:${Math.max(2, d.usd / max * 100)}%"></i></span><span class="mono">${iaUSD(d.usd)}</span></div>`).join('');
+  return `<section class="card stack ia-uso" style="gap:10px"><div class="row" style="gap:8px;align-items:center"><h3 class="ia-uso-t">${icon('faisca')} Consumo da IA</h3><span class="grow"></span><b class="mono" data-tip="Estimado pela tabela de preços da Anthropic; a cobrança é em dólar">${iaUSD(total)}</b></div>
+    <div class="row small muted" style="gap:14px;flex-wrap:wrap"><span>Usos: <b>${lista.length}</b></span>${origens.map(([o, v]) => `<span>${esc(IA_ORIGEM[o] || o)}: <b class="mono">${iaUSD(v)}</b></span>`).join('')}</div>
+    ${lista.length ? `<div class="uso-lista">${barras}</div>` : '<div class="muted small">Nenhum uso da IA neste período.</div>'}
+    ${altos.length ? `<div class="stack" style="gap:8px"><div class="small"><b>Dias acima do normal</b></div>${altos.map(d => `<div class="ia-uso-alto"><div><b>${fmtDate(d.dia)}</b> gastou ${iaUSD(d.usd)}, o normal é ${iaUSD(d.med)} por dia. Por quê:</div><ul>${iaExplicaDia(d.itens, d.base).map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div>` : ''}</section>`;
+}
+
+/* ---------- botão Perguntar no topo de todas as telas ---------- */
+const iaTopHTML = () => S.route === 'intel' ? '' : `<button class="btn icon ia-top" data-act="ia-modal" aria-label="Perguntar ao Intelligence" data-tip="Perguntar sobre esta tela${typeof isMacApp === 'function' && isMacApp() ? ' (⌃⌥I)' : ''}">${icon('faisca')}</button>`;
+/* O que está na tela agora (título, janelas abertas e texto visível), para a IA entender a pergunta. */
+function iaContextoTela() {
+  const nome = (NAV.find(n => n.id === S.route) || {}).label || (document.querySelector('.page-title') || {}).textContent || S.route;
+  const partes = [`Tela: ${nome}`];
+  const limpa = (t) => String(t || '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+  (typeof layers !== 'undefined' ? layers : []).filter(l => l !== IA.layer).forEach(l => partes.push('Janela aberta por cima:\n' + limpa(l.box.innerText).slice(0, 4000)));
+  const c = document.querySelector('.content'); if (c) partes.push('Conteúdo da tela:\n' + limpa(c.innerText).slice(0, 8000));
+  return { nome, texto: partes.join('\n\n').slice(0, 14000) };
+}
+function iaModalHTML() {
+  const conv = iaConvAtual(); const msgs = iaMsgsHTML(conv);
+  const mac = typeof isMacApp === 'function' && isMacApp();
+  const pend = IA.pendente ? `<div class="ia-confirma">${IA.pendente.html}<div class="row" style="gap:8px"><button class="btn primary" data-act="ia-sim" data-tip="Grava no app">${esc(IA.pendente.ok)}</button><button class="btn" data-act="ia-nao" data-tip="Não grava nada">Cancelar</button></div></div>` : '';
+  const passo = IA.pendente ? pend : IA.busy ? `<div class="ia-consulta ia-pensando"><span class="ia-pt"></span>${esc(IA.passo)}</div>` : '';
+  const vazio = `<div class="ia-vazio small"><p class="muted">Pergunte sobre o que está em <b>${esc(IA.telaNome || 'esta tela')}</b>, ou peça para montar um projeto.</p></div>`;
+  return `<div class="dh"><h2 class="ia-m-t">${icon('faisca')} Perguntar</h2><span class="tag pill small" data-tip="A IA recebe o texto desta tela junto com a pergunta">${esc(IA.telaNome || '')}</span><span class="grow"></span>${conv ? `<button class="btn sm" data-act="ia-m-nova" data-tip="Começa outra conversa sobre esta tela">Nova</button>` : ''}<button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar (Esc)">${icon('x')}</button></div>
+    <div class="ia-modal"><div class="ia-msgs" id="ia-msgs">${msgs || (IA.busy ? '' : vazio)}${passo}</div>${IA.erro ? `<div class="banner danger">${icon('alert', 'ico')}<span class="grow">${esc(IA.erro)}</span></div>` : ''}
+    <div class="ia-caixa"><textarea id="ia-q" class="input" rows="2" placeholder="Pergunte sobre esta tela" ${IA.busy ? 'disabled' : ''}>${esc(IA.rascunho)}</textarea>${mac ? `<button class="btn icon ${IA.print ? 'primary' : ''}" data-act="ia-print" aria-pressed="${IA.print}" aria-label="Mandar print da tela" data-tip="${IA.print ? 'Vai mandar um print da janela junto (ligado). Clique para desligar' : 'Mandar um print da janela junto com a pergunta (para a IA ver a tela)'}">${icon('camera')}</button>` : ''}<button class="btn primary icon" data-act="ia-enviar" data-tip="Enviar (Enter)" aria-label="Enviar" ${IA.busy ? 'disabled' : ''}>${icon('play')}</button></div></div>`;
+}
+function iaModalMonta(l) {
+  const q = l.box.querySelector('#ia-q'); if (!q || q.dataset.ok) return; q.dataset.ok = '1';
+  q.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); iaPerguntar(q.value); } });
+  q.addEventListener('input', () => { IA.rascunho = q.value; });
+  if (!IA.busy) setTimeout(() => q.focus(), 30);
+}
+ACTIONS['ia-modal'] = () => {
+  if (IA.layer) { IA.layer.box.querySelector('#ia-q')?.focus(); return; }
+  if (S.route === 'intel') return;
+  const ctx = iaContextoTela();
+  IA.convPagina = IA.busy ? IA.convPagina : IA.conv;
+  // mesma tela nos últimos 30 min: continua a conversa; senão começa outra
+  const ult = IA.ultModal; const segue = ult && ult.rota === S.route && Date.now() - ult.t < 30 * 60000;
+  IA.conv = segue ? ult.conv : null; IA.contexto = ctx.texto; IA.telaNome = ctx.nome; IA.erro = ''; IA.rascunho = '';
+  if (IA.conv) IA.conv.contexto = ctx.texto;
+  IA.layer = openLayer({ kind: 'modal', wide: true, render: () => iaModalHTML(), onMount: iaModalMonta, onClose: () => { if (IA.pendente) IA.pendente.res(false); IA.ultModal = { rota: S.route, t: Date.now(), conv: IA.conv }; IA.layer = null; IA.conv = IA.convPagina; IA.convPagina = null; IA.erro = ''; IA.rascunho = ''; } });
+  IA.layer.box.classList.add('ia-janela');
+  setTimeout(() => { const m = IA.layer && IA.layer.box.querySelector('#ia-msgs'); if (m) m.scrollTop = m.scrollHeight; }, 30);
+};
+ACTIONS['ia-m-nova'] = () => { if (IA.busy) return; IA.conv = null; IA.erro = ''; IA.rascunho = ''; const c = iaContextoTela(); IA.contexto = c.texto; iaAtualiza(); };
+ACTIONS['ia-print'] = () => { IA.print = !IA.print; iaAtualiza(); };
 
 /* ---------- tela ---------- */
 function iaMd(t) {
@@ -311,6 +452,7 @@ function iaMsgsHTML(conv) {
   const out = [];
   conv.api.forEach(m => {
     if (m.role === 'user' && typeof m.content === 'string') out.push(`<div class="ia-msg eu">${esc(m.content)}</div>`);
+    if (m.role === 'user' && Array.isArray(m.content) && !m.content.some(c => c.type === 'tool_result')) { const t = m.content.filter(c => c.type === 'text').map(c => c.text).join('\n'); const temImg = m.content.some(c => c.type === 'image' || (c.type === 'text' && c.text === '[print da tela]')); out.push(`<div class="ia-msg eu">${temImg ? `<span class="ia-com-print">${icon('camera')} com print</span>` : ''}${esc(t.replace('[print da tela]', '').trim())}</div>`); }
     if (m.role === 'assistant') {
       const usos = (m.content || []).filter(c => c.type === 'tool_use');
       const cons = usos.filter(u => !IA_ACOES[u.name]);
@@ -327,7 +469,7 @@ const IA_SUGESTOES = ['Quanto recebi nos últimos 3 meses?', 'Crie um projeto co
 VIEWS.intel = () => {
   const conv = iaConvAtual(); const convs = iaConvs();
   const lista = `<div class="ia-lista"><button class="btn primary sm" data-act="ia-nova" data-tip="Começa uma conversa nova">${icon('plus')} Nova conversa</button>${convs.length ? convs.map(c => `<div class="ia-conv ${conv && conv.id === c.id ? 'on' : ''}"><button class="ia-conv-t" data-act="ia-abrir" data-id="${c.id}" data-tip="${esc(fmtDateTime(c.em))}">${esc(c.titulo)}</button><button class="btn icon sm ghost" data-act="ia-apagar" data-id="${c.id}" data-tip="Apagar conversa" aria-label="Apagar conversa">${icon('trash')}</button></div>`).join('') : '<div class="muted small">As conversas ficam guardadas aqui.</div>'}</div>`;
-  const vazio = `<div class="ia-vazio"><h3>Pergunte sobre os seus dados</h3><p class="muted">Horas, projetos, recebimentos, despesas e to-dos. Ela também monta projetos novos com etapas, sempre pedindo sua confirmação antes de gravar.</p><div class="ia-sug">${IA_SUGESTOES.map(s => `<button class="btn sm" data-act="ia-sug" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
+  const vazio = `<div class="ia-vazio"><h3>Pergunte sobre os seus dados</h3><p class="muted">Horas, projetos, recebimentos, despesas e to-dos. Ela também monta projetos novos com etapas, sempre pedindo sua confirmação antes de gravar.</p><div class="ia-sug">${IA_SUGESTOES.map(s => `<button class="btn sm" data-act="ia-sug" data-q="${esc(s)}">${icon('faisca')} ${esc(s)}</button>`).join('')}</div></div>`;
   const msgs = iaMsgsHTML(conv);
   const pend = IA.pendente ? `<div class="ia-confirma">${IA.pendente.html}<div class="row" style="gap:8px"><button class="btn primary" data-act="ia-sim" data-tip="Grava no app">${esc(IA.pendente.ok)}</button><button class="btn" data-act="ia-nao" data-tip="Não grava nada">Cancelar</button></div></div>` : '';
   const passo = IA.pendente ? pend : IA.busy ? `<div class="ia-consulta ia-pensando"><span class="ia-pt"></span>${esc(IA.passo)}</div>` : '';
@@ -338,7 +480,7 @@ VIEWS.intel = () => {
     const q = document.getElementById('ia-q'); if (q && !q.dataset.ok) { q.dataset.ok = '1'; q.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); iaPerguntar(q.value); } }); q.addEventListener('input', () => { IA.rascunho = q.value; }); }
   } };
 };
-ACTIONS['ia-enviar'] = () => { const q = document.getElementById('ia-q'); if (q) iaPerguntar(q.value); };
+ACTIONS['ia-enviar'] = () => { const q = (IA.layer ? IA.layer.box : document).querySelector('#ia-q'); if (q) iaPerguntar(q.value); };
 ACTIONS['ia-sim'] = () => { if (IA.pendente) IA.pendente.res(true); };
 ACTIONS['ia-nao'] = () => { if (IA.pendente) IA.pendente.res(false); };
 ACTIONS['ia-proj'] = (el) => openProject(el.dataset.id);

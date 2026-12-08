@@ -546,7 +546,7 @@ function exmDetalheHTML(e) {
   const atn = (e.atencao || []).length ? exmSec('Pontos de atenção', `<ul>${e.atencao.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`, { aberto: true, cls: 'exm-sec-atn' }) : '';
   const res = exmSec('Resumo', e.resumo ? `<p>${esc(e.resumo)}</p>` : `<p class="muted">Ainda sem resumo. Use “Colar resultado da IA”: copie as instruções, mande as páginas para o GPT e cole a resposta.</p>`, { aberto: true });
   return `<div class="dh"><div class="grow"><span class="small muted">${[e.tipo, e.laboratorio, e.medico].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</span><h2 style="margin-top:2px">${esc(exmTitulo({ ...e, titulo: e.titulo || 'Exame' }))}</h2></div>
-    <button class="btn sm" data-exm-ia data-tip="A IA lê as páginas e propõe título, data, tipo, palavras-chave e resumo para você conferir">Ler com IA</button><button class="btn sm" data-exm-pdf data-tip="Baixa o PDF com todas as páginas">Baixar PDF</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+    <button class="btn sm" data-exm-ia data-tip="A IA lê as páginas e propõe título, data, tipo, palavras-chave e resumo para você conferir">${icon('faisca')} Ler com IA</button><button class="btn sm" data-exm-pdf data-tip="Baixa o PDF com todas as páginas">Baixar PDF</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
   <div class="db stack" style="gap:14px">${res}${atn}
     ${(e.blocos || []).length ? exmSec('O que está escrito no exame', exmBlocosCorpo(e), { lazy: 'blocos' }) : ''}
     ${exmSec('Páginas', exmPagsCorpo(e), { lazy: 'pags', nota: Array.isArray(e.paginas) ? e.paginas.length : '' })}
@@ -669,6 +669,7 @@ async function exmLerIA(e, ly, silencioso, auto) {
     const j = await r.json().catch(() => ({}));
     if (r.status === 501) { toast(auto ? 'Exame salvo e texto lido. A IA ainda não está ligada (falta a chave no Vercel).' : 'A leitura automática ainda não está ligada. Use “Copiar instruções” e o GPT.'); return auto ? null : undefined; }
     if (!r.ok) { toast('Não consegui ler: ' + (j.error || r.status)); return auto ? false : undefined; }
+    if (typeof iaRegistrarUso === 'function' && j.usage) iaRegistrarUso({ usage: j.usage, model: j.model, origem: 'exames', q: 'Leitura de exame' + (e.titulo ? ': ' + e.titulo : ''), img: !usaTexto, n: 0 });
     let obj; try { obj = JSON.parse(exmLimpaJSON(j.texto)); } catch (er) {
       if (!e._tentouJson) { e._tentouJson = true; return exmLerIA(e, ly, silencioso, auto); }   // resposta fora do formato: tenta de novo uma vez sozinho
       console.warn('IA fora do formato', (j.texto || '').slice(0, 300), (j.texto || '').slice(-200));

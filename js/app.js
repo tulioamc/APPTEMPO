@@ -74,7 +74,7 @@ const NAV = [
   { id: 'usage', label: 'Uso de programas', icon: 'chart', tip: 'Em quais programas e sites o tempo foi' },
   { id: 'reportspf', label: 'Gastos PF', icon: 'chart', tip: 'Para onde foi o dinheiro da conta pessoal, mês a mês' },
   { id: 'relfilho', label: 'Gastos e dias do Rafa', icon: 'chart', tip: 'Gasto mês a mês, parte da Amanda, saldo e dias com você' },
-  { id: 'intel', label: 'Intelligence', icon: 'wand', tip: 'Tempo Intelligence: pergunte sobre horas, projetos, recebimentos, despesas e to-dos' },
+  { id: 'intel', label: 'Intelligence', icon: 'faisca', tip: 'Tempo Intelligence: pergunte sobre horas, projetos, recebimentos, despesas e to-dos' },
   { id: 'analises', label: 'Análises', icon: 'doc', tip: 'Análises semanal, mensal, trimestral, semestral e anual' },
   { id: 'metas', label: 'Metas', icon: 'flag', tip: 'Metas e estrelas conquistadas' },
   { group: 'Geral' },
@@ -199,7 +199,7 @@ function render() {
   paint($('.sidebar'), sidebarHTML());
   $('.page-title').textContent = v.title;
   $('.crumb').textContent = NAV.find(n => navOn(n.id)) ? (['registry', 'agencias', 'clientes', 'import', 'prefs'].includes(S.route) ? 'Cadastros' : 'Workspace') : '';
-  paint($('.top-actions'), (v.actions || '') + topTimerHTML(), fresh);
+  paint($('.top-actions'), (v.actions || '') + topTimerHTML() + (typeof iaTopHTML === 'function' ? iaTopHTML() : ''), fresh);
   const demo = db.setting('demo', false);
   const banner = demo ? `<div class="banner info">${icon('db', 'ico')}<span class="grow"><b>Dados fictícios</b> para testar as telas. Nada é salvo: ao recarregar, o app volta a este exemplo.</span><button class="btn sm" data-act="demo-clear">Começar vazio</button></div>` : '';
   /* Celular: se o que seria desenhado é igual ao que já está na tela, não mexe (cada redesenho custa caro num telefone) */

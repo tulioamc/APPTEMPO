@@ -3,7 +3,7 @@
 // a IA nunca lê o banco direto nem altera nada. Chave: ANTHROPIC_API_KEY no Vercel (IA_MODEL troca o modelo).
 const { userFromRequest } = require('../../lib/tempo-server');
 
-const MAX_MSGS = 60;
+const MAX_MSGS = 80;
 
 module.exports = async (req, res) => {
   const user = await userFromRequest(req);
@@ -15,12 +15,22 @@ module.exports = async (req, res) => {
   const messages = Array.isArray(b.messages) ? b.messages.slice(-MAX_MSGS) : [];
   if (!messages.length) return res.status(400).json({ error: 'conversa vazia' });
   const tools = Array.isArray(b.tools) ? b.tools.slice(0, 20) : [];
-  const system = typeof b.system === 'string' ? b.system.slice(0, 20000) : '';
+  const system = typeof b.system === 'string' ? b.system.slice(0, 30000) : '';
+  const maxTok = Math.min(4000, Math.max(200, Number(b.max_tokens) || 4000));
+  // V3.04.38: cache do início da conversa (sistema, ferramentas e histórico) para as rodadas seguintes custarem menos
+  const cache = { type: 'ephemeral' };
+  const toolsC = tools.map((t, i) => i === tools.length - 1 ? { ...t, cache_control: cache } : t);
+  const msgs = messages.map((m, i) => {
+    if (i !== messages.length - 1) return m;
+    const c = typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : (Array.isArray(m.content) ? m.content.slice() : []);
+    if (c.length) c[c.length - 1] = { ...c[c.length - 1], cache_control: cache };
+    return { ...m, content: c };
+  });
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: process.env.IA_MODEL || 'claude-sonnet-5-5', max_tokens: 4000, system, tools, messages }),
+      body: JSON.stringify({ model: process.env.IA_MODEL || 'claude-sonnet-5-5', max_tokens: maxTok, ...(system ? { system: [{ type: 'text', text: system, cache_control: cache }] } : {}), ...(tools.length ? { tools: toolsC } : {}), messages: msgs }),
     });
     const j = await r.json();
     if (!r.ok) return res.status(502).json({ error: (j.error && j.error.message) || 'falha na IA' });

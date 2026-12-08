@@ -29,19 +29,19 @@ module.exports = async (req, res) => {
   const imgs = texto ? [] : paginas.map(p => /^data:(image\/[a-z]+);base64,(.+)$/i.exec(String(p))).filter(Boolean);
   if (!texto && !imgs.length) return res.status(400).json({ error: 'páginas inválidas' });
   try {
-    let out;
+    let out, uso = null, modelo = null;
     if (oa) {   // GPT: modelo pequeno por padrão (EXAMES_MODEL troca)
       const content = texto ? [{ type: 'text', text: PROMPT_TXT + montaExtra(b) + '\n\n' + texto }] : [...imgs.map(m => ({ type: 'image_url', image_url: { url: `data:${m[1]};base64,${m[2]}`, detail: 'high' } })), { type: 'text', text: PROMPT + montaExtra(b) }];
       const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + oa, 'content-type': 'application/json' }, body: JSON.stringify({ model: process.env.EXAMES_MODEL || 'gpt-4o-mini', messages: [{ role: 'user', content }], response_format: { type: 'json_object' } }) });
       const j = await r.json(); if (!r.ok) return res.status(502).json({ error: (j.error && j.error.message) || 'falha na IA' });
-      out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+      out = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || ''; uso = j.usage ? { input_tokens: j.usage.prompt_tokens, output_tokens: j.usage.completion_tokens } : null; modelo = j.model;
     } else {    // Claude
       const content = texto ? [{ type: 'text', text: PROMPT_TXT + montaExtra(b) + '\n\n' + texto }] : [...imgs.map(m => ({ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } })), { type: 'text', text: PROMPT + montaExtra(b) }];
       const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': an, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: process.env.EXAMES_MODEL || (texto ? 'claude-haiku-5-5' : 'claude-sonnet-5-5'), max_tokens: 16000, messages: [{ role: 'user', content }] }) });
       const j = await r.json(); if (!r.ok) return res.status(502).json({ error: (j.error && j.error.message) || 'falha na IA' });
-      out = (j.content || []).map(c => c.text || '').join('');
+      out = (j.content || []).map(c => c.text || '').join(''); uso = j.usage || null; modelo = j.model;
       if (j.stop_reason === 'max_tokens') return res.status(502).json({ error: 'resposta cortada (exame muito longo)' });
     }
-    res.json({ texto: out });
+    res.json({ texto: out, usage: uso, model: modelo });
   } catch (e) { res.status(502).json({ error: String(e.message || e) }); }
 };

@@ -25,13 +25,9 @@ function tempoProtocolos(texto) {
 
 /* A API entende o que o leitor de texto não entendeu. Devolve { protocolos: [...] } ou { outro: 'resumo' }. */
 async function tempoPelaAPI(texto) {
-  const key = db.setting('anthropicKey', ''); if (!key) throw new Error('sem chave');
   const sistema = 'Você lê o texto (OCR) de um print que um pai mandou no grupo "tempo" do WhatsApp para o app Tempo. Se for protocolo/solicitação de reembolso de plano de saúde, responda SÓ JSON: {"protocolos":[{"sr":"número da solicitação (10 dígitos)","protocolo":"número do protocolo ou null","valor":número,"beneficiario":"nome ou null"}]}. Se for outra coisa, responda SÓ {"outro":"o que é, em uma frase"}.';
-  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-    body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 600, system: sistema, messages: [{ role: 'user', content: String(texto || '').slice(0, 6000) }] }) });
-  const j = await r.json(); if (!r.ok) throw new Error(j?.error?.message || 'erro da API');
-  const m = (j.content || []).map(c => c.text || '').join('').match(/\{[\s\S]*\}/); if (!m) throw new Error('resposta sem JSON');
+  const txt = await iaTexto({ system: sistema, texto: String(texto || '').slice(0, 6000), max: 600, origem: 'whatsapp', q: 'Print do grupo tempo (WhatsApp)' });
+  const m = txt.match(/\{[\s\S]*\}/); if (!m) throw new Error('resposta sem JSON');
   return JSON.parse(m[0]);
 }
 

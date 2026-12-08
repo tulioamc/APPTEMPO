@@ -93,3 +93,14 @@ test('criar projeto: cliente que não existe volta como erro para a IA', () => {
   const { iaPlanoProjeto } = t.ctx; 
   assert.match(t.ctx.iaPlanoProjeto({ cliente: 'Nada', nome: 'X', etapas: [{ nome: 'a' }] }).erro, /não encontrado/);
 });
+test('consumo: custo pela tabela, explicação do dia caro e chamada simples registra o uso', async () => {
+  const t = setup({ fetch: async () => ({ ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: '{"a":1}' }], usage: { input_tokens: 1000, output_tokens: 100 }, model: 'claude-sonnet-5-5' }) }), usoIntervalo: () => ['2026-12-01', '2026-12-31'] });
+  const { iaCustoUSD, iaTexto, iaConsumoHTML, iaExplicaDia } = t.ctx;
+  assert.equal(Math.round(iaCustoUSD('claude-sonnet-5-5', { input_tokens: 1e6, output_tokens: 1e6 })), 12);
+  assert.equal(await iaTexto({ system: 's', texto: 'x', origem: 'orcamento' }), '{"a":1}');
+  const uso = t.db.setting('iaUso', []); assert.equal(uso.length, 1); assert.equal(uso[0].o, 'orcamento'); assert.ok(Math.abs(uso[0].usd - 0.003) < 1e-9);
+  const base = [1, 2, 3].map(() => ({ itens: [{ usd: 0.01, n: 1, q: 'a' }] }));
+  const por = iaExplicaDia([{ usd: 0.5, n: 6, q: 'Relatório do ano', img: true }, { usd: 0.02, n: 1, q: 'b' }], base);
+  assert.ok(por.some(x => /Relatório do ano/.test(x))); assert.ok(por.some(x => /imagem/.test(x)));
+  assert.match(iaConsumoHTML('mes'), /Consumo da IA/);
+});
