@@ -6240,7 +6240,7 @@ html.v3 .ia-vazio { margin: auto; text-align: center; max-width: 560px; padding:
 html.v3 .ia-vazio h3 { margin: 0 0 6px; font-size: 1.3em; font-weight: 600; }
 html.v3 .ia-sug { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
 html.v3 .ia-chat > .banner { margin: 0 22px 8px; }
-html.v3 .ia-caixa { display: flex; gap: 8px; align-items: flex-end; padding: 12px 22px 20px; border-top: 1px solid var(--line); }
+html.v3 .ia-caixa { display: flex; gap: 8px; align-items: center; padding: 12px 22px 20px; border-top: 1px solid var(--line); }
 html.v3 .ia-caixa textarea { flex: 1; resize: none; min-height: 46px; max-height: 160px; }
 html.v3 .ia-caixa .btn.icon { width: 46px; height: 46px; flex-shrink: 0; }
 @media (max-width: 860px) {
