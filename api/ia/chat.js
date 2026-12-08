@@ -1,0 +1,29 @@
+// Tempo Intelligence (V3.04.36): ponte entre o app e a IA. Só guarda a chave e repassa a conversa.
+// As ferramentas de consulta rodam no app (js/intelligence.js), com os dados já carregados e as mesmas contas das telas:
+// a IA nunca lê o banco direto nem altera nada. Chave: ANTHROPIC_API_KEY no Vercel (IA_MODEL troca o modelo).
+const { userFromRequest } = require('../../lib/tempo-server');
+
+const MAX_MSGS = 60;
+
+module.exports = async (req, res) => {
+  const user = await userFromRequest(req);
+  if (!user) return res.status(401).json({ error: 'entre na sua conta' });
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return res.status(501).json({ error: 'sem-chave' });
+  if (req.method !== 'POST') return res.status(405).json({ error: 'use POST' });
+  const b = req.body || {};
+  const messages = Array.isArray(b.messages) ? b.messages.slice(-MAX_MSGS) : [];
+  if (!messages.length) return res.status(400).json({ error: 'conversa vazia' });
+  const tools = Array.isArray(b.tools) ? b.tools.slice(0, 20) : [];
+  const system = typeof b.system === 'string' ? b.system.slice(0, 20000) : '';
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: process.env.IA_MODEL || 'claude-sonnet-5-5', max_tokens: 4000, system, tools, messages }),
+    });
+    const j = await r.json();
+    if (!r.ok) return res.status(502).json({ error: (j.error && j.error.message) || 'falha na IA' });
+    res.json({ content: j.content || [], stop_reason: j.stop_reason, usage: j.usage || null, model: j.model });
+  } catch (e) { res.status(502).json({ error: String(e.message || e) }); }
+};

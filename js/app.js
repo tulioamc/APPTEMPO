@@ -74,6 +74,7 @@ const NAV = [
   { id: 'usage', label: 'Uso de programas', icon: 'chart', tip: 'Em quais programas e sites o tempo foi' },
   { id: 'reportspf', label: 'Gastos PF', icon: 'chart', tip: 'Para onde foi o dinheiro da conta pessoal, mês a mês' },
   { id: 'relfilho', label: 'Gastos e dias do Rafa', icon: 'chart', tip: 'Gasto mês a mês, parte da Amanda, saldo e dias com você' },
+  { id: 'intel', label: 'Intelligence', icon: 'wand', tip: 'Tempo Intelligence: pergunte sobre horas, projetos, recebimentos, despesas e to-dos' },
   { id: 'analises', label: 'Análises', icon: 'doc', tip: 'Análises semanal, mensal, trimestral, semestral e anual' },
   { id: 'metas', label: 'Metas', icon: 'flag', tip: 'Metas e estrelas conquistadas' },
   { group: 'Geral' },
@@ -90,7 +91,7 @@ const REL_GRUPOS = [
   { id: 'pj', label: 'PJ', tabs: [['reports', 'Financeiro'], ['productivity', 'Produtividade'], ['usage', 'Uso de programas']] },
   { id: 'pf', label: 'PF', tabs: [['reportspf', 'Financeiro']] },
   { id: 'filho', label: 'Filho', tabs: [['relfilho', 'Despesas e dias']] },
-  { id: 'rel', label: 'Relatórios', tabs: [['analises', 'Semanal, mensal e mais']] },
+  { id: 'rel', label: 'Relatórios', tabs: [['analises', 'Semanal, mensal e mais'], ['intel', 'Intelligence']] },
   { id: 'geral', label: 'Geral', tabs: [['metas', 'Metas'], ['usoapp', 'Uso do app']] },
 ];
 const REL_TABS = REL_GRUPOS.flatMap(g => g.tabs);
