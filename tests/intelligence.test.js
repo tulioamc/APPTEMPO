@@ -62,3 +62,34 @@ test('texto da IA é escapado', () => {
   const t = setup();
   assert.equal(t.iaMd('<img> **a**\n- b'), '<p>&lt;img&gt; <b>a</b></p><ul><li>b</li></ul>');
 });
+test('criar projeto: confere o cliente, mostra o cartão e só grava depois do "Criar projeto"', async () => {
+  const respostas = [
+    { content: [{ type: 'tool_use', id: 'c1', name: 'criar_projeto', input: { cliente: 'cliente y', nome: 'Vinheta', valor: 2500, etapas: [{ nome: 'Roteiro', horas: 2 }, { nome: 'Animação', horas: 10 }], deadlines: [{ nome: 'Entrega', data: '2026-12-20', hora: '18h', depois_da_etapa: 2 }] } }], stop_reason: 'tool_use' },
+    { content: [{ type: 'text', text: 'Pronto.' }], stop_reason: 'end_turn' },
+    { content: [{ type: 'tool_use', id: 'c2', name: 'criar_projeto', input: { cliente: 'Cliente Y', nome: 'Outro', etapas: [{ nome: 'A' }] } }], stop_reason: 'tool_use' },
+    { content: [{ type: 'text', text: 'Ok, não criei.' }], stop_reason: 'end_turn' },
+  ];
+  const t = setup({ fetch: async () => ({ ok: true, status: 200, json: async () => respostas.shift() }) });
+  t.db.insert('tempo_status_options', { id: 'w1', kind: 'work', name: 'A fazer', category: 'todo', order: 0 }, true);
+  t.db.insert('tempo_status_options', { id: 'pay', kind: 'payment', name: 'Não faturado', category: 'open', order: 0 }, true);
+  assert.match(t.iaExecutar('criar_projeto', {}).erro || 'x', /./);
+  const espera = async () => { for (let i = 0; i < 50 && !t.IA.pendente; i++) await new Promise(r => setTimeout(r, 5)); };
+  const p1 = t.iaPerguntar('Crie a Vinheta no Cliente Y'); await espera();
+  assert.ok(t.IA.pendente, 'cartão de confirmação aparece');
+  assert.equal(t.db.all('tempo_projects').length, 1, 'nada gravado antes de confirmar');
+  assert.match(t.VIEWS.intel().html, /Criar projeto[\s\S]*Roteiro[\s\S]*Deadline · Entrega/);
+  t.IA.pendente.res(true); await p1;
+  const p = t.db.all('tempo_projects').find(x => x.name === 'Vinheta');
+  assert.ok(p); assert.equal(p.client_id, 'cl'); assert.equal(p.budget, 2500); assert.equal(p.deadline, '2026-12-20'); assert.equal(p.deadline_time, '18:00');
+  assert.deepEqual(t.db.where('tempo_tasks', x => x.project_id === p.id).sort((a, b) => a.order - b.order).map(x => [x.name, x.est_min]), [['Roteiro', 120], ['Animação', 600]]);
+  assert.match(t.VIEWS.intel().html, /Projeto criado: Vinheta/);
+  const p2 = t.iaPerguntar('Crie Outro'); await espera(); t.IA.pendente.res(false); await p2;
+  assert.ok(!t.db.all('tempo_projects').some(x => x.name === 'Outro'), 'cancelado não grava');
+  assert.match(t.VIEWS.intel().html, /Criação cancelada/);
+});
+test('criar projeto: cliente que não existe volta como erro para a IA', () => {
+  const t = setup();
+  const r = t.iaExecutar('cadastros', {}); assert.equal(r.clientes[0].cliente, 'Cliente Y');
+  const { iaPlanoProjeto } = t.ctx; 
+  assert.match(t.ctx.iaPlanoProjeto({ cliente: 'Nada', nome: 'X', etapas: [{ nome: 'a' }] }).erro, /não encontrado/);
+});

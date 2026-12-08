@@ -23,5 +23,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/ia/chat.js": {
+      "maxDuration": 60
+    }
+  }
 }

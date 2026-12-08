@@ -6250,3 +6250,10 @@ html.v3 .ia-caixa .btn.icon { width: 46px; height: 46px; flex-shrink: 0; }
   html.v3 .ia-msgs { padding: 16px 14px 8px; }
   html.v3 .ia-caixa { padding: 10px 14px 14px; }
 }
+/* V3.04.37 — Intelligence: cartão de confirmação antes de gravar */
+html.v3 .ia-confirma { align-self: flex-start; width: min(560px, 100%); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+html.v3 .ia-acao-h { font-size: .86em; color: var(--fg-3); }
+html.v3 .ia-acao-t { font-size: 1.15em; font-weight: 600; margin: 2px 0 4px; }
+html.v3 .ia-acao ol { list-style: none; margin: 10px 0 0; padding-left: 0; display: flex; flex-direction: column; gap: 4px; }
+html.v3 .ia-acao .ia-n { display: inline-block; min-width: 22px; color: var(--fg-3); }
+html.v3 .ia-acao li.ia-dl { padding: 4px 12px; border-radius: 999px; background: var(--v3-lilas); font-weight: 600; font-size: .9em; align-self: flex-start; }

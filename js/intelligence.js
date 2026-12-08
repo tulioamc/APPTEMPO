@@ -3,10 +3,10 @@
    ---------------------------------------------------------------------
    Passos 1 e 2 do épico do backlog. A IA (Claude, pela rota /api/ia/chat, que só guarda a chave) não lê o banco:
    ela pede consultas prontas, que rodam AQUI com os dados já carregados e as mesmas contas das telas
-   (projectMs, paidOf, remainingOf…). Tudo é só leitura. As conversas ficam em tempo_settings, chave iaConversas.
+   (projectMs, paidOf, remainingOf…). Só lê, exceto criar projeto (V3.04.37), que mostra um cartão e grava só com a confirmação. As conversas ficam em tempo_settings, chave iaConversas.
    ===================================================================== */
 
-const IA = { conv: null, busy: false, passo: '', erro: '', rascunho: '' };
+const IA = { conv: null, busy: false, passo: '', erro: '', rascunho: '', pendente: null };
 const IA_MAX_CONVS = 20, IA_MAX_RODADAS = 8, IA_RES_MAX = 6000;
 
 const iaConvs = () => (db.setting('iaConversas', []) || []);
@@ -56,6 +56,16 @@ const IA_TOOLS = [
       tipo: { type: 'string', enum: ['saida', 'entrada'], description: 'Padrão: saida' }, agrupar: { type: 'string', enum: ['categoria', 'mes', 'nome'] }, busca: { type: 'string' } }, required: ['agrupar'] } },
   { name: 'todos', description: 'To-dos e compromissos da lista To-do.',
     input_schema: { type: 'object', properties: { estado: { type: 'string', enum: ['abertos', 'atrasados', 'feitos', 'todos'] }, de: { type: 'string' }, ate: { type: 'string' }, busca: { type: 'string' }, limite: { type: 'number' } } } },
+  { name: 'cadastros', description: 'Lista clientes (com a agência) e tipos de trabalho cadastrados. Use antes de criar um projeto para achar o nome exato do cliente.',
+    input_schema: { type: 'object', properties: { busca: { type: 'string', description: 'Texto no nome do cliente ou da agência' } } } },
+  { name: 'criar_projeto', description: 'Monta um projeto novo com etapas (tarefas) e deadlines num cliente existente. O app mostra um cartão para o usuário confirmar antes de gravar; o resultado diz se foi criado ou cancelado. Use o nome do cliente exatamente como em "cadastros".',
+    input_schema: { type: 'object', properties: {
+      cliente: { type: 'string', description: 'Nome do cliente (como em cadastros)' }, agencia: { type: 'string', description: 'Agência, se houver mais de um cliente com o mesmo nome' },
+      nome: { type: 'string', description: 'Nome do projeto' }, tipo_trabalho: { type: 'string', description: 'Um dos tipos de trabalho de cadastros (opcional)' },
+      valor: { type: 'number', description: 'Valor orçado em R$ (opcional)' }, horas_estimadas: { type: 'number' }, observacoes: { type: 'string' },
+      etapas: { type: 'array', description: 'Etapas na ordem', items: { type: 'object', properties: { nome: { type: 'string' }, horas: { type: 'number', description: 'Tempo previsto em horas (opcional)' } }, required: ['nome'] } },
+      deadlines: { type: 'array', description: 'Deadlines (entregas) opcionais, cada um depois de uma etapa', items: { type: 'object', properties: { nome: { type: 'string' }, data: { type: 'string', description: 'AAAA-MM-DD' }, hora: { type: 'string', description: '00:00 (padrão 19:00)' }, depois_da_etapa: { type: 'number', description: 'Número da etapa (1 = primeira) depois da qual entra o deadline; padrão: a última' } }, required: ['data'] } } },
+      required: ['cliente', 'nome', 'etapas'] } },
   { name: 'registros', description: 'Registros individuais do Time Sheet num período (início, fim, duração, projeto, tarefa, tipo, notas). Use para detalhes ou conferência.',
     input_schema: { type: 'object', properties: { de: { type: 'string' }, ate: { type: 'string' }, busca: { type: 'string' }, limite: { type: 'number', description: 'Padrão 50, máximo 200' } } } },
 ];
@@ -142,12 +152,65 @@ function iaRegistros(inp) {
   return { periodo: { de: ymd(a), ate: ymd(b) }, quantidade: l.length, registros: l.slice(-lim).map(({ e, tr }) => { const p = db.get('tempo_projects', e.project_id); const ms = tr.reduce((s, [x, y]) => s + y - x, 0); return { dia: ymd(tr[0][0]), inicio: fmtTime(new Date(tr[0][0]).toISOString()), fim: fmtTime(new Date(tr[tr.length - 1][1]).toISOString()), duracao: iaH(ms), projeto: iaNomeProj(p), cliente: iaCliente(p), tarefa: db.get('tempo_tasks', e.task_id)?.name || null, tipo: db.get('tempo_work_types', e.work_type_id)?.name || null, notas: e.notes || null, rodando: e.state === 'running' }; }) };
 }
 
-const IA_RUN = { horas_trabalhadas: iaHoras, projetos: iaProjetos, recebimentos_pj: iaRecebimentos, despesas_pf: iaDespesas, todos: iaTodos, registros: iaRegistros };
+function iaCadastros(inp) {
+  const cls = clients().filter(c => !inp.busca || iaBate([c.name, db.get('tempo_agencies', c.agency_id)?.name].join(' '), inp.busca));
+  return { clientes: cls.slice(0, 200).map(c => ({ cliente: c.name, agencia: db.get('tempo_agencies', c.agency_id)?.name || null })), tipos_trabalho: workTypes().map(w => w.name) };
+}
+const iaNorm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+/* Confere o pedido de projeto e devolve o plano (ou o erro para a IA corrigir). Não grava nada. */
+function iaPlanoProjeto(inp) {
+  const nome = String(inp.nome || '').trim(); if (!nome) return { erro: 'falta o nome do projeto' };
+  const etapas = (Array.isArray(inp.etapas) ? inp.etapas : []).map(e => ({ nome: String(e?.nome || '').trim(), horas: Number(e?.horas) > 0 ? Number(e.horas) : null })).filter(e => e.nome);
+  if (!etapas.length) return { erro: 'mande pelo menos uma etapa' };
+  if (etapas.length > 40) return { erro: 'no máximo 40 etapas' };
+  const q = iaNorm(inp.cliente), qa = iaNorm(inp.agencia);
+  const todos = clients(); const ag = (c) => iaNorm(db.get('tempo_agencies', c.agency_id)?.name);
+  let cand = todos.filter(c => iaNorm(c.name) === q); if (!cand.length) cand = todos.filter(c => q && iaNorm(c.name).includes(q));
+  if (qa && cand.length > 1) cand = cand.filter(c => ag(c).includes(qa));
+  if (!cand.length) return { erro: `cliente "${inp.cliente}" não encontrado`, parecidos: todos.filter(c => q && (iaNorm(c.name).includes(q.slice(0, 4)) || q.includes(iaNorm(c.name)))).slice(0, 10).map(c => c.name) };
+  if (cand.length > 1) return { erro: 'mais de um cliente com esse nome: pergunte ao usuário qual', opcoes: cand.map(c => `${c.name} (${db.get('tempo_agencies', c.agency_id)?.name || 'sem agência'})`) };
+  const cl = cand[0];
+  const wt = inp.tipo_trabalho ? workTypes().find(w => iaNorm(w.name) === iaNorm(inp.tipo_trabalho)) || workTypes().find(w => iaNorm(w.name).includes(iaNorm(inp.tipo_trabalho))) : null;
+  if (inp.tipo_trabalho && !wt) return { erro: `tipo de trabalho "${inp.tipo_trabalho}" não existe`, tipos: workTypes().map(w => w.name) };
+  const deadlines = [];
+  for (const d of (Array.isArray(inp.deadlines) ? inp.deadlines : [])) {
+    const dia = String(d?.data || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return { erro: `data de deadline inválida: ${d?.data}` };
+    const hm = /^(\d{1,2})(?::?(\d{2}))?h?$/.exec(String(d?.hora || '19:00').trim()); if (!hm || +hm[1] > 23 || +(hm[2] || 0) > 59) return { erro: `hora inválida: ${d?.hora}` };
+    const k = Math.min(etapas.length, Math.max(1, Math.round(Number(d?.depois_da_etapa) || etapas.length)));
+    deadlines.push({ nome: String(d?.nome || '').trim(), dia, hora: `${pad(+hm[1])}:${pad(+(hm[2] || 0))}`, depois: k });
+  }
+  if (db.all('tempo_projects').some(p => !p.archived && p.client_id === cl.id && iaNorm(p.name) === iaNorm(nome))) return { erro: `já existe o projeto "${nome}" neste cliente` };
+  return { ok: true, cliente: cl, agencia: db.get('tempo_agencies', cl.agency_id) || null, nome, wt, valor: Number(inp.valor) > 0 ? Number(inp.valor) : null, horas: Number(inp.horas_estimadas) > 0 ? Number(inp.horas_estimadas) : null, notas: String(inp.observacoes || '').trim(), etapas, deadlines };
+}
+/* Grava o projeto do plano já confirmado pelo usuário. */
+function iaCriarProjeto(pl) {
+  const fee = typeof feeEligible === 'function' && feeEligible(pl.cliente.id);
+  const pay = (fee && statuses('payment').find(s => s.name === 'Fee')) || statuses('payment')[0];
+  const todo = statusByCat('work', 'todo');
+  const np = db.insert('tempo_projects', { name: pl.nome, client_id: pl.cliente.id, work_type_id: pl.wt?.id || null, project_type: null, description: '', notes: pl.notas, status_id: todo?.id || null, payment_status_id: pay?.id || null, deadline: null, deadline_original: null, deadline_time: null, budget: fee ? null : pl.valor, remaining_override: null, estimated_hours: pl.horas, revisions_included: null, archived: false }, true);
+  logEvent('project', np.id, 'created', 'Projeto criado pelo Tempo Intelligence');
+  const ids = pl.etapas.map((e, i) => db.insert('tempo_tasks', { project_id: np.id, parent_id: null, name: e.nome, status_id: todo?.id || null, status_inherited: true, work_type_id: pl.wt?.id || null, deadline: null, notes: '', order: i, depends_on: [], owner: null, est_min: e.horas ? Math.max(15, Math.round(e.horas * 4) * 15) : null }, true).id);
+  if (pl.deadlines.length) {
+    projEntregasSalvar(np.id, pl.deadlines.map(d => ({ id: uid(), nome: d.nome || 'Entrega', dia: d.dia, hora: d.hora, depois: ids[d.depois - 1] })));
+    projPrazoSincronizar(np.id);
+    const p2 = db.get('tempo_projects', np.id); if (p2 && p2.deadline) db.update('tempo_projects', np.id, { deadline_original: p2.deadline }, true);
+  }
+  db.emit();
+  return np;
+}
+function iaPlanoHTML(pl) {
+  const tag2 = `${pl.agencia && pl.agencia.name ? `<span class="muted">${esc(pl.agencia.name)} ›</span> ` : ''}<b>${esc(pl.cliente.name)}</b>`;
+  const seq = []; pl.etapas.forEach((e, i) => { seq.push(`<li><span class="ia-n mono">${i + 1}.</span> ${esc(e.nome)}${e.horas ? ` <span class="muted mono">${fmtH(e.horas * 36e5)}</span>` : ''}</li>`); pl.deadlines.filter(d => d.depois === i + 1).forEach(d => seq.push(`<li class="ia-dl">Deadline${d.nome ? ' · ' + esc(d.nome) : ''} <span class="mono">${fmtDate(d.dia)} ${d.hora}</span></li>`)); });
+  const extra = [pl.wt ? esc(pl.wt.name) : '', pl.valor ? fmtMoney(pl.valor) : '', pl.horas ? fmtH(pl.horas * 36e5) + ' estimadas' : ''].filter(Boolean).join(' · ');
+  return `<div class="ia-acao"><div class="ia-acao-h">Criar projeto</div><div class="ia-acao-t">${esc(pl.nome)}</div><div class="small">${tag2}${extra ? ` · <span class="muted">${extra}</span>` : ''}</div><ol>${seq.join('')}</ol>${pl.notas ? `<div class="small muted">${esc(pl.notas)}</div>` : ''}</div>`;
+}
+const IA_ACOES = { criar_projeto: { plano: iaPlanoProjeto, fazer: (pl) => { const np = iaCriarProjeto(pl); return { criado: true, projeto_id: np.id, projeto: np.name, cliente: pl.cliente.name, etapas: pl.etapas.length, deadlines: pl.deadlines.length }; }, html: iaPlanoHTML, ok: 'Criar projeto' } };
+const IA_RUN = { cadastros: iaCadastros, horas_trabalhadas: iaHoras, projetos: iaProjetos, recebimentos_pj: iaRecebimentos, despesas_pf: iaDespesas, todos: iaTodos, registros: iaRegistros };
 function iaExecutar(nome, inp) {
   try { const f = IA_RUN[nome]; if (!f) return { erro: 'consulta desconhecida' }; return f(inp || {}); }
   catch (e) { return { erro: String(e.message || e) }; }
 }
-const IA_ROTULO = { horas_trabalhadas: 'horas', projetos: 'projetos', recebimentos_pj: 'recebimentos', despesas_pf: 'despesas', todos: 'to-dos', registros: 'registros' };
+const IA_ROTULO = { cadastros: 'cadastros', criar_projeto: 'criar projeto', horas_trabalhadas: 'horas', projetos: 'projetos', recebimentos_pj: 'recebimentos', despesas_pf: 'despesas', todos: 'to-dos', registros: 'registros' };
 
 function iaSistema() {
   const h = new Date();
@@ -161,7 +224,7 @@ Regras:
 - PJ e PF ficam separados; só cruze se a pergunta pedir.
 - Não confunda correlação com causa.
 - Formato: frases curtas, negrito com **texto** e listas com "- ". Sem tabelas e sem títulos com #.
-- Você só lê os dados: não consegue alterar nada no app. Se pedirem uma alteração, diga onde fazer.`;
+- Você lê os dados e só pode CRIAR projetos novos (ferramenta criar_projeto). Antes, confira o cliente em cadastros. O app pede a confirmação do usuário: não peça confirmação por texto, chame a ferramenta direto quando tiver cliente, nome e etapas. Se faltar algo essencial, pergunte. Qualquer outra alteração: diga onde fazer no app.`;
 }
 
 /* ---------- conversa com o servidor ---------- */
@@ -169,13 +232,31 @@ async function iaToken() { try { return await bankToken(); } catch (e) { return 
 async function iaChamar(messages) {
   const token = await iaToken();
   if (!token) throw new Error('Entre na sua conta para usar o Tempo Intelligence.');
-  const r = await fetch('/api/ia/chat', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ system: iaSistema(), tools: IA_TOOLS, messages }) });
+  const pedir = () => fetch('/api/ia/chat', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ system: iaSistema(), tools: IA_TOOLS, messages }) });
+  /* conexão que cai no meio (no iPhone: "Load failed", ao sair do app ou bloquear a tela) tenta mais uma vez */
+  let r;
+  try { r = await pedir(); }
+  catch (e) {
+    await new Promise(ok => setTimeout(ok, 1500));
+    try { r = await pedir(); } catch (e2) { throw new Error('A conexão caiu antes da resposta chegar. No celular, isso acontece ao sair do app ou bloquear a tela enquanto a IA pensa. Tente de novo.'); }
+  }
   let j = {}; try { j = await r.json(); } catch (e) { /* resposta vazia */ }
   if (r.status === 501) throw new Error('Falta a chave da IA no servidor (ANTHROPIC_API_KEY no Vercel).');
+  if (r.status === 504) throw new Error('A IA demorou demais para responder. Tente de novo ou divida a pergunta.');
   if (!r.ok) throw new Error(j.error || 'A IA não respondeu (' + r.status + ').');
   return j;
 }
 
+/* Ação que grava: mostra o cartão e espera o usuário confirmar. */
+async function iaAcao(u) {
+  const A = IA_ACOES[u.name]; let pl;
+  try { pl = A.plano(u.input || {}); } catch (e) { return { erro: String(e.message || e) }; }
+  if (!pl.ok) return pl;
+  const ok = await new Promise(res => { IA.pendente = { html: A.html(pl), ok: A.ok, res }; IA.passo = ''; render(); setTimeout(() => { const m = document.getElementById('ia-msgs'); if (m) m.scrollTop = m.scrollHeight; }, 30); });
+  IA.pendente = null; IA.passo = 'Pensando…'; render();
+  if (!ok) return { cancelado: true, motivo: 'o usuário cancelou; nada foi gravado' };
+  try { const r = A.fazer(pl); toast('Projeto criado'); return r; } catch (e) { return { erro: String(e.message || e) }; }
+}
 async function iaPerguntar(texto) {
   texto = String(texto || '').trim(); if (!texto || IA.busy) return;
   let conv = iaConvAtual();
@@ -192,7 +273,12 @@ async function iaPerguntar(texto) {
       const usos = r.content.filter(c => c.type === 'tool_use');
       const ultima = i >= IA_MAX_RODADAS;
       IA.passo = 'Consultando ' + [...new Set(usos.map(u => IA_ROTULO[u.name] || u.name))].join(', ') + '…'; render();
-      conv.api.push({ role: 'user', content: usos.map(u => ({ type: 'tool_result', tool_use_id: u.id, content: ultima ? JSON.stringify({ erro: 'limite de consultas desta pergunta atingido; responda com o que já tem' }) : JSON.stringify(iaExecutar(u.name, u.input)) })) });
+      const resultados = [];
+      for (const u of usos) {
+        if (ultima) { resultados.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify({ erro: 'limite de consultas desta pergunta atingido; responda com o que já tem' }) }); continue; }
+        resultados.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(IA_ACOES[u.name] ? await iaAcao(u) : iaExecutar(u.name, u.input)) });
+      }
+      conv.api.push({ role: 'user', content: resultados });
       if (i > IA_MAX_RODADAS + 1) break;
     }
     conv.em = nowISO(); iaSalvar(conv);
@@ -216,6 +302,10 @@ function iaMd(t) {
   if (lista) html += '</ul>';
   return html;
 }
+function iaResultado(conv, id) {
+  for (const m of conv.api) if (m.role === 'user' && Array.isArray(m.content)) { const r = m.content.find(c => c.type === 'tool_result' && c.tool_use_id === id); if (r) { try { return JSON.parse(r.content); } catch (e) { return null; } } }
+  return null;
+}
 function iaMsgsHTML(conv) {
   if (!conv || !conv.api.length) return '';
   const out = [];
@@ -223,21 +313,24 @@ function iaMsgsHTML(conv) {
     if (m.role === 'user' && typeof m.content === 'string') out.push(`<div class="ia-msg eu">${esc(m.content)}</div>`);
     if (m.role === 'assistant') {
       const usos = (m.content || []).filter(c => c.type === 'tool_use');
-      if (usos.length) out.push(`<div class="ia-consulta">${icon('search', 'ico')} Consultou ${esc([...new Set(usos.map(u => IA_ROTULO[u.name] || u.name))].join(', '))}</div>`);
+      const cons = usos.filter(u => !IA_ACOES[u.name]);
+      if (cons.length) out.push(`<div class="ia-consulta">${icon('search', 'ico')} Consultou ${esc([...new Set(cons.map(u => IA_ROTULO[u.name] || u.name))].join(', '))}</div>`);
+      usos.filter(u => IA_ACOES[u.name]).forEach(u => { const r = iaResultado(conv, u.id); if (r && (r.criado || r.cancelado)) out.push(`<div class="ia-consulta">${icon(r.criado ? 'check' : 'x', 'ico')} ${r.criado ? 'Projeto criado: ' + esc(r.projeto) : 'Criação cancelada'}${r.criado && r.projeto_id && db.get('tempo_projects', r.projeto_id) ? ` <button class="btn sm" data-act="ia-proj" data-id="${r.projeto_id}" data-tip="Abre o projeto criado">Abrir</button>` : ''}</div>`); });
       const txt = (m.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
       if (txt) out.push(`<div class="ia-msg ia">${iaMd(txt)}</div>`);
     }
   });
   return out.join('');
 }
-const IA_SUGESTOES = ['Quanto recebi nos últimos 3 meses?', 'Quais projetos deram o menor R$/hora este ano?', 'Em que horário eu mais trabalho?', 'Quanto gastei por categoria no último mês?', 'O que está atrasado no to-do?'];
+const IA_SUGESTOES = ['Quanto recebi nos últimos 3 meses?', 'Crie um projeto com etapas num cliente', 'Quais projetos deram o menor R$/hora este ano?', 'Em que horário eu mais trabalho?', 'Quanto gastei por categoria no último mês?', 'O que está atrasado no to-do?'];
 
 VIEWS.intel = () => {
   const conv = iaConvAtual(); const convs = iaConvs();
   const lista = `<div class="ia-lista"><button class="btn primary sm" data-act="ia-nova" data-tip="Começa uma conversa nova">${icon('plus')} Nova conversa</button>${convs.length ? convs.map(c => `<div class="ia-conv ${conv && conv.id === c.id ? 'on' : ''}"><button class="ia-conv-t" data-act="ia-abrir" data-id="${c.id}" data-tip="${esc(fmtDateTime(c.em))}">${esc(c.titulo)}</button><button class="btn icon sm ghost" data-act="ia-apagar" data-id="${c.id}" data-tip="Apagar conversa" aria-label="Apagar conversa">${icon('trash')}</button></div>`).join('') : '<div class="muted small">As conversas ficam guardadas aqui.</div>'}</div>`;
-  const vazio = `<div class="ia-vazio"><h3>Pergunte sobre os seus dados</h3><p class="muted">Horas, projetos, recebimentos, despesas e to-dos. A IA só lê: não muda nada no app.</p><div class="ia-sug">${IA_SUGESTOES.map(s => `<button class="btn sm" data-act="ia-sug" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
+  const vazio = `<div class="ia-vazio"><h3>Pergunte sobre os seus dados</h3><p class="muted">Horas, projetos, recebimentos, despesas e to-dos. Ela também monta projetos novos com etapas, sempre pedindo sua confirmação antes de gravar.</p><div class="ia-sug">${IA_SUGESTOES.map(s => `<button class="btn sm" data-act="ia-sug" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
   const msgs = iaMsgsHTML(conv);
-  const passo = IA.busy ? `<div class="ia-consulta ia-pensando"><span class="ia-pt"></span>${esc(IA.passo)}</div>` : '';
+  const pend = IA.pendente ? `<div class="ia-confirma">${IA.pendente.html}<div class="row" style="gap:8px"><button class="btn primary" data-act="ia-sim" data-tip="Grava no app">${esc(IA.pendente.ok)}</button><button class="btn" data-act="ia-nao" data-tip="Não grava nada">Cancelar</button></div></div>` : '';
+  const passo = IA.pendente ? pend : IA.busy ? `<div class="ia-consulta ia-pensando"><span class="ia-pt"></span>${esc(IA.passo)}</div>` : '';
   const erro = IA.erro ? `<div class="banner danger">${icon('alert', 'ico')}<span class="grow">${esc(IA.erro)}</span></div>` : '';
   const caixa = `<div class="ia-caixa"><textarea id="ia-q" class="input" rows="2" placeholder="Pergunte, por exemplo: qual agência mais atrasou pagamentos?" ${IA.busy ? 'disabled' : ''}>${esc(IA.rascunho)}</textarea><button class="btn primary icon" data-act="ia-enviar" data-tip="Enviar (Enter)" aria-label="Enviar" ${IA.busy ? 'disabled' : ''}>${icon('play')}</button></div>`;
   const html = `<div class="ia-wrap">${lista}<section class="panel ia-chat"><div class="ia-msgs" id="ia-msgs">${msgs || (IA.busy ? '' : vazio)}${passo}</div>${erro}${caixa}</section></div>`;
@@ -246,6 +339,9 @@ VIEWS.intel = () => {
   } };
 };
 ACTIONS['ia-enviar'] = () => { const q = document.getElementById('ia-q'); if (q) iaPerguntar(q.value); };
+ACTIONS['ia-sim'] = () => { if (IA.pendente) IA.pendente.res(true); };
+ACTIONS['ia-nao'] = () => { if (IA.pendente) IA.pendente.res(false); };
+ACTIONS['ia-proj'] = (el) => openProject(el.dataset.id);
 ACTIONS['ia-sug'] = (el) => iaPerguntar(el.dataset.q);
 ACTIONS['ia-nova'] = () => { if (IA.busy) return; IA.conv = null; IA.erro = ''; IA.rascunho = ''; render(); };
 ACTIONS['ia-abrir'] = (el) => { if (IA.busy) return; const c = iaConvs().find(x => x.id === el.dataset.id); if (c) { IA.conv = JSON.parse(JSON.stringify(c)); IA.erro = ''; render(); setTimeout(() => { const m = document.getElementById('ia-msgs'); if (m) m.scrollTop = m.scrollHeight; }, 30); } };
