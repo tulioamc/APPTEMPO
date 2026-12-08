@@ -38,6 +38,8 @@ const noticeButtons = (n) => {
   // "Resolver": leva até onde o aviso se resolve (projeto, orçamento, despesa ou a sessão da pausa)
   const temDestino = (n.entity === 'project' && n.entity_id) || n.entity === 'quote' || n.entity === 'expense' || n.entity === 'reimb';
   if (base && temDestino && !base.includes('data-act="notice-open"')) base = base.replace('<div class="row gap-s">', `<div class="row gap-s"><button class="btn sm primary" data-act="notice-open" data-id="${n.id}" data-tip="Ir até o item para resolver">Resolver</button>`);
+  // V3.04.43: a IA explica o aviso e sugere o que fazer (faísca ao lado do texto, regra do Tulio)
+  if (base && typeof iaPerguntarAviso === 'function' && n.kind !== 'activity') base = base.replace(/<\/div>$/, `<button class="btn sm ghost ia-aviso-btn" data-act="notice-ia" data-id="${n.id}" data-tip="A IA explica este aviso e sugere o que fazer">Perguntar ${icon('faisca')}</button></div>`);
   if (!base || !n.data?.project_id) return base;
   return base.replace(/<\/div>$/, `<button class="btn sm icon ghost" data-act="notice-play" data-id="${n.id}" data-tip="Começar registro" aria-label="Começar registro">${icon('play')}</button></div>`);
 };

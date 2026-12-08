@@ -197,3 +197,64 @@ IA_TOOLS.push(
     input_schema: { type: 'object', properties: { tipo: IA_TIPO_PROP, id: { type: 'string' }, mover_para_agencia_id: { type: 'string' } }, required: ['tipo', 'id'] } },
   { name: 'criar_todo', description: 'Cria um to-do ou compromisso (compromisso = com dia e hora, vira bloco no calendário). O app pede confirmação.',
     input_schema: { type: 'object', properties: { titulo: { type: 'string' }, dia: { type: 'string', description: 'AAAA-MM-DD' }, hora: { type: 'string', description: '00:00' }, compromisso: { type: 'boolean' }, duracao: { type: 'string', description: '00:00' }, observacao: { type: 'string' } }, required: ['titulo'] } });
+
+/* ---------- cronômetro (V3.04.43) ---------- */
+const iaEntNome = (e) => { const p = db.get('tempo_projects', e.project_id); const t = db.get('tempo_tasks', e.task_id); return [p ? p.name : (e.notes || 'Sem projeto'), t ? t.name : ''].filter(Boolean).join(' › '); };
+function iaCronometroEstado() {
+  const abertos = typeof openEntries === 'function' ? openEntries() : [];
+  return { abertos: abertos.map(e => ({ id: e.id, o_que: iaEntNome(e), estado: e.state === 'running' ? 'contando' : 'pausado', tempo: fmtH(entryMs(e)) })) };
+}
+function iaPlanoCronometro(inp) {
+  const acao = String(inp.acao || ''); const abertos = typeof openEntries === 'function' ? openEntries() : [];
+  const rodando = abertos.find(e => e.state === 'running') || null;
+  if (['pausar', 'encerrar'].includes(acao) && !abertos.length) return { erro: 'não há registro aberto' };
+  if (acao === 'pausar' && !rodando) return { erro: 'nenhum registro está contando agora' };
+  if (acao === 'retomar') { const alvo = (inp.registro_id && abertos.find(e => e.id === inp.registro_id)) || abertos.find(e => e.state === 'paused'); if (!alvo) return { erro: 'não há registro pausado' }; if (rodando) return { erro: `já tem um contando (${iaEntNome(rodando)}): use trocar` }; return { ok: true, acao, alvo }; }
+  if (acao === 'pausar' || acao === 'encerrar') return { ok: true, acao, rodando, abertos };
+  if (!['iniciar', 'trocar'].includes(acao)) return { erro: 'acao deve ser iniciar, trocar, pausar, retomar ou encerrar' };
+  let t = inp.tarefa_id ? db.get('tempo_tasks', inp.tarefa_id) : null; if (inp.tarefa_id && !t) return { erro: 'tarefa_id não existe; use buscar tipo tarefa' };
+  const p = db.get('tempo_projects', inp.projeto_id || t?.project_id); if (!p) return { erro: 'diga o projeto_id (use buscar tipo projeto) ou a tarefa_id' };
+  if (t && t.project_id !== p.id) return { erro: 'a tarefa não é desse projeto' };
+  const principal = t && t.parent_id ? db.get('tempo_tasks', t.parent_id) : t;
+  if (rodando && rodando.project_id === p.id && (rodando.task_id || null) === (t?.id || null)) return { erro: 'já está contando nisso' };
+  return { ok: true, acao: acao === 'trocar' && !rodando ? 'iniciar' : acao, p, t, principal, rodando, abertos };
+}
+function iaFazerCronometro(pl) {
+  if (pl.acao === 'pausar') { pauseEntry(pl.rodando); db.emit(); return { feito: true, msg: `Pausado: ${iaEntNome(pl.rodando)}` }; }
+  if (pl.acao === 'retomar') { resumeEntry(pl.alvo); db.emit(); return { feito: true, msg: `Voltou a contar: ${iaEntNome(pl.alvo)}` }; }
+  if (pl.acao === 'encerrar') return (async () => { for (const e of pl.abertos) await stopEntryAsk(e); db.emit(); return { feito: true, msg: `Encerrado: ${pl.abertos.map(iaEntNome).join(', ')}` }; })();
+  if (pl.acao === 'trocar') { switchTo(pl.p, pl.t?.id || null); return { feito: true, msg: `Agora em ${iaEntNome({ project_id: pl.p.id, task_id: pl.t?.id })}` }; }
+  // iniciar: encerra o que estiver aberto (regra do play: encerrar e começar do zero) e começa
+  return (async () => {
+    for (const e of pl.abertos) await stopEntryAsk(e);
+    const c = clientOf(pl.p);
+    const e = startEntry({ agency_id: c?.agency_id || null, client_id: c?.id || null, project_id: pl.p.id, task_id: pl.t?.id || null, revision_id: null, notes: '' });
+    db.emit(); if (!e) return { erro: 'não deu para iniciar' };
+    return { feito: true, msg: `Contando: ${iaEntNome(e)}` };
+  })();
+}
+function iaCronometroHTML(pl) {
+  const rot = { iniciar: 'Iniciar registro', trocar: 'Trocar de tarefa', pausar: 'Pausar', retomar: 'Retomar', encerrar: 'Encerrar' }[pl.acao];
+  const alvo = pl.p ? iaEntNome({ project_id: pl.p.id, task_id: pl.t?.id }) : pl.alvo ? iaEntNome(pl.alvo) : pl.rodando ? iaEntNome(pl.rodando) : '';
+  const cli = pl.p ? [iaAgNome(db.get('tempo_clients', pl.p.client_id)?.agency_id), iaClNome(pl.p.client_id)].filter(Boolean).join(' › ') : '';
+  const obs = pl.acao === 'iniciar' && pl.abertos.length ? `Encerra antes: ${pl.abertos.map(e => `${iaEntNome(e)} (${fmtH(entryMs(e))})`).join(', ')}` : pl.acao === 'trocar' && pl.rodando ? `${iaEntNome(pl.rodando)} fica aberto, parado, até você voltar.` : pl.acao === 'encerrar' ? pl.abertos.map(e => `${iaEntNome(e)} · ${fmtH(entryMs(e))}`).join(', ') : '';
+  return `<div class="ia-acao"><div class="ia-acao-h">Cronômetro · ${rot}</div><div class="ia-acao-t">${esc(pl.acao === 'encerrar' ? 'Encerrar registro' + (pl.abertos.length > 1 ? 's' : '') : alvo)}</div>${cli ? `<div class="small muted">${esc(cli)}</div>` : ''}${obs ? `<div class="small">${esc(obs)}</div>` : ''}</div>`;
+}
+IA_ACOES.cronometro = { plano: iaPlanoCronometro, fazer: iaFazerCronometro, html: iaCronometroHTML, ok: (pl) => ({ iniciar: 'Iniciar', trocar: 'Trocar', pausar: 'Pausar', retomar: 'Retomar', encerrar: 'Encerrar' })[pl.acao] };
+IA_RUN.cronometro_agora = iaCronometroEstado;
+Object.assign(IA_ROTULO, { cronometro: 'cronômetro', cronometro_agora: 'cronômetro' });
+IA_TOOLS.push(
+  { name: 'cronometro_agora', description: 'Mostra os registros abertos agora (contando ou pausados) no cronômetro.', input_schema: { type: 'object', properties: {} } },
+  { name: 'cronometro', description: 'Controla o cronômetro do Time Sheet. iniciar: encerra o que estiver aberto e começa no projeto/tarefa. trocar: a sessão atual fica aberta e parada e começa a outra (voltar depois). pausar, retomar e encerrar agem no registro aberto. Ache projeto_id/tarefa_id com buscar. O app pede confirmação.',
+    input_schema: { type: 'object', properties: { acao: { type: 'string', enum: ['iniciar', 'trocar', 'pausar', 'retomar', 'encerrar'] }, projeto_id: { type: 'string' }, tarefa_id: { type: 'string' }, registro_id: { type: 'string', description: 'só para retomar um registro pausado específico' } }, required: ['acao'] } });
+
+/* ---------- Perguntar no aviso (V3.04.43) ---------- */
+function iaPerguntarAviso(n) {
+  if (IA.busy) return toast('A IA ainda está respondendo a outra pergunta.');
+  if (!IA.layer) { if (S.route === 'intel') go('timesheet'); ACTIONS['ia-modal'](); }
+  IA.conv = null; IA.erro = ''; IA.rascunho = '';
+  const pid = n.data?.project_id || (n.entity === 'project' ? n.entity_id : null); const p = pid ? db.get('tempo_projects', pid) : null;
+  const q = `Sobre este aviso: "${n.title}"${n.body ? ` (${n.body})` : ''}${p ? `, projeto ${p.name} (id ${p.id})` : ''}. Explique em 2 ou 3 linhas o que está acontecendo, com os números, e sugira o que fazer. Se der para resolver com uma ação sua, proponha a ação.`;
+  iaPerguntar(q);
+}
+ACTIONS['notice-ia'] = (el) => { const n = db.get('tempo_notices', el.dataset.id); if (n) iaPerguntarAviso(n); };

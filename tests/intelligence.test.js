@@ -5,7 +5,7 @@ function setup(extra = {}) {
   const m = load(['js/store.js', 'js/domain.js', 'js/intelligence.js', ...(extra.__files || [])], ['db', 'iaExecutar', 'iaPerguntar', 'iaMd', 'IA', 'VIEWS', 'iaConvs', 'IA_TOOLS', 'iaAcao'],
     { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, toast() {}, render() {}, icon: () => '', confirmBox: async () => true,
       statusCat: (id) => m.db.get('tempo_status_options', id)?.category, bankToken: async () => 'tk', ...extra });
-  m.db.data = m.db.empty(); m.db.loaded = true;
+  m.db.data = m.db.empty(); m.db.loaded = true; const vmctx = m.ctx; m.ctx = new Proxy({}, { get: (_, k) => require('vm').runInContext(String(k), vmctx) });
   const D = m.db;
   D.insert('tempo_status_options', { id: 's1', kind: 'project', name: 'Em andamento', category: 'active' }, true);
   D.insert('tempo_agencies', { id: 'ag', name: 'Agência X' }, true);
@@ -142,4 +142,23 @@ test('alterar valor do projeto, arquivar cliente e criar compromisso', async () 
   const c = await resolveCartao(t, t.iaAcao({ name: 'criar_todo', input: { titulo: 'Reunião', dia: '2026-12-10', hora: '14h', compromisso: true } }));
   const n = t.db.get('tempo_notices', (await c).id); assert.equal(n.data.due, '2026-12-10T14:00'); assert.equal(n.data.compromisso, true);
   assert.equal(chamadas.length, 0, 'sem senha fora de excluir');
+});
+
+// V3.04.43: caderno (contas do app) e cronômetro pela IA
+test('caderno: fatos por etapa e cliente; prompt leva caderno e correções', () => {
+  const t = setup({ __files: ['js/view-registry.js', 'js/intelligence-acoes.js', 'js/intelligence-caderno.js'], fmtDate: (d) => d });
+  const D = t.db; const hoje = new Date(); const dia = (k, h) => new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - k, h).toISOString();
+  ['p1', 'p1'].forEach((p, i) => { D.insert('tempo_tasks', { id: 'tk' + i, project_id: p, name: 'Storyboard', est_min: 240 }, true);
+    D.insert('tempo_time_entries', { id: 'en' + i, project_id: p, task_id: 'tk' + i, state: 'done', segments: [{ s: dia(i + 1, 9), e: dia(i + 1, 15) }] }, true); });
+  const f = t.ctx.iaFatos({});
+  const sb = f.etapas.find(x => x.etapa === 'Storyboard'); assert.equal(sb.vezes, 2); assert.equal(sb.media_real, '06:00'); assert.equal(sb.estouro_pct, 50);
+  assert.equal(f.clientes[0].cliente, 'Cliente Y');
+  D.setSetting('iaCaderno', { semanal: { em: '2026-12-08T10:00:00Z', texto: '- Storyboard leva 06:00' }, correcoes: 'Agência X paga em 60 dias' });
+  const sys = t.ctx.iaSistema(null); assert.match(sys, /Storyboard leva 06:00/); assert.match(sys, /CORREÇÕES DO USUÁRIO/);
+});
+test('cronômetro: plano de iniciar encerra o aberto; sem registro não pausa', () => {
+  const t = setup({ __files: ['js/view-registry.js', 'js/intelligence-acoes.js'], fmtDate: (d) => d });
+  assert.ok(t.ctx.iaPlanoCronometro({ acao: 'pausar' }).erro);
+  const pl = t.ctx.iaPlanoCronometro({ acao: 'iniciar', projeto_id: 'p1' }); assert.equal(pl.ok, true); assert.equal(pl.p.id, 'p1');
+  assert.ok(t.ctx.iaPlanoCronometro({ acao: 'iniciar' }).erro, 'sem projeto pede o id');
 });

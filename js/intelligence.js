@@ -227,8 +227,8 @@ Regras:
 - PJ e PF ficam separados; só cruze se a pergunta pedir.
 - Não confunda correlação com causa.
 - Formato: frases curtas, negrito com **texto** e listas com "- ". Sem tabelas e sem títulos com #.
-- Você pode mexer no app: criar projeto (criar_projeto, confira o cliente em cadastros), criar to-do ou compromisso (criar_todo), alterar campos (alterar), arquivar (arquivar) e excluir (excluir). Antes de alterar, arquivar ou excluir, use buscar para pegar o id certo; se houver itens com o mesmo nome, escolha pelas contagens (clientes, projetos, registros, valor) e diga qual escolheu.
-- O app mostra um cartão de confirmação (e pede a senha para excluir agência, cliente ou projeto): não peça confirmação por texto, chame a ferramenta direto. Se faltar algo essencial, pergunte. Só mande o usuário fazer na mão o que nenhuma ferramenta cobre.${conv && conv.contexto ? `
+- Você pode mexer no app: criar projeto (criar_projeto, confira o cliente em cadastros), criar to-do ou compromisso (criar_todo), iniciar, trocar, pausar ou encerrar o cronômetro (cronometro; veja antes cronometro_agora), alterar campos (alterar), arquivar (arquivar) e excluir (excluir). Antes de alterar, arquivar ou excluir, use buscar para pegar o id certo; se houver itens com o mesmo nome, escolha pelas contagens (clientes, projetos, registros, valor) e diga qual escolheu.
+- O app mostra um cartão de confirmação (e pede a senha para excluir agência, cliente ou projeto): não peça confirmação por texto, chame a ferramenta direto. Se faltar algo essencial, pergunte. Só mande o usuário fazer na mão o que nenhuma ferramenta cobre.${typeof iaCadernoPrompt === 'function' ? iaCadernoPrompt() : ''}${conv && conv.contexto ? `
 
 O usuário abriu esta conversa a partir de uma tela do app. Considere o que está nela (texto visível, pode estar cortado):
 <tela>
@@ -269,7 +269,7 @@ async function iaAcao(u) {
   const sb = ok && A.senha ? A.senha(pl) : null;
   if (sb) ok = !!(await senhaBox(sb));
   if (!ok) return { cancelado: true, motivo: sb ? 'o usuário não confirmou a senha; nada foi feito' : 'o usuário cancelou; nada foi gravado' };
-  try { const r = await A.fazer(pl); toast(r.msg || 'Projeto criado'); return r; } catch (e) { return { erro: String(e.message || e) }; }
+  try { const r = await A.fazer(pl); if (!r.erro) toast(r.msg || 'Projeto criado'); return r; } catch (e) { return { erro: String(e.message || e) }; }
 }
 async function iaPerguntar(texto) {
   texto = String(texto || '').trim(); if (!texto || IA.busy) return;
@@ -330,7 +330,7 @@ function iaPrint() {
 const IA_PRECO = { 'claude-sonnet-5-5': [2, 10, 2.5, 0.1], 'claude-haiku-5-5': [0.1, 0.5, 0.125, 0.01], 'claude-opus-5-5': [4, 20, 5, 0.2], 'gpt-4o-mini': [0.15, 0.6, 0, 0] };
 const iaPreco = (m) => IA_PRECO[Object.keys(IA_PRECO).find(k => String(m || '').startsWith(k))] || IA_PRECO['claude-sonnet-5-5'];
 function iaCustoUSD(m, u) { const p = iaPreco(m); return ((u.input_tokens || 0) * p[0] + (u.output_tokens || 0) * p[1] + (u.cache_creation_input_tokens || 0) * p[2] + (u.cache_read_input_tokens || 0) * p[3]) / 1e6; }
-const IA_ORIGEM = { intel: 'Intelligence', perguntar: 'Perguntar (topo)', exames: 'Leitura de exames', orcamento: 'Escopo do orçamento', whatsapp: 'Prints do WhatsApp', outro: 'Outro' };
+const IA_ORIGEM = { intel: 'Intelligence', perguntar: 'Perguntar (topo)', exames: 'Leitura de exames', orcamento: 'Escopo do orçamento', whatsapp: 'Prints do WhatsApp', caderno: 'Caderno (semanal e do mês)', aviso: 'Perguntar no aviso', outro: 'Outro' };
 function iaRegistrarUso({ usage, model, origem = 'outro', q = '', n = 0, img = false, conv = null, chamadas = 1 }) {
   if (!usage) return;
   const u = usage; const usd = iaCustoUSD(model, u);
@@ -510,7 +510,7 @@ VIEWS.intel = () => {
   const passo = IA.pendente ? pend : IA.busy ? `<div class="ia-consulta ia-pensando"><span class="ia-pt"></span>${esc(IA.passo)}</div>` : '';
   const erro = IA.erro ? `<div class="banner danger">${icon('alert', 'ico')}<span class="grow">${esc(IA.erro)}</span></div>` : '';
   const caixa = `<div class="ia-caixa"><textarea id="ia-q" class="input" rows="2" placeholder="Pergunte, por exemplo: qual agência mais atrasou pagamentos?" ${IA.busy ? 'disabled' : ''}>${esc(IA.rascunho)}</textarea><button class="btn primary icon" data-act="ia-enviar" data-tip="Enviar (Enter)" aria-label="Enviar" ${IA.busy ? 'disabled' : ''}>${icon('play')}</button></div>`;
-  const html = `<div class="ia-wrap">${lista}<section class="panel ia-chat"><div class="ia-msgs" id="ia-msgs">${msgs || (IA.busy ? '' : vazio)}${passo}</div>${erro}${caixa}</section></div>`;
+  const html = `<div class="ia-wrap">${lista}<section class="panel ia-chat"><div class="ia-msgs" id="ia-msgs">${msgs || (IA.busy ? '' : vazio)}${passo}</div>${erro}${caixa}</section></div>${typeof iaCadernoHTML === 'function' ? iaCadernoHTML() : ''}`;
   return { title: 'Tempo Intelligence', actions: '', html, after: () => {
     const q = document.getElementById('ia-q'); if (q && !q.dataset.ok) { q.dataset.ok = '1'; q.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); iaPerguntar(q.value); } }); q.addEventListener('input', () => { IA.rascunho = q.value; }); }
   } };
