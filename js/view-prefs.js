@@ -4,7 +4,7 @@
 const PREF_TABS = [['valorhora', 'Valor da hora', 'money'], ['appearance', 'Aparência', 'gear'], ['types', 'Tipos de trabalho', 'tag'], ['extypes', 'Tipos de despesa', 'layers'], ['programs', 'Programas', 'tag'], ['status', 'Status', 'spin'], ['reminders', 'Lembretes', 'bell'], ['timesheet', 'Time Sheet', 'clock'], ['periods', 'Férias e viagens', 'cal'], ['data', 'Dados e backup', 'db'], ['integrations', 'Integrações', 'layers']];
 VIEWS.prefs = () => {
   const body = { valorhora: prefValorHora, appearance: prefAppearance, types: prefTypes, extypes: prefExTypes, programs: programasPanel, status: prefStatus, reminders: prefReminders, timesheet: prefTimesheet, periods: prefPeriods, data: prefData, integrations: prefIntegrations }[S.pref]();
-  return { title: 'Configurações', html: `<div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn sm" data-act="go" data-route="import">Importar do Notion</button></div><div class="pref-layout"><nav class="pref-nav">${PREF_TABS.map(([k, l, i]) => `<button class="nav-btn ${S.pref === k ? 'active' : ''}" data-act="pref-tab" data-v="${k}">${icon(i)}<span>${l}</span></button>`).join('')}</nav><div class="stack" style="min-width:0">${body}${logRetentionPanel()}</div></div>` };
+  return { title: 'Configurações', html: `<div class="pref-layout"><nav class="pref-nav">${PREF_TABS.map(([k, l, i]) => `<button class="nav-btn ${S.pref === k ? 'active' : ''}" data-act="pref-tab" data-v="${k}">${icon(i)}<span>${l}</span></button>`).join('')}</nav><div class="stack" style="min-width:0">${body}${S.pref === 'data' ? logRetentionPanel() : ''}</div></div>` };
 };
 ACTIONS['pref-tab'] = (el) => { S.pref = el.dataset.v; render(); };
 /* Férias (não geram aviso) e viagens (compras no período viram Viagem no extrato). Feriados ficam listados. */
@@ -29,22 +29,13 @@ ACTIONS['per-del'] = (el) => { const k = el.dataset.k, arr = (db.setting(k, []) 
 
 function prefAppearance() {
   const th = db.setting('theme', 'system'), ac = db.setting('accent', 'cobalto'), fo = db.setting('font', 'sora'), fs = db.setting('fontSize', 14), rd = db.setting('radius', DEFAULT_RADIUS), rp = db.setting('rowPad', 3), rf = db.setting('rowPadFin', 0);
-  return `<div class="panel"><div class="panel-h"><h3>Tema</h3></div><div class="panel-b stack">
-    <div class="seg">${[['system', 'Sistema'], ['light', 'Claro'], ['dark', 'Escuro']].map(([k, l]) => `<button class="${th === k ? 'on' : ''}" data-act="set" data-k="theme" data-v="${k}">${l}</button>`).join('')}</div>
-    <div class="field"><span class="lbl">Cor de destaque</span><div class="row">${Object.entries(ACCENTS).map(([k, [c]]) => `<button class="swatch ${ac === k ? 'on' : ''}" style="background:${c};width:30px;height:30px" data-act="set" data-k="accent" data-v="${k}" data-tip="${k}" aria-label="${k}"></button>`).join('')}</div></div>
-  </div></div>
-  <div class="panel"><div class="panel-h"><h3>Texto</h3></div><div class="panel-b stack">
-    <div class="field"><label for="pf-font">Fonte</label><select id="pf-font" class="input" style="max-width:360px" data-on="set" data-k="font">${Object.entries(FONTS).map(([k, [l]]) => `<option value="${k}" ${fo === k ? 'selected' : ''}>${l}</option>`).join('')}${Object.entries(customFontsOf()).map(([k, f]) => `<option value="${k}" ${fo === k ? 'selected' : ''}>${esc(f.label)}</option>`).join('')}</select>
-      <span class="hint">A BR Sonoma é uma fonte paga da Brink e não está no Google Fonts. Ela aparece se estiver instalada no aparelho; senão, o app usa a Manrope, que tem desenho parecido. Na versão publicada dá para incluir a BR Sonoma se você tiver a licença web.</span></div>
+  /* V3.04.35 — revisão das Preferências: saíram Tema/Cor de destaque, Fonte, Temas e Raio dos cards (o visual v3 é fixo; o que já estava salvo continua aplicado) */
+  return `<div class="panel"><div class="panel-h"><h3>Texto</h3></div><div class="panel-b stack">
     <div class="field"><label for="pf-fs">Tamanho do texto: <span class="mono">${fs}px</span></label><input id="pf-fs" type="range" min="12" max="18" step="1" value="${fs}" data-on="set" data-k="fontSize" style="max-width:360px;accent-color:var(--accent)"></div>
     <div class="field"><label for="pf-rp">Altura das linhas: clientes, trabalhos e geral <span class="mono">${rp}px</span></label><input id="pf-rp" type="range" min="0" max="12" step="1" value="${rp}" data-on="set" data-k="rowPad" style="max-width:360px;accent-color:var(--accent)"><span class="hint">3 = padrão.</span><div class="field"><span class="lbl">Prévia</span><div style="max-width:420px;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden"><table class="grid" style="width:100%"><thead><tr><th>Cliente</th><th>Trabalho</th><th>Status</th></tr></thead><tbody><tr><td>LEAN</td><td>KV Magrão</td><td>Em andamento</td></tr><tr><td>BAQUESOLTO</td><td>FILME</td><td>Concluído</td></tr></tbody></table></div></div></div><div class="field"><label for="pf-rf">Altura das linhas: financeiro <span class="mono">${rf}px</span></label><input id="pf-rf" type="range" min="0" max="12" step="1" value="${rf}" data-on="set" data-k="rowPadFin" style="max-width:360px;accent-color:var(--accent)"><span class="hint">0 = bem fina, para ver mais lançamentos na tela.</span><div class="field"><span class="lbl">Prévia</span><div style="max-width:420px;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden"><table class="grid fin" style="width:100%"><thead><tr><th>Data</th><th>Projeto</th><th>Valor</th></tr></thead><tbody><tr><td>13/10</td><td>KV Magrão</td><td>R$ 19.700,00</td></tr><tr><td>15/10</td><td>Enxoval de Motion</td><td>R$ 8.000,00</td></tr></tbody></table></div></div></div>
     <div class="field"><span class="lbl">Prévia</span><div style="max-width:420px;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden"><table class="grid" style="width:100%"><thead><tr><th>Nome</th><th>Data</th><th>Valor</th></tr></thead><tbody><tr><td>Aloma</td><td class="mono small">13/10</td><td class="num">R$ 1.960,00</td></tr><tr><td>Homero</td><td class="mono small">13/10</td><td class="num">R$ 1.250,00</td></tr><tr><td>Raquel</td><td class="mono small">13/10</td><td class="num">R$ 1.500,00</td></tr></tbody></table></div></div>
   </div></div>
-  ${themePanelHTML()}
-  <div class="panel"><div class="panel-h"><h3>Cards</h3></div><div class="panel-b stack">
-    <div class="field"><label for="pf-rd">Raio das bordas (px)</label><div class="row"><input id="pf-rd" type="number" min="0" max="28" step="1" class="input" style="width:100px" value="${rd}" data-on="set" data-k="radius"><button class="btn sm" data-act="set" data-k="radius" data-v="${DEFAULT_RADIUS}">Restaurar padrão (${DEFAULT_RADIUS}px)</button></div></div>
-    <div class="row"><div class="kpi" style="width:200px"><span class="k">Exemplo</span><span class="v">12,5 h</span><span class="s">prévia do card</span></div></div>
-  </div></div>`;
+`;
 }
 ACTIONS.set = (el) => { let v = el.dataset.v; if (['radius', 'fontSize', 'rowPad', 'rowPadFin'].includes(el.dataset.k)) v = Number(v); db.setSetting(el.dataset.k, v); };
 CHANGES['set-bool'] = (el) => { db.setSetting(el.dataset.k, !!el.checked); };
@@ -56,9 +47,9 @@ function optionRows(list, kind) {
     <span style="white-space:nowrap;overflow:hidden">${tag(o.name, o.color, { pill: kind !== 'wt' })}</span>
     <input class="input sm" value="${esc(o.name)}" data-on="opt" data-t="${kind === 'wt' ? 'tempo_work_types' : 'tempo_status_options'}" data-id="${o.id}" data-k="name" aria-label="Nome">
     ${kind !== 'wt' ? `<select class="input sm" data-on="opt" data-t="tempo_status_options" data-id="${o.id}" data-k="category" aria-label="Significado">${({ work: [['todo', 'A fazer'], ['active', 'Em andamento'], ['done', 'Concluído'], ['cancelled', 'Cancelado']], payment: [['open', 'Em aberto'], ['closed', 'Quitado']], quote: [['open', 'Em aberto'], ['won', 'Aprovado'], ['lost', 'Perdido']] })[kind].map(([v, l]) => `<option value="${v}" ${o.category === v ? 'selected' : ''}>${l}</option>`).join('')}</select>` : ''}
-    <button class="btn sm icon ghost" data-act="opt-move" data-kind="${kind}" data-id="${o.id}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir">${icon('chevU')}</button>
-    <button class="btn sm icon ghost" data-act="opt-move" data-kind="${kind}" data-id="${o.id}" data-d="1" ${i === list.length - 1 ? 'disabled' : ''} aria-label="Descer">${icon('chevD')}</button>
-    ${kind === 'wt' ? `<button class="btn sm ghost" data-act="wt-arch" data-id="${o.id}">${o.archived ? 'Reativar' : 'Arquivar'}</button>` : `<button class="btn sm icon ghost" data-act="opt-del" data-id="${o.id}" aria-label="Excluir">${icon('trash')}</button>`}
+    <button class="btn sm icon ghost" data-act="opt-move" data-kind="${kind}" data-id="${o.id}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir" data-tip="Subir">${icon('chevU')}</button>
+    <button class="btn sm icon ghost" data-act="opt-move" data-kind="${kind}" data-id="${o.id}" data-d="1" ${i === list.length - 1 ? 'disabled' : ''} aria-label="Descer" data-tip="Descer">${icon('chevD')}</button>
+    ${kind === 'wt' ? `<button class="btn sm ghost" data-act="wt-arch" data-id="${o.id}">${o.archived ? 'Reativar' : 'Arquivar'}</button>` : `<button class="btn sm icon ghost" data-act="opt-del" data-id="${o.id}" aria-label="Excluir" data-tip="Excluir este status">${icon('trash')}</button>`}
   </div>`).join('');
 }
 function wtRows(list) {
@@ -66,8 +57,8 @@ function wtRows(list) {
     <button class="swatch fill" style="${cssTb(o.color)};flex:none" data-act="opt-color" data-t="tempo_work_types" data-id="${o.id}" data-tip="Mudar cor" aria-label="Mudar cor"></button>
     <span style="white-space:nowrap;overflow:hidden">${tag(o.name, o.color, { pill: false })}</span>
     <input class="input sm" value="${esc(o.name)}" data-on="opt" data-t="tempo_work_types" data-id="${o.id}" data-k="name" aria-label="Nome">
-    <button class="btn sm icon ghost" data-act="opt-move" data-kind="wt" data-id="${o.id}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir">${icon('chevU')}</button>
-    <button class="btn sm icon ghost" data-act="opt-move" data-kind="wt" data-id="${o.id}" data-d="1" ${i === list.length - 1 ? 'disabled' : ''} aria-label="Descer">${icon('chevD')}</button>
+    <button class="btn sm icon ghost" data-act="opt-move" data-kind="wt" data-id="${o.id}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir" data-tip="Subir">${icon('chevU')}</button>
+    <button class="btn sm icon ghost" data-act="opt-move" data-kind="wt" data-id="${o.id}" data-d="1" ${i === list.length - 1 ? 'disabled' : ''} aria-label="Descer" data-tip="Descer">${icon('chevD')}</button>
     <button class="btn sm" data-act="wt-merge" data-id="${o.id}">Mesclar</button>
     <button class="btn sm" data-act="wt-arch" data-id="${o.id}">Arquivar</button>
   </div>`).join('');
@@ -189,7 +180,7 @@ function prefReminders() {
     </div>
     <div class="small muted">${remSummary(r)}</div>
   </div>`;
-  return `<div class="banner info small">${icon('bell')}<span class="grow">Os lembretes aparecem dentro do app enquanto ele estiver aberto. ${perm === 'granted' ? 'Notificações do sistema permitidas.' : perm === 'denied' ? 'Notificações do sistema bloqueadas neste navegador.' : 'Notificações do sistema (fora do app) dependem do navegador e, no iPhone, do app instalado na Tela de Início — vão funcionar na versão publicada na Vercel.'}</span>${perm === 'default' ? `<button class="btn sm" data-act="rem-perm">Permitir notificações</button>` : ''}</div>
+  return `<div class="banner info small">${icon('bell')}<span class="grow">Os lembretes aparecem dentro do app enquanto ele estiver aberto. ${perm === 'granted' ? 'Notificações do sistema permitidas.' : perm === 'denied' ? 'Notificações do sistema bloqueadas neste navegador.' : 'Notificações do sistema (fora do app) dependem do navegador e, no iPhone, do app instalado na Tela de Início.'}</span>${perm === 'default' ? `<button class="btn sm" data-act="rem-perm">Permitir notificações</button>` : ''}</div>
   <div class="row between"><span class="lbl">Lembretes de tempo</span><button class="btn primary sm" data-act="rem-new">${icon('plus')} Novo lembrete</button></div>
   ${pending.map(card).join('') || '<div class="empty small">Nenhum lembrete.</div>'}
   ${done.length ? `<div class="lbl">Concluídos (lembretes únicos já disparados)</div>${done.map(r => `<div class="row subtle-box small"><span class="grow">${esc(r.name)} · ${fmtDateTime(r.lastFired)}</span><button class="btn sm" data-act="rem-reopen" data-id="${r.id}">Reativar</button><button class="btn sm icon ghost" data-act="rem-del" data-id="${r.id}" aria-label="Excluir">${icon('trash')}</button></div>`).join('')}` : ''}`;
@@ -216,11 +207,8 @@ function prefTimesheet() {
     <div class="stack small" style="gap:6px"><b>De onde vem a detecção</b>
       <div class="row"><span class="dot live"></span>Computador suspenso ou app fechado — sempre ativo.</div>
       <div class="row"><span class="dot ${idleDetector ? 'live' : ''}"></span>Mouse e teclado parados (Chrome/Edge no Mac) — ${idleDetector ? 'ativo' : `<button class="btn sm" data-act="idle-on">Ativar</button>`}</div>
-      <div class="row"><span class="dot"></span>App em uso (ex.: WhatsApp) e ociosidade em qualquer navegador — virá com o app de Mac.</div>
+      <div class="row"><span class="dot ${typeof isMacApp === 'function' && isMacApp() ? 'live' : ''}"></span>App em uso (ex.: WhatsApp) e ociosidade — pelo app do Mac${typeof isMacApp === 'function' && isMacApp() ? ', ativo' : ' (abra o Tempo no app do Mac)'}.</div>
     </div>
-  </div></div>
-  <div class="panel"><div class="panel-h"><h3>Regras do cronômetro</h3></div><div class="panel-b stack small">
-    <div>• Só pode haver uma sessão ativa ou pausada por vez.</div><div>• A duração é calculada pelos horários de início e fim de cada intervalo, não por um contador.</div><div>• Tempo pausado não entra no total.</div><div>• Toda correção guarda os horários anteriores e o motivo.</div>
   </div></div>`;
 }
 
@@ -228,16 +216,15 @@ ACTIONS['idle-on'] = async () => { if (await startIdleDetection(true)) { toast('
 function prefData() {
   return `<div class="panel"><div class="panel-h"><h3>Onde os dados ficam</h3></div><div class="panel-b stack">
     <div class="row"><span class="dot mem"></span><b>${db.adapter.label}</b><span class="muted small">— ${db.adapter.persistent ? 'salvo no banco online' : 'nada é salvo; recarregar a página apaga tudo'}</span></div>
-    <div class="small muted">O app já usa uma camada de dados separada com as tabelas do banco (tempo_agencies, tempo_clients, tempo_projects, tempo_tasks, tempo_time_entries…). Para ligar o banco na Vercel basta trocar o adaptador de memória pelo adaptador online; as telas não mudam.</div>
     <div class="row small">${TABLES.filter(t => t !== 'tempo_settings').map(t => `<span class="tag c-gray mono">${t.replace('tempo_', '')}: ${db.all(t).length}</span>`).join('')}</div>
   </div></div>
   <div class="panel"><div class="panel-h"><h3>Backup</h3></div><div class="panel-b stack">
     <div class="row"><button class="btn" data-act="bk-export">${icon('copy')} Copiar backup (JSON)</button><button class="btn" data-act="bk-import">${icon('upload')} Restaurar backup</button></div>
-    <span class="small muted">Enquanto não houver banco, use o backup para levar os dados de uma sessão para outra.</span>
+    <span class="small muted">Copia todos os dados num arquivo .json. Restaurar substitui tudo o que está no app.</span>
   </div></div>
-  <div class="panel"><div class="panel-h"><h3>Dados de exemplo</h3></div><div class="panel-b row">
+  ${db.adapter.persistent ? '' : `<div class="panel"><div class="panel-h"><h3>Dados de exemplo</h3></div><div class="panel-b row">
     <button class="btn" data-act="demo-load">Carregar dados fictícios</button><button class="btn danger" data-act="demo-clear">Começar vazio</button>
-  </div></div>`;
+  </div></div>`}`;
 }
 ACTIONS['bk-export'] = async () => {
   const json = JSON.stringify({ app: 'tempo', version: 1, exported_at: nowISO(), data: db.snapshot() });
@@ -259,10 +246,7 @@ ACTIONS['demo-load'] = async () => {
 };
 
 function prefIntegrationsBase() {
-  return `<div class="panel"><div class="panel-h"><h3>Gmail</h3><span class="tag c-gray">etapa futura</span></div><div class="panel-b stack small">
-    <div>Vai ler e-mails recebidos e enviados (com sua autorização) e sugerir atualizações em cards com <b>Aprovar</b>, <b>Editar</b> ou <b>Ignorar</b>: pedido de orçamento, pedido de ajuste, entrega enviada, mudança de prazo, aprovação e pagamento.</div>
-    <div class="muted">Nunca envia e-mails e nunca altera dados sem aprovação. Depende do banco online e da autorização do Google.</div></div></div>
-  <div class="panel"><div class="panel-h"><h3>Claude (escopo por texto)</h3></div><div class="panel-b stack small"><label for="ia-key">Chave da API da Anthropic</label><input id="ia-key" type="password" class="input mono" autocomplete="off" data-on="ia-key" value="${esc(db.setting('anthropicKey', '') || '')}" placeholder="sk-ant-…"><div class="muted">Usada só no orçamento, no botão “Montar pelo texto”: você cola o pedido do cliente e o Claude monta os projetos e as etapas para revisar. Cada uso custa centavos na sua conta da Anthropic. A chave fica guardada no seu banco do Tempo.</div></div></div><div class="panel"><div class="panel-h"><h3>Time Sheet automático</h3></div><div class="panel-b stack small"><label for="pause-apps">Apps que pausam a sessão (separados por vírgula)</label><input id="pause-apps" class="input" data-on="pause-apps" value="${esc((db.setting('pauseApps', DEFAULT_PAUSE_APPS) || []).join(', '))}" placeholder="WhatsApp, Telegram"><div class="muted">Com uma sessão rodando, o tempo nesses apps vira pausa a partir de 10 segundos (conversa de trabalho no WhatsApp conta como trabalho).</div><label for="pause-sites">Sites que pausam (no navegador, pelo título da aba)</label><input id="pause-sites" class="input" data-on="pause-sites" value="${esc((db.setting('pauseSites', DEFAULT_PAUSE_SITES) || []).join(', '))}" placeholder="instagram, youtube"><div class="muted">Navegador (Chrome, Safari, Edge…) com a aba desses termos em primeiro plano vira pausa sugerida, igual aos apps acima.</div></div></div>${faixaCoresPanelHTML()}`;
+  return `<div class="panel"><div class="panel-h"><h3>Claude (escopo por texto)</h3></div><div class="panel-b stack small"><label for="ia-key">Chave da API da Anthropic</label><input id="ia-key" type="password" class="input mono" autocomplete="off" data-on="ia-key" value="${esc(db.setting('anthropicKey', '') || '')}" placeholder="sk-ant-…"><div class="muted">Usada só no orçamento, no botão “Montar pelo texto”: você cola o pedido do cliente e o Claude monta os projetos e as etapas para revisar. Cada uso custa centavos na sua conta da Anthropic. A chave fica guardada no seu banco do Tempo.</div></div></div><div class="panel"><div class="panel-h"><h3>Time Sheet automático</h3></div><div class="panel-b stack small"><label for="pause-apps">Apps que pausam a sessão (separados por vírgula)</label><input id="pause-apps" class="input" data-on="pause-apps" value="${esc((db.setting('pauseApps', DEFAULT_PAUSE_APPS) || []).join(', '))}" placeholder="WhatsApp, Telegram"><div class="muted">Com uma sessão rodando, o tempo nesses apps vira pausa a partir de 10 segundos (conversa de trabalho no WhatsApp conta como trabalho).</div><label for="pause-sites">Sites que pausam (no navegador, pelo título da aba)</label><input id="pause-sites" class="input" data-on="pause-sites" value="${esc((db.setting('pauseSites', DEFAULT_PAUSE_SITES) || []).join(', '))}" placeholder="instagram, youtube"><div class="muted">Navegador (Chrome, Safari, Edge…) com a aba desses termos em primeiro plano vira pausa sugerida, igual aos apps acima.</div></div></div>${faixaCoresPanelHTML()}`;
 }
 
 /* Cores das faixas: listra e fundo de cada item listrado (Não especificado, pausas, WhatsApp). */
@@ -280,8 +264,8 @@ function programasPanel() {
   const rows = list.map((p, i) => `<div class="row" style="gap:8px;flex-wrap:wrap">
       <input class="input sm" value="${esc(p.name)}" data-on="prog-edit" data-i="${i}" data-f="name" style="width:180px" aria-label="Nome">
       <input class="input sm" value="${esc(p.match)}" data-on="prog-edit" data-i="${i}" data-f="match" style="width:180px" placeholder="palavra no nome do app" aria-label="Identificador">
-      <input type="color" value="${esc(p.color)}" data-on="prog-edit" data-i="${i}" data-f="color" aria-label="Cor" style="width:40px;height:32px;padding:2px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface)">
-      <button class="btn sm ghost icon" data-act="prog-del" data-i="${i}" aria-label="Remover">${icon('x')}</button></div>`).join('');
+      <input type="color" value="${esc(p.color)}" data-on="prog-edit" data-i="${i}" data-f="color" aria-label="Cor" data-tip="Cor do programa" class="pf-cor">
+      <button class="btn sm ghost icon" data-act="prog-del" data-i="${i}" aria-label="Remover" data-tip="Remover este programa">${icon('x')}</button></div>`).join('');
   return `<div class="panel"><div class="panel-h"><h3>Programas</h3></div><div class="panel-b stack" style="gap:10px">
     <span class="small muted">Nome que aparece nas telas, a palavra que identifica o programa no nome do app e a cor. Quem tiver a mesma palavra usa este cadastro.</span>
     ${rows || '<span class="muted small">Nenhum programa cadastrado.</span>'}
@@ -305,8 +289,9 @@ const PLANNED = [
   ['Notificações no celular', 'Avisos de sessão, pausa e prazo também no celular.'],
 ];
 function prefIntegrations() {
-  const cards = PLANNED.map(([t, d]) => `<div class="panel"><div class="panel-h"><h3>${esc(t)}</h3><span class="tag c-gray">etapa futura</span></div><div class="panel-b small">${esc(d)}</div></div>`).join('');
-  return prefIntegrationsBase() + cards;
+  /* V3.04.35: os cartões "etapa futura" saíram das Preferências */
+  const cards = '' && PLANNED.map(([t, d]) => `<div class="panel"><div class="panel-h"><h3>${esc(t)}</h3><span class="tag c-gray">etapa futura</span></div><div class="panel-b small">${esc(d)}</div></div>`).join('');
+  return prefIntegrationsBase();
 }
 
 /* ---------- temas: destaque, fundo e texto + fonte própria, salvos com nome ---------- */

@@ -6202,3 +6202,12 @@ html.v3 .hj-ck:not(.ok), html.v3 .hj-panel .hj-ck:not(.ok), html.v3 .side-panel 
 html.v3 .hj-ck:not(.ok):hover { background: var(--surface-3); }
 html.v3 span.hj-ck:not(.ok) { cursor: default; opacity: .35; }
 html.v3 span.hj-ck:not(.ok):hover { background: #fff; }
+
+/* V3.04.35 — Preferências padronizadas: cores em bolinha, botões do tamanho do texto, cores do sistema em círculo */
+html.v3 .pref-layout .swatch.fill { width: 24px; height: 24px; border-radius: 50%; }
+html.v3 .pref-layout input[type="color"] { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line-strong); flex: none; }
+html.v3 .pref-layout input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+html.v3 .pref-layout input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+html.v3 .pref-layout .cores-faixa .amostra { border-radius: 999px; }
+html.v3 .pref-layout .opt-row .btn.sm:not(.icon) { width: auto; min-width: 0; padding: 0 14px; }
+html.v3 .pref-layout .panel-h .small.muted { flex: 1 1 260px; }
