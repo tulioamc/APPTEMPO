@@ -542,8 +542,10 @@ function fireReminder(r) {
 }
 function checkReminders() {
   const now = new Date();
+  const vistos = new Set(); /* V3.04.34: lembrete repetido (mesmo nome e tipo) dispara uma vez só */
   db.all('tempo_reminders').forEach(r => {
     if (reminderDue(r, now)) {
+      const k = (r.kind || '') + '|' + (r.name || ''); if (vistos.has(k)) { remState[r.id] = now.toISOString(); return; } vistos.add(k);
       remState[r.id] = now.toISOString();
       db.update('tempo_reminders', r.id, { lastFired: now.toISOString(), ...(r.freq === 'once' ? { done: true } : {}) }, true);
       fireReminder(r);

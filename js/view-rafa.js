@@ -193,7 +193,7 @@ VIEWS.rafa = () => {
     return `<button type="button" class="rf-cell rf-${who || 'none'}${we}${off}${r.auto && who ? ' rf-auto' : ''}" data-act="rafa-open" data-day="${iso}" data-tip="${esc(tip + (who ? ' · arraste para outro dia para trocar' : ''))}"${who ? ' draggable="true"' : ''} data-rf-drag="${iso}">
       <span class="rf-top"><span class="rf-n">${dt.getDate()}</span>${r.horario ? `<span class="rf-hr">${esc(r.horario)}</span>` : ''}</span>
       <span class="rf-w">${who === 'X' ? 'T/A' : (who || '·')}</span>
-      ${rafaNotas(iso).map(n => `<span class="rf-obs nq-${n.q || 'N'}">${esc(n.t)}</span>`).join('')}${typeof rcComps === 'function' ? rcComps().filter(c => c.dia === iso).sort((x, y) => (x.ini || '').localeCompare(y.ini || '')).map(c => `<span class="rf-obs rf-comp" style="color:${c.quem ? rcCor(c.quem) : '#111'}" data-tip="${esc(`${c.ini}–${c.fim} ${c.titulo}${c.quem ? '\nCom ' + rcNome(c.quem) : ''}`)}">${esc(rcFh(rcHora(c.ini)) + ' ' + c.titulo)}</span>`).join('') : ''}</button>`;
+      ${rafaNotas(iso).map(n => `<span class="rf-obs nq-${n.q || 'N'}">${esc(n.t)}</span>`).join('')}${typeof rcComps === 'function' ? rcComps().filter(c => c.dia === iso).sort((x, y) => (x.ini || '').localeCompare(y.ini || '')).map(c => `<span class="rf-obs rf-comp" style="color:${c.quem ? rcCor(c.quem) : '#111'}" data-tip="${esc(`${rfCompDiaTodo(c) ? 'Dia todo' : c.ini + '–' + c.fim} ${c.titulo}${c.quem ? '\nCom ' + rcNome(c.quem) : ''}`)}">${esc(rfCompDiaTodo(c) ? c.titulo + ' (Dia todo)' : rcFh(rcHora(c.ini)) + ' ' + c.titulo)}</span>`).join('') : ''}</button>`;
   };
 
   const weekRows = weeks.map(w => {
@@ -355,3 +355,6 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     mes.style.setProperty('--rf-year-tilt', `${(sentido * graus).toFixed(2)}deg`);
   });
 })();
+
+/* V3.04.34 — compromisso do Rafa que vale o dia todo: sem "0h", com "(Dia todo)" depois do nome (fila 3b4ab383) */
+function rfCompDiaTodo(c) { if (c.diaTodo) return true; const a = typeof rcHora === 'function' ? rcHora(c.ini) : 0, b = typeof rcHora === 'function' ? rcHora(c.fim) : 0; return a <= 0.01 && b >= 23.9; }

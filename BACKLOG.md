@@ -1383,3 +1383,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.04.31 — Tarefas de hoje: não feitos primeiro; Despesas: tabelas irmãs (Entradas/Saídas) dividem ordem e colunas visíveis (mexeu numa, mexe em todas)
 - V3.04.32 — Observações do projeto: link não se desfaz mais ao clicar (rascunho guarda o link); link vira pílula roxa em negrito, sem sublinhado
 - V3.04.33 — Tarefas de hoje / Feito hoje: check aberto volta a aparecer (branco com contorno preto de 2px)
+- V3.04.34 — fila: desligados os lembretes "Encerrar registro" (19h) e "Noite e fim de semana"; lembrete repetido dispara uma vez só; Dias de Rafa: compromisso de dia todo sem "0h", com "(Dia todo)"
