@@ -274,6 +274,8 @@ async function iaAcao(u) {
 async function iaPerguntar(texto) {
   texto = String(texto || '').trim(); if (!texto || IA.busy) return;
   let conv = iaConvAtual();
+  // janela flutuante: a pergunta leva a tela que está aberta agora, não a de quando a janela abriu
+  if (IA.layer && IA.layer.ov.classList.contains('ia-flutua')) { const c = iaContextoTela(); IA.contexto = c.texto; IA.telaNome = c.nome; if (conv) { conv.contexto = c.texto; conv.tela = c.nome; } }
   if (!conv) conv = IA.conv = { id: uid(), titulo: texto.slice(0, 60), em: nowISO(), api: [], ...(IA.layer ? { contexto: IA.contexto || '', tela: IA.telaNome || '' } : {}) };
   const antes = conv.api.length;
   const q = (IA.layer ? IA.layer.box : document).querySelector('#ia-q'); if (q) q.value = '';
@@ -428,8 +430,37 @@ ACTIONS['ia-modal'] = () => {
   if (IA.conv) IA.conv.contexto = ctx.texto;
   IA.layer = openLayer({ kind: 'modal', wide: true, render: () => iaModalHTML(), onMount: iaModalMonta, onClose: () => { if (IA.pendente) IA.pendente.res(false); IA.ultModal = { rota: S.route, t: Date.now(), conv: IA.conv }; IA.layer = null; IA.conv = IA.convPagina; IA.convPagina = null; IA.erro = ''; IA.rascunho = ''; } });
   IA.layer.box.classList.add('ia-janela');
+  iaFlutuar(IA.layer);
   setTimeout(() => { const m = IA.layer && IA.layer.box.querySelector('#ia-msgs'); if (m) m.scrollTop = m.scrollHeight; }, 30);
 };
+/* V3.04.41: no computador a janela flutua: não escurece nem bloqueia o app, sai da pilha de janelas (fechar as outras
+   não fecha ela), arrasta pela barra de cima e lembra a posição. No celular continua como janela normal. */
+const IA_POS_KEY = 'tempo.iaJanelaPos';
+function iaFlutuar(l) {
+  if (!window.matchMedia || !window.matchMedia('(min-width: 760px) and (pointer: fine)').matches) return;
+  const i = layers.indexOf(l); if (i >= 0) layers.splice(i, 1);
+  l.close = () => { if (!l.ov.isConnected) return; l.ov.remove(); l.onClose && l.onClose(); };
+  l.ov.classList.add('ia-flutua'); l.box.removeAttribute('aria-modal');
+  const box = l.box;
+  const prende = (x, y) => { const w = box.offsetWidth, h = box.offsetHeight; return [Math.min(Math.max(8, x), window.innerWidth - w - 8), Math.min(Math.max(8, y), window.innerHeight - Math.min(h, 120))]; };
+  const poe = (x, y) => { [x, y] = prende(x, y); box.style.left = x + 'px'; box.style.top = y + 'px'; return [x, y]; };
+  let pos = null; try { pos = JSON.parse(localStorage.getItem(IA_POS_KEY) || 'null'); } catch (e) { /* sem posição salva */ }
+  requestAnimationFrame(() => { if (pos) poe(pos[0], pos[1]); else poe(window.innerWidth - box.offsetWidth - 24, 84); });
+  box.addEventListener('pointerdown', (e) => {
+    const alca = e.target.closest('.dh'); if (!alca || e.target.closest('button, a, input, textarea, select, .tag') || e.button !== 0) return;
+    e.preventDefault(); const r = box.getBoundingClientRect(); const dx = e.clientX - r.left, dy = e.clientY - r.top;
+    box.classList.add('arrastando'); alca.setPointerCapture?.(e.pointerId);
+    const mv = (ev) => poe(ev.clientX - dx, ev.clientY - dy);
+    const up = () => { box.classList.remove('arrastando'); alca.removeEventListener('pointermove', mv); alca.removeEventListener('pointerup', up); alca.removeEventListener('pointercancel', up);
+      try { localStorage.setItem(IA_POS_KEY, JSON.stringify([parseInt(box.style.left, 10), parseInt(box.style.top, 10)])); } catch (x) { /* sem armazenamento */ } };
+    alca.addEventListener('pointermove', mv); alca.addEventListener('pointerup', up); alca.addEventListener('pointercancel', up);
+  });
+  box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); l.close(); } });
+  // a tela de baixo muda enquanto a janela fica aberta: o nome da tela acompanha
+  box.addEventListener('pointerenter', iaTelaMudou);
+  window.addEventListener('resize', () => { if (l.ov.isConnected) poe(parseInt(box.style.left, 10) || 0, parseInt(box.style.top, 10) || 0); });
+}
+function iaTelaMudou() { const l = IA.layer; if (!l || !l.ov.classList.contains('ia-flutua')) return; const c = iaContextoTela(); IA.contexto = c.texto; if (c.nome !== IA.telaNome) { IA.telaNome = c.nome; l.refresh(true); } }
 ACTIONS['ia-m-nova'] = () => { if (IA.busy) return; IA.conv = null; IA.erro = ''; IA.rascunho = ''; const c = iaContextoTela(); IA.contexto = c.texto; iaAtualiza(); };
 ACTIONS['ia-print'] = () => { IA.print = !IA.print; iaAtualiza(); };
 

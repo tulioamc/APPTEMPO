@@ -105,6 +105,7 @@ function go(route) {
   S.route = route; S.navOpen = false; $('.app')?.classList.remove('nav-open'); $$('.colorpop,.combo-pop,.colmenu').forEach(x => x.remove());
   try { history.replaceState(null, '', '#' + route); } catch (e) {}
   render(); window.scrollTo(0, 0);
+  if (typeof iaTelaMudou === 'function') setTimeout(iaTelaMudou, 60);   // janela flutuante da IA acompanha a tela
 }
 ACTIONS.go = (el) => go(el.dataset.route);
 /* Lista de pendências: explica cada item e leva para resolver. */

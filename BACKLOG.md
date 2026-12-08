@@ -1391,3 +1391,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.04.39 — Ícone da IA trocado pelo "ICONE IA" do Figma (asterisco de 3 traços); no Perguntar o botão Nova tem a mesma altura do X e o play fica centralizado com a caixa de texto.
 - V3.04.40 — Tempo Intelligence altera, arquiva e exclui (agência, cliente, projeto, tarefa, to-do, despesa, pagamento) e cria to-do/compromisso, sempre com cartão de confirmação; excluir agência, cliente ou projeto pede a senha da conta. Agências (inclusive Cliente Direto) agora podem ser arquivadas e excluídas: os clientes passam para a agência escolhida, nada de projeto ou registro é apagado.
 - V3.04.41 — cabeçalho do detalhe do projeto usa a cor do cliente (texto preto ou branco pelo contraste); sem cor, amarelo padrão
+- V3.04.42 — Janela Perguntar (IA) flutua no computador: não escurece nem bloqueia o app, arrasta pela barra de cima, lembra a posição e acompanha a tela aberta.
