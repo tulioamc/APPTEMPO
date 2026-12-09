@@ -795,7 +795,11 @@ function todoGroupsHTML(todos, recentDays) {
   const sec = (nome, tip, corpo, n) => n ? `<div class="lbl todo-sec" data-tip="${tip}">${nome} · ${n}</div>${corpo}` : '';
   return (sec('Hoje', 'To-dos com data de hoje', hoje.map(todoItemHTML).join(''), hoje.length)
     + sec('Atrasados', 'To-dos de dias anteriores que ainda estão abertos', openPast, pastOpen.length)
-    + sec('Próximos', 'To-dos de dias futuros e sem data', prox.map(todoItemHTML).join(''), prox.length)
+    // V3.04.50: Hoje · Atrasados · Amanhã · Próximos · Sem data
+    + (() => { const am = ymd(new Date(Date.now() + 864e5)); const amanha = prox.filter(t => todoDueDay(t) === am), semData = prox.filter(t => !t.data?.due), depois = prox.filter(t => t.data?.due && todoDueDay(t) !== am);
+      return sec('Amanhã', 'To-dos com data de amanhã', amanha.map(todoItemHTML).join(''), amanha.length)
+        + sec('Próximos', 'To-dos dos próximos dias', depois.map(todoItemHTML).join(''), depois.length)
+        + sec('Sem data', 'To-dos sem data', semData.map(todoItemHTML).join(''), semData.length); })()
     + doneGroups) || '<span class="faint small">Nada por enquanto.</span>';
 }
 /* Ordem manual das tarefas abertas (setting todoOrder); quem não tem posição vai para o fim, na ordem original. */

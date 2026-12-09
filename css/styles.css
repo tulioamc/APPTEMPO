@@ -6306,3 +6306,32 @@ html.v3 .loc-p { background: var(--surface-2); border-radius: 999px; padding: 2p
 html.v3 .loc-tab td.num, html.v3 .loc-tab th.num { text-align: right; }
 html.v3 .loc-rot { display: grid; grid-template-columns: minmax(0, 1fr) 120px 110px 200px; gap: 10px; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--line); }
 html.v3 .loc-rot > :last-child { justify-self: end; }
+
+/* V3.04.50 — fila de ajustes de 09/12 */
+/* sessões do resumo do projeto: a linha inteira abre o registro */
+html.v3 .res-row-ab { cursor: pointer; border-radius: 12px; }
+html.v3 .res-row-ab:hover { background: var(--surface-2); }
+html.v3 .res-row-ab:hover .res-all { color: #7824FF; text-decoration-color: currentColor; }
+/* Marcos do projeto: data e hora em campo curto */
+html.v3 .ms-in { width: 230px; max-width: 100%; }
+/* dropdown (combo): item atual com o check padrão (círculo preto, tique branco) */
+html.v3 .combo-ck { width: 18px; height: 18px; aspect-ratio: 1; flex-shrink: 0; border-radius: 50%; background: var(--fg) no-repeat center / 11px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E"); }
+/* Time Sheet corrido: Agrupar por / categorias / Mostrar no padrão do app (pílula, sem a seta do sistema) */
+html.v3 .cor-ctrl select.input { -webkit-appearance: none !important; appearance: none !important; border: 0; border-radius: 999px !important; min-height: 30px !important; height: 30px; padding: 0 30px 0 14px !important; font-size: 13px !important; line-height: 30px; background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%23121212' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center !important; cursor: pointer; }
+html.v3 .cor-ctrl select.input:hover { background-color: var(--surface-3) !important; }
+/* faixa do deadline: colunas presas à direita, como as das tarefas (a gaveta muda de largura no Mac) */
+html.v3 .project-drawer .tk-entrega .tk-ent-i1 { left: calc(100% - 598px); }
+html.v3 .project-drawer .tk-entrega .tk-ent-i2 { left: calc(100% - 302px); }
+html.v3 .project-drawer .tk-entrega .tk-ent-bt { left: calc(100% - 114px); }
+/* + Ajuste em destaque: roxo com texto branco */
+html.v3 .project-drawer .tkd-aj { background: #7824FF !important; color: #fff !important; font-weight: 600; }
+html.v3 .project-drawer .tkd-aj:hover { background: #5E14D6 !important; color: #fff !important; }
+html.v3 .project-drawer .tkd-aj svg { stroke: #fff; }
+/* Tarefas: concluídas recentemente */
+html.v3 .tk-rec { margin-top: 16px; }
+/* detalhes da tarefa: Apagar à esquerda; Sugerir no calendário e Fechar detalhes à direita */
+html.v3 .project-drawer .tk-det .tkd-acoes, html.v3 .project-drawer .tkd-acoes { gap: 16px; }
+html.v3 .project-drawer .tkd-acoes .tkd-apagar { margin-right: auto; }
+html.v3 .project-drawer .tkd-sugerir { background: #EFEFEC !important; color: #121212 !important; gap: 10px; }
+html.v3 .project-drawer .tkd-sugerir:hover { background: #121212 !important; color: #fff !important; }
+html.v3 .project-drawer .tkd-sugerir svg { width: 24px; height: 24px; }

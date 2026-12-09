@@ -77,7 +77,7 @@ function wtTag(id) { const w = db.get('tempo_work_types', id); return w ? tag(w.
 function clientTag(c, opts = {}) {
   if (!c) return '<span class="faint">—</span>';
   const a = db.get('tempo_agencies', c.agency_id);
-  return `<span class="ctag">${a && agencyAbbr(a) ? `<span class="tag tg abbr" style="${cssTb(a.color)}${partyFg('agency', a.id) ? ';color:' + partyFg('agency', a.id) : ''}" data-tip="${esc(a.name)}">${esc(agencyAbbr(a))}</span>` : `<span class="tag tg abbr" style="${directAgency() ? cssTb(directAgency().color) : 'background:var(--surface-2);color:var(--fg-3)'}" data-tip="Cliente direto">&nbsp;</span>`}<span class="tag tg" style="${cssTb(c.color)}${partyFg('client', c.id) ? ';color:' + partyFg('client', c.id) : ''}">${esc(c.name)}</span></span>`;
+  return `<span class="ctag">${a && agencyAbbr(a) ? `<span class="tag tg abbr" style="${cssTb(a.color)}${partyFg('agency', a.id) ? ';color:' + partyFg('agency', a.id) : ''}" data-tip="${esc(a.name)}">${esc(agencyAbbr(a))}</span>` : ''}<span class="tag tg" style="${cssTb(c.color)}${partyFg('client', c.id) ? ';color:' + partyFg('client', c.id) : ''}">${esc(c.name)}</span></span>`;
 }
 function agencyTag(a) { return a ? tag(a.name, a.color, { upper: true, fg: partyFg('agency', a.id) }) : '<span class="faint small">Direto</span>'; }
 
@@ -363,4 +363,14 @@ if (typeof document !== 'undefined') {
   const abrePicker = (ev) => { const el = ev.target; if (!el || el.tagName !== 'INPUT' || !/^(date|datetime-local|month|time)$/.test(el.type) || el.disabled || el.readOnly) return; try { el.showPicker && el.showPicker(); } catch (e) { /* sem gesto do usuário: ignora */ } };
   document.addEventListener('click', abrePicker, true);
   document.addEventListener('focusin', (ev) => { if (/^(date|datetime-local)$/.test(ev.target?.type || '') && !ev.target.classList.contains('dcurta-n')) abrePicker(ev); }, true);
+}
+
+/* V3.04.50: posição de um elemento na tela, também dentro da gaveta do projeto (que usa CSS zoom). O Safari/WebKit (app do Mac)
+   devolve o getBoundingClientRect dividido pelo zoom; o Chrome devolve já na tela. Mede a gaveta para saber qual dos dois. */
+function rectNaTela(el) {
+  const r = el.getBoundingClientRect(); const zEl = el.closest && el.closest('.project-drawer'); if (!zEl) return r;
+  const z = parseFloat(getComputedStyle(zEl).zoom) || 1; if (Math.abs(z - 1) < 0.01) return r;
+  const d = zEl.getBoundingClientRect(); const w = zEl.offsetWidth;
+  if (Math.abs(d.width - w * z) <= Math.abs(d.width - w)) return r;   // já vem na escala da tela
+  return { left: r.left * z, top: r.top * z, right: r.right * z, bottom: r.bottom * z, width: r.width * z, height: r.height * z, x: r.left * z, y: r.top * z };
 }

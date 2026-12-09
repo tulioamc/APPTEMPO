@@ -25,7 +25,7 @@ function openCombo(anchor, { kind, value, onPick, allowEmpty = false, emptyLabel
     if (canCreate && q.trim() && !exact) rows.push({ create: true, id: '__new', html: `${icon('plus')} Criar <b>${esc(q.trim())}</b>` });
     hi = Math.min(hi, rows.length - 1);
     pop.innerHTML = `<input class="input sm combo-q" placeholder="Buscar ou criar…" value="${esc(q)}" aria-label="Buscar">
-      <div class="combo-list">${rows.map((r, i) => `<button type="button" class="combo-opt ${i === hi ? 'hi' : ''} ${r.id === value ? 'cur' : ''}" data-i="${i}">${r.html}${r.id === value ? `<span class="grow"></span>${icon('check', 'ico')}` : ''}</button>`).join('') || '<div class="faint small" style="padding:8px">Nada encontrado.</div>'}</div>`;
+      <div class="combo-list">${rows.map((r, i) => `<button type="button" class="combo-opt ${i === hi ? 'hi' : ''} ${r.id === value ? 'cur' : ''}" data-i="${i}">${r.html}${r.id === value ? `<span class="grow"></span><span class="combo-ck" aria-label="atual"></span>` : ''}</button>`).join('') || '<div class="faint small" style="padding:8px">Nada encontrado.</div>'}</div>`;
     pop._rows = rows;
     const inp = $('.combo-q', pop); inp.focus({ preventScroll: true }); inp.setSelectionRange(q.length, q.length);
   };
@@ -52,7 +52,7 @@ function openCombo(anchor, { kind, value, onPick, allowEmpty = false, emptyLabel
   pop.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('.combo-opt'); if (b) pick(pop._rows[Number(b.dataset.i)]); });
   document.body.appendChild(pop);
   draw();
-  const r = anchor.getBoundingClientRect(); const h = pop.offsetHeight;
+  const r = rectNaTela(anchor); const h = pop.offsetHeight;
   const top = r.bottom + 4 + h > window.innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4;
   pop.style.top = (top + window.scrollY) + 'px'; pop.style.left = Math.max(8, Math.min(window.innerWidth - 290, r.left + window.scrollX)) + 'px';
   setTimeout(() => document.addEventListener('mousedown', outside, true), 0);

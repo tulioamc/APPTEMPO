@@ -282,6 +282,17 @@ function setTaskStatus(t, statusId) {
   db.update('tempo_tasks', t.id, { status_id: statusId, status_inherited: false }, true);
   logEvent('task', t.id, 'status', `${t.parent_id ? 'Subtarefa' : 'Tarefa'} “${t.name}”: ${statusName(from)} → ${statusName(statusId)}`, from, statusId, { project_id: t.project_id });
   if (statusCat(statusId) === 'active') { reopenProjectIfDone(t.project_id); iniciarProjetoSeAFazer(t.project_id); }
+  // V3.04.50: tarefa reaberta (volta para "A fazer") num projeto concluído: pergunta se reabre o projeto como "A fazer"
+  else if (statusCat(statusId) === 'todo' && ['done', 'cancelled'].includes(statusCat(from)) && typeof confirmBox === 'function') {
+    const pr = db.get('tempo_projects', t.project_id);
+    if (pr && ['done', 'cancelled'].includes(statusCat(pr.status_id))) setTimeout(async () => {
+      if (!await confirmBox({ title: 'Reabrir o projeto?', body: `A tarefa “${esc(t.name)}” foi reaberta, mas o projeto <b>${esc(pr.name)}</b> está ${esc(statusName(pr.status_id).toLowerCase())}. Colocar o projeto como “A fazer”?`, ok: 'Reabrir como A fazer', no: 'Deixar como está' })) return;
+      const todo = statusByCat('work', 'todo'); if (!todo) return;
+      db.update('tempo_projects', pr.id, { status_id: todo.id }, true);
+      logEvent('project', pr.id, 'status', `Status: ${statusName(pr.status_id)} → ${todo.name} (tarefa reaberta)`, pr.status_id, todo.id);
+      db.emit();
+    }, 0);
+  }
   if (statusCat(statusId) === 'done') { startDependentTasks(t); encerrarRegistrosDe(e => e.task_id === t.id || (e.task_id && (db.get('tempo_tasks', e.task_id) || {}).parent_id === t.id)); }
   db.emit();
   if (['done', 'cancelled'].includes(statusCat(statusId)) && typeof perguntaFimProjeto === 'function') setTimeout(() => perguntaFimProjeto(t.project_id), 0);

@@ -157,7 +157,8 @@ const resAllLink = (e) => e.project_id
   : esc(entryTitle(e));
 function resumoSessionsHTML(es, mode) {
   const row = (t, dur) => `<div class="row between small res-row">${t}<span class="mono">${dur}</span></div>`;
-  if (mode !== 'agl') return es.map(e => row(`<span><span class="mono">${fmtTime(entryStart(e))}–${fmtTime(entryEnd(e))}</span> · ${resAllLink(e)}</span>`, fmtDur(entryMs(e)))).join('');
+  // V3.04.50: clicar numa sessão abre o registro dela
+  if (mode !== 'agl') return es.map(e => `<div class="row between small res-row res-row-ab" data-act="ts-edit" data-id="${esc(e.id)}" data-tip="Abrir o registro desta sessão" role="button" tabindex="0"><span><span class="mono">${fmtTime(entryStart(e))}–${fmtTime(entryEnd(e))}</span> · <span class="res-all">${esc(entryTitle(e))}</span></span><span class="mono">${fmtDur(entryMs(e))}</span></div>`).join('');
   const m = new Map();
   es.forEach(e => { const k = `${entryTitle(e)}|${entrySub(e)}`; if (!m.has(k)) m.set(k, []); m.get(k).push(e); });
   return [...m.values()].map(list => {

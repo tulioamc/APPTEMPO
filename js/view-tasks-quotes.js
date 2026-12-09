@@ -9,7 +9,8 @@ VIEWS.tasks = () => {
     if (f.status && t.status_id !== f.status) return false;
     const cat = statusCat(t.status_id);
     // Ativas: tarefa aberta de projeto ativo (projeto concluído/cancelado fica de fora)
-    if (f.mine === 'open' && (['done', 'cancelled'].includes(cat) || ['done', 'cancelled'].includes(statusCat(p.status_id)))) return false;
+    // V3.04.50: concluída agora pelo check fica 2 min na lista antes de sumir (dá tempo de desfazer um clique sem querer)
+    if (f.mine === 'open' && (['done', 'cancelled'].includes(cat) || ['done', 'cancelled'].includes(statusCat(p.status_id))) && !tkFicaNaTela(t.id)) return false;
     if (f.mine === 'done' && cat !== 'done') return false;
     if (q && ![t.name, p.name, clientOf(p)?.name].some(x => (x || '').toLowerCase().includes(q))) return false;
     return true;
@@ -24,6 +25,10 @@ VIEWS.tasks = () => {
   });
   rows.forEach(([t, sub, m]) => { if (m) { count++; ms += sub ? db.where('tempo_time_entries', e => e.task_id === t.id).reduce((s, e) => s + entryMs(e), 0) : 0; } });
   rows.filter(r => !r[1]).forEach(([t]) => { ms += db.where('tempo_time_entries', e => e.task_id === t.id).reduce((s, e) => s + entryMs(e), 0); });
+  // V3.04.50: concluídas recentemente (3 dias), embaixo da lista de ativas
+  const rec = f.mine === 'open' ? db.all('tempo_tasks').filter(t => statusCat(t.status_id) === 'done' && !tkFicaNaTela(t.id) && t.updated_at && Date.now() - new Date(t.updated_at) < 3 * 864e5 && (() => { const p = db.get('tempo_projects', t.project_id); return p && !p.archived && (!f.project || t.project_id === f.project) && (!q || [t.name, p.name, clientOf(p)?.name].some(x => (x || '').toLowerCase().includes(q))); })())
+    .sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at))).slice(0, 15) : [];
+  const recHTML = rec.length ? `<div class="panel tk-rec"><div class="panel-h"><h3>Concluídas recentemente</h3><span class="small muted">últimos 3 dias</span></div><div class="panel-b tight">${gridTable({ id: 'tasks-rec', group: 'tasks', widthRows: [...rows.map(r => r[0]), ...rec], cols: TCOLS, rows: rec, sortable: false, footer: false, checkCell: tkCheckHTML, rowAttrs: t => `data-act="tk-open" data-p="${t.project_id}"`, rowById: (id) => db.get('tempo_tasks', id) })}</div></div>` : '';
   const html = `<div class="panel">
     <div class="filters">
       <input id="tk-q" class="input search" placeholder="Buscar tarefa, projeto ou cliente" value="${esc(f.q)}" data-input="tk" data-k="q">
@@ -32,10 +37,27 @@ VIEWS.tasks = () => {
       <select id="tk-s" class="input" data-on="tk" data-k="status" aria-label="Status">${options(statuses('work'), f.status, { empty: true, emptyLabel: 'Todos os status' })}</select>
       <span class="grow"></span>${colsBtn('tasks')}
     </div>
-    <div class="panel-b tight">${rows.length ? gridTable({ id: 'tasks', cols: TCOLS, rows: rows.map(r => r[0]), sortable: true, rowAttrs: t => `data-act="tk-open" data-p="${t.project_id}"`, rowById: (id) => db.get('tempo_tasks', id) })
+    <div class="panel-b tight">${rows.length ? gridTable({ id: 'tasks', group: 'tasks', widthRows: [...rows.map(r => r[0]), ...rec], cols: TCOLS, rows: rows.map(r => r[0]), sortable: true, checkCell: tkCheckHTML, rowAttrs: t => `data-act="tk-open" data-p="${t.project_id}"`, rowById: (id) => db.get('tempo_tasks', id) })
       : `<div class="empty">${icon('check')}<b>${db.all('tempo_tasks').length ? 'Nenhuma tarefa com esses filtros' : 'Nenhuma tarefa ainda'}</b><span>Tarefas são criadas dentro de cada projeto.</span><button class="btn primary" data-act="tk-new">${icon('plus')} Nova tarefa</button></div>`}</div>
-  </div>`;
+  </div>${recHTML}`;
   return { title: 'Tarefas', actions: `<button class="btn primary" data-act="tk-new">${icon('plus')} Nova tarefa</button>`, html };
+};
+/* V3.04.50: check de concluído na lista de Tarefas (no lugar da seleção). Marcou: conclui e a linha fica 2 min antes de sumir. */
+const TK_RECEM = new Map();   // id da tarefa → quando foi concluída pelo check
+const tkFicaNaTela = (id) => TK_RECEM.has(id) && Date.now() - TK_RECEM.get(id) < 120e3;
+function tkCheckHTML(t) {
+  const feita = statusCat(t.status_id) === 'done';
+  return `<input type="checkbox" class="ck-ok" data-on="tk-done" data-id="${t.id}" ${feita ? 'checked' : ''} aria-label="${feita ? 'Reabrir a tarefa' : 'Marcar como concluída'}" data-tip="${feita ? 'Reabrir a tarefa' : 'Marcar como concluída'}">`;
+}
+CHANGES['tk-done'] = (el) => {
+  const t = db.get('tempo_tasks', el.dataset.id); if (!t) return;
+  if (el.checked) {
+    const st = statusByCat('work', 'done'); if (!st) return;
+    TK_RECEM.set(t.id, Date.now()); setTaskStatus(t, st.id); toast(`“${t.name}” concluída`);
+    setTimeout(() => { if (S.route === 'tasks') render(); }, 120e3 + 200);
+  } else {
+    const st = statusByCat('work', 'todo') || statuses('work')[0]; TK_RECEM.delete(t.id); setTaskStatus(t, st.id); toast(`“${t.name}” reaberta`);
+  }
 };
 /* Botão de recolher/expandir subtarefas de uma tarefa principal (estado guardado nas configurações). */
 function tkFoldBtn(t) {
@@ -76,6 +98,15 @@ function tkProjectsSorted() {
     .sort((a, b) => (agOfProject(a)?.name || '~').localeCompare(agOfProject(b)?.name || '~', 'pt-BR')
       || (clientOf(a)?.name || '').localeCompare(clientOf(b)?.name || '', 'pt-BR')
       || a.name.localeCompare(b.name, 'pt-BR'));
+}
+/* V3.04.50: opções de projeto para mover/copiar tempo: os abertos e, embaixo, os terminados recentemente (14 dias),
+   para dar para acertar as sessões de um projeto que acabou de ser concluído. */
+function tkProjetosOpcoesHTML() {
+  const op = (p) => `<option value="${esc(p.id)}">${esc(tkProjectLabel(p))}</option>`;
+  const lim = Date.now() - 14 * 864e5;
+  const rec = projects().filter(p => !p.archived && ['done', 'cancelled'].includes(statusCat(p.status_id)) && new Date(p.completed_at || p.updated_at || 0).getTime() >= lim)
+    .sort((a, b) => String(b.completed_at || b.updated_at).localeCompare(String(a.completed_at || a.updated_at)));
+  return tkProjectsSorted().map(op).join('') + (rec.length ? `<optgroup label="Terminados recentemente">${rec.map(op).join('')}</optgroup>` : '');
 }
 function tkProjectLabel(p) {
   const a = agOfProject(p); const c = clientOf(p);

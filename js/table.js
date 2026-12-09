@@ -29,7 +29,7 @@ document.addEventListener('input', (e) => {
   try { el.setSelectionRange(el.value.length, el.value.length); } catch (err) {}
 });
 
-function gridTable({ id, cols, rows, rowAttrs = () => '', defHidden = [], defSort = null, sortable = true, footer = true, rowById, cls = '', group = null, widthRows = null, rowAfter = null, fixedW = false }) {
+function gridTable({ id, cols, rows, rowAttrs = () => '', defHidden = [], defSort = null, sortable = true, footer = true, rowById, cls = '', group = null, widthRows = null, rowAfter = null, fixedW = false, checkCell = null }) {
   const t = tableState(id, cols, defHidden, defSort);
   // group: tabelas irmãs (ex.: Entradas e Saídas) dividem as larguras, para as colunas ficarem alinhadas
   const gid = group || id; const wt = group ? tableState(group, cols, defHidden, defSort) : t;
@@ -59,12 +59,12 @@ function gridTable({ id, cols, rows, rowAttrs = () => '', defHidden = [], defSor
     const arrow = s ? ` ${sorts[si].dir > 0 ? '↑' : '↓'}${sorts.length > 1 ? si + 1 : ''}` : '';
     return `<th draggable="true" data-col="${k}" data-table="${id}" class="${sortable && c.sort ? 'sortable' : ''} ${c.money ? 'money' : ''}" ${sortable && c.sort ? `data-act="tsort"` : ''} aria-sort="${s ? (sorts[si].dir > 0 ? 'ascending' : 'descending') : 'none'}"><span class="th-in">${c.ico ? `<span class="ico">${icon(c.ico)}</span>` : ''}<span class="th-l">${c.label}</span>${arrow}</span><span class="rz" data-rz="${k}" aria-hidden="true"></span></th>`; }).join('');
   const sortBar = sorts.length ? `<div class="sort-bar small muted" style="margin:0 0 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">Ordem: ${sorts.map((s, i) => `${i ? '<span>&gt;</span>' : ''}<b style="color:var(--text)">${esc(cols[s.key].label)}</b> ${s.dir > 0 ? '↑' : '↓'}`).join(' ')} <button class="btn sm ghost" data-act="tsort-clear" data-table="${id}">Limpar ordem</button></div>` : '';
-  const body = list.map(r => `<tr ${r.id ? `data-rid="${r.id}" ` : ''}${rowAttrs(r)}>${selCell(id, r)}${vis.map(k => { const c = cols[k]; const ed = c.edit && (!c.edit.when || c.edit.when(r));
+  const body = list.map(r => `<tr ${r.id ? `data-rid="${r.id}" ` : ''}${rowAttrs(r)}>${checkCell ? `<td class="sel-col">${checkCell(r)}</td>` : selCell(id, r)}${vis.map(k => { const c = cols[k]; const ed = c.edit && (!c.edit.when || c.edit.when(r));
     return `<td class="${c.cls ? (typeof c.cls === 'function' ? c.cls(r) : c.cls) : ''} ${c.money ? 'money' : ''} ${isLong(k) ? 'obs' : ''} ${ed ? 'editable' : ''}" ${ed ? `data-act="cell" data-table="${id}" data-col="${k}" data-id="${r.id}"` : ''}>${c.cell(r)}</td>`; }).join('')}</tr>${rowAfter ? rowAfter(r, vis.length + 1) : ''}`).join('');
   const foot = footer ? `<tfoot><tr><td class="sel-col"></td>${vis.map((k, i) => { const c = cols[k]; if (c.val) { const s = list.reduce((a, r) => a + (c.val(r) || 0), 0); return `<td class="money">${i === 0 ? `Contagem <b>${list.length}</b> · ` : ''}Soma <b>${c.fmt ? c.fmt(s) : fmtMoney0(s)}</b></td>`; } return i === 0 ? `<td>Contagem <b>${list.length}</b></td>` : '<td></td>'; }).join('')}</tr></tfoot>` : '';
   const sel = selOf(id); const pick = list.filter(r => sel.has(r.id)).length;
   const allSel = list.length > 0 && pick === list.length;
-  const headSel = `<th class="sel-col"><input type="checkbox" data-on="tsel-all" data-table="${id}" data-ids="${list.map(r => r.id).join(',')}" ${allSel ? 'checked' : ''} aria-label="Selecionar todas"></th>`;
+  const headSel = checkCell ? '<th class="sel-col"></th>' : `<th class="sel-col"><input type="checkbox" data-on="tsel-all" data-table="${id}" data-ids="${list.map(r => r.id).join(',')}" ${allSel ? 'checked' : ''} aria-label="Selecionar todas"></th>`;
   const bar = sel.size ? `<div class="sel-bar small"><b>${sel.size}</b> selecionada(s). Edite uma célula de uma delas e a mudança vai para todas <button class="btn sm ghost" data-act="tsel-clear" data-table="${id}">Limpar seleção</button></div>` : '';
   return `${bar}${sortBar}<div class="table-wrap"><table class="grid fixed ${cls}" data-table="${id}" data-group="${gid}" style="width:${total + 34}px"><colgroup><col class="sel-col" style="width:34px">${vis.map(k => `<col data-col="${k}" style="width:${W(k)}px">`).join('')}</colgroup><thead><tr>${headSel}${head}</tr></thead><tbody>${body}</tbody>${foot}</table></div>`;
 }

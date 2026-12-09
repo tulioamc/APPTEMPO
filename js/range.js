@@ -61,7 +61,7 @@ function openRangeModal(entryId, a0, b0) {
           ${pausas.map(g => `<div class="row between small"><span>Pausa · ${esc(pauseWhy(g.why))}</span><span class="mono">${fmtDur(new Date(g.e) - new Date(g.s))}</span></div>`).join('')}
           ${!recs.length && !pausas.length ? '<span class="muted small">Trecho sem registros.</span>' : ''}
         </div>
-        <div class="field"><label for="rg-proj">Mover para o projeto</label><select id="rg-proj" class="input"><option value="">Escolha um projeto</option>${tkProjectsSorted().map(p => `<option value="${esc(p.id)}">${esc(tkProjectLabel(p))}</option>`).join('')}</select></div>
+        <div class="field"><label for="rg-proj">Mover para o projeto</label><select id="rg-proj" class="input"><option value="">Escolha um projeto</option>${tkProjetosOpcoesHTML()}</select></div>
         <div class="field"><label for="rg-task">Tarefa (opcional)</label><select id="rg-task" class="input" disabled><option value="">Sem tarefa</option></select></div>
         <div class="row"><button class="btn" data-x="rg-move">Mover</button><span class="small muted">Os blocos inteiros saem desta sessão e viram uma sessão nova no projeto escolhido.</span></div>
       </div>

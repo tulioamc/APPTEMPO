@@ -596,7 +596,7 @@ function tkDetHTML(t, fila) {
     <div class="tkd-sec"><span class="tkd-l">Subtarefas</span>${subs.length ? `<div class="tkd-subs">${subs.map(subRow).join('')}</div>` : ''}
       <form class="tkd-nova" data-form="add-sub"><input type="hidden" name="parent" value="${t.id}"><button type="submit" class="tkd-nova-i" aria-label="Adicionar subtarefa" data-tip="Adicionar a subtarefa">${PD_ICO.plus}</button><input class="tkd-nova-in" name="name" placeholder="Nova subtarefa (Enter para adicionar)" aria-label="Nova subtarefa" autocomplete="off"></form></div>
     ${log.length ? `<div class="tkd-sec"><span class="tkd-l">Registro da tarefa</span><ul class="tkd-log">${log.map(x => `<li class="${x.k}">${esc(x.txt)}</li>`).join('')}</ul></div>` : ''}
-    <div class="tkd-acoes"><button type="button" class="btn tkd-apagar" data-x="del-task" data-id="${t.id}" data-tip="Apagar esta tarefa e as subtarefas">Apagar tarefa</button><button type="button" class="btn tkd-fechar" data-x="tk-abrir" data-id="${t.id}" data-tip="Fechar os detalhes">Fechar detalhes</button></div>
+    <div class="tkd-acoes"><button type="button" class="btn tkd-apagar" data-x="del-task" data-id="${t.id}" data-tip="Apagar esta tarefa e as subtarefas">Apagar tarefa</button><button type="button" class="btn tkd-sugerir" data-act="tk-sugerir" data-id="${t.id}" data-tip="Mostra 2 horários livres onde esta tarefa cabe no Calendário">${icon('cal')} Sugerir no calendário</button><button type="button" class="btn tkd-fechar" data-x="tk-abrir" data-id="${t.id}" data-tip="Fechar os detalhes">Fechar detalhes</button></div>
   </div>`;
 }
 /* Painel "Detalhes" do deadline (abre pela seta). prevTxt = quando fica pronta (ou quando foi entregue). */
@@ -621,3 +621,33 @@ if (typeof document !== 'undefined') {
     if (g.length === 4 && t.value === g) t.value = `${g.slice(0, 2)}:${g.slice(2)}`;
   }, true);
 }
+
+/* V3.04.50: "Sugerir no calendário" (detalhes da tarefa): procura 2 horários livres, a partir de agora, onde o que falta da
+   tarefa cabe inteiro (expediente, sem rotina, compromissos nem os blocos das outras tarefas). Só fixa depois da escolha. */
+function tkSugerirLugares(t, n = 2) {
+  const feito = taskMs(t.id) / 60e3; const falta = Math.max(15, (tkPrevMin(t) || 60) - feito);
+  const dur = Math.max(0.25, Math.ceil(falta / 15) / 4);
+  let por = {}; try { por = tkMotor(new Date(), 45).porDia || {}; } catch (_) { /* sem plano: só as janelas */ }
+  const agora = new Date(); const hoje = ymd(agora); const hAgora = Math.ceil((agora.getHours() + agora.getMinutes() / 60) * 4) / 4;
+  const out = []; let dia = hoje;
+  for (let i = 0; i < 45 && out.length < n; i++, dia = planoDiaMais(dia, 1)) {
+    if (!planoDiaUtil(dia)) continue;
+    const ocup = (por[dia]?.blocos || []).filter(b => b.tid !== t.id).map(b => [b.ini, b.fim]).sort((x, y) => x[0] - y[0]);
+    for (const [a0, b] of planoJanelas(dia).jan) {
+      let a = dia === hoje ? Math.max(a0, hAgora) : a0;
+      for (const [p, q] of ocup) { if (a + dur <= p + 1e-6) break; if (q > a && p < a + dur) a = q; }
+      if (a + dur <= b + 1e-6) { out.push({ dia, ini: a, fim: a + dur, h: dur }); break; }   // um por dia
+    }
+  }
+  return out;
+}
+ACTIONS['tk-sugerir'] = async (el) => {
+  const t = db.get('tempo_tasks', el.dataset.id); if (!t) return;
+  const l = tkSugerirLugares(t);
+  if (!l.length) { toast('Não achei horário livre nos próximos 45 dias para esta tarefa.'); return; }
+  const rot = (x) => `${x.dia === ymd(new Date()) ? 'Hoje' : fmtDate(x.dia)}, ${planoHora(x.ini)} às ${planoHora(x.fim)}`;
+  const v = await choiceBox({ title: 'Sugerir no calendário', body: `Onde “<b>${esc(t.name)}</b>” cabe (${fmtH(l[0].h * 36e5)}). Escolha um para fixar no Calendário.`, opts: l.map((x, i) => [String(i), rot(x)]) });
+  if (v === null || v === undefined) return;
+  const x = l[Number(v)]; if (!x) return;
+  planoMudar('Tarefa no calendário', () => planoPinsSalvar([...planoPins().filter(p => p.tid !== t.id), { id: uid(), dia: x.dia, pid: t.project_id, tid: t.id, ini: x.ini, h: x.h }]), `Fixado: ${rot(x)}`);
+};

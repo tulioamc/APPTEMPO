@@ -204,7 +204,7 @@ function openLogMove(day, a0, b0) {
       <div class="db stack" style="gap:10px">
         <div class="row between"><span class="mono">${fmtTime(new Date(a).toISOString())}–${fmtTime(new Date(b).toISOString())}</span><span class="mono small">${fmtDur(b - a)}</span></div>
         <div class="stack" style="gap:4px">${recs.map(r => `<div class="row between small"><span>${esc(/^terminal$/i.test(r.app) ? 'Terminal' : r.app)}${r.doc ? ' · ' + esc(r.doc) : ''}</span><span class="mono">${fmtDur(new Date(r.to) - new Date(r.from))}</span></div>`).join('') || '<span class="muted small">Trecho sem registros.</span>'}</div>
-        <div class="field"><label for="lg-proj">Copiar para o projeto</label><select id="lg-proj" class="input"><option value="">Escolha um projeto</option>${tkProjectsSorted().map(p => `<option value="${esc(p.id)}">${esc(tkProjectLabel(p))}</option>`).join('')}</select></div>
+        <div class="field"><label for="lg-proj">Copiar para o projeto</label><select id="lg-proj" class="input"><option value="">Escolha um projeto</option>${tkProjetosOpcoesHTML()}</select></div>
         <div class="field"><label for="lg-task">Tarefa (opcional)</label><select id="lg-task" class="input" disabled><option value="">Sem tarefa</option></select></div>
         <div class="row"><button class="btn primary" data-x="lg-copy">Copiar</button><button class="btn danger" data-x="lg-del">Apagar do log</button><span class="small muted">Copiar cria uma sessão nova com esse trecho. Apagar tira o trecho daqui e de qualquer sessão que o tenha.</span></div>
       </div>
