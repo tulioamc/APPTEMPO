@@ -32,6 +32,14 @@ function reuniaoComecou(quandoISO) {
   if (cur && ehReuniaoTk(db.get('tempo_tasks', cur.task_id))) return;   // já está gravando reunião
   const p = reuniaoProjetoDaAgenda() || reuniaoProjetoPadrao();
   if (!p) { toast('Reunião detectada, mas não sei de qual projeto. Inicie o registro e escolha o projeto.', { ms: 9000 }); return; }
+  const e = reuniaoIniciar(p, quando, 'Reunião (detectada pelo Mac)');
+  db.setSetting('reuniaoAutoId', e ? e.id : null);
+  toast(`Reunião detectada: gravando em ${esc(p.name)} › Reuniões`, { ms: 10000, actions: [{ label: 'Trocar projeto', run: () => ACTIONS['ts-switch']() }] });
+}
+/* Começa a sessão de reunião no projeto p (tarefa fixa "Reuniões", tipo Reunião), desde `quando`. A sessão que estava rodando
+   fica aberta e parada (id em reuniaoAntes) e volta quando a reunião termina. Usado pelo microfone do Mac e pela chegada do iPhone. */
+function reuniaoIniciar(p, quando, nota) {
+  const cur = db.all('tempo_time_entries').find(e => e.state === 'running') || null;
   const tk = reuniaoTarefa(p.id, true);
   /* V3.04.30: a sessão da reunião sempre nasce na tarefa Reuniões e com o tipo de trabalho Reunião (antes, trocar de projeto
      herdava o último tipo usado, ex.: Direção de arte, ou reaproveitava outra sessão do projeto). */
@@ -41,15 +49,18 @@ function reuniaoComecou(quandoISO) {
   db.setSetting('reuniaoAntes', cur ? cur.id : null);
   if (cur) pauseEntry(cur, null, { to: p.id });
   const c = clientOf(p);
-  startEntry({ agency_id: c?.agency_id || null, client_id: c?.id || null, project_id: p.id, task_id: tk.id, work_type_id: wt, revision_id: null, notes: 'Reunião (detectada pelo Mac)' }, quando);
+  const e = startEntry({ agency_id: c?.agency_id || null, client_id: c?.id || null, project_id: p.id, task_id: tk.id, work_type_id: wt, revision_id: null, notes: nota || 'Reunião' }, quando);
   db.emit();
-  db.setSetting('reuniaoAutoId', (db.all('tempo_time_entries').find(e => e.state === 'running') || {}).id || null);
-  toast(`Reunião detectada: gravando em ${esc(p.name)} › Reuniões`, { ms: 10000, actions: [{ label: 'Trocar projeto', run: () => ACTIONS['ts-switch']() }] });
+  return e;
 }
 
 function reuniaoTerminou(quandoISO) {
   const id = db.setting('reuniaoAutoId', null); if (!id) return;
   db.setSetting('reuniaoAutoId', null);
+  reuniaoEncerrar(id, quandoISO);
+}
+/* Encerra a sessão de reunião `id` em `quandoISO` (nunca no futuro) e retoma a sessão que estava rodando antes dela. */
+function reuniaoEncerrar(id, quandoISO) {
   const e = db.get('tempo_time_entries', id);
   if (!e || e.state === 'done') return;
   const fim = new Date(Math.min(Date.now(), new Date(quandoISO || Date.now()).getTime())).toISOString();

@@ -6290,3 +6290,17 @@ html.v3 .ia-cad-b { background: var(--surface-2); border-radius: 20px; padding: 
 html.v3 .ia-cad-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
 html.v3 .ia-cad-t p { margin: 4px 0; }
 html.v3 .ia-aviso-btn svg { width: 15px; height: 15px; }
+
+/* V3.04.45 — fechamento do dia: três números no topo do "Fim do dia" */
+html.v3 .hj-fech { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px 14px 4px; }
+html.v3 .hj-fech > div { background: var(--surface-2); border-radius: 20px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html.v3 .hj-fech .lbl { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--fg-3); }
+html.v3 .hj-fech b { font-size: 1.3em; font-weight: 600; }
+
+/* V3.04.45 — Trajetos (saídas de casa pelo iPhone) */
+html.v3 .loc-l { display: grid; grid-template-columns: 96px minmax(0, 1fr) 60px; gap: 10px; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+html.v3 .loc-l > .mono:last-child { text-align: right; }
+html.v3 .loc-r { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+html.v3 .loc-ps { display: flex; flex-wrap: wrap; gap: 6px; }
+html.v3 .loc-p { background: var(--surface-2); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+html.v3 .loc-tab td.num, html.v3 .loc-tab th.num { text-align: right; }

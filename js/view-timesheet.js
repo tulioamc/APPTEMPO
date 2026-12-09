@@ -442,9 +442,33 @@ function hjFimDoDiaHTML(hoje) {
   const pend = db.all('tempo_tasks').filter(t => t.deadline && t.deadline <= hoje && !['done', 'cancelled'].includes(statusCat(t.status_id)) && db.get('tempo_projects', t.project_id) && ['todo', 'active'].includes(statusCat(db.get('tempo_projects', t.project_id).status_id)));
   const ln = [...Object.entries(porP).map(([pid, h]) => { const p = db.get('tempo_projects', pid); return `<div class="hj-l"><span></span><span></span><span class="hj-n"><b>${esc(p?.name || '')}</b><span class="small hj-sub">planejado, ainda não aconteceu</span></span><span></span>${p && clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span class="mono small hj-dur">${fmtH(h * 36e5)}</span></div>`; }),
     ...pend.map(t => { const p = db.get('tempo_projects', t.project_id); return `<div class="hj-l"><span></span><span></span><button class="hj-n" data-act="proj-open" data-id="${p.id}" data-tab="tasks" data-tk="${t.id}"><b>${esc(t.name)}</b><span class="small hj-sub">${esc(p.name)} · prazo ${t.deadline === hoje ? 'hoje' : fmtDate(t.deadline)}</span></button><span></span>${clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span></span></div>`; })].join('');
-  return `<div class="hj-sec">Feito hoje${pr ? ` · ${pr.pct}% do plano` : ''}</div>${lf || '<div class="empty small">Nada registrado hoje.</div>'}
+  /* V3.04.45: fechamento do dia completo: horas do dia, o que ficou pronto e o que fica para amanhã */
+  const totMs = Object.values(feitos).reduce((t, f) => t + f.ms, 0);
+  const doneIds = new Set(statuses('work').filter(x => x.category === 'done').map(x => x.id));
+  const prontas = new Set([...db.where('tempo_status_history', h => h.entity === 'task' && h.type === 'status' && doneIds.has(h.to) && ymd(new Date(h.at)) === hoje).map(h => h.entity_id),
+    ...Object.values(feitos).filter(f => f.tid && statusCat(db.get('tempo_tasks', f.tid)?.status_id) === 'done').map(f => f.tid)]
+    .filter(id => statusCat(db.get('tempo_tasks', id)?.status_id) === 'done'));
+  const am = hjAmanha(hoje);
+  const fech = `<div class="hj-fech"><div data-tip="Tempo registrado hoje, sem as pausas"><span class="lbl">Horas hoje</span><b class="mono">${fmtH(totMs)}</b></div><div data-tip="Tarefas concluídas hoje"><span class="lbl">Prontas</span><b class="mono">${prontas.size}</b></div><div data-tip="O que o Calendário já pôs para amanhã"><span class="lbl">Amanhã</span><b class="mono">${fmtH(am.h * 36e5)}</b></div></div>`;
+  const prontasSoHist = [...prontas].filter(id => !Object.values(feitos).some(f => f.tid === id)).map(id => { const t = db.get('tempo_tasks', id); const p = db.get('tempo_projects', t.project_id);
+    return `<div class="hj-l feita"><button class="hj-ck ok" data-act="hj-reabrir" data-tid="${t.id}" aria-label="Reabrir tarefa" data-tip="Reabrir tarefa">${icon('ok')}</button><span></span><span class="hj-n"><b>${esc(t.name)}</b>${p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</span><span></span>${p && clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span class="mono small hj-dur">—</span></div>`; }).join('');
+  return `${fech}<div class="hj-sec">Feito hoje${pr ? ` · ${pr.pct}% do plano` : ''}</div>${lf || prontasSoHist ? lf + prontasSoHist : '<div class="empty small">Nada registrado hoje.</div>'}
     <div class="hj-sec" data-tip="O dia só fecha na virada: até lá, o que não aconteceu ainda pode acontecer. O “Não rolou” definitivo aparece no Calendário a partir de amanhã.">Falta fazer</div>${ln || '<div class="empty small">Tudo o que estava planejado aconteceu.</div>'}
-    <div class="row" style="justify-content:flex-end;padding:10px 14px"><button class="btn sm primary" data-act="pl-empurrar" data-dia="${hoje}">Empurrar para amanhã</button></div>`;
+    <div class="hj-sec">Amanhã</div>${am.html || '<div class="empty small">Nada planejado para amanhã ainda.</div>'}
+    <div class="row" style="justify-content:flex-end;padding:10px 14px"><button class="btn sm primary" data-act="pl-empurrar" data-dia="${hoje}" data-tip="Leva para amanhã o que estava planejado para hoje e não aconteceu">Empurrar para amanhã</button></div>`;
+}
+/* Amanhã no fechamento do dia: blocos que o plano pôs (juntos por tarefa) e to-dos com hora. */
+function hjAmanha(hoje) {
+  const d = parseYmd(hoje); d.setDate(d.getDate() + 1); const am = ymd(d);
+  let bl = []; try { bl = (typeof planejar === 'function' ? planejar(planoProjetos(), new Date(), 3).porDia[am]?.blocos : null) || []; } catch (e) { bl = []; }
+  const gs = []; bl.slice().sort((x, y) => x.ini - y.ini).forEach(b => { const k = b.tid || 'p:' + b.pid; const g = gs.find(x => x.k === k); if (g) g.h += b.fim - b.ini; else gs.push({ k, tid: b.tid, pid: b.pid, ini: b.ini, h: b.fim - b.ini }); });
+  const tds = typeof planoEventos === 'function' ? planoEventos(am).filter(e => e.origem === 'todo' && !e.diaTodo) : [];
+  const h = gs.reduce((t, g) => t + g.h, 0);
+  const html = [...gs.map(g => { const p = db.get('tempo_projects', g.pid); const t = g.tid ? db.get('tempo_tasks', g.tid) : null; const c = p && clientOf(p);
+      return { ini: g.ini, h: `<div class="hj-l"><span></span><span class="hj-h mono">${planoHora(g.ini).replace(':', 'h')}</span><button class="hj-n" data-act="proj-open" data-id="${g.pid}" data-tab="tasks"${g.tid ? ` data-tk="${g.tid}"` : ''}><b>${esc(t ? t.name : p?.name || 'Projeto')}</b>${t && p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</button><span></span>${c ? clientTag(c) : '<span></span>'}<span class="mono small hj-dur">${fmtH(g.h * 36e5)}</span></div>` }; }),
+    ...tds.map(e => ({ ini: e.ini, h: `<div class="hj-l"><span></span><span class="hj-h mono">${planoHora(e.ini).replace(':', 'h')}</span><button class="hj-n" data-act="todo-modal" data-id="${e.id}"><b>${esc(e.titulo)}</b><span class="small hj-sub">to-do</span></button><span></span><span></span><span></span></div>` }))]
+    .sort((a, b) => a.ini - b.ini).map(x => x.h).join('');
+  return { h, html };
 }
 let HJ_ORDEM = [];
 /* Concluir na lista de hoje: marca a tarefa como feita; se a sessão estava nela, a sessão passa para a próxima tarefa da lista. */

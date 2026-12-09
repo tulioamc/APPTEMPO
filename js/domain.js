@@ -451,6 +451,27 @@ function createAdjustTask(t, newDate, reason) {
   db.emit();
   return nt;
 }
+/* V3.04.45: tempo em tarefa de projeto já enviado → pergunta se é ajuste. Só para tarefa que existia antes do envio,
+   que não é ajuste nem Reuniões; "Não" vale para sempre naquela tarefa. Devolve a tarefa se precisa perguntar. */
+function ajustePerguntarTarefa(e) {
+  if (!e || !e.task_id || !e.project_id) return null;
+  const p = db.get('tempo_projects', e.project_id), t = db.get('tempo_tasks', e.task_id);
+  if (!p || !p.sent_at || !t || ADJUST_RE.test(t.name) || ehReuniaoTk(t)) return null;
+  if (t.created_at && new Date(t.created_at) > new Date(p.sent_at)) return null;
+  if ((db.setting('ajusteNaoPerguntar', []) || []).includes(t.id)) return null;
+  return t;
+}
+async function perguntarAjusteAoIniciar(entryId) {
+  if (typeof confirmBox !== 'function') return;
+  const e = db.get('tempo_time_entries', entryId); const t = ajustePerguntarTarefa(e); if (!t) return;
+  const p = db.get('tempo_projects', e.project_id);
+  const sim = await confirmBox({ title: 'Este tempo é ajuste?', body: `“${esc(p.name)}” já foi enviado em ${fmtDate(p.sent_at)}. Se for ajuste, o tempo vai para uma tarefa nova “${esc(t.name.replace(ADJUST_RE, ''))} (Ajuste NN)” e conta como ajuste do projeto.`, ok: 'Sim, é ajuste', no: 'Não é ajuste' });
+  if (!sim) { db.setSetting('ajusteNaoPerguntar', [...(db.setting('ajusteNaoPerguntar', []) || []), t.id].slice(-300)); return; }
+  const nt = createAdjustTask(t, null, 'Registrado ao iniciar o cronômetro');
+  const atual = db.get('tempo_time_entries', entryId);
+  if (atual && atual.state !== 'done') db.update('tempo_time_entries', entryId, { task_id: nt.id });
+  db.emit(); if (typeof toast === 'function') toast(`Contando em “${nt.name}”`);
+}
 const deadlineChanges = (pid) => db.where('tempo_deadline_changes', d => d.project_id === pid && !d.task_id).sort((a, b) => a.at.localeCompare(b.at));
 function deliveryInfo(p) {
   if (!p.sent_at || !p.deadline) return null;
@@ -548,6 +569,7 @@ function startEntry(sel, startMs = null) {
   if (sel.project_id) iniciarProjetoSeAFazer(sel.project_id);
   db.setSetting('lastSeen', Date.now());
   if (ini < now - 60e3) { const n = applyRetroPauses(e, ini, now); if (n) setTimeout(() => toast(`${n} pausa(s) desse período entraram pelo log (WhatsApp, parado…).`, { ms: 5000 }), 300); }
+  if (typeof perguntarAjusteAoIniciar === 'function') setTimeout(() => perguntarAjusteAoIniciar(e.id), 400);
   return e;
 }
 // troca: o tempo de agora até a volta vai para o projeto "to" (fica como "Trabalho em …", sem pausa)

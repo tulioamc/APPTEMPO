@@ -61,7 +61,7 @@ const NAV = [
   { id: 'rafacal', label: 'Calendário Rafa', icon: 'calendar', tip: 'Compromissos, rotina, quem leva e busca e remédios de Rafa' },
   { id: 'rafaficha', label: 'Ficha do Rafa', icon: 'doc', tip: 'Dados do Rafa, documentos (RG, certidão, plano, laudo, vacinação) e remédios em uso' },
   { id: 'rafavac', label: 'Vacinas do Rafa', icon: 'check', tip: 'Cartão de vacina do Rafa no mesmo layout do cartão físico: data e vacina em cada caixa' },
-  { id: 'exames', label: 'Exames do Rafa', icon: 'doc', tip: 'Fotos dos exames viram PDF; resumo, pontos de atenção e tudo o que está escrito, com busca e filtro' },
+  { id: 'exames', label: 'Exames e relatórios', icon: 'doc', tip: 'Exames e relatórios do Rafa (escola, terapias, médicos): as fotos viram PDF; resumo, pontos de atenção e tudo o que está escrito, com busca e filtro por tipo' },
   { group: 'Saúde' },
   { id: 'examestulio', label: 'Exames do Tulio', icon: 'doc', tip: 'Mesma tela dos exames do Rafa, para os seus exames: fotos viram PDF, leitura pela IA, resumo, busca e filtro' },
   { id: 'saudeciclo', label: 'Ciclo da Alice', icon: 'calendar', tip: 'Em breve: dias de menstruação, intervalo, duração do ciclo, dias de TPM e cistite perto da menstruação' },
@@ -77,6 +77,7 @@ const NAV = [
   { id: 'intel', label: 'Intelligence', icon: 'faisca', tip: 'Tempo Intelligence: pergunte sobre horas, projetos, recebimentos, despesas e to-dos' },
   { id: 'analises', label: 'Análises', icon: 'doc', tip: 'Análises semanal, mensal, trimestral, semestral e anual' },
   { id: 'metas', label: 'Metas', icon: 'flag', tip: 'Metas e estrelas conquistadas' },
+  { id: 'trajetos', label: 'Trajetos', icon: 'clock', tip: 'Saídas de casa pelo iPhone: quanto tempo indo, lá (escola, academia, agência…) e voltando' },
   { group: 'Geral' },
   { id: 'usoapp', label: 'Uso do app', icon: 'chart', tip: 'Quais telas do app você mais usa, no Mac e no celular: dia, semana, mês, ano e sempre' },
   { id: 'notices', label: 'Avisos', icon: 'bell', pend: true },
@@ -92,7 +93,7 @@ const REL_GRUPOS = [
   { id: 'pf', label: 'PF', tabs: [['reportspf', 'Financeiro']] },
   { id: 'filho', label: 'Filho', tabs: [['relfilho', 'Despesas e dias']] },
   { id: 'rel', label: 'Relatórios', tabs: [['analises', 'Semanal, mensal e mais'], ['intel', 'Intelligence']] },
-  { id: 'geral', label: 'Geral', tabs: [['metas', 'Metas'], ['usoapp', 'Uso do app']] },
+  { id: 'geral', label: 'Geral', tabs: [['metas', 'Metas'], ['trajetos', 'Trajetos'], ['usoapp', 'Uso do app']] },
 ];
 const REL_TABS = REL_GRUPOS.flatMap(g => g.tabs);
 const relGrupoDe = (r) => REL_GRUPOS.find(g => g.tabs.some(([k]) => k === r)) || REL_GRUPOS[0];
@@ -298,12 +299,27 @@ function lockCheck() {
 }
 /* Atualiza os dados a cada minuto e ao voltar para a janela, para o Mac enxergar a sessão iniciada em outro lugar. */
 setInterval(() => db.refresh(), 60000);
+// V3.04.45: avisos de chegada/saída vindos do iPhone (local-iphone.js)
+setInterval(() => { try { if (typeof localProcessar === 'function') localProcessar(); } catch (e) { console.warn('local', e); } }, 30000);
+setTimeout(() => { try { if (typeof localProcessar === 'function') localProcessar(); } catch (e) { console.warn('local', e); } }, 8000);
 setInterval(() => { try { pzReverTudo(); lockCheck(); } catch (e) { console.warn('pausas', e); } }, 60000);
 setTimeout(() => { try { pzReverTudo(); lockCheck(); } catch (e) { console.warn('pausas', e); } }, 15000);
 // varredura diária do WhatsApp da Alice (horário configurável; roda assim que abrir se perdeu o horário)
 setInterval(() => { try { if (typeof alTique === 'function') alTique(); } catch (e) { console.warn('alice', e); } }, 60000);
 setTimeout(() => { try { if (typeof alTique === 'function') alTique(); } catch (e) { console.warn('alice', e); } }, 25000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') db.refresh(); });
+/* V3.04.45: atalhos globais do Mac. ⌃⌥P pausa ou retoma sem abrir a janela; ⌃⌥S inicia (sem sessão) ou troca de tarefa.
+   Devolve 'janela' quando abriu algo na tela (o Mac traz a janela para a frente) ou o texto para a notificação. */
+window.TempoAtalho = (acao) => {
+  const a = activeEntry(); const nome = (e) => { const t = e.task_id && db.get('tempo_tasks', e.task_id); const p = e.project_id && db.get('tempo_projects', e.project_id); return t ? t.name : p ? p.name : 'sessão avulsa'; };
+  if (acao === 'pausa') {
+    if (!a) { openStartModal(); return 'janela'; }
+    if (a.state === 'running') { pauseEntry(a); db.emit(); return 'Pausado: ' + nome(a); }
+    const n0 = layers.length; ACTIONS['ts-resume'](); return layers.length > n0 ? 'janela' : 'Retomado: ' + nome(a);
+  }
+  if (acao === 'trocar') { if (a && a.state === 'running') ACTIONS['ts-switch'](); else openStartModal(); return 'janela'; }
+  return '';
+};
 /* Ponte do app de Mac. O app guarda os eventos numa fila e só tira da fila quando esta função roda. */
 window.TempoBridge = {
   reportNfse: (itens) => nfseReport(itens),
