@@ -24,3 +24,8 @@ test('sem duplicar o que o OFX já trouxe (1 centavo de folga, até 2 dias), con
   const ex = [{ posted_on: '2026-11-14', amount: '-10' }, { posted_on: '2026-11-12', amount: -0.06 }, { posted_on: '2026-11-25', amount: -5 }];
   assert.deepEqual(semDuplicados(l, ex).map(x => x.posted_on), ['2026-11-15', '2026-11-20']);
 });
+test('resumo com "Outros lançamentos" negativo (estorno) também confere', () => {
+  const r = parseFaturaLinhas(['FATURA 10 NOV 2026', 'Total de compras de todos os cartões, 03 OUT a 03 NOV | R$ 100,00', 'IOF de compras internacionais | R$ 0,00', 'Outros lançamentos | −R$ 30,00',
+    '05 OUT | •••• 1111 | Loja | R$ 100,00', '06 OUT | Estorno de "Loja" | −R$ 30,00']);
+  assert.equal(r.total, 70); assert.equal(r.lido, 70); assert.equal(r.confere, true);
+});
