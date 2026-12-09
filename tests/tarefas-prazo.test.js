@@ -14,7 +14,7 @@ const tarefa = (id, pid, extra = {}) => ({ id, project_id: pid, parent_id: null,
 
 test('lê o tempo previsto em vários formatos', () => {
   const m = setup();
-  assert.equal(m.tkLerMin('2'), 120); assert.equal(m.tkLerMin('2:30'), 150); assert.equal(m.tkLerMin('1h30'), 90); assert.equal(m.tkLerMin('90m'), 90); assert.equal(m.tkLerMin('1,5'), 90); assert.equal(m.tkLerMin('xx'), null);
+  assert.equal(m.tkLerMin('15'), 15); assert.equal(m.tkLerMin('90'), 90); assert.equal(m.tkLerMin('0045'), 45); assert.equal(m.tkLerMin('2h'), 120); assert.equal(m.tkLerMin('2:30'), 150); assert.equal(m.tkLerMin('1h30'), 90); assert.equal(m.tkLerMin('90m'), 90); assert.equal(m.tkLerMin('1,5'), 90); assert.equal(m.tkLerMin('xx'), null);
 });
 test('sugestão pela mediana de tarefas iguais já feitas', () => {
   const m = setup();

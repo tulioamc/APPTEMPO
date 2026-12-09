@@ -764,7 +764,7 @@ function bindProjectDrawer(ly, id, st) {
     if (k === 'tname') { if (el.value.trim()) { db.update('tempo_tasks', el.dataset.id, { name: el.value.trim() }, true); render(); } }
     if (k === 'tstatus') setTaskStatus(db.get('tempo_tasks', el.dataset.id), el.value);
     if (k === 'twt') { db.update('tempo_tasks', el.dataset.id, { work_type_id: el.value || null }, true); render(); }
-    if (k === 'tprev') { const m = tkLerMin(el.value); if (el.value.trim() && m === null) { toast('Não entendi o tempo. Use 2, 2:30, 1h30 ou 90m.'); return; } db.update('tempo_tasks', el.dataset.id, { est_min: m ? Math.max(15, Math.round(m / 15) * 15) : null }, true); render(); return; }
+    if (k === 'tprev') { const m = tkLerMin(el.value); if (el.value.trim() && m === null) { toast('Não entendi o tempo. Use 15 (minutos), 2:30, 2h ou 1h30.'); return; } const v = m ? Math.max(15, Math.round(m / 15) * 15) : null; db.update('tempo_tasks', el.dataset.id, { est_min: v }, true); if (v) el.value = tkHHMM(v); toast(v ? `Previsto: ${tkHHMM(v)}` : 'Previsto apagado: volta a sugestão'); db.emit(); ly.refresh(); render(); return; }
     if (k === 'thora') { const h = horaLer(el.value); if (h === null) { toast('Não entendi a hora. Use 18, 18h30 ou 18:30.'); render(); return; } db.update('tempo_tasks', el.dataset.id, { deadline_time: h || null }, true); render(); return; }
     if (k === 'owner') { db.update('tempo_tasks', el.dataset.id, { owner: el.value.trim() || null }, true); render(); return; }
     if (k === 'dep-add') { if (!el.value) return; const tt = db.get('tempo_tasks', el.dataset.id); if (tt) { db.update('tempo_tasks', tt.id, { depends_on: [...(Array.isArray(tt?.depends_on) ? tt.depends_on : []), el.value] }, true); render(); } return; }
