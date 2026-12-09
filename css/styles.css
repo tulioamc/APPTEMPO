@@ -6335,3 +6335,5 @@ html.v3 .project-drawer .tkd-acoes .tkd-apagar { margin-right: auto; }
 html.v3 .project-drawer .tkd-sugerir { background: #EFEFEC !important; color: #121212 !important; gap: 10px; }
 html.v3 .project-drawer .tkd-sugerir:hover { background: #121212 !important; color: #fff !important; }
 html.v3 .project-drawer .tkd-sugerir svg { width: 24px; height: 24px; }
+/* V3.04.53 — ✱ do Intelligence no topo da gaveta do projeto, ao lado do X */
+html.v3 .pd-h-dir > .btn.pd-ia svg { width: 34px !important; height: 34px !important; }

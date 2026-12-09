@@ -396,7 +396,8 @@ ${x.n} consulta(s) aos dados` : ''}`)}"><span class="ia-uso-d mono">${fmtTime(x.
 const iaTopHTML = () => S.route === 'intel' ? '' : `<button class="btn icon ia-top" data-act="ia-modal" aria-label="Perguntar ao Intelligence" data-tip="Perguntar sobre esta tela${typeof isMacApp === 'function' && isMacApp() ? ' (⌃⌥I)' : ''}">${icon('faisca')}</button>`;
 /* O que está na tela agora (título, janelas abertas e texto visível), para a IA entender a pergunta. */
 function iaContextoTela() {
-  const nome = (NAV.find(n => n.id === S.route) || {}).label || (document.querySelector('.page-title') || {}).textContent || S.route;
+  const pdT = document.querySelector('.project-drawer .project-drawer-head h2');   // V3.04.53: com a gaveta aberta, a conversa é sobre o projeto
+  const nome = pdT ? `Projeto ${pdT.textContent.trim()}` : (NAV.find(n => n.id === S.route) || {}).label || (document.querySelector('.page-title') || {}).textContent || S.route;
   const partes = [`Tela: ${nome}`];
   const limpa = (t) => String(t || '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
   (typeof layers !== 'undefined' ? layers : []).filter(l => l !== IA.layer).forEach(l => partes.push('Janela aberta por cima:\n' + limpa(l.box.innerText).slice(0, 4000)));
