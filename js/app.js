@@ -40,6 +40,7 @@ const NAV = [
   { id: 'timesheet', label: 'Time Sheet', icon: 'clock' },
   { id: 'todo', label: 'To-do', icon: 'check' },
   { id: 'plano', label: 'Calendário', icon: 'cal' },
+  { id: 'intel', label: 'Intelligence', icon: 'faisca', tip: 'Tempo Intelligence: pergunte sobre horas, projetos, recebimentos, despesas e to-dos' },
   { group: 'Trabalho' },
   { id: 'agencias', label: 'Agências', icon: 'users' },
   { id: 'clientes', label: 'Clientes', icon: 'users' },
@@ -74,7 +75,6 @@ const NAV = [
   { id: 'usage', label: 'Uso de programas', icon: 'chart', tip: 'Em quais programas e sites o tempo foi' },
   { id: 'reportspf', label: 'Gastos PF', icon: 'chart', tip: 'Para onde foi o dinheiro da conta pessoal, mês a mês' },
   { id: 'relfilho', label: 'Gastos e dias do Rafa', icon: 'chart', tip: 'Gasto mês a mês, parte da Amanda, saldo e dias com você' },
-  { id: 'intel', label: 'Intelligence', icon: 'faisca', tip: 'Tempo Intelligence: pergunte sobre horas, projetos, recebimentos, despesas e to-dos' },
   { id: 'analises', label: 'Análises', icon: 'doc', tip: 'Análises semanal, mensal, trimestral, semestral e anual' },
   { id: 'metas', label: 'Metas', icon: 'flag', tip: 'Metas e estrelas conquistadas' },
   { id: 'trajetos', label: 'Trajetos', icon: 'clock', tip: 'Saídas de casa pelo iPhone: quanto tempo indo, lá (escola, academia, agência…) e voltando' },
@@ -92,7 +92,7 @@ const REL_GRUPOS = [
   { id: 'pj', label: 'PJ', tabs: [['reports', 'Financeiro'], ['productivity', 'Produtividade'], ['usage', 'Uso de programas']] },
   { id: 'pf', label: 'PF', tabs: [['reportspf', 'Financeiro']] },
   { id: 'filho', label: 'Filho', tabs: [['relfilho', 'Despesas e dias']] },
-  { id: 'rel', label: 'Relatórios', tabs: [['analises', 'Semanal, mensal e mais'], ['intel', 'Intelligence']] },
+  { id: 'rel', label: 'Relatórios', tabs: [['analises', 'Semanal, mensal e mais']] },
   { id: 'geral', label: 'Geral', tabs: [['metas', 'Metas'], ['trajetos', 'Trajetos'], ['usoapp', 'Uso do app']] },
 ];
 const REL_TABS = REL_GRUPOS.flatMap(g => g.tabs);
