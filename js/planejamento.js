@@ -1236,12 +1236,8 @@ ACTIONS['pl-encaixar'] = (el) => {
     const hh = (h) => planoHora(h).replace(':', 'h').replace(/h00$/, 'h');
     tip.textContent = d.kind === 'prazo' ? `Entrega: ${hh(a)}` : d.modo === 'top' ? `Novo início: ${hh(a)}` : d.modo === 'bot' ? `Novo fim: ${hh(b)}` : `Novo horário: ${hh(a)}–${hh(b)}`;
     const linhas = [`${fmtH((b - a) * 36e5)}${d.modo === 'move' ? (['plano', 'bloq', 'todo'].includes(d.kind) ? ' · para o lado: outro dia ou outra faixa' : ' · para o lado: outra faixa') : ''}`];
-    // puxando a borda de um bloco de tarefa: ⌘ muda também a previsão da tarefa
-    if (d.kind === 'plano' && d.modo !== 'move' && d.el.dataset.tid) {
-      const t = db.get('tempo_tasks', d.el.dataset.tid); const pv = t && typeof tkPrevMin === 'function' ? tkPrevMin(t) : null;
-      if (d.meta && pv) { const nv = Math.max(15, Math.round((pv + ((b - a) - (d.fim - d.ini)) * 60) / 15) * 15); linhas.push(`Previsão da tarefa: ${fmtH(pv * 60e3)} → ${fmtH(nv * 60e3)}`); }
-      else linhas.push('Esticar além da previsão amplia a previsão · segure ⌘ para também encolhê-la');
-    }
+    // puxando a borda de um bloco de tarefa: encolher nunca muda a previsão da tarefa (V3.04.48, pedido do Tulio); esticar além dela amplia
+    if (d.kind === 'plano' && d.modo !== 'move' && d.el.dataset.tid) linhas.push('Encolher não muda o tempo previsto da tarefa · esticar além dele amplia');
     if (['plano', 'bloq', 'todo', 'fixo'].includes(d.kind)) linhas.push(d.alt ? 'Ímã solto (Option)' : d.grudou ? 'Grudou na borda · segure Option para soltar o ímã' : 'Segure Option para soltar o ímã');
     tip.dataset.sub = linhas.join('\n');
     tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 12) + 'px';
@@ -1355,15 +1351,12 @@ ACTIONS['pl-encaixar'] = (el) => {
       a = partes[0].ini; b = partes[partes.length - 1].fim;
     }
     if (x.kind === 'prazo') b = a;
-    if (x.kind === 'plano' && x.meta && x.modo !== 'move' && x.el.dataset.tid) extra += ' · previsão da tarefa atualizada';
     const ROT = { plano: 'Bloco fixado', fixo: 'Rotina mudada só neste dia', todo: 'To-do movido', prazo: 'Entrega movida', bloq: 'Compromisso movido' };
     planoMudar(ROT[x.kind] || 'Item movido', () => {
       if (x.kind === 'plano') { planoPinsSalvar(novosPins);
-        // ⌘ ao puxar a borda: a previsão da tarefa acompanha a mudança do bloco
-        if (x.meta && x.modo !== 'move' && x.el.dataset.tid) { const t = db.get('tempo_tasks', x.el.dataset.tid); const pv = t && typeof tkPrevMin === 'function' ? tkPrevMin(t) : null;
-          if (t && pv) db.update('tempo_tasks', t.id, { est_min: Math.max(15, Math.round((pv + ((b - a) - (x.fim - x.ini)) * 60) / 15) * 15) }, true); }
-        // V3.03.53: esticar o bloco além da previsão amplia a previsão (sem isso o motor cortava o bloco de volta ao tamanho antigo)
-        else if (!x.meta && x.modo !== 'move' && x.el.dataset.tid && (b - a) - (x.fim - x.ini) > 0.01) { const t = db.get('tempo_tasks', x.el.dataset.tid); const pv = t && typeof tkPrevMin === 'function' ? tkPrevMin(t) : 0;
+        // V3.03.53: esticar o bloco além da previsão amplia a previsão (sem isso o motor cortava o bloco de volta ao tamanho antigo).
+        // V3.04.48: encolher (com ou sem ⌘) nunca diminui a previsão: ela só muda quando você digita.
+        if (x.modo !== 'move' && x.el.dataset.tid && (b - a) - (x.fim - x.ini) > 0.01) { const t = db.get('tempo_tasks', x.el.dataset.tid); const pv = t && typeof tkPrevMin === 'function' ? tkPrevMin(t) : 0;
           const soma = (novosPins || []).filter(q => q.tid === x.el.dataset.tid).reduce((t0, q) => t0 + Number(q.h), 0) * 60;
           if (t && soma > (pv || 0) + 1) db.update('tempo_tasks', t.id, { est_min: Math.max(15, Math.ceil(soma / 15) * 15) }, true); } }
       else if (x.kind === 'fixo') {
