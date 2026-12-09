@@ -162,7 +162,43 @@ VIEWS.trajetos = () => {
   return { title: 'Trajetos', actions: seg, html: `<div class="stack" style="gap:14px">
     ${evs.length ? '' : `<div class="banner info small">${icon('bell')} Ainda não chegou nenhum aviso do iPhone. Configure os atalhos “Ao chegar” e “Ao sair” (passo a passo no cartão abaixo) e as saídas de casa aparecem aqui.</div>`}
     ${tabLug}
+    ${localRotinaHTML(lugares)}
     <div class="panel"><div class="panel-h"><h3>Saídas de casa</h3><span class="small muted">ida, tempo lá e volta</span></div><div class="panel-b tight">${dias || '<div class="empty small">Nenhuma saída no período.</div>'}</div></div>
     ${localPainelHTML()}</div>` };
 };
 ACTIONS['loc-dias'] = (el) => { LOC.dias = Number(el.dataset.v) || 30; render(); };
+
+/* Rotina × trajetos (Tulio 09/12: "ajusta os rotina"): cada bloco da Rotina fixa que fala de um lugar dos trajetos ganha o
+   tempo real médio. "Levar" = ida + tempo lá; "buscar" = ida + lá + volta; "Volta…" = volta do lugar do bloco anterior; o resto = tempo lá.
+   Só sugere: o horário muda quando você aperta "Ajustar" (de hoje em diante, o passado fica como era). */
+const LOC_KW = [/escola/, /academia/, /\bmae\b/, /agencia/, /terapia/, /natacao/];
+function localRotinaSugestoes(lugares) {
+  if (typeof planoRotina !== 'function' || typeof PLANO === 'undefined' || PLANO.rotEdit) return [];
+  const hoje = ymd(new Date());
+  const bls = planoRotina().filter(r => !r.ate || r.ate >= hoje).sort((a, b) => a.ini - b.ini);
+  const lugarDe = (nome) => { const n = localNorm(nome); const kw = LOC_KW.find(re => re.test(n)); return kw ? lugares.find(x => kw.test(localNorm(x.lugar))) : null; };
+  const out = [];
+  bls.forEach((r, i) => {
+    const n = localNorm(r.nome); let x = lugarDe(r.nome), real = null, como = '';
+    if (/^volta/.test(n) && !x) { const ant = bls.slice(0, i).reverse().find(b => (b.dias || []).some(d => (r.dias || []).includes(d)) && lugarDe(b.nome)); x = ant && lugarDe(ant.nome); if (x && x.mVolta != null) { real = x.mVolta; como = `volta de ${x.lugar}`; } }
+    else if (x && /buscar|pegar/.test(n) && x.mIda != null) { real = x.mIda + (x.mLa || 0) + (x.mVolta || 0); como = `ida ${fmtH(x.mIda)} + lá ${fmtH(x.mLa || 0)} + volta ${fmtH(x.mVolta || 0)} (${x.lugar})`; }
+    else if (x && /levar|deixar/.test(n) && x.mIda != null) { real = x.mIda + (x.mLa || 0); como = `ida ${fmtH(x.mIda)} + lá ${fmtH(x.mLa || 0)} em ${x.lugar}`; }
+    else if (x && x.mLa != null) { real = x.mLa; como = `tempo em ${x.lugar}`; }
+    if (real == null) return;
+    const min = Math.max(5, Math.round(real / 3e5) * 5); const plan = Math.round((r.fim - r.ini) * 60);
+    out.push({ r, como, n: x.n, plan, min, fim: r.ini + min / 60, igual: Math.abs(plan - min) < 5 });
+  });
+  return out;
+}
+function localRotinaHTML(lugares) {
+  const sg = localRotinaSugestoes(lugares); if (!sg.length) return '';
+  const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  return `<div class="panel"><div class="panel-h"><h3>Rotina × real</h3><span class="small muted">a Rotina fixa do Calendário comparada com os trajetos; só muda se você ajustar</span></div><div class="panel-b tight">
+    ${sg.map(x => `<div class="loc-rot"><span><b>${esc(x.r.nome)}</b><span class="small muted"> · ${planoHora(x.r.ini)}–${planoHora(x.r.fim)}</span></span><span class="small"><span class="muted">planejado</span> <b class="mono">${hm(x.plan)}</b></span><span class="small" data-tip="${esc(`${x.como} (média de ${x.n} vez${x.n === 1 ? '' : 'es'})`)}"><span class="muted">real</span> <b class="mono">${hm(x.min)}</b></span>${x.igual ? '<span class="small muted">já bate</span>' : `<button class="btn sm" data-act="loc-rot-ajustar" data-id="${x.r.id}" data-fim="${x.fim}" data-tip="Muda o fim do bloco para ${planoHora(x.fim)}, de hoje em diante">Ajustar para ${planoHora(x.r.ini)}–${planoHora(x.fim)}</button>`}</div>`).join('')}
+  </div></div>`;
+}
+ACTIONS['loc-rot-ajustar'] = (el) => {
+  const fim = Number(el.dataset.fim); if (!Number.isFinite(fim)) return;
+  planoMudar('Rotina ajustada pelos trajetos', () => planoRotinaMudar(el.dataset.id, { fim }));
+  toast('Rotina ajustada de hoje em diante'); render();
+};

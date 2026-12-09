@@ -6304,3 +6304,5 @@ html.v3 .loc-r { display: flex; flex-direction: column; gap: 4px; min-width: 0; 
 html.v3 .loc-ps { display: flex; flex-wrap: wrap; gap: 6px; }
 html.v3 .loc-p { background: var(--surface-2); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
 html.v3 .loc-tab td.num, html.v3 .loc-tab th.num { text-align: right; }
+html.v3 .loc-rot { display: grid; grid-template-columns: minmax(0, 1fr) 120px 110px 200px; gap: 10px; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+html.v3 .loc-rot > :last-child { justify-self: end; }

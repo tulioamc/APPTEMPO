@@ -3,6 +3,7 @@
 const {
   userFromRequest, rest, parseOfx, classify, gmailAccessToken, gmail, collectOfx,
 } = require('../../lib/tempo-server');
+const { lerLinhasPdf, parseFaturaLinhas, semDuplicados } = require('../../lib/fatura-pdf');
 const { parseFaturaNubank, parseNibo, juntarLinks, urlEmail, parsePagamentoNubank, casarFaturaCartao, aplicarPagamentos, COBRANCAS, parseCobranca, escolherDespesa } = require('../../lib/email-links');
 
 // ---------- avisos "Você recebeu uma transferência pelo Pix" (chegam na hora, antes do extrato) ----------
@@ -34,6 +35,35 @@ async function findPixRow(userId, p, source) {
   return (rows || []).find(r => sameName(r.memo, p.who)) || null;
 }
 
+// ---------- fatura do cartão em PDF (V3.04.46): as compras entram como lançamentos do cartão (conta d660) ----------
+function acharPdf(part, out = []) {
+  if (part.filename && /\.pdf$/i.test(part.filename) && part.body && part.body.attachmentId) out.push({ attachmentId: part.body.attachmentId, filename: part.filename });
+  (part.parts || []).forEach(p => acharPdf(p, out));
+  return out;
+}
+async function lerFaturaPdf(token, userId, msg) {
+  const pdf = acharPdf(msg.payload)[0]; if (!pdf) return 0;
+  const ja = await rest(`tempo_ofx_arquivos?user_id=eq.${userId}&message_id=eq.${msg.id}&nome=eq.${encodeURIComponent(pdf.filename)}&select=id`);
+  if (ja && ja[0]) return 0;   // esta fatura já foi lida
+  const att = await gmail(token, `messages/${msg.id}/attachments/${pdf.attachmentId}`);
+  const buf = Buffer.from(att.data.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+  const r = parseFaturaLinhas(await lerLinhasPdf(buf));
+  let novos = [];
+  if (r && r.confere && r.lancamentos.length) {
+    const ds = r.lancamentos.map(l => l.posted_on).sort();
+    const exist = await rest(`tempo_bank_txns?user_id=eq.${userId}&account_tail=eq.d660&posted_on=gte.${shiftDay(ds[0], -3)}&posted_on=lte.${shiftDay(ds[ds.length - 1], 3)}&select=amount,posted_on`);
+    novos = semDuplicados(r.lancamentos, exist || []).map((l, i) => {
+      const c = classify({ fitid: `pdf-${msg.id}-${i}`, account_tail: 'd660', posted_on: l.posted_on, amount: l.amount, memo: l.memo });
+      return { ...c, user_id: userId, source: 'nubank-pdf', entity: 'pf' };
+    });
+    if (novos.length) await rest('tempo_bank_txns?on_conflict=user_id,fitid', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(novos) });
+  }
+  // marca como lida (com o resumo), para não ler de novo a cada sincronização
+  await rest('tempo_ofx_arquivos?on_conflict=user_id,message_id,nome', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+    body: JSON.stringify([{ user_id: userId, message_id: msg.id, nome: pdf.filename, conta: 'cartao-pdf', recebido_em: new Date(Number(msg.internalDate)).toISOString(), conteudo: JSON.stringify({ vencimento: r && r.vencimento, total: r && r.total, lido: r && r.lido, confere: !!(r && r.confere), lancamentos: r ? r.lancamentos.length : 0, novos: novos.length }) }]) });
+  return novos.length;
+}
+
 // ---------- e-mails que viram vínculo nas despesas (fatura do cartão e DAS/Fênix) ----------
 const hdr = (msg, n) => ((msg.payload.headers || []).find(h => h.name.toLowerCase() === n) || {}).value || '';
 async function ligarDespesa(userId, month, nomes, urls, due) {
@@ -59,6 +89,7 @@ async function ligarEmails(token, integ) {
     if (!/est[áa] fechada/i.test(hdr(msg, 'subject'))) continue;
     const f = parseFaturaNubank(bodyText(msg.payload), Number(msg.internalDate));
     if (f) ligados += await ligarDespesa(integ.user_id, f.month, ['Cartão Nubank'], [urlEmail(msg.threadId, conta)], f.due);
+    try { await lerFaturaPdf(token, integ.user_id, msg); } catch (e) { console.warn('fatura pdf', e.message); }   // extra: se falhar, o resto segue
   }
   const nibo = await gmail(token, 'messages?maxResults=20&q=' + encodeURIComponent('from:obrigacoes@nibo.com.br subject:"Novos documentos" newer_than:40d'));
   for (const m of nibo.messages || []) {
@@ -205,10 +236,10 @@ async function syncOne(integ) {
         });
         r.fitid = null; // já está gravado como aviso confirmado
       }
-      /* lançamento do cartão que já entrou pela fatura em CSV (fitid csv-…): o OFX confirma e fica com o fitid oficial, sem duplicar */
+      /* lançamento do cartão que já entrou pela fatura em CSV ou PDF (fitid csv-…/pdf-…): o OFX confirma e fica com o fitid oficial, sem duplicar */
       for (const r of rows) {
         if (!r.fitid || r.flow !== 'out') continue;
-        const ja = await rest(`tempo_bank_txns?user_id=eq.${integ.user_id}&source=eq.nubank-csv&account_tail=eq.${encodeURIComponent(r.account_tail || '')}&amount=eq.${r.amount}&posted_on=gte.${shiftDay(r.posted_on, -1)}&posted_on=lte.${shiftDay(r.posted_on, 1)}&select=id&limit=1`);
+        const ja = await rest(`tempo_bank_txns?user_id=eq.${integ.user_id}&source=in.(nubank-csv,nubank-pdf)&account_tail=eq.${encodeURIComponent(r.account_tail || '')}&amount=eq.${r.amount}&posted_on=gte.${shiftDay(r.posted_on, -1)}&posted_on=lte.${shiftDay(r.posted_on, 1)}&select=id&limit=1`);
         if (ja && ja[0]) { await rest(`tempo_bank_txns?id=eq.${ja[0].id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ fitid: r.fitid, source: 'nubank', memo: r.memo, posted_on: r.posted_on }) }); r.fitid = null; }
       }
       const novos = rows.filter(r => r.fitid);

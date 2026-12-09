@@ -116,7 +116,7 @@ VIEWS.timesheet = () => {
     ${reportPanelHTML(day)}
   </div>
   ${metaMesStripHTML()}
-  ${hojeTarefasHTML(a)}
+  ${fechamentoHTML()}${hojeTarefasHTML(a)}
   ${rafaHojeHTML()}
   ${activeProjectsHTML(a)}
   <div class="panel">
@@ -394,7 +394,8 @@ function hojeTarefasHTML(cur) {
   /* V3.04.31: o que ainda não foi feito vem primeiro (por horário); o que já foi feito fica embaixo */
   const itens = [...grupos.map(g => ({ t: g.ini, f: !!g.feita, h: linha(g) })), ...Object.values(feitasHoje).map(g => ({ t: g.ini, f: true, h: linha(g) })), ...todos.map(e => ({ t: e.ini, f: !!e.feito, h: linhaTodo(e) }))].sort((x, y) => (x.f - y.f) || (x.t - y.t));
   const resumo = `${fmtH(feito * 36e5)} feito · ${fmtH(plan * 36e5)} planejado`;
-  const n0 = new Date(); const fimDia = n0.getHours() * 60 + n0.getMinutes() >= 19 * 60 + 30 && !HJ_VER_LISTA;
+  /* V3.04.46: o dia não fecha mais às 19h30; fecha depois da meia-noite, parado há 1 h (ver fechamentoHTML) */
+  const fimDia = false;
   const corpo = (HJ_PRAZOS ? hjPrazosHTML() : fimDia ? hjFimDoDiaHTML(hoje) : (itens.length ? itens.map(x => x.h).join('') : '<div class="empty small">Nada planejado para o resto do dia.</div>'));
   const titulo = HJ_PRAZOS ? 'Próximos prazos' : fimDia ? 'Fim do dia' : 'Tarefas de hoje';
   return `<div class="panel hj-panel${fechado ? ' fechado' : ''}"><div class="panel-h"><button class="btn sm icon ghost" data-act="hj-toggle" aria-expanded="${!fechado}" data-tip="${fechado ? 'Mostrar' : 'Esconder'}">${icon(fechado ? 'chevR' : 'chevD')}</button><h3 data-act="hj-toggle" style="cursor:pointer">${titulo}</h3><span class="small muted">${resumo}</span>${hjSaudeChip()}<span class="grow"></span>${fimDia || HJ_VER_LISTA ? `<button class="btn sm ghost" data-act="hj-lista">${HJ_VER_LISTA ? 'Ver resumo' : 'Ver lista'}</button>` : ''}<button class="btn sm hj-bt-prazos${HJ_PRAZOS ? ' on' : ' ghost'}" data-act="hj-prazos" data-tip="Entregas e prazos dos próximos 14 dias">${icon('flag')} Próximos prazos</button><button class="btn sm ghost hj-bt-cal" data-act="hj-cal" data-tip="Abre o Calendário na semana de hoje">Ver no Calendário</button></div>${fechado ? '' : `<div class="panel-b tight">${corpo}</div>`}</div>`;
@@ -449,14 +450,33 @@ function hjFimDoDiaHTML(hoje) {
     ...Object.values(feitos).filter(f => f.tid && statusCat(db.get('tempo_tasks', f.tid)?.status_id) === 'done').map(f => f.tid)]
     .filter(id => statusCat(db.get('tempo_tasks', id)?.status_id) === 'done'));
   const am = hjAmanha(hoje);
-  const fech = `<div class="hj-fech"><div data-tip="Tempo registrado hoje, sem as pausas"><span class="lbl">Horas hoje</span><b class="mono">${fmtH(totMs)}</b></div><div data-tip="Tarefas concluídas hoje"><span class="lbl">Prontas</span><b class="mono">${prontas.size}</b></div><div data-tip="O que o Calendário já pôs para amanhã"><span class="lbl">Amanhã</span><b class="mono">${fmtH(am.h * 36e5)}</b></div></div>`;
+  const passado = hoje < ymd(new Date());   // fechamento de um dia que já acabou (mostrado na manhã seguinte)
+  const nomeDia = passado ? 'no dia' : 'hoje', nomeProx = passado ? 'Hoje' : 'Amanhã';
+  const fech = `<div class="hj-fech"><div data-tip="Tempo registrado ${nomeDia}, sem as pausas"><span class="lbl">Horas ${nomeDia}</span><b class="mono">${fmtH(totMs)}</b></div><div data-tip="Tarefas concluídas ${nomeDia}"><span class="lbl">Prontas</span><b class="mono">${prontas.size}</b></div><div data-tip="O que o Calendário pôs para ${nomeProx.toLowerCase()}"><span class="lbl">${nomeProx}</span><b class="mono">${fmtH(am.h * 36e5)}</b></div></div>`;
   const prontasSoHist = [...prontas].filter(id => !Object.values(feitos).some(f => f.tid === id)).map(id => { const t = db.get('tempo_tasks', id); const p = db.get('tempo_projects', t.project_id);
     return `<div class="hj-l feita"><button class="hj-ck ok" data-act="hj-reabrir" data-tid="${t.id}" aria-label="Reabrir tarefa" data-tip="Reabrir tarefa">${icon('ok')}</button><span></span><span class="hj-n"><b>${esc(t.name)}</b>${p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</span><span></span>${p && clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span class="mono small hj-dur">—</span></div>`; }).join('');
-  return `${fech}<div class="hj-sec">Feito hoje${pr ? ` · ${pr.pct}% do plano` : ''}</div>${lf || prontasSoHist ? lf + prontasSoHist : '<div class="empty small">Nada registrado hoje.</div>'}
-    <div class="hj-sec" data-tip="O dia só fecha na virada: até lá, o que não aconteceu ainda pode acontecer. O “Não rolou” definitivo aparece no Calendário a partir de amanhã.">Falta fazer</div>${ln || '<div class="empty small">Tudo o que estava planejado aconteceu.</div>'}
-    <div class="hj-sec">Amanhã</div>${am.html || '<div class="empty small">Nada planejado para amanhã ainda.</div>'}
-    <div class="row" style="justify-content:flex-end;padding:10px 14px"><button class="btn sm primary" data-act="pl-empurrar" data-dia="${hoje}" data-tip="Leva para amanhã o que estava planejado para hoje e não aconteceu">Empurrar para amanhã</button></div>`;
+  return `${fech}<div class="hj-sec">Feito ${nomeDia}${pr ? ` · ${pr.pct}% do plano` : ''}</div>${lf || prontasSoHist ? lf + prontasSoHist : `<div class="empty small">Nada registrado ${nomeDia}.</div>`}
+    <div class="hj-sec"${passado ? ' data-tip="O planejado que não aconteceu já foi replanejado no Calendário"' : ' data-tip="O dia só fecha na virada: até lá, o que não aconteceu ainda pode acontecer. O “Não rolou” definitivo aparece no Calendário a partir de amanhã."'}>${passado ? 'Não rolou' : 'Falta fazer'}</div>${ln || '<div class="empty small">Tudo o que estava planejado aconteceu.</div>'}
+    <div class="hj-sec">${nomeProx}</div>${am.html || `<div class="empty small">Nada planejado para ${nomeProx.toLowerCase()} ainda.</div>`}
+    ${passado ? '' : `<div class="row" style="justify-content:flex-end;padding:10px 14px"><button class="btn sm primary" data-act="pl-empurrar" data-dia="${hoje}" data-tip="Leva para amanhã o que estava planejado para hoje e não aconteceu">Empurrar para amanhã</button></div>`}`;
 }
+/* V3.04.46 (Tulio 09/12): o dia fecha depois da meia-noite, sem sessão rodando e com a última parada há 1 h ou mais.
+   Aí a tela inicial mostra o fechamento de ontem (horas, prontas, o que ficou e o plano de hoje) até o "Ok, visto". */
+function diaParaFechar(agora = Date.now()) {
+  const d = new Date(agora); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 1); const ontem = ymd(d);
+  if (db.all('tempo_time_entries').some(e => e.state === 'running')) return null;
+  let ult = 0; db.all('tempo_time_entries').forEach(e => (e.segments || []).forEach(sg => { if (sg.e) ult = Math.max(ult, new Date(sg.e).getTime()); }));
+  if (ult && agora - ult < 36e5) return null;
+  if (db.setting('fechVisto', '') === ontem) return null;
+  const h0 = parseYmd(ontem).getTime();
+  const teve = db.all('tempo_time_entries').some(e => (e.segments || []).some(sg => sg.s && new Date(sg.s).getTime() < h0 + 864e5 && (sg.e ? new Date(sg.e).getTime() : agora) > h0));
+  return teve ? ontem : null;
+}
+function fechamentoHTML() {
+  let dia = null; try { dia = diaParaFechar(); } catch (e) { return ''; } if (!dia) return '';
+  return `<div class="panel hj-panel hj-fechamento"><div class="panel-h"><h3>Fechamento de ontem</h3><span class="small muted">${fmtDate(dia)}</span><span class="grow"></span><button class="btn sm" data-act="fech-visto" data-dia="${dia}" data-tip="Tira o fechamento da tela inicial">Ok, visto</button></div><div class="panel-b tight">${hjFimDoDiaHTML(dia)}</div></div>`;
+}
+ACTIONS['fech-visto'] = (el) => { db.setSetting('fechVisto', el.dataset.dia); db.emit(); };
 /* Amanhã no fechamento do dia: blocos que o plano pôs (juntos por tarefa) e to-dos com hora. */
 function hjAmanha(hoje) {
   const d = parseYmd(hoje); d.setDate(d.getDate() + 1); const am = ymd(d);

@@ -308,7 +308,7 @@ setTimeout(() => { try { pzReverTudo(); lockCheck(); } catch (e) { console.warn(
 setInterval(() => { try { if (typeof alTique === 'function') alTique(); } catch (e) { console.warn('alice', e); } }, 60000);
 setTimeout(() => { try { if (typeof alTique === 'function') alTique(); } catch (e) { console.warn('alice', e); } }, 25000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') db.refresh(); });
-/* V3.04.45: atalhos globais do Mac. ⌃⌥P pausa ou retoma sem abrir a janela; ⌃⌥S inicia (sem sessão) ou troca de tarefa.
+/* V3.04.45: itens do menu do Mac (sem atalho de teclado desde a V3.04.46). Pausa ou retoma sem abrir a janela; trocar inicia (sem sessão) ou troca de tarefa.
    Devolve 'janela' quando abriu algo na tela (o Mac traz a janela para a frente) ou o texto para a notificação. */
 window.TempoAtalho = (acao) => {
   const a = activeEntry(); const nome = (e) => { const t = e.task_id && db.get('tempo_tasks', e.task_id); const p = e.project_id && db.get('tempo_projects', e.project_id); return t ? t.name : p ? p.name : 'sessão avulsa'; };

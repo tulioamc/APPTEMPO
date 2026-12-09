@@ -11,8 +11,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     private var quickTodoKey: EventHotKeyRef?
     private var ajusteKey: EventHotKeyRef?
     private var iaKey: EventHotKeyRef?
-    private var pausaKey: EventHotKeyRef?
-    private var trocarKey: EventHotKeyRef?
     private var ajustePasteCount = -1
     private var timerRunning = false
     private var timerPaused = false
@@ -643,8 +641,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         appMenu.addItem(withTitle: "Atualizar app", action: #selector(updateNow), keyEquivalent: "u")
         appMenu.addItem(withTitle: "Nova to-do… (⌃⌥T de qualquer tela)", action: #selector(quickTodo), keyEquivalent: "")
         appMenu.addItem(withTitle: "Ajuste no app… (⌃⌥F de qualquer tela)", action: #selector(abrirAjuste), keyEquivalent: "")
-        appMenu.addItem(withTitle: "Pausar ou retomar (⌃⌥P de qualquer tela)", action: #selector(atalhoPausa), keyEquivalent: "")
-        appMenu.addItem(withTitle: "Iniciar ou trocar tarefa… (⌃⌥S de qualquer tela)", action: #selector(atalhoTrocar), keyEquivalent: "")
+        appMenu.addItem(withTitle: "Pausar ou retomar o cronômetro", action: #selector(atalhoPausa), keyEquivalent: "")
+        appMenu.addItem(withTitle: "Iniciar ou trocar tarefa…", action: #selector(atalhoTrocar), keyEquivalent: "")
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Sair", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
@@ -725,7 +723,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil, MemoryLayout<EventHotKeyID>.size, nil, &hk)
             }
             let app = Unmanaged<AppDelegate>.fromOpaque(userData).takeUnretainedValue()
-            DispatchQueue.main.async { if hk.id == 5 { app.atalhoCronometro("trocar") } else if hk.id == 4 { app.atalhoCronometro("pausa") } else if hk.id == 3 { app.abrirIA() } else if hk.id == 2 { app.abrirAjuste() } else { app.quickTodo() } }
+            DispatchQueue.main.async { if hk.id == 3 { app.abrirIA() } else if hk.id == 2 { app.abrirAjuste() } else { app.quickTodo() } }
             return noErr
         }, 1, &spec, Unmanaged.passUnretained(self).toOpaque(), nil)
         let id = EventHotKeyID(signature: OSType(0x54445430), id: 1)   // 'TDT0'
@@ -736,13 +734,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         // ⌃⌥I: Tempo Intelligence (V3.04.38) de qualquer app
         let idI = EventHotKeyID(signature: OSType(0x54445430), id: 3)
         RegisterEventHotKey(UInt32(kVK_ANSI_I), UInt32(controlKey | optionKey), idI, GetApplicationEventTarget(), 0, &iaKey)
-        // V3.04.45: ⌃⌥P pausa/retoma o cronômetro; ⌃⌥S inicia ou troca de tarefa
-        let idP = EventHotKeyID(signature: OSType(0x54445430), id: 4)
-        RegisterEventHotKey(UInt32(kVK_ANSI_P), UInt32(controlKey | optionKey), idP, GetApplicationEventTarget(), 0, &pausaKey)
-        let idS = EventHotKeyID(signature: OSType(0x54445430), id: 5)
-        RegisterEventHotKey(UInt32(kVK_ANSI_S), UInt32(controlKey | optionKey), idS, GetApplicationEventTarget(), 0, &trocarKey)
+        // V3.04.46: sem atalho global para pausar/trocar (o Tulio prefere não chocar com outros programas); ficam só no menu
     }
-    /* ⌃⌥P / ⌃⌥S: o app decide (window.TempoAtalho). "janela" = abriu algo na tela, traz o Tempo para a frente;
+    /* Menu Pausar/Trocar: o app decide (window.TempoAtalho). "janela" = abriu algo na tela, traz o Tempo para a frente;
        outro texto = pausou ou retomou sem abrir nada, só avisa. */
     func atalhoCronometro(_ acao: String) {
         if acao == "trocar" { showWindow() }

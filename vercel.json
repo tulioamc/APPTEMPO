@@ -27,6 +27,9 @@
   "functions": {
     "api/ia/chat.js": {
       "maxDuration": 60
+    },
+    "api/gmail/sync.js": {
+      "maxDuration": 60
     }
   }
 }

@@ -74,3 +74,17 @@ test('trajetos: casa → escola → casa e casa → escola → agência (sem a v
   const l = t.localResumoLugares(r); const esc = l.find(x => x.lugar === 'Escola do Rafa');
   assert.equal(esc.n, 2); assert.equal(esc.mIda, 19 * 60e3); assert.equal(esc.mVolta, 16 * 60e3);
 });
+
+test('fechamento: ontem só fecha sem sessão rodando e parado há 1 h', () => {
+  const m = load(['js/store.js', 'js/domain.js', 'js/view-timesheet.js'], ['db', 'diaParaFechar'], { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, toast() {}, render() {}, icon: () => '' });
+  m.db.data = m.db.empty(); m.db.loaded = true;
+  const agora = new Date(2026, 11, 9, 1, 50).getTime(); const iso = (h, mi, d = 8) => new Date(2026, 11, d, h, mi).toISOString();
+  m.db.insert('tempo_time_entries', { id: 'a', state: 'done', segments: [{ s: iso(20, 0), e: iso(23, 30) }] }, true);
+  assert.equal(m.diaParaFechar(agora), '2026-12-08');
+  m.db.update('tempo_time_entries', 'a', { segments: [{ s: iso(20, 0), e: iso(1, 10, 9) }] }, true);
+  assert.equal(m.diaParaFechar(agora), null);   // parou há 40 min
+  m.db.update('tempo_time_entries', 'a', { state: 'running', segments: [{ s: iso(20, 0), e: null }] }, true);
+  assert.equal(m.diaParaFechar(agora), null);   // ainda rodando
+  m.db.update('tempo_time_entries', 'a', { state: 'done', segments: [{ s: iso(20, 0), e: iso(23, 0) }] }, true);
+  m.db.setSetting('fechVisto', '2026-12-08'); assert.equal(m.diaParaFechar(agora), null);
+});

@@ -1,0 +1,8 @@
+{
+  "name": "apptempo",
+  "private": true,
+  "description": "APP TEMPO. Só o servidor (api/) usa dependências: pdf.js lê a fatura do cartão em PDF.",
+  "dependencies": {
+    "pdfjs-dist": "3.11.174"
+  }
+}
