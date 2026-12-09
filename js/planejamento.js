@@ -522,7 +522,8 @@ function planoDuasMetades(itens0) {
 /* Como no Google Agenda: o que se sobrepõe na tela divide a largura. Item curto (to-do sem duração, compromisso de
    poucos minutos) ocupa na tela pelo menos ~20 min de altura, então conta com esse tamanho para não ficar um por cima do outro. */
 const PL_MIN_VISUAL = 0.34;
-const planoFimVisual = (x) => Math.max(x.b, x.a + (['todo', 'todos', 'evento', 'plano'].includes(x.k) ? PL_MIN_VISUAL : 0));
+// V3.04.51: a faixa de deslocamento é colada no compromisso: conta só o horário real, senão o compromisso ia para a faixa do lado (deslocado)
+const planoFimVisual = (x) => Math.max(x.b, x.a + (['todo', 'todos', 'evento', 'plano'].includes(x.k) && x.e?.origem !== 'desloc' ? PL_MIN_VISUAL : 0));
 function planoFaixasLivre(itens) {
   const ord = itens.slice().sort((x, y) => x.a - y.a || (y.b - y.a) - (x.b - x.a));
   let grupo = [], fimG = -1;

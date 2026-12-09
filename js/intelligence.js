@@ -227,7 +227,7 @@ Regras:
 - PJ e PF ficam separados; só cruze se a pergunta pedir.
 - Não confunda correlação com causa.
 - Formato: frases curtas, negrito com **texto** e listas com "- ". Sem tabelas e sem títulos com #.
-- Você pode mexer no app: criar projeto (criar_projeto, confira o cliente em cadastros), criar to-do ou compromisso (criar_todo), iniciar, trocar, pausar ou encerrar o cronômetro (cronometro; veja antes cronometro_agora), alterar campos (alterar), arquivar (arquivar) e excluir (excluir). Antes de alterar, arquivar ou excluir, use buscar para pegar o id certo; se houver itens com o mesmo nome, escolha pelas contagens (clientes, projetos, registros, valor) e diga qual escolheu.
+- Você tem liberdade para mexer em tudo no app, sempre pelo cartão de confirmação: criar projeto (criar_projeto, confira o cliente em cadastros), criar tarefas e deadlines num projeto que já existe (criar_tarefas; ache o id com buscar), criar to-do ou compromisso (criar_todo), iniciar, trocar, pausar ou encerrar o cronômetro (cronometro; veja antes cronometro_agora), alterar campos (alterar), arquivar (arquivar) e excluir (excluir). Antes de alterar, arquivar ou excluir, use buscar para pegar o id certo; se houver itens com o mesmo nome, escolha pelas contagens (clientes, projetos, registros, valor) e diga qual escolheu.
 - O app mostra um cartão de confirmação (e pede a senha para excluir agência, cliente ou projeto): não peça confirmação por texto, chame a ferramenta direto. Se faltar algo essencial, pergunte. Só mande o usuário fazer na mão o que nenhuma ferramenta cobre.${typeof iaCadernoPrompt === 'function' ? iaCadernoPrompt() : ''}${conv && conv.contexto ? `
 
 O usuário abriu esta conversa a partir de uma tela do app. Considere o que está nela (texto visível, pode estar cortado):
@@ -409,7 +409,7 @@ function iaModalHTML() {
   const pend = IA.pendente ? `<div class="ia-confirma">${IA.pendente.html}<div class="row" style="gap:8px"><button class="btn ${IA.pendente.perigo ? 'danger solid' : 'primary'}" data-act="ia-sim" data-tip="Grava no app">${esc(IA.pendente.ok)}</button><button class="btn" data-act="ia-nao" data-tip="Não grava nada">Cancelar</button></div></div>` : '';
   const passo = IA.pendente ? pend : IA.busy ? `<div class="ia-consulta ia-pensando"><span class="ia-pt"></span>${esc(IA.passo)}</div>` : '';
   const vazio = `<div class="ia-vazio small"><p class="muted">Pergunte sobre o que está em <b>${esc(IA.telaNome || 'esta tela')}</b>, ou peça para montar um projeto.</p></div>`;
-  return `<div class="dh"><h2 class="ia-m-t">${icon('faisca')} Perguntar</h2><span class="tag pill small" data-tip="A IA recebe o texto desta tela junto com a pergunta">${esc(IA.telaNome || '')}</span><span class="grow"></span>${conv ? `<button class="btn" data-act="ia-m-nova" data-tip="Começa outra conversa sobre esta tela">Nova</button>` : ''}<button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar (Esc)">${icon('x')}</button></div>
+  return `<div class="dh"><h2 class="ia-m-t">${icon('faisca')} Perguntar</h2><span class="tag pill small" data-tip="A IA recebe o texto desta tela junto com a pergunta">${esc(IA.telaNome || '')}</span><span class="grow"></span>${conv ? `<button class="btn" data-act="ia-m-nova" data-tip="Começa outra conversa sobre esta tela">Nova</button>` : ''}<button class="btn icon ghost" data-act="ia-fechar" aria-label="Fechar" data-tip="Fechar (Esc)">${icon('x')}</button></div>
     <div class="ia-modal"><div class="ia-msgs" id="ia-msgs">${msgs || (IA.busy ? '' : vazio)}${passo}</div>${IA.erro ? `<div class="banner danger">${icon('alert', 'ico')}<span class="grow">${esc(IA.erro)}</span></div>` : ''}
     <div class="ia-caixa"><textarea id="ia-q" class="input" rows="2" placeholder="Pergunte sobre esta tela" ${IA.busy ? 'disabled' : ''}>${esc(IA.rascunho)}</textarea>${mac ? `<button class="btn icon ${IA.print ? 'primary' : ''}" data-act="ia-print" aria-pressed="${IA.print}" aria-label="Mandar print da tela" data-tip="${IA.print ? 'Vai mandar um print da janela junto (ligado). Clique para desligar' : 'Mandar um print da janela junto com a pergunta (para a IA ver a tela)'}">${icon('camera')}</button>` : ''}<button class="btn primary icon" data-act="ia-enviar" data-tip="Enviar (Enter)" aria-label="Enviar" ${IA.busy ? 'disabled' : ''}>${icon('play')}</button></div></div>`;
 }
@@ -461,6 +461,8 @@ function iaFlutuar(l) {
   window.addEventListener('resize', () => { if (l.ov.isConnected) poe(parseInt(box.style.left, 10) || 0, parseInt(box.style.top, 10) || 0); });
 }
 function iaTelaMudou() { const l = IA.layer; if (!l || !l.ov.classList.contains('ia-flutua')) return; const c = iaContextoTela(); IA.contexto = c.texto; if (c.nome !== IA.telaNome) { IA.telaNome = c.nome; l.refresh(true); } }
+/* V3.04.51: a janela flutuante sai da pilha de janelas, então o X fecha ela direto (close-layer fechava a de baixo ou nada) */
+ACTIONS['ia-fechar'] = () => { if (IA.layer) IA.layer.close(); else topLayer()?.close(); };
 ACTIONS['ia-m-nova'] = () => { if (IA.busy) return; IA.conv = null; IA.erro = ''; IA.rascunho = ''; const c = iaContextoTela(); IA.contexto = c.texto; iaAtualiza(); };
 ACTIONS['ia-print'] = () => { IA.print = !IA.print; iaAtualiza(); };
 

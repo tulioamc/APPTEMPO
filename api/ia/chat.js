@@ -14,7 +14,7 @@ module.exports = async (req, res) => {
   const b = req.body || {};
   const messages = Array.isArray(b.messages) ? b.messages.slice(-MAX_MSGS) : [];
   if (!messages.length) return res.status(400).json({ error: 'conversa vazia' });
-  const tools = Array.isArray(b.tools) ? b.tools.slice(0, 20) : [];
+  const tools = Array.isArray(b.tools) ? b.tools.slice(0, 40) : [];
   const system = typeof b.system === 'string' ? b.system.slice(0, 30000) : '';
   const maxTok = Math.min(4000, Math.max(200, Number(b.max_tokens) || 4000));
   // V3.04.38: cache do início da conversa (sistema, ferramentas e histórico) para as rodadas seguintes custarem menos

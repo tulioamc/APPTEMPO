@@ -175,6 +175,43 @@ function iaTodoHTML(pl) {
   return `<div class="ia-acao"><div class="ia-acao-h">Criar ${pl.compromisso ? 'compromisso' : 'to-do'}</div><div class="ia-acao-t">${esc(pl.titulo)}</div><div class="small muted">${esc(quando)}${pl.dur ? ' · ' + pl.dur : ''}</div>${pl.nota ? `<div class="small">${esc(pl.nota)}</div>` : ''}</div>`;
 }
 
+/* ---------- V3.04.51: criar tarefas num projeto que já existe ---------- */
+function iaPlanoTarefas(inp) {
+  const p = db.get('tempo_projects', String(inp.projeto_id || '')); if (!p) return { erro: 'projeto_id não existe: use buscar (tipo projeto) para achar o id' };
+  const tarefas = (Array.isArray(inp.tarefas) ? inp.tarefas : []).map(t => ({ nome: String(t?.nome || '').trim(), horas: Number(t?.horas) > 0 ? Number(t.horas) : null, nota: String(t?.observacao || '').trim(), sub: String(t?.subtarefa_de || '').trim() })).filter(t => t.nome);
+  if (!tarefas.length) return { erro: 'mande pelo menos uma tarefa' };
+  if (tarefas.length > 40) return { erro: 'no máximo 40 tarefas de uma vez' };
+  const existentes = db.where('tempo_tasks', t => t.project_id === p.id);
+  for (const t of tarefas) if (t.sub) { const pai = existentes.find(x => x.id === t.sub || iaNorm(x.name) === iaNorm(t.sub)); if (!pai) return { erro: `subtarefa_de "${t.sub}" não é tarefa deste projeto`, tarefas_do_projeto: existentes.filter(x => !x.parent_id).map(x => x.name) }; t.pai = pai; }
+  const wt = inp.tipo_trabalho ? workTypes().find(w => iaNorm(w.name) === iaNorm(inp.tipo_trabalho)) || workTypes().find(w => iaNorm(w.name).includes(iaNorm(inp.tipo_trabalho))) : null;
+  if (inp.tipo_trabalho && !wt) return { erro: `tipo de trabalho "${inp.tipo_trabalho}" não existe`, tipos: workTypes().map(w => w.name) };
+  const deadlines = [];
+  for (const d of (Array.isArray(inp.deadlines) ? inp.deadlines : [])) {
+    const dia = iaDiaOk(d?.data); if (!dia) return { erro: `data de deadline inválida: ${d?.data} (AAAA-MM-DD)` };
+    const hora = iaHora(d?.hora || '19:00'); if (!hora) return { erro: `hora inválida: ${d?.hora}` };
+    const k = Math.min(tarefas.length, Math.max(1, Math.round(Number(d?.depois_da_tarefa) || tarefas.length)));
+    deadlines.push({ nome: String(d?.nome || '').trim(), dia, hora, depois: k });
+  }
+  return { ok: true, p, tarefas, wt, deadlines, n0: existentes.filter(x => !x.parent_id).length };
+}
+function iaFazerTarefas(pl) {
+  const p = db.get('tempo_projects', pl.p.id); if (!p) return { erro: 'o projeto não existe mais' };
+  const st = newTaskStatusId(p.id); const base = db.where('tempo_tasks', t => t.project_id === p.id).reduce((m, t) => Math.max(m, Number(t.order) || 0), 0);
+  const ids = pl.tarefas.map((t, i) => db.insert('tempo_tasks', { project_id: p.id, parent_id: t.pai ? t.pai.id : null, name: t.nome, status_id: st, status_inherited: true, work_type_id: pl.wt?.id || (t.pai ? null : p.work_type_id) || null, deadline: null, notes: t.nota, order: base + 1 + i, depends_on: [], owner: null, est_min: t.horas ? Math.max(15, Math.round(t.horas * 4) * 15) : null }, true).id);
+  if (typeof reopenProjectIfDone === 'function') reopenProjectIfDone(p.id);
+  if (pl.deadlines.length) {
+    projEntregasSalvar(p.id, [...(projEntregas(p.id) || []), ...pl.deadlines.map(d => ({ id: uid(), nome: d.nome || 'Entrega', dia: d.dia, hora: d.hora, depois: ids[d.depois - 1] }))]);
+    if (typeof projPrazoSincronizar === 'function') projPrazoSincronizar(p.id);
+  }
+  logEvent('project', p.id, 'created', `${ids.length} tarefa(s) criada(s) pelo Tempo Intelligence`, null, null, { project_id: p.id });
+  db.emit();
+  return { feito: true, projeto: p.name, tarefas: ids.length, deadlines: pl.deadlines.length, msg: `${ids.length} tarefa(s) criada(s) em ${p.name}` };
+}
+function iaTarefasHTML(pl) {
+  const seq = []; pl.tarefas.forEach((t, i) => { seq.push(`<li><span class="ia-n mono">${pl.n0 + i + 1}.</span> ${t.pai ? `<span class="muted">${esc(t.pai.name)} ›</span> ` : ''}${esc(t.nome)}${t.horas ? ` <span class="muted mono">${fmtH(t.horas * 36e5)}</span>` : ''}${t.nota ? `<div class="small muted">${esc(t.nota)}</div>` : ''}</li>`); pl.deadlines.filter(d => d.depois === i + 1).forEach(d => seq.push(`<li class="ia-dl">Deadline${d.nome ? ' · ' + esc(d.nome) : ''} <span class="muted">${fmtDate(d.dia)} às ${d.hora}</span></li>`)); });
+  return `<div class="ia-acao"><div class="ia-acao-h">Criar ${pl.tarefas.length > 1 ? pl.tarefas.length + ' tarefas' : 'tarefa'} no projeto</div><div class="ia-acao-t">${esc(pl.p.name)}</div><div class="small muted">${esc(clientOf(pl.p)?.name || '')}${pl.wt ? ' · ' + esc(pl.wt.name) : ''}</div><ol>${seq.join('')}</ol></div>`;
+}
+
 /* ---------- registro ---------- */
 Object.assign(IA_ACOES, {
   alterar: { plano: iaPlanoAlterar, fazer: iaFazerAlterar, html: iaAlterarHTML, ok: 'Alterar' },
@@ -182,9 +219,10 @@ Object.assign(IA_ACOES, {
   excluir: { plano: iaPlanoExcluir, fazer: iaFazerExcluir, html: iaExcluirHTML, ok: 'Excluir', perigo: true,
     senha: (pl) => pl.senha ? { title: `Excluir ${pl.T.nome} ${iaRotuloItem(pl.tipo, pl.r)}?`, body: pl.efeitos.map(esc).join(' '), ok: 'Excluir' } : null },
   criar_todo: { plano: iaPlanoTodo, fazer: iaFazerTodo, html: iaTodoHTML, ok: (pl) => pl.compromisso ? 'Criar compromisso' : 'Criar to-do' },
+  criar_tarefas: { plano: iaPlanoTarefas, fazer: iaFazerTarefas, html: iaTarefasHTML, ok: (pl) => pl.tarefas.length > 1 ? `Criar ${pl.tarefas.length} tarefas` : 'Criar tarefa' },
 });
 IA_RUN.buscar = iaBuscar;
-Object.assign(IA_ROTULO, { buscar: 'itens', alterar: 'alterar', arquivar: 'arquivar', excluir: 'excluir', criar_todo: 'criar to-do' });
+Object.assign(IA_ROTULO, { buscar: 'itens', alterar: 'alterar', arquivar: 'arquivar', excluir: 'excluir', criar_todo: 'criar to-do', criar_tarefas: 'criar tarefas' });
 const IA_TIPO_PROP = { type: 'string', enum: Object.keys(IA_TIPOS) };
 IA_TOOLS.push(
   { name: 'buscar', description: 'Lista itens de um tipo com o id de cada um e contagens (clientes, projetos, registros, valores). Use antes de alterar, arquivar ou excluir, para achar o id certo. Itens com o mesmo nome se distinguem pelas contagens.',
@@ -196,7 +234,12 @@ IA_TOOLS.push(
   { name: 'excluir', description: 'Exclui um item. O app mostra o que será afetado e pede confirmação; agência, cliente e projeto pedem também a senha da conta. Agência com clientes: os clientes passam para outra agência (mover_para_agencia_id; padrão Cliente Direto). Cliente só sai sem projetos. Projeto apaga junto tarefas, registros e pagamentos.',
     input_schema: { type: 'object', properties: { tipo: IA_TIPO_PROP, id: { type: 'string' }, mover_para_agencia_id: { type: 'string' } }, required: ['tipo', 'id'] } },
   { name: 'criar_todo', description: 'Cria um to-do ou compromisso (compromisso = com dia e hora, vira bloco no calendário). O app pede confirmação.',
-    input_schema: { type: 'object', properties: { titulo: { type: 'string' }, dia: { type: 'string', description: 'AAAA-MM-DD' }, hora: { type: 'string', description: '00:00' }, compromisso: { type: 'boolean' }, duracao: { type: 'string', description: '00:00' }, observacao: { type: 'string' } }, required: ['titulo'] } });
+    input_schema: { type: 'object', properties: { titulo: { type: 'string' }, dia: { type: 'string', description: 'AAAA-MM-DD' }, hora: { type: 'string', description: '00:00' }, compromisso: { type: 'boolean' }, duracao: { type: 'string', description: '00:00' }, observacao: { type: 'string' } }, required: ['titulo'] } },
+  { name: 'criar_tarefas', description: 'Cria tarefas (ou subtarefas) dentro de um projeto que já existe, no fim da lista, com tempo previsto, observação e deadlines opcionais. Ache o projeto_id com buscar (tipo projeto). O app mostra um cartão para o usuário confirmar.',
+    input_schema: { type: 'object', properties: { projeto_id: { type: 'string' }, tipo_trabalho: { type: 'string', description: 'Opcional; padrão: o do projeto' },
+      tarefas: { type: 'array', items: { type: 'object', properties: { nome: { type: 'string' }, horas: { type: 'number', description: 'Tempo previsto em horas (0.25 = 00:15)' }, observacao: { type: 'string', description: 'Texto, medidas, briefing da tarefa' }, subtarefa_de: { type: 'string', description: 'Nome ou id de uma tarefa do projeto, para criar como subtarefa dela' } }, required: ['nome'] } },
+      deadlines: { type: 'array', items: { type: 'object', properties: { nome: { type: 'string' }, data: { type: 'string', description: 'AAAA-MM-DD' }, hora: { type: 'string', description: '00:00 (padrão 19:00)' }, depois_da_tarefa: { type: 'number', description: 'Número da tarefa nova (1 = primeira) depois da qual entra o deadline; padrão: a última' } }, required: ['data'] } } },
+      required: ['projeto_id', 'tarefas'] } });
 
 /* ---------- cronômetro (V3.04.43) ---------- */
 const iaEntNome = (e) => { const p = db.get('tempo_projects', e.project_id); const t = db.get('tempo_tasks', e.task_id); return [p ? p.name : (e.notes || 'Sem projeto'), t ? t.name : ''].filter(Boolean).join(' › '); };

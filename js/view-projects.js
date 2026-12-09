@@ -160,8 +160,8 @@ function projectTable(list) {
   return gridTable({ id: 'projects', cols: PCOLS, rows: list, defHidden: DEFAULT_PHIDDEN, defSort: { key: 'deadline', dir: 1 }, rowAttrs: p => `data-act="proj-open" data-id="${p.id}"`, rowById: (id) => db.get('tempo_projects', id) });
 }
 ACTIONS['proj-open'] = (el) => {
-  const tk = el.dataset.tk;   // bloco de tarefa no Calendário: abre o projeto já na tarefa, aberta e destacada
-  if (tk && typeof TK_ABERTAS !== 'undefined') { TK_ABERTAS.clear(); TK_ABERTAS.add(tk); }
+  const tk = el.dataset.tk;   // bloco de tarefa no Calendário: abre o projeto já na tarefa, destacada (V3.04.51: com os detalhes fechados)
+  if (tk && typeof TK_ABERTAS !== 'undefined') TK_ABERTAS.clear();
   openProject(el.dataset.id, el.dataset.tab || 'time');
   if (tk) setTimeout(() => { const r = document.querySelector(`[data-pd="tname"][data-id="${tk}"]`)?.closest('.tk'); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('tk-foco'); setTimeout(() => r.classList.remove('tk-foco'), 2000); } }, 120);
 };
