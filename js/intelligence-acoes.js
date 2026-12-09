@@ -83,6 +83,7 @@ function iaFazerAlterar(pl) {
   if (tipo === 'tarefa' && patch.status_id) { setTaskStatus(r, patch.status_id); delete patch.status_id; }
   if (tipo === 'todo' && patch.status) { patch.decided_at = patch.status === 'done' ? nowISO() : null; }
   if (Object.keys(patch).length) db.update(T.t, r.id, patch, true);
+  if (tipo === 'tarefa' && 'est_min' in patch && typeof tkPinsAcompanharPrevisto === 'function') tkPinsAcompanharPrevisto(r.id);   // V3.04.53
   if (tipo === 'projeto') logEvent('project', r.id, 'edit', `Alterado pelo Tempo Intelligence: ${pl.linhas.map(l => l.campo).join(', ')}`);
   db.emit();
   return { feito: true, msg: `${T.nome[0].toUpperCase() + T.nome.slice(1)} alterado(a): ${iaRotuloItem(tipo, db.get(T.t, r.id) || r)}` };

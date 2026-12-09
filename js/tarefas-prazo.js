@@ -97,7 +97,7 @@ async function tkAlerta(t, k) {
   const v = await choiceBox({ title: 'Não dá tempo', body: `<b>${esc(t.name)}</b> fica pronta ~<b>${tkQuando(r.fim)}</b>, mas a entrega é ${tkQuando(r.entrega)}.${r.antes ? `<br><span class="small muted">Ela começa depois de “${esc(r.antes.name)}”, que termina ~${tkQuando(r.ini)}.</span>` : ''}`, opts });
   if (v === 'resolver') return tkResolver(t.project_id);
   if (v === 'entrega') { const [dia, hora] = fimTxt.split(' '); if (dia !== t.deadline) { if (!await taskDeadlineFlow(t, dia)) return; } db.update('tempo_tasks', t.id, { deadline_time: hora }); }
-  if (v === 'cabe') db.update('tempo_tasks', t.id, { est_min: r.aviso.cabe });
+  if (v === 'cabe') { db.update('tempo_tasks', t.id, { est_min: r.aviso.cabe }); tkPinsAcompanharPrevisto(t.id); }
   if (v === 'antes') { TK_ABERTAS.clear(); TK_ABERTAS.add(r.antes.id); render(); setTimeout(() => document.querySelector(`[data-pd="tprev"][data-id="${r.antes.id}"]`)?.focus(), 80); }
 }
 /* Janela com botões de escolha; devolve a chave escolhida ou null. */
@@ -652,3 +652,21 @@ ACTIONS['tk-sugerir'] = async (el) => {
   const x = l[Number(v)]; if (!x) return;
   planoMudar('Tarefa no calendário', () => planoPinsSalvar([...planoPins().filter(p => p.tid !== t.id), { id: uid(), dia: x.dia, pid: t.project_id, tid: t.id, ini: x.ini, h: x.h }]), `Fixado: ${rot(x)}`);
 };
+
+/* V3.04.53 (Tulio): mudou o Previsto da tarefa → os blocos fixados dela no Calendário (de hoje em diante) acompanham.
+   Se os blocos somam mais do que falta (previsto − trabalhado), o excesso sai do ÚLTIMO bloco (e dos anteriores, se
+   precisar; bloco que zera some). Se somam menos, ninguém estica: o plano encaixa o resto sozinho. Devolve quanto tirou (h). */
+function tkPinsAcompanharPrevisto(tid) {
+  const t = db.get('tempo_tasks', tid); if (!t || typeof planoPins !== 'function') return 0;
+  const hoje = ymd(new Date());
+  const meus = planoPins().filter(p => p.tid === tid && p.dia >= hoje); if (!meus.length) return 0;
+  const falta = Math.max(0.25, Math.ceil(Math.max(0, tkPrevMin(t) - taskMs(t.id) / 60e3) / 15) / 4);
+  let sobra = meus.reduce((a, p) => a + Number(p.h), 0) - falta; if (sobra < 0.124) return 0;
+  const tira = new Set(), novoH = {}; const tirou = sobra;
+  meus.slice().sort((a, b) => (b.dia + String(Number(b.ini).toFixed(3)).padStart(7, '0')).localeCompare(a.dia + String(Number(a.ini).toFixed(3)).padStart(7, '0'))).forEach(p => {
+    if (sobra < 0.124) return; const h = Number(p.h);
+    if (h <= sobra + 1e-6) { tira.add(p.id); sobra -= h; } else { novoH[p.id] = Math.max(0.25, Math.round((h - sobra) * 4) / 4); sobra = 0; }
+  });
+  planoPinsSalvar(planoPins().filter(p => !tira.has(p.id)).map(p => novoH[p.id] ? { ...p, h: novoH[p.id] } : p));
+  return tirou;
+}

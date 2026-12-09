@@ -203,7 +203,7 @@ ACTIONS['pl-saude'] = () => {
     const ver = e.target.closest('[data-ver]'); if (ver) { l.close(); PLANO.dia = ver.dataset.ver; PLANO.modo = 'dia'; if (typeof go === 'function') go('plano'); else render(); return; }
     const est = e.target.closest('[data-est]');
     if (est) { const raw = String(l.box.querySelector(`[data-est-in="${est.dataset.est}"]`)?.value || '').trim().replace(',', '.'); const mm = raw.match(/^(\d{1,2}):(\d{1,2})$/); const v = Math.round(mm ? Number(mm[1]) * 60 + Number(mm[2]) : Number(raw) * 60); if (!(v >= 5 && v <= 24 * 60)) { toast('Digite as horas, como 5:30 (de 0:05 a 24:00).'); return; }
-      planoMudar('Tempo previsto', () => db.update('tempo_tasks', est.dataset.est, { est_min: v }, true), false); refaz(); return; }
+      planoMudar('Tempo previsto', () => { db.update('tempo_tasks', est.dataset.est, { est_min: v }, true); if (typeof tkPinsAcompanharPrevisto === 'function') tkPinsAcompanharPrevisto(est.dataset.est); }, false); refaz(); return; }
     const tudo = e.target.closest('[data-fix-tudo]');
     if (tudo) { const fs = planoDiagnostico().filter(x => x.nivel !== 'info' && x.corrigir && !x.corrigir.proprio); planoMudar(`Plano arrumado (${fs.length} ajustes)`, () => fs.forEach(x => x.corrigir.run())); refaz(); return; }
     const b = e.target.closest('[data-fix]'); if (!b) return;
