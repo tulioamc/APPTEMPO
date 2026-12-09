@@ -38,7 +38,7 @@ function openProject(id, tab = 'time') {
   const l = openLayer({
     kind: 'drawer',
     render: () => projectDrawer(id, st),
-    onMount: (ly) => bindProjectDrawer(ly, id, st)
+    onMount: (ly) => { bindProjectDrawer(ly, id, st); pdAbaVisivel(ly.box); }
   });
   l.box.classList.add('project-drawer');
   const syncProjectDrawerScale = () => document.documentElement.style.setProperty('--project-drawer-scale', String(Math.min(1, window.innerHeight / 2192)));
@@ -50,6 +50,12 @@ function openProject(id, tab = 'time') {
   l.ov.classList.add('project-overlay');
   l.live = true;
   return l;
+}
+/* Celular (V3.04.55): as abas rolam de lado; a aba ativa fica à vista. No Mac as abas cabem e nada muda. */
+function pdAbaVisivel(box) {
+  const tb = box.querySelector('.tabs'), on = tb && tb.querySelector('.on');
+  if (!on || tb.scrollWidth <= tb.clientWidth + 1) return;
+  tb.scrollLeft = Math.max(0, on.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2);
 }
 function projectDrawer(id, st) {
   const p = db.get('tempo_projects', id);

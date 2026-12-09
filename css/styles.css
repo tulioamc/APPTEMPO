@@ -6337,3 +6337,180 @@ html.v3 .project-drawer .tkd-sugerir:hover { background: #121212 !important; col
 html.v3 .project-drawer .tkd-sugerir svg { width: 24px; height: 24px; }
 /* V3.04.53 — ✱ do Intelligence no topo da gaveta do projeto, ao lado do X */
 html.v3 .pd-h-dir > .btn.pd-ia svg { width: 34px !important; height: 34px !important; }
+
+/* =====================================================================
+   V3.04.55 — celular (até 860px): gaveta do projeto, aba Tarefas.
+   Só vale em tela estreita; o Mac/desktop não muda.
+   Linha da tarefa em duas faixas: check · nome · ações / status · tempo · prazo.
+   ===================================================================== */
+@media (max-width:860px) {
+  html.v3 .project-drawer .tk-l {
+    display:grid !important; position:relative;
+    grid-template-columns:30px minmax(0,1fr) auto !important;
+    grid-template-areas:"ck nome acoes" ". meta meta" ". tempo tempo";
+  }
+  /* Tulio 09/12: linha fechada sem pílula de status (o check e a cor da linha já dizem: verde concluída, cinza aberta) */
+  html.v3 .project-drawer .tk:not(.aberta) > .tk-l > .tk-st { display:none !important; }
+  html.v3 .project-drawer .tk-l {
+    column-gap:10px !important; row-gap:0 !important; align-items:center;
+    min-height:0 !important; height:auto !important; padding:12px 10px 12px 12px !important;
+  }
+  html.v3 .project-drawer .tk-l > * { grid-column:auto !important; grid-row:auto !important; }
+  html.v3 .project-drawer .tk-l > .tk-row-check { grid-area:ck !important; position:static !important; width:28px !important; height:28px !important; min-width:28px; aspect-ratio:1; flex-shrink:0; margin:0 !important; left:auto !important; top:auto !important; transform:none !important; }
+  html.v3 .project-drawer .tk-l > .tk-nome { grid-area:nome !important; margin:0 !important; min-width:0; width:auto !important; }
+  html.v3 .project-drawer .tk-l .tk-nome-l { min-width:0; width:100%; }
+  html.v3 .project-drawer .tk-l .tk-in.n { width:100% !important; max-width:none !important; min-width:0; font-size:15px !important; font-weight:600; text-overflow:ellipsis; }
+  html.v3 .project-drawer .tk-l .tk-grip { display:none !important; }
+  html.v3 .project-drawer .tk-l > .tk-resp { display:none !important; }
+  html.v3 .project-drawer .tk-l > .tk-acoes { grid-area:acoes !important; display:flex !important; gap:6px; opacity:1 !important; visibility:visible !important; width:auto !important; }
+  html.v3 .project-drawer .tk-l > .tk-st { grid-area:meta !important; justify-self:start; width:auto !important; min-width:0; }
+  html.v3 .project-drawer .tk-l > .tk-st .combo-btn { width:auto !important; height:auto !important; padding:0 !important; }
+  html.v3 .project-drawer .tk-l > .tk-st .tag { height:28px !important; min-height:28px !important; width:auto !important; padding:0 12px !important; font-size:13px !important; }
+  html.v3 .project-drawer .tk-l > .tk-prazo { grid-area:meta !important; justify-self:start; width:auto !important; min-width:0; max-width:100%; height:auto !important; padding:0 !important; margin:0 !important; text-align:left; }
+  html.v3 .project-drawer .tk.aberta > .tk-l > .tk-prazo { justify-self:end; text-align:right; }
+  html.v3 .project-drawer .tk-l > .tk-prazo:empty { display:none !important; }
+  html.v3 .project-drawer .tk-l > .tk-prazo .tk-data { display:flex; flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:0 6px; }
+  html.v3 .project-drawer .tk-l > .tk-prazo .tk-data > * { font-size:12px !important; line-height:1.3 !important; white-space:nowrap; }
+  html.v3 .project-drawer .tk-l > .tk-tempo { grid-area:tempo !important; display:flex !important; flex-direction:row !important; flex-wrap:wrap; gap:6px !important; width:auto !important; height:auto !important; min-width:0; }
+  html.v3 .project-drawer .tk-l > .tk-tempo > .tk-t1,
+  html.v3 .project-drawer .tk-l > .tk-tempo > .tk-t2 { width:auto !important; height:28px !important; min-height:28px; padding:0 12px !important; gap:6px !important; margin:0 !important; border-radius:999px; position:static !important; }
+  html.v3 .project-drawer .tk-l > .tk-tempo b,
+  html.v3 .project-drawer .tk-l > .tk-tempo .tk-prev { font-size:13px !important; width:5ch !important; min-width:0; }
+  html.v3 .project-drawer .tk-l > .tk-tempo i { font-size:11px !important; }
+  html.v3 .project-drawer .tk-l > .tk-tempo:empty { display:none !important; }
+
+  html.v3 .project-drawer .tk-l > .tk-st, html.v3 .project-drawer .tk-l > .tk-prazo, html.v3 .project-drawer .tk-l > .tk-tempo { margin-top:8px !important; }
+  html.v3 .project-drawer .tk-l > .tk-st, html.v3 .project-drawer .tk-l > .tk-prazo, html.v3 .project-drawer .tk-l > .tk-tempo { margin-top:8px !important; }
+  html.v3 .project-drawer .tk.sub > .tk-l { padding-left:40px !important; }
+  html.v3 .project-drawer .tk-l .tk-acoes .btn.icon svg { width:22px !important; height:22px !important; }
+
+  /* cabeçalho: nome em cima, inteiro; agência, cliente e botões numa linha embaixo */
+  html.v3 .drawer.project-drawer > .project-drawer-head { display:flex !important; flex-direction:column !important; align-items:stretch !important; gap:10px !important; height:auto !important; min-height:0 !important; padding:14px 16px 14px !important; }
+  html.v3 .project-drawer-head h2, html.v3 .project-drawer-head h2.pd-2l { position:static !important; width:auto !important; height:auto !important; margin:0 !important; font-size:24px !important; line-height:1.15 !important; white-space:normal !important; overflow:visible !important; display:block !important; -webkit-line-clamp:unset !important; text-overflow:clip !important; }
+  html.v3 .project-drawer-head .pd-h-dir { position:static !important; display:flex !important; flex-wrap:nowrap !important; align-items:center !important; gap:8px !important; height:auto !important; width:auto !important; }
+  html.v3 .project-drawer-head .pd-h-chips.project-drawer-tags { flex:1 1 auto; min-width:0; flex-direction:row !important; flex-wrap:nowrap !important; align-items:center !important; gap:6px !important; height:auto !important; min-height:0 !important; overflow:hidden; }
+  html.v3 .project-drawer-head .pd-h-chips .btn-plain { min-width:0; flex:0 1 auto; }
+  html.v3 .project-drawer-head .pd-h-chips .btn-plain:first-child { flex-shrink:0; }
+  html.v3 .project-drawer-head .pd-h-chips .tag { min-height:30px !important; height:30px !important; padding:0 10px !important; font-size:12px !important; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block !important; line-height:30px !important; }
+  html.v3 .project-drawer-head .pd-h-dir > .btn.icon { flex:0 0 38px; width:38px !important; min-width:38px !important; height:38px !important; min-height:38px !important; aspect-ratio:1; padding:0 !important; }
+  html.v3 .project-drawer-head .pd-h-dir > .btn.icon svg { position:static !important; width:20px !important; height:20px !important; }
+
+  /* abas: uma linha que rola de lado, menores */
+  html.v3 .project-drawer .tabs { flex-wrap:nowrap !important; overflow-x:auto !important; scrollbar-width:none; min-height:0 !important; height:auto !important; margin:10px 12px 0 !important; padding:5px !important; gap:4px !important; }
+  html.v3 .project-drawer .tabs::-webkit-scrollbar { display:none; }
+  html.v3 .project-drawer .tabs button { flex:0 0 auto; height:36px !important; min-height:36px !important; padding:0 14px !important; font-size:13px !important; }
+
+  /* botões acima da lista de tarefas */
+  html.v3 .project-drawer .db > .pd-task-actions { flex:none !important; height:auto !important; min-height:0 !important; overflow:visible !important; flex-wrap:wrap !important; justify-content:flex-start !important; gap:8px !important; margin:0 !important; }
+  html.v3 .project-drawer .pd-task-actions .btn, html.v3 .project-drawer .pd-task-actions .pd-esc-canc { height:36px !important; min-height:36px !important; padding:0 14px !important; font-size:13px !important; }
+
+  /* rodapé: botões menores, em uma ou duas linhas */
+  html.v3 .project-drawer .df { flex-wrap:wrap !important; gap:8px !important; min-height:0 !important; padding:10px 12px max(10px, env(safe-area-inset-bottom,0px)) !important; }
+  html.v3 .project-drawer .df .btn, html.v3 .project-drawer .df .btn:not(.sm):not(.icon) { height:40px !important; min-height:40px !important; padding:0 12px !important; font-size:13px !important; gap:6px; }
+  html.v3 .project-drawer .df .btn svg { width:18px !important; height:18px !important; }
+  html.v3 .project-drawer .df .grow { display:none; }
+
+  /* detalhes da tarefa aberta: mesma aparência do Mac, em uma coluna */
+  html.v3 .project-drawer .tk-det { background:#fff; padding:14px 14px 18px; font-family:Sora, var(--font-ui), sans-serif; color:#121212; }
+  html.v3 .project-drawer .tkd-h { margin:0 0 12px; font:700 17px/1.2 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .tkd-l { display:block; margin:0 0 6px; font:600 12px/1.2 Sora, var(--font-ui), sans-serif; color:#5D5D5D; }
+  html.v3 .project-drawer .tkd-c { display:flex; flex-direction:column; min-width:0; }
+  html.v3 .project-drawer .tkd-r1, html.v3 .project-drawer .tkd-r2, html.v3 .project-drawer .tkd-r3, html.v3 .project-drawer .tkd-r4 { display:grid; grid-template-columns:1fr 1fr; gap:12px 10px; margin-top:12px; align-items:start; }
+  html.v3 .project-drawer .tkd-r1 { margin-top:0; }
+  html.v3 .project-drawer .tkd-r1 .c-nome, html.v3 .project-drawer .tkd-r2 .c-tempo, html.v3 .project-drawer .tkd-r4 .c-dep { grid-column:1 / -1; }
+  html.v3 .project-drawer .tkd-c .tkd-l:empty, html.v3 .project-drawer .c-aj .tkd-l { display:none; }
+  html.v3 .project-drawer .tkd-v { display:flex; align-items:center; gap:8px; box-sizing:border-box; height:40px; padding:0 14px; border:0; border-radius:999px; background:#EFEFEC; font:400 14px/1 Sora, var(--font-ui), sans-serif; color:#121212; position:relative; min-width:0; width:100%; }
+  html.v3 .project-drawer .tkd-v input:not([type=date]) { all:unset; box-sizing:border-box; width:100%; font:inherit; color:inherit; }
+  html.v3 .project-drawer .tkd-v input[type=date] { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer; }
+  html.v3 .project-drawer .tkd-tempo .tkd-prev { width:5ch; display:block; flex:none; }
+  html.v3 .project-drawer .tkd-tempo .tk-prev { font:400 14px/1 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .tkd-sep { color:#8A8A86; }
+  html.v3 .project-drawer .tkd-trab { color:#5D5D5D; font-variant-numeric:tabular-nums; }
+  html.v3 .project-drawer .tkd-chip { display:flex; align-items:center; min-height:40px; }
+  html.v3 .project-drawer .tkd-chip .combo-btn .tag { min-height:28px; padding:0 12px; font:500 13px/1 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .tkd-tog { gap:8px; cursor:pointer; text-align:left; white-space:nowrap; }
+  html.v3 .project-drawer .tkd-v.tkd-tog input:not([type=date]) { position:absolute !important; opacity:0 !important; width:0 !important; height:0 !important; pointer-events:none; }
+  html.v3 .project-drawer .tkd-cb { width:20px; height:20px; flex:none; aspect-ratio:1; box-sizing:border-box; border:2px solid #121212; border-radius:50%; background:#fff; display:inline-flex; align-items:center; justify-content:center; }
+  html.v3 .project-drawer .tkd-cb svg { width:20px; height:20px; margin:-2px; opacity:0; }
+  html.v3 .project-drawer .tkd-tog input:checked + .tkd-cb svg, html.v3 .project-drawer .tkd-tog.on .tkd-cb svg { opacity:1; }
+  html.v3 .project-drawer .tkd-aj { justify-content:center; gap:6px; cursor:pointer; border:0; font-weight:600; background:#7824FF; color:#fff; }
+  html.v3 .project-drawer .tkd-aj svg { width:16px; height:16px; }
+  html.v3 .project-drawer .tkd-deps .tk-deps { display:flex; flex-wrap:wrap; align-items:center; gap:8px; width:100%; }
+  html.v3 .project-drawer .tkd-deps .tk-dep-l { display:inline-flex !important; width:auto !important; align-items:center; gap:6px; }
+  html.v3 .project-drawer .tkd-deps .tk-dep-cx { height:40px; padding:0 8px 0 14px; border:0; border-radius:999px; background:#EFEFEC; font:400 14px/1 Sora, var(--font-ui), sans-serif; gap:8px; }
+  html.v3 .project-drawer .tkd-deps .tk-dep-sel { height:40px; width:100%; max-width:100%; border:0; border-radius:999px; background:#EFEFEC; padding:0 14px; font:400 14px/1 Sora, var(--font-ui), sans-serif; color:#121212; }
+  html.v3 .project-drawer .tkd-deps .tk-dep-x, html.v3 .project-drawer .tkd-deps .tk-dep-mais { width:28px; height:28px; aspect-ratio:1; flex:none; border:0; border-radius:50%; background:#fff; padding:0; display:inline-flex; align-items:center; justify-content:center; }
+  html.v3 .project-drawer .tkd-sec { margin-top:14px; }
+  html.v3 .project-drawer .tkd-subs { border-radius:20px; overflow:hidden; background:#EFEFEC; }
+  html.v3 .project-drawer .tkd-sub { display:grid; grid-template-columns:22px minmax(0,1fr) auto 28px; column-gap:10px; align-items:center; height:44px; padding:0 8px 0 12px; background:#EFEFEC; font:400 14px/1 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .tkd-sub.done { background:#77DB89; }
+  html.v3 .project-drawer .tkd-sn { all:unset; box-sizing:border-box; width:100%; min-width:0; font:400 14px/1.2 Sora, var(--font-ui), sans-serif; color:#121212; text-overflow:ellipsis; }
+  html.v3 .project-drawer .tkd-st { font:400 13px/1 Sora, var(--font-ui), sans-serif; font-variant-numeric:tabular-nums; }
+  html.v3 .project-drawer .tkd-em { display:none; }
+  html.v3 .project-drawer .tkd-ck { width:22px; height:22px; aspect-ratio:1; flex:none; padding:0; border-radius:50%; border:2px solid #121212; background:#fff; color:#121212; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; }
+  html.v3 .project-drawer .tkd-sub.done .tkd-ck { background:#fff; border-color:#fff; }
+  html.v3 .project-drawer .tkd-ck svg { width:22px; height:22px; margin:-2px; }
+  html.v3 .project-drawer .tkd-sx { width:28px; height:28px; aspect-ratio:1; padding:0; border:0; border-radius:50%; background:transparent; color:#121212; display:inline-flex; align-items:center; justify-content:center; opacity:.55; }
+  html.v3 .project-drawer .tkd-sx svg { width:18px; height:18px; }
+  html.v3 .project-drawer .tkd-nova { display:flex; align-items:center; gap:10px; height:44px; padding:0 12px; margin-top:8px; border-radius:999px; background:#EFEFEC; }
+  html.v3 .project-drawer .tkd-nova-i { width:22px; height:22px; aspect-ratio:1; padding:0; border:0; border-radius:50%; background:#7824FF; color:#fff; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  html.v3 .project-drawer .tkd-nova-i svg { width:22px; height:22px; }
+  html.v3 .project-drawer .tkd-nova-in { all:unset; flex:1; min-width:0; font:400 14px/1.2 Sora, var(--font-ui), sans-serif; color:#121212; }
+  html.v3 .project-drawer .tkd-log { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; }
+  html.v3 .project-drawer .tkd-log li { font:400 13px/1.3 Sora, var(--font-ui), sans-serif; padding-left:16px; position:relative; }
+  html.v3 .project-drawer .tkd-log li::before { content:''; position:absolute; left:2px; top:.45em; width:7px; height:7px; border-radius:50%; background:#BBB; }
+  html.v3 .project-drawer .tkd-acoes { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; }
+  html.v3 .project-drawer .tkd-acoes .btn { height:40px !important; min-height:40px !important; padding:0 12px !important; border-radius:999px !important; border:0 !important; font:600 14px/1 Sora, var(--font-ui), sans-serif !important; }
+  html.v3 .project-drawer .tkd-acoes .btn svg { width:16px; height:16px; }
+  html.v3 .project-drawer .tkd-apagar { background:#E5484D !important; color:#fff !important; }
+  html.v3 .project-drawer .tkd-fechar { background:#242933 !important; color:#fff !important; margin-left:auto; }
+  html.v3 .project-drawer .tkd-sugerir { background:#EFEFEC !important; color:#121212 !important; }
+  html.v3 .project-drawer .tkd-entregue { background:#121212 !important; color:#fff !important; }
+  html.v3 .project-drawer .tkd-r3 .c-aj { align-self:end; }
+
+  /* linhas "Nova tarefa" e "Deadline": texto de ajuda visível, como no Mac */
+  html.v3 .project-drawer .tk-novas .tk-nova { position:relative; }
+  html.v3 .project-drawer .tk-nova-i { flex:none; width:28px; height:28px; aspect-ratio:1; border-radius:50%; background:#7824ff; color:#fff; }
+  html.v3 .project-drawer .tk-nova-i svg { width:28px; height:28px; }
+  html.v3 .project-drawer .tk-novas .tk-nova .tk-nova-ph { display:flex !important; position:absolute; left:56px; top:0; bottom:0; align-items:center; gap:8px; pointer-events:none; font:400 14px/1 Sora, var(--font-ui), sans-serif; color:#8A8A86; }
+  html.v3 .project-drawer .tk-novas .tk-nova .tk-nova-ph span + span { font-size:12px; }
+  html.v3 .project-drawer .tk-nova .tk-in:not(:placeholder-shown) ~ .tk-nova-ph, html.v3 .project-drawer .tk-nova .tk-in:focus ~ .tk-nova-ph { display:none !important; }
+
+  /* cartões de número (Visão geral, Financeiro): valor numa linha só */
+  html.v3 .project-drawer .kpi .v { font-size:clamp(15px, 4.6vw, 20px) !important; white-space:nowrap; }
+
+  /* faixa roxa do deadline: nome e botões em cima, deadline e previsão embaixo */
+  html.v3 .project-drawer .tk-entrega { display:grid !important; grid-template-columns:minmax(0,1fr) auto !important; grid-template-rows:auto !important; grid-template-areas:"nome bt" "i2 bt" "i1 i1"; gap:4px 10px !important; height:auto !important; min-height:0 !important; margin:0 !important; padding:12px 12px 12px 16px !important; background:#7824FF; color:#fff; position:relative; }
+  html.v3 .project-drawer .tk-entrega::before, html.v3 .project-drawer .tk-entrega::after { content:none !important; }
+  html.v3 .project-drawer .tk-entrega > * { position:static !important; transform:none !important; margin:0 !important; width:auto !important; max-width:none !important; left:auto !important; right:auto !important; top:auto !important; }
+  html.v3 .project-drawer .tk-entrega > .tk-ent-chk:empty { display:none !important; }
+  html.v3 .project-drawer .tk-entrega > .tk-ent-nome { grid-area:nome; min-width:0; width:100% !important; height:auto !important; padding:0 !important; border:0 !important; background:transparent !important; color:#fff !important; font:700 16px/1.25 Sora, var(--font-ui), sans-serif !important; text-transform:none !important; text-overflow:ellipsis; }
+  html.v3 .project-drawer .tk-entrega > .tk-ent-i2 { grid-area:i2; display:flex !important; align-items:baseline; flex-wrap:wrap; gap:6px; height:auto !important; font:400 14px/1.3 Sora, var(--font-ui), sans-serif !important; color:#fff !important; }
+  html.v3 .project-drawer .tk-entrega > .tk-ent-i1 { grid-area:i1; display:flex !important; align-items:baseline; flex-wrap:wrap; gap:6px; height:auto !important; font:400 12px/1.3 Sora, var(--font-ui), sans-serif !important; color:#fff !important; opacity:.85; }
+  html.v3 .project-drawer .tk-entrega b { font-weight:600 !important; font-size:inherit !important; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-dv { display:inline-flex !important; align-items:baseline; gap:4px; font-size:inherit !important; font-weight:700; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-dv * { font-size:inherit !important; line-height:inherit !important; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-v { position:relative; padding:0 !important; height:auto !important; background:transparent !important; color:#fff !important; }
+  html.v3 .project-drawer .tk-entrega .tk-hin.ent { width:4ch !important; height:auto !important; padding:0 !important; border:0 !important; background:transparent !important; color:#fff !important; font:inherit !important; }
+  html.v3 .project-drawer .tk-entrega > .tk-ent-bt { grid-area:bt; display:flex !important; align-self:start; gap:6px; height:auto !important; }
+  html.v3 .project-drawer .tk-entrega > .tk-ent-bt .btn.icon { width:32px !important; height:32px !important; min-width:32px !important; min-height:32px !important; aspect-ratio:1; padding:0 !important; border:0 !important; border-radius:50% !important; background:#fff !important; color:#121212 !important; }
+  html.v3 .project-drawer .tk-entrega > .tk-ent-bt .btn.icon svg { width:20px !important; height:20px !important; }
+  html.v3 .project-drawer .tk:has(+ .tk-entrega) > .tk-l, html.v3 .project-drawer .tk-entrega + .tk > .tk-l { padding-top:12px !important; padding-bottom:12px !important; }
+  html.v3 .project-drawer .tk-novas .tk-nova .tk-in { border:0 !important; outline:0 !important; box-shadow:none !important; background:transparent !important; font-size:14px !important; }
+}
+
+/* V3.04.55 — celular: tabela de Projetos sem a coluna Agência (a sigla já aparece junto do cliente), para o nome do projeto ficar à vista */
+@media (max-width:860px) {
+  html.v3 table:has(th[data-table="projects"]) th[data-col="agency"],
+  html.v3 table:has(th[data-table="projects"]) td[data-c="agency"] { display:none; }
+  html.v3 table:has(th[data-table="projects"]) td[data-c="client"] .ctag { display:flex; min-width:0; max-width:100%; overflow:hidden; }
+  html.v3 table:has(th[data-table="projects"]) td[data-c="client"] .ctag > .tag:last-child { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:24px; }
+}
+
+/* V3.04.55 — celular: Rotina fixa em cartão (nome e dias em cima, horários e opções embaixo), sem rolar de lado */
+@media (max-width:860px) {
+  html.v3 .pl-rot-cab { display:none !important; }
+  html.v3 .pl-rot-l { grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)) !important; gap:8px !important; padding:10px 0 !important; }
+  html.v3 .pl-rot-l > :first-child, html.v3 .pl-rot-l > .pl-rot-dias { grid-column:1 / -1; }
+  html.v3 .pl-rot-l > .pl-rot-dias { display:flex; justify-content:space-between; }
+}
