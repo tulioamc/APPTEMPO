@@ -1393,3 +1393,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.04.41 — cabeçalho do detalhe do projeto usa a cor do cliente (texto preto ou branco pelo contraste); sem cor, amarelo padrão
 - V3.04.42 — Janela Perguntar (IA) flutua no computador: não escurece nem bloqueia o app, arrasta pela barra de cima, lembra a posição e acompanha a tela aberta.
 - V3.04.43 — Caderno da IA (o app faz as contas; o Sonnet escreve um semanal a cada 7 dias e um geral no começo do mês; correções do usuário; entra em toda conversa), IA controla o cronômetro (iniciar, trocar, pausar, retomar, encerrar) e botão "Perguntar ✱" em cada aviso.
+- V3.04.44 — Aviso de salvar (Mac): ⌘S no programa, ou o arquivo mudar no disco, zera a contagem na hora (antes só zerava se o Tempo visse o título sem "*", e quem salvava e voltava a editar recebia "155 min sem salvar"). Lembrete "Revisar sessão longa" desligado (pedido do Tulio).

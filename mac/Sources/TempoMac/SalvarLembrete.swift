@@ -31,6 +31,8 @@ final class SalvarLembrete: NSObject {
     private var ultimo = Date()
     private var estados: [String: Estado] = [:]
     private var ignoradosSessao = Set<String>()
+    private var monitorTeclas: Any?
+    private var datas: [String: Date] = [:]   // data de modificação do arquivo no disco, por chave
 
     private var painel: NSPanel?
     private var ocultar: Timer?
@@ -46,6 +48,34 @@ final class SalvarLembrete: NSObject {
 
     func start() {
         timer = Timer.scheduledTimer(withTimeInterval: SalvarLembrete.passo, repeats: true) { [weak self] _ in self?.tique() }
+        // V3.04.44: ⌘S (ou ⇧⌘S) no programa conta como salvo na hora. Antes o Tempo só via o salvamento se, num dos
+        // olhares de 5 em 5 s, o título estivesse sem o "*"; quem salva e já volta a editar nunca zerava (aviso de 155 min).
+        monitorTeclas = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] ev in
+            guard ev.modifierFlags.contains(.command), ev.charactersIgnoringModifiers?.lowercased() == "s" else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self?.salvouAgora() }
+        }
+    }
+
+    /// Zera a contagem do arquivo da frente (salvou pelo atalho, pelo menu ou pelo botão do aviso).
+    private func salvouAgora() {
+        guard let app = NSWorkspace.shared.frontmostApplication, let prog = programa(app) else { return }
+        let prefixo = (app.bundleIdentifier ?? prog.nome) + "|"
+        if let arq = ler(app.processIdentifier) {
+            let chave = prefixo + (arq.caminho ?? arq.nome.lowercased())
+            estados[chave] = nil
+            if chavePainel == chave { esconder() }
+        } else {
+            estados = estados.filter { !$0.key.hasPrefix(prefixo) }
+            if chavePainel?.hasPrefix(prefixo) == true { esconder() }
+        }
+    }
+
+    /// Arquivo com caminho conhecido: se a data de modificação no disco mudou, foi salvo (vale também para Arquivo › Salvar).
+    private func mudouNoDisco(_ chave: String, _ caminho: String?) -> Bool {
+        guard let c = caminho, let d = (try? FileManager.default.attributesOfItem(atPath: c))?[.modificationDate] as? Date else { return false }
+        defer { datas[chave] = d }
+        guard let antes = datas[chave] else { return false }
+        return d > antes
     }
 
     func limparIgnorados() {
@@ -74,6 +104,10 @@ final class SalvarLembrete: NSObject {
         guard let arq = ler(app.processIdentifier) else { return }
         let chave = (app.bundleIdentifier ?? prog.nome) + "|" + (arq.caminho ?? arq.nome.lowercased())
         if let c = chavePainel, c != chave { esconder() }   // trocou de arquivo: o aviso era do outro
+        if mudouNoDisco(chave, arq.caminho) {
+            estados[chave] = nil
+            if chavePainel == chave { esconder() }
+        }
         if !arq.editado {
             estados[chave] = nil   // salvou (ou nada mudou): recomeça do zero
             if chavePainel == chave { esconder() }
