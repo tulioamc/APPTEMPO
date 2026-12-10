@@ -96,9 +96,13 @@ const db = {
      Pendentes, adiados, abertos e qualquer coisa sem data de decisão continuam no cache. A memória não muda. */
   dadosParaCache() {
     const lim = Date.now() - 30 * 864e5, vivos = ['pending', 'snoozed', 'open'];
-    const av = this.data.tempo_notices;
-    if (!Array.isArray(av)) return this.data;
-    return { ...this.data, tempo_notices: av.filter(n => vivos.includes(n.status) || !n.decided_at || !(new Date(n.decided_at).getTime() < lim)) };
+    const av = this.data.tempo_notices, st = this.data.tempo_settings;
+    // V3.04.57: a lixeira do log (lixeira:AAAA-MM-DD, uns 3 MB) não entra na cópia do aparelho: passava do limite do
+    // armazenamento do app (≈5 MB), a cópia era apagada e o app abria sempre sem ela. Ao abrir, o banco manda tudo de novo.
+    const out = { ...this.data };
+    if (Array.isArray(st)) out.tempo_settings = st.filter(r => !String(r.key || '').startsWith('lixeira:'));
+    if (Array.isArray(av)) out.tempo_notices = av.filter(n => vivos.includes(n.status) || !n.decided_at || !(new Date(n.decided_at).getTime() < lim));
+    return out;
   },
   saveCache() {
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(this.dadosParaCache())); }
@@ -149,7 +153,22 @@ const db = {
   },
 
   all(t) { return this.data[t]; },
-  get(t, id) { return id ? this.data[t].find(r => r.id === id) || null : null; },
+  /* V3.04.57: índice (id → posição, e chave → posição nas configurações) para não varrer a tabela inteira a cada leitura.
+     Toda leitura confere a linha achada; se a tabela mudou (trocada, cresceu, encolheu, inserção/remoção), o índice é refeito. */
+  _idx(t, campo) {
+    const arr = this.data[t] || []; const k = t + '|' + campo; const c = (this._ix ||= {})[k];
+    if (c && c.arr === arr && c.len === arr.length && c.m === (this._m || 0)) return c;
+    const map = new Map(); for (let i = 0; i < arr.length; i++) { const v = arr[i] && arr[i][campo]; if (v != null && !map.has(v)) map.set(v, i); }
+    return (this._ix[k] = { arr, len: arr.length, m: this._m || 0, map });
+  },
+  _acha(t, campo, v) {
+    let c = this._idx(t, campo), i = c.map.get(v), r = i === undefined ? undefined : c.arr[i];
+    if (r && r[campo] === v) return r;
+    if (i === undefined) return null;
+    this._m = (this._m || 0) + 1; c = this._idx(t, campo); i = c.map.get(v); r = i === undefined ? undefined : c.arr[i];   // desatualizado: refaz uma vez
+    return r && r[campo] === v ? r : null;
+  },
+  get(t, id) { return id ? this._acha(t, 'id', id) : null; },
   where(t, fn) { return this.data[t].filter(fn); },
   insert(t, row, silent) {
     const r = { id: uid(), created_at: nowISO(), ...row };
@@ -165,7 +184,7 @@ const db = {
       const pj = (this.data.tempo_projects || []).find(x => x.id === r.project_id);
       r.work_type_id = mae?.work_type_id || pj?.work_type_id || null;
     }
-    this.data[t].push(r); undoPush({ k: 'insert', t, id: r.id }, r); this.push(this.adapter.insert(t, r)); if (!silent) this.emit(); return r;
+    this.data[t].push(r); this._m = (this._m || 0) + 1; undoPush({ k: 'insert', t, id: r.id }, r); this.push(this.adapter.insert(t, r)); if (!silent) this.emit(); return r;
   },
   update(t, id, patch, silent) {
     const r = this.get(t, id); if (!r) return null;
@@ -176,7 +195,7 @@ const db = {
   remove(t, id, silent) {
     const i = this.data[t].findIndex(r => r.id === id); if (i < 0) return;
     undoPush({ k: 'remove', t, row: clone(this.data[t][i]) }, this.data[t][i]);
-    this.data[t].splice(i, 1); this.push(this.adapter.remove(t, id)); if (!silent) this.emit();
+    this.data[t].splice(i, 1); this._m = (this._m || 0) + 1; this.push(this.adapter.remove(t, id)); if (!silent) this.emit();
   },
   /* Desfaz a última alteração (ou o grupo inteiro de uma ação do Calendário). Devolve false se não há nada a desfazer. */
   undo() {
@@ -188,7 +207,7 @@ const db = {
         if (o.k === 'insert') { this.remove(o.t, o.id, true); }
         else if (o.k === 'update') {
           const r = this.get(o.t, o.id); if (r) { Object.assign(r, o.prev); this.push(this.adapter.update(o.t, o.id, o.prev)); }
-        } else if (o.k === 'remove') { this.data[o.t].push(o.row); this.push(this.adapter.insert(o.t, o.row)); }
+        } else if (o.k === 'remove') { this.data[o.t].push(o.row); this._m = (this._m || 0) + 1; this.push(this.adapter.insert(o.t, o.row)); }
       });
     } finally { undoing = false; }
     this.emit(); return true;
@@ -205,10 +224,10 @@ const db = {
   },
   snapshot() { return clone(this.data); },
   restore(snap) { const d = this.empty(); TABLES.forEach(t => d[t] = Array.isArray(snap[t]) ? snap[t] : []); this.data = d; this.push(this.adapter.replaceAll(d)); this.emit(); },
-  setting(key, fallback) { const s = this.data.tempo_settings.find(r => r.key === key); return s ? s.value : fallback; },
+  setting(key, fallback) { const s = this._acha('tempo_settings', 'key', key); return s ? s.value : fallback; },
   setSetting(key, value) {
     this.setRev = (this.setRev || 0) + 1;   // a lista única de atividade (activity.js) se refaz quando muda
-    const s = this.data.tempo_settings.find(r => r.key === key);
+    const s = this._acha('tempo_settings', 'key', key);
     if (s) this.update('tempo_settings', s.id, { value }); else this.insert('tempo_settings', { key, value });
   }
 };

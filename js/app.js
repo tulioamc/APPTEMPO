@@ -163,14 +163,19 @@ function mobileTimerHTML() {
 
 let lastRoute = null;
 /* Guarda a rolagem da página e das áreas com rolagem própria, para a tela não "subir" ao redesenhar. */
+/* V3.04.57: em vez de ler a rolagem de todos os elementos da página a cada redesenho (lento com muitos dados),
+   guarda só os que o usuário (ou o app) rolou de fato. */
+const _rolados = new Set();
+if (typeof document !== 'undefined') document.addEventListener('scroll', (e) => { const t = e.target; if (t && t.nodeType === 1) _rolados.add(t); }, { capture: true, passive: true });
 function keepScroll() {
   const content = $('.content');
-  const anc = [...document.querySelectorAll(window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? '.sidebar, .main, .app, .overlay, .overlay *' : 'body *')].filter(e => e.scrollTop > 0 && !(content && content.contains(e))).map(e => [e, e.scrollTop]);
+  _rolados.forEach(e => { if (!e.isConnected) _rolados.delete(e); });
+  const anc = [..._rolados].filter(e => e.scrollTop > 0 && !(content && content.contains(e))).map(e => [e, e.scrollTop]);
   const inner = content ? [...content.querySelectorAll('[style*="overflow"]')].map(e => e.scrollTop) : [];
   return { win: window.scrollY, anc, inner };
 }
 function restoreScroll(k) {
-  k.anc.forEach(([e, t]) => { e.scrollTop = t; });
+  k.anc.forEach(([e, t]) => { if (e.isConnected && e.scrollTop !== t) e.scrollTop = t; });
   const content = $('.content');
   if (content) [...content.querySelectorAll('[style*="overflow"]')].forEach((e, i) => { if (k.inner[i]) e.scrollTop = k.inner[i]; });
   if (Math.abs(window.scrollY - k.win) > 1) window.scrollTo(0, k.win);
