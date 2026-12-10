@@ -6219,3 +6219,7 @@ html.v3 .entry .grp-caret svg { width: 16px; height: 16px; stroke-width: 2; }
 html.v3 .entry .grp-caret:hover { background: var(--surface-3); }
 html.v3 .grp-det[open] > summary .grp-caret { transform: rotate(180deg); }
 html.v3 .cor-proj .entry .grp-caret { background: var(--surface); color: var(--fg-2); }
+
+/* V3.04.70 — Caixa branca do caminho no cronômetro: cantos concêntricos com as pílulas (pílula 12 + respiro 8 = caixa 20).
+   Em uma linha continua pílula (altura 40); quebrada em duas vira caixa com o mesmo respiro em volta. */
+html.v3 .timer-card .timer-path { border-radius: 20px; padding: 8px 16px 8px 8px; }
