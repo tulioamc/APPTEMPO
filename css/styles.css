@@ -6174,3 +6174,12 @@ html.v3 .report-panel .panel-b { container-type: inline-size; }
 }
 html.v3 .rep-li > b, html.v3 .rep-li > .faint { white-space: nowrap; }
 html.v3 .rep-li > .act-chip { max-width: 100%; min-width: 0; overflow: hidden; }
+
+/* V3.04.65 — Relatório do Time Sheet: no painel estreito os dias da semana
+   não cabem em 7 colunas (cada pílula ficava com 32px e o texto vazava).
+   Até 420px de largura, os dias vão em 4 colunas (Seg–Qui, Sex–Dom) com
+   pílulas mais altas para nome e horas caberem inteiros. */
+@container (max-width: 420px) {
+  html.v3 .rep-wk { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  html.v3 .rep-wk-d { height: auto; min-height: 40px; padding: 5px 4px; white-space: nowrap; }
+}
