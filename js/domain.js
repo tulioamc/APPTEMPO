@@ -393,6 +393,13 @@ function iniciarProjetoSeAFazer(pid) {
   db.update('tempo_projects', pid, { status_id: act.id, started_at: pr.started_at || nowISO() }, true);
   logEvent('project', pid, 'status', `Status: ${statusName(pr.status_id)} → ${act.name} (começou)`, pr.status_id, act.id);
 }
+/* V3.04.75 (Tulio): começou a registrar uma tarefa "A fazer" → ela passa sozinha para "Em andamento" (a mãe também, se for subtarefa). */
+function iniciarTarefaSeAFazer(tid) {
+  const ativos = db.where('tempo_status_options', s => s.kind === 'work' && s.category === 'active');
+  const act = ativos.find(s => /andamento/i.test(s.name)) || ativos.sort((a, b) => (a.order ?? 99) - (b.order ?? 99))[0]; if (!act) return;
+  const t = db.get('tempo_tasks', tid); if (!t) return;
+  [t, t.parent_id ? db.get('tempo_tasks', t.parent_id) : null].forEach(x => { if (x && statusCat(x.status_id) === 'todo') setTaskStatus(x, act.id); });
+}
 function reopenProjectIfDone(pid) {
   const pr = db.get('tempo_projects', pid); if (!pr || statusCat(pr.status_id) !== 'done') return;
   const act = db.where('tempo_status_options', s => s.kind === 'work' && s.category === 'active').sort((a, b) => (a.order ?? 99) - (b.order ?? 99))[0];
@@ -578,6 +585,7 @@ function startEntry(sel, startMs = null) {
   const ini = startMs != null && startMs < now ? Math.min(freeStartFrom(startMs), now) : now;
   const e = db.insert('tempo_time_entries', { ...sel, work_type_id, state: 'running', segments: [{ s: new Date(ini).toISOString(), e: null }], edits: [] });
   if (sel.project_id) iniciarProjetoSeAFazer(sel.project_id);
+  if (sel.task_id) iniciarTarefaSeAFazer(sel.task_id);
   db.setSetting('lastSeen', Date.now());
   if (ini < now - 60e3) { const n = applyRetroPauses(e, ini, now); if (n) setTimeout(() => toast(`${n} pausa(s) desse período entraram pelo log (WhatsApp, parado…).`, { ms: 5000 }), 300); }
   if (typeof perguntarAjusteAoIniciar === 'function') setTimeout(() => perguntarAjusteAoIniciar(e.id), 400);
