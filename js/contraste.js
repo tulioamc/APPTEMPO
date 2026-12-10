@@ -12,9 +12,11 @@
   function confere(el) {
     if (!el.isConnected || !el.offsetParent) return;
     if (!(el.textContent || '').trim() && !el.querySelector('svg')) return;
+    // V3.04.56: botão já corrigido é conferido com a cor original guardada, sem tirar e pôr a cor de novo (isso redesenhava a tela a cada 2,5 s)
+    if (el.dataset.ctr) { const bg = fundo(el), fg0 = el._ctrFg; if (fg0 && fg0.a >= .1 && ratio(fg0, bg) < 2.4) return; el.style.removeProperty('color'); el.querySelectorAll('*').forEach(x => x.style.removeProperty('color')); delete el.dataset.ctr; delete el._ctrFg; return confere(el); }
     const cs = getComputedStyle(el), fg = rgba(cs.color), bg = fundo(el); if (!fg) return;
-    if (el.dataset.ctr) { el.style.removeProperty('color'); el.querySelectorAll('*').forEach(x => x.style.removeProperty('color')); delete el.dataset.ctr; return confere(el); }
     if (fg.a < .1 || ratio(fg, bg) >= 2.4) return;
+    el._ctrFg = fg;
     const cor = lum(bg) > .45 ? '#121212' : '#ffffff';
     el.style.setProperty('color', cor, 'important'); el.querySelectorAll('*').forEach(x => x.style.setProperty('color', cor, 'important'));
     el.dataset.ctr = '1';
@@ -24,5 +26,8 @@
   document.addEventListener('mouseover', (e) => depois(alvo(e)), true);
   document.addEventListener('mouseout', (e) => { const el = alvo(e); if (el && el.dataset.ctr) { el.style.removeProperty('color'); el.querySelectorAll('*').forEach(x => x.style.removeProperty('color')); delete el.dataset.ctr; } }, true);
   document.addEventListener('focusin', (e) => depois(alvo(e)), true);
-  setInterval(() => { if (document.hidden) return; let n = 0; for (const el of document.querySelectorAll('.btn, button.btn')) { if (n++ > 500) break; if (!el.matches(':hover')) confere(el); } }, 2500);
+  // só confere de novo quando algo na tela mudou, e nunca no meio de um arrasto
+  let sujo = true;
+  if (typeof MutationObserver !== 'undefined') new MutationObserver(() => { sujo = true; }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  setInterval(() => { if (document.hidden || !sujo || document.body.classList.contains('pl-arrastando')) return; sujo = false; let n = 0; for (const el of document.querySelectorAll('.btn, button.btn')) { if (n++ > 500) break; if (!el.matches(':hover')) confere(el); } }, 2500);
 })();

@@ -594,7 +594,12 @@ function bindProjectDrawer(ly, id, st) {
     if (x === 'ent-del') { if (!await confirmBox({ title: 'Apagar esta entrega?', body: 'As tarefas continuam; só o deadline some.', ok: 'Apagar', danger: true })) return; projEntregasSalvar(id, projEntregas(id).filter(z => z.id !== bid)); db.emit(); return; }
     if (x === 'tk-subtg') { const l = [...(db.setting('tkSubFechadas', []) || [])]; const i = l.indexOf(bid); if (i >= 0) l.splice(i, 1); else l.push(bid); db.setSetting('tkSubFechadas', l); ly.refresh(); return; }
     if (x === 'esc-canc-tg') { db.setSetting('tkEsconderCancelados', !db.setting('tkEsconderCancelados', false)); db.emit(); ly.refresh(); return; }
-    if (x === 'tk-abrir') { const ja = TK_ABERTAS.has(bid); TK_ABERTAS.clear(); if (!ja) TK_ABERTAS.add(bid); ly.refresh(); return; }   // V3.04.05: abrir uma tarefa fecha as outras
+    if (x === 'tk-abrir') {   // V3.04.56: mexe só nas linhas que abrem/fecham (antes reconstruía a gaveta toda) e a gavetinha desliza ao abrir
+      const ja = TK_ABERTAS.has(bid); TK_ABERTAS.clear(); if (!ja) TK_ABERTAS.add(bid); ly.refresh(true);
+      const det = !ja && ly.box.querySelector(`.tk-det[data-det="${bid}"]`) || (!ja && ly.box.querySelector(`[data-x="tk-abrir"][data-id="${bid}"]`)?.closest('.tk')?.querySelector('.tk-mais-p'));
+      if (det && det.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) det.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.22,.8,.25,1)' });
+      return;
+    }   // V3.04.05: abrir uma tarefa fecha as outras
     if (x === 'dep-mais') { const sl = e.target.closest('.tk-deps')?.querySelector('.tk-dep-sel'); if (sl) { sl.hidden = false; sl.focus(); } return; }
     if (x === 'tk-reuniao') { reuniaoTarefa(id, true); reunioesVincular(); db.emit(); toast('Tarefa “Reuniões” criada'); return; }
     if (x === 'tk-forado') { const l = [...(db.setting('tkSemPrazo', []) || [])]; const i = l.indexOf(bid); if (i >= 0) l.splice(i, 1); else l.push(bid); db.setSetting('tkSemPrazo', l); db.emit(); toast(i >= 0 ? 'Tarefa volta a seguir o deadline' : 'Tarefa fora do deadline: sem prazo'); return; }
@@ -697,7 +702,7 @@ function bindProjectDrawer(ly, id, st) {
     const un = e.target.closest('.tk:not(.sub):not(.tk-reuniao), .tk-entrega'); const lista = un?.parentElement; if (!un || !lista?.closest('.tk-lista')) return;
     ly.box.classList.add('tk-pegando');
     const z = parseFloat(getComputedStyle(ly.box.querySelector('.project-drawer') || ly.box).getPropertyValue('--project-drawer-scale')) || 1;
-    let vivo = false, bloco = null, outros = [], hs = [], hOut = [], hDrag = 0, base = 0, off0 = 0, grab = 0, k0 = -1, lastY = e.clientY, timer = null, scroller = null;
+    let vivo = false, bloco = null, outros = [], hs = [], hOut = [], hDrag = 0, base = 0, off0 = 0, grab = 0, k0 = -1, lastY = e.clientY, timer = null, scroller = null, quadro = 0;
     const sc = (() => { let n = lista; while (n && n !== document.body) { const o = getComputedStyle(n).overflowY; if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n; n = n.parentElement; } return null; })();
     const baseAgora = () => lista.getBoundingClientRect().top + off0;
     const posicao = () => {   // coloca o bloco arrastado na posição do ponteiro e decide em que lugar da lista ele cai
@@ -725,16 +730,15 @@ function bindProjectDrawer(ly, id, st) {
         const rb = r(bloco); hDrag = rb.h; hOut = outros.map(u => r(u).h); grab = e.clientY - rb.top;
         off0 = r(todas[0]).top - lista.getBoundingClientRect().top; k0 = todas.indexOf(bloco);
         bloco.forEach(x => x.classList.add('tk-voa'));
-        timer = setInterval(() => {   // rola a lista quando o ponteiro chega perto da borda
-          if (sc) { const rc = sc.getBoundingClientRect(); const dEdge = lastY < rc.top + 50 ? -(rc.top + 50 - lastY) : lastY > rc.bottom - 50 ? lastY - (rc.bottom - 50) : 0; if (dEdge) sc.scrollTop += Math.max(-18, Math.min(18, dEdge / 3)); }
-          posicao();
+        timer = setInterval(() => {   // rola a lista quando o ponteiro chega perto da borda (V3.04.56: parado longe da borda, não recalcula nada)
+          if (sc) { const rc = sc.getBoundingClientRect(); const dEdge = lastY < rc.top + 50 ? -(rc.top + 50 - lastY) : lastY > rc.bottom - 50 ? lastY - (rc.bottom - 50) : 0; if (dEdge) { sc.scrollTop += Math.max(-18, Math.min(18, dEdge / 3)); posicao(); } }
         }, 16);
       }
-      posicao();
+      if (!quadro) quadro = requestAnimationFrame(() => { quadro = 0; if (vivo && bloco) posicao(); });   // um passo por quadro
     };
     const soltar = () => {
       window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar); window.removeEventListener('pointercancel', soltar);
-      ly.box.classList.remove('tk-pegando');
+      ly.box.classList.remove('tk-pegando'); if (quadro) { cancelAnimationFrame(quadro); quadro = 0; if (vivo && bloco) posicao(); }
       if (!vivo) return;
       clearInterval(timer); document.body.classList.remove('pl-arrastando');
       window.addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault(); }, { capture: true, once: true }); setTimeout(() => {}, 0);

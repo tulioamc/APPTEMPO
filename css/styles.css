@@ -6514,3 +6514,7 @@ html.v3 .pd-h-dir > .btn.pd-ia svg { width: 34px !important; height: 34px !impor
   html.v3 .pl-rot-l > :first-child, html.v3 .pl-rot-l > .pl-rot-dias { grid-column:1 / -1; }
   html.v3 .pl-rot-l > .pl-rot-dias { display:flex; justify-content:space-between; }
 }
+
+/* V3.04.56 — arrastar suave: o bloco que voa ganha camada própria (girar e crescer não redesenham a semana) */
+html.v3 [data-dg].arrastando, html.v3 .pl-dg-fly { will-change: transform; }
+.pl-dg-tip { will-change: left, top; }

@@ -161,7 +161,8 @@ function planoSemanaDe(dia) { const d = new Date(dia + 'T12:00:00'); d.setDate(d
 function planoPrevia(d, e, a, b) {
   if (typeof document === 'undefined' || !d || !d.el) return;
   d.el.style.pointerEvents = 'none';
-  const col = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-pl-col]');
+  // V3.04.56: a coluna sob o mouse já foi achada neste quadro pelo arrasto; procurar de novo obrigava o navegador a recalcular a tela
+  const col = d.modo === 'move' && d.colAlvo ? d.colAlvo : document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-pl-col]');
   const dia = d.modo === 'move' && col ? col.dataset.plCol : d.dia;
   const chave = `${dia}|${a}|${b}`; if (_pv && _pv.chave === chave) return;
   _pv = { ...(_pv || {}), chave, d };

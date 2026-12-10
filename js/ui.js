@@ -110,11 +110,12 @@ function openLayer({ kind = 'modal', wide = false, html, onMount, onClose, rende
   ov.appendChild(box); document.body.appendChild(ov);
   const layer = { ov, box, onClose, render, close: () => closeLayer(layer) };
   layers.push(layer);
-  layer.refresh = (suave) => { if (layer.render) {
+  layer.refresh = (suave, soSeMudou) => { if (layer.render) {
     // atualização em segundo plano (janela "ao vivo"): mexe só no que mudou, para a rolagem continuar na janela e não passar para a página de baixo
-    if (suave === true && typeof paint === 'function' && !window.TEMPO_NO_MORPH) { paint(box, layer.render(layer)); onMount && onMount(layer); return; }
-    const st = box.querySelector('.db')?.scrollTop; box.innerHTML = layer.render(layer); const b = box.querySelector('.db'); if (b && st) b.scrollTop = st; onMount && onMount(layer); } };
-  box.innerHTML = html || (render ? render(layer) : '');
+    // V3.04.56: vindo de uma mudança de dados que não altera nada nesta janela, não mexe em nada
+    if (suave === true && typeof paint === 'function' && !window.TEMPO_NO_MORPH) { const h = layer.render(layer); if (soSeMudou && box._tempoHtml === h) return; paint(box, h); box._tempoHtml = h; onMount && onMount(layer); return; }
+    const st = box.querySelector('.db')?.scrollTop; box.innerHTML = box._tempoHtml = layer.render(layer); const b = box.querySelector('.db'); if (b && st) b.scrollTop = st; onMount && onMount(layer); } };
+  box.innerHTML = box._tempoHtml = html || (render ? render(layer) : '');
   ov.addEventListener('mousedown', (e) => { if (e.target === ov) layer.close(); });
   onMount && onMount(layer);
   setTimeout(() => { const toque = window.matchMedia && window.matchMedia('(pointer: coarse)').matches; const f = box.querySelector('[autofocus]') || (toque ? null : box.querySelector('input:not([type=hidden]),select,textarea')); if (f && kind === 'modal') f.focus(); }, 30);

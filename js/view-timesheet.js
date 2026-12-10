@@ -1106,6 +1106,7 @@ function tipPos() {
   stripTip.style.left = x + 'px'; stripTip.style.top = (embaixo ? base : topo - h) + 'px';
 }
 function tipMostra() {
+  if (document.body && document.body.classList.contains('pl-arrastando')) return;
   if (!tipAlvo || !tipAlvo.isConnected || !(tipAlvo.dataset.tip || tipAlvo.dataset.tipg)) return;
   if (!stripTip) { stripTip = document.createElement('div'); stripTip.className = 'strip-tip'; stripTip.setAttribute('role', 'tooltip'); document.body.appendChild(stripTip); }
   if (tipAlvo.dataset.tipg && typeof tipGrafHTML === 'function') { stripTip.innerHTML = tipGrafHTML(tipAlvo.dataset.tipg); stripTip.classList.add('tip-graf'); stripTip.style.display = 'block'; tipPos(); return; }
@@ -1117,6 +1118,7 @@ function tipMostra() {
 }
 const tipEsconde = () => { clearTimeout(tipTimer); tipTimer = null; tipAlvo = null; if (stripTip) stripTip.style.display = 'none'; };
 document.addEventListener('mouseover', (e) => {
+  if (e.buttons || (document.body && document.body.classList.contains('pl-arrastando'))) return;   // V3.04.56: arrastando (bloco, linha, barra), nenhuma dica aparece no caminho
   const b = tipAlvoDe(e.target); if (!b) return; if (b === tipAlvo) return;
   tipAlvo = b; tipMouse = { x: e.clientX, y: e.clientY }; clearTimeout(tipTimer);
   if (stripTip && stripTip.style.display === 'block') tipMostra();   // já estava aberta: troca na hora

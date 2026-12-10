@@ -1208,10 +1208,29 @@ ACTIONS['pl-encaixar'] = (el) => {
     const grupo = modo === 'move' && el.dataset.sk && PLANO.sel.has(el.dataset.sk) && PLANO.sel.size > 1
       ? [...document.querySelectorAll('[data-sk]')].filter(o => o !== el && PLANO.sel.has(o.dataset.sk)) : [];
     const rr = el.getBoundingClientRect();
-    d = { el, grupo, modo, kind: el.dataset.dg, dia: el.dataset.dia, ini: Number(el.dataset.ini), fim: Number(el.dataset.fim), y0: e.clientY, x0: e.clientX, top0: el.offsetTop, h0: el.offsetHeight, ox: e.clientX - rr.left, oy: e.clientY - rr.top, col0: el.closest('[data-pl-col]') };
+    d = { el, grupo, modo, kind: el.dataset.dg, dia: el.dataset.dia, ini: Number(el.dataset.ini), fim: Number(el.dataset.fim), y0: e.clientY, x0: e.clientX, top0: el.offsetTop, h0: el.offsetHeight, ox: e.clientX - rr.left, oy: e.clientY - rr.top, col0: el.closest('[data-pl-col]'), css0: el.style.cssText };
     mexeu = false;
   }, true);
+  // V3.04.56: o mouse manda muito mais movimentos do que a tela desenha; junta tudo num só por quadro (o último vale)
+  let pend = null, raf = 0;
+  // solta sem gravar nada (Esc, mouse solto fora da janela, app perdeu o foco): o bloco volta para onde estava
+  const cancela = () => {
+    if (!d) return; const x = d; d = null; pend = null; if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    clearTimeout(x.tGira); if (tip) { tip.remove(); tip = null; } if (x.fly) { (x.flyW || x.fly).remove(); x.fly = null; x.flyW = null; }
+    [x.el, ...x.grupo].forEach(o => { o.classList.remove('arrastando', 'pl-gira', 'pl-dg-orig'); o.style.transform = ''; o.style.pointerEvents = ''; });
+    x.el.style.cssText = x.css0;
+    document.body.classList.remove('pl-arrastando'); if (typeof planoPreviaFim === 'function') planoPreviaFim();
+    if (mexeu) render();   // mexeu continua ligado: o clique que vem ao soltar não abre o bloco
+  };
+  document.addEventListener('keydown', (e) => { if (d && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cancela(); } }, true);
+  window.addEventListener('blur', cancela);
+  document.addEventListener('pointercancel', cancela);
   document.addEventListener('pointermove', (e) => {
+    if (!d) return;
+    if (e.buttons === 0 && e.pointerType === 'mouse') { cancela(); return; }   // o botão foi solto fora da janela: não deixa o bloco grudado no mouse
+    pend = e; if (!raf) raf = requestAnimationFrame(() => { raf = 0; const ev = pend; pend = null; if (ev && d) mexe(ev); });
+  });
+  const mexe = (e) => {
     if (!d) return; const dy = e.clientY - d.y0, dx = e.clientX - d.x0; d.alt = e.altKey; d.meta = e.metaKey;
     if (d.modo === 'move' && mexeu) { d.el.style.pointerEvents = 'none'; const c = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-pl-col]'); d.colAlvo = c || d.col0; }
     if (!mexeu && Math.hypot(dx, dy) < 4) return;
@@ -1243,9 +1262,9 @@ ACTIONS['pl-encaixar'] = (el) => {
     tip.dataset.sub = linhas.join('\n');
     tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 12) + 'px';
     if (d.kind === 'plano' && !d.grupo.length && typeof planoPrevia === 'function') planoPrevia(d, e, a, b);
-  });
+  };
   document.addEventListener('pointerup', async (e) => {
-    if (!d) return; const x = d; d = null; clearTimeout(x.tGira); x.el.classList.remove('pl-gira'); if (tip) { tip.remove(); tip = null; }
+    if (!d) return; if (raf) { cancelAnimationFrame(raf); raf = 0; } pend = null; const x = d; d = null; clearTimeout(x.tGira); x.el.classList.remove('pl-gira'); if (tip) { tip.remove(); tip = null; }
     if (x.fly) { (x.flyW || x.fly).remove(); x.fly = null; x.flyW = null; } x.el.classList.remove('pl-dg-orig'); document.body.classList.remove('pl-arrastando');
     if (typeof planoPreviaFim === 'function') planoPreviaFim();
     x.alt = e.altKey; x.meta = e.metaKey;
@@ -1523,13 +1542,16 @@ if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') 
   const igualar = () => { raf = 0;
     document.querySelectorAll('.pl-scroll').forEach(sc => {
       const cabs = [...sc.querySelectorAll('.pl-cab:not(.pl-cab-vazio)')]; if (!cabs.length) return;
-      sc.style.setProperty('--pl-cab-h', 'auto');
       const h = Math.max(96, ...cabs.map(c => { c.style.height = 'auto'; const v = c.scrollHeight; c.style.height = ''; return v; }));
-      sc.style.setProperty('--pl-cab-h', h + 'px');
+      if (sc.style.getPropertyValue('--pl-cab-h') !== h + 'px') sc.style.setProperty('--pl-cab-h', h + 'px');   // igual: não mexe (mexer redesenha a semana toda)
     });
   };
-  new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(igualar); }).observe(document.documentElement, { childList: true, subtree: true });
-  window.addEventListener('resize', () => { if (!raf) raf = requestAnimationFrame(igualar); });
+  // V3.04.56: antes qualquer mudança na página (a dica do arrasto, a gaveta do projeto, um toast) recalculava a altura e
+  // redesenhava a semana inteira, várias vezes por movimento do mouse. Agora só reage ao que mexe na grade, e nunca no meio de um arrasto.
+  const toca = (n) => n && n.nodeType === 1 && (n.closest('.pl-scroll') || n.matches('.pl-scroll') || n.querySelector('.pl-scroll'));
+  const agenda = () => { if (raf) return; raf = requestAnimationFrame(() => { if (document.body && document.body.classList.contains('pl-arrastando')) { raf = 0; setTimeout(agenda, 120); return; } igualar(); }); };
+  new MutationObserver((rs) => { if (rs.some(r => (r.target.nodeType === 1 && r.target.closest('.pl-scroll')) || [...r.addedNodes].some(toca))) agenda(); }).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener('resize', agenda);
 })();
 
 /* Hover num registro: esmaece o que não é do mesmo projeto e mostra o texto dos blocos repetidos dele */

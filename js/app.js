@@ -183,7 +183,16 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('touchmove', () => { _rolouEm = Date.now(); }, { passive: true });
 }
 const _tocando = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches && Date.now() - _rolouEm < 450;
-function render() {
+/* V3.04.56 (pedido do Tulio): só redesenha o que mudou. Quando quem chama é uma mudança de dados (sincronização, gravação),
+   cada parte da tela (menu, topo, conteúdo, cronômetro do celular) só é repintada se o HTML dela ficou diferente do que já
+   está na tela. Chamadas diretas de render() continuam repintando (servem para desfazer um arrasto cancelado, por exemplo). */
+function pintaSeMudou(el, html, fresh, so) {
+  if (!el) return false;
+  if (so && !fresh && el._tempoHtml === html) return false;
+  paint(el, html, fresh); el._tempoHtml = html; return true;
+}
+function render(opts) {
+  const so = !!(opts && opts.soSeMudou);
   if (_tocando()) { if (!_rdEspera) _rdEspera = Date.now(); if (Date.now() - _rdEspera < 4000) { clearTimeout(render._rolando); render._rolando = setTimeout(render, 220); return; } }
   _rdEspera = 0;
   /* 27/11: com um bloco sendo arrastado no Calendário, redesenhar a tela no meio cortava o arrasto (sumia a animação); espera soltar */
@@ -198,17 +207,17 @@ function render() {
   // preserva foco/cursor quando a tela é redesenhada durante a digitação
   const ae = document.activeElement; const fid = ae && ae.id && $('.content')?.contains(ae) ? ae.id : null; const sel = fid && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null; const fval = fid ? ae.value : null;
   const fresh = lastRoute !== S.route; lastRoute = S.route;   // tela nova: monta do zero; mesma tela: mexe só no que mudou
-  paint($('.sidebar'), sidebarHTML());
-  $('.page-title').textContent = v.title;
+  pintaSeMudou($('.sidebar'), sidebarHTML(), false, so);
+  if ($('.page-title').textContent !== v.title) $('.page-title').textContent = v.title;
   $('.crumb').textContent = NAV.find(n => navOn(n.id)) ? (['registry', 'agencias', 'clientes', 'import', 'prefs'].includes(S.route) ? 'Cadastros' : 'Workspace') : '';
-  paint($('.top-actions'), (v.actions || '') + topTimerHTML() + (typeof iaTopHTML === 'function' ? iaTopHTML() : ''), fresh);
+  pintaSeMudou($('.top-actions'), (v.actions || '') + topTimerHTML() + (typeof iaTopHTML === 'function' ? iaTopHTML() : ''), fresh, so);
   const demo = db.setting('demo', false);
   const banner = demo ? `<div class="banner info">${icon('db', 'ico')}<span class="grow"><b>Dados fictícios</b> para testar as telas. Nada é salvo: ao recarregar, o app volta a este exemplo.</span><button class="btn sm" data-act="demo-clear">Começar vazio</button></div>` : '';
   /* Celular: se o que seria desenhado é igual ao que já está na tela, não mexe (cada redesenho custa caro num telefone) */
   const _html = banner + v.html;
-  if (!fresh && window.matchMedia && window.matchMedia('(pointer: coarse)').matches && render._ult === _html) { /* igual: nada a fazer */ }
-  else { paint($('.content'), _html, fresh); render._ult = _html; }
-  paint($('.mobile-timer'), mobileTimerHTML());
+  const toque = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  pintaSeMudou($('.content'), _html, fresh, so || toque);
+  pintaSeMudou($('.mobile-timer'), mobileTimerHTML(), false, so);
   restoreScroll(scrollKeep);
   document.title = 'Tempo';
   v.after && v.after();
@@ -218,7 +227,7 @@ function render() {
 let _emRaf = 0;
 db.subscribe(() => {
   if (_emRaf) return;
-  const rodar = () => { _emRaf = 0; render(); layers.forEach(l => l.live && l.refresh(true)); };
+  const rodar = () => { _emRaf = 0; render({ soSeMudou: true }); layers.forEach(l => l.live && l.refresh(true, true)); };
   _emRaf = (typeof requestAnimationFrame === 'function') ? requestAnimationFrame(rodar) : (setTimeout(rodar, 0), 1);
 });
 
