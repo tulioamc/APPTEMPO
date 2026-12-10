@@ -14,6 +14,15 @@ module.exports = async (req, res) => {
   const b = req.body || {};
   // só role e content seguem para a IA (o app guarda junto o resumo dos anexos, em m.anexos)
   const messages = Array.isArray(b.messages) ? b.messages.slice(-MAX_MSGS).map(m => ({ role: m.role, content: m.content })) : [];
+  // V3.04.62: o raciocínio interno (thinking) das respostas de perguntas anteriores fica preso ao prompt de quando foi feito;
+  // como o prompt muda (tela, fatos do dia), reenviá-lo dá "Invalid signature". Só a rodada atual (com ferramentas) precisa dele.
+  const humano = (m) => m.role === 'user' && !(Array.isArray(m.content) && m.content.some(c => c && c.type === 'tool_result'));
+  let atual = messages.length - 1; while (atual > 0 && !humano(messages[atual])) atual--;
+  messages.forEach((m, i) => {
+    if (i >= atual || m.role !== 'assistant' || !Array.isArray(m.content)) return;
+    const c = m.content.filter(x => !x || (x.type !== 'thinking' && x.type !== 'redacted_thinking'));
+    m.content = c.length ? c : [{ type: 'text', text: '(sem texto)' }];
+  });
   if (!messages.length) return res.status(400).json({ error: 'conversa vazia' });
   const tools = Array.isArray(b.tools) ? b.tools.slice(0, 40) : [];
   const system = typeof b.system === 'string' ? b.system.slice(0, 30000) : '';
