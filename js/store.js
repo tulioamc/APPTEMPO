@@ -179,6 +179,11 @@ const db = {
       const pj = r.project_id ? (this.data.tempo_projects || []).find(x => x.id === r.project_id) : null;
       r.work_type_id = tk?.work_type_id || mae?.work_type_id || pj?.work_type_id || null;
     }
+    if (t === 'tempo_time_entries' && !r.revision_id && r.task_id) {   // sessão em tarefa de ajuste (ou subtarefa dela) já nasce ligada ao pedido da aba Ajustes
+      const tk = (this.data.tempo_tasks || []).find(x => x.id === r.task_id);
+      const mae = tk?.parent_id ? (this.data.tempo_tasks || []).find(x => x.id === tk.parent_id) : null;
+      r.revision_id = tk?.revision_id || mae?.revision_id || null;
+    }
     if (t === 'tempo_tasks' && !r.work_type_id && r.project_id) {   // tarefa nova herda o tipo de trabalho do projeto (ou da tarefa mãe)
       const mae = r.parent_id ? (this.data.tempo_tasks || []).find(x => x.id === r.parent_id) : null;
       const pj = (this.data.tempo_projects || []).find(x => x.id === r.project_id);

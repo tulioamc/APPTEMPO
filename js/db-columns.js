@@ -128,7 +128,8 @@ window.DB_COLUMNS = {
   "notes",
   "order",
   "created_at",
-  "updated_at"
+  "updated_at",
+  "revision_id"
  ],
  "tempo_revisions": [
   "id",

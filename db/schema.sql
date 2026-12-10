@@ -84,6 +84,7 @@ create table if not exists tempo_tasks (
   sem_pressa boolean not null default false,                         -- vai depois de todas as outras no planejamento
   tipo text,                                                         -- 'reuniao' = tarefa fixa do projeto que só soma reuniões (sem prazo, fora do planejamento)                                                  -- tempo previsto da tarefa, em minutos                                               -- hora do prazo (HH:MM), opcional
   depends_on jsonb not null default '[]'::jsonb,                    -- ids das tarefas que precisam terminar antes
+  revision_id uuid,                                                  -- tarefa de ajuste: pedido na aba Ajustes (tempo_revisions) a que ela pertence
   owner text,                                                        -- responsável: null/'Eu' = eu (com apontamento); outro nome = terceiro (sem apontamento)
   pos jsonb,                                                         -- posição do nó no editor de fluxo {x,y}
   name text not null,

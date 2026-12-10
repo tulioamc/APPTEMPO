@@ -78,7 +78,7 @@ function cliRetrabalho(cid, meses = 12) {
   let tot = 0, ret = 0;
   db.all('tempo_time_entries').forEach(e => { const p = byId[e.project_id]; const s = entryStart(e); if (!p || !s || s < lim) return; const ms = entryMs(e); tot += ms;
     const t = e.task_id ? db.get('tempo_tasks', e.task_id) : null; if (t && typeof ehReuniaoTk === 'function' && ehReuniaoTk(t)) return;
-    if (e.revision_id || (p.completed_at && s > p.completed_at)) ret += ms; });
+    if (entryEhAjuste(e) || (p.completed_at && s > p.completed_at)) ret += ms; });
   const rates = ps.filter(p => statusCat(p.status_id) === 'done').map(p => effectiveRate(p)).filter(Boolean);
   return { tot, ret, pct: tot ? ret / tot * 100 : 0, hora: rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null, n: rates.length };
 }
