@@ -12,7 +12,8 @@ module.exports = async (req, res) => {
   if (!key) return res.status(501).json({ error: 'sem-chave' });
   if (req.method !== 'POST') return res.status(405).json({ error: 'use POST' });
   const b = req.body || {};
-  const messages = Array.isArray(b.messages) ? b.messages.slice(-MAX_MSGS) : [];
+  // só role e content seguem para a IA (o app guarda junto o resumo dos anexos, em m.anexos)
+  const messages = Array.isArray(b.messages) ? b.messages.slice(-MAX_MSGS).map(m => ({ role: m.role, content: m.content })) : [];
   if (!messages.length) return res.status(400).json({ error: 'conversa vazia' });
   const tools = Array.isArray(b.tools) ? b.tools.slice(0, 40) : [];
   const system = typeof b.system === 'string' ? b.system.slice(0, 30000) : '';

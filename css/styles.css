@@ -6179,3 +6179,21 @@ html.v3 .seg.pl-filtros button.iso:hover { background: color-mix(in oklab, #7824
 /* !important porque a rotina (.pl-fixo) e o .pl-cima forçam opacity 1 !important */
 html.v3 .pl-grade.pl-iso > :not(.pl-iso-sim):not(.pl-agora):not(.pl-livre):not(.pl-melhor):not(.arrastando) { opacity: .28 !important; transition: opacity .15s; }
 html.v3 .pl-grade.pl-iso > .pl-iso-sim { opacity: 1 !important; }
+/* V3.04.61 — Intelligence: anexos (imagem, PDF, vídeo, texto, planilha) */
+html.v3 .ia-anexos { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 22px 0; border-top: 1px solid var(--line); }
+html.v3 .ia-anexos + .ia-caixa { border-top: 0; }
+html.v3 .ia-modal .ia-anexos { padding: 12px 0 0; }
+html.v3 .ia-anx { display: inline-flex; align-items: center; gap: 8px; height: 38px; max-width: 280px; padding: 0 4px; border-radius: 999px; background: var(--surface-2); font-size: .9em; }
+html.v3 .ia-anx-img { width: 30px; height: 30px; aspect-ratio: 1; flex-shrink: 0; border-radius: 50%; object-fit: cover; background: var(--surface); display: inline-flex; align-items: center; justify-content: center; }
+html.v3 .ia-anx-ico svg { width: 15px; height: 15px; }
+html.v3 .ia-anx-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+html.v3 .ia-anx-i { white-space: nowrap; color: var(--fg-3); font-size: .9em; }
+html.v3 .ia-anx .btn.icon.sm { width: 30px; height: 30px; flex-shrink: 0; }
+html.v3 .ia-anx .btn.icon.sm:hover { background: var(--surface-3); }
+html.v3 .ia-solta { outline: 2px dashed var(--fg); outline-offset: -8px; }
+html.v3 .ia-msg-anx { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+html.v3 .ia-msg-anx:last-child { margin-bottom: 0; }
+html.v3 .ia-anx-f { display: inline-flex; align-items: center; gap: 6px; max-width: 240px; height: 30px; padding: 0 10px 0 4px; border-radius: 999px; background: color-mix(in oklab, var(--bg) 16%, transparent); font-size: .82em; }
+html.v3 .ia-anx-f img, html.v3 .ia-anx-f svg { width: 22px; height: 22px; aspect-ratio: 1; flex-shrink: 0; border-radius: 50%; object-fit: cover; }
+html.v3 .ia-anx-f svg { width: 14px; height: 14px; margin: 0 4px; }
+html.v3 .ia-anx-f span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

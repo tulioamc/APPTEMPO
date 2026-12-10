@@ -13,7 +13,7 @@ const IA_MAX_CONVS = 20, IA_MAX_RODADAS = 8, IA_RES_MAX = 6000;
 const iaConvs = () => (db.setting('iaConversas', []) || []);
 function iaSalvar(conv) {
   // resultados de consulta grandes são cortados no histórico salvo (a resposta já foi dada com eles inteiros)
-  const leve = { ...conv, api: conv.api.map(m => Array.isArray(m.content) ? { ...m, content: m.content.map(c => c.type === 'image' ? { type: 'text', text: '[print da tela]' } : c.type === 'tool_result' && String(c.content || '').length > IA_RES_MAX ? { ...c, content: String(c.content).slice(0, IA_RES_MAX) + '…(cortado)' } : c) } : m) };
+  const leve = { ...conv, api: conv.api.map(m => Array.isArray(m.content) ? { ...m, content: m.content.map(c => c.type === 'image' || c.type === 'document' ? { type: 'text', text: '[anexo]' } : c.type === 'text' && c.text.startsWith('Arquivo anexado:') && c.text.length > 600 ? { type: 'text', text: c.text.split('\n')[0] + ' [conteúdo não guardado]' } : c.type === 'tool_result' && String(c.content || '').length > IA_RES_MAX ? { ...c, content: String(c.content).slice(0, IA_RES_MAX) + '…(cortado)' } : c) } : m) };
   const outras = iaConvs().filter(c => c.id !== conv.id);
   db.setSetting('iaConversas', [leve, ...outras].slice(0, IA_MAX_CONVS));
 }
@@ -226,6 +226,7 @@ Regras:
 - Horas no formato 00:00. Dinheiro em R$ com vírgula (R$ 1.234,56). Datas dd/mm/aaaa.
 - PJ e PF ficam separados; só cruze se a pergunta pedir.
 - Não confunda correlação com causa.
+- O usuário pode anexar imagens, PDFs, vídeos (chegam como quadros com o tempo de cada um, sem som), textos, planilhas (como CSV) e documentos do Word. Leia o anexo com atenção; se ele pedir para lançar no app algo que está no anexo (orçamento, prazos, conta, to-do), use as ferramentas.
 - Formato: frases curtas, negrito com **texto** e listas com "- ". Sem tabelas e sem títulos com #.
 - Você tem liberdade para mexer em tudo no app, sempre pelo cartão de confirmação: criar projeto (criar_projeto, confira o cliente em cadastros), criar tarefas e deadlines num projeto que já existe (criar_tarefas; ache o id com buscar), criar to-do ou compromisso (criar_todo), iniciar, trocar, pausar ou encerrar o cronômetro (cronometro; veja antes cronometro_agora), alterar campos (alterar), arquivar (arquivar) e excluir (excluir). Antes de alterar, arquivar ou excluir, use buscar para pegar o id certo; se houver itens com o mesmo nome, escolha pelas contagens (clientes, projetos, registros, valor) e diga qual escolheu.
 - O app mostra um cartão de confirmação (e pede a senha para excluir agência, cliente ou projeto): não peça confirmação por texto, chame a ferramenta direto. Se faltar algo essencial, pergunte. Só mande o usuário fazer na mão o que nenhuma ferramenta cobre.${typeof iaCadernoPrompt === 'function' ? iaCadernoPrompt() : ''}${conv && conv.contexto ? `
@@ -242,7 +243,7 @@ async function iaToken() { try { return await bankToken(); } catch (e) { return 
 async function iaChamar(messages, conv, gasto) {
   const token = await iaToken();
   if (!token) throw new Error('Entre na sua conta para usar o Tempo Intelligence.');
-  const pedir = () => fetch('/api/ia/chat', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ system: iaSistema(conv), tools: IA_TOOLS, messages }) });
+  const pedir = () => fetch('/api/ia/chat', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ system: iaSistema(conv), tools: IA_TOOLS, messages: typeof iaCabe === 'function' ? iaCabe(messages) : messages }) });
   /* conexão que cai no meio (no iPhone: "Load failed", ao sair do app ou bloquear a tela) tenta mais uma vez */
   let r;
   try { r = await pedir(); }
@@ -272,19 +273,24 @@ async function iaAcao(u) {
   try { const r = await A.fazer(pl); if (!r.erro) toast(r.msg || 'Projeto criado'); return r; } catch (e) { return { erro: String(e.message || e) }; }
 }
 async function iaPerguntar(texto) {
-  texto = String(texto || '').trim(); if (!texto || IA.busy) return;
+  texto = String(texto || '').trim();
+  const anexos = (IA.anexos || []).slice();   // V3.04.61: imagem, PDF, vídeo, texto e planilha
+  if ((!texto && !anexos.length) || IA.busy || IA.anexando) return;
   let conv = iaConvAtual();
   // janela flutuante: a pergunta leva a tela que está aberta agora, não a de quando a janela abriu
   if (IA.layer && IA.layer.ov.classList.contains('ia-flutua')) { const c = iaContextoTela(); IA.contexto = c.texto; IA.telaNome = c.nome; if (conv) { conv.contexto = c.texto; conv.tela = c.nome; } }
-  if (!conv) conv = IA.conv = { id: uid(), titulo: texto.slice(0, 60), em: nowISO(), api: [], ...(IA.layer ? { contexto: IA.contexto || '', tela: IA.telaNome || '' } : {}) };
+  if (!conv) conv = IA.conv = { id: uid(), titulo: (texto || anexos.map(a => a.nome).join(', ')).slice(0, 60), em: nowISO(), api: [], ...(IA.layer ? { contexto: IA.contexto || '', tela: IA.telaNome || '' } : {}) };
   const antes = conv.api.length;
   const q = (IA.layer ? IA.layer.box : document).querySelector('#ia-q'); if (q) q.value = '';
-  IA.busy = true; IA.erro = ''; IA.rascunho = ''; IA.passo = 'Pensando…';
+  IA.busy = true; IA.erro = ''; IA.rascunho = ''; IA.anexos = []; IA.passo = anexos.length ? 'Lendo os anexos…' : 'Pensando…';
   const gasto = { ti: 0, to: 0, cw: 0, cr: 0, m: '', chamadas: 0, n: 0, img: false };
   try {
     let img = null;
     if (IA.layer && IA.print) { IA.passo = 'Tirando o print da tela…'; iaAtualiza(); img = await iaPrint(); if (img) gasto.img = true; }
-    conv.api.push({ role: 'user', content: img ? [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img } }, { type: 'text', text: texto }] : texto });
+    const blocos = [...(img ? [{ type: 'text', text: 'Print da janela do app agora:' }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img } }] : []), ...anexos.flatMap(a => a.blocos)];
+    if (anexos.some(a => a.blocos.some(b => b.type === 'image' || b.type === 'document'))) gasto.img = true;
+    const meta = [...(img ? [{ tipo: 'print', nome: 'Print da tela' }] : []), ...anexos.map(a => ({ tipo: a.tipo, nome: a.nome, info: a.info, thumb: a.thumb }))];
+    conv.api.push(blocos.length ? { role: 'user', content: [...blocos, { type: 'text', text: texto || 'Veja o que mandei em anexo.' }], anexos: meta } : { role: 'user', content: texto });
     IA.passo = 'Pensando…'; iaAtualiza();
     for (let i = 0; ; i++) {
       const r = await iaChamar(conv.api, conv, gasto);
@@ -304,7 +310,7 @@ async function iaPerguntar(texto) {
     }
     conv.em = nowISO(); iaSalvar(conv);
   } catch (e) {
-    conv.api.length = antes; IA.erro = String(e.message || e); IA.rascunho = texto;
+    conv.api.length = antes; IA.erro = String(e.message || e); IA.rascunho = texto; IA.anexos = anexos;
     if (!conv.api.length) IA.conv = null;
   } finally {
     if (gasto.chamadas) iaRegistrarUso({ usage: { input_tokens: gasto.ti, output_tokens: gasto.to, cache_creation_input_tokens: gasto.cw, cache_read_input_tokens: gasto.cr }, model: gasto.m, origem: IA.layer ? 'perguntar' : 'intel', q: texto, n: gasto.n, img: gasto.img, conv: conv.id, chamadas: gasto.chamadas });
@@ -412,7 +418,7 @@ function iaModalHTML() {
   const vazio = `<div class="ia-vazio small"><p class="muted">Pergunte sobre o que está em <b>${esc(IA.telaNome || 'esta tela')}</b>, ou peça para montar um projeto.</p></div>`;
   return `<div class="dh"><h2 class="ia-m-t">${icon('faisca')} Perguntar</h2><span class="tag pill small" data-tip="A IA recebe o texto desta tela junto com a pergunta">${esc(IA.telaNome || '')}</span><span class="grow"></span>${conv ? `<button class="btn" data-act="ia-m-nova" data-tip="Começa outra conversa sobre esta tela">Nova</button>` : ''}<button class="btn icon ghost" data-act="ia-fechar" aria-label="Fechar" data-tip="Fechar (Esc)">${icon('x')}</button></div>
     <div class="ia-modal"><div class="ia-msgs" id="ia-msgs">${msgs || (IA.busy ? '' : vazio)}${passo}</div>${IA.erro ? `<div class="banner danger">${icon('alert', 'ico')}<span class="grow">${esc(IA.erro)}</span></div>` : ''}
-    <div class="ia-caixa"><textarea id="ia-q" class="input" rows="2" placeholder="Pergunte sobre esta tela" ${IA.busy ? 'disabled' : ''}>${esc(IA.rascunho)}</textarea>${mac ? `<button class="btn icon ${IA.print ? 'primary' : ''}" data-act="ia-print" aria-pressed="${IA.print}" aria-label="Mandar print da tela" data-tip="${IA.print ? 'Vai mandar um print da janela junto (ligado). Clique para desligar' : 'Mandar um print da janela junto com a pergunta (para a IA ver a tela)'}">${icon('camera')}</button>` : ''}<button class="btn primary icon" data-act="ia-enviar" data-tip="Enviar (Enter)" aria-label="Enviar" ${IA.busy ? 'disabled' : ''}>${icon('play')}</button></div></div>`;
+    ${typeof iaAnexosHTML === 'function' ? iaAnexosHTML() : ''}<div class="ia-caixa">${typeof iaClipeHTML === 'function' ? iaClipeHTML() : ''}<textarea id="ia-q" class="input" rows="2" placeholder="Pergunte sobre esta tela" ${IA.busy ? 'disabled' : ''}>${esc(IA.rascunho)}</textarea>${mac ? `<button class="btn icon ${IA.print ? 'primary' : ''}" data-act="ia-print" aria-pressed="${IA.print}" aria-label="Mandar print da tela" data-tip="${IA.print ? 'Vai mandar um print da janela junto (ligado). Clique para desligar' : 'Mandar um print da janela junto com a pergunta (para a IA ver a tela)'}">${icon('camera')}</button>` : ''}<button class="btn primary icon" data-act="ia-enviar" data-tip="Enviar (Enter)" aria-label="Enviar" ${IA.busy ? 'disabled' : ''}>${icon('play')}</button></div></div>`;
 }
 function iaModalMonta(l) {
   const q = l.box.querySelector('#ia-q'); if (!q || q.dataset.ok) return; q.dataset.ok = '1';
@@ -490,7 +496,9 @@ function iaMsgsHTML(conv) {
   const out = [];
   conv.api.forEach(m => {
     if (m.role === 'user' && typeof m.content === 'string') out.push(`<div class="ia-msg eu">${esc(m.content)}</div>`);
-    if (m.role === 'user' && Array.isArray(m.content) && !m.content.some(c => c.type === 'tool_result')) { const t = m.content.filter(c => c.type === 'text').map(c => c.text).join('\n'); const temImg = m.content.some(c => c.type === 'image' || (c.type === 'text' && c.text === '[print da tela]')); out.push(`<div class="ia-msg eu">${temImg ? `<span class="ia-com-print">${icon('camera')} com print</span>` : ''}${esc(t.replace('[print da tela]', '').trim())}</div>`); }
+    if (m.role === 'user' && Array.isArray(m.content) && !m.content.some(c => c.type === 'tool_result')) { const tx = m.content.filter(c => c.type === 'text'); const t = tx.length ? tx[tx.length - 1].text : ''; const anx = m.anexos || (m.content.some(c => c.type === 'image' || (c.type === 'text' && c.text === '[print da tela]')) ? [{ tipo: 'print', nome: 'Print da tela' }] : []);
+      const fichas = anx.length ? `<span class="ia-msg-anx">${anx.map(a => `<span class="ia-anx-f" data-tip="${esc(a.nome + (a.info ? ' · ' + a.info : ''))}">${a.thumb ? `<img src="${a.thumb}" alt="">` : icon((typeof IA_TIPO_ICO !== 'undefined' && IA_TIPO_ICO[a.tipo]) || 'camera')}<span>${esc(a.nome)}</span></span>`).join('')}</span>` : '';
+      out.push(`<div class="ia-msg eu">${fichas}${esc(t === 'Veja o que mandei em anexo.' ? '' : t.replace('[print da tela]', '').trim())}</div>`); }
     if (m.role === 'assistant') {
       const usos = (m.content || []).filter(c => c.type === 'tool_use');
       const cons = usos.filter(u => !IA_ACOES[u.name]);
@@ -512,7 +520,7 @@ VIEWS.intel = () => {
   const pend = IA.pendente ? `<div class="ia-confirma">${IA.pendente.html}<div class="row" style="gap:8px"><button class="btn ${IA.pendente.perigo ? 'danger solid' : 'primary'}" data-act="ia-sim" data-tip="Grava no app">${esc(IA.pendente.ok)}</button><button class="btn" data-act="ia-nao" data-tip="Não grava nada">Cancelar</button></div></div>` : '';
   const passo = IA.pendente ? pend : IA.busy ? `<div class="ia-consulta ia-pensando"><span class="ia-pt"></span>${esc(IA.passo)}</div>` : '';
   const erro = IA.erro ? `<div class="banner danger">${icon('alert', 'ico')}<span class="grow">${esc(IA.erro)}</span></div>` : '';
-  const caixa = `<div class="ia-caixa"><textarea id="ia-q" class="input" rows="2" placeholder="Pergunte, por exemplo: qual agência mais atrasou pagamentos?" ${IA.busy ? 'disabled' : ''}>${esc(IA.rascunho)}</textarea><button class="btn primary icon" data-act="ia-enviar" data-tip="Enviar (Enter)" aria-label="Enviar" ${IA.busy ? 'disabled' : ''}>${icon('play')}</button></div>`;
+  const caixa = `${typeof iaAnexosHTML === 'function' ? iaAnexosHTML() : ''}<div class="ia-caixa">${typeof iaClipeHTML === 'function' ? iaClipeHTML() : ''}<textarea id="ia-q" class="input" rows="2" placeholder="Pergunte, por exemplo: qual agência mais atrasou pagamentos?" ${IA.busy ? 'disabled' : ''}>${esc(IA.rascunho)}</textarea><button class="btn primary icon" data-act="ia-enviar" data-tip="Enviar (Enter)" aria-label="Enviar" ${IA.busy ? 'disabled' : ''}>${icon('play')}</button></div>`;
   const html = `<div class="ia-wrap">${lista}<section class="panel ia-chat"><div class="ia-msgs" id="ia-msgs">${msgs || (IA.busy ? '' : vazio)}${passo}</div>${erro}${caixa}</section></div>${typeof iaCadernoHTML === 'function' ? iaCadernoHTML() : ''}`;
   return { title: 'Tempo Intelligence', actions: '', html, after: () => {
     const q = document.getElementById('ia-q'); if (q && !q.dataset.ok) { q.dataset.ok = '1'; q.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); iaPerguntar(q.value); } }); q.addEventListener('input', () => { IA.rascunho = q.value; }); }
