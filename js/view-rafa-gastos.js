@@ -12,7 +12,7 @@
    Tudo o que o Tulio muda (categoria, chave, mês, tirar, incluir, manuais) fica no ajuste "gastosRafa". */
 const GR_DESDE = '2026-01';
 const GR_CATS = ['Escola', 'Matrícula', 'Plano de saúde', 'Remédios', 'Material escolar', 'Dentista', 'Outros'];
-const GR_DIV_PADRAO = { 'Escola': true, 'Matrícula': true, 'Plano de saúde': true, 'Remédios': true };
+const GR_DIV_PADRAO = { 'Escola': true, 'Matrícula': true, 'Plano de saúde': true, 'Remédios': true, 'Dentista': true };
 const GR_ESCOLA = /isaac/i;
 const GR_MATERIAL = /col[eé]gio|escola|livraria|papelaria/i;
 const GR_PLANO = /sul ?am[eé]rica/i;

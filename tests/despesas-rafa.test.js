@@ -34,8 +34,9 @@ test('farmácia sem etiqueta é sugestão; ao incluir entra como remédio dividi
 });
 test('chave Só eu e regra da categoria tiram da conta da Amanda', () => {
   const t = [out('a', '2026-10-01', 2588, 'ISAAC'), out('c', '2026-10-15', 255, 'Cristiana Abrantes da Fonte', { tag: 'Cristiana' })];
-  let x = setup(t).grResumo().meses['2026-10']; assert.equal(x.deve, 1294);
-  x = setup(t, [], { itens: { a: { div: false } }, regras: { Dentista: true } }).grResumo().meses['2026-10']; assert.equal(x.deve, 127.5);
+  let x = setup(t).grResumo().meses['2026-10'];
+  assert.equal(x.deve, 1294 + 127.5 - 0);
+  x = setup(t, [], { itens: { a: { div: false } }, regras: { Dentista: false } }).grResumo().meses['2026-10']; assert.equal(x.deve, 0);
 });
 test('etiqueta Alice nunca entra', () => {
   assert.equal(setup([out('x', '2026-10-05', 100, 'Drogasil', { tag: 'Alice' })]).grResumo().meses['2026-10'].sug.length, 0);
