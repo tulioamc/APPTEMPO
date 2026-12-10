@@ -6223,3 +6223,11 @@ html.v3 .cor-proj .entry .grp-caret { background: var(--surface); color: var(--f
 /* V3.04.70 — Caixa branca do caminho no cronômetro: cantos concêntricos com as pílulas (pílula 12 + respiro 8 = caixa 20).
    Em uma linha continua pílula (altura 40); quebrada em duas vira caixa com o mesmo respiro em volta. */
 html.v3 .timer-card .timer-path { border-radius: 20px; padding: 8px 16px 8px 8px; }
+
+/* V3.04.71 — Gaveta do projeto: tarefa sendo registrada troca o play por uma bolinha vermelha de "rec" piscando, no centro do círculo. */
+html.v3 .project-drawer .tk-acoes .tk-rec { display: inline-flex; align-items: center; justify-content: center; cursor: default; }
+html.v3 .project-drawer .tk-acoes .tk-rec > i { display: block; width: 12px; height: 12px; aspect-ratio: 1; flex-shrink: 0; border-radius: 50%; background: var(--danger); animation: tk-rec-pisca 1.2s ease-in-out infinite; }
+html.v3 .project-drawer .tk-acoes .tk-rec:hover { background: var(--surface-2); color: inherit; }
+html.v3 .project-drawer .tk.done .tk-acoes .tk-rec:hover { background: #fff; }
+@keyframes tk-rec-pisca { 0%, 100% { opacity: 1; } 50% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { html.v3 .project-drawer .tk-acoes .tk-rec > i { animation: none; } }
