@@ -57,7 +57,7 @@ const NAV = [
   { id: 'reimb', label: 'Reembolsos', icon: 'layers', pend: true },
   { id: 'rendimentos', label: 'Rendimentos', icon: 'chart', tip: 'Caixinhas do Nubank: saldo, quanto rende, entra, sai e imposto, mês a mês' },
   { group: 'Filho' },
-  { id: 'shared', label: 'Despesas Rafa', icon: 'users' },
+  { id: 'shared', label: 'Gastos do Rafa', icon: 'users', tip: 'Gastos do Rafa mês a mês: dividido com a Amanda ou só você, quanto ela deveria pagar e quanto pagou' },
   { id: 'rafa', label: 'Dias de Rafa', icon: 'users', tip: 'Com quem o Rafa dorme cada dia (T, A ou troca) e a contagem de dias' },
   { id: 'rafacal', label: 'Calendário Rafa', icon: 'calendar', tip: 'Compromissos, rotina, quem leva e busca e remédios de Rafa' },
   { id: 'rafaficha', label: 'Ficha do Rafa', icon: 'doc', tip: 'Dados do Rafa, documentos (RG, certidão, plano, laudo, vacinação) e remédios em uso' },

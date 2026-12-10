@@ -6183,3 +6183,30 @@ html.v3 .rep-li > .act-chip { max-width: 100%; min-width: 0; overflow: hidden; }
   html.v3 .rep-wk { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   html.v3 .rep-wk-d { height: auto; min-height: 40px; padding: 5px 4px; white-space: nowrap; }
 }
+
+/* V3.04.66 — Gastos do Rafa (refeito): navegação do mês, tabela com chave Dividido/Só eu, sugestões e mês a mês. */
+html.v3 .gr { display: flex; flex-direction: column; gap: 14px; }
+html.v3 .gr-nav { gap: 8px; align-items: center; }
+html.v3 .gr-mes { font-size: 1.15em; font-weight: 600; min-width: 170px; text-align: center; }
+html.v3 .gr-kpis { margin: 0; }
+html.v3 .gr-tbl td, html.v3 .gr-tbl th { padding-top: 6px; padding-bottom: 6px; }
+html.v3 .gr-tbl .gr-num { text-align: right; white-space: nowrap; }
+html.v3 .gr-tbl .gr-c-dt { width: 92px; white-space: nowrap; }
+html.v3 .gr-tbl tfoot td { border-bottom: 0; border-top: 1px solid var(--line-strong); }
+html.v3 .gr-in { height: 30px; padding: 4px 12px; font-size: .95em; }
+html.v3 .gr-cat { width: 160px; }
+html.v3 .gr-v { width: 110px; text-align: right; }
+html.v3 .gr-dt { width: 140px; }
+html.v3 .gr-seg { flex-wrap: nowrap; }
+html.v3 .gr-seg button { white-space: nowrap; }
+html.v3 .gr-acts { width: 1%; white-space: nowrap; text-align: right; }
+html.v3 .gr-acts .btn + .btn { margin-left: 4px; }
+html.v3 .gr-fora td { color: var(--fg-3); text-decoration: line-through; }
+html.v3 .gr-fora td.gr-acts { text-decoration: none; }
+html.v3 .gr-hist tbody tr { cursor: pointer; }
+html.v3 .gr-hist tbody tr:hover td { background: var(--surface-2); }
+html.v3 .gr-hist tbody tr.on td { background: var(--surface-2); }
+html.v3 .gr-regras > summary { cursor: pointer; list-style: none; }
+html.v3 .gr-regras > summary::-webkit-details-marker { display: none; }
+html.v3 .gr-regras-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px 24px; }
+html.v3 .gr-regras-l .row { gap: 12px; align-items: center; }
