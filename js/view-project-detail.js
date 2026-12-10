@@ -23,6 +23,8 @@ const PD_ICO = {
   tick: '<svg viewBox="0 0 38 38" aria-hidden="true"><path d="M11 19.1333L16.6 24.7333L27 13.2667" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   x: '<svg viewBox="0 0 38 38" aria-hidden="true"><path d="M13 13L25 25M25 13L13 25" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   rec: '<svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="5.5" fill="currentColor"/></svg>',
+  stop: '<svg viewBox="0 0 38 38" aria-hidden="true"><rect x="14.5" y="14.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>',
+  recCk: '<svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="8.5" fill="currentColor"/></svg>',
   plus: '<svg viewBox="0 0 38 38" aria-hidden="true"><path d="M19 11V27M11 19H27" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
   trash: '<svg viewBox="0 0 25 27" aria-hidden="true"><path d="M1 4.125H24M6.01282 4.125V1H18.9872V4.125M4.39103 4.125L6.01282 26H18.9872L20.609 4.125M9.25641 10.375V19.75M15.7436 10.375V19.75" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   cal: '<svg viewBox="0 0 30.5 30.5" aria-hidden="true"><path d="M4.16667 4.16666H26.3333C28.0822 4.16666 29.5 5.58442 29.5 7.33332V26.3333C29.5 28.0822 28.0822 29.5 26.3333 29.5H4.16667C2.41776 29.5 1 28.0822 1 26.3333V7.33332C1 5.58442 2.41776 4.16666 4.16667 4.16666ZM21.5833 1V7.33333M8.91667 1V7.33333M1 12.0833H29.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -312,17 +314,18 @@ function pdTasks(p) {
     const rel = tkPrazoRel(t);
     const fimPlan = fila[t.id]?.fim;
     const estimativa = !t.deadline && fimPlan ? pdDataHora(ymd(fimPlan), planoHora(fimPlan.getHours() + fimPlan.getMinutes() / 60)) : '';
+    const rec = !concluida && souEu(t.owner) && openEntries().some(e => e.state === 'running' && e.task_id === t.id);   // V3.04.74: tarefa sendo registrada agora
     const sugMs = !isSub && typeof subSugTotal === 'function' && subtasksOf(t.id).length ? subSugTotal(t) : 0;
-    return `<div class="tk ${isSub ? 'sub' : ''}${aberto ? ' aberta' : ''}${concluida ? ' done' : ''}${souEu(t.owner) ? '' : ' outro'}"${souEu(t.owner) ? '' : ` data-tip="${esc('Tarefa de outra pessoa\nResponsável: ' + (t.owner || '—'))}"`}>
+    return `<div class="tk ${isSub ? 'sub' : ''}${aberto ? ' aberta' : ''}${concluida ? ' done' : ''}${rec ? ' rec' : ''}${souEu(t.owner) ? '' : ' outro'}"${souEu(t.owner) ? '' : ` data-tip="${esc('Tarefa de outra pessoa\nResponsável: ' + (t.owner || '—'))}"`}>
     <div class="tk-l">
-      <button type="button" class="tk-row-check" data-x="tk-toggle-done" data-id="${t.id}" aria-label="${concluida ? 'Reabrir tarefa' : 'Marcar tarefa como concluída'}" data-tip="${concluida ? 'Reabrir tarefa' : 'Marcar como concluída'}">${concluida ? PD_ICO.tick : ''}</button>
+      <button type="button" class="tk-row-check" data-x="tk-toggle-done" data-id="${t.id}" aria-label="${concluida ? 'Reabrir tarefa' : 'Marcar tarefa como concluída'}" data-tip="${concluida ? 'Reabrir tarefa' : rec ? 'Registrando agora\nClique para marcar como concluída' : 'Marcar como concluída'}">${concluida ? PD_ICO.tick : rec ? PD_ICO.recCk : ''}</button>
       <div class="tk-nome"><span class="tk-nome-l">${!isSub ? `<span class="tk-grip tk-grip-fantasma" aria-hidden="true"><svg viewBox="0 0 8 12"><circle cx="2" cy="2" r="1.1"/></svg></span>` : ''}<input class="tk-in n" value="${esc(t.name)}" data-pd="tname" data-id="${t.id}" aria-label="Nome"${liq || est ? ` data-tip="${esc(`Líquido ${fmtDur(liq)} · bruto ${fmtDur(bruto)}${est ? ' · estimado ' + fmtH(est * 36e5) : ''}`)}"` : ''}>${!isSub && subtasksOf(t.id).length ? (() => { const f = tkSubFechada(t.id), n = subtasksOf(t.id).length; return `<button type="button" class="tk-subtg${f ? ' fechada' : ''}" data-x="tk-subtg" data-id="${t.id}" aria-expanded="${!f}" aria-label="${f ? 'Mostrar' : 'Esconder'} as subtarefas" data-tip="${f ? `Mostrar as ${n} subtarefas` : `Esconder as ${n} subtarefas`}">${icon(f ? 'chevD' : 'chevU')}${f ? `<span class="tk-subn">${n}</span>` : ''}</button>`; })() : ''}</span>${deps.length ? `<span class="tk-dep">(Depende de ${deps.length > 1 ? deps.length + ' tarefas' : esc(deps[0])})</span>` : ''}</div>
       <input class="tk-in tk-resp" value="${esc(t.owner || '')}" placeholder="—" data-pd="owner" data-id="${t.id}" aria-label="Responsável">
       <div class="tk-st">${isSub ? '' : comboBtn('work', t.status_id, 'task-status', t.id, { curto: true })}</div>
       ${isSub ? `<div class="tk-tempo sub-t">${liq >= 6e4 ? `<b data-tip="Tempo trabalhado na subtarefa">${fmtDur(liq)}</b>` : ''}</div>` : tkTempoHTML(t, liq, fila)}
       ${isSub && !concluida ? '<div class="tk-prazo"></div>' : tkPrazoHTML(t, concluida, estimativa, fila[t.id], rel)}
       <span class="tk-acoes"><button class="btn sm icon ghost${!isSub && sugMs ? ' tem-sug' : ''}" data-x="tk-abrir" data-id="${t.id}"${!(!isSub && sugMs) ? ` data-tip="${aberto ? 'Fechar os detalhes' : 'Abrir os detalhes: nome, prazo, subtarefas, histórico e apagar'}"` : ''} aria-label="${aberto ? 'Fechar os detalhes' : 'Abrir os detalhes'}" aria-expanded="${aberto}"${!isSub && sugMs ? ` data-tip="${esc(`Sugestão por programa
-${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? PD_ICO.cu : PD_ICO.cd}</button>${souEu(t.owner) ? (openEntries().some(e => e.state === 'running' && e.task_id === t.id) ? `<button type="button" class="btn sm icon ghost tk-rec" aria-label="Registrando agora" data-tip="Registrando esta tarefa agora">${PD_ICO.rec}</button>` : `<button class="btn sm icon ghost" data-x="track-task" data-id="${t.id}" aria-label="Registrar tempo" data-tip="Começar a registrar o tempo desta tarefa">${PD_ICO.play}</button>`) : ''}</span>
+${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? PD_ICO.cu : PD_ICO.cd}</button>${souEu(t.owner) ? (rec ? `<button type="button" class="btn sm icon ghost tk-stop" data-x="tk-stop" data-id="${t.id}" aria-label="Encerrar o registro" data-tip="Encerrar o registro desta tarefa">${PD_ICO.stop}</button>` : `<button class="btn sm icon ghost" data-x="track-task" data-id="${t.id}" aria-label="Registrar tempo" data-tip="Começar a registrar o tempo desta tarefa">${PD_ICO.play}</button>`) : ''}</span>
     </div>
     ${aberto ? (isSub ? `<div class="tk-mais-p"><div class="tk-op-grupos">
       <div class="tk-op"><span class="tk-op-l">Status</span><label class="check small tk-op-c" data-tip="Ligado: mudar o status do projeto muda o desta tarefa também. Desligado: a tarefa tem o status dela e não acompanha o projeto"><input type="checkbox" data-x-chk="tk-herda" data-id="${t.id}" ${t.status_inherited !== false ? 'checked' : ''}> Segue o projeto</label>
@@ -571,6 +574,7 @@ function bindProjectDrawer(ly, id, st) {
       pdAreaFormat(editor, pdAreaRange, b.dataset.format); pdAreaSync(); editor.dispatchEvent(new Event('input', { bubbles: true })); return;
     }
     if (x === 'track') { const pr = p(); const c = clientOf(pr); openStartModal({ agency_id: c?.agency_id || '__none', client_id: pr.client_id, project_id: pr.id }); }
+    if (x === 'tk-stop') { ACTIONS['ts-stop'](); return; }
     if (x === 'track-task') { const t = db.get('tempo_tasks', bid); const pr = p(); const c = clientOf(pr); openStartModal({ agency_id: c?.agency_id || '__none', client_id: pr.client_id, project_id: pr.id, task_id: t.parent_id || t.id, sub_id: t.parent_id ? t.id : '' }); }
     if (x === 'open-party') return openParty(b.dataset.kind, bid);
     if (x === 'edit-project') openProjectForm(id);
