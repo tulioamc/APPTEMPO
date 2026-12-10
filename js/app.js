@@ -569,7 +569,7 @@ function fireReminder(r) {
   // um aviso por lembrete na tela (2/12): se o anterior ainda está aberto, ele sai e este entra no lugar (antes, de madrugada empilhavam 9)
   document.querySelectorAll('.toast.rem').forEach(x => { if (x.dataset.rem === String(r.id)) x.remove(); });
   const tt = toast(`<div class="row">${icon('bell', 'ico')}<b>${esc(r.name)}</b></div><div class="small">${reminderText(r)}</div>`, { cls: 'rem', sticky: true, actions });
-  if (tt) tt.dataset.rem = String(r.id);
+  if (tt) { tt.dataset.rem = String(r.id); tt.dataset.remk = r.kind === 'context' ? (a ? 'stop' : 'start') : r.kind; }
   try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Tempo — ' + r.name, { body: reminderText(r).replace(/<[^>]+>/g, '') }); } catch (e) {}
 }
 function checkReminders() {
@@ -585,6 +585,13 @@ function checkReminders() {
   });
 }
 setInterval(() => checkReminders(), 30000);
+/* V3.04.72: aviso de lembrete que perdeu o sentido sai sozinho. "Iniciar registro" some quando uma sessão começa;
+   "Encerrar" e "Ainda está trabalhando?" somem quando não há sessão. (Antes, o aviso das 9h ficava na tela o dia todo.) */
+db.subscribe(() => {
+  const rem = document.querySelectorAll('.toast.rem[data-remk]'); if (!rem.length) return;
+  const a = activeEntry();
+  rem.forEach(x => { const k = x.dataset.remk; if ((a && k === 'start') || (!a && (k === 'stop' || k === 'review_session'))) x.remove(); });
+});
 setInterval(() => { try { logSweep(); logPurge(); } catch (e) { console.warn('log', e); } }, 3600000);
 setTimeout(() => { try { logSweep(); logPurge(); } catch (e) { console.warn('log', e); } }, 8000);
 setInterval(() => scanAlerts(), 300000);

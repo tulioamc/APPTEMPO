@@ -22,7 +22,7 @@ const PD_ICO = {
   dots: '<svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="10.67" cy="19" r="2.67" fill="currentColor"/><circle cx="19" cy="19" r="2.67" fill="currentColor"/><circle cx="27.33" cy="19" r="2.67" fill="currentColor"/></svg>',
   tick: '<svg viewBox="0 0 38 38" aria-hidden="true"><path d="M11 19.1333L16.6 24.7333L27 13.2667" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   x: '<svg viewBox="0 0 38 38" aria-hidden="true"><path d="M13 13L25 25M25 13L13 25" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
-  plus: '<svg viewBox="0 0 38 38" aria-hidden="true"><path d="M19 10V28M10 19H28" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  plus: '<svg viewBox="0 0 38 38" aria-hidden="true"><path d="M19 11V27M11 19H27" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
   trash: '<svg viewBox="0 0 25 27" aria-hidden="true"><path d="M1 4.125H24M6.01282 4.125V1H18.9872V4.125M4.39103 4.125L6.01282 26H18.9872L20.609 4.125M9.25641 10.375V19.75M15.7436 10.375V19.75" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   cal: '<svg viewBox="0 0 30.5 30.5" aria-hidden="true"><path d="M4.16667 4.16666H26.3333C28.0822 4.16666 29.5 5.58442 29.5 7.33332V26.3333C29.5 28.0822 28.0822 29.5 26.3333 29.5H4.16667C2.41776 29.5 1 28.0822 1 26.3333V7.33332C1 5.58442 2.41776 4.16666 4.16667 4.16666ZM21.5833 1V7.33333M8.91667 1V7.33333M1 12.0833H29.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   edit: '<svg viewBox="0 0 70 70" aria-hidden="true"><path d="M35 47.3333H50" stroke="currentColor" stroke-width="2" fill="none"/><path d="M42.5 19.8333C43.163 19.1703 44.0623 18.7978 45 18.7978C45.9377 18.7978 46.837 19.1703 47.5 19.8333C48.163 20.4964 48.5355 21.3957 48.5355 22.3333C48.5355 23.271 48.163 24.1703 47.5 24.8333L28.3333 44L21.6667 45.6667L23.3333 39L42.5 19.8333Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -639,6 +639,8 @@ function bindProjectDrawer(ly, id, st) {
   });
   ly.box.addEventListener('submit', (e) => {
     e.preventDefault(); const form = e.target; const f = formData(form); const kind = form.dataset.form;
+    // V3.04.71: Enter cria e já limpa o campo (o redesenho mantém o que estava digitado), para ir adicionando em sequência
+    if (['add-task', 'add-ent', 'add-sub'].includes(kind) && (f.name || '').trim()) { const ni = form.querySelector('input[name="name"]'); if (ni) ni.value = ''; }
     if (kind === 'add-sub') {
       const pai = db.get('tempo_tasks', f.parent); const nm = (f.name || '').trim(); if (!pai || !nm) { form.querySelector('.tkd-nova-in')?.focus(); return; }
       db.insert('tempo_tasks', { project_id: id, parent_id: pai.id, name: nm, status_id: pai.status_id, status_inherited: true, deadline: null, notes: '', order: subtasksOf(pai.id).length });
