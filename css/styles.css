@@ -292,24 +292,22 @@ table.grid.static tbody tr:hover td { background: transparent; }
 .cal .ev { font-size: .76em; padding: 2px 6px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; border: 0; text-align: left; }
 
 /* ---------- time sheet ---------- */
-.ts-hero { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.7fr); gap: 16px; }
-.timer-card { background: var(--surface); border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px); padding: 22px; display: flex; flex-direction: column; gap: 16px; position: relative; overflow: hidden; }
+.ts-hero { display: grid; }
+.timer-card { display: flex; flex-direction: column; position: relative; overflow: hidden; }
 .timer-card.running { border-color: var(--accent-line); }
-.timer-state { display: inline-flex; align-items: center; gap: 8px; font-size: .8em; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; color: var(--fg-2); }
-.timer-digits { font-family: var(--font-mono); font-size: clamp(44px, 8vw, 76px); font-weight: 700; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
-.timer-digits .sec { color: var(--fg-3); }
+.timer-state { display: inline-flex; align-items: center; gap: 8px; }
+.timer-digits { font-family: var(--font-mono); line-height: 1; font-variant-numeric: tabular-nums; }
 .timer-path { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: .92em; color: var(--fg-2); }
 .timer-path .sep { color: var(--fg-3); }
 .timer-path b { color: var(--fg); font-weight: 600; }
-.timer-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.timer-actions .btn { min-height: 40px; padding: 8px 16px; font-size: 1em; }
-.day-strip { display: flex; height: 26px; border-radius: 6px; background: var(--surface-2); position: relative; overflow: hidden; }
+.timer-actions { display: flex; flex-wrap: wrap; }
+.day-strip { display: flex; background: var(--surface-2); position: relative; overflow: hidden; }
 .day-strip .seg-b { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
 .day-strip .now-needle { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); z-index: 4; pointer-events: none; box-shadow: 0 0 0 1px rgba(255,255,255,.9); }
 .day-strip .now-needle::before { content: ''; position: absolute; top: 1px; left: 50%; width: 8px; height: 8px; border: 1.5px solid #fff; border-radius: 50%; background: var(--accent); transform: translateX(-50%); box-shadow: 0 1px 3px rgba(17,24,39,.18); }
-.day-axis { display: flex; justify-content: space-between; font-size: .7em; color: var(--fg-3); font-family: var(--font-mono); margin-top: 4px; }
+.day-axis { justify-content: space-between; font-size: .7em; color: var(--fg-3); font-family: var(--font-mono); margin-top: 4px; }
 .day-axis.horas { display: block; position: relative; height: 1.3em; }
-.day-axis.horas span { position: absolute; top: 0; transform: translateX(-50%); }
+.day-axis.horas span { position: absolute; transform: translateX(-50%); }
 .day-axis.horas span:first-child { transform: none; }
 .day-axis.horas span:last-child { transform: translateX(-100%); }
 .entry, .entry-head { display: grid; grid-template-columns: var(--entry-cols); gap: 16px; align-items: center; padding: 12px 18px; }
@@ -327,7 +325,7 @@ table.grid.static tbody tr:hover td { background: transparent; }
 .entry .when { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .entry .what .p { margin-top: 2px; }
 .entry .ent-tag { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-start; align-items: center; min-width: 0; }
-.entry .ent-caret { display: block; width: 32px; }
+.entry .ent-caret { width: 32px; }
 .date-nav { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
 /* ---------- picker (hierarquia) ---------- */
@@ -341,7 +339,6 @@ table.grid.static tbody tr:hover td { background: transparent; }
 .popt:hover { background: var(--surface-2); }
 .popt.on { background: var(--accent-soft); color: var(--accent, #2E43D6); font-weight: 600; }
 .popt.none { color: var(--fg-3); font-style: italic; }
-.recent { display: flex; gap: 6px; flex-wrap: wrap; }
 
 /* ---------- drawer / modal ---------- */
 .overlay { position: fixed; inset: 0; background: var(--overlay); z-index: 80; display: flex; justify-content: flex-end; animation: fade .15s ease; }
@@ -407,7 +404,6 @@ table.grid.static tbody tr:hover td { background: transparent; }
 /* ---------- responsive ---------- */
 .mobile-timer { display: none; }
 @media (max-width: 1100px) {
-  .ts-hero { grid-template-columns: minmax(0,1fr); }
   .picker { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .pcol { border-bottom: 1px solid var(--line); }
 }
@@ -561,16 +557,14 @@ tr:hover .open-btn, .open-btn:focus-visible { opacity: 1; }
 .sug { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--warn) 20%, transparent); }
 
 /* ---------- v2.01: tela inicial com painel lateral, avisos e to-do ---------- */
-.home-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(260px, 320px); gap: 16px; align-items: start; }
+.home-grid { display: grid; align-items: start; }
 .home-main { min-width: 0; display: grid; gap: 16px; }
-.side-panel { display: grid; gap: 16px; position: sticky; top: 12px; padding-right: 16px; box-sizing: border-box; min-width: 0; max-width: 100%; }
+.side-panel { display: grid; gap: 16px; position: sticky; top: 12px; padding-right: 16px; min-width: 0; max-width: 100%; }
 /* painel da direita mais alto que a tela: rola sozinho (a rolagem dele não passa para a página) */
 @media (min-width: 1101px) { .side-panel { top: 76px; max-height: calc(100vh - 88px); max-height: calc(100dvh - 88px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 12px; } }
 .side-panel > * { min-width: 0; }
-.side-panel .row { flex-wrap: wrap; min-width: 0; }
-.side-panel .input { min-width: 0; }
+.side-panel .row { min-width: 0; }
 .side-panel .card { display: grid; gap: 10px; }
-.side-panel form { gap: 6px; }
 .todo-list { display: grid; gap: 4px; }
 .todo { display: flex; align-items: center; gap: 8px; padding: 4px 2px; border-bottom: 1px solid var(--line, rgba(0,0,0,.08)); }
 .todo.done span { text-decoration: line-through; color: var(--fg-3, #888); }
@@ -578,7 +572,7 @@ tr:hover .open-btn, .open-btn:focus-visible { opacity: 1; }
 .notice-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line, rgba(0,0,0,.08)); flex-wrap: wrap; }
 .notice-row:last-child { border-bottom: 0; }
 .gap-s { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-@media (max-width: 1100px) { .home-grid { grid-template-columns: 1fr; } .side-panel { position: static; } }
+@media (max-width: 1100px) { .side-panel { position: static; } }
 
 /* ---------- v2.01: reembolsos ---------- */
 .kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
@@ -635,7 +629,7 @@ tr:hover .open-btn, .open-btn:focus-visible { opacity: 1; }
 .ex-val .ex-ses { font-family:var(--font-sans, inherit); text-align:left; }
 
 /* avisos na lateral: cada um em uma caixinha */
-.side-notice { border: 1px solid var(--line, rgba(0,0,0,.08)); border-radius: 10px; padding: 10px 12px; margin-top: 8px; display: grid; gap: 8px; background: var(--bg-2, rgba(0,0,0,.02)); }
+.side-notice { padding: 10px 12px; margin-top: 8px; display: grid; gap: 8px; }
 .side-notice .sug { padding: 0; }
 
 /* intervalos da sessão agrupados por dia, com caixas de horário */
@@ -758,13 +752,11 @@ input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px va
 .mlab { font-size: .7em; color: var(--fg-3); margin-top: 4px; }
 
 /* sessões agrupadas: o item recolhido mostra a seta e abre a lista */
-.grp-det > summary { list-style: none; cursor: pointer; }
+.grp-det > summary { list-style: none; }
 .entry .ent-caret, .entry .grp-caret { justify-self: center; }
-.grp-det > summary::-webkit-details-marker { display: none; }
 .grp-det[open] > summary .grp-caret { transform: rotate(180deg); }
-.grp-caret { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); font-size: 18px; line-height: 1; cursor: pointer; padding: 0; transition: transform .15s; }
+.grp-caret { display: inline-flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; padding: 0; }
 .grp-caret:hover { background: var(--line); }
-.grp-kids { padding-left: 12px; border-left: 2px solid var(--line); margin-left: 6px; }
 
 /* Editor de fluxo em nós */
 .flow-canvas { position: relative; background-image: radial-gradient(var(--line, #d0d4dc) 1px, transparent 1px); background-size: 20px 20px; border: 1px solid var(--line, #d0d4dc); border-radius: 10px; overflow: auto; max-width: 100%; }
@@ -847,9 +839,9 @@ tr.tot td:first-child { border-top-left-radius: 0; }
 .cor-ctrl { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 20px; border-bottom: 1px solid var(--line); }
 .cor-ctrl-g { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cor-ctrl-l { color: var(--fg-3); white-space: nowrap; }
-.cor-ctrl select { -webkit-appearance: menulist; appearance: menulist; background: var(--surface); height: auto; line-height: 1.3; font-family: inherit; width: auto; min-width: 0; }
+.cor-ctrl select { width: auto; min-width: 0; }
 .cor-group { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--fg-3); }
-.cor-proj { border: 1px solid var(--line); background: var(--surface); overflow: hidden; }
+.cor-proj { overflow: hidden; }
 .cor-body > summary { cursor: pointer; padding: 6px 0; list-style: none; }
 .cor-subh { display: flex; justify-content: space-between; color: var(--fg-2); }
 .res-row { padding: 4px 0; border-bottom: 1px solid var(--line); }
@@ -866,11 +858,11 @@ tr.tot td:first-child { border-top-left-radius: 0; }
 /* Relatório do Time Sheet: número principal, semana, rosca e lista */
 .rep-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .rep-hl { font-size: .82em; color: var(--fg-3); }
-.rep-big { display: block; font-size: 3.2em; line-height: 1; font-weight: 700; letter-spacing: -.03em; }
+.rep-big { font-size: 3.2em; line-height: 1; font-weight: 700; letter-spacing: -.03em; }
 .rep-sub { display: flex; gap: 28px; }
 .rep-sub b { display: block; font-size: 1.35em; }
 .rep-wk { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-.rep-wk-d { flex-direction: column; gap: 0; min-width: 0; padding: 6px 4px; line-height: 1.25; border-radius: 999px; }
+.rep-wk-d { flex-direction: column; gap: 0; min-width: 0; line-height: 1.25; }
 .rep-wk-d b { font-size: .92em; font-weight: 600; }
 .rep-aba { display: grid; grid-template-columns: minmax(150px, 200px) minmax(0, 1fr); gap: 24px; align-items: center; }
 .rep-ring { position: relative; width: 100%; aspect-ratio: 1; }
@@ -880,7 +872,6 @@ tr.tot td:first-child { border-top-left-radius: 0; }
 .rep-ring-c small { font-size: .75em; color: var(--fg-3); }
 .rep-list { display: flex; flex-direction: column; min-width: 0; }
 .rep-li { display: grid; grid-template-columns: minmax(0, 1fr) auto 46px; gap: 10px; align-items: center; }
-.rep-list > .rep-li:first-child { border-top: 0; }
 .rep-li > .act-chip { justify-self: start; }
 .rep-li > .faint { text-align: right; }
 @media (max-width: 640px) { .rep-aba { grid-template-columns: minmax(0, 1fr); justify-items: center; } .rep-ring { max-width: 180px; } .rep-list { width: 100%; } .rep-big { font-size: 2.6em; } }
@@ -1035,7 +1026,7 @@ tr.tot td:first-child { border-top-left-radius: 0; }
 
 @media print { body * { visibility: hidden; } .rel-print, .rel-print * { visibility: visible; } .rel-print { position: absolute; left: 0; top: 0; width: 100%; } }
 .act-oth-pop { position: fixed; z-index: 1000; display: none; flex-wrap: wrap; gap: 6px; max-width: 320px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.14); pointer-events: none; }
-.ap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.ap-grid { display: grid; }
 .ap-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
 .ap-top { display: flex; flex-direction: column; gap: 6px; }
 .ap-actions { margin-top: auto; display: flex; gap: 6px; flex-wrap: wrap; }
@@ -1790,25 +1781,25 @@ input[type=checkbox]:disabled { opacity: .5; cursor: default; }
 .hj-l { display: grid; gap: 10px; align-items: center; padding: 7px 14px; border-bottom: 1px solid var(--line); }
 .hj-l:last-child { border-bottom: 0; }
 .hj-h { font-size: 11px; color: var(--fg-3); }
-.hj-n { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.hj-n { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; border: 0; background: none; padding: 0; text-align: left; }
 .hj-n b { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .hj-n:hover b { color: var(--accent); }
 /* Card de projeto: fechado (resumo) e aberto (tarefas) — Projetos ativos e cliente/agência (V2.06.109) */
 .ap-grid { align-items: start; }
 .pjc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; padding: 10px; align-items: start; }
-.pjc { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; transition: border-color .15s; }
+.pjc { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
 .pjc:hover { border-color: var(--line-strong); }
 .pjc.aberto { cursor: default; gap: 10px; }
 .ap-fixo .pjc { border-color: var(--accent-line, var(--accent)); }
 .pjc-l1, .pjc-l2, .pjc-cab, .pjc-acoes { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.pjc-nome { font-size: 12px; font-weight: 600; color: var(--fg); background: var(--surface-2); border-radius: 6px; padding: 3px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+.pjc-nome { font-size: 12px; font-weight: 600; background: var(--surface-2); border-radius: 6px; padding: 3px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
 .pjc-nome.grande { font-size: 14px; background: none; padding: 0; border: 0; max-width: none; flex: 1; text-align: left; cursor: pointer; font-family: inherit; }
 .pjc-nome.grande:hover { color: var(--accent); }
-.pjc-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-3, var(--line)); overflow: hidden; min-width: 40px; }
-.pjc-bar i { display: block; height: 100%; border-radius: 3px; }
+.pjc-bar { flex: 1; height: 6px; background: var(--surface-3, var(--line)); overflow: hidden; min-width: 40px; }
+.pjc-bar i { display: block; height: 100%; }
 .pjc-pct { font-size: 11px; color: var(--fg-3); min-width: 30px; text-align: right; }
 .pjc-meta { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--fg-3); white-space: nowrap; }
-.pjc-meta .ico, .pjc-meta svg { width: 12px; height: 12px; }
+.pjc-meta .ico, .pjc-meta svg { height: 12px; }
 .pjc-meta.perto { color: #E8893A; font-weight: 600; } .pjc-meta.late { color: var(--danger); font-weight: 600; }
 .pjc-tks { display: flex; flex-direction: column; gap: 2px; margin-left: 6px; padding-left: 12px; border-left: 1px solid var(--line); }
 .pjc-tk { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 3px 0; }
@@ -1828,19 +1819,15 @@ input[type=checkbox]:disabled { opacity: .5; cursor: default; }
 .pjc-bar i { background: var(--ok); }
 .pjc-tk.ok .pjc-ck { background: var(--ok); border-color: var(--ok); color: #fff; }
 .pjc-tk.ok > span:first-of-type { color: var(--fg-3); }
-.pjc-acoes { flex-wrap: nowrap; }
-.pjc-acoes .btn { white-space: nowrap; }
 .ap-pin.on { color: var(--accent); }
-.ap-pin svg { width: 15px; height: 15px; }
-.hj-ck { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: none; padding: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+.hj-ck { border-radius: 50%; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .hj-ck:hover { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, transparent); }
 .hj-ck svg { width: 10px; height: 10px; }
 .hj-agora { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-weight: 600; border-radius: 999px; }
 .hj-agora::before { content: ''; border-radius: 50%; }
 /* Tarefas de hoje no desenho do Tulio (24/11): feita = linha verde; em andamento = círculo com ponto verde + chip "Em andamento" */
-.hj-l { grid-template-columns: 18px 44px minmax(0, 1fr) auto auto 52px; }
 .hj-sub { color: var(--fg-3); }
-.hj-dur { color: var(--fg-2); text-align: right; }
+.hj-dur { color: var(--fg-2); }
 .hj-l.on { background: none; }
 .hj-l.feita { background: var(--ok); border-bottom-color: transparent; }
 .hj-l.feita .hj-h, .hj-l.feita .hj-sub, .hj-l.feita .hj-dur { color: color-mix(in srgb, var(--ok-on) 65%, transparent); }
@@ -1957,7 +1944,7 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid var(--li
 
 .cr-prev { display: flex; gap: 6px; flex-wrap: wrap; }
 .cr-chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
-.entry .ent-cut { opacity: .0; transition: opacity .12s; }
+.entry .ent-cut { opacity: .0; }
 .entry:hover .ent-cut { opacity: 1; }
 
 .pl-fantasma { position: absolute; border: 1.5px dashed var(--fc, var(--fg-3)); border-radius: 6px; background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(138,144,159,.18) 6px 12px); color: var(--fg-2); font-size: 11px; overflow: hidden; padding: 2px 6px; cursor: grab; opacity: .85; }
@@ -2160,9 +2147,8 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .cr-vao { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, var(--surface-3) 6px 12px); pointer-events: none; }
 /* Recentes do Time Sheet (25/11): mais compacto, tudo nas mesmas colunas do projeto, sem linhas tracejadas */
 .cor-list { gap: 6px !important; padding: 10px 14px 14px !important; }
-.cor-proj { margin-bottom: 0 !important; }
 .cor-proj > summary.entry { padding: 8px 14px; }
-.cor-body { padding: 0 0 6px !important; border-top: 1px solid var(--line); }
+.cor-body { padding: 0 0 6px !important; }
 .cor-mode { padding: 8px 14px 4px; }
 .cor-task { margin-top: 2px !important; }
 .cor-taskh { display: grid !important; grid-template-columns: var(--entry-cols); gap: 16px; align-items: center; padding: 8px 14px 3px !important; border-bottom: 0 !important; font-size: .92em; cursor: pointer; }
@@ -2173,13 +2159,10 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .cor-body .grp-kids { padding-left: 0; margin-left: 0; border-left: 0; }
 .cor-sub { margin: 2px 0 !important; }
 .cor-subh { padding: 4px 14px 2px 126px !important; font-size: 12px !important; }
-.cor-body .inh { border-style: solid !important; }
 /* Recentes no padrão do app (tabela de Projetos): nome em negrito, cliente como etiqueta colorida, contagem discreta,
    controles compactos, cartões limpos */
 .cor-ctrl { padding: 8px 14px !important; }
 .cor-ctrl-l { font-size: 12px !important; }
-.cor-ctrl select { min-height: 28px !important; padding: 3px 8px !important; font-size: 12px !important; border-radius: 7px !important; }
-.cor-proj { border-radius: 10px !important; transition: box-shadow .15s; }
 .cor-proj:hover { box-shadow: 0 2px 10px rgba(20,24,40,.06); }
 .cor-proj[open] { box-shadow: 0 2px 12px rgba(20,24,40,.07); }
 .cor-proj > summary.entry:hover { background: transparent; }
@@ -2187,7 +2170,7 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .cor-what .p { display: flex; align-items: center; gap: 8px; margin-top: 3px !important; overflow: visible !important; }
 .cor-what .p .tag { font-size: .82em; }
 .cor-n { font-size: .82em; color: var(--fg-3); }
-.cor-proj .grp-caret { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--fg-2); }
+.cor-proj .grp-caret { width: 28px; height: 28px; color: var(--fg-2); }
 .cor-group { margin: 12px 2px 4px !important; font-size: 11px !important; }
 /* Relatórios: grupos (PJ · PF · Filho · Relatórios · Geral) e as abas do grupo embaixo */
 /* Recentes › Cronológico: o cabeçalho tem o nome da tarefa; as sessões embaixo mostram só horário, tipo e duração */
@@ -2195,13 +2178,11 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .cor-cron > .entry .what::after { content: 'Sessão'; font-size: .88em; color: var(--fg-3); }
 /* Recentes: Cronológico/Aglomerado à direita; linha clarinha e fina entre as tarefas */
 .cor-mode { justify-content: flex-end; }
-.cor-body .cor-task + .cor-task { border-top: 1px solid color-mix(in srgb, var(--fg) 7%, transparent); margin-top: 4px !important; padding-top: 4px; }
+.cor-body .cor-task + .cor-task { margin-top: 4px !important; padding-top: 4px; }
 /* Recentes: sessões dentro da tarefa só com "Sessão 01", separadas por linha clarinha */
-.cor-body .grp-kids .entry + .entry { border-top: 1px solid color-mix(in srgb, var(--fg) 7%, transparent); }
 .what.sess .t { font-weight: 500; color: var(--fg-2); }
 /* sessões da mesma tarefa: fundo cinza bem claro, um tom abaixo da linha da tarefa */
-.cor-body .grp-kids { background: color-mix(in srgb, var(--fg) 4%, var(--bg-1, transparent)); border-radius: 8px; }
-.cor-body .grp-kids .entry { background: transparent; }
+.cor-body .grp-kids { border-radius: 8px; }
 /* Hora da entrega (tarefa e deadline): o campo de hora é digitável e visível — não é o input invisível da data */
 .tk-ent-v input.tk-hin { position: static; inset: auto; opacity: 1; cursor: text; }
 /* + Nova tarefa e + Deadline num bloco próprio, embaixo da lista */
@@ -2225,7 +2206,7 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .usage-seg { color: rgba(21, 23, 28, .82); }
 .usage-seg.act-hl { box-shadow: inset 0 0 0 2px var(--fg-2); }
 /* Recentes: projeto fechado não mostra linha embaixo; a linha só aparece aberto, separando o cabeçalho das tarefas */
-.cor-proj > summary.entry { border-bottom: 0 !important; box-shadow: none; }
+.cor-proj > summary.entry { border-bottom: 0 !important; }
 .cor-proj[open] > summary.entry { border-bottom: 1px solid var(--line) !important; }
 /* Produtividade: mesmas cores de Produtivo/Distração/Ocioso em todo lugar */
 .prod-p { background: var(--g2); } .prod-d { background: var(--g8); } .prod-o { background: var(--g-cinza); }
@@ -2253,10 +2234,9 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .pf-donut .act-chips { justify-content: center; }
 /* Cartão do cronômetro: os 3 botões numa linha só; "Continuar de onde parou" também numa linha (rola de lado se não couber) */
 .timer-actions.linha1 { flex-wrap: nowrap; }
-.timer-actions.linha1 .btn { flex: 1 1 auto; min-width: 0; padding: 8px 12px; font-size: .95em; white-space: nowrap; justify-content: center; }
-.timer-card .recent { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-.timer-card .recent::-webkit-scrollbar { display: none; }
-.timer-card .recent .btn { flex: none; white-space: nowrap; }
+.timer-actions.linha1 .btn { flex: 1 1 auto; min-width: 0; }
+.timer-card .recent { scrollbar-width: none; padding-bottom: 2px; }
+.timer-card .recent .btn { flex: none; }
 /* Relatório PF › Saídas por mês: mesmas colunas dos outros gráficos do app (cor da paleta, canto 4px, sem trilho nem sombra) */
 .pf-report .pf-chart { height: 200px; gap: 6px; padding: 8px 0 0; }
 .pf-report .pf-bar-wrap { background: none; border-radius: 0; }
@@ -2271,17 +2251,14 @@ body.pl-foco-on .pl-grade > .pl-bloco:not(.pl-mesma), body.pl-foco-on .pl-grade 
 .prod-col:hover .prod-stack { box-shadow: 0 0 0 2px var(--fg-2); }
 /* Tarefas de hoje (25/11): etiquetas alinhadas com "Próximos prazos", tempo alinhado com "Ver no Calendário" e o play
    no fim, embaixo da borda direita desse botão. Ordem: ✓ · hora · tarefa · etiquetas · tempo (estimado) · play. */
-.hj-panel .panel-h { padding-right: 14px; }
-.hj-panel .hj-bt-prazos { width: 136px; justify-content: flex-start; }
-.hj-panel .hj-bt-cal { width: 150px; justify-content: flex-start; margin-left: 0; }
-.hj-panel .hj-l { grid-template-columns: 18px 44px minmax(0, 1fr) 136px 110px 30px; column-gap: 10px; }
+.hj-panel .hj-bt-prazos { justify-content: flex-start; }
+.hj-panel .hj-bt-cal { width: 150px; justify-content: flex-start; }
 .hj-panel .hj-l > :nth-child(4) { order: 9; justify-self: end; }
 .hj-panel .hj-l > :nth-child(5) { order: 5; justify-self: start; }
 .hj-panel .hj-l > :nth-child(6) { order: 6; justify-self: start; text-align: left; }
 .hj-panel .hj-l.hj-prazo { grid-template-columns: 18px 44px minmax(0, 1fr) 136px 110px auto; }
 .hj-est { color: var(--fg-3); font-family: var(--font-ui); font-size: .9em; }
 .hj-l.feita .hj-est { color: color-mix(in srgb, var(--ok-on) 65%, transparent); }
-.hj-play { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .hj-panel .hj-l:has(.hj-agora) .hj-dur { display: none; }
 .hj-panel .hj-l .hj-agora { grid-column: 5 / 7; justify-self: start; }
 /* Lista de tarefas sem a coluna Responsável (25/11): sempre é você; tarefa de outra pessoa fica com a linha cinza clara
@@ -3131,13 +3108,12 @@ html.v3 .ctag .tag { border-radius: 999px; }
 html.v3 .timer-card { background: var(--v3-lilas); border: 0; border-radius: 28px; padding: 22px; gap: 12px; font-size: 13px; container-type: inline-size; }
 html.v3 .timer-card.running { border: 0; }
 html.v3 .timer-card .timer-state { background: var(--surface); border-radius: 999px; padding: 7px 14px; align-self: flex-start; text-transform: none; letter-spacing: 0; font-size: .95em; font-weight: 600; color: var(--fg); }
-html.v3 .timer-card .timer-state .dot, html.v3 .timer-card .timer-state .dot.live { background: #E5484D; box-shadow: none; animation: none; }
+html.v3 .timer-card .timer-state .dot, html.v3 .timer-card .timer-state .dot.live { background: #E5484D; box-shadow: none; }
 html.v3 .timer-card .timer-digits { font-size: clamp(40px, 21cqw, 84px); font-weight: 600; letter-spacing: -.03em; }
 html.v3 .timer-card .timer-digits .sec { font-size: .52em; letter-spacing: -.01em; margin-left: .06em; color: color-mix(in srgb, var(--fg) 52%, var(--v3-lilas)); }
 html.v3 .timer-card .timer-path b { color: var(--fg); }
 html.v3 .timer-actions.grade { grid-template-columns: repeat(2, minmax(max-content, 1fr)); gap: 8px; }
-html.v3 .timer-card .btn { background: var(--surface); min-height: 0; padding: 10px 12px; font-size: .93em; justify-content: center; white-space: nowrap; gap: 8px; }
-html.v3 .timer-card .btn svg { width: 15px; height: 15px; }
+html.v3 .timer-card .btn { padding: 10px 12px; gap: 8px; }
 html.v3 .timer-card .btn.primary, html.v3 .timer-card [data-act="ts-pause"] { background: var(--fg) !important; color: var(--bg) !important; }
 html.v3 .timer-card .btn.primary:hover, html.v3 .timer-card [data-act="ts-pause"]:hover { background: color-mix(in srgb, var(--fg) 86%, var(--bg)) !important; }
 html.v3 .timer-card .btn.danger { box-shadow: none; }
@@ -3147,10 +3123,9 @@ html.v3 .timer-card .recent .btn { padding: 7px 14px; }
 /* tela inicial: proporções do desenho — cronômetro mais largo (botões em 2 colunas), resumo do dia mais estreito, To-do com mais espaço */
 html.v3 .ts-hero { gap: 20px; }
 html.v3 .home-grid { gap: 20px; }
-@media (max-width: 1100px) { html.v3 .ts-hero, html.v3 .home-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* painel da direita: To-do em amarelo-manteiga, Avisos em azul-céu, conteúdo em caixas brancas translúcidas */
-html.v3 .side-panel .card { border-radius: 28px; padding: 16px; }
+html.v3 .side-panel .card { padding: 16px; }
 html.v3 .side-panel .card:has(.todo-list) { background: var(--v3-manteiga); }
 html.v3 .side-panel .card:has(.side-notice), html.v3 .side-panel .card:has([data-route="notices"]) { background: var(--v3-ceu); }
 html.v3 .side-panel .todo-list { background: color-mix(in srgb, var(--surface) 52%, transparent); border-radius: 20px; }
@@ -3223,13 +3198,12 @@ html.v3 .icon-btn { border: 0; background: transparent; color: var(--fg-3); widt
 html.v3 .icon-btn:hover { background: var(--surface-2); color: var(--fg); }
 /* To-do do painel da direita: numa linha só, com o essencial à vista (nome + quando). Cliente, estimativa e "adiado" ficam na dica ao passar o mouse */
 html.v3 .side-panel .todo-list { padding: 2px 10px; }
-html.v3 .side-panel .todo { flex-wrap: nowrap; gap: 8px; padding: 7px 0; font-size: 12.5px; }
-html.v3 .side-panel .todo .todo-title { flex: 1 1 0; min-width: 0; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.v3 .side-panel .todo { padding: 7px 0; font-size: 12.5px; }
+html.v3 .side-panel .todo .todo-title { flex: 1 1 0; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.v3 .side-panel .todo .todo-meta { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
 html.v3 .side-panel .todo .todo-meta > :not(.todo-quando) { display: none; }
-html.v3 .side-panel .todo .todo-meta .todo-due { font-size: 11px; font-family: inherit; color: var(--fg-3); }
+html.v3 .side-panel .todo .todo-meta .todo-due { font-size: 11px; font-family: inherit; }
 html.v3 .side-panel .todo .todo-meta .todo-due.late { color: var(--danger); }
-html.v3 .side-panel .todo .btn.icon { width: 26px; height: 26px; min-width: 26px; padding: 0; flex: none; }
 html.v3 .side-panel .todo .icon-btn { flex: none; }
 
 /* janelas e gavetas: topo lilás, sem linha dura; menus e popovers bem arredondados */
@@ -3246,7 +3220,6 @@ html.v3 .picker { border-color: var(--surface-3); }
 /* cartões e caixas */
 html.v3 .kcol { border-radius: 24px; background: var(--surface-2); }
 html.v3 .kcard { border: 0; border-radius: 18px; box-shadow: 0 1px 2px rgba(15,15,16,.05), 0 10px 20px -14px rgba(15,15,16,.25); }
-html.v3 .pjc { border-color: transparent; border-radius: 20px; }
 html.v3 .pm-card, html.v3 .ap-card, html.v3 .rem-card, html.v3 .cmp-card, html.v3 .an-kpi, html.v3 .log-card { border-radius: 20px; border-color: transparent; }
 html.v3 .pm-card.ok { border-color: var(--ok); }
 html.v3 .ap-card.ap-fixo { background: var(--v3-lilas); border-color: transparent; }
@@ -3271,9 +3244,9 @@ html.v3 .pjc-acoes > :first-child { white-space: nowrap; }
 html.v3 .ctag { min-width: 0; max-width: 100%; }
 html.v3 .ctag .tag:not(.abbr) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.v3 .hj-panel .hj-l { grid-template-columns: 18px 44px minmax(0, 1fr) minmax(136px, auto) 110px 30px; }
-html.v3 .grp-caret { border: 0; border-radius: 50%; background: var(--surface-2); }
+html.v3 .grp-caret { border-radius: 50%; }
 html.v3 .grp-caret:hover { background: var(--surface-3); }
-html.v3 .ts-hero .panel-h { flex-wrap: wrap; row-gap: 4px; }
+html.v3 .ts-hero .panel-h { row-gap: 4px; }
 html.v3 .ts-hero .seg button { padding: 6px 9px; }
 
 /* botões e campos que ficam em cima de cores (To-do, Avisos, aviso de página, cronômetro, topo lilás das janelas) são BRANCOS; o cinza só vale em fundo branco */
@@ -3337,7 +3310,6 @@ html.v3 .timer-card .btn.danger:hover { color: #FFB4B0; }
 /* × do To-do: bolinha preta por padrão */
 html.v3 .todo .icon-btn { background: #fff; color: #121212; width: 20px; height: 20px; font-size: 13px; }
 html.v3 .todo .icon-btn:hover { background: var(--surface-2); color: #121212; }
-html.v3 .side-panel .todo .icon-btn { width: 20px; height: 20px; }
 
 /* Calendário: cabeçalho dos dias organizado (nada passa para cima do vizinho; textos numa linha) */
 html.v3 .pl-cab-l1 { flex-wrap: nowrap; gap: 6px; min-width: 0; }
@@ -3370,7 +3342,6 @@ html.v3 .act-chip .act-sig, html.v3 .act-chip .act-more { display: inline-block;
 
 /* To-do: checkbox redondo, play e × do mesmo tamanho, sem contorno; linhas brancas */
 html.v3 .todo input[type=checkbox] { -webkit-appearance: none; appearance: none; flex: none; margin: 0; border: 0; border-radius: 50%; background-color: var(--surface-2); background-repeat: no-repeat; background-position: center; background-size: 12px; cursor: pointer; }
-html.v3 .side-panel .todo input[type=checkbox] { background-color: #fff; }
 html.v3 .todo input[type=checkbox]:checked { background-color: var(--fg); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E"); }
 html.v3 .todo .btn.icon, html.v3 .side-panel .todo .btn.icon { width: 20px; height: 20px; min-width: 20px; min-height: 0; padding: 0; border-radius: 50%; flex: none; background: var(--surface-2); }
 html.v3 .side-panel .todo .btn.icon, html.v3 .side-panel .todo .btn.icon:hover { background: #fff; }
@@ -3535,13 +3506,12 @@ html.v3 .timer-card .timer-tarefa { font-size: 1.15em; font-weight: 700; line-he
 html.v3 .timer-card .timer-tarefa .sep { margin: 0 5px; opacity: .5; font-weight: 400; }
 html.v3 .timer-card .timer-tarefa span:not(.sep) { font-weight: 500; }
 /* botões do cronômetro: texto centralizado, mesmo espaço dos dois lados */
-html.v3 .timer-card .timer-actions .btn { justify-content: center; text-align: center; }
 /* "Continuar de onde parou": quebra em linhas em vez de cortar */
 html.v3 .timer-card .recent { display: flex; flex-wrap: wrap; gap: 6px; overflow: visible; }
 html.v3 .timer-card .recent .btn { max-width: 100%; min-width: 0; }
 /* cronômetro e relatório lado a lado com a mesma altura (alinhados por baixo) */
 html.v3 .ts-hero { align-items: stretch; }
-html.v3 .ts-hero > .timer-card { height: auto; align-self: stretch; }
+html.v3 .ts-hero > .timer-card { align-self: stretch; }
 /* lista de sessões: "em andamento" / "N sessões" sem a bolinha */
 html.v3 .entry .what .tag.pill::before { display: none; }
 /* seletor de projeto: recentes no topo, uma linha, depois todos em ordem alfabética */
@@ -3611,13 +3581,11 @@ html.v3 .btn.icon:not(.sm) { width: 38px; height: 38px; }
 html.v3 .btn.sm.icon { width: 30px; height: 30px; }
 html.v3 .btn:not(.sm) > svg, html.v3 .btn:not(.sm) > .ico svg { width: 15px; height: 15px; }
 html.v3 .btn.sm > svg, html.v3 .btn.sm > .ico svg { width: 14px; height: 14px; }
-html.v3 .timer-actions .btn:not(.icon) { height: 38px; min-height: 38px; font-size: 13px !important; }
 /* botões mínimos dentro de linhas de lista (play do to-do, prazos): ícone legível */
 html.v3 .btn[data-act="todo-play"] svg { width: 12px !important; height: 12px !important; }
 /* caixas de seleção: todas 18px e com o mesmo desenho */
 html.v3 .todo input[type=checkbox] { width: 18px !important; height: 18px !important; }
-html.v3 .hj-ck { width: 18px; height: 18px; border: 0; background: rgba(18,18,18,.12); color: #fff; }
-html.v3 .hj-panel .hj-ck, html.v3 .side-panel .hj-ck { background: #fff; }
+html.v3 .hj-ck { width: 18px; height: 18px; color: #fff; }
 html.v3 .hj-ck:hover { background: rgba(18,18,18,.2); border: 0; }
 html.v3 .hj-ck.ok, html.v3 .hj-panel .hj-ck.ok { background: var(--fg); border: 0; color: #fff; }
 html.v3 .hj-ck svg { width: 11px; height: 11px; }
@@ -3678,17 +3646,16 @@ html.v3 .panel-b:has(> .pl-rot-cab) { overflow-x: auto; }
   /* Time Sheet: uma coluna só, na ordem cronômetro › relatório do dia › tarefas › registros › to-do e avisos */
   html.v3 .home-grid, html.v3 .home-main, html.v3 .ts-hero { grid-template-columns: minmax(0, 1fr) !important; gap: 12px; }
   html.v3 .home-main > *, html.v3 .ts-hero > * { min-width: 0; }
-  html.v3 .side-panel { position: static; padding: 0; max-height: none; overflow: visible; gap: 12px; }
+  html.v3 .side-panel { padding: 0; gap: 12px; }
   html.v3 .ts-hero { align-items: start; }
-  html.v3 .ts-hero > .timer-card { height: auto; padding: 18px; gap: 12px; }
+  html.v3 .ts-hero > .timer-card { padding: 18px; }
   html.v3 .timer-card .timer-digits { font-size: 52px; }
   html.v3 .timer-card .timer-actions { flex-wrap: wrap; gap: 6px; }
-  html.v3 .timer-card .timer-actions .btn { font-size: 12.5px; padding: 7px 12px; min-height: 32px; }
-  html.v3 .timer-card .recent { display: flex; flex-wrap: wrap; gap: 6px; }
-  html.v3 .timer-card .recent .btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  html.v3 .timer-card .timer-actions .btn { padding: 7px 12px; min-height: 32px; }
+  html.v3 .timer-card .recent .btn { overflow: hidden; text-overflow: ellipsis; }
   html.v3 .side-panel .card { padding: 14px; }
   /* ordem no celular: resumo do dia (planejado e to-do com hora › Rafa hoje › to-do e avisos) › depois o Time Sheet (cronômetro e relatório › projetos › registros) */
-  html.v3 .home-grid { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  html.v3 .home-grid { display: flex; flex-direction: column; align-items: stretch; }
   html.v3 .home-main { display: contents; }
   html.v3 .home-main > * { order: 5; }
   html.v3 .home-main > .hj-panel { order: 1; }
@@ -3697,7 +3664,7 @@ html.v3 .panel-b:has(> .pl-rot-cab) { overflow-x: auto; }
   html.v3 .home-main > .ts-hero { order: 4; }
   /* Tarefas de hoje: hora, tarefa e play na 1ª linha; cliente e duração embaixo do nome */
   html.v3 .hj-panel .hj-l { grid-template-columns: 18px 38px minmax(0, 1fr) auto; column-gap: 8px; row-gap: 3px; padding: 7px 12px; }
-  html.v3 .hj-panel .hj-l > :nth-child(5) { grid-column: 3; grid-row: 2; justify-self: start; max-width: 100%; overflow: hidden; }
+  html.v3 .hj-panel .hj-l > :nth-child(5) { grid-column: 3; grid-row: 2; overflow: hidden; }
   html.v3 .hj-panel .hj-l > :nth-child(6) { grid-column: 4; grid-row: 2; justify-self: end; white-space: nowrap; }
   html.v3 .hj-panel .hj-l .hj-est { display: none; }
 
@@ -3872,9 +3839,8 @@ html.v3 .sidebar ::-webkit-scrollbar-track { background: transparent; }
 html.v3 .sidebar ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 8px; }
 
 /* V3.02.08 — botão redondo "+" (mais períodos e afins): círculo preto, ícone branco, não some ao passar o mouse */
-html.v3 .btn.icon[data-act$="periodo-mais"], html.v3 .btn.icon[data-act$="-mais"] { background: #121212 !important; color: #fff !important; border-color: #121212 !important; border-radius: 50%; }
+html.v3 .btn.icon[data-act$="periodo-mais"], html.v3 .btn.icon[data-act$="-mais"] { background: #121212 !important; color: #fff !important; border-color: #121212 !important; }
 html.v3 .btn.icon[data-act$="periodo-mais"]:hover, html.v3 .btn.icon[data-act$="-mais"]:hover { background: #2b2b2b !important; color: #fff !important; }
-html.v3 .btn.icon[data-act$="periodo-mais"] svg, html.v3 .btn.icon[data-act$="-mais"] svg { color: #fff; stroke: currentColor; }
 
 /* V3.03.09 — Calendário: ícones de ação conforme o estado no Figma */
 html.v3 .pl-fx-bt { gap: 4px; }
@@ -4982,7 +4948,7 @@ html.v3 .ctag { display: inline-flex; align-items: center; gap: 6px; }
 html.v3 .ctag .tag { height: 24px; box-sizing: border-box; padding: 0 11px !important; display: inline-flex; align-items: center; justify-content: center; line-height: 1; font-weight: 600; }
 
 /* V3.03.53 — lista da rosca (Arquivos etc.): sem linhas separadoras e mais junta */
-.rep-li { min-height: 30px; border-top: 0; }
+.rep-li { min-height: 30px; }
 
 /* V3.03.53 — to-do feito sempre riscado, igual nos dois formatos (sozinho e agrupado) */
 html.v3 .pl-evento.todo.feito .pl-tx b, html.v3 .pl-evento.todo.feito .pl-tx { text-decoration: line-through; }
@@ -5841,7 +5807,7 @@ html.v3 .ex-presets { background: transparent; padding: 0; gap: 8px; }
 html.v3 .ex-presets button { background: var(--surface); color: var(--fg); height: 30px; padding: 0 14px; }
 html.v3 .ex-presets button:hover { background: var(--fg); color: var(--surface); }
 /* Time Sheet: tesoura (Ajustar tempo) com o tamanho da pílula ao lado e sempre legível, também sobre a linha lilás */
-html.v3 .entry .ent-cut { width: 24px; height: 24px; min-width: 24px; padding: 0; border-radius: 50%; background: var(--surface) !important; color: var(--fg) !important; }
+html.v3 .entry .ent-cut { min-width: 24px; padding: 0; background: var(--surface) !important; }
 html.v3 .entry .ent-cut svg { width: 14px; height: 14px; }
 html.v3 .entry .ent-cut:hover { background: var(--fg) !important; color: var(--surface) !important; }
 /* Projeto (gaveta): o triângulo de alerta do "Previsto" cabe dentro da pílula de 30 px */
@@ -5973,7 +5939,7 @@ html.v3 .ms-in { width: 230px; max-width: 100%; }
 /* dropdown (combo): item atual com o check padrão (círculo preto, tique branco) */
 html.v3 .combo-ck { width: 18px; height: 18px; aspect-ratio: 1; flex-shrink: 0; border-radius: 50%; background: var(--fg) no-repeat center / 11px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E"); }
 /* Time Sheet corrido: Agrupar por / categorias / Mostrar no padrão do app (pílula, sem a seta do sistema) */
-html.v3 .cor-ctrl select.input { -webkit-appearance: none !important; appearance: none !important; border: 0; border-radius: 999px !important; min-height: 30px !important; height: 30px; padding: 0 30px 0 14px !important; font-size: 13px !important; line-height: 30px; background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%23121212' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center !important; cursor: pointer; }
+html.v3 .cor-ctrl select.input { -webkit-appearance: none !important; appearance: none !important; border: 0; border-radius: 999px !important; min-height: 30px !important; padding: 0 30px 0 14px !important; font-size: 13px !important; line-height: 30px; background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%23121212' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center !important; }
 html.v3 .cor-ctrl select.input:hover { background-color: var(--surface-3) !important; }
 /* faixa do deadline: colunas presas à direita, como as das tarefas (a gaveta muda de largura no Mac) */
 html.v3 .project-drawer .tk-entrega .tk-ent-i1 { left: calc(100% - 598px); }
