@@ -304,7 +304,7 @@ function setTaskStatus(t, statusId) {
       db.emit();
     }, 0);
   }
-  if (statusCat(statusId) === 'done' && t.revision_id) { const rv = db.get('tempo_revisions', t.revision_id); if (rv && !rv.resent_at) { db.update('tempo_revisions', rv.id, { resent_at: nowISO() }, true); logEvent('revision', rv.id, 'resent', `Reenvio da rodada ${rv.number} (tarefa concluída)`, null, null, { project_id: t.project_id }); } }   // V3.04.78: concluir a tarefa do ajuste marca o pedido como reenviado
+  if (statusCat(statusId) === 'done' && t.revision_id) { const rv = db.get('tempo_revisions', t.revision_id); if (rv && !rv.resent_at && db.where('tempo_tasks', y => y.revision_id === rv.id && y.id !== t.id).every(y => ['done', 'cancelled'].includes(statusCat(y.status_id)))) { db.update('tempo_revisions', rv.id, { resent_at: nowISO() }, true); logEvent('revision', rv.id, 'resent', `Reenvio da rodada ${rv.number} (todas as tarefas concluídas)`, null, null, { project_id: t.project_id }); } }   // V3.04.78: concluir a tarefa do ajuste marca o pedido como reenviado
   if (statusCat(statusId) === 'done') { startDependentTasks(t); encerrarRegistrosDe(e => e.task_id === t.id || (e.task_id && (db.get('tempo_tasks', e.task_id) || {}).parent_id === t.id)); }
   db.emit();
   if (['done', 'cancelled'].includes(statusCat(statusId)) && typeof perguntaFimProjeto === 'function') setTimeout(() => perguntaFimProjeto(t.project_id), 0);
@@ -469,7 +469,7 @@ const ADJUST_RE = /^(?:\[Ajuste \d+\]|Ajuste \d+:)\s*|\s*\(Ajuste \d+\)$/;
    "este tempo é ajuste?" ao gravar, "Novo pedido" na aba Ajustes) passa por aqui e cria os dois lados ligados:
    o pedido (tempo_revisions, aba Ajustes) e a tarefa "nome (Ajuste NN)" (tempo_tasks.revision_id). O tempo gravado na
    tarefa recebe o revision_id sozinho (store.insert). Relatórios leem por entryEhAjuste(). */
-function criarAjuste({ t = null, project_id, descricao = '', quem = '', quando = null, newDate = null, reason = '' }) {
+function criarAjuste({ t = null, project_id, descricao = '', quem = '', quando = null, newDate = null, reason = '', revId = null }) {
   const pid = t ? t.project_id : project_id;
   const base = t ? t.name.replace(ADJUST_RE, '') : (String(descricao).trim().split('\n')[0].slice(0, 50) || 'Ajuste');
   const n = db.where('tempo_tasks', x => x.project_id === pid && x.name.replace(ADJUST_RE, '') === base && ADJUST_RE.test(x.name)).length + 1;
@@ -477,11 +477,23 @@ function criarAjuste({ t = null, project_id, descricao = '', quem = '', quando =
   const pr0 = db.get('tempo_projects', pid);
   const nt = db.insert('tempo_tasks', { project_id: pid, parent_id: t?.parent_id || null, name: `${base} (Ajuste ${String(n).padStart(2, '0')})`, status_id: todo?.id || t?.status_id || null, status_inherited: false, deadline: newDate, notes: reason || descricao || '', order: Math.max(99, ...db.where('tempo_tasks', x => x.project_id === pid && (x.parent_id || null) === (t?.parent_id || null)).map(x => Number(x.order) || 0)) + 1, work_type_id: t?.work_type_id || pr0?.work_type_id || null }, true);
   logEvent('task', nt.id, 'created', `Ajuste ${String(n).padStart(2, '0')} de “${base}”${reason ? ' — ' + reason : ''}`, null, null, { project_id: pid });
-  const rn = db.where('tempo_revisions', r => r.project_id === pid).length + 1;
-  const desc = (descricao || '').trim() || `${nt.name}${reason && !/^Registrado/.test(reason) ? ' — ' + reason : ''}`;
-  const rv = db.insert('tempo_revisions', { project_id: pid, number: rn, requested_at: quando || nowISO(), requested_by: quem || '', description: desc, resent_at: null, notes: '' }, true);
-  db.update('tempo_tasks', nt.id, { revision_id: rv.id }, true);
-  logEvent('revision', rv.id, 'revision', `Pedido de ajuste ${rn}: ${rv.description}`, null, null, { project_id: pid });
+  /* Um pedido do cliente pode virar várias tarefas (KV horizontal, KV vertical, apresentação…): revId junta a tarefa a um pedido que já existe. */
+  let rv = revId ? db.get('tempo_revisions', revId) : null;
+  if (rv) {
+    db.update('tempo_tasks', nt.id, { revision_id: rv.id }, true);
+    if (rv.resent_at) db.update('tempo_revisions', rv.id, { resent_at: null }, true);   // entrou tarefa nova: o pedido volta a "em ajuste"
+    if (/\(Ajuste \d+\)( — .*)?$/.test(rv.description || '') && !/^Pedido:/.test(rv.description)) {   // descrição automática: lista todas as tarefas do pedido
+      const ts = db.where('tempo_tasks', y => y.revision_id === rv.id); const nn = (nt.name.match(/\(Ajuste (\d+)\)$/) || [])[1] || '01';
+      db.update('tempo_revisions', rv.id, { description: ts.map(y => y.name.replace(ADJUST_RE, '')).join(', ') + ` (Ajuste ${nn})` }, true);
+    }
+    logEvent('revision', rv.id, 'revision', `Pedido de ajuste ${rv.number}: + tarefa “${nt.name}”`, null, null, { project_id: pid });
+  } else {
+    const rn = db.where('tempo_revisions', r => r.project_id === pid).length + 1;
+    const desc = (descricao || '').trim() || `${nt.name}${reason && !/^Registrado/.test(reason) ? ' — ' + reason : ''}`;
+    rv = db.insert('tempo_revisions', { project_id: pid, number: rn, requested_at: quando || nowISO(), requested_by: quem || '', description: desc, resent_at: null, notes: '' }, true);
+    db.update('tempo_tasks', nt.id, { revision_id: rv.id }, true);
+    logEvent('revision', rv.id, 'revision', `Pedido de ajuste ${rn}: ${rv.description}`, null, null, { project_id: pid });
+  }
   // V3.04.04: ajuste reabre o projeto concluído, que volta para "A fazer"
   const pr = db.get('tempo_projects', pid);
   if (pr && db.get('tempo_status_options', pr.status_id)?.category === 'done' && todo) {
@@ -492,7 +504,9 @@ function criarAjuste({ t = null, project_id, descricao = '', quem = '', quando =
   db.emit();
   return { nt, rv };
 }
-function createAdjustTask(t, newDate, reason) { return criarAjuste({ t, newDate, reason }).nt; }
+function createAdjustTask(t, newDate, reason, revId = null) { return criarAjuste({ t, newDate, reason, revId }).nt; }
+/* Pedidos do projeto ainda em ajuste (sem reenvio): o "+ Ajuste" pergunta se a tarefa nova faz parte de um deles. */
+const pedidosAbertos = (pid) => db.where('tempo_revisions', r => r.project_id === pid && !r.resent_at).sort((a, b) => (b.number || 0) - (a.number || 0));
 /* V3.04.45: tempo em tarefa de projeto já enviado → pergunta se é ajuste. Só para tarefa que existia antes do envio,
    que não é ajuste nem Reuniões; "Não" vale para sempre naquela tarefa. Devolve a tarefa se precisa perguntar. */
 function ajustePerguntarTarefa(e) {

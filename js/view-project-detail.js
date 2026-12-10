@@ -412,7 +412,7 @@ function pdRevisions(p) {
   return `<div class="row small muted">${inc} ajuste(s) incluído(s) no orçamento · ${rs.length} registrada(s) · ${fmtH(revisionMs(p.id))} gastas em ajustes</div>
   ${rs.map(r => { const ms = db.where('tempo_time_entries', e => entryRevisionId(e) === r.id).reduce((s, e) => s + entryMs(e), 0); return `<div class="panel"><div class="panel-h"><h3>Ajuste ${r.number}</h3>${r.number > inc ? '<span class="tag c-orange">extra</span>' : ''}${r.resent_at ? `<span class="tag c-green">reenviada ${fmtDate(r.resent_at)}</span>` : '<span class="tag c-yellow">em ajuste</span>'}<span class="grow"></span><span class="mono small">${fmtDur(ms)}</span></div>
     <div class="panel-b stack" style="gap:8px"><div>${esc(r.description)}</div><div class="small muted">Pedido em ${fmtDateTime(r.requested_at)}${r.requested_by ? ' por ' + esc(r.requested_by) : ''}</div>
-    ${(() => { const tk = db.where('tempo_tasks', x => x.revision_id === r.id)[0]; return tk ? `<div class="small muted">Tarefa na gaveta: <b>${esc(tk.name)}</b> · ${esc(statusName(tk.status_id))}${tk.deadline ? ' · prazo ' + fmtDate(tk.deadline) : ''}</div>` : ''; })()}
+    ${(() => { const tks = db.where('tempo_tasks', x => x.revision_id === r.id); return tks.length ? `<div class="small muted">${tks.length > 1 ? 'Tarefas' : 'Tarefa'} na gaveta:</div>` + tks.map(tk => `<div class="small muted">• <b>${esc(tk.name)}</b> · ${esc(statusName(tk.status_id))}${tk.deadline ? ' · prazo ' + fmtDate(tk.deadline) : ''}</div>`).join('') : ''; })()}
     <div class="row">${r.resent_at ? '' : `<button class="btn sm" data-x="rev-resent" data-id="${r.id}">Marcar reenvio agora</button>`}<button class="btn sm" data-x="rev-track" data-id="${r.id}">${icon('play')} Registrar tempo neste ajuste</button><button class="btn sm ghost danger" data-x="rev-del" data-tip="Excluir revisão" data-id="${r.id}">${icon('trash')}</button></div></div></div>`; }).join('')}
   <form class="panel" data-form="add-rev"><div class="panel-h"><h3>Novo pedido de ajuste</h3></div><div class="panel-b stack">
     <div class="field"><label for="rv-desc">O que foi pedido *</label><textarea id="rv-desc" class="input" name="description" required></textarea></div>
@@ -587,7 +587,9 @@ function bindProjectDrawer(ly, id, st) {
       ['tempo_tasks', 'tempo_time_entries', 'tempo_revisions', 'tempo_payments', 'tempo_deadline_changes', 'tempo_status_history'].forEach(t => db.where(t, r => r.project_id === id).forEach(r => db.remove(t, r.id, true)));
       ly.close(); db.remove('tempo_projects', id); toast('Projeto excluído');
     }
-    if (x === 'add-adjust') { const t = db.get('tempo_tasks', bid); const nt = createAdjustTask(t, null, 'Registrado manualmente'); setTimeout(() => { const ins = $$('[data-pd="tdl"]', ly.box).find(i => i.dataset.id === nt.id); ins?.focus(); }, 30); }
+    if (x === 'add-adjust') { const t = db.get('tempo_tasks', bid); let revId = null; const ab = pedidosAbertos(t.project_id);
+      if (ab.length) { const r0 = ab[0]; if (await confirmBox({ title: 'Faz parte de qual pedido?', body: `O projeto já tem o <b>Ajuste ${r0.number}</b> em aberto: ${esc(r0.description)}. Este ajuste é do mesmo pedido do cliente?`, ok: `Sim, no Ajuste ${r0.number}`, no: 'Não, é outro pedido' })) revId = r0.id; }
+      const nt = createAdjustTask(t, null, 'Registrado manualmente', revId); setTimeout(() => { const ins = $$('[data-pd="tdl"]', ly.box).find(i => i.dataset.id === nt.id); ins?.focus(); }, 30); }
     if (x === 'del-change') { if (!await confirmBox({ title: 'Apagar esta alteração?', body: 'Remove só a linha do histórico de prazo. O prazo atual não muda.', ok: 'Apagar', danger: true })) return; db.remove('tempo_deadline_changes', bid, true); ly.refresh(); toast('Alteração apagada'); }
     if (x === 'inherit') resetTaskInheritance(db.get('tempo_tasks', bid));
     if (x === 'tk-resolver') return tkResolver(bid);
