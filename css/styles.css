@@ -6172,3 +6172,10 @@ html.v3 .pd-h-dir > .btn.pd-ia svg { width: 34px !important; height: 34px !impor
 /* V3.04.56 — arrastar suave: o bloco que voa ganha camada própria (girar e crescer não redesenham a semana) */
 html.v3 [data-dg].arrastando, html.v3 .pl-dg-fly { will-change: transform; }
 .pl-dg-tip { will-change: left, top; }
+
+/* V3.04.60 — Calendário: isolar categoria (3º clique em Mostrar). Botão roxo; na grade, a categoria fica inteira e por cima, o resto esmaece como no hover de um registro */
+html.v3 .seg.pl-filtros button.iso { background: #7824FF; color: #fff; text-decoration: none; }
+html.v3 .seg.pl-filtros button.iso:hover { background: color-mix(in oklab, #7824FF 85%, #000); color: #fff; }
+/* !important porque a rotina (.pl-fixo) e o .pl-cima forçam opacity 1 !important */
+html.v3 .pl-grade.pl-iso > :not(.pl-iso-sim):not(.pl-agora):not(.pl-livre):not(.pl-melhor):not(.arrastando) { opacity: .28 !important; transition: opacity .15s; }
+html.v3 .pl-grade.pl-iso > .pl-iso-sim { opacity: 1 !important; }

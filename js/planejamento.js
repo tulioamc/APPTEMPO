@@ -670,10 +670,14 @@ function planoColHTML(dia, porDia, { alt = PL_ALT, unico = false, linhasTopo = 0
   const lista = unico ? planoDuasMetades(itens0) : planoFaixas(itens0, false, dia);
   // Registros repetidos (27/11): só o primeiro bloco de cada projeto/tarefa no dia mostra o texto; os outros ficam só com a cor (o texto volta no hover)
   const primeiro = {}; lista.forEach(x => { if (x.k !== 'feito' || !x.f) return; const k = (x.f.pid || '') + '|' + (x.f.tid || ''); if (!primeiro[k] || x.a < primeiro[k].a) primeiro[k] = x; });
+  const iso = planoIsolados();
   const itens = lista.map(x => {
     let h; try { h = planoItemHTML(x, dia, { alt, unico }); } catch (e) { console.error('Calendário: item com problema', x?.k, e); PLANO.itensRuins = (PLANO.itensRuins || 0) + 1; return ''; }
     if (x._choque) h = h.replace('class="', 'class="choque ').replace('data-tip="', 'data-tip="⚠ Bate no horário com outro item.&#10;');
-    if (x._z) h = h.replace('style="', `style="z-index:${2 + x._z};`);
+    /* V3.04.60: categoria isolada (botão roxo em Mostrar) vem para cima, inteira; o resto esmaece (CSS .pl-iso) */
+    const daIso = iso.length && iso.includes(planoCatDe(x));
+    if (daIso) h = h.replace('class="', 'class="pl-iso-sim ').replace('style="', `style="z-index:${30 + (x._z || 0)};`);
+    else if (x._z) h = h.replace('style="', `style="z-index:${2 + x._z};`);
     if (x._sobre) h = h.replace('class="', 'class="pl-sobre ');
     if (x._cima) h = h.replace('class="', 'class="pl-cima ');
     if (x._txtFrac && x._txtFrac < 0.99) h = h.replace('style="', `style="--txf:${(x._txtFrac * 100).toFixed(1)}%;`);
@@ -695,7 +699,7 @@ function planoColHTML(dia, porDia, { alt = PL_ALT, unico = false, linhasTopo = 0
   const topo = linhasTopo ? `<div class="pl-topo" style="height:${linhasTopo * 20}px">${todoDia.map(e => e.origem === 'todo'
     ? `<button class="pl-chip todo${e.feito ? ' feito' : ''}" data-act="todo-modal" data-id="${e.id}" data-tip="To-do do dia (sem hora)">${icon('ok')}${esc(e.titulo)}</button>`
     : `<span class="pl-chip ${e.origem}" data-tip="Dia todo">${esc(e.titulo)}</span>`).join('')}</div>` : '';
-  return `<div class="pl-dia${planoMostra('naofeito') ? ' nr-on' : ''}${dia === hoje ? ' hoje' : ''}${!util ? ' off' : ''}${(v?.cap || 0) > cfg.horasDia + 0.05 ? ' esticado' : ''}${wd === 1 ? ' pl-segunda' : ''}" data-pl-col="${dia}">${cab}${topo}<div class="pl-grade" style="height:${24 * alt}px">${(() => { const mh = util && typeof melhorHorario === 'function' ? melhorHorario() : null; return mh ? `<div class="pl-melhor" style="top:${mh.ini * alt}px;height:${3 * alt}px" data-tip="Seu melhor horário (das ${mh.ini}h às ${mh.fim}h): quando mais sai trabalho nos últimos 90 dias. Bom para criação; evite reunião e administrativo aqui."></div>` : ''; })()}${livres}${itens}${agora}</div></div>`;
+  return `<div class="pl-dia${planoMostra('naofeito') ? ' nr-on' : ''}${dia === hoje ? ' hoje' : ''}${!util ? ' off' : ''}${(v?.cap || 0) > cfg.horasDia + 0.05 ? ' esticado' : ''}${wd === 1 ? ' pl-segunda' : ''}" data-pl-col="${dia}">${cab}${topo}<div class="pl-grade${planoIsolados().length ? ' pl-iso' : ''}" style="height:${24 * alt}px">${(() => { const mh = util && typeof melhorHorario === 'function' ? melhorHorario() : null; return mh ? `<div class="pl-melhor" style="top:${mh.ini * alt}px;height:${3 * alt}px" data-tip="Seu melhor horário (das ${mh.ini}h às ${mh.fim}h): quando mais sai trabalho nos últimos 90 dias. Bom para criação; evite reunião e administrativo aqui."></div>` : ''; })()}${livres}${itens}${agora}</div></div>`;
 }
 const planoRegua = (alt = PL_ALT) => `<div class="pl-horas" style="height:${24 * alt}px">${Array.from({ length: 24 }, (_, h) => `<div class="pl-h" style="top:${h * alt}px">${String(h).padStart(2, '0')}h</div>`).join('')}</div>`;
 
@@ -727,10 +731,20 @@ const PL_FILTRO_PADRAO = { naofeito: false, corcli: false, planejado: false };  
 const planoMostra = (k) => { const f = db.setting('planoMesFiltro', {}) || {}; let v = f[k]; if (v === undefined && k === 'registrado') v = f.trabalho; return v === undefined ? PL_FILTRO_PADRAO[k] !== false : v !== false; };
 /* Filtros sempre à vista: um botão por tipo (ligado = aparece), no padrão dos seletores do app. */
 function planoFiltroHTML() {
-  return `<div class="seg pl-filtros" role="group" aria-label="Mostrar no calendário"><span class="pl-filtros-l">Mostrar</span>${PL_FILTROS.map(([k, l]) => `<button type="button" class="${planoMostra(k) ? 'on' : ''}" data-act="pl-filtro" data-k="${k}" aria-pressed="${planoMostra(k)}">${l}</button>`).join('')}<button type="button" class="pl-nr-btn${planoMostra('naofeito') ? ' on' : ''}" data-act="pl-filtro" data-k="naofeito" aria-pressed="${planoMostra('naofeito')}" data-tip="Não rolou: esmaece o calendário e mostra o plano da manhã por cima. Verde = rolou, amarelo = não rolou mas foi ajustado, vermelho = não rolou e não foi feito.">Não rolou</button>${(() => { const cs = agendaContas(); const vis = cs.filter(c => !agendaContasOff()[c]).length; const erro = typeof AGG !== 'undefined' && (AGG.erro || (AGG.errosContas || []).length);
+  return `<div class="seg pl-filtros" role="group" aria-label="Mostrar no calendário"><span class="pl-filtros-l">Mostrar</span>${PL_FILTROS.map(([k, l]) => { const on = planoMostra(k), iso = on && planoIsolados().includes(k); return `<button type="button" class="${on ? 'on' : ''}${iso ? ' iso' : ''}" data-act="pl-filtro" data-k="${k}" aria-pressed="${on}" data-tip="${iso ? `${l} em destaque: o resto fica esmaecido. Clique para esconder` : on ? `Clique de novo para destacar só ${l} (o resto esmaece)` : `Clique para mostrar ${l}`}">${l}</button>`; }).join('')}<button type="button" class="pl-nr-btn${planoMostra('naofeito') ? ' on' : ''}" data-act="pl-filtro" data-k="naofeito" aria-pressed="${planoMostra('naofeito')}" data-tip="Não rolou: esmaece o calendário e mostra o plano da manhã por cima. Verde = rolou, amarelo = não rolou mas foi ajustado, vermelho = não rolou e não foi feito.">Não rolou</button>${(() => { const cs = agendaContas(); const vis = cs.filter(c => !agendaContasOff()[c]).length; const erro = typeof AGG !== 'undefined' && (AGG.erro || (AGG.errosContas || []).length);
     return `<button type="button" class="${vis ? 'on' : ''}${erro ? ' erro' : ''}" data-act="pl-agendas" data-tip="${esc(erro ? 'Google Agenda com erro. Clique para ver.' : 'Escolher quais agendas aparecem; Google: sincronizar e contas')}">${icon('calendar')} Agendas${cs.length ? ` ${vis}/${cs.length}` : ''}${erro ? ' ⚠' : ''}</button>`; })()}</div>`;
 }
-ACTIONS['pl-filtro'] = (el) => { const f = { ...(db.setting('planoMesFiltro', {}) || {}) }; f[el.dataset.k] = !planoMostra(el.dataset.k); db.setSetting('planoMesFiltro', f); db.emit(); };
+/* V3.04.60 (Tulio 10/12): terceiro estado nos botões de Mostrar. Desligado → ligado (branco) → isolado (roxo: a categoria vem para
+   cima, inteira, e o resto do calendário esmaece, como no hover de um registro) → desligado. Guardado em planoIsolar [k]. */
+const PL_ISOLAVEL = PL_FILTROS.map(([k]) => k);
+const planoIsolados = () => (db.setting('planoIsolar', []) || []).filter(k => PL_ISOLAVEL.includes(k) && planoMostra(k));
+const planoCatDe = (x) => x.k === 'fixo' ? (x.m?.rafaCal ? 'rafa' : 'rotina') : x.k === 'evento' ? (x.e?.origem === 'rafa' ? 'rafa' : ['bloqueio', 'desloc'].includes(x.e?.origem) ? 'todos' : 'agenda')   /* compromisso e o deslocamento dele vêm dos to-dos */
+  : ({ todo: 'todos', todos: 'todos', feito: 'registrado', plano: 'planejado', fantasma: 'planejado', prazo: 'planejado', naofeito: 'naofeito' })[x.k] || '';
+ACTIONS['pl-filtro'] = (el) => { const k = el.dataset.k; const f = { ...(db.setting('planoMesFiltro', {}) || {}) }; const iso = (db.setting('planoIsolar', []) || []).filter(x => x !== k);
+  if (!planoMostra(k)) f[k] = true;
+  else if (PL_ISOLAVEL.includes(k) && !planoIsolados().includes(k)) iso.push(k);
+  else f[k] = false;
+  db.setSetting('planoMesFiltro', f); db.setSetting('planoIsolar', iso); db.emit(); };
 /* Um botão só para as agendas: caixinha para mostrar/esconder cada uma e, embaixo, o Google (sincronizar, contas). */
 ACTIONS['pl-agendas'] = () => {
   const nomeLongo = (c) => { const n = agendaContaNome(c); return n === c ? c : `${n} · ${c}`; };
