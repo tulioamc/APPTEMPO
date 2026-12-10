@@ -1277,8 +1277,9 @@ ACTIONS['pl-encaixar'] = (el) => {
     const hh = (h) => planoHora(h).replace(':', 'h').replace(/h00$/, 'h');
     tip.textContent = d.kind === 'prazo' ? `Entrega: ${hh(a)}` : d.modo === 'top' ? `Novo início: ${hh(a)}` : d.modo === 'bot' ? `Novo fim: ${hh(b)}` : `Novo horário: ${hh(a)}–${hh(b)}`;
     const linhas = [`${fmtH((b - a) * 36e5)}${d.modo === 'move' ? (['plano', 'bloq', 'todo'].includes(d.kind) ? ' · para o lado: outro dia ou outra faixa' : ' · para o lado: outra faixa') : ''}`];
-    // puxando a borda de um bloco de tarefa: encolher nunca muda a previsão da tarefa (V3.04.48, pedido do Tulio); esticar além dela amplia
-    if (d.kind === 'plano' && d.modo !== 'move' && d.el.dataset.tid) linhas.push('Encolher não muda o tempo previsto da tarefa · esticar além dele amplia');
+    // V3.04.68 (Tulio): puxar a borda de um bloco de tarefa muda o Previsto da tarefa na mesma medida (encolher diminui, esticar aumenta)
+    if (d.kind === 'plano' && d.modo !== 'move' && d.el.dataset.tid) { const t = db.get('tempo_tasks', d.el.dataset.tid); const pv = t && typeof tkPrevMin === 'function' ? tkPrevMin(t) : 0;
+      if (pv) linhas.push(`Previsto da tarefa: ${fmtH(pv * 6e4)} → ${fmtH(Math.max(15, Math.round((pv + ((b - a) - (d.fim - d.ini)) * 60) / 15) * 15) * 6e4)}`); }
     if (['plano', 'bloq', 'todo', 'fixo'].includes(d.kind)) linhas.push(d.alt ? 'Ímã solto (Option)' : d.grudou ? 'Grudou na borda · segure Option para soltar o ímã' : 'Segure Option para soltar o ímã');
     tip.dataset.sub = linhas.join('\n');
     tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 12) + 'px';
@@ -1323,9 +1324,10 @@ ACTIONS['pl-encaixar'] = (el) => {
       });
       return;
     }
-    let novosPins = null, extra = '';   // bloco planejado: a lista nova de fixados sai depois das perguntas
+    let novosPins = null, extra = '', deltaPrev = 0;   // bloco planejado: a lista nova de fixados sai depois das perguntas
     if (x.kind === 'plano') {
       const pid = x.el.dataset.pid, tid = x.el.dataset.tid || null; const cfg = planoCfg();
+      deltaPrev = x.modo !== 'move' && tid ? (b - a) - (x.fim - x.ini) : 0;   // V3.04.68: quanto a borda foi puxada (h)
       // só o bloco arrastado sai do lugar (os outros pedaços da mesma tarefa ficam). A lista de fixados é sempre lida na hora:
       // enquanto uma janela de pergunta está aberta, ela pode ter mudado.
       const meus = (x.el.dataset.pin || '').split(',').filter(Boolean);
@@ -1381,7 +1383,7 @@ ACTIONS['pl-encaixar'] = (el) => {
       novosPins = [...r.base, ...r.empurrados, ...partes.map(pt => ({ id: uid(), dia: pt.dia, pid, tid, ini: pt.ini, h: pt.fim - pt.ini }))];
       // sobra da mesma tarefa lá na frente (pedaço dividido de antes): some, porque o bloco agora já cobre o tempo previsto
       { const novosIds = new Set(novosPins.slice(r.base.length + r.empurrados.length).map(q => q.id)); const prev = (() => { try { const it = Object.values(tkMotor(new Date(), 60).itens).find(z => z.t && tid && z.t.id === tid); return it ? it.prev / 60 : 0; } catch (_) { return 0; } })();
-        if (tid && prev > 0) {
+        if (tid && prev > 0 && x.modo === 'move') {   // puxar a borda muda o previsto junto (V3.04.68): nada a cortar
           const mesmaT = novosPins.filter(q => q.tid === tid), soma = mesmaT.reduce((t0, q) => t0 + Number(q.h), 0); let sobra = soma - prev; const tira = new Set(), corta = {};
           mesmaT.filter(q => !novosIds.has(q.id)).sort((q1, q2) => (q2.dia + (Number(q2.ini) || 0).toFixed(3).padStart(7, '0')).localeCompare(q1.dia + (Number(q1.ini) || 0).toFixed(3).padStart(7, '0'))).forEach(q => {
             if (sobra < 0.24) return; if (Number(q.h) <= sobra + 0.01) { tira.add(q.id); sobra -= Number(q.h); } else { corta[q.id] = Number(q.h) - sobra; sobra = 0; } });
@@ -1392,14 +1394,16 @@ ACTIONS['pl-encaixar'] = (el) => {
       a = partes[0].ini; b = partes[partes.length - 1].fim;
     }
     if (x.kind === 'prazo') b = a;
+    // V3.04.68: novo Previsto da tarefa quando a borda do bloco foi puxada (vai no aviso e é gravado junto com o bloco)
+    let novoPrev = null;
+    if (x.kind === 'plano' && Math.abs(deltaPrev) > 0.01) { const t = db.get('tempo_tasks', x.el.dataset.tid); const pv = t && typeof tkPrevMin === 'function' ? tkPrevMin(t) : 0;
+      if (t && pv) { novoPrev = { t, min: Math.max(15, Math.round((pv + deltaPrev * 60) / 15) * 15) }; extra += ` · previsto ${fmtH(novoPrev.min * 6e4)}`; } }
     const ROT = { plano: 'Bloco fixado', fixo: 'Rotina mudada só neste dia', todo: 'To-do movido', prazo: 'Entrega movida', bloq: 'Compromisso movido' };
     planoMudar(ROT[x.kind] || 'Item movido', () => {
       if (x.kind === 'plano') { planoPinsSalvar(novosPins);
-        // V3.03.53: esticar o bloco além da previsão amplia a previsão (sem isso o motor cortava o bloco de volta ao tamanho antigo).
-        // V3.04.48: encolher (com ou sem ⌘) nunca diminui a previsão: ela só muda quando você digita.
-        if (x.modo !== 'move' && x.el.dataset.tid && (b - a) - (x.fim - x.ini) > 0.01) { const t = db.get('tempo_tasks', x.el.dataset.tid); const pv = t && typeof tkPrevMin === 'function' ? tkPrevMin(t) : 0;
-          const soma = (novosPins || []).filter(q => q.tid === x.el.dataset.tid).reduce((t0, q) => t0 + Number(q.h), 0) * 60;
-          if (t && soma > (pv || 0) + 1) db.update('tempo_tasks', t.id, { est_min: Math.max(15, Math.ceil(soma / 15) * 15) }, true); } }
+        // V3.04.68 (Tulio): o Previsto é um só. Puxar a borda de um bloco da tarefa soma (ou tira) do Previsto exatamente o que
+        // o bloco ganhou (ou perdeu), nos dois sentidos. Com a tarefa em vários blocos, os outros ficam como estão.
+        if (novoPrev && novoPrev.min !== Number(novoPrev.t.est_min)) db.update('tempo_tasks', novoPrev.t.id, { est_min: novoPrev.min }, true); }
       else if (x.kind === 'fixo') {
         const m = { ...planoRotinaDia() }; m[x.dia] = { ...(m[x.dia] || {}), [x.el.dataset.g]: { ini: a, fim: b } }; db.setSetting('planoRotinaDia', m);
       } else if (x.kind === 'todo') {

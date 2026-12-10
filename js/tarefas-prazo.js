@@ -68,7 +68,7 @@ const TK_TRI = (c, b) => `<svg class="tk-tri" viewBox="0 0 27 27" aria-hidden="t
 function tkTempoHTML(t, liqMs, fila) {
   const feito = liqMs / 60e3; const pv = tkPrev(t); const prev = pv.min; const r = fila?.[t.id];
   const H = tkHistorico();
-  const tipPrev = pv.manual ? `Tempo previsto (${pv.fonte}).${H.fator !== 1 ? `\nVocê costuma levar ${Math.round((H.fator - 1) * 100)}% ${H.fator > 1 ? 'a mais' : 'a menos'} do que prevê (${H.nFator} tarefas); a fila do Calendário já conta com isso.` : ''}\nEscreva 15 (minutos), 2:30, 2h ou 1h30; apague para usar a sugestão.` : `≈ Sugestão: ${pv.fonte}.\nDeixe assim para aceitar, ou escreva 2, 2:30, 1h30 ou 90m.`;
+  const tipPrev = pv.manual ? `Tempo previsto (${pv.fonte}).${H.fator !== 1 ? `\nVocê costuma levar ${Math.round((H.fator - 1) * 100)}% ${H.fator > 1 ? 'a mais' : 'a menos'} do que prevê (${H.nFator} tarefas). O Calendário usa o previsto como está: se quiser folga, aumente aqui.` : ''}\nEscreva 15 (minutos), 2:30, 2h ou 1h30; apague para usar a sugestão.` : `≈ Sugestão: ${pv.fonte}.\nDeixe assim para aceitar, ou escreva 2, 2:30, 1h30 ou 90m.`;
   const estourou = prev > 0 && feito > prev + 0.5;
   const ok = !['done', 'cancelled'].includes(statusCat(t.status_id));
   const aviso1 = estourou && ok ? `<button class="tk-alerta" data-x="tk-alerta" data-k="estourou" data-id="${t.id}" data-tip="${esc(`Passou ${tkHHMM(feito - prev)} do previsto (${tkHHMM(prev)}).\nClique para ajustar.`)}">${TK_TRI('#fff', '#E5484D')}</button>` : '';
@@ -243,7 +243,8 @@ function tkMotor(agora = new Date(), dias = 120, opts = null) {
     if (todas.length && !abertas.length) return;
     if (abertas.length) abertas.forEach(t => {
       const pv = tkPrev(t); const feito = Math.max(0, taskMs(t.id) - (hojeMs.t[t.id] || 0)) / 60e3;   // até ontem
-      const prevSim = pv.manual ? pv.min * H.fator : pv.min;
+      // V3.04.68 (Tulio): uma fonte só. O Calendário e a Time Sheet usam o Previsto da tarefa como está (antes multiplicava pelo seu "otimismo" e virava 00:45 de 00:30)
+      const prevSim = pv.min;
       itens.push({ id: t.id, t, p, pid: p.id, nome: t.name, eu: souEu(t.owner), deps: (Array.isArray(t?.depends_on) ? t.depends_on : []).filter(d => abertas.some(x => x.id === d)),
         resto: Math.ceil(Math.max(0, (Number.isFinite(prevSim) ? prevSim : 60) - feito) / 15 - 1e-6) * 15, feitoMin: feito, prev: pv.min, entrega: (() => { if (tkForaDoDeadline(t.id)) return tkEntrega(t); const a = tkEntrega(t), b = tkDataOk(entregaData(entDe[t.id])); return a && b ? (a < b ? a : b) : a || b || (p.deadline ? tkDataOk((p.deadline_time ? diaDe(p.deadline, Number(p.deadline_time.slice(0, 2)) + Number(p.deadline_time.slice(3, 5)) / 60) : fimExp(p.deadline))) : null); })(), marco: entDe[t.id] || null, chave: tkChave(t, p, agora) });
     });
