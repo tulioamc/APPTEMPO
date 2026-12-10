@@ -1185,7 +1185,7 @@ function groupedRowsHTML(entries, opts = {}) {
       <summary class="entry grp-sum" data-act="ts-resumo" data-title="${esc(entryTitle(list[0]))}" data-ids="${list.map(e => e.id).join(',')}">
         <span class="when">${fmtTime(first)}–${fmtTime(last)}</span>
         <div class="what"><div class="t">${esc(entryTitle(list[0]))} <span class="tag pill small">${list.length} sessões</span></div><div class="p">${entryPathHTML(list[0])}</div></div>
-        <span class="ent-tag">${tags}</span><span class="dur" data-tip="${esc(`${list.length} sessões · trabalho ${fmtDur(total)}\nMédia por sessão: ${fmtDur(total / list.length)}\nMaior: ${fmtDur(Math.max(...list.map(entryMs)))}`)}">${fmtDur(total)}</span><button type="button" class="grp-caret" data-act="grp-caret" aria-label="Ver sessões" data-tip="Ver sessões">▾</button>
+        <span class="ent-tag">${tags}</span><span class="dur" data-tip="${esc(`${list.length} sessões · trabalho ${fmtDur(total)}\nMédia por sessão: ${fmtDur(total / list.length)}\nMaior: ${fmtDur(Math.max(...list.map(entryMs)))}`)}">${fmtDur(total)}</span><button type="button" class="grp-caret" data-act="grp-caret" aria-label="Ver sessões" data-tip="Ver sessões">${icon('chevD')}</button>
       </summary>
       <div class="grp-kids">${list.map((e, i) => entryRowHTML(e, opts.sess ? i + 1 : 0)).join('')}</div>
     </details>`;

@@ -6210,3 +6210,12 @@ html.v3 .gr-regras > summary { cursor: pointer; list-style: none; }
 html.v3 .gr-regras > summary::-webkit-details-marker { display: none; }
 html.v3 .gr-regras-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px 24px; }
 html.v3 .gr-regras-l .row { gap: 12px; align-items: center; }
+
+/* V3.04.69 — Linha agrupada do Time Sheet ("2 sessões"): no WebKit (app do Mac) o triângulo do <summary> virava
+   um item da grade e empurrava as colunas; a seta de abrir era um ▾ solto numa bolinha oval. */
+.grp-det > summary::-webkit-details-marker { display: none; }
+html.v3 .entry .grp-caret { width: 28px; height: 28px; aspect-ratio: 1; flex-shrink: 0; padding: 0; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--fg); cursor: pointer; }
+html.v3 .entry .grp-caret svg { width: 16px; height: 16px; stroke-width: 2; }
+html.v3 .entry .grp-caret:hover { background: var(--surface-3); }
+html.v3 .grp-det[open] > summary .grp-caret { transform: rotate(180deg); }
+html.v3 .cor-proj .entry .grp-caret { background: var(--surface); color: var(--fg-2); }

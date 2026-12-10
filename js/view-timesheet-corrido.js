@@ -62,7 +62,7 @@ function corridoProjHTML(p) {
     <summary class="entry grp-sum" ${pr.id ? `data-act="proj-open" data-id="${p.pid}"` : `data-act="ts-resumo" data-title="${esc(pr.name)}" data-ids="${ids}"`}>
       <span class="when" data-tip="Primeira e última sessão do projeto">${when}</span>
       <div class="what cor-what"><div class="t">${esc(pr.name)}</div><div class="p">${cl ? clientTag(cl) : '<span class="faint">Sem cliente</span>'}<span class="cor-n" data-tip="Sessões registradas neste projeto no período">${p.list.length} ${p.list.length === 1 ? 'sessão' : 'sessões'}</span></div></div>
-      <span class="ent-tag">${tags}</span><span class="dur">${fmtDur(total)}</span><button type="button" class="grp-caret" data-act="grp-caret" aria-label="Ver tarefas" data-tip="Ver tarefas">▾</button>
+      <span class="ent-tag">${tags}</span><span class="dur">${fmtDur(total)}</span><button type="button" class="grp-caret" data-act="grp-caret" aria-label="Ver tarefas" data-tip="Ver tarefas">${icon('chevD')}</button>
     </summary>
     <div class="cor-body">${taskHTML}</div>
   </details>`;
