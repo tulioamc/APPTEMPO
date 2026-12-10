@@ -211,12 +211,12 @@ function tkChave(t, p, agora) {
   const base = `${t.deadline || p.deadline || '9999'}T${t.deadline_time || '99'}|${String(t.order ?? 0).padStart(5, '0')}`;
   return tkSemPressaAtiva(t, agora) ? 'ZZZZ|' + base : base;
 }
-let _tkMotor = { k: null };
+let _tkMotor = { k: null }; const _tkMotorPor = {};   // V3.04.58: um resultado guardado por horizonte (60, 120, 45 dias): antes um apagava o outro e o plano era refeito várias vezes por tela
 const tkUltimoBom = () => _tkMotor.v || null;   // último plano calculado sem erro
 function tkMotor(agora = new Date(), dias = 120, opts = null) {
   // opts.pins: conta de "e se" (prévia ao arrastar) com outra lista de fixados — não usa nem guarda o cache
   const previa = !!(opts && opts.pins);
-  const k = tkCacheKey() + '|' + dias; if (!previa && _tkMotor.k === k) return _tkMotor.v;
+  const k = tkCacheKey() + '|' + dias; if (!previa && _tkMotorPor[dias] && _tkMotorPor[dias].k === k) return _tkMotorPor[dias].v;
   const cfg = planoCfg(); const hoje = ymd(agora);
   // Combinado (24/11): o plano de HOJE não anda com o relógio nem é empurrado pelo que foi registrado. Ele é montado a partir
   // do começo do dia, com o que faltava de cada tarefa ao começar o dia; o registrado de hoje corre em paralelo.
@@ -511,10 +511,10 @@ function tkMotor(agora = new Date(), dias = 120, opts = null) {
         return h > 0.24 ? { ...pn, h: Math.round(h * 4) / 4 } : null;
       }).filter(Boolean);
       const v2 = tkMotor(agora, dias, { pins: base, _r: 1 });
-      if (!previa) _tkMotor = { k, v: v2 }; return v2;
+      if (!previa) _tkMotor = _tkMotorPor[dias] = { k, v: v2 }; return v2;
     }
   }
-  if (!previa) _tkMotor = { k, v }; return v;
+  if (!previa) _tkMotor = _tkMotorPor[dias] = { k, v }; return v;
 }
 
 /* =====================================================================

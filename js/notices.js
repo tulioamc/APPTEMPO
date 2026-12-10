@@ -390,7 +390,9 @@ function pascoa(y) {
   const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
   return new Date(y, mes - 1, dia);
 }
-function feriadosDoAno(y) {
+const _ferAno = {};   // V3.04.58: os feriados de um ano não mudam: calcula uma vez (era refeito milhares de vezes por tela)
+function feriadosDoAno(y) { return _ferAno[y] || (_ferAno[y] = feriadosDoAnoCalc(y)); }
+function feriadosDoAnoCalc(y) {
   const p = pascoa(y), mov = (n) => { const d = new Date(p); d.setDate(d.getDate() + n); return ymd(d); };
   const fixos = [['01-01', 'Confraternização universal', 'nacional'], ['04-21', 'Tiradentes', 'nacional'], ['05-01', 'Dia do trabalho', 'nacional'],
     ['09-07', 'Independência', 'nacional'], ['10-12', 'Nossa Senhora Aparecida', 'nacional'], ['11-02', 'Finados', 'nacional'],

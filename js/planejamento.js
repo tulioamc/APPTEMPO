@@ -125,6 +125,13 @@ function agendaTodosEventos() {
    ([{ id, ini: ISO, fim: ISO, titulo, agenda, diaTodo }]) e eles entram aqui sozinhos, ocupando a agenda como bloqueio.
    A volta (Tempo → Google) leva só o FUTURO: blocos planejados (e bloqueios) de agora em diante, com id estável por
    projeto e dia. O que foi feito (registro) nunca vai para o Google: o Tempo é passado, presente e futuro; o Google é futuro. */
+/* V3.04.58: to-dos com data agrupados por dia (antes cada dia do Calendário varria todos os avisos, duas vezes). Refeito quando os dados mudam. */
+let _plTodosDia = { k: null, m: null };
+function planoTodosDoDia(dia) {
+  const ns = db.all('tempo_notices'); const k = `${db.ver || 0}|${db.writes || 0}|${ns.length}|${db._m || 0}`;
+  if (_plTodosDia.k !== k) { const m = new Map(); ns.forEach(n => { if (n.kind === 'todo' && n.data?.due) { const d = n.data.due.slice(0, 10); (m.get(d) || m.set(d, []).get(d)).push(n); } }); _plTodosDia = { k, m }; }
+  return _plTodosDia.m.get(dia) || [];
+}
 function planoEventos(dia, paraPlano = false) {
   const out = planoBloqueios().filter(b => b.dia === dia).map(b => ({ id: b.id, ini: Number(b.ini), fim: Number(b.fim), titulo: b.nome || 'Compromisso', origem: 'bloqueio' }));
   const d0 = new Date(dia + 'T00:00:00').getTime(), d1 = d0 + 864e5;
@@ -134,7 +141,7 @@ function planoEventos(dia, paraPlano = false) {
     out.push({ id: ev.id, ini: Math.max(0, (a - d0) / 36e5), fim: Math.min(24, (b - d0) / 36e5), titulo: ev.titulo || 'Evento', origem: 'google', agenda: ev.agenda || '', diaTodo: !!ev.diaTodo, ocupa: !ev.livre });
   });
   // to-dos com data: com hora = compromisso no horário (fim marcado ou estimativa; no mínimo 30 min no gráfico); só com data = no topo do dia
-  db.all('tempo_notices').filter(n => n.kind === 'todo' && n.data?.due && n.data.due.slice(0, 10) === dia).forEach(n => {
+  planoTodosDoDia(dia).forEach(n => {
     const feito = n.status === 'done';
     /* compromisso = to-do marcado: vira bloco próprio no calendário (ocupa o horário, não aglomera com os to-dos) */
     if (n.data.compromisso === true && !(typeof todoSemHora === 'function' && todoSemHora(n.data))) {
@@ -158,7 +165,7 @@ function planoEventos(dia, paraPlano = false) {
   });
   /* continuação, no dia seguinte, dos compromissos que passam da meia-noite */
   const ontem = ymd(new Date(new Date(dia + 'T12:00:00').getTime() - 864e5));
-  db.all('tempo_notices').filter(n => n.kind === 'todo' && n.data?.compromisso === true && n.data.due && n.data.end && n.data.due.slice(0, 10) === ontem).forEach(n => {
+  planoTodosDoDia(ontem).filter(n => n.data?.compromisso === true && n.data.end).forEach(n => {
     const [ch, cm] = n.data.due.slice(11, 16).split(':').map(Number); const [eh, em] = n.data.end.split(':').map(Number);
     if (eh + em / 60 <= ch + cm / 60 + 1e-6 && eh + em / 60 > 0) out.push({ id: n.id, ini: 0, fim: Math.max(eh + em / 60, TODO_MIN_H), titulo: n.title, origem: 'bloqueio', todo: true, feito: n.status === 'done' });
   });
