@@ -586,7 +586,7 @@ function tkDetHTML(t, fila) {
       ${campo('Tipo de trabalho', `<span class="tkd-chip">${comboBtn('wt', t.work_type_id, 'task-wt', t.id)}</span>`, 'c-wt')}
     </div>
     <div class="tkd-r3">
-      ${campo('Status', `<span class="tkd-chip">${comboBtn('work', t.status_id, 'task-status', t.id, { curto: true })}</span>`, 'c-status')}
+      ${campo('Status', `<span class="tkd-chip">${comboBtn('work', t.status_id, 'task-status', t.id, { curto: true, ent: { task: t } })}</span>`, 'c-status')}
       ${campo('Status do projeto', `<label class="tkd-v tkd-tog tkd-herda" data-tip="Ligado: mudar o status do projeto muda o desta tarefa também"><input type="checkbox" data-x-chk="tk-herda" data-id="${t.id}" ${t.status_inherited !== false ? 'checked' : ''}><span class="tkd-cb">${PD_ICO.tick}</span>Segue o projeto</label>`, 'c-herda')}
       ${campo('Prioridade', `<button type="button" class="tkd-v tkd-tog${t.sem_pressa ? ' on' : ''}" data-x="tk-sempressa" data-id="${t.id}" aria-pressed="${t.sem_pressa ? 'true' : 'false'}" data-tip="Sem pressa: vai depois de todas as outras no planejamento; com entrega, volta ao normal 2 dias úteis antes"><span class="tkd-cb">${PD_ICO.tick}</span>Sem pressa</button>`, 'c-sp')}
       ${!ADJUST_RE.test(t.name) ? campo('&nbsp;', `<button type="button" class="tkd-v tkd-aj" data-x="add-adjust" data-id="${t.id}" data-tip="Cria uma nova tarefa de ajuste, vinculada a esta: “nome desta tarefa (Ajuste 01)”">${icon('plus')} Ajuste</button>`, 'c-aj') : ''}

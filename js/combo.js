@@ -3,7 +3,7 @@
    ===================================================================== */
 function comboItems(kind) {
   if (kind.startsWith('ex_')) return exComboItems(kind);
-  if (['work', 'payment', 'quote'].includes(kind)) return statuses(kind).map(s => ({ id: s.id, name: s.name, color: s.color, html: tag(s.name, s.color, { pill: kind !== 'payment', cls: statusAndCls(s) }) }));
+  if (['work', 'payment', 'quote'].includes(kind)) return statuses(kind).map(s => ({ id: s.id, name: s.name, color: s.color, html: tag(s.name, s.color, { pill: kind !== 'payment' }) }));
   if (kind === 'wa_tipo') return statuses(kind).map(s => ({ id: s.id, name: s.name, color: s.color, html: tag(s.name, s.color, { pill: true }) }));
   if (kind.startsWith('reimb_')) return statuses(kind).map(s => ({ id: s.id, name: s.name, color: s.color, html: tag(s.name, s.color, { pill: true }) }));
   if (kind === 'wt') return workTypes().map(w => ({ id: w.id, name: w.name, color: w.color, html: tag(w.name, w.color) }));
@@ -60,10 +60,11 @@ function openCombo(anchor, { kind, value, onPick, allowEmpty = false, emptyLabel
 
 /* Botão que abre o dropdown. target = o que fazer ao escolher. */
 /* Nome curto do status (lista de tarefas fechada): "Em andam.", "Aguard. cliente"; o seletor aberto mostra o nome inteiro. */
-const STATUS_CURTO = { 'Em andamento': 'Em andam.', 'Aguardando cliente': 'Aguard. cliente', 'Aguardando aprovação': 'Aguard. aprov.' };
+const STATUS_CURTO = { 'Em andamento': 'Em andam.', 'Iniciado': 'Iniciado', 'Aguardando cliente': 'Aguard. cliente', 'Aguardando aprovação': 'Aguard. aprov.' };
 const statusCurto = (n) => STATUS_CURTO[n] || (String(n).length > 12 ? String(n).split(' ').map(w => w.length > 7 ? w.slice(0, 5) + '.' : w).join(' ') : n);
 function comboBtn(kind, value, target, id, opts = {}) {
   let it = comboItems(kind).find(x => x.id === value);
+  if (opts.ent) { const live = statusLiveTag(value, opts.ent, kind !== 'payment'); if (live) it = { ...(it || {}), html: opts.curto ? live.replace('Em andamento', 'Em andam.') : live }; }
   if (it && opts.curto) { const nm = db.get('tempo_status_options', value)?.name; const c = nm ? statusCurto(nm) : null;
     if (nm && c !== nm) it = { ...it, html: it.html.replace(esc(nm), `<span data-tip="${esc(nm)}">${esc(c)}</span>`) }; }
   return `<button type="button" class="combo-btn ${opts.cls || ''}" data-act="combo" data-kind="${kind}" data-target="${target}" data-id="${id}" data-value="${value || ''}" aria-haspopup="listbox">${it ? it.html : '<span class="faint">—</span>'}<span class="chev">${icon('chevD')}</span></button>`;

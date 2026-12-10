@@ -36,7 +36,7 @@ const DEFAULT_WORK_TYPES = [
   ['Animação 2D','yellow'], ['Animação 3D','brown'], ['Ilustração 2D','green'], ['Modelagem 3D','gray'], ['Reunião','red'], ['Outro','gray']
 ];
 const DEFAULT_STATUS = {
-  work: [['A fazer','gray','todo'],['Em andamento','blue','active'],['Aguardando cliente','orange','active'],['Enviado','purple','active'],['Aprovação','pink','active'],['Stand by','brown','active'],['Concluído','green','done'],['Cancelado','red','cancelled']],
+  work: [['A fazer','gray','todo'],['Iniciado','blue','active'],['Aguardando cliente','orange','active'],['Enviado','purple','active'],['Aprovação','pink','active'],['Stand by','brown','active'],['Concluído','green','done'],['Cancelado','red','cancelled']],
   payment: [['Não faturado','gray','open'],['Não Pago','red','open'],['Pago Parcial','yellow','open'],['Atrasado','orange','open'],['Pago','green','closed'],['Fee','blue','closed'],['Projeto pessoal','purple','closed']],
   quote: [['Rascunho','gray','open'],['Enviado','blue','open'],['Em negociação','yellow','open'],['Aprovado','green','won'],['Recusado','red','lost'],['Vencido','brown','lost']],
   reimb_pay: [['a Pagar','red','open'],['Pago','green','closed']],
@@ -389,14 +389,14 @@ function startDependentTasks(done) {
 function iniciarProjetoSeAFazer(pid) {
   const pr = db.get('tempo_projects', pid); if (!pr || statusCat(pr.status_id) !== 'todo') return;
   const ativos = db.where('tempo_status_options', s => s.kind === 'work' && s.category === 'active');
-  const act = ativos.find(s => /andamento/i.test(s.name)) || ativos.sort((a, b) => (a.order ?? 99) - (b.order ?? 99))[0]; if (!act) return;
+  const act = ativos.find(s => /^(iniciado|em andamento)$/i.test((s.name || '').trim())) || ativos.sort((a, b) => (a.order ?? 99) - (b.order ?? 99))[0]; if (!act) return;
   db.update('tempo_projects', pid, { status_id: act.id, started_at: pr.started_at || nowISO() }, true);
   logEvent('project', pid, 'status', `Status: ${statusName(pr.status_id)} → ${act.name} (começou)`, pr.status_id, act.id);
 }
 /* V3.04.75 (Tulio): começou a registrar uma tarefa "A fazer" → ela passa sozinha para "Em andamento" (a mãe também, se for subtarefa). */
 function iniciarTarefaSeAFazer(tid) {
   const ativos = db.where('tempo_status_options', s => s.kind === 'work' && s.category === 'active');
-  const act = ativos.find(s => /andamento/i.test(s.name)) || ativos.sort((a, b) => (a.order ?? 99) - (b.order ?? 99))[0]; if (!act) return;
+  const act = ativos.find(s => /^(iniciado|em andamento)$/i.test((s.name || '').trim())) || ativos.sort((a, b) => (a.order ?? 99) - (b.order ?? 99))[0]; if (!act) return;
   const t = db.get('tempo_tasks', tid); if (!t) return;
   [t, t.parent_id ? db.get('tempo_tasks', t.parent_id) : null].forEach(x => { if (x && statusCat(x.status_id) === 'todo') setTaskStatus(x, act.id); });
 }
@@ -898,9 +898,9 @@ function seedDemo() {
     paid_at: o.paidAt != null ? day(o.paidAt, 12).toISOString() : null, created_at: day(o.created ?? -30, 9).toISOString()
   }, true);
 
-  P('Rótulos linha Maracatu', 'Cervejaria Capibaribe', { status: 'Em andamento', pay: 'Pago Parcial', budget: 18500, est: 60, deadline: D(9), orig: D(4), approved: -20, started: -18, obs: '50% na aprovação + 50% na entrega', created: -24, desc: 'Família de 4 rótulos para a linha sazonal.' });
+  P('Rótulos linha Maracatu', 'Cervejaria Capibaribe', { status: 'Iniciado', pay: 'Pago Parcial', budget: 18500, est: 60, deadline: D(9), orig: D(4), approved: -20, started: -18, obs: '50% na aprovação + 50% na entrega', created: -24, desc: 'Família de 4 rótulos para a linha sazonal.' });
   P('Campanha Conta Jovem — KV', 'Banco Arrecife', { status: 'Aprovação', pay: 'Não Pago', budget: 12000, est: 40, deadline: D(2), approved: -14, started: -13, sent: -1, obs: 'Líquido 10.200 após impostos', created: -16 });
-  P('Vinheta Festival 2027', 'Festival Frevo Novo', { status: 'Em andamento', pay: 'Não faturado', budget: 22000, est: 80, deadline: D(21), approved: -6, started: -5, obs: 'Motion 30s + versões 15s e 6s', created: -9 });
+  P('Vinheta Festival 2027', 'Festival Frevo Novo', { status: 'Iniciado', pay: 'Não faturado', budget: 22000, est: 80, deadline: D(21), approved: -6, started: -5, obs: 'Motion 30s + versões 15s e 6s', created: -9 });
   P('Identidade visual Sebo Azul', 'Livraria Sebo Azul', { status: 'Concluído', pay: 'Pago', budget: 9500, est: 35, deadline: D(-12), orig: D(-20), approved: -40, started: -38, sent: -13, completed: -10, invoice: -9, paidAt: -2, created: -45 });
   P('Embalagens picolé verão', 'Sorveteria Tropix', { status: 'Aguardando cliente', pay: 'Não Pago', budget: 7800, est: 28, deadline: D(6), approved: -10, started: -8, obs: 'Aguardando fotos dos produtos', created: -12 });
   P('Cardápio e sinalização', 'Café Olinda Alta', { status: 'Concluído', pay: 'Atrasado', budget: 4200, est: 16, deadline: D(-25), approved: -50, started: -48, sent: -26, completed: -24, invoice: -22, created: -55, obs: 'Cobrar novamente na sexta' });
@@ -912,14 +912,14 @@ function seedDemo() {
   const task = (p, name, status, extra = {}) => db.insert('tempo_tasks', { project_id: pr[p].id, parent_id: null, name, status_id: st('work', status), status_inherited: extra.inh ?? false, deadline: extra.deadline || null, notes: extra.notes || '', order: extra.order || 0, work_type_id: extra.wt ? wt(extra.wt) : null }, true);
   const sub = (t, name, status, inh = false) => db.insert('tempo_tasks', { project_id: t.project_id, parent_id: t.id, name, status_id: st('work', status), status_inherited: inh, deadline: null, notes: '', order: 0 }, true);
   const t1 = task('Rótulos linha Maracatu', 'Conceito e moodboard', 'Concluído', { wt: 'Direção de arte', order: 0 });
-  const t2 = task('Rótulos linha Maracatu', 'Ilustração dos 4 rótulos', 'Em andamento', { wt: 'Ilustração 2D', order: 1, deadline: D(5) });
-  sub(t2, 'Rótulo Baque Virado', 'Concluído'); const s2b = sub(t2, 'Rótulo Loa', 'Em andamento'); sub(t2, 'Rótulo Calunga', 'A fazer'); sub(t2, 'Rótulo Estandarte', 'A fazer');
+  const t2 = task('Rótulos linha Maracatu', 'Ilustração dos 4 rótulos', 'Iniciado', { wt: 'Ilustração 2D', order: 1, deadline: D(5) });
+  sub(t2, 'Rótulo Baque Virado', 'Concluído'); const s2b = sub(t2, 'Rótulo Loa', 'Iniciado'); sub(t2, 'Rótulo Calunga', 'A fazer'); sub(t2, 'Rótulo Estandarte', 'A fazer');
   const t3 = task('Rótulos linha Maracatu', 'Arte-final e fechamento', 'A fazer', { wt: 'Design gráfico', order: 2 });
   const t4 = task('Campanha Conta Jovem — KV', 'Key visual', 'Aprovação', { wt: 'Direção de arte', inh: true });
   const t5 = task('Campanha Conta Jovem — KV', 'Desdobramentos redes sociais', 'Aprovação', { wt: 'Design gráfico', inh: true });
   const t6 = task('Vinheta Festival 2027', 'Storyboard', 'Concluído', { wt: 'Motion graphics' });
-  const t7 = task('Vinheta Festival 2027', 'Animação 30s', 'Em andamento', { wt: 'Animação 2D', deadline: D(14) });
-  sub(t7, 'Cena abertura', 'Em andamento', true); sub(t7, 'Cena passistas', 'A fazer'); sub(t7, 'Assinatura', 'A fazer');
+  const t7 = task('Vinheta Festival 2027', 'Animação 30s', 'Iniciado', { wt: 'Animação 2D', deadline: D(14) });
+  sub(t7, 'Cena abertura', 'Iniciado', true); sub(t7, 'Cena passistas', 'A fazer'); sub(t7, 'Assinatura', 'A fazer');
   const t8 = task('Embalagens picolé verão', 'Layout das embalagens', 'Aguardando cliente', { wt: 'Design gráfico', inh: true });
   const t9 = task('Identidade visual Sebo Azul', 'Logotipo', 'Concluído', { wt: 'Branding / marcas', inh: true });
   const t10 = task('Identidade visual Sebo Azul', 'Manual da marca', 'Concluído', { wt: 'Branding / marcas', inh: true });

@@ -20,7 +20,7 @@ const PCOLS = {
   client:   { label: 'Cliente', ico: 'users', w: 210, sort: p => clientOf(p)?.name || '', cell: p => clientTag(clientOf(p)), edit: projEdit.client },
   name:     { label: 'Projeto', ico: 'text', w: 300, sort: p => p.name, cell: p => `<span class="cell-name"><span class="ct">${esc(p.name)}</span>${openBtn('proj-open', p.id)}</span>`, cls: 'name', edit: projEdit.name },
   deadline: { label: 'Prazo', ico: 'cal', w: 120, sort: p => p.deadline || '9999', cell: p => deadlineCell(p), edit: projEdit.deadline },
-  status:   { label: 'Status', ico: 'spin', w: 160, sort: p => db.get('tempo_status_options', p.status_id)?.order ?? 99, cell: p => statusTag(p.status_id), edit: projEdit.status },
+  status:   { label: 'Status', ico: 'spin', w: 160, sort: p => db.get('tempo_status_options', p.status_id)?.order ?? 99, cell: p => statusTag(p.status_id, true, { project: p }), edit: projEdit.status },
   pay:      { label: 'Pagamento', ico: 'arrowIn', w: 130, sort: p => db.get('tempo_status_options', p.payment_status_id)?.order ?? 99, cell: p => payTag(p, false), edit: projEdit.pay },
   budget:   { label: 'Orçamento', ico: 'hash', w: 140, money: true, sort: p => Number(p.budget) || 0, val: p => Number(p.budget) || 0, cell: p => fmtMoney(p.budget), edit: projEdit.budget },
   remaining:{ label: 'Valor restante', ico: 'hash', w: 140, money: true, sort: p => remainingOf(p) || 0, val: p => remainingOf(p) || 0, cell: p => { const r = remainingOf(p); return r ? fmtMoney(r) : ''; }, edit: projEdit.remaining },
@@ -196,7 +196,7 @@ function projectList(list) {
   return `<div class="list">${[...list].sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999')).map(p => `
     <div class="li" data-act="proj-open" data-id="${p.id}">
       <div class="grow"><div class="meta">${clientTag(clientOf(p))}</div><div class="t" style="margin-top:2px">${esc(p.name)}</div></div>
-      <div class="meta">${statusTag(p.status_id)}${payTag(p, false)}${p.deadline ? `<span class="row" style="gap:4px">${icon('cal', 'ico')}${deadlineCell(p)}</span>` : ''}<span class="mono" style="min-width:96px;text-align:right">${fmtMoney(p.budget) || '—'}</span></div>
+      <div class="meta">${statusTag(p.status_id, true, { project: p })}${payTag(p, false)}${p.deadline ? `<span class="row" style="gap:4px">${icon('cal', 'ico')}${deadlineCell(p)}</span>` : ''}<span class="mono" style="min-width:96px;text-align:right">${fmtMoney(p.budget) || '—'}</span></div>
     </div>`).join('')}</div>`;
 }
 

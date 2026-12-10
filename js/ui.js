@@ -74,9 +74,21 @@ function tag(name, color, opts = {}) {
 /* cor da letra: opcional, guardada à parte (não entra na paleta). Sem escolha = padrão do tema. */
 const partyFg = (kind, id) => (db.setting('textColors', {}) || {})[`${kind}:${id}`] || null;
 function setPartyFg(kind, id, c) { const m = { ...(db.setting('textColors', {}) || {}) }; const k = `${kind}:${id}`; if (c) m[k] = c; else delete m[k]; db.setSetting('textColors', m); db.emit(); }
-/* V3.04.76 (Tulio): status de trabalho "Em andamento" = pílula branca com contorno e texto vermelhos e bolinha vermelha piscando. */
-const statusAndCls = (s) => s && s.kind === 'work' && /^em andamento$/i.test((s.name || '').trim()) ? 'st-and' : '';
-function statusTag(id, pill = true) { const s = db.get('tempo_status_options', id); return s ? tag(s.name, s.color, { pill, cls: statusAndCls(s) }) : '<span class="faint">—</span>'; }
+/* V3.04.77 (Tulio): "Iniciado" = tarefa/projeto que já tem sessões mas não foi concluído (status que você escolhe).
+   "Em andamento" NÃO é status: aparece no lugar dele só enquanto há sessão gravando naquela tarefa/projeto
+   (pílula branca, contorno e texto vermelhos, bolinha vermelha piscando). Pausou ou encerrou: volta a mostrar o status. */
+function statusLive(ent) {
+  if (!ent || typeof openEntries !== 'function') return false;
+  const run = openEntries().filter(e => e.state === 'running'); if (!run.length) return false;
+  if (ent.task) return run.some(e => e.task_id === ent.task.id || (e.task_id && db.get('tempo_tasks', e.task_id)?.parent_id === ent.task.id));
+  if (ent.project) return run.some(e => e.project_id === ent.project.id);
+  return false;
+}
+function statusLiveTag(id, ent, pill = true) {
+  const s = db.get('tempo_status_options', id); if (!s || s.kind !== 'work' || ['done', 'cancelled'].includes(s.category)) return '';
+  return statusLive(ent) ? tag('Em andamento', s.color, { pill, cls: 'st-and' }) : '';
+}
+function statusTag(id, pill = true, ent = null) { const live = ent ? statusLiveTag(id, ent, pill) : ''; if (live) return live; const s = db.get('tempo_status_options', id); return s ? tag(s.name, s.color, { pill }) : '<span class="faint">—</span>'; }
 function wtTag(id) { const w = db.get('tempo_work_types', id); return w ? tag(w.name, w.color) : ''; }
 function clientTag(c, opts = {}) {
   if (!c) return '<span class="faint">—</span>';
