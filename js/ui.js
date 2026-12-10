@@ -69,12 +69,14 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 function tag(name, color, opts = {}) {
   if (!name) return '<span class="faint">—</span>';
-  return `<span class="tag tg ${opts.pill ? 'pill' : ''} ${opts.upper ? 'upper' : ''}" style="${cssTb(color)}${opts.fg ? ';color:' + opts.fg : ''}">${esc(name)}</span>`;
+  return `<span class="tag tg ${opts.pill ? 'pill' : ''} ${opts.upper ? 'upper' : ''}${opts.cls ? ' ' + opts.cls : ''}" style="${cssTb(color)}${opts.fg ? ';color:' + opts.fg : ''}">${esc(name)}</span>`;
 }
 /* cor da letra: opcional, guardada à parte (não entra na paleta). Sem escolha = padrão do tema. */
 const partyFg = (kind, id) => (db.setting('textColors', {}) || {})[`${kind}:${id}`] || null;
 function setPartyFg(kind, id, c) { const m = { ...(db.setting('textColors', {}) || {}) }; const k = `${kind}:${id}`; if (c) m[k] = c; else delete m[k]; db.setSetting('textColors', m); db.emit(); }
-function statusTag(id, pill = true) { const s = db.get('tempo_status_options', id); return s ? tag(s.name, s.color, { pill }) : '<span class="faint">—</span>'; }
+/* V3.04.76 (Tulio): status de trabalho "Em andamento" = pílula branca com contorno e texto vermelhos e bolinha vermelha piscando. */
+const statusAndCls = (s) => s && s.kind === 'work' && /^em andamento$/i.test((s.name || '').trim()) ? 'st-and' : '';
+function statusTag(id, pill = true) { const s = db.get('tempo_status_options', id); return s ? tag(s.name, s.color, { pill, cls: statusAndCls(s) }) : '<span class="faint">—</span>'; }
 function wtTag(id) { const w = db.get('tempo_work_types', id); return w ? tag(w.name, w.color) : ''; }
 function clientTag(c, opts = {}) {
   if (!c) return '<span class="faint">—</span>';
