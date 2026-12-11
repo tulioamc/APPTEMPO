@@ -933,8 +933,10 @@ const PJ_NOMES_ASS = /adobe|magnific|freepik|anthropic|claude\.?ai|\bclaude\b|op
 const PJ_NOMES_IMP = /f[eê]nix|das[- ]?simples|simples nacional|\bmei\b|receita federal|\bdarf\b|pref(eitura)?\.? ?mun|munic[ií]pio do recife/i;   // PJBank não é PJ (pedido do Tulio, 10/12/2026)
 // Material de trabalho comprado em loja: conta como PJ, mas a categoria fica a que você escolher.
 const PJ_NOMES_MAT = /kalunga|\bnagem\b/i;
+// A mensalidade da Fênix sai pelo PJBank (~R$ 214/mês): esse valor conta como PJ; outros pagamentos ao PJBank ficam como estão.
+const bankFenixPjbank = (t) => /pjbank/i.test(`${t.counterpart || ''} ${t.memo || ''}`) && Math.abs(Number(t.amount)) >= 200 && Math.abs(Number(t.amount)) <= 250;
 const bankPjSempre = (t) => t.scope !== 'interna' && (
-  ((t.flow === 'out' || /iof de volta/i.test(t.memo || '')) && !t.biz_entity && t.entity !== 'pj' && (PJ_NOMES_ASS.test(`${t.counterpart || ''} ${t.memo || ''}`) || PJ_NOMES_IMP.test(`${t.counterpart || ''} ${t.memo || ''}`) || PJ_NOMES_MAT.test(`${t.counterpart || ''} ${t.memo || ''}`)))
+  ((t.flow === 'out' || /iof de volta/i.test(t.memo || '')) && !t.biz_entity && t.entity !== 'pj' && (PJ_NOMES_ASS.test(`${t.counterpart || ''} ${t.memo || ''}`) || PJ_NOMES_IMP.test(`${t.counterpart || ''} ${t.memo || ''}`) || PJ_NOMES_MAT.test(`${t.counterpart || ''} ${t.memo || ''}`) || bankFenixPjbank(t)))
   || (t.flow === 'in' && t.category === 'Freelas' && (t.biz_entity || t.entity) !== 'pj'));   // Freela recebido é sempre da empresa
 const bankCats = () => [...new Set([...BANK_CATS, ...db.setting('bankCats', [])])];
 // Sugestão automática pelo nome do estabelecimento. Só sugere; quem confirma é você.
