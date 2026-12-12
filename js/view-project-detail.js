@@ -82,7 +82,7 @@ function projectDrawer(id, st) {
   return `<div class="dh project-drawer-head"${headStyle}><h2${p.name.length > 15 ? ' class="pd-2l"' : ''}>${esc(p.name)}</h2><div class="pd-h-dir"><div class="pd-h-chips project-drawer-tags">${chipAg}${chipCli}</div>
     <button class="btn icon" data-x="track" aria-label="Registrar tempo" data-tip="Começar a registrar tempo neste projeto">${PD_ICO.playH}</button><button class="btn icon" data-x="edit-project" aria-label="Editar dados" data-tip="Editar os dados do projeto">${PD_ICO.edit}</button>${typeof iaTopHTML === 'function' ? '<button class="btn icon pd-ia" data-act="ia-modal" aria-label="Perguntar ao Intelligence" data-tip="Perguntar ao Intelligence sobre este projeto (criar tarefas, prazos, mudar o que precisar, sempre com confirmação)">' + icon('faisca') + '</button>' : ''}<button class="btn icon" data-act="close-layer" aria-label="Fechar" data-tip="Fechar o projeto">${PD_ICO.close}</button></div></div>
   <div class="tabs" role="tablist">${tabs.map(([k, lab]) => `<button class="${st.tab === k ? 'on' : ''}" data-tab="${k}" role="tab">${lab}</button>`).join('')}</div>
-  <div class="db">${body}</div>
+  <div class="db" data-aba="${st.tab}">${body}</div>
   <div class="df"><button class="btn danger solid left" data-x="del-project" data-tip="Excluir o projeto e seus dados">${PD_ICO.trash} Excluir</button><button class="btn pd-f-cal" data-act="pd-cal" data-id="${p.id}" data-tip="Abrir o Calendário na semana deste projeto">${PD_ICO.cal} Ver no Calendário</button>${st.tab === 'tasks' ? `<button class="btn pd-f-flow" data-x="open-flow" data-id="${p.id}" data-tip="Ver as tarefas deste projeto como fluxo em nós">Ver fluxo em nós</button>` : ''}<span class="grow"></span><button class="btn" data-x="archive" data-tip="Arquivar este projeto">${p.archived ? 'Desarquivar' : 'Arquivar'}</button><button class="btn" data-x="edit-project" data-tip="Editar os dados do projeto">Editar dados</button></div>`;
 }
 
@@ -271,24 +271,48 @@ function pdOverview(p, areaHtml = '') {
     <div class="kpi"><span class="k">Recebido</span><span class="v">${fmtMoney0(paidOf(p))}</span><span class="s">${p.budget ? 'de ' + fmtMoney(p.budget) : 'sem orçamento'}</span></div>
     <div class="kpi"><span class="k">Ajustes</span><span class="v">${revs}</span><span class="s">${p.revisions_included ?? 0} incluídas${revs > (p.revisions_included ?? 0) ? ` · <b style="color:var(--warn)">${revs - (p.revisions_included ?? 0)} extra</b>` : ''}</span></div>
   </div>
-  <div class="props">
-    <span class="k">Status</span><div>${comboBtn('work', p.status_id, 'proj-status', p.id, { ent: { project: p } })} <span class="small faint">propaga para tarefas que herdam</span></div>
-    <span class="k">Pagamento</span><div>${comboBtn('payment', p.payment_status_id, 'proj-pay', p.id)}</div>
-    <span class="k">Tipo de trabalho</span><div>${comboBtn('wt', p.work_type_id, 'proj-wt', p.id)} <span class="small faint">tarefas herdam; mudar uma tarefa não muda o projeto</span></div>
-    <span class="k">Prazo atual</span><div class="row" data-dias-wrap><input type="date" class="input sm" value="${p.deadline || ''}" data-pd="deadline">${emDiasHTML(false)} ${deadlineCell(p)}</div>
-    <span class="k">Prazo original</span><div class="row"><input type="date" class="input sm" value="${p.deadline_original || ''}" data-pd="orig" aria-label="Prazo original"> ${changes.length ? `<span class="small muted">· ${changes.length} adiamento(s)</span>` : ''}</div>
-    <span class="k">Entrega</span><div>${p.sent_at ? fmtDateTime(p.sent_at) : '—'} ${del ? (del.late ? `<span class="tag c-red">${del.days} dia(s) de atraso</span>` : `<span class="tag c-green">no prazo</span>`) : ''}</div>
-    <span class="k">Observação</span><div class="muted">${esc(p.notes || '—')}</div>
-    ${p.description ? `<span class="k">Descrição</span><div class="muted">${esc(p.description)}</div>` : ''}
-  </div>
+  <div class="panel pd-ov-dados"><div class="panel-b">
+    <div class="pd-ov-l"><span class="k" data-tip="Muda também as tarefas que herdam o status">Status</span><div>${comboBtn('work', p.status_id, 'proj-status', p.id, { ent: { project: p } })}</div></div>
+    <div class="pd-ov-l"><span class="k">Pagamento</span><div>${comboBtn('payment', p.payment_status_id, 'proj-pay', p.id)}</div></div>
+    <div class="pd-ov-l"><span class="k" data-tip="As tarefas herdam; mudar uma tarefa não muda o projeto">Tipo de trabalho</span><div>${comboBtn('wt', p.work_type_id, 'proj-wt', p.id)}</div></div>
+    <div class="pd-ov-l"><span class="k">Prazo</span><div class="row" data-dias-wrap><input type="date" class="input sm" value="${p.deadline || ''}" data-pd="deadline" aria-label="Prazo">${p.deadline ? emDiasHTML(false) : ''}${pdPrazoTag(p)}</div></div>
+    ${p.deadline_original && p.deadline_original !== p.deadline ? `<div class="pd-ov-l"><span class="k">Prazo original</span><div class="row"><input type="date" class="input sm" value="${p.deadline_original}" data-pd="orig" aria-label="Prazo original">${changes.length ? `<span class="tag pill">${changes.length} ${changes.length > 1 ? 'adiamentos' : 'adiamento'}</span>` : ''}</div></div>` : ''}
+    ${p.sent_at ? `<div class="pd-ov-l"><span class="k">Entrega</span><div class="row"><span>${fmtDateTime(p.sent_at)}</span>${del ? (del.late ? `<span class="tag c-red">${del.days} dia(s) de atraso</span>` : `<span class="tag c-green">no prazo</span>`) : ''}</div></div>` : ''}
+    ${p.notes ? `<div class="pd-ov-l"><span class="k">Observação</span><div>${esc(p.notes)}</div></div>` : ''}
+    ${p.description ? `<div class="pd-ov-l"><span class="k">Descrição</span><div>${esc(p.description)}</div></div>` : ''}
+  </div></div>
   ${areaHtml}
-  ${changes.length ? `<div class="stack" style="gap:6px"><span class="lbl">Alterações de prazo</span><div class="timeline">${changes.map(d => `<div class="tl"><span class="w">${fmtDate(d.at)}</span><span class="b"></span><span>${fmtDate(d.from)} → <b>${d.to ? fmtDate(d.to) : 'sem prazo'}</b>${d.reason ? ` <span class="muted">— ${esc(d.reason)}</span>` : ''} <button class="btn sm icon ghost" data-x="del-change" data-id="${d.id}" aria-label="Apagar alteração" data-tip="Apagar esta alteração do histórico">${icon('trash')}</button></span></div>`).join('')}</div></div>` : ''}
+  ${changes.length ? `<div class="panel pd-ov-prazos"><div class="panel-h"><h3>Alterações de prazo</h3></div><div class="panel-b">${changes.map(d => `<div class="pd-ov-l"><span class="k">${fmtDate(d.at)}</span><div class="row"><span>${fmtDate(d.from)} → <b>${d.to ? fmtDate(d.to) : 'sem prazo'}</b>${d.reason ? ` <span class="muted">· ${esc(d.reason)}</span>` : ''}</span><button class="btn sm icon" data-x="del-change" data-id="${d.id}" aria-label="Apagar alteração" data-tip="Apagar esta alteração do histórico">${icon('trash')}</button></div></div>`).join('')}</div></div>` : ''}
   ${orcadoRealizadoHTML(p)}
-  <div class="panel"><div class="panel-h"><h3>Marcos do projeto</h3></div><div class="panel-b stack">
-    <div class="grid2">${MILESTONES.map(([k, lab]) => `<div class="field"><label for="ms-${k}">${lab}</label><input id="ms-${k}" type="datetime-local" class="input sm ms-in" value="${toLocalInput(p[k])}" data-pd="ms" data-k="${k}"></div>`).join('')}</div>
-    <div class="stack" style="gap:4px"><span class="lbl">Intervalos entre etapas</span>
-      ${INTERVALS.map(([x, y, lab]) => { const d = daysBetween(p[x], p[y]); return `<div class="row between small"><span class="muted">${lab}</span><span class="mono">${d === null ? '—' : d + ' dia(s)'}</span></div>`; }).join('')}
-    </div>
+  ${pdMarcosHTML(p)}`;
+}
+/* V3.04.89 — prazo: só a etiqueta de atraso ou de "hoje" (a data já está no campo) */
+function pdPrazoTag(p) {
+  if (!p.deadline || ['done', 'cancelled'].includes(statusCat(p.status_id))) return '';
+  const d = daysBetween(ymd(new Date()), p.deadline);
+  if (d < 0) return `<span class="tag c-red">${-d} ${-d > 1 ? 'dias' : 'dia'} de atraso</span>`;
+  if (d === 0) return '<span class="tag c-red">hoje</span>';
+  return '';
+}
+/* V3.04.89 — campo de data e hora: data dd/mm/aaaa + hora 00:00 curta (nada de datetime-local) */
+function dataHoraHTML(iso, attrs = '', lab = '') {
+  const d = iso ? new Date(iso) : null;
+  return `<span class="dh-par row" ${attrs}><input type="date" class="input sm dh-d" value="${d ? ymd(d) : ''}" aria-label="${esc(lab || 'Data')}"><input type="text" inputmode="numeric" maxlength="5" placeholder="00:00" autocomplete="off" class="input sm hora dh-h" value="${d ? pad(d.getHours()) + ':' + pad(d.getMinutes()) : ''}" aria-label="Hora"></span>`;
+}
+function dataHoraLer(par) {
+  const d = par && par.querySelector('.dh-d')?.value; if (!d) return null;
+  const h = (par.querySelector('.dh-h')?.value || '').match(/^(\d{1,2}):(\d{2})$/);
+  return new Date(`${d}T${h ? pad(+h[1]) + ':' + h[2] : '00:00'}`).toISOString();
+}
+/* V3.04.89 — Marcos: só os que têm data; os outros viram botões "+ Nome". Intervalos só quando as duas datas existem. */
+function pdMarcosHTML(p) {
+  const tem = MILESTONES.filter(([k]) => p[k]), falta = MILESTONES.filter(([k]) => !p[k]);
+  const ints = INTERVALS.map(([x, y, lab]) => [lab, daysBetween(p[x], p[y])]).filter(([, d]) => d !== null);
+  const linha = ([k, lab], vazio) => `<div class="pd-ov-l pd-ms" data-ms="${k}" ${vazio ? 'hidden' : ''}><span class="k">${lab}</span><div class="row">${dataHoraHTML(p[k], `data-pd="ms" data-k="${k}"`, lab)}<button class="btn sm icon" data-x="ms-limpar" data-k="${k}" aria-label="Apagar marco" data-tip="Apagar este marco">${icon('x')}</button></div></div>`;
+  return `<div class="panel pd-ov-marcos"><div class="panel-h"><h3>Marcos do projeto</h3></div><div class="panel-b">
+    ${tem.map(m => linha(m, false)).join('')}${falta.map(m => linha(m, true)).join('')}
+    ${falta.length ? `<div class="row pd-ms-add">${falta.map(([k, lab]) => `<button class="btn sm" data-x="ms-add" data-k="${k}">${icon('plus')} ${lab}</button>`).join('')}</div>` : ''}
+    ${ints.length ? `<div class="pd-ms-int"><span class="lbl">Intervalos entre etapas</span>${ints.map(([lab, d]) => `<div class="pd-ov-l"><span class="k">${lab}</span><div class="num">${d} ${d === 1 ? 'dia' : 'dias'}</div></div>`).join('')}</div>` : ''}
   </div></div>`;
 }
 
@@ -427,7 +451,7 @@ function pdRevisions(p) {
   <form class="panel" data-form="add-rev"><div class="panel-h"><h3>Novo pedido de ajuste</h3></div><div class="panel-b stack">
     <div class="field"><label for="rv-desc">O que foi pedido *</label><textarea id="rv-desc" class="input" name="description" required></textarea></div>
     <div class="field"><label for="rv-tk">Tarefa que será ajustada</label><select id="rv-tk" class="input" name="task_id"><option value="">Nenhuma (ajuste geral)</option>${tasksOf(p.id).filter(x => !x.parent_id && !ADJUST_RE.test(x.name)).map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div>
-    <div class="grid2"><div class="field"><label for="rv-by">Quem pediu</label><input id="rv-by" class="input" name="requested_by"></div><div class="field"><label for="rv-at">Data do pedido</label><input id="rv-at" type="datetime-local" class="input" name="requested_at" value="${toLocalInput(nowISO())}"></div></div>
+    <div class="grid2"><div class="field"><label for="rv-by">Quem pediu</label><input id="rv-by" class="input" name="requested_by"></div><div class="field"><span class="lbl">Data do pedido</span>${dataHoraHTML(nowISO(), 'data-rv-at', 'Data do pedido')}</div></div>
     <div><button class="btn primary">${icon('plus')} Registrar ajuste ${rs.length + 1}</button></div></div></form>`;
 }
 
@@ -457,7 +481,7 @@ function pdFinance(p) {
     <div class="field"><label for="pd-bud">Orçamento</label><input id="pd-bud" class="input mono" ${moneyAttrs(p.budget)} data-pd="budget"></div>
     <div class="field"><label for="pd-rem">Valor restante manual</label><input id="pd-rem" class="input mono" ${moneyAttrs(p.remaining_override)} placeholder="Automático" data-pd="remaining"><span class="hint">Use quando houver acordo diferente (ex.: valor líquido). Vazio = automático.</span></div>
     <div class="field"><span class="lbl">Status do pagamento</span><div>${comboBtn('payment', p.payment_status_id, 'proj-pay', p.id)}</div><span class="hint">Independente do status do trabalho.</span></div>
-    <div class="field"><label for="pd-inv">Nota fiscal emitida em</label><input id="pd-inv" type="datetime-local" class="input" value="${toLocalInput(p.invoice_at)}" data-pd="ms" data-k="invoice_at"></div>
+    <div class="field"><span class="lbl">Nota fiscal emitida em</span>${dataHoraHTML(p.invoice_at, 'data-pd="ms" data-k="invoice_at"', 'Nota fiscal emitida em')}</div>
   </div>
   ${previsoesProjetoHTML(p)}
   <div class="panel"><div class="panel-h"><h3>Pagamentos recebidos</h3></div><div class="panel-b tight">
@@ -610,6 +634,8 @@ function bindProjectDrawer(ly, id, st) {
     if (x === 'add-adjust') { const t = db.get('tempo_tasks', bid); let revId = null; const ab = pedidosAbertos(t.project_id);
       if (ab.length) { const r0 = ab[0]; if (await confirmBox({ title: 'Faz parte de qual pedido?', body: `O projeto já tem o <b>Ajuste ${r0.number}</b> em aberto: ${esc(r0.description)}. Este ajuste é do mesmo pedido do cliente?`, ok: `Sim, no Ajuste ${r0.number}`, no: 'Não, é outro pedido' })) revId = r0.id; }
       const nt = createAdjustTask(t, null, 'Registrado manualmente', revId); setTimeout(() => { const ins = $$('[data-pd="tdl"]', ly.box).find(i => i.dataset.id === nt.id); ins?.focus(); }, 30); }
+    if (x === 'ms-add') { const r = ly.box.querySelector(`.pd-ms[data-ms="${b.dataset.k}"]`); if (r) { r.hidden = false; b.remove(); r.querySelector('.dh-d')?.focus(); } return; }
+    if (x === 'ms-limpar') { db.update('tempo_projects', id, { [b.dataset.k]: null }); return ly.refresh(); }
     if (x === 'del-change') { if (!await confirmBox({ title: 'Apagar esta alteração?', body: 'Remove só a linha do histórico de prazo. O prazo atual não muda.', ok: 'Apagar', danger: true })) return; db.remove('tempo_deadline_changes', bid, true); ly.refresh(); toast('Alteração apagada'); }
     if (x === 'inherit') resetTaskInheritance(db.get('tempo_tasks', bid));
     if (x === 'tk-resolver') return tkResolver(bid);
@@ -687,7 +713,7 @@ function bindProjectDrawer(ly, id, st) {
     if (kind === 'add-rev') {
       if (!f.description.trim()) return toast('Descreva o pedido de ajuste.');
       const orig = f.task_id ? db.get('tempo_tasks', f.task_id) : null;
-      const { rv, nt } = criarAjuste({ t: orig, project_id: id, descricao: f.description.trim(), quem: f.requested_by, quando: fromLocalInput(f.requested_at) || nowISO() });
+      const { rv, nt } = criarAjuste({ t: orig, project_id: id, descricao: f.description.trim(), quem: f.requested_by, quando: dataHoraLer(form.querySelector('[data-rv-at]')) || nowISO() });
       toast(`Ajuste ${rv.number} registrado e criado na gaveta: “${nt.name}”`);
     }
     if (kind === 'add-pay') {
@@ -799,7 +825,7 @@ function bindProjectDrawer(ly, id, st) {
       if (reason === null) { el.value = pr.deadline || ''; return; }
       changeDeadline(pr, el.value, reason); toast('Prazo alterado e guardado no histórico');
     }
-    if (k === 'ms') { const label = MILESTONES.find(m => m[0] === el.dataset.k)?.[1]; quiet({ [el.dataset.k]: fromLocalInput(el.value) }); if (el.value) logEvent('project', id, 'milestone', `${label}: ${fmtDateTime(fromLocalInput(el.value))}`); ly.refresh(); }
+    if (k === 'ms') { const v = dataHoraLer(el); const label = MILESTONES.find(m => m[0] === el.dataset.k)?.[1]; quiet({ [el.dataset.k]: v }); if (v) logEvent('project', id, 'milestone', `${label}: ${fmtDateTime(v)}`); ly.refresh(); }
     if (k === 'budget') { quiet({ budget: moneyVal(el) }); logEvent('project', id, 'budget', `Orçamento: ${fmtMoney(moneyVal(el)) || 'removido'}`); ly.refresh(); }
     if (k === 'remaining') { quiet({ remaining_override: moneyVal(el) }); ly.refresh(); }
     if (k === 'orig') { quiet({ deadline_original: el.value || null }); logEvent('project', id, 'deadline_original', `Prazo original: ${el.value ? fmtDate(el.value) : 'removido'}`); ly.refresh(); toast('Prazo original corrigido'); }

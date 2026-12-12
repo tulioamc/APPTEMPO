@@ -1426,3 +1426,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.04.86 — A tarefa fixa de Reuniões não conta para nenhum deadline: deadline com todas as tarefas concluídas ou canceladas fica entregue (Nuvem Chat "ARG - Envio V01").
 - V3.04.87 — Gaveta do projeto mais larga: vai até um pouco antes do meio da tela (55% da largura), com mais espaço para os nomes das tarefas.
 - V3.04.88 — Gaveta do projeto em meio termo: 48% da largura da tela (55% ficou demais).
+- V3.04.89 — Gaveta do projeto: Visão geral refeita em linhas (só mostra o que tem dado; marcos vazios viram botões "+ Nome"; intervalos só com as duas datas); campos de data e hora longos (datetime-local) trocados por data dd/mm/aaaa + hora 00:00 em Marcos, Nota fiscal e Data do pedido de ajuste; texto maior nas abas Tempo, Visão geral, Ajustes, Financeiro e Histórico.

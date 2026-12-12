@@ -6329,3 +6329,54 @@ html.v3 .project-drawer .tk-det .tkd-sec { max-width:1320px; }
   html.v3 .project-drawer .tk-reuniao .tk-t1 { width:218px !important; }
   html.v3 .project-drawer .tk:not(.sub) > .tk-l > .tk-st .combo-btn .tag { min-height:46px !important; padding:0 20px !important; font:500 22px/46px Sora, var(--font-ui), sans-serif !important; }
 }
+
+/* V3.04.89 — Gaveta do projeto: abas Tempo, Visão geral, Ajustes, Financeiro e Histórico na escala da aba Tarefas
+   (o desenho tem 1440 de largura e é reduzido pelo zoom; o texto base sobe para 22px nele). Visão geral refeita em linhas. */
+@media (min-width:861px) {
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) { font-size:24px; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) :is(.small, .muted, .faint, .hint, .lbl, .panel-b .small, .panel-b .muted) { font-size:.9em; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) .panel-h h3 { font:700 26px/1.27 Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) .kpi .k, html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) .kpi .s { font-size:22px; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) .kpi .v { font-size:34px; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) .btn.sm:not(.icon) { height:2.1em; min-height:2.1em; padding:0 .9em; font-size:.9em; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) :is(.act-chip, .pm-lbl, .tag) { font-size:.9em; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) .act-chip .faint { font-size:1em; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) { --entry-cols: 7.6em minmax(0,1fr) 7em 5em 1.6em; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) .entry .when { font-size:.9em; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) :is(.btn.sm:not(.icon), .seg > button, .seg > .btn) { font-size:20px !important; height:2.1em; min-height:2.1em; padding:0 .9em; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) .btn:not(.sm):not(.icon) { font-size:21px !important; height:2.3em; min-height:2.3em; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) :is(.input, select.input) { font-size:21px; min-height:2.3em; height:auto; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) .input.sm { font-size:21px; height:2.1em; min-height:2.1em; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) :is(.field > label, .pm-lbl, .pm-lbl .mono, .act-sec > .muted, .lbl .faint, .bar-row .val, .entry .what .p, .tl .w, table.grid th, table.grid td, .check .faint, .pm-lbl .mono, .pm-txt, .act-sec > .muted, .small, .muted, .faint, .hint, .lbl, .tag, .act-chip, .pm-lbl, .panel-b .small, .panel-b .muted, .panel-h h3 .small, .entry .when, .pd-area-view) { font-size:21px; }
+  html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) .panel-h h3, html.v3 .project-drawer .db:not([data-aba="tasks"]):not([data-aba="content"]):not([data-aba="revisions"]) .panel-h > h3 { font:700 26px/1.27 Sora, var(--font-ui), sans-serif; }
+}
+html.v3 .project-drawer :is(.pd-ov-dados, .pd-ov-marcos, .pd-ov-prazos) { border:0; border-radius:42px; background:#fff; box-shadow:none; overflow:visible; }
+html.v3 .project-drawer :is(.pd-ov-dados, .pd-ov-marcos, .pd-ov-prazos) .panel-h { padding:.9em .9em; border-bottom:2px solid #f1f1ef; }
+html.v3 .project-drawer :is(.pd-ov-dados, .pd-ov-marcos, .pd-ov-prazos) .panel-b { padding:.4em .9em; display:flex; flex-direction:column; }
+html.v3 .project-drawer .pd-ov-l { display:grid; grid-template-columns:10em minmax(0,1fr); align-items:center; gap:.4em 1em; min-height:3.2em; padding:.45em 0; box-sizing:border-box; }
+html.v3 .project-drawer .pd-ov-l[hidden] { display:none; }
+html.v3 .project-drawer .pd-ov-l + .pd-ov-l { border-top:2px solid #f1f1ef; }
+html.v3 .project-drawer .pd-ov-l > .k { color:var(--fg-2); font-weight:500; }
+html.v3 .project-drawer .pd-ov-l > div { min-width:0; }
+html.v3 .project-drawer .pd-ov-l .row { gap:.45em; flex-wrap:wrap; align-items:center; }
+html.v3 .project-drawer .pd-ov-l .input.sm, html.v3 .project-drawer .dh-par .input.sm { height:2.1em; min-height:2.1em; font-size:1em; padding:0 .8em; }
+html.v3 .project-drawer .pd-ov-l input[type="date"], html.v3 .project-drawer .dh-par input[type="date"] { width:9.2em; }
+html.v3 .project-drawer .dh-par { gap:.45em; flex-wrap:nowrap; }
+html.v3 .project-drawer .dh-par .hora { width:4.6em; text-align:center; }
+html.v3 .project-drawer .pd-ov-l .em-dias-x { font-size:1em; }
+html.v3 .project-drawer .pd-ov-l .em-dias-x .input.sm { width:3.4em; }
+html.v3 .project-drawer .pd-ov-l .tag { font-size:.9em; padding:.25em .8em; }
+html.v3 .project-drawer .pd-ov-l .btn.sm.icon { width:2.1em; height:2.1em; min-width:2.1em; min-height:2.1em; }
+html.v3 .project-drawer .pd-ov-l .btn.sm.icon svg { width:.8em; height:.8em; }
+html.v3 .project-drawer .pd-ov-l .num { font-variant-numeric:tabular-nums; }
+html.v3 .project-drawer .pd-ms-add { flex-wrap:wrap; gap:.45em; padding:.7em 0; border-top:2px solid #f1f1ef; }
+html.v3 .project-drawer .pd-ms:not([hidden]) ~ .pd-ms-add, html.v3 .project-drawer .pd-ms-add:first-child { border-top:2px solid #f1f1ef; }
+html.v3 .project-drawer .pd-ms-add .btn.sm { height:2.1em; min-height:2.1em; font-size:.9em; padding:0 .9em; gap:.35em; }
+html.v3 .project-drawer .pd-ms-add .btn.sm:hover { background:#121212; color:#fff; }
+html.v3 .project-drawer .pd-ms-int { display:flex; flex-direction:column; padding:.6em 0 .4em; border-top:2px solid #f1f1ef; }
+html.v3 .project-drawer .pd-ms-int > .lbl { color:var(--fg-2); font-weight:600; padding-bottom:.2em; }
+html.v3 .project-drawer .pd-ms-int .pd-ov-l { min-height:2.4em; grid-template-columns:14em minmax(0,1fr); }
+html.v3 .project-drawer .pd-ms-int .pd-ov-l > .k { font-weight:400; }
+@media (max-width:600px) {
+  html.v3 .project-drawer .pd-ov-l, html.v3 .project-drawer .pd-ms-int .pd-ov-l { grid-template-columns:minmax(0,1fr); gap:.3em; padding:.6em 0; }
+}
