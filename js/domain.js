@@ -339,11 +339,12 @@ function projSequencia(pid) {
   return out;
 }
 /* Entrega que vale para cada tarefa (a primeira entrega abaixo dela na lista): { tid: entrega } */
+/* V3.04.86 (Tulio): a tarefa fixa de Reuniões não pertence a nenhum deadline (nunca conclui e segurava a entrega). */
 /* V3.04.26 — tarefa "fora do deadline" (setting tkSemPrazo: [ids]): fica na lista acima do deadline, mas sem prazo. */
 const tkForaDoDeadline = (id) => (db.setting('tkSemPrazo', []) || []).includes(id);
 function projEntregaDasTarefas(pid) {
   const seq = projSequencia(pid); const m = {}; let pend = [];
-  seq.forEach(x => { if (x.tipo === 'tarefa') { if (!tkForaDoDeadline(x.t.id)) pend.push(x.t.id); } else { pend.forEach(id => { m[id] = x.e; }); pend = []; } });
+  seq.forEach(x => { if (x.tipo === 'tarefa') { if (!tkForaDoDeadline(x.t.id) && !ehReuniaoTk(x.t)) pend.push(x.t.id); } else { pend.forEach(id => { m[id] = x.e; }); pend = []; } });
   return m;
 }
 /* V3.04.05 — Prazo do projeto = o último deadline da lista (regra do Tulio, 07/12). Só vale para projetos que têm
