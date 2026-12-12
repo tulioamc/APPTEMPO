@@ -50,3 +50,11 @@ test('sem linha com o valor: avisa em vez de chutar', () => {
   const r = t.tempoLigar({ sr: '3178000002', valor: 777, protocolo: null }, '2026-12', null, '2026-12-01');
   assert.equal(r.ok, false);
 });
+
+test('comprovante de Pix do aluguel (Hudson) marca a linha "Aluguel" do mês como Paga, mesmo sem valor lançado', () => {
+  const t = setup();
+  const r = t.db.insert('tempo_expenses', { kind: 'out', name: 'Aluguel', month: '2026-12', amount: null, status: 'Não pago', note: '', due_date: '2026-12-10' }, true);
+  t.tempoReport({ id: 'h1', contato: 'tempo', tipo: 'tempo', texto: 'Comprovante de Pix\nValor R$ 3.900,00\nPara Hudson Silva\n10 DEZ 2026 - 09:12:00', data: '2026-12-10', arquivo: '/p/Comprovante_Aluguel.jpg' });
+  const x = t.db.get('tempo_expenses', r.id);
+  assert.equal(x.status, 'Pago'); assert.equal(Number(x.amount), 3900); assert.ok(String(x.note).includes('LINK COMPROVANTE: /p/Comprovante_Aluguel.jpg'));
+});
