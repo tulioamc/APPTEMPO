@@ -4707,7 +4707,7 @@ html.v3 .pl-grade > .pl-bloco.cc.auto { border-radius: 12px !important; }
 /* Projeto › Tarefas + observações: composição do frame 77:11647 */
 html.v3 .project-overlay { background: color-mix(in srgb, #17191D 72%, transparent); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 html.v3 .project-drawer {
-  width:1440px; height:1992px; max-height:none; flex:0 0 1440px; margin:0; box-sizing:border-box;
+  width:var(--project-drawer-w, 1440px); height:1992px; max-height:none; flex:0 0 var(--project-drawer-w, 1440px); margin:0; box-sizing:border-box;
   zoom:var(--project-drawer-scale,.5161); border-radius:48px 0 0 48px; background:#f1f1ef; color:#121212;
   font-family: Sora, var(--font-ui), sans-serif; box-shadow: -12px 10px 38px rgba(15,15,16,.16);
 }

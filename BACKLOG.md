@@ -1424,3 +1424,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.04.84 — Tarefas "Por projeto": a lista dentro de cada gaveta usa escala fixa (texto do tamanho da lista normal) e acompanha a largura da página; no Mac estava no tamanho de desenho (o dobro).
 - V3.04.85 — Detalhes da tarefa e do deadline numa grade de 4 colunas (nome · tipo · responsável / data · hora · previsto·trabalhado · fora do deadline / status · segue o projeto · sem pressa · depende de; "+ Ajuste" na linha de ações); linha da tarefa com status · previsto · trabalhado lado a lado e maiores.
 - V3.04.86 — A tarefa fixa de Reuniões não conta para nenhum deadline: deadline com todas as tarefas concluídas ou canceladas fica entregue (Nuvem Chat "ARG - Envio V01").
+- V3.04.87 — Gaveta do projeto mais larga: vai até um pouco antes do meio da tela (55% da largura), com mais espaço para os nomes das tarefas.
