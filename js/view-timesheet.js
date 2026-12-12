@@ -672,13 +672,15 @@ function pickerHTML(sel, q = '') {
   const fechados = situ === 'all' ? [] : projects().filter(p => statusCat(p.status_id) === 'done')
     .filter(p => sel.client_id ? p.client_id === sel.client_id : sel.agency_id ? cls.some(c => c.id === p.client_id) : true).sort((a, b) => a.name.localeCompare(b.name));
   const fechadosHTML = fechados.length ? `<span class="pcol-sub">Fechados</span>${fechados.map(p => `<button type="button" class="popt fechado" data-act="pk-fechado" data-v="${p.id}" data-tip="Projeto fechado: clique para reabrir"><span class="n">${esc(p.name)}</span></button>`).join('')}` : '';
-  const tks = sel.project_id ? tasksOf(sel.project_id) : [];
-  const sbs = sel.task_id ? subtasksOf(sel.task_id) : [];
+  // V3.04.83 (Tulio): tarefa cancelada não aparece no seletor (só se já estiver escolhida)
+  const vivaTk = (t) => statusCat(t.status_id) !== 'cancelled' || t.id === sel.task_id || t.id === sel.sub_id;
+  const tks = sel.project_id ? tasksOf(sel.project_id).filter(vivaTk) : [];
+  const sbs = sel.task_id ? subtasksOf(sel.task_id).filter(vivaTk) : [];
   let results = '';
   if (q.trim().length > 1) {
     const qq = q.toLowerCase(); const hits = [];
     projects().filter(okSitu).forEach(p => { if (p.name.toLowerCase().includes(qq) || clientOf(p)?.name.toLowerCase().includes(qq)) hits.push({ k: 'project_id', id: p.id, label: p.name, sub: clientOf(p)?.name }); });
-    db.all('tempo_tasks').forEach(t => { if (t.name.toLowerCase().includes(qq)) { const p = db.get('tempo_projects', t.project_id); hits.push({ k: t.parent_id ? 'sub_id' : 'task_id', id: t.id, label: t.name, sub: p?.name }); } });
+    db.all('tempo_tasks').forEach(t => { if (t.name.toLowerCase().includes(qq) && statusCat(t.status_id) !== 'cancelled') { const p = db.get('tempo_projects', t.project_id); hits.push({ k: t.parent_id ? 'sub_id' : 'task_id', id: t.id, label: t.name, sub: p?.name }); } });
     results = `<div class="panel" style="max-height:200px;overflow:auto">${hits.length ? hits.slice(0, 12).map(h => `<button type="button" class="popt" style="width:100%" data-act="pk" data-k="${h.k}" data-v="${h.id}"><span class="n"><b>${esc(h.label)}</b> <span class="faint">· ${esc(h.sub || '')}</span></span></button>`).join('') : '<div class="faint small" style="padding:10px">Nada encontrado.</div>'}</div>`;
   }
   return `<div class="stack" style="gap:8px">
@@ -803,7 +805,15 @@ async function encerrarParaIniciar(destino) {
   const ok = await confirmBox({
     title: 'Encerrar o registro atual?',
     body: `<div>Está registrando em:</div><div style="margin:6px 0 14px">${entryChipsHTML(a)}<div class="small muted">(${fmtDur(entryMs(a))})</div></div><div>Encerrar e começar novo registro${destino ? ' em:' : ''}</div>${destino ? `<div style="margin:6px 0 14px">${entryChipsHTML(destino)}</div>` : ''}<div>com cronômetro zerado?</div>`,
-    ok: 'Encerrar e começar', no: 'Continuar no atual' });
+    ok: 'Encerrar e começar', no: 'Continuar no atual',
+    // V3.04.83 (Tulio): o registro atual está sem projeto → oferece colocar ele (desde o começo) no destino novo
+    extra: !a.project_id && destino?.project_id ? [['juntar', 'Colocar este registro nele', 'O tempo que já está rodando passa para o projeto/tarefa novo, sem zerar o cronômetro']] : [] });
+  if (ok === 'juntar') {
+    db.update('tempo_time_entries', a.id, { agency_id: destino.agency_id || null, client_id: destino.client_id || null, project_id: destino.project_id, task_id: destino.task_id || null });
+    if (destino.project_id) iniciarProjetoSeAFazer(destino.project_id);
+    if (destino.task_id) iniciarTarefaSeAFazer(destino.task_id);
+    db.emit(); toast('O registro atual passou para o projeto novo'); return false;
+  }
   if (!ok) { toast('Continua no registro atual'); return false; }
   const todas = openEntries(); const ms = entryMs(a);
   for (const x of todas) { await stopEntryAsk(x); if (typeof etapaFechaAoEncerrar === 'function') etapaFechaAoEncerrar(x.id); }
@@ -818,14 +828,15 @@ async function perguntaConcluiu(e) {
   const pr = db.get('tempo_projects', e.project_id);
   const alvo = t || pr; if (!alvo) return;
   const feito = statuses('work').find(x => x.category === 'done'); if (!feito) return;
-  if (statusCat(alvo.status_id) === 'done') return;
+  if (statusCat(alvo.status_id) === 'done' || (!t && (projContinuo(alvo) || statusName(alvo.status_id) === 'Aprovação'))) return;
   const ok = await confirmBox({
-    title: t ? 'Concluir a tarefa?' : 'Concluir o projeto?',
-    body: `<div>Você encerrou o registro em:</div><div style="margin:6px 0 14px">${entryChipsHTML(e)}</div><div>Marcar ${t ? 'a tarefa como concluída' : 'o projeto como concluído'}?</div>`,
-    ok: t ? 'Concluir tarefa' : 'Concluir projeto', no: 'Não, só trocar de registro', verde: true });
+    title: t ? 'Concluir a tarefa?' : 'Terminou o projeto?',
+    body: `<div>Você encerrou o registro em:</div><div style="margin:6px 0 14px">${entryChipsHTML(e)}</div><div>${t ? 'Marcar a tarefa como concluída?' : 'Mandar o projeto para Aprovação? Depois de 7 dias sem mudança, pergunto se conclui.'}</div>`,
+    ok: t ? 'Concluir tarefa' : 'Mandar para Aprovação', no: 'Não, só trocar de registro', verde: !!t });
   if (!ok) return;
-  if (t) setTaskStatus(db.get('tempo_tasks', t.id), feito.id); else setProjectStatus(db.get('tempo_projects', pr.id), feito.id);
-  db.emit(); toast(t ? 'Tarefa concluída' : 'Projeto concluído');
+  const aprov = statuses('work').find(x => x.name === 'Aprovação');   // V3.04.83: projeto terminado vai para Aprovação (conclui depois de 7 dias)
+  if (t) setTaskStatus(db.get('tempo_tasks', t.id), feito.id); else setProjectStatus(db.get('tempo_projects', pr.id), (aprov || feito).id);
+  db.emit(); toast(t ? 'Tarefa concluída' : (aprov ? 'Projeto em Aprovação. Em 7 dias pergunto se conclui' : 'Projeto concluído'));
 }
 function presetLabel(preset) {
   const p = db.get('tempo_projects', preset?.project_id); if (!p) return '';
@@ -833,8 +844,10 @@ function presetLabel(preset) {
   return [tkProjectLabel(p), t?.name].filter(Boolean).join(' · ');
 }
 async function openStartModal(preset, startMs = null) {
-  if (activeEntry()) {
-    if (!await encerrarParaIniciar(preset?.project_id ? selToEntry(preset) : null)) return;
+  // V3.04.83 (Tulio): play numa tarefa (gaveta do projeto, aba Tarefas) começa direto, sem abrir esta janela
+  const direto = !!(preset && preset.project_id && preset.task_id) && startMs == null;
+  if (activeEntry() || direto) {
+    if (activeEntry() && !await encerrarParaIniciar(preset?.project_id ? selToEntry(preset) : null)) return;
     // já sabe o destino (play de tarefa ou projeto): começa direto, cronômetro do zero
     if (preset && preset.project_id) {
       const sel = { ...preset }; const e = startEntry({ ...selToEntry(sel), work_type_id: defaultWorkType(sel) || null, notes: '', revision_id: null });
@@ -1041,6 +1054,8 @@ function openEntryModal(id, startIso = null, endIso = null) {
     if (x === 'save') {
       const f = formData(l.box);
       const running = e && e.state !== 'done';
+      // intervalo vazio (fim = início) não trava o salvamento: some
+      { const ok = segs.filter(sg => !(sg.s && sg.e && new Date(sg.e).getTime() === new Date(sg.s).getTime())); if (ok.length && ok.length < segs.length) segs.splice(0, segs.length, ...ok); }
       for (let i = 0; i < segs.length; i++) {
         const s = segs[i]; const lastOpen = running && i === segs.length - 1;
         if (!s.s || (!s.e && !lastOpen)) return toast('Preencha início e fim de todos os intervalos.');

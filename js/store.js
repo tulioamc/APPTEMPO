@@ -37,6 +37,12 @@ class MemoryAdapter {
   async replaceAll(snapshot) { return true; }
 }
 
+/* V3.04.83 (bug 11/12): intervalo fechado com fim igual (ou antes) do início não existe; o app criava alguns ("Sem registro",
+   WhatsApp) e depois a sessão não salvava. Some na gravação; o trecho aberto (cronômetro rodando) fica. */
+function segsSemVazios(segs) {
+  const ok = segs.filter(sg => !sg || !sg.s || !sg.e || new Date(sg.e) > new Date(sg.s));
+  return ok.length ? ok : segs;
+}
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
 const nowISO = () => new Date().toISOString();
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -193,6 +199,7 @@ const db = {
   },
   update(t, id, patch, silent) {
     const r = this.get(t, id); if (!r) return null;
+    if (t === 'tempo_time_entries' && Array.isArray(patch.segments)) patch = { ...patch, segments: segsSemVazios(patch.segments) };
     const prev = {}; ['updated_at', ...Object.keys(patch)].forEach(k => { prev[k] = r[k] === undefined ? null : clone(r[k]); });
     if (!(t === 'tempo_time_entries' && r.state === 'running')) undoPush({ k: 'update', t, id, prev }, r);   // o cronômetro atualiza sozinho: não entra no desfazer
     Object.assign(r, patch, { updated_at: nowISO() }); this.push(this.adapter.update(t, id, patch)); if (!silent) this.emit(); return r;

@@ -17,7 +17,7 @@ const FOCO_TIPOS_AVISAM = ['Cliente', 'Misto (mais cliente)', 'Agência'];
 const focoItens = () => ({ apps: focoLista(db.setting('pauseApps', DEFAULT_PAUSE_APPS), db.setting('focoApps', FOCO_APPS_EXTRA), FOCO_APPS_FIXOS), sites: focoLista(db.setting('pauseSites', DEFAULT_PAUSE_SITES), db.setting('focoSites', FOCO_SITES_EXTRA)) });
 function focoAtual() {
   const f = db.setting('foco', null);
-  return f && f.ate && new Date(f.ate).getTime() > Date.now() ? f : null;
+  return f && f.ate && (f.pausadoEm || new Date(f.ate).getTime() > Date.now()) ? f : null;
 }
 function focoLigar(min, sel) {   // sel = { apps, sites } marcados na janela; sem ele, tudo da lista
   min = Math.max(5, Math.min(480, Math.round(Number(min) || FOCO_PADRAO)));
@@ -31,7 +31,7 @@ function focoLigar(min, sel) {   // sel = { apps, sites } marcados na janela; se
 /* motivo: 'manual' (você encerrou), 'fim' (acabou o tempo), 'trocou' (ligou outro por cima). */
 function focoDesligar(motivo = 'manual') {
   const f = db.setting('foco', null); if (!f || !f.inicio) return;
-  const fimMs = motivo === 'fim' ? new Date(f.ate).getTime() : Math.min(Date.now(), new Date(f.ate).getTime());
+  const fimMs = motivo === 'fim' ? new Date(f.ate).getTime() : f.pausadoEm ? new Date(f.pausadoEm).getTime() : Math.min(Date.now(), new Date(f.ate).getTime());
   const log = (db.setting('focoLog', []) || []).slice(-199);
   log.push({ inicio: f.inicio, fim: new Date(fimMs).toISOString(), planejado_min: f.minutos,
     real_min: Math.round((fimMs - new Date(f.inicio).getTime()) / 6e4), aberturas: f.aberturas || [], motivo });
@@ -47,7 +47,7 @@ let _focoEnviado = '';
 function focoSyncMac(forcar) {
   if (!isMacApp()) return;
   const f = focoAtual();
-  const msg = { type: 'foco', ate: f ? f.ate : null,
+  const msg = { type: 'foco', ate: f && !f.pausadoEm ? f.ate : null,   // pausado: o Mac para de esconder até voltar
     apps: (f && f.apps) || focoItens().apps, sites: (f && f.sites) || focoItens().sites };   // só o que você marcou ao ligar
   const s = JSON.stringify(msg);
   if (!forcar && s === _focoEnviado) return;
@@ -59,12 +59,32 @@ setInterval(() => {
   if (!db.loaded) return;
   const f = db.setting('foco', null);
   if (f && f.sessao && (db.get('tempo_time_entries', f.sessao) || {}).state === 'done') focoDesligar('manual');   // terminou a tarefa: o foco acaba junto
-  else if (f && f.ate && new Date(f.ate).getTime() <= Date.now()) focoDesligar('fim');
+  else if (f && f.ate && !f.pausadoEm && new Date(f.ate).getTime() <= Date.now()) focoDesligar('fim');
+  else if (f && f.ate && focoPausaPasso(f)) { /* pausou, voltou ou acabou a pausa */ }
   else focoSyncMac(false);
   const g = focoAtual();
-  if (g) document.querySelectorAll('[data-foco-resta]').forEach(el => { el.textContent = `Foco · ${Math.ceil((new Date(g.ate).getTime() - Date.now()) / 6e4)} min`; });
+  if (g) document.querySelectorAll('[data-foco-resta]').forEach(el => { el.textContent = g.pausadoEm ? 'Foco pausado' : `Foco · ${Math.ceil((new Date(g.ate).getTime() - Date.now()) / 6e4)} min`; });
 }, 15000);
 
+/* V3.04.83 (Tulio): sem registro rodando, o foco fica em pausa (o relógio dele para). Voltou a registrar em menos de 1 h:
+   continua de onde parou (o fim anda o tanto que ficou pausado). Passou de 1 h pausado: o foco termina. */
+const FOCO_PAUSA_MAX = 60 * 60e3;
+function focoPausaPasso(f, agora = Date.now()) {
+  const rodando = typeof openEntries === 'function' && openEntries().some(e => e.state === 'running');
+  if (!f.pausadoEm) {
+    if (rodando) return false;
+    db.setSetting('foco', { ...f, pausadoEm: new Date(agora).toISOString() }); focoSyncMac(true);
+    toast('Foco em pausa: nenhum registro rodando. Volte em até 1 h e ele continua de onde parou.'); render(); return true;
+  }
+  const parado = agora - new Date(f.pausadoEm).getTime();
+  if (rodando && parado <= FOCO_PAUSA_MAX) {
+    const { pausadoEm, ...resto } = f;
+    db.setSetting('foco', { ...resto, ate: new Date(new Date(f.ate).getTime() + parado).toISOString() }); focoSyncMac(true);
+    toast('Foco voltou de onde parou'); render(); return true;
+  }
+  if (parado > FOCO_PAUSA_MAX) { focoDesligar('pausa'); return true; }
+  return false;
+}
 /* Abriu um app ou site de distração mesmo no foco (o Mac avisa). */
 function focoAbriu(app) {
   const f = focoAtual(); if (!f) return;
@@ -101,6 +121,7 @@ function focoBtnHTML() {
   const f = focoAtual();
   if (!f) return `<button class="btn" data-act="foco-abrir" data-tip="WhatsApp, Claude e distrações escondidos; cliente ainda avisa">${icon('target')} Modo foco</button>`;
   const resta = Math.ceil((new Date(f.ate).getTime() - Date.now()) / 6e4);
+  if (f.pausadoEm) return `<button class="btn foco-on" data-act="foco-abrir" data-tip="Foco em pausa: nenhum registro rodando. Volte a registrar em até 1 h e ele continua de onde parou. Clique para encerrar.">${icon('target')} <span data-foco-resta>Foco pausado</span></button>`;
   return `<button class="btn foco-on" data-act="foco-abrir" data-tip="Foco até ${fmtTime(f.ate)}. Clique para encerrar.">${icon('target')} <span data-foco-resta>Foco · ${resta} min</span></button>`;
 }
 /* Escolha do que fica escondido: bolinhas (ligada = escondido). sel = { apps, sites } do foco ativo; sem ele, vale o que você desmarcou da última vez. */

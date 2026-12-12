@@ -6240,3 +6240,52 @@ html.v3 .project-drawer .tk-st .combo-btn:hover .tag { filter: brightness(.94); 
 html.v3 .tag.st-and, html.v3 .project-drawer .tk-st .combo-btn .tag.st-and { --tb: #FFFFFF; --tt: var(--danger); background: #FFFFFF !important; color: var(--danger) !important; box-shadow: inset 0 0 0 2px var(--danger); display: inline-flex; align-items: center; gap: .45em; }
 html.v3 .tag.pill.st-and::before, html.v3 .tag.st-and::before { content: '' !important; display: block !important; width: .62em; height: .62em; aspect-ratio: 1; flex-shrink: 0; border-radius: 50%; background: var(--danger); animation: tk-rec-pisca 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { html.v3 .tag.pill.st-and::before, html.v3 .tag.st-and::before { animation: none; } }
+
+/* V3.04.83 — entrega: botão que fecha as tarefas dela (fica antes do chevron dos detalhes); tarefa cancelada esmaecida */
+html.v3 .project-drawer .tk-entrega:has(.tk-ent-dobra) .tk-ent-bt { left: calc(100% - 164px); }
+html.v3 .project-drawer .tk-entrega .tk-ent-bt .tk-ent-dobra { position: relative; }
+html.v3 .project-drawer .tk-entrega .tk-ent-dn { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; aspect-ratio: 1; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #121212; color: #fff; font: 600 11px/18px Sora, var(--font-ui), sans-serif; text-align: center; }
+html.v3 .project-drawer .tk-entrega.dobrada { box-shadow: 0 -2px 0 #fff inset; }
+html.v3 .project-drawer .tk.canc > .tk-l .tk-nome, html.v3 .project-drawer .tk.canc > .tk-l .tk-resp, html.v3 .project-drawer .tk.canc > .tk-l .tk-tempo, html.v3 .project-drawer .tk.canc > .tk-l .tk-prazo, html.v3 .project-drawer .tk.canc > .tk-l .tk-acoes { opacity: .4; }
+html.v3 .project-drawer .tk.canc > .tk-l .tk-row-check { border-color: #8A8A86; color: #8A8A86; }
+html.v3 .project-drawer .tk-row-check .tk-canc-x { width: 12px !important; height: 12px !important; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+/* V3.04.83 (Tulio): aba Ajustes da gaveta em tamanho normal no Mac (a gaveta reduz tudo com zoom; esta aba não tinha escala própria) */
+html.v3 .project-drawer .pd-ajustes { display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 861px) { html.v3 .project-drawer .pd-ajustes { zoom: 2; } }
+/* V3.04.83 — faixas de atividade: cursor de seleção (arrastar marca um trecho) */
+html.v3 .act-strip[data-t0] { cursor: crosshair; -webkit-user-select: none; user-select: none; }
+/* V3.04.83 — Projetos: botão "Mais recentes" ligado fica invertido */
+html.v3 .filters .btn[data-act="proj-rec"].on { background: var(--fg); color: var(--surface); }
+/* V3.04.83 — relatório do Time Sheet: hover na rosca ou na legenda destaca um item e apaga os outros */
+html.v3 .rep-aba [data-ri] { transition: opacity .15s; }
+html.v3 .rep-aba.rep-foco [data-ri]:not(.rep-on) { opacity: .25; }
+html.v3 .rep-aba.rep-foco circle.rep-on { stroke-width: 30; }
+/* V3.04.83 (Tulio, celular) — ícones do topo da gaveta na mesma proporção do Mac (lá: botão 70, aqui 38) e
+   check da entrega entregue pequeno, num círculo branco à esquerda do nome (antes virava um check gigante). */
+@media (max-width: 860px) {
+  html.v3 .project-drawer-head .pd-h-dir > .btn.icon svg { width:20px !important; height:20px !important; }
+  html.v3 .project-drawer-head .pd-h-dir > .btn[data-x="edit-project"] svg { width:38px !important; height:38px !important; }
+  html.v3 .project-drawer-head .pd-h-dir > .btn[data-act="close-layer"] svg { width:22px !important; height:22px !important; }
+  html.v3 .project-drawer-head .pd-h-dir > .btn.pd-ia svg { width:15px !important; height:15px !important; }
+  html.v3 .project-drawer-head .pd-h-dir > .btn[data-x="track"] svg { width:12.5px !important; height:15px !important; margin-left:2px; }
+  html.v3 .project-drawer .tk-entrega.fechada { grid-template-columns:auto minmax(0,1fr) auto !important; grid-template-areas:"chk nome bt" "chk i2 bt" "i1 i1 i1"; }
+  html.v3 .project-drawer .tk-entrega > .tk-ent-chk { grid-area:chk; align-self:start; width:28px !important; height:28px !important; border-radius:50%; background:#fff; color:#000; display:inline-flex; align-items:center; justify-content:center; aspect-ratio:1; flex-shrink:0; }
+  html.v3 .project-drawer .tk-entrega > .tk-ent-chk svg { width:16px !important; height:16px !important; }
+}
+/* V3.04.83 — fluxo: etapas selecionadas (Shift + clique ou área) e o retângulo de seleção */
+.flow-canvas .fnode.fsel { box-shadow: 0 0 0 3px #7824FF; }
+.flow-canvas .flow-marq { position: absolute; z-index: 5; border: 1.5px solid #7824FF; background: rgba(120,36,255,.08); border-radius: 12px; pointer-events: none; }
+/* V3.04.83 — Tarefas por projeto: cada projeto é uma gaveta que abre a lista de tarefas da gaveta do projeto */
+html.v3 .tk-gav-lista { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+html.v3 .tk-gav { border-radius: 20px; background: var(--surface-2); overflow: hidden; }
+html.v3 .tk-gav-h { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px 8px 14px; cursor: pointer; }
+html.v3 .tk-gav-h:hover { background: var(--surface-3); }
+html.v3 .tk-gav-n { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.v3 .tk-gav-b { padding: 0 0 12px; background: #f1f1ef; }
+html.v3 .project-drawer.pd-embed { position: static; height: auto !important; max-height: none; width: 1440px; zoom: var(--pd-embed-z, .8); border-radius: 0; box-shadow: none; background: transparent; overflow: visible; }
+html.v3 .project-drawer.pd-embed > .db { height: auto; max-height: none; overflow: visible; }
+@media (max-width: 860px) { html.v3 .project-drawer.pd-embed { width: auto; zoom: 1; } }
+html.v3 .tk-gav-tg { width: 30px; height: 30px; aspect-ratio: 1; flex-shrink: 0; border-radius: 50%; background: #fff; color: #121212; display: inline-flex; align-items: center; justify-content: center; }
+html.v3 .tk-gav-tg svg { width: 16px; height: 16px; }
+html.v3 .tk-gav-h .btn { background: #fff; }
+html.v3 .tk-gav-h .btn:hover { background: var(--fg); color: var(--surface); }

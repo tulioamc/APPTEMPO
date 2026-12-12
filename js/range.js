@@ -243,12 +243,16 @@ const actStripX = (strip, ev) => { const r = strip.getBoundingClientRect(); retu
 document.addEventListener('mousedown', (ev) => {
   if (typeof ACT_SEL !== 'undefined' && ACT_SEL) return;   // marcando trechos de um programa: o arraste é dessa marcação
   const strip = ev.target.closest?.('.res-strip[data-slices], .res-fstrip[data-slices], .act-strip[data-ent], .day-strip[data-report]'); if (!strip || ev.button !== 0) return;
+  // V3.04.83: faixa em Aglomerar/Corrido não tem escala de tempo; avisa em vez de não fazer nada
+  if (strip.matches('.act-strip') && !strip.dataset.t0) { if (typeof toast === 'function') toast('Para marcar um trecho, desligue Aglomerar e Corrido.'); return; }
   const x = actStripX(strip, ev);
-  actDrag = { strip, x0: x, x1: x, moved: false };
+  actDrag = { strip, x0: x, x1: x, moved: false, sel: strip.dataset.ent ? `.act-strip[data-ent="${strip.dataset.ent}"][data-mode="${strip.dataset.mode || ''}"]` : null };
   ev.preventDefault();
+
 });
 document.addEventListener('mousemove', (ev) => {
   if (!actDrag) return;
+  if (!actDrag.strip.isConnected && actDrag.sel) { const n = document.querySelector(actDrag.sel); if (n) actDrag.strip = n; }   // a janela redesenhou a faixa no meio do arraste
   actDrag.x1 = actStripX(actDrag.strip, ev);
   if (Math.abs(actDrag.x1 - actDrag.x0) > 0.003) actDrag.moved = true;
   let sel = actDrag.strip.querySelector('.act-sel');
@@ -263,7 +267,9 @@ document.addEventListener('mousemove', (ev) => {
 document.addEventListener('mouseup', (ev) => {
   if (!actDrag) return;
   const d = actDrag; actDrag = null;
-  const sel = d.strip.querySelector('.act-sel'); if (sel) sel.remove();
+  if (!d.strip.isConnected && d.sel) { const n = document.querySelector(d.sel); if (n) d.strip = n; }
+  document.querySelectorAll('.act-sel').forEach(x => x.remove());
+  if (d.moved) window.__rgArrastou = Date.now();
   if (!d.moved) return;
   const lo = Math.min(d.x0, d.x1), hi = Math.max(d.x0, d.x1);
   const t0 = Number(d.strip.dataset.t0), span = Number(d.strip.dataset.span);
@@ -289,3 +295,6 @@ document.addEventListener('mouseup', (ev) => {
   const [ea, eb] = expandRange(entryId, a, b);   // blocos inteiros, nunca cortados
   openRangeMenu(entryId, ea, eb, ev.clientX, ev.clientY);
 });
+
+/* V3.04.83: o clique que termina um arraste de seleção não abre o menu do programa por cima do menu do trecho */
+document.addEventListener('click', (ev) => { if (window.__rgArrastou && Date.now() - window.__rgArrastou < 400 && ev.target.closest?.('.act-strip, .res-strip, .res-fstrip, .day-strip')) { ev.stopPropagation(); ev.preventDefault(); } }, true);

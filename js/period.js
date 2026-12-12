@@ -323,11 +323,15 @@ function repAbaHTML(list, cLbl, cVal, cSub) {
   if (!rows.length) return '<div class="muted small">Nada neste período.</div>';
   const tot = rows.reduce((s, i) => s + i.ms, 0);
   const R = 80, C = 2 * Math.PI * R; let off = 0;
-  const colOf = (i) => corGraf(i.color) || GRAF_CORES[0];
+  /* V3.04.83 (Tulio): itens com a mesma cor (ex.: projetos do mesmo cliente) ganham uma variação leve só no gráfico:
+     cada repetição gira um pouco o tom (~3%) e muda de leve a luz e a saturação, para dar para separar na rosca. */
+  const base = rows.map(i => corGraf(i.color) || GRAF_CORES[0]); const vistos = {};
+  const cores = base.map(c => { const k = String(c).toLowerCase(); const n = vistos[k] = (vistos[k] ?? -1) + 1; return n ? corVariar(c, n) : c; });
+  const colOf = (i) => cores[rows.indexOf(i)] || base[0];
   const tipOf = (i) => esc(`${i.cli ? '[' + i.cli + '] ' : ''}${i.label}\n${fmtDur(i.ms)} · ${hkPct(i.ms, tot)}${i.tipExtra ? '\n' + i.tipExtra : ''}`);
-  const arcs = rows.map(i => { const len = i.ms / tot * C; const a = `<circle cx="108" cy="108" r="${R}" fill="none" stroke="${colOf(i)}" stroke-width="26" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" data-tip="${tipOf(i)}"></circle>`; off += len; return a; }).join('');
+  const arcs = rows.map((i, ri) => { const len = i.ms / tot * C; const a = `<circle data-ri="${ri}" cx="108" cy="108" r="${R}" fill="none" stroke="${colOf(i)}" stroke-width="26" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" data-tip="${tipOf(i)}"></circle>`; off += len; return a; }).join('');
   const chip = (i) => `<span class="act-chip${i.cli ? ' act-chip-cli' : ''}" style="--tb:${colOf(i)}"><i></i>${i.cli ? `<span class="act-sig">${esc(i.cli)}</span>` : ''}${esc(i.label)}${i.more ? ` <span class="act-more">+${i.more}</span>` : ''}</span>`;
-  const li = (i) => `<div class="rep-li" data-tip="${tipOf(i)}">${chip(i)}<b class="mono">${fmtDur(i.ms)}</b><span class="faint mono">${hkPct(i.ms, tot)}</span></div>`;
+  const li = (i) => `<div class="rep-li" data-ri="${rows.indexOf(i)}" data-tip="${tipOf(i)}">${chip(i)}<b class="mono">${fmtDur(i.ms)}</b><span class="faint mono">${hkPct(i.ms, tot)}</span></div>`;
   const top = rows.slice(0, 8), more = rows.slice(8);
   return `<div class="rep-aba">
     <div class="rep-ring"><svg viewBox="0 0 216 216" role="img" aria-label="${esc(cLbl + ' ' + fmtDur(cVal))}"><circle cx="108" cy="108" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="26"></circle><g transform="rotate(-90 108 108)">${arcs}</g></svg>
@@ -336,6 +340,28 @@ function repAbaHTML(list, cLbl, cVal, cSub) {
   </div>`;
 }
 
+/* Variação leve de uma cor (hex ou rgb): n = 1, 2, 3... alterna para os dois lados do tom, da luz e da saturação. */
+function corVariar(cor, n) {
+  let r, g, b; const m = String(cor).match(/^#?([0-9a-f]{6})$/i), m3 = String(cor).match(/^#([0-9a-f]{3})$/i), mr = String(cor).match(/rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/i);
+  if (m) [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)); else if (m3) [r, g, b] = [...m3[1]].map(x => parseInt(x + x, 16)); else if (mr) [r, g, b] = [mr[1], mr[2], mr[3]].map(Number); else return cor;
+  r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, sa = 0; const l = (mx + mn) / 2;
+  if (mx !== mn) { const d = mx - mn; sa = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+  const lado = n % 2 ? 1 : -1, passo = Math.ceil(n / 2);
+  const h2 = (h + lado * .03 * passo + 1) % 1, s2 = Math.min(1, Math.max(0, sa - .05 * passo)), l2 = Math.min(.9, Math.max(.15, l + lado * .04 * passo));
+  const q = l2 < .5 ? l2 * (1 + s2) : l2 + s2 - l2 * s2, p = 2 * l2 - q;
+  const f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+  return '#' + [f(h2 + 1 / 3), f(h2), f(h2 - 1 / 3)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+}
+/* V3.04.83 (Tulio): passar o mouse num pedaço da rosca ou na legenda apaga os outros e destaca só esse. */
+if (typeof document !== 'undefined') {
+  document.addEventListener('mouseover', (ev) => {
+    const it = ev.target.closest?.('.rep-aba [data-ri]'); const aba = ev.target.closest?.('.rep-aba');
+    document.querySelectorAll('.rep-aba.rep-foco').forEach(a => { if (a !== aba || !it) { a.classList.remove('rep-foco'); a.querySelectorAll('.rep-on').forEach(x => x.classList.remove('rep-on')); } });
+    if (!it || !aba) return;
+    aba.querySelectorAll('.rep-on').forEach(x => x.classList.remove('rep-on'));
+    aba.classList.add('rep-foco'); aba.querySelectorAll(`[data-ri="${it.dataset.ri}"]`).forEach(x => x.classList.add('rep-on'));
+  });
+}
 /* Troca o período ou a aba: ficam salvos (db.setting 'tsPeriod' e 'tsReportView') e a tela é redesenhada. */
 document.addEventListener('click', (ev) => {
   const p = ev.target.closest?.('[data-tsp]');

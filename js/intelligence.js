@@ -228,7 +228,7 @@ Regras:
 - Não confunda correlação com causa.
 - O usuário pode anexar imagens, PDFs, vídeos (chegam como quadros com o tempo de cada um, sem som), textos, planilhas (como CSV) e documentos do Word. Leia o anexo com atenção; se ele pedir para lançar no app algo que está no anexo (orçamento, prazos, conta, to-do), use as ferramentas.
 - Formato: frases curtas, negrito com **texto** e listas com "- ". Sem tabelas e sem títulos com #.
-- Você tem liberdade para mexer em tudo no app, sempre pelo cartão de confirmação: criar projeto (criar_projeto, confira o cliente em cadastros), criar tarefas e deadlines num projeto que já existe (criar_tarefas; ache o id com buscar), criar to-do ou compromisso (criar_todo), iniciar, trocar, pausar ou encerrar o cronômetro (cronometro; veja antes cronometro_agora), alterar campos (alterar), arquivar (arquivar) e excluir (excluir). Antes de alterar, arquivar ou excluir, use buscar para pegar o id certo; se houver itens com o mesmo nome, escolha pelas contagens (clientes, projetos, registros, valor) e diga qual escolheu.
+- Você tem liberdade para mexer em tudo no app, sempre pelo cartão de confirmação: criar projeto (criar_projeto, confira o cliente em cadastros), criar tarefas e deadlines num projeto que já existe (criar_tarefas; ache o id com buscar), criar to-do ou compromisso (criar_todo), iniciar, trocar, pausar ou encerrar o cronômetro (cronometro; veja antes cronometro_agora), alterar campos (alterar), arquivar (arquivar), excluir (excluir), mesclar dois projetos (mesclar_projetos) e mover uma tarefa, registro ou pagamento para outro projeto (mover). Antes de alterar, arquivar ou excluir, use buscar para pegar o id certo; se houver itens com o mesmo nome, escolha pelas contagens (clientes, projetos, registros, valor) e diga qual escolheu.
 - O app mostra um cartão de confirmação (e pede a senha para excluir agência, cliente ou projeto): não peça confirmação por texto, chame a ferramenta direto. Se faltar algo essencial, pergunte. Só mande o usuário fazer na mão o que nenhuma ferramenta cobre.${typeof iaCadernoPrompt === 'function' ? iaCadernoPrompt() : ''}${conv && conv.contexto ? `
 
 O usuário abriu esta conversa a partir de uma tela do app. Considere o que está nela (texto visível, pode estar cortado):
@@ -260,12 +260,15 @@ async function iaChamar(messages, conv, gasto) {
 }
 
 /* Ação que grava: mostra o cartão e espera o usuário confirmar. */
-async function iaAcao(u) {
+/* V3.04.83 (Tulio): com vários cartões seguidos na mesma resposta, "Sim para todos" confirma este e os próximos de uma vez
+   e vale até o fim desta pergunta (exclusão continua pedindo um por um). resto = cartões que faltam nesta rodada, contando este. */
+async function iaAcao(u, resto = 1) {
   const A = IA_ACOES[u.name]; let pl;
   try { pl = A.plano(u.input || {}); } catch (e) { return { erro: String(e.message || e) }; }
   if (!pl.ok) return pl;
   const rot = typeof A.ok === 'function' ? A.ok(pl) : A.ok;
-  let ok = await new Promise(res => { IA.pendente = { html: A.html(pl), ok: rot, perigo: !!A.perigo, res }; IA.passo = ''; iaAtualiza(); });
+  let ok = IA.simTodos && !A.perigo ? true
+    : await new Promise(res => { IA.pendente = { html: A.html(pl), ok: rot, perigo: !!A.perigo, res, resto: A.perigo ? 1 : resto }; IA.passo = ''; iaAtualiza(); });
   IA.pendente = null; IA.passo = 'Pensando…'; iaAtualiza();
   const sb = ok && A.senha ? A.senha(pl) : null;
   if (sb) ok = !!(await senhaBox(sb));
@@ -282,7 +285,7 @@ async function iaPerguntar(texto) {
   if (!conv) conv = IA.conv = { id: uid(), titulo: (texto || anexos.map(a => a.nome).join(', ')).slice(0, 60), em: nowISO(), api: [], ...(IA.layer ? { contexto: IA.contexto || '', tela: IA.telaNome || '' } : {}) };
   const antes = conv.api.length;
   const q = (IA.layer ? IA.layer.box : document).querySelector('#ia-q'); if (q) q.value = '';
-  IA.busy = true; IA.erro = ''; IA.rascunho = ''; IA.anexos = []; IA.passo = anexos.length ? 'Lendo os anexos…' : 'Pensando…';
+  IA.busy = true; IA.simTodos = false; IA.erro = ''; IA.rascunho = ''; IA.anexos = []; IA.passo = anexos.length ? 'Lendo os anexos…' : 'Pensando…';
   const gasto = { ti: 0, to: 0, cw: 0, cr: 0, m: '', chamadas: 0, n: 0, img: false };
   try {
     let img = null;
@@ -299,11 +302,11 @@ async function iaPerguntar(texto) {
       const usos = r.content.filter(c => c.type === 'tool_use');
       const ultima = i >= IA_MAX_RODADAS;
       IA.passo = 'Consultando ' + [...new Set(usos.map(u => IA_ROTULO[u.name] || u.name))].join(', ') + '…'; iaAtualiza();
-      const resultados = [];
+      const resultados = []; let resto = usos.filter(u => IA_ACOES[u.name]).length;
       for (const u of usos) {
         gasto.n++;
         if (ultima) { resultados.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify({ erro: 'limite de consultas desta pergunta atingido; responda com o que já tem' }) }); continue; }
-        resultados.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(IA_ACOES[u.name] ? await iaAcao(u) : iaExecutar(u.name, u.input)) });
+        resultados.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(IA_ACOES[u.name] ? await iaAcao(u, resto--) : iaExecutar(u.name, u.input)) });
       }
       conv.api.push({ role: 'user', content: resultados });
       if (i > IA_MAX_RODADAS + 1) break;
@@ -413,7 +416,7 @@ function iaContextoTela() {
 function iaModalHTML() {
   const conv = iaConvAtual(); const msgs = iaMsgsHTML(conv);
   const mac = typeof isMacApp === 'function' && isMacApp();
-  const pend = IA.pendente ? `<div class="ia-confirma">${IA.pendente.html}<div class="row" style="gap:8px"><button class="btn ${IA.pendente.perigo ? 'danger solid' : 'primary'}" data-act="ia-sim" data-tip="Grava no app">${esc(IA.pendente.ok)}</button><button class="btn" data-act="ia-nao" data-tip="Não grava nada">Cancelar</button></div></div>` : '';
+  const pend = IA.pendente ? `<div class="ia-confirma">${IA.pendente.html}<div class="row" style="gap:8px"><button class="btn ${IA.pendente.perigo ? 'danger solid' : 'primary'}" data-act="ia-sim" data-tip="Grava no app">${esc(IA.pendente.ok)}</button>${IA.pendente.resto > 1 ? `<button class="btn" data-act="ia-sim-todos" data-tip="Confirma este e os próximos ${IA.pendente.resto - 1} cartões desta resposta de uma vez">Sim para todos (${IA.pendente.resto})</button>` : ''}<button class="btn" data-act="ia-nao" data-tip="Não grava nada">Cancelar</button></div></div>` : '';
   const passo = IA.pendente ? pend : IA.busy ? `<div class="ia-consulta ia-pensando"><span class="ia-pt"></span>${esc(IA.passo)}</div>` : '';
   const vazio = `<div class="ia-vazio small"><p class="muted">Pergunte sobre o que está em <b>${esc(IA.telaNome || 'esta tela')}</b>, ou peça para montar um projeto.</p></div>`;
   return `<div class="dh"><h2 class="ia-m-t">${icon('faisca')} Perguntar</h2><span class="tag pill small" data-tip="A IA recebe o texto desta tela junto com a pergunta">${esc(IA.telaNome || '')}</span><span class="grow"></span>${conv ? `<button class="btn" data-act="ia-m-nova" data-tip="Começa outra conversa sobre esta tela">Nova</button>` : ''}<button class="btn icon ghost" data-act="ia-fechar" aria-label="Fechar" data-tip="Fechar (Esc)">${icon('x')}</button></div>
@@ -517,7 +520,7 @@ VIEWS.intel = () => {
   const lista = `<div class="ia-lista"><button class="btn primary sm" data-act="ia-nova" data-tip="Começa uma conversa nova">${icon('plus')} Nova conversa</button>${convs.length ? convs.map(c => `<div class="ia-conv ${conv && conv.id === c.id ? 'on' : ''}"><button class="ia-conv-t" data-act="ia-abrir" data-id="${c.id}" data-tip="${esc(fmtDateTime(c.em))}">${esc(c.titulo)}</button><button class="btn icon sm ghost" data-act="ia-apagar" data-id="${c.id}" data-tip="Apagar conversa" aria-label="Apagar conversa">${icon('trash')}</button></div>`).join('') : '<div class="muted small">As conversas ficam guardadas aqui.</div>'}</div>`;
   const vazio = `<div class="ia-vazio"><h3>Pergunte sobre os seus dados</h3><p class="muted">Horas, projetos, recebimentos, despesas e to-dos. Ela também monta projetos novos com etapas, sempre pedindo sua confirmação antes de gravar.</p><div class="ia-sug">${IA_SUGESTOES.map(s => `<button class="btn sm" data-act="ia-sug" data-q="${esc(s)}">${icon('faisca')} ${esc(s)}</button>`).join('')}</div></div>`;
   const msgs = iaMsgsHTML(conv);
-  const pend = IA.pendente ? `<div class="ia-confirma">${IA.pendente.html}<div class="row" style="gap:8px"><button class="btn ${IA.pendente.perigo ? 'danger solid' : 'primary'}" data-act="ia-sim" data-tip="Grava no app">${esc(IA.pendente.ok)}</button><button class="btn" data-act="ia-nao" data-tip="Não grava nada">Cancelar</button></div></div>` : '';
+  const pend = IA.pendente ? `<div class="ia-confirma">${IA.pendente.html}<div class="row" style="gap:8px"><button class="btn ${IA.pendente.perigo ? 'danger solid' : 'primary'}" data-act="ia-sim" data-tip="Grava no app">${esc(IA.pendente.ok)}</button>${IA.pendente.resto > 1 ? `<button class="btn" data-act="ia-sim-todos" data-tip="Confirma este e os próximos ${IA.pendente.resto - 1} cartões desta resposta de uma vez">Sim para todos (${IA.pendente.resto})</button>` : ''}<button class="btn" data-act="ia-nao" data-tip="Não grava nada">Cancelar</button></div></div>` : '';
   const passo = IA.pendente ? pend : IA.busy ? `<div class="ia-consulta ia-pensando"><span class="ia-pt"></span>${esc(IA.passo)}</div>` : '';
   const erro = IA.erro ? `<div class="banner danger">${icon('alert', 'ico')}<span class="grow">${esc(IA.erro)}</span></div>` : '';
   const caixa = `${typeof iaAnexosHTML === 'function' ? iaAnexosHTML() : ''}<div class="ia-caixa">${typeof iaClipeHTML === 'function' ? iaClipeHTML() : ''}<textarea id="ia-q" class="input" rows="2" placeholder="Pergunte, por exemplo: qual agência mais atrasou pagamentos?" ${IA.busy ? 'disabled' : ''}>${esc(IA.rascunho)}</textarea><button class="btn primary icon" data-act="ia-enviar" data-tip="Enviar (Enter)" aria-label="Enviar" ${IA.busy ? 'disabled' : ''}>${icon('play')}</button></div>`;
@@ -528,6 +531,7 @@ VIEWS.intel = () => {
 };
 ACTIONS['ia-enviar'] = () => { const q = (IA.layer ? IA.layer.box : document).querySelector('#ia-q'); if (q) iaPerguntar(q.value); };
 ACTIONS['ia-sim'] = () => { if (IA.pendente) IA.pendente.res(true); };
+ACTIONS['ia-sim-todos'] = () => { if (IA.pendente) { IA.simTodos = true; IA.pendente.res(true); } };
 ACTIONS['ia-nao'] = () => { if (IA.pendente) IA.pendente.res(false); };
 ACTIONS['ia-proj'] = (el) => openProject(el.dataset.id);
 ACTIONS['ia-sug'] = (el) => iaPerguntar(el.dataset.q);

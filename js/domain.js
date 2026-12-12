@@ -320,7 +320,10 @@ const VIDEO_FLOW = [
 ];
 /* Status "parado": esperando outra pessoa ou pausado (Aguardando cliente, Enviado, Aprovação, Stand by). Não entra no
    planejamento e não fica "atrasado". */
-const STATUS_PARADO_RE = /aguardando|enviado|aprova|stand ?by|pausad/i;
+const STATUS_PARADO_RE = /aguardando|enviado|aprova|stand ?by|pausad|cont[íi]nuo/i;
+/* V3.04.83 (Tulio): status "Contínuo" para o que sempre existe e não precisa ser acompanhado (ex.: Fee Mensal).
+   Conta como ativo (dá para registrar tempo), mas fica por último nas listas, não entra no planejamento nem atrasa e não muda sozinho. */
+const projContinuo = (p) => /^cont[íi]nuo$/i.test(db.get('tempo_status_options', p?.status_id)?.name || '');
 function statusParado(id) { const s = db.get('tempo_status_options', id); return !!s && s.category === 'active' && STATUS_PARADO_RE.test(s.name || ''); }
 /* Entregas (deadlines) do projeto: marcos entre as tarefas. Cada uma fica depois de uma tarefa (depois = id da tarefa;
    null = no topo) e vale para o bloco de tarefas acima dela, até a entrega anterior: essas tarefas não podem passar da
@@ -348,7 +351,8 @@ function projEntregaDasTarefas(pid) {
    é essa data/hora; se depois dele há tarefa (ex.: um ajuste), o projeto fica sem prazo até haver um deadline no fim. */
 function projPrazoDaLista(pid) {
   if (!projEntregas(pid).length) return undefined;
-  const seq = projSequencia(pid).filter(x => x.tipo === 'entrega' || !ehReuniaoTk(x.t));
+  // V3.04.83 (Tulio): tarefa cancelada não conta para o deadline (não segura o prazo do projeto)
+  const seq = projSequencia(pid).filter(x => x.tipo === 'entrega' || (!ehReuniaoTk(x.t) && db.get('tempo_status_options', x.t.status_id)?.category !== 'cancelled'));
   const u = seq[seq.length - 1];
   return u && u.tipo === 'entrega' && u.e.dia ? { deadline: u.e.dia, deadline_time: u.e.hora || null } : { deadline: null, deadline_time: null };
 }
@@ -420,9 +424,9 @@ function reopenProjectIfDone(pid) {
   logEvent('project', pid, 'status', `Status: ${statusName(pr.status_id)} → ${act.name} (reaberto automaticamente)`, pr.status_id, act.id);
 }
 /* Status inicial de tarefa nova: se o projeto está concluído, a tarefa nasce "A fazer" e reabre o projeto. */
+/* V3.04.83 (Tulio): tarefa (post) recém-adicionada começa sempre "A fazer", mesmo com o projeto já iniciado. */
 function newTaskStatusId(pid) {
   const pr = db.get('tempo_projects', pid);
-  if (pr && statusCat(pr.status_id) !== 'done') return pr.status_id;
   return db.where('tempo_status_options', s => s.kind === 'work' && s.category === 'todo')[0]?.id || pr?.status_id || null;
 }
 function resetTaskInheritance(t) {

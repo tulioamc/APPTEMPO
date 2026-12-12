@@ -131,6 +131,7 @@ ACTIONS['rafa-save'] = (el) => {
   };
   const notas = [...document.querySelectorAll('#rf-notas .rf-nota')].map(l => ({ t: l.querySelector('textarea').value.trim(), q: l.dataset.q || 'N' })).filter(n => n.t);
   patch.note = notas.map(n => n.t).join(' · ') || null;
+  const antes = rafaQuem(iso);
   rafaMarcar(iso, patch);
   const todas = { ...(db.setting('diaNotas', {}) || {}) };
   if (notas.length) todas[iso] = notas; else delete todas[iso];
@@ -139,7 +140,20 @@ ACTIONS['rafa-save'] = (el) => {
   db.emit();
   document.querySelector('[data-act="close-layer"]')?.click();
   rafaPerguntarFimDeSemana(iso, patch.who);
+  rafaPerguntarSextas(iso, antes, patch.who);
 };
+/* V3.04.83 (Tulio): trocou uma sexta de T para A (ou o contrário) → pergunta se as sextas seguintes trocam também.
+   Sim: a alternância passa a partir desta sexta (semana sim, semana não); sextas marcadas à mão continuam como estão. */
+async function rafaPerguntarSextas(iso, antes, who) {
+  if ((who !== 'T' && who !== 'A') || new Date(iso + 'T12:00:00').getDay() !== 5) return;
+  const ant = antes === 'M' ? 'T' : antes; if (ant === who || rafaQuemAuto(iso) === who) return;
+  const prox = new Date(iso + 'T12:00:00'); prox.setDate(prox.getDate() + 7); const outro = who === 'T' ? 'A' : 'T';
+  const ok = await confirmBox({ title: 'Trocar as sextas seguintes?', body: `Esta sexta ficou <b>${who}</b>. Quer que a alternância mude daqui para a frente? A próxima (${prox.getDate()}/${prox.getMonth() + 1}) fica <b>${outro}</b>, a outra <b>${who}</b>, e assim por diante. As sextas que você marcou à mão não mudam.`, ok: 'Sim, alternar daqui em diante', no: 'Não, só esta' });
+  if (!ok) return;
+  const ref = new Date(iso + 'T12:00:00'); if (who === 'A') ref.setDate(ref.getDate() + 7);
+  db.setSetting('rafaSextaRef', ymd(ref)); const n = rafaAutoPreencher(true); db.emit(); render();
+  toast(`Sextas trocadas daqui em diante${n ? ` (${n} dia${n > 1 ? 's' : ''})` : ''}`);
+}
 /* Domingo T → "marcar o sábado como A?" (e o contrário; vale para sábado → domingo também). */
 async function rafaPerguntarFimDeSemana(iso, who) {
   if (who !== 'T' && who !== 'A') return;

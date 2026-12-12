@@ -81,7 +81,10 @@ final class ActivityMonitor {
             self.onSleepEnd?(start, now)
             self.segStart = now
         }
-        Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.tick() }
+        // V3.04.83: também nos modos "common" do run loop. Antes, com um aviso do foco aberto (NSAlert.runModal), o timer
+        // parava, a ociosidade não era vista e 30 min parado não viravam pausa.
+        let t = Timer(timeInterval: 10, repeats: true) { [weak self] _ in self?.tick() }
+        RunLoop.main.add(t, forMode: .common)
         tick()
     }
 

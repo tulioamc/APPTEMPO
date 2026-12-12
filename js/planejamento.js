@@ -694,7 +694,7 @@ function planoColHTML(dia, porDia, { alt = PL_ALT, unico = false, linhasTopo = 0
   const cab = !cabecalho ? '' : `<div class="pl-cab">${semana ? `<span class="pl-sem-rot">${esc(semana)}</span>` : ''}<span class="pl-cab-l1"><button class="pl-cab-dia" data-act="pl-ir-dia" data-dia="${dia}" data-tip="Ver o dia">${(() => { const d = new Date(dia + 'T12:00:00'); return `<b class="pl-cab-num">${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}</b><span class="pl-cab-wd">${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][d.getDay()]}</span>`; })()}</button>${planoChipsHTML(dia)}</span>
       <span class="pl-cab-l2">${dia >= hoje && util ? (() => { const soltos = (porDia[dia]?.blocos || []).filter(b => !b.pin).length, fix = planoPins().filter(pn => pn.dia === dia).length; if (!soltos && !fix) return '';
         return soltos ? `<button class="pl-fixdia" data-act="pl-fixar-dia" data-dia="${dia}" data-modo="fixar" data-tip="Fixar o dia: os ${soltos} bloco${soltos > 1 ? 's' : ''} que o app colocou ficam fixados onde estão">${icon('pin')}</button>`
-          : `<button class="pl-fixdia on" data-act="pl-fixar-dia" data-dia="${dia}" data-modo="soltar" data-tip="Dia fixado. Clique para soltar todos os ${fix} bloco${fix > 1 ? 's' : ''} e deixar o app encaixar de novo">${icon('pin')}</button>`; })() : ''}${dia >= hoje && planoPins().some(pn => pn.dia === dia) ? `<button class="pl-reorg" data-act="pl-reorg" data-dia="${dia}" data-tip="Reorganizar: solta os blocos que você fixou neste dia e o app encaixa tudo de novo, sem sobrepor">↺</button>` : ''}${(() => { const pr = dia <= hoje ? planoVsReal(dia) : null; return pr ? `<span class="pl-pvr ${pr.pct >= 80 ? 'ok' : pr.pct >= 50 ? 'meio' : 'baixo'}" data-tip="${esc(`Plano × real: ${fmtH(pr.reg * 36e5)} registrados das ${fmtH(pr.plan * 36e5)} planejadas de manhã (mesmo projeto)`)}">${pr.pct}%</span>` : ''; })()}<span class="small ${h > cfg.horasDia + 0.05 ? 'late' : 'muted'}">${util ? (h > 0.01 ? `${fmtH(h * 36e5)} plano${est ? ` de ${est} h` : ''}` : '') : (fer ? '[FERIADO] ' + esc(fer.nome) : '')}</span>${sexta}</span>${planoCapHTML(dia, porDia)}${planoNotasHTML(dia)}</div>`;
+          : `<button class="pl-fixdia on" data-act="pl-fixar-dia" data-dia="${dia}" data-modo="soltar" data-tip="Dia fixado. Clique para soltar todos os ${fix} bloco${fix > 1 ? 's' : ''} e deixar o app encaixar de novo">${icon('pin')}</button>`; })() : ''}${dia >= hoje && planoPins().some(pn => pn.dia === dia) ? `<button class="pl-reorg" data-act="pl-reorg" data-dia="${dia}" data-tip="Reorganizar: solta os blocos que você fixou neste dia, o app encaixa tudo de novo sem sobrepor e fixa o resultado">↺</button>` : ''}${(() => { const pr = dia <= hoje ? planoVsReal(dia) : null; return pr ? `<span class="pl-pvr ${pr.pct >= 80 ? 'ok' : pr.pct >= 50 ? 'meio' : 'baixo'}" data-tip="${esc(`Plano × real: ${fmtH(pr.reg * 36e5)} registrados das ${fmtH(pr.plan * 36e5)} planejadas de manhã (mesmo projeto)`)}">${pr.pct}%</span>` : ''; })()}<span class="small ${h > cfg.horasDia + 0.05 ? 'late' : 'muted'}">${util ? (h > 0.01 ? `${fmtH(h * 36e5)} plano${est ? ` de ${est} h` : ''}` : '') : (fer ? '[FERIADO] ' + esc(fer.nome) : '')}</span>${sexta}</span>${planoCapHTML(dia, porDia)}${planoNotasHTML(dia)}</div>`;
   const todoDia = planoEventos(dia).filter(e => e.diaTodo && (planoMostra('todos') || e.origem !== 'todo'));
   const topo = linhasTopo ? `<div class="pl-topo" style="height:${linhasTopo * 20}px">${todoDia.map(e => e.origem === 'todo'
     ? `<button class="pl-chip todo${e.feito ? ' feito' : ''}" data-act="todo-modal" data-id="${e.id}" data-tip="To-do do dia (sem hora)">${icon('ok')}${esc(e.titulo)}</button>`
@@ -1087,7 +1087,16 @@ ACTIONS['pl-bloq-edit'] = (el) => {
 ACTIONS['pl-reorg'] = async (el) => {
   const dia = el.dataset.dia; const n = planoPins().filter(p => p.dia === dia).length;
   if (!await confirmBox({ title: 'Reorganizar o dia?', body: `Solta ${n} bloco${n > 1 ? 's' : ''} fixado${n > 1 ? 's' : ''} em ${fmtDate(dia)}. O app encaixa as tarefas de novo nas horas livres, pela entrega e pelas dependências.`, ok: 'Reorganizar' })) return;
-  planoMudar('Dia reorganizado', () => planoPinsSalvar(planoPins().filter(p => p.dia !== dia)));
+  planoMudar('Dia reorganizado', () => {
+    planoPinsSalvar(planoPins().filter(p => p.dia !== dia));
+    // V3.04.83 (Tulio): com o encaixe automático desligado, soltar só deixava o dia vazio (tudo ia para "tarefas pendentes").
+    // Agora o app encaixa de novo e fixa o resultado neste dia, sem sobrepor.
+    if (typeof planoManual === 'function' && planoManual()) {
+      let m = null; try { m = tkMotor(new Date(), 14); } catch (e) { console.warn('reorganizar', e); }
+      const bls = (m?.porDia?.[dia]?.blocos || []).filter(b => !b.pin && !(b.pins || []).length && b.pid && b.fim > b.ini);
+      if (bls.length) planoPinsSalvar([...planoPins(), ...bls.map(b => ({ id: uid(), dia, ini: b.ini, h: Math.round((b.fim - b.ini) * 4) / 4, pid: b.pid, tid: b.tid || null }))]);
+    }
+  });
 };
 document.addEventListener('pointerdown', (e) => { window.__plToque = e.pointerType === 'touch'; }, true);   // celular: toque não abre a janela de novo evento
 ACTIONS['pl-livre'] = (el) => window.__plToque ? undefined : planoCriarMenu(el.dataset.dia, Number(el.dataset.a), Math.min(Number(el.dataset.b), Number(el.dataset.a) + 1));
@@ -1280,7 +1289,7 @@ ACTIONS['pl-encaixar'] = (el) => {
     // V3.04.68 (Tulio): puxar a borda de um bloco de tarefa muda o Previsto da tarefa na mesma medida (encolher diminui, esticar aumenta)
     if (d.kind === 'plano' && d.modo !== 'move' && d.el.dataset.tid) { const t = db.get('tempo_tasks', d.el.dataset.tid); const pv = t && typeof tkPrevMin === 'function' ? tkPrevMin(t) : 0;
       if (pv) linhas.push(`Previsto da tarefa: ${fmtH(pv * 6e4)} → ${fmtH(Math.max(15, Math.round((pv + ((b - a) - (d.fim - d.ini)) * 60) / 15) * 15) * 6e4)}`); }
-    if (['plano', 'bloq', 'todo', 'fixo'].includes(d.kind)) linhas.push(d.alt ? 'Ímã solto (Option)' : d.grudou ? 'Grudou na borda · segure Option para soltar o ímã' : 'Segure Option para soltar o ímã');
+    if (['plano', 'bloq', 'todo', 'fixo'].includes(d.kind)) linhas.push(d.alt ? (['bloq', 'todo'].includes(d.kind) && d.modo === 'move' ? 'Option: solta uma cópia aqui (o original fica)' : 'Ímã solto (Option)') : d.grudou ? 'Grudou na borda · segure Option para soltar o ímã' : 'Segure Option para soltar o ímã');
     tip.dataset.sub = linhas.join('\n');
     tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 12) + 'px';
     if (d.kind === 'plano' && !d.grupo.length && typeof planoPrevia === 'function') planoPrevia(d, e, a, b);
@@ -1399,6 +1408,16 @@ ACTIONS['pl-encaixar'] = (el) => {
     if (x.kind === 'plano' && Math.abs(deltaPrev) > 0.01) { const t = db.get('tempo_tasks', x.el.dataset.tid); const pv = t && typeof tkPrevMin === 'function' ? tkPrevMin(t) : 0;
       if (t && pv) { novoPrev = { t, min: Math.max(15, Math.round((pv + deltaPrev * 60) / 15) * 15) }; extra += ` · previsto ${fmtH(novoPrev.min * 6e4)}`; } }
     const ROT = { plano: 'Bloco fixado', fixo: 'Rotina mudada só neste dia', todo: 'To-do movido', prazo: 'Entrega movida', bloq: 'Compromisso movido' };
+    // V3.04.83 (Tulio): puxar um compromisso (ou to-do com hora) segurando Option duplica: o original fica, a cópia vai para onde soltou
+    if (x.alt && x.modo === 'move' && (x.kind === 'bloq' || x.kind === 'todo')) {
+      planoMudar(x.kind === 'bloq' ? 'Compromisso duplicado' : 'To-do duplicado', () => {
+        if (x.kind === 'bloq' && !x.el.dataset.todo) { const o = planoBloqueios().find(bq => bq.id === x.el.dataset.id); if (o) db.setSetting('planoBloqueios', [...planoBloqueios(), { ...o, id: uid(), dia, ini: a, fim: b }]); return; }
+        const n = db.get('tempo_notices', x.el.dataset.id); if (!n) return;
+        const { id, created_at, updated_at, ...resto } = n;
+        db.insert('tempo_notices', { ...resto, status: n.status === 'done' ? 'pending' : n.status, data: { ...(n.data || {}), due: `${dia}T${planoHora(a)}`, end: b < 24 ? planoHora(b) : null, semHora: false, doneAt: null } }, true);
+      }, `Cópia em ${dia !== x.dia ? fmtDate(dia) + ' ' : ''}${planoHora(a)}–${planoHora(b)}`);
+      return;
+    }
     planoMudar(ROT[x.kind] || 'Item movido', () => {
       if (x.kind === 'plano') { planoPinsSalvar(novosPins);
         // V3.04.68 (Tulio): o Previsto é um só. Puxar a borda de um bloco da tarefa soma (ou tira) do Previsto exatamente o que
@@ -1500,10 +1519,10 @@ function planoCriarMenu(dia, a, b, fim) {
     const nome = l.box.querySelector('#pn-t').value.trim(), pid = l.box.querySelector('#pn-p').value;
     if (bt.dataset.pn === 'todo' && !nome) return toast('Escreva o nome do to-do.');
     if ((bt.dataset.pn === 'proj' || bt.dataset.pn === 'entrega') && !pid) return toast('Escolha o projeto.');
-    l.close();
+    l.close(); let novoComp = null;
     planoMudar('Criado', () => {
       if (bt.dataset.pn === 'entrega') projEntregasSalvar(pid, [...projEntregas(pid), { id: uid(), dia, hora: planoHora(a), nome: nome || 'Entrega' }]);
-      else if (bt.dataset.pn === 'bloq') db.insert('tempo_notices', { kind: 'todo', key: '', status: 'open', title: nome || 'Compromisso', body: '', data: { due: `${dia}T${planoHora(a)}`, end: b < 24 ? planoHora(b) : null, semHora: false, compromisso: true }, decision: '', decided_at: null, snooze_until: null }, true);
+      else if (bt.dataset.pn === 'bloq') novoComp = db.insert('tempo_notices', { kind: 'todo', key: '', status: 'open', title: nome || 'Compromisso', body: '', data: { due: `${dia}T${planoHora(a)}`, end: b < 24 ? planoHora(b) : null, semHora: false, compromisso: true }, decision: '', decided_at: null, snooze_until: null }, true);
       else if (bt.dataset.pn === 'todo') db.insert('tempo_notices', { kind: 'todo', key: '', status: 'open', title: nome, body: '', data: { due: `${dia}T${planoHora(a)}`, end: b < 24 ? planoHora(b) : null, semHora: false }, decision: '', decided_at: null, snooze_until: null }, true);
       else {   // bloco de projeto: se cair em cima de outro fixado, o outro vai para depois (nunca sobrepõe)
         const novo = { id: uid(), dia, pid, ini: a, h: b - a };
@@ -1511,6 +1530,8 @@ function planoCriarMenu(dia, a, b, fim) {
         planoPinsSalvar([...r.base, ...r.empurrados, novo]);
       }
     });
+    // V3.04.83 (Tulio): criou um compromisso → já abre a janela dele para preencher os dados (como clicar nele depois)
+    if (novoComp && typeof openTodoModal === 'function') setTimeout(() => openTodoModal(novoComp.id), 60);
   });
 }
 /* Semana: ao mudar o tamanho da janela, os 7 dias continuam cabendo na largura. */

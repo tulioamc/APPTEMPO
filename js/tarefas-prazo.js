@@ -16,10 +16,21 @@ function tkLerMin(v) {
   if ((m = /^(\d+)\s*h\s*(\d{1,2})?\s*(m|min)?$/.exec(s))) return +m[1] * 60 + (+m[2] || 0);
   if ((m = /^(\d+)\s*(m|min)$/.exec(s))) return +m[1];
   if ((m = /^0(\d)(\d{2})$/.exec(s)) && +m[2] < 60) return +m[1] * 60 + +m[2];   /* 0045 / 0130 → 00:45 / 01:30 */
-  if (/^\d+$/.test(s)) return +s;   /* V3.04.52 (Tulio): número sem ":" é minuto: 15 → 00:15, 90 → 01:30 */
+  /* V3.04.83 (Tulio): número sem ":" se lê como relógio, da direita: 15 → 00:15, 200 → 02:00, 130 → 01:30, 0245 → 02:45 */
+  if (/^\d+$/.test(s)) return s.length <= 2 ? +s : +s.slice(0, -2) * 60 + +s.slice(-2);
   if (/^\d+\.\d+$/.test(s)) return Math.round(parseFloat(s) * 60);   /* 1,5 → 01:30 */
   return null;
 }
+/* V3.04.83 (Tulio): o campo Previsto vai pondo os dois pontos enquanto digita: 0 → 00 → 0:00 → 00:00 */
+function tkMascaraHora(v) {
+  if (!/^[\d:]*$/.test(v)) return v;   // 2h30, 1,5… ficam como foram escritos
+  const d = v.replace(/:/g, '').replace(/^0+(?=\d{5})/, '');
+  return d.length <= 2 ? d : `${d.slice(0, -2)}:${d.slice(-2)}`;
+}
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('input', (ev) => {
+  const el = ev.target; if (!el || !el.matches || !el.matches('input.tk-prev')) return;
+  const novo = tkMascaraHora(el.value); if (novo !== el.value) { el.value = novo; try { el.setSelectionRange(novo.length, novo.length); } catch (e) {} }
+});
 /* Entrega da tarefa como data/hora (sem hora: fim do expediente do Calendário). */
 function tkEntrega(t) {
   if (!t.deadline) return null;
@@ -68,14 +79,14 @@ const TK_TRI = (c, b) => `<svg class="tk-tri" viewBox="0 0 27 27" aria-hidden="t
 function tkTempoHTML(t, liqMs, fila) {
   const feito = liqMs / 60e3; const pv = tkPrev(t); const prev = pv.min; const r = fila?.[t.id];
   const H = tkHistorico();
-  const tipPrev = pv.manual ? `Tempo previsto (${pv.fonte}).${H.fator !== 1 ? `\nVocê costuma levar ${Math.round((H.fator - 1) * 100)}% ${H.fator > 1 ? 'a mais' : 'a menos'} do que prevê (${H.nFator} tarefas). O Calendário usa o previsto como está: se quiser folga, aumente aqui.` : ''}\nEscreva 15 (minutos), 2:30, 2h ou 1h30; apague para usar a sugestão.` : `≈ Sugestão: ${pv.fonte}.\nDeixe assim para aceitar, ou escreva 2, 2:30, 1h30 ou 90m.`;
+  const tipPrev = pv.manual ? `Tempo previsto (${pv.fonte}).${H.fator !== 1 ? `\nVocê costuma levar ${Math.round((H.fator - 1) * 100)}% ${H.fator > 1 ? 'a mais' : 'a menos'} do que prevê (${H.nFator} tarefas). O Calendário usa o previsto como está: se quiser folga, aumente aqui.` : ''}\nDigite só os números: 15 → 00:15, 200 → 02:00, 130 → 01:30. Apague para usar a sugestão.` : `≈ Sugestão: ${pv.fonte}.\nDeixe assim para aceitar, ou digite os números: 200 → 02:00, 45 → 00:45.`;
   const estourou = prev > 0 && feito > prev + 0.5;
   const ok = !['done', 'cancelled'].includes(statusCat(t.status_id));
   const aviso1 = estourou && ok ? `<button class="tk-alerta" data-x="tk-alerta" data-k="estourou" data-id="${t.id}" data-tip="${esc(`Passou ${tkHHMM(feito - prev)} do previsto (${tkHHMM(prev)}).\nClique para ajustar.`)}">${TK_TRI('#fff', '#E5484D')}</button>` : '';
   const aviso2 = r?.aviso && ok ? `<button class="tk-alerta" data-x="tk-alerta" data-k="prazo" data-id="${t.id}" data-tip="${esc(`Não dá tempo para ${r.marco ? `a ${r.marco.nome || 'entrega'}` : 'a entrega'} (${tkQuando(r.entrega)}).\n${r.antes ? `Começa depois de “${r.antes.name}”, ~${tkQuando(r.ini)}` : `Começando agora`}; com ${tkHHMM(r.resto)} que faltam, fica pronta ~${tkQuando(r.fim)} (${tkHHMM(r.aviso.atraso)} depois).\nClique para ver as opções.`)}">${TK_TRI('#fff', '#E5484D')}</button>` : '';
   return `<div class="tk-tempo${estourou ? ' estourou' : ''}${r?.aviso && ok ? ' aviso' : ''}">
     <span class="tk-t1">${aviso1}<b>${tkHHMM(feito)}</b><i>Trabalhado</i></span>
-    <label class="tk-t2">${aviso2}<input class="tk-prev${pv.manual ? '' : ' sug'}${pv.chute ? ' chute' : ''}" value="${pv.manual ? tkHHMM(prev) : ''}" placeholder="${pv.manual ? '--:--' : tkHHMM(prev)}" data-pd="tprev" data-id="${t.id}" aria-label="Tempo previsto (ex.: 15, 2:30, 2h)" data-tip="${esc(tipPrev)}"><i>Previsto</i></label>
+    <label class="tk-t2">${aviso2}<input class="tk-prev${pv.manual ? '' : ' sug'}${pv.chute ? ' chute' : ''}" value="${pv.manual ? tkHHMM(prev) : ''}" placeholder="${pv.manual ? '--:--' : tkHHMM(prev)}" data-pd="tprev" data-id="${t.id}" aria-label="Tempo previsto (ex.: 200 vira 02:00)" data-tip="${esc(tipPrev)}"><i>Previsto</i></label>
   </div>`;
 }
 /* Clique no ⚠: opções para resolver. */
@@ -581,7 +592,7 @@ function tkDetHTML(t, fila) {
       ${campo('Hora', `<label class="tkd-v tkd-hora" data-tip="Hora da entrega. Digite 18h, 18:30…"><input class="tk-hin" data-pd="thora" data-id="${t.id}" value="${horaTxt(t.deadline_time)}" placeholder="--h--" aria-label="Hora do prazo" autocomplete="off"></label>`, 'c-hora')}
     </div>
     <div class="tkd-r2">
-      ${campo('Tempo (previsto · trabalhado)', `<div class="tkd-v tkd-tempo"><label class="tkd-prev" data-tip="${esc(`Tempo previsto${pv.manual ? '' : ' (sugestão: ' + pv.fonte + ')'}\nEscreva 15 (minutos), 2:30, 2h ou 1h30`)}"><input class="tk-prev${pv.manual ? '' : ' sug'}" value="${pv.manual ? tkHHMM(pv.min) : ''}" placeholder="${pv.manual ? '--:--' : tkHHMM(pv.min)}" data-pd="tprev" data-id="${t.id}" aria-label="Tempo previsto" autocomplete="off"></label><span class="tkd-sep">·</span><span class="tkd-trab" data-tip="Tempo trabalhado até agora">${tkHHMM(liq / 60e3)}</span></div>`, 'c-tempo')}
+      ${campo('Tempo (previsto · trabalhado)', `<div class="tkd-v tkd-tempo"><label class="tkd-prev" data-tip="${esc(`Tempo previsto${pv.manual ? '' : ' (sugestão: ' + pv.fonte + ')'}\nDigite só os números: 15 → 00:15, 200 → 02:00`)}"><input class="tk-prev${pv.manual ? '' : ' sug'}" value="${pv.manual ? tkHHMM(pv.min) : ''}" placeholder="${pv.manual ? '--:--' : tkHHMM(pv.min)}" data-pd="tprev" data-id="${t.id}" aria-label="Tempo previsto" autocomplete="off"></label><span class="tkd-sep">·</span><span class="tkd-trab" data-tip="Tempo trabalhado até agora">${tkHHMM(liq / 60e3)}</span></div>`, 'c-tempo')}
       ${campo('Responsável', `<label class="tkd-v tkd-resp" data-tip="Vazio = você; outra pessoa deixa a linha cinza"><input value="${esc(t.owner || '')}" placeholder="Você" data-pd="owner" data-id="${t.id}" aria-label="Responsável"></label>`, 'c-resp')}
       ${campo('Tipo de trabalho', `<span class="tkd-chip">${comboBtn('wt', t.work_type_id, 'task-wt', t.id)}</span>`, 'c-wt')}
     </div>

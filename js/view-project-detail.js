@@ -71,7 +71,7 @@ function projectDrawer(id, st) {
     overview: (project) => pdOverview(project, areaSection('overview')),
     tasks: (project) => pdTasks(project) + pdContent(project, 'tasks', st.areaDraft),
     content: (project) => pdContent(project, 'content', st.areaDraft),
-    time: pdTime, revisions: pdRevisions, finance: pdFinance, history: pdHistory
+    time: pdTime, revisions: (project) => `<div class="pd-ajustes">${pdRevisions(project)}</div>`, finance: pdFinance, history: pdHistory
   }[st.tab](p);
   const chipCli = c ? `<button type="button" class="btn-plain project-client-chip" data-x="open-party" data-kind="client" data-id="${c.id}" data-tip="Abrir cliente">${tag(c.name, c.color, { fg: partyFg('client', c.id) })}</button>` : '<span class="faint small">Sem cliente</span>';
   const chipAg = a ? `<button type="button" class="btn-plain" data-x="open-party" data-kind="agency" data-id="${a.id}" data-tip="Abrir agência">${agencyChip}</button>` : agencyChip;
@@ -147,11 +147,11 @@ function pdContent(p, loc = 'content', draft = null) {
               <button type="button" class="btn pd-area-link-close" data-x="proj-area-link-close" aria-label="Fechar sem aplicar" data-tip="Fechar sem aplicar (Esc)">${PD_ICO.x}</button>
             </div>
           </div>
-          <div class="pd-area-frame">
+          <div class="pd-area-frame" data-morph-keep>
           <div class="input pd-area-editor" contenteditable="true" role="textbox" aria-label="Texto das observações" aria-multiline="true" data-pd-area-editor data-placeholder="Ex.: briefing, referências, entregas">${pdAreaSafeHtml(area.html || '')}</div>
           </div>
         </div>
-        <div class="row end pd-area-actions">${cancelar}<button type="button" class="btn primary pd-area-action" data-x="proj-area-save" data-tip="Salva as observações neste projeto e sincroniza com seus outros dispositivos">Salvar conteúdo</button></div>
+        <div class="row end pd-area-actions"><span class="small muted pd-area-auto" data-pd-area-auto>Salva sozinha enquanto você escreve</span>${cancelar.replace('>Cancelar<', '>Concluir<').replace('Descarta a edição e volta à leitura', 'Fecha a edição (o texto já está salvo)')}</div>
       </div>
     </section>
   </div>`;
@@ -310,15 +310,16 @@ function pdTasks(p) {
     const liq = isSub ? db.where('tempo_time_entries', e => e.task_id === t.id).reduce((s, e) => s + entryMs(e), 0) + (typeof sbSubMs === 'function' ? sbSubMs(t.id) : 0) : taskMs(t.id);
     const bruto = db.where('tempo_time_entries', e => (isSub ? e.task_id === t.id : (e.task_id === t.id || subtasksOf(t.id).some(x => x.id === e.task_id)))).reduce((s, e) => s + entryBrutoMs(e), 0);
     const est = estimadoDaTarefa(t); const aberto = TK_ABERTAS.has(t.id); const concluida = statusCat(t.status_id) === 'done';
+    const cancelada = statusCat(t.status_id) === 'cancelled';   // V3.04.83: esmaecida, com um x pequeno no check
     const deps = (Array.isArray(t.depends_on) ? t.depends_on : []).map(d => db.get('tempo_tasks', d)?.name).filter(Boolean);
     const rel = tkPrazoRel(t);
     const fimPlan = fila[t.id]?.fim;
     const estimativa = !t.deadline && fimPlan ? pdDataHora(ymd(fimPlan), planoHora(fimPlan.getHours() + fimPlan.getMinutes() / 60)) : '';
     const rec = !concluida && souEu(t.owner) && openEntries().some(e => e.state === 'running' && e.task_id === t.id);   // V3.04.74: tarefa sendo registrada agora
     const sugMs = !isSub && typeof subSugTotal === 'function' && subtasksOf(t.id).length ? subSugTotal(t) : 0;
-    return `<div class="tk ${isSub ? 'sub' : ''}${aberto ? ' aberta' : ''}${concluida ? ' done' : ''}${rec ? ' rec' : ''}${souEu(t.owner) ? '' : ' outro'}"${souEu(t.owner) ? '' : ` data-tip="${esc('Tarefa de outra pessoa\nResponsável: ' + (t.owner || '—'))}"`}>
+    return `<div class="tk ${isSub ? 'sub' : ''}${aberto ? ' aberta' : ''}${concluida ? ' done' : ''}${cancelada ? ' canc' : ''}${rec ? ' rec' : ''}${souEu(t.owner) ? '' : ' outro'}"${souEu(t.owner) ? '' : ` data-tip="${esc('Tarefa de outra pessoa\nResponsável: ' + (t.owner || '—'))}"`}>
     <div class="tk-l">
-      <button type="button" class="tk-row-check" data-x="tk-toggle-done" data-id="${t.id}" aria-label="${concluida ? 'Reabrir tarefa' : 'Marcar tarefa como concluída'}" data-tip="${concluida ? 'Reabrir tarefa' : rec ? 'Registrando agora\nClique para marcar como concluída' : 'Marcar como concluída'}">${concluida ? PD_ICO.tick : rec ? PD_ICO.recCk : ''}</button>
+      <button type="button" class="tk-row-check" data-x="tk-toggle-done" data-id="${t.id}" aria-label="${concluida ? 'Reabrir tarefa' : 'Marcar tarefa como concluída'}" data-tip="${concluida ? 'Reabrir tarefa' : cancelada ? 'Tarefa cancelada\nClique para marcar como concluída' : rec ? 'Registrando agora\nClique para marcar como concluída' : 'Marcar como concluída'}">${concluida ? PD_ICO.tick : cancelada ? '<svg class="tk-canc-x" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5"/></svg>' : rec ? PD_ICO.recCk : ''}</button>
       <div class="tk-nome"><span class="tk-nome-l">${!isSub ? `<span class="tk-grip tk-grip-fantasma" aria-hidden="true"><svg viewBox="0 0 8 12"><circle cx="2" cy="2" r="1.1"/></svg></span>` : ''}<input class="tk-in n" value="${esc(t.name)}" data-pd="tname" data-id="${t.id}" aria-label="Nome"${liq || est ? ` data-tip="${esc(`Líquido ${fmtDur(liq)} · bruto ${fmtDur(bruto)}${est ? ' · estimado ' + fmtH(est * 36e5) : ''}`)}"` : ''}>${!isSub && subtasksOf(t.id).length ? (() => { const f = tkSubFechada(t.id), n = subtasksOf(t.id).length; return `<button type="button" class="tk-subtg${f ? ' fechada' : ''}" data-x="tk-subtg" data-id="${t.id}" aria-expanded="${!f}" aria-label="${f ? 'Mostrar' : 'Esconder'} as subtarefas" data-tip="${f ? `Mostrar as ${n} subtarefas` : `Esconder as ${n} subtarefas`}">${icon(f ? 'chevD' : 'chevU')}${f ? `<span class="tk-subn">${n}</span>` : ''}</button>`; })() : ''}</span>${deps.length ? `<span class="tk-dep">(Depende de ${deps.length > 1 ? deps.length + ' tarefas' : esc(deps[0])})</span>` : ''}</div>
       <input class="tk-in tk-resp" value="${esc(t.owner || '')}" placeholder="—" data-pd="owner" data-id="${t.id}" aria-label="Responsável">
       <div class="tk-st">${isSub ? '' : comboBtn('work', t.status_id, 'task-status', t.id, { curto: true, ent: { task: t } })}</div>
@@ -345,14 +346,19 @@ ${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? PD
   };
   /* Entrega (deadline): fechada (preta) quando todas as tarefas dela estão concluídas; aberta (roxa) enquanto falta. */
   const entDas = projEntregaDasTarefas(p.id);
+  // V3.04.83: tudo o que está acima de cada entrega, até a anterior (inclusive "fora do deadline"), é o que o chevron dela fecha
+  const acimaDe = {}; { let pend = []; projSequencia(p.id).forEach(x => { if (x.tipo === 'tarefa') { if (!ehReuniaoTk(x.t)) pend.push(x.t.id); } else { pend.forEach(id => { acimaDe[id] = x.e.id; }); pend = []; } }); }
   const entHTML = (e) => {
-    const grupo = tks.filter(t => entDas[t.id] && entDas[t.id].id === e.id && statusCat(t.status_id) !== 'cancelled');
-    const fechada = grupo.length > 0 && grupo.every(t => statusCat(t.status_id) === 'done');
+    const todas = tks.filter(t => entDas[t.id] && entDas[t.id].id === e.id);
+    const grupo = todas.filter(t => statusCat(t.status_id) !== 'cancelled');
+    // V3.04.83 (Tulio): entrega com todas as tarefas canceladas também conta como entregue
+    const fechada = todas.length > 0 && grupo.every(t => statusCat(t.status_id) === 'done');
+    const dobrada = tkEntDobrada(e.id); const nDobra = Object.values(acimaDe).filter(x => x === e.id).length;
     let linha1, quando = ['', '']; const aberta = TK_ABERTAS.has(e.id);
     if (fechada) {
       const fins = grupo.flatMap(t => db.where('tempo_time_entries', x => x.task_id === t.id || subtasksOf(t.id).some(sb => sb.id === x.task_id))).map(x => entryEnd(x)).filter(Boolean).sort();
       const fim = fins.length ? new Date(fins[fins.length - 1]) : null;
-      const fimC = grupo.map(t => tkConcluidaEm(t)).filter(Boolean).sort((x, y) => x - y).pop() || fim;
+      const fimC = (grupo.length ? grupo : todas).map(t => tkConcluidaEm(t)).filter(Boolean).sort((x, y) => x - y).pop() || fim;
       quando = fimC ? [tkDataCurta(ymd(fimC)), horaTxt(planoHora(fimC.getHours() + fimC.getMinutes() / 60))] : ['', ''];
       linha1 = `<b>Entregue em</b><span>${fimC ? tkDHora(fimC) : '—'}</span>`;
     } else {
@@ -361,16 +367,17 @@ ${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? PD
       quando = fim ? [tkDataCurta(ymd(fim)), horaTxt(planoHora(fim.getHours() + fim.getMinutes() / 60))] : ['', ''];
       linha1 = `<b>Prevista para</b><span>${fim ? pdDataHora(ymd(fim), planoHora(fim.getHours() + fim.getMinutes() / 60)) : '—'}</span>`;
     }
-    return `<div class="tk-entrega${fechada ? ' fechada' : ''}" data-ent="${e.id}"><span class="tk-ent-chk"${fechada ? ' data-tip="Todas as tarefas desta entrega estão concluídas"' : ''}>${fechada ? PD_ICO.tick : ''}</span>
+    return `<div class="tk-entrega${fechada ? ' fechada' : ''}${dobrada ? ' dobrada' : ''}" data-ent="${e.id}"><span class="tk-ent-chk"${fechada ? ` data-tip="${grupo.length ? 'Todas as tarefas desta entrega estão concluídas' : 'Todas as tarefas desta entrega foram canceladas'}"` : ''}>${fechada ? PD_ICO.tick : ''}</span>
     <input class="tk-ent-nome" value="${esc(e.nome || '')}" placeholder="ENTREGA" data-ent-f="nome" aria-label="Nome da entrega">
     <span class="tk-ent-i1" data-tip="${fechada ? 'Quando a última tarefa desta entrega terminou' : 'Quando a entrega fica pronta pelo planejamento'}">${linha1}</span>
     <span class="tk-ent-i2"><b>Deadline</b><span class="tk-ent-dv"><label class="tk-ent-v" data-tip="Data do deadline. Clique para mudar"><span>${e.dia ? pdDataHora(e.dia, '') : 'data'}</span><input type="date" value="${e.dia || ''}" data-ent-f="dia" aria-label="Data da entrega"></label><span class="tk-ent-as"> às </span><label class="tk-ent-v" data-tip="Hora do deadline. Digite 18h, 18:30…"><input class="tk-hin ent" data-ent-f="hora" value="${horaTxt(e.hora || '19:00')}" placeholder="19h" aria-label="Hora da entrega (digite 18h, 18:30…)" autocomplete="off"></label></span></span>
-    <span class="tk-ent-bt"><button type="button" class="btn icon tk-ent-b1" data-x="tk-abrir" data-id="${e.id}" aria-label="${aberta ? 'Fechar os detalhes' : 'Abrir os detalhes'}" aria-expanded="${aberta}" data-tip="${aberta ? 'Fechar os detalhes do deadline' : 'Abrir os detalhes do deadline: nome, data, hora e entrega'}">${aberta ? PD_ICO.cu : PD_ICO.cd}</button><button type="button" class="btn icon tk-ent-b2" data-x="ent-del" data-id="${e.id}" aria-label="Apagar entrega" data-tip="Apagar esta entrega (as tarefas continuam)">${PD_ICO.x}</button></span></div>${aberta ? tkEntDetHTML(e, fechada, fechada ? 'Entregue em' : 'Prevista para', quando, grupo) : ''}`;
+    <span class="tk-ent-bt">${nDobra ? `<button type="button" class="btn icon tk-ent-dobra${dobrada ? ' on' : ''}" data-x="tk-ent-dobra" data-id="${e.id}" aria-expanded="${!dobrada}" aria-label="${dobrada ? 'Mostrar' : 'Esconder'} as tarefas desta entrega" data-tip="${dobrada ? `Mostrar as ${nDobra} tarefas desta entrega` : `Fechar as ${nDobra} tarefas desta entrega (as que estão acima dela, até a entrega anterior)`}"><svg viewBox="0 0 38 38" aria-hidden="true"><path d="${dobrada ? 'M13.3 13.3 19 19 24.7 13.3M13.3 19.3 19 25 24.7 19.3' : 'M13.3 18.7 19 13 24.7 18.7M13.3 24.7 19 19 24.7 24.7'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${dobrada ? `<span class="tk-ent-dn">${nDobra}</span>` : ''}</button>` : ''}<button type="button" class="btn icon tk-ent-b1" data-x="tk-abrir" data-id="${e.id}" aria-label="${aberta ? 'Fechar os detalhes' : 'Abrir os detalhes'}" aria-expanded="${aberta}" data-tip="${aberta ? 'Fechar os detalhes do deadline' : 'Abrir os detalhes do deadline: nome, data, hora e entrega'}">${aberta ? PD_ICO.cu : PD_ICO.cd}</button><button type="button" class="btn icon tk-ent-b2" data-x="ent-del" data-id="${e.id}" aria-label="Apagar entrega" data-tip="Apagar esta entrega (as tarefas continuam)">${PD_ICO.x}</button></span></div>${aberta ? tkEntDetHTML(e, fechada, fechada ? 'Entregue em' : 'Prevista para', quando, grupo) : ''}`;
   };
   // esconder cancelados (24/11): caixinha ao lado de "Ver no Calendário"; vale para todos os projetos
   const semCanc = !!db.setting('tkEsconderCancelados', false);
   const nCanc = tks.filter(t => statusCat(t.status_id) === 'cancelled').length;
-  const seq = projSequencia(p.id).filter(x => !(semCanc && x.tipo === 'tarefa' && statusCat(x.t.status_id) === 'cancelled'));
+  const seq = projSequencia(p.id).filter(x => !(semCanc && x.tipo === 'tarefa' && statusCat(x.t.status_id) === 'cancelled'))
+    .filter(x => !(x.tipo === 'tarefa' && acimaDe[x.t.id] && tkEntDobrada(acimaDe[x.t.id])));   // V3.04.83: entrega dobrada esconde as tarefas dela
   const barraAcoes = `<button type="button" class="btn pd-esc-canc${semCanc ? ' on' : ''}" data-x="esc-canc-tg" aria-pressed="${semCanc}" data-tip="${semCanc ? 'Mostrar de novo as tarefas canceladas' : 'Esconde as tarefas canceladas desta lista (vale para todos os projetos)'}">Esconder canceladas${nCanc ? ` (${nCanc})` : ''}</button>${!tks.some(t => t.tipo === 'reuniao') ? `<button class="btn sm ghost" data-x="tk-reuniao" data-id="${p.id}" data-tip="Cria a tarefa fixa “Reuniões”: sem prazo, fora do planejamento, só soma o tempo das reuniões. Reuniões sem tarefa deste projeto entram nela sozinhas">${icon('plus')} Tarefa de reuniões</button>` : ''}${typeof tkResolverBarraHTML === 'function' ? tkResolverBarraHTML(p.id) : ''}`;
   return `${barraAcoes.trim() ? `<div class="row pd-task-actions">${barraAcoes}</div>` : ''}
   <div class="panel tk-lista"><div class="panel-b tight">${tks.length ? seq.map(x => x.tipo === 'entrega' ? entHTML(x.e) : row(x.t) + (tkSubFechada(x.t.id) ? '' : subtasksOf(x.t.id).map(s => row(s, true)).join(''))).join('') : `<div class="empty small">Nenhuma tarefa. <button class="btn sm" data-x="video-flow" data-id="${p.id}">Criar fluxo de vídeo pré-montado</button></div>`}</div></div>
@@ -378,6 +385,8 @@ ${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? PD
   <form class="tk-nova" data-form="add-ent"><button type="submit" class="tk-nova-i" aria-label="Adicionar deadline" data-tip="Adicionar o deadline">${PD_ICO.plus}</button><input class="tk-in grow" name="name" placeholder=" " aria-label="Nova entrega (deadline)" autocomplete="off"><span class="tk-nova-ph" aria-hidden="true"><span>Deadline</span><span>(Enter para adicionar)</span></span></form></div></div>`;
 }
 const TK_ABERTAS = new Set();
+/* V3.04.83 (Tulio): entrega dobrada (chevron na barra do deadline) esconde as tarefas dela; fica salvo. */
+const tkEntDobrada = (id) => ((db.setting('tkEntDobradas', []) || []).includes(id));
 /* Subtarefas recolhidas por tarefa (setinha antes do nome); fica salvo. */
 const tkSubFechada = (id) => ((db.setting('tkSubFechadas', []) || []).includes(id));
 /* Quanto falta para o prazo da tarefa: "Hoje, em 03h21" / "Amanhã" / "2 dias" / "Atrasada 1 dia". */
@@ -485,7 +494,17 @@ function bindProjectDrawer(ly, id, st) {
     const ed = e.target.closest?.('[data-pd-area-editor]'); if (!ed) return;
     if (!ed.textContent.trim() && !ed.querySelector('li, a')) ed.innerHTML = ''; /* vazio de verdade: o exemplo volta a aparecer */
     st.areaDraft = { title: '', html: pdAreaSafeHtml(ed.innerHTML) };
+    // V3.04.83 (Tulio): salva sozinha enquanto escreve (sem botão "Salvar conteúdo")
+    clearTimeout(st.areaT); const av = ly.box.querySelector('[data-pd-area-auto]'); if (av) av.textContent = 'Salvando…';
+    st.areaT = setTimeout(() => pdAreaAutoSalva(), 700);
   });
+  const pdAreaAutoSalva = () => {
+    clearTimeout(st.areaT); if (!st.areaDraft) return;
+    const areas = { ...(db.setting('projAreas', {}) || {}) }; const atual = areas[id] || {};
+    if ((atual.html || '') !== st.areaDraft.html || atual.title) { areas[id] = { title: '', html: st.areaDraft.html, updated_at: nowISO() }; db.setSetting('projAreas', areas); }
+    const av = ly.box.querySelector('[data-pd-area-auto]'); if (av) av.textContent = 'Salvo';
+  };
+  ly.box.addEventListener('focusout', (e) => { if (e.target.closest?.('[data-pd-area-editor]') && st.areaDraft) pdAreaAutoSalva(); });
   /* colar: sempre sem formatação (sem fundo cinza nem fontes de onde veio), já organizado em linhas, listas e links */
   ly.box.addEventListener('paste', (e) => {
     const ed = e.target.closest?.('[data-pd-area-editor]'); if (!ed) return;
@@ -530,7 +549,7 @@ function bindProjectDrawer(ly, id, st) {
       setTaskStatus(t, next.id); toast(statusCat(next.id) === 'done' ? 'Tarefa concluída' : 'Tarefa reaberta'); return;
     }
     if (x === 'proj-area-edit') { st.areaEdit = b.dataset.loc || st.tab; st.areaDraft = null; ly.refresh(); return; }
-    if (x === 'proj-area-cancel') { st.areaEdit = null; st.areaDraft = null; ly.refresh(); return; }
+    if (x === 'proj-area-cancel') { if (st.areaDraft) pdAreaAutoSalva(); st.areaEdit = null; st.areaDraft = null; ly.refresh(); return; }
     if (x === 'proj-area-save') {
       const title = '';
       const editor = ly.box.querySelector('[data-pd-area-editor]');
@@ -599,6 +618,7 @@ function bindProjectDrawer(ly, id, st) {
       const feito = statusByCat('work', 'done'); if (!feito) return;
       grupoE.forEach(t => setTaskStatus(t, feito.id)); toast(grupoE.length ? 'Deadline entregue' : 'Nada para entregar neste deadline'); return;
     }
+    if (x === 'tk-ent-dobra') { const l = db.setting('tkEntDobradas', []) || []; db.setSetting('tkEntDobradas', l.includes(bid) ? l.filter(i => i !== bid) : [...l, bid].slice(-300)); ly.refresh(true); return; }
     if (x === 'ent-edit') { const inp = ly.box.querySelector(`[data-ent="${bid}"] .tk-ent-nome`); if (inp) { inp.focus(); inp.select(); } return; }
     if (x === 'ent-del') { if (!await confirmBox({ title: 'Apagar esta entrega?', body: 'As tarefas continuam; só o deadline some.', ok: 'Apagar', danger: true })) return; projEntregasSalvar(id, projEntregas(id).filter(z => z.id !== bid)); db.emit(); return; }
     if (x === 'tk-subtg') { const l = [...(db.setting('tkSubFechadas', []) || [])]; const i = l.indexOf(bid); if (i >= 0) l.splice(i, 1); else l.push(bid); db.setSetting('tkSubFechadas', l); ly.refresh(); return; }
@@ -785,7 +805,7 @@ function bindProjectDrawer(ly, id, st) {
     if (k === 'tname') { if (el.value.trim()) { db.update('tempo_tasks', el.dataset.id, { name: el.value.trim() }, true); render(); } }
     if (k === 'tstatus') setTaskStatus(db.get('tempo_tasks', el.dataset.id), el.value);
     if (k === 'twt') { db.update('tempo_tasks', el.dataset.id, { work_type_id: el.value || null }, true); render(); }
-    if (k === 'tprev') { const m = tkLerMin(el.value); if (el.value.trim() && m === null) { toast('Não entendi o tempo. Use 15 (minutos), 2:30, 2h ou 1h30.'); return; } const v = m ? Math.max(15, Math.round(m / 15) * 15) : null; db.update('tempo_tasks', el.dataset.id, { est_min: v }, true); if (v) el.value = tkHHMM(v); const enc = tkPinsAcompanharPrevisto(el.dataset.id); toast((v ? `Previsto: ${tkHHMM(v)}` : 'Previsto apagado: volta a sugestão') + (enc ? ' · bloco do Calendário acompanhou' : '')); db.emit(); ly.refresh(); render(); return; }
+    if (k === 'tprev') { const m = tkLerMin(el.value); if (el.value.trim() && m === null) { toast('Não entendi o tempo. Digite os números: 200 vira 02:00, 45 vira 00:45.'); return; } const v = m ? Math.max(15, Math.round(m / 15) * 15) : null; db.update('tempo_tasks', el.dataset.id, { est_min: v }, true); if (v) el.value = tkHHMM(v); const enc = tkPinsAcompanharPrevisto(el.dataset.id); toast((v ? `Previsto: ${tkHHMM(v)}` : 'Previsto apagado: volta a sugestão') + (enc ? ' · bloco do Calendário acompanhou' : '')); db.emit(); ly.refresh(); render(); return; }
     if (k === 'thora') { const h = horaLer(el.value); if (h === null) { toast('Não entendi a hora. Use 18, 18h30 ou 18:30.'); render(); return; } db.update('tempo_tasks', el.dataset.id, { deadline_time: h || null }, true); render(); return; }
     if (k === 'owner') { db.update('tempo_tasks', el.dataset.id, { owner: el.value.trim() || null }, true); render(); return; }
     if (k === 'dep-add') { if (!el.value) return; const tt = db.get('tempo_tasks', el.dataset.id); if (tt) { db.update('tempo_tasks', tt.id, { depends_on: [...(Array.isArray(tt?.depends_on) ? tt.depends_on : []), el.value] }, true); render(); } return; }

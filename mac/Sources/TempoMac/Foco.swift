@@ -152,7 +152,11 @@ final class FocoController {
         alerta.addButton(withTitle: "Continuar no foco")
         alerta.addButton(withTitle: "Abrir por 3 min")
         if vezes > 0 { alerta.addButton(withTitle: "Liberar por hoje") }
+        // V3.04.83: sem resposta em 2 min (você saiu), o aviso fecha sozinho como "Continuar no foco" e não segura a tela acesa
+        let fecha = Timer(timeInterval: 120, repeats: false) { _ in NSApp.abortModal() }
+        RunLoop.main.add(fecha, forMode: .modalPanel)
         let r = alerta.runModal()
+        fecha.invalidate()
         perguntando = false
         ignorarTempoAte = Date().addingTimeInterval(2)
         if r == .alertSecondButtonReturn || r == .alertThirdButtonReturn {
@@ -183,7 +187,11 @@ final class FocoController {
         alerta.addButton(withTitle: "Continuar no foco")
         alerta.addButton(withTitle: "Abrir por 3 min")
         if vezes > 0 { alerta.addButton(withTitle: "Liberar por hoje") }
+        // V3.04.83: sem resposta em 2 min (você saiu), o aviso fecha sozinho como "Continuar no foco" e não segura a tela acesa
+        let fecha = Timer(timeInterval: 120, repeats: false) { _ in NSApp.abortModal() }
+        RunLoop.main.add(fecha, forMode: .modalPanel)
         let r = alerta.runModal()
+        fecha.invalidate()
         perguntando = false
         ignorarTempoAte = Date().addingTimeInterval(2)
         if r == .alertSecondButtonReturn || r == .alertThirdButtonReturn {

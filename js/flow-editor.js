@@ -91,6 +91,7 @@ function flowProjectCost(pid) {
 
 /* Zoom do quadro (1/12): pinça do trackpad ou alt+rolagem dá zoom; espaço + arrastar move o quadro (como no Illustrator). */
 let FLOW_S = 1;
+const FLOW_SEL = new Set();   // V3.04.83: etapas selecionadas (Shift + clique ou arrastar uma área no vazio); arrastar uma move todas
 const FLOW_MIN = 0.3, FLOW_MAX = 2.5;
 /* Responsável só aparece quando alguma etapa do fluxo é de outra pessoa; aí aparece em todas (Túlio ou o nome do outro). */
 const flowMostraResp = (tasks) => tasks.some(t => !souEu(t.owner));
@@ -122,7 +123,7 @@ function flowHTML(pid) {
     const ps = pos[t.id];
     const deps = (Array.isArray(t?.depends_on) ? t.depends_on : []).filter(d => tasks.some(x => x.id === d));
     const feita = statusCat(t.status_id) === 'done'; const grp = gr.porTarefa[t.id];
-    return `<div class="fnode${feita ? ' done' : ''}" data-fid="${t.id}"${grp ? ` data-fgrp="${grp.id}"` : ''} style="left:${ps.x}px;top:${ps.y}px;width:${FN_W}px;height:${FN_H}px">
+    return `<div class="fnode${feita ? ' done' : ''}${FLOW_SEL.has(t.id) ? ' fsel' : ''}" data-fid="${t.id}"${grp ? ` data-fgrp="${grp.id}"` : ''} style="left:${ps.x}px;top:${ps.y}px;width:${FN_W}px;height:${FN_H}px">
       <div class="fnode-h" data-fdrag="${t.id}"><button type="button" class="fnode-ck" data-fck="${t.id}" aria-label="${feita ? 'Reabrir etapa' : 'Concluir etapa'}" data-tip="${feita ? 'Reabrir a etapa' : 'Marcar a etapa como concluída'}">${feita ? tick : ''}</button><span class="fnode-name">${esc(t.name)}</span><button type="button" class="fnode-x" data-fdel="${t.id}" aria-label="Remover etapa" data-tip="Remover etapa do fluxo">×</button></div>
       <div class="fnode-b">
         <input class="fpill" value="${esc(t.name)}" data-fname="${t.id}" aria-label="Nome da etapa" placeholder="Nome">
@@ -143,7 +144,7 @@ function flowHTML(pid) {
     <button class="btn sm" data-fnew="blank">${icon('plus')} Etapa</button>
     <button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
   <div class="db">
-    <div class="row small muted" style="gap:14px;flex-wrap:wrap;margin-bottom:8px"><span>Arraste pelo cabeçalho para mover. Porta direita → porta esquerda de outra etapa liga; soltar a ligação num espaço vazio cria uma etapa nova já ligada. Clique numa linha para remover a ligação. Zoom: pinça ou alt + rolagem. Espaço + arrastar move o quadro.</span></div>
+    <div class="row small muted" style="gap:14px;flex-wrap:wrap;margin-bottom:8px"><span>Arraste pelo cabeçalho para mover. Porta direita → porta esquerda de outra etapa liga; soltar a ligação num espaço vazio cria uma etapa nova já ligada. Clique numa linha para remover a ligação. Zoom: pinça ou alt + rolagem. Espaço + arrastar move o quadro. Shift + clique ou arrastar no vazio seleciona várias etapas; arrastar uma selecionada move todas.</span></div>
     <div class="flow-view" data-flow-view><div class="flow-sizer" data-fw="${W}" data-fh="${H}" style="width:${W * FLOW_S}px;height:${H * FLOW_S}px">
     <div class="flow-canvas" id="flow-canvas" style="width:${W}px;height:${H}px;transform:scale(${FLOW_S})">
       ${conts}<svg class="flow-svg" width="${W}" height="${H}" aria-hidden="true">${edges}<path class="fedge fedge-tmp" d="" style="display:none"></path></svg>
@@ -163,7 +164,7 @@ function openFlowEditor(pid) {
     wide: true,
     render: () => flowHTML(pid),
     onMount: (l) => bindFlow(l, pid),
-    onClose: () => { FLOW_S = 1; }
+    onClose: () => { FLOW_S = 1; FLOW_SEL.clear(); }
   });
   return ly;
 }
@@ -211,7 +212,7 @@ function bindFlow(ly, pid) {
   let drag = null;
   const emCampo = (t) => t && t.closest && t.closest('input,textarea,select,[contenteditable]');
   let espaco = false;
-  const onKeyDown = (e) => { if (e.code === 'Space' && !emCampo(e.target) && document.body.contains(box)) { espaco = true; box.querySelector('[data-flow-view]')?.classList.add('pan'); e.preventDefault(); } };
+  const onKeyDown = (e) => { if (e.key === 'Escape' && FLOW_SEL.size && document.body.contains(box)) { FLOW_SEL.clear(); box.querySelectorAll('.fnode.fsel').forEach(n => n.classList.remove('fsel')); } if (e.code === 'Space' && !emCampo(e.target) && document.body.contains(box)) { espaco = true; box.querySelector('[data-flow-view]')?.classList.add('pan'); e.preventDefault(); } };
   const onKeyUp = (e) => { if (e.code === 'Space') { espaco = false; box.querySelector('[data-flow-view]')?.classList.remove('pan'); } };
   document.addEventListener('keydown', onKeyDown); document.addEventListener('keyup', onKeyUp);
   const antesFechar = ly.onClose;
@@ -244,9 +245,42 @@ function bindFlow(ly, pid) {
     } else if (out) {
       drag = { mode: 'link', from: out.dataset.fout };
       e.preventDefault();
+    } else if (e.shiftKey && e.target.closest('.fnode') && !e.target.closest('input,button,select,textarea,[data-fout],[data-fin]')) {
+      // Shift + clique numa etapa: entra ou sai da seleção
+      const n = e.target.closest('.fnode'); const id = n.dataset.fid;
+      if (FLOW_SEL.has(id)) FLOW_SEL.delete(id); else FLOW_SEL.add(id);
+      n.classList.toggle('fsel', FLOW_SEL.has(id)); e.preventDefault(); return;
     } else if (head && !e.target.closest('input,button')) {
       const n = head.closest('.fnode');
-      drag = { mode: 'move', id: n.dataset.fid, sx: e.clientX, sy: e.clientY, ox: parseFloat(n.style.left) || 0, oy: parseFloat(n.style.top) || 0, el: n, moved: false };
+      if (FLOW_SEL.has(n.dataset.fid) && FLOW_SEL.size > 1) {   // arrastar uma etapa selecionada move todas as selecionadas
+        const nos = [...FLOW_SEL].map(id => box.querySelector(`.fnode[data-fid="${id}"]`)).filter(Boolean);
+        drag = { mode: 'moveG', sx: e.clientX, sy: e.clientY, nos: nos.map(el => ({ el, ox: parseFloat(el.style.left) || 0, oy: parseFloat(el.style.top) || 0 })), moved: false, livre: true };
+      } else {
+        if (FLOW_SEL.size && !FLOW_SEL.has(n.dataset.fid)) { FLOW_SEL.clear(); box.querySelectorAll('.fnode.fsel').forEach(x => x.classList.remove('fsel')); }
+        drag = { mode: 'move', id: n.dataset.fid, sx: e.clientX, sy: e.clientY, ox: parseFloat(n.style.left) || 0, oy: parseFloat(n.style.top) || 0, el: n, moved: false };
+      }
+    } else if (view && e.target.closest('[data-flow-view]') && !e.target.closest('.fnode,.fcont-h,[data-edge],button,input,select,textarea') && e.button === 0) {
+      // arrastar no vazio: retângulo de seleção; toda etapa que ele tocar fica selecionada (com Shift, soma à seleção)
+      const canvas = box.querySelector('#flow-canvas'); const c0 = canvas.getBoundingClientRect();
+      const p0 = { x: (e.clientX - c0.left) / FLOW_S, y: (e.clientY - c0.top) / FLOW_S };
+      const base = e.shiftKey ? new Set(FLOW_SEL) : new Set();
+      const ret = document.createElement('div'); ret.className = 'flow-marq'; canvas.appendChild(ret);
+      let mexeu = false;
+      const mv = (ev) => {
+        const c = canvas.getBoundingClientRect(); const p1 = { x: (ev.clientX - c.left) / FLOW_S, y: (ev.clientY - c.top) / FLOW_S };
+        const x = Math.min(p0.x, p1.x), y = Math.min(p0.y, p1.y), w = Math.abs(p1.x - p0.x), h = Math.abs(p1.y - p0.y);
+        if (w + h > 4) mexeu = true;
+        Object.assign(ret.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+        FLOW_SEL.clear(); base.forEach(id => FLOW_SEL.add(id));
+        canvas.querySelectorAll('.fnode').forEach(n => {
+          const nx = parseFloat(n.style.left) || 0, ny = parseFloat(n.style.top) || 0, nw = n.offsetWidth, nh = n.offsetHeight;
+          if (mexeu && nx < x + w && nx + nw > x && ny < y + h && ny + nh > y) FLOW_SEL.add(n.dataset.fid);
+          n.classList.toggle('fsel', FLOW_SEL.has(n.dataset.fid));
+        });
+      };
+      const up = () => { window.removeEventListener('pointermove', mv); ret.remove(); if (!mexeu && !e.shiftKey) { FLOW_SEL.clear(); canvas.querySelectorAll('.fnode.fsel').forEach(n => n.classList.remove('fsel')); } };
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up, { once: true });
+      e.preventDefault(); return;
     } else return;
     const onMove = (ev) => {
       if (!drag) return;
@@ -260,7 +294,8 @@ function bindFlow(ly, pid) {
       } else if (drag.mode === 'moveG') {
         let dx = (ev.clientX - drag.sx) / FLOW_S, dy = (ev.clientY - drag.sy) / FLOW_S;
         if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
-        dx = Math.max(dx, FC_PAD - Math.min(...drag.nos.map(n => n.ox))); dy = Math.max(dy, FC_TOP - Math.min(...drag.nos.map(n => n.oy)));
+        if (drag.livre) { dx = Math.max(dx, -Math.min(...drag.nos.map(n => n.ox))); dy = Math.max(dy, -Math.min(...drag.nos.map(n => n.oy))); }
+        else { dx = Math.max(dx, FC_PAD - Math.min(...drag.nos.map(n => n.ox))); dy = Math.max(dy, FC_TOP - Math.min(...drag.nos.map(n => n.oy))); }
         drag.nos.forEach(n => { n.el.style.left = (n.ox + dx) + 'px'; n.el.style.top = (n.oy + dy) + 'px'; });
         redrawEdges(box, pid);
       } else {

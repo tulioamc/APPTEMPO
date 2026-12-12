@@ -6,6 +6,8 @@
    ===================================================================== */
 const CORTE_CORES = GRAF_CORES;
 const CORTE_MIN = 60000;
+/* V3.04.83 (Tulio): o trecho pode virar pausa (registro errado: estava fora, o Mac contou). Sai da sessão e não entra em lugar nenhum. */
+const CORTE_PAUSA = '__pausa';
 
 /* Funções puras (testáveis) ------------------------------------------------ */
 /* Limites livres (em minutos) em volta de x: [fim do vizinho da esquerda, início do vizinho da direita]. */
@@ -72,7 +74,7 @@ function corteSugerir(mapa, recs) {
   return top ? { key: top[0], arquivo: arq[top[0]] } : null;
 }
 function corteTarefaOpcoes(sel) {
-  let h = `<option value="">Não computar</option>`;
+  let h = `<option value="">Não computar</option><option value="${CORTE_PAUSA}"${sel === CORTE_PAUSA ? ' selected' : ''}>Pausa (o registro estava errado)</option>`;
   tkProjectsSorted().forEach(p => {
     const ts = db.where('tempo_tasks', t => t.project_id === p.id);
     const lab = tkProjectLabel(p);
@@ -85,7 +87,7 @@ const corteAlvo = (key) => {
   if (key.startsWith('t:')) { const t = db.get('tempo_tasks', key.slice(2)); return t ? { project_id: t.project_id, task_id: t.id } : null; }
   return { project_id: key.slice(2), task_id: null };
 };
-const corteRotulo = (key) => { if (key.startsWith('t:')) { const t = db.get('tempo_tasks', key.slice(2)); const p = t && db.get('tempo_projects', t.project_id); return (p ? p.name + ' › ' : '') + (t ? t.name : '?'); } const p = db.get('tempo_projects', key.slice(2)); return p ? p.name : '?'; };
+const corteRotulo = (key) => { if (key === CORTE_PAUSA) return 'Pausa'; if (key.startsWith('t:')) { const t = db.get('tempo_tasks', key.slice(2)); const p = t && db.get('tempo_projects', t.project_id); return (p ? p.name + ' › ' : '') + (t ? t.name : '?'); } const p = db.get('tempo_projects', key.slice(2)); return p ? p.name : '?'; };
 const corteKeyOf = (e) => e.task_id ? 't:' + e.task_id : e.project_id ? 'p:' + e.project_id : '';
 
 /* Grava: tira cada trecho da sessão de origem e coloca na tarefa escolhida. Devolve { ok, erro }. */
@@ -93,7 +95,7 @@ function corteSalvar({ origemId, from, to, segs, W, tudo }) {
   const ms = (m) => m >= W ? to : from + m * CORTE_MIN;
   const lista = segs.filter(s => s.task).map(s => ({ ...s, S: ms(s.a), E: ms(s.b) }));
   const iso = (x) => new Date(x).toISOString();
-  const ov = overlapOf(lista.map(s => ({ s: iso(s.S), e: iso(s.E) })), origemId);
+  const ov = overlapOf(lista.filter(s => s.task !== CORTE_PAUSA).map(s => ({ s: iso(s.S), e: iso(s.E) })), origemId);
   if (ov) return { ok: false, erro: `Esse horário já está em outra sessão (${corteHora(ov.a)} a ${corteHora(ov.b)}). Ajuste para não sobrepor.` };
   const origem = origemId ? db.get('tempo_time_entries', origemId) : null;
   const antes = origem ? JSON.parse(JSON.stringify(origem.segments || [])) : null, criados = [];
@@ -102,7 +104,7 @@ function corteSalvar({ origemId, from, to, segs, W, tudo }) {
     else lista.forEach(s => carveOutSegments(origemId, s.S, s.E));
   }
   const porTarefa = new Map();
-  lista.forEach(s => { const l = porTarefa.get(s.task) || []; l.push({ s: iso(s.S), e: iso(s.E) }); porTarefa.set(s.task, l); });
+  lista.filter(s => s.task !== CORTE_PAUSA).forEach(s => { const l = porTarefa.get(s.task) || []; l.push({ s: iso(s.S), e: iso(s.E) }); porTarefa.set(s.task, l); });
   let n = 0, ms_total = 0;
   porTarefa.forEach((novos, key) => {
     const alvo = corteAlvo(key); if (!alvo) return;
@@ -189,13 +191,14 @@ function openCorte({ from, to, origemId = null, titulo = 'Tempo não computado',
         $('#cr-leg').innerHTML = apps.map(([n, c]) => `<span><i class="cr-dot" style="background:${c}"></i>${esc(n)}</span>`).join('') + `<span><i class="cr-dot" style="background:var(--border-strong)"></i>Pausa, ocioso ou sem registro</span>`;
         let tot = 0, l = '';
         segs.forEach(s => {
-          tot += s.task ? s.b - s.a : 0; const g = sug(s);
+          tot += s.task && s.task !== CORTE_PAUSA ? s.b - s.a : 0; const g = sug(s);
           l += `<div class="cr-row${s.id === sel ? ' on' : ''}" data-row="${s.id}"><b class="cr-t">${hm(s.a)} a ${hm(s.b)}</b><span class="muted cr-d">${s.b - s.a} min</span><select class="input" data-sid="${s.id}" aria-label="Tarefa do trecho">${corteTarefaOpcoes(s.task)}</select>${g && g.key === s.task ? `<span class="small muted" data-tip="Mesmo arquivo usado antes nessa tarefa">sugerida · ${esc(String(g.arquivo).split('/').pop())}</span>` : ''}<span class="grow"></span><button class="btn icon ghost" data-del="${s.id}" aria-label="Apagar trecho" data-tip="Apagar (Delete)">${icon('trash')}</button></div>`;
         });
         $('#cr-list').innerHTML = l || `<div class="small muted">Nenhum trecho. Arraste na faixa para criar um.</div>`;
         const por = {}; segs.forEach(s => { if (s.task) por[s.task] = (por[s.task] || 0) + s.b - s.a; });
         $('#cr-prev').innerHTML = Object.entries(por).map(([k, n]) => `<span class="cr-chip">${esc(corteRotulo(k))} · ${n} min</span>`).join('');
-        $('#cr-tot').textContent = `Vai computar ${fmtDur(tot * CORTE_MIN)} em ${segs.filter(s => s.task).length} trecho(s). O resto continua como pausa.`;
+        const nPausa = segs.filter(s => s.task === CORTE_PAUSA).reduce((t, s) => t + s.b - s.a, 0);
+        $('#cr-tot').textContent = `Vai computar ${fmtDur(tot * CORTE_MIN)} em ${segs.filter(s => s.task && s.task !== CORTE_PAUSA).length} trecho(s)${nPausa ? ` e tirar ${fmtDur(nPausa * CORTE_MIN)} como pausa` : ''}. O resto continua como pausa.`;
       }
       const toM = (e) => { const r = band.getBoundingClientRect(); return Math.max(0, Math.min(W, v0 + (e.clientX - r.left) / r.width * (v1 - v0))); };
       const tol = () => 7 / band.getBoundingClientRect().width * (v1 - v0);
@@ -250,7 +253,7 @@ function openCorte({ from, to, origemId = null, titulo = 'Tempo não computado',
           if (x === 'cr-ok') {
             if (!segs.some(s => s.task)) return toast('Escolha uma tarefa em pelo menos um trecho, ou use "Não computar".');
             const r = corteSalvar({ origemId, from, to, segs, W, tudo }); if (!r.ok) return toast(r.erro, { ms: 8000 });
-            l.close(); toast(`Computado ${fmtDur(r.ms)} em ${r.n} trecho(s)`, { ms: 12000, actions: [{ label: 'Desfazer', run: () => { r.desfazer(); toast('Computação desfeita'); render(); } }] }); render(); return;
+            l.close(); toast(r.n ? `Computado ${fmtDur(r.ms)} em ${r.n} trecho(s)` : 'Virou pausa', { ms: 12000, actions: [{ label: 'Desfazer', run: () => { r.desfazer(); toast('Computação desfeita'); render(); } }] }); render(); return;
           }
         }
         const row = e.target.closest('[data-row]'); if (row && e.target.tagName !== 'SELECT') { sel = +row.dataset.row; draw(); }

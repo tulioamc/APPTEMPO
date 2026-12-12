@@ -19,7 +19,7 @@ const PCOLS = {
   agency:   { label: 'Agência', ico: 'spin', w: 150, sort: p => agencyOf(p)?.name || '~', cell: p => agencyTag(agencyOf(p)) },
   client:   { label: 'Cliente', ico: 'users', w: 210, sort: p => clientOf(p)?.name || '', cell: p => clientTag(clientOf(p)), edit: projEdit.client },
   name:     { label: 'Projeto', ico: 'text', w: 300, sort: p => p.name, cell: p => `<span class="cell-name"><span class="ct">${esc(p.name)}</span>${openBtn('proj-open', p.id)}</span>`, cls: 'name', edit: projEdit.name },
-  deadline: { label: 'Prazo', ico: 'cal', w: 120, sort: p => p.deadline || '9999', cell: p => deadlineCell(p), edit: projEdit.deadline },
+  deadline: { label: 'Prazo', ico: 'cal', w: 120, sort: p => projContinuo(p) ? '99999' : (p.deadline || '9999'), cell: p => deadlineCell(p), edit: projEdit.deadline },
   status:   { label: 'Status', ico: 'spin', w: 160, sort: p => db.get('tempo_status_options', p.status_id)?.order ?? 99, cell: p => statusTag(p.status_id, true, { project: p }), edit: projEdit.status },
   pay:      { label: 'Pagamento', ico: 'arrowIn', w: 130, sort: p => db.get('tempo_status_options', p.payment_status_id)?.order ?? 99, cell: p => payTag(p, false), edit: projEdit.pay },
   budget:   { label: 'Orçamento', ico: 'hash', w: 140, money: true, sort: p => Number(p.budget) || 0, val: p => Number(p.budget) || 0, cell: p => fmtMoney(p.budget), edit: projEdit.budget },
@@ -32,6 +32,7 @@ const PCOLS = {
   ratewa:   { label: 'R$/hora c/ WhatsApp', ico: 'hash', w: 150, money: true, sort: p => effectiveRateComWa(p) || 0, cell: p => { const r = effectiveRateComWa(p); return r ? `<span data-tip="Orçamento ÷ (horas + WhatsApp fora do cronômetro)">${fmtMoney(r)}</span>` : ''; } },
   notes:    { label: 'Observação', ico: 'text', w: 260, sort: p => p.notes || '', cell: p => esc(p.notes || ''), cls: 'obs', edit: projEdit.notes },
   created:  { label: 'Criado em', ico: 'cal', w: 110, sort: p => p.created_at, cell: p => fmtDate(p.created_at) },
+  recent:   { label: 'Mexido em', ico: 'clock', w: 120, sort: p => (projContinuo(p) ? '0' : '1') + projRecente(p), cell: p => { const d = projRecente(p); return d ? `<span data-tip="Última sessão registrada ou alteração no projeto ou nas tarefas">${fmtDate(d)}</span>` : ''; } },
   doneAt:   { label: 'Concluído em', ico: 'cal', w: 120, sort: p => projConcluidoEm(p) || '', cell: p => { const d = projConcluidoEm(p); return d ? `<span data-tip="Dia em que o projeto foi marcado como concluído">${fmtDate(d)}</span>` : ''; } }
 };
 /* Quando o projeto foi concluído: última troca de status para Concluído (histórico); sem histórico, a data guardada. */
@@ -40,7 +41,7 @@ function projConcluidoEm(p) {
   const h = db.where('tempo_status_history', x => x.entity === 'project' && x.entity_id === p.id && x.type === 'status' && statusCat(x.to) === 'done').sort((a, b) => b.at.localeCompare(a.at))[0];
   return h?.at || p.completed_at || null;
 }
-const DEFAULT_PHIDDEN = ['hours','wa','est','rate','ratewa','created'];
+const DEFAULT_PHIDDEN = ['hours','wa','est','rate','ratewa','created','recent'];
 function deadlineCell(p) {
   if (!p.deadline) return '';
   const done = ['done', 'cancelled'].includes(statusCat(p.status_id));
@@ -106,11 +107,25 @@ document.addEventListener('mousedown', (e) => {
 ACTIONS['flt-set'] = (el) => { fltState(el.dataset.ns)[el.dataset.k] = el.dataset.v; render(); };
 ACTIONS['flt-clear'] = (el) => { const f = fltState(el.dataset.ns); ['q', 'agency', 'client', 'status', 'pay', 'wt', 'year', 'month', 'from', 'to'].forEach(k => { if (k in f) f[k] = ''; }); render(); };
 
+/* V3.04.83 (Tulio): "ordenar por mais recente": em cima quem teve sessão registrada ou foi alterado/adicionado por último.
+   Mexido em = o mais novo entre criação/alteração do projeto, alteração das tarefas e início/fim das sessões. */
+let PROJ_REC = null;
+function projRecente(p) {
+  if (!PROJ_REC || Date.now() - PROJ_REC.t > 1500) {
+    const m = {}; const up = (pid, v) => { if (pid && v && (!m[pid] || v > m[pid])) m[pid] = v; };
+    db.all('tempo_tasks').forEach(t => up(t.project_id, t.updated_at || t.created_at));
+    db.all('tempo_time_entries').forEach(e => up(e.project_id, e.ended_at || e.started_at));
+    PROJ_REC = { t: Date.now(), m };
+  }
+  const v = [p.updated_at, p.created_at, PROJ_REC.m[p.id]].filter(Boolean).sort().pop() || '';
+  return v;
+}
 const SITU_OPTS = [['all', 'Todos'], ['active', 'Ativos'], ['done', 'Concluídos'], ['recentes', 'Concluídos recentes'], ['falta', 'Falta pagamento']];
 const SITU_TIP = { all: 'Todos os projetos', active: 'Só os que não foram concluídos nem cancelados', done: 'Só os concluídos', recentes: 'Concluídos, do mais recente para o mais antigo, com o dia em que terminaram', falta: 'Projetos com pagamento em aberto' };
 VIEWS.projects = () => {
   const f = S.proj;
-  const list = filterProjects(f);
+  let list = filterProjects(f);
+  if (f.rec) list = [...list].sort((a, b) => (projContinuo(a) - projContinuo(b)) || projRecente(b).localeCompare(projRecente(a)));
   const views = [['table', 'Tabela', 'table'], ['board', 'Quadro', 'board'], ['list', 'Lista', 'list'], ['cal', 'Calendário', 'cal']];
   let body = '';
   if (!projects().length) body = `<div class="empty">${icon('folder')}<b>Nenhum projeto ainda</b><span>Cadastre um projeto ou importe sua base do Notion.</span><div class="row"><button class="btn primary" data-act="proj-new">${icon('plus')} Novo projeto</button><button class="btn" data-act="go" data-route="import">${icon('upload')} Importar do Notion</button></div></div>`;
@@ -123,10 +138,17 @@ VIEWS.projects = () => {
     <div class="panel-h"><div class="seg" role="tablist">${views.map(([v, l, i]) => `<button class="${f.view === v ? 'on' : ''}" data-act="proj-view" data-v="${v}" role="tab">${icon(i)}<span>${l}</span></button>`).join('')}</div>
     <div class="seg">${SITU_OPTS.map(([v, l]) => `<button class="${f.situ === v ? 'on' : ''}" data-act="flt-set" data-ns="proj" data-k="situ" data-v="${v}" data-tip="${SITU_TIP[v]}">${l}</button>`).join('')}</div>
     <span class="grow"></span>${f.view === 'table' ? colsBtn('projects') : ''}</div>
-    ${projSemTipoBannerHTML()}${filterBar(f, 'proj', { situ: true })}
+    ${projSemTipoBannerHTML()}${filterBar(f, 'proj', { situ: true, extra: `<button class="btn sm ${f.rec ? 'on' : ''}" data-act="proj-rec" aria-pressed="${f.rec ? 'true' : 'false'}" data-tip="${f.rec ? 'Voltar à ordem normal' : 'Em cima os projetos com sessão registrada ou alteração mais recente'}">${icon('clock')} Mais recentes</button>` })}
     <div class="panel-b tight">${body}</div>
   </div>`;
   return { title: 'Projetos', actions: `<button class="btn primary" data-act="proj-new">${icon('plus')} Novo projeto</button>`, html };
+};
+ACTIONS['proj-rec'] = () => {
+  S.proj.rec = !S.proj.rec;
+  const t = tableState('projects', PCOLS, DEFAULT_PHIDDEN, { key: 'deadline', dir: 1 });
+  if (S.proj.rec) { t.sortsAntes = t.sorts; t.sorts = [{ key: 'recent', dir: -1 }]; if (t.hidden.includes('recent')) { t.hidden = t.hidden.filter(k => k !== 'recent'); t.recOculta = true; } }
+  else { t.sorts = t.sortsAntes || [{ key: 'deadline', dir: 1 }]; delete t.sortsAntes; if (t.recOculta) { t.hidden.push('recent'); delete t.recOculta; } }
+  saveTables(); render();
 };
 ACTIONS['proj-view'] = (el) => { S.proj.view = el.dataset.v; if (S.proj.situ === 'recentes') S.proj.situ = 'done'; render(); };
 /* Concluídos recentes: do mais novo para o mais antigo, agrupados por mês de conclusão, para achar "qual terminou onde". */
@@ -148,11 +170,12 @@ async function perguntaFimProjeto(pid) {
   const st = db.get('tempo_status_options', p.status_id);
   if (['done', 'cancelled'].includes(st?.category) || st?.name === 'Aprovação' || PROJ_FIM_PERGUNTADO.has(pid)) return;
   PROJ_FIM_PERGUNTADO.add(pid);
-  const aprov = statuses('work').find(s => s.name === 'Aprovação'), conc = statuses('work').find(s => s.category === 'done');
-  const op = await escolhaBox({ title: 'Você terminou todas as tarefas', body: `O projeto <b>${esc(p.name)}</b> deve ficar como?`, opcoes: [...(aprov ? [{ id: aprov.id, label: 'Aprovação' }] : []), ...(conc ? [{ id: conc.id, label: 'Concluído' }] : [])] });
-  if (!op) return;
+  if (projContinuo(p)) return;   /* status Contínuo (ex.: Fee Mensal) não muda sozinho */
+  /* V3.04.83 (Tulio): todas as tarefas feitas → o projeto vai sozinho para Aprovação. Depois de 7 dias sem mudança,
+     um aviso do dia pergunta se conclui ou adia mais uma semana (aprovacaoAvisos em notices.js). */
+  const aprov = statuses('work').find(s => s.name === 'Aprovação') || statuses('work').find(s => s.category === 'done'); if (!aprov) return;
   const atual = db.get('tempo_projects', pid); if (!atual) return;
-  setProjectStatus(atual, op); db.emit(); toast(`${esc(p.name)}: ${statusName(op)}`);
+  setProjectStatus(atual, aprov.id); db.emit(); toast(`${esc(p.name)}: ${statusName(aprov.id)}. Em 7 dias pergunto se conclui`);
 }
 
 function projectTable(list) {

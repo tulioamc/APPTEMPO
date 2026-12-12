@@ -687,7 +687,7 @@ function actSectionHTML(e) {
   const fileSec = `<div class="act-sec"><div class="row between"><span class="row" style="gap:4px;min-width:0">${actFoldBtn('arq')}<span class="lbl">${ACT_FV_LBL[fv]}</span></span><span class="row" style="gap:4px">${fvBtns}</span></div>${actFechado('arq') ? '' : `${actStripHTML(e, file, fv)}${actChipsHTML(file, fv)}`}</div>`;
   const toggle = actForaToggleHTML([e], true);
   const secP = `<div class="act-sec"><div class="row between"><span class="row" style="gap:4px;min-width:0">${actFoldBtn('prog')}<span class="lbl">Por programa</span></span></div>${actFechado('prog') ? '' : `${actStripHTML(e, prog, 'program')}${actChipsHTML(prog, 'program').replace(/<\/div>$/, (actHidePausas() ? '' : actUnspecChipHTML(actUnspecMs([e]), [e])) + '</div>')}`}</div>`;
-  return `<div class="stack" style="gap:8px" data-act-sec="${esc(e.id)}">${toggle}${actSelBarHTML(e.id)}${secP}${fileSec}${actSemParado() ? '' : `<div class="act-sec"><div class="row between"><span class="lbl">Pausas</span></div>${pauseChipsHTML(e)}</div>`}<span class="small muted">Passe o mouse para ver o tempo. Faixa hachurada = pausa. Clique num arquivo para desfazer, juntar versões ou mover para outro projeto.</span></div>`;
+  return `<div class="stack" style="gap:8px" data-act-sec="${esc(e.id)}">${toggle}${actSelBarHTML(e.id)}${secP}${fileSec}${actSemParado() ? '' : `<div class="act-sec"><div class="row between"><span class="lbl">Pausas</span></div>${pauseChipsHTML(e)}</div>`}<span class="small muted">Passe o mouse para ver o tempo. Faixa hachurada = pausa. Arraste na faixa para marcar um trecho e transferir para outra tarefa, cortar, mudar o tipo ou excluir. Clique num arquivo para desfazer, juntar versões ou mover para outro projeto.</span></div>`;
 }
 
 /* Log discreto no fim do formulário da sessão: cada registro de atividade (programa e arquivo) e cada pausa, por horário.
@@ -1179,3 +1179,4 @@ document.addEventListener('click', (e) => {
   if (set.has(c.dataset.hk)) set.delete(c.dataset.hk); else set.add(c.dataset.hk);
   HK_PICKS.set(root, set); hkRender(root);
 });
+

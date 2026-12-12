@@ -58,6 +58,7 @@ const noticeBtnsBase = (n) => {
   if (n.kind === 'nfse' && n.data?.saida) return `<div class="row gap-s">${n.data.linha ? `<button class="btn sm primary" data-act="tempo-pg-usar" data-id="${n.id}" data-tip="Marca a despesa como Paga, usa o valor do comprovante e deixa o link do arquivo na Anotação">Marcar como Pago</button>` : ''}<button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}" data-tip="Não é desta despesa: descarta o aviso">Ignorar</button></div>`;
   if (n.kind === 'nfse' && n.data?.entrada) return `<div class="row gap-s">${n.data.linha ? `<button class="btn sm primary" data-act="nfse-entrada-usar" data-id="${n.id}" data-tip="Marca a linha de Entradas como Recebido, usa o valor do comprovante e deixa o link do arquivo na Anotação">Ligar à entrada</button>` : ''}<button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}" data-tip="Não é desta entrada: descarta o aviso">Ignorar</button></div>`;
   if (n.kind === 'nfse') return `<div class="row gap-s"><button class="btn sm primary" data-act="nfse-usar" data-id="${n.id}">${n.data?.tipo === 'comprovante' ? 'Marcar como Pago' : 'Usar valor da nota'}</button><button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}">Ignorar</button></div>`;
+  if (n.kind === 'aprovacao' && n.data?.pid) return `<div class="row gap-s"><button class="btn sm ok" data-act="aprov-ok" data-id="${n.id}" data-tip="Marca o projeto como Concluído">${icon('check')} Ok, concluir</button><button class="btn sm" data-act="aprov-adiar" data-id="${n.id}" data-tip="Continua em Aprovação e pergunta de novo daqui a 7 dias">Adiar mais uma semana</button></div>`;
   if (n.kind === 'behance' && n.data?.origem) return `<div class="row gap-s"><button class="btn sm primary" data-act="bh-sim" data-id="${n.id}" data-tip="Coloca o projeto na lista de cases a fazer (Metas → Portfólio). Não cria tarefa">Sim, vira case</button><button class="btn sm" data-act="bh-nao" data-id="${n.id}" data-tip="Não pergunta mais deste projeto">Não</button></div>`;
   if (n.kind === 'orcamento' && n.data?.rodx) return `<div class="row gap-s"><button class="btn sm primary" data-act="rodx-cobrar" data-id="${n.id}" data-tip="Cria a proposta do ajuste extra, pronta para mandar ao cliente">Cobrar a extra</button><button class="btn sm" data-act="notice-ignore" data-id="${n.id}" data-tip="Este ajuste fica sem cobrança">Não cobrar</button></div>`;
   if (n.kind === 'semana') return `<div class="row gap-s"><button class="btn sm primary" data-act="sem-proxima" data-id="${n.id}" data-tip="Abre o Calendário na próxima semana: o que não rolou já está replanejado lá">Ver a próxima semana</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}">Ok, visto</button></div>`;
@@ -420,6 +421,7 @@ function scanAlerts() {
       const r = effectiveRate(p); if (!r || r >= hora * minPct / 100) return;
       addNotice({ kind: 'horas', key: `hmin:${p.id}`, title: `Hora abaixo do mínimo: ${p.name}`, body: `Está saindo ${fmtMoney0(r)}/h (orçamento ÷ horas feitas); seu valor é ${fmtMoney0(hora)}/h e o mínimo é ${minPct}% disso (${fmtMoney0(hora * minPct / 100)}).`, entity: 'project', entity_id: p.id, project_id: p.id, data: {} }, true);
     }); } catch (e) { console.warn('hora mínima', e); }
+  try { aprovacaoAvisos(today); } catch (e) { console.warn('aprovação', e); }
   try { if (typeof feriasAvisos === 'function') feriasAvisos(today); if (typeof behanceAvisos === 'function') behanceAvisos(today); if (typeof vacinaAvisos === 'function') vacinaAvisos(today); } catch (e) { console.warn('férias/behance', e); }
   /* Rodada de alteração além das incluídas no projeto: pergunta se cobra a extra (uma vez por rodada) */
   db.all('tempo_projects').filter(p => !p.archived && p.revisions_included != null && statusCat(p.status_id) !== 'cancelled').forEach(p => {
@@ -1287,3 +1289,31 @@ if (typeof document !== 'undefined') {
   }, true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && todoSelIds().length && !document.querySelector('.layer, .modal-bg, [role="dialog"]')) { S.todoSel = []; render(); } });
 }
+
+/* V3.04.83 (Tulio): o fim automático do projeto vira "Aprovação". Depois de 7 dias em Aprovação sem mudança de status,
+   um aviso do dia pergunta: "Ok, concluir" (vira Concluído) ou "Adiar mais uma semana" (pergunta de novo em 7 dias).
+   Desde = última mudança de status do projeto (histórico) ou o último adiamento (setting aprovAdiada { pid: dia }). */
+function aprovDesde(p) {
+  const h = db.where('tempo_status_history', x => x.entity === 'project' && x.entity_id === p.id && x.type === 'status').sort((a, b) => b.at.localeCompare(a.at))[0];
+  const ad = (db.setting('aprovAdiada', {}) || {})[p.id] || '';
+  return [String(h?.at || p.updated_at || p.created_at || '').slice(0, 10), ad].sort().pop();
+}
+function aprovacaoAvisos(today) {
+  const aprov = statuses('work').find(s => s.name === 'Aprovação'); if (!aprov) return;
+  db.all('tempo_projects').filter(p => !p.archived && p.status_id === aprov.id).forEach(p => {
+    const desde = aprovDesde(p); if (!desde || daysBetween(desde, today) < 7) return;
+    const cl = clientOf(p);
+    addNotice({ kind: 'aprovacao', key: `aprov:${p.id}:${desde}`, title: `Uma semana em Aprovação: ${p.name}`, body: `${cl ? cl.name + ' · ' : ''}em Aprovação desde ${fmtDate(desde)}, sem mudança. Concluir o projeto?`, entity: 'project', entity_id: p.id, project_id: p.id, data: { pid: p.id } }, true);
+  });
+}
+ACTIONS['aprov-ok'] = (el) => {
+  const n = db.get('tempo_notices', el.dataset.id); const p = n && db.get('tempo_projects', n.data?.pid); if (!n) return;
+  const conc = statusByCat('work', 'done');
+  if (p && conc && statusCat(p.status_id) !== 'done') setProjectStatus(p, conc.id);
+  decideNotice(n, 'accepted', 'Projeto concluído'); toast(p ? `${esc(p.name)}: Concluído` : 'Concluído'); render();
+};
+ACTIONS['aprov-adiar'] = (el) => {
+  const n = db.get('tempo_notices', el.dataset.id); if (!n) return;
+  const m = { ...(db.setting('aprovAdiada', {}) || {}) }; m[n.data?.pid] = ymd(new Date()); db.setSetting('aprovAdiada', m);
+  decideNotice(n, 'accepted', 'Adiado uma semana'); toast('Pergunto de novo daqui a 7 dias'); render();
+};
