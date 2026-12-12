@@ -6282,7 +6282,7 @@ html.v3 .tk-gav-h { display: flex; align-items: center; gap: 10px; min-height: 5
 html.v3 .tk-gav-h:hover { background: var(--surface-3); }
 html.v3 .tk-gav-n { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.v3 .tk-gav-b { padding: 0 0 12px; background: #f1f1ef; }
-html.v3 .project-drawer.pd-embed { position: static; height: auto !important; max-height: none; width: 1440px; zoom: var(--pd-embed-z, .8); border-radius: 0; box-shadow: none; background: transparent; overflow: visible; }
+html.v3 .project-drawer.pd-embed { position: static; height: auto !important; max-height: none; width: var(--pd-embed-w, 1440px); zoom: var(--pd-embed-z, .4); border-radius: 0; box-shadow: none; background: transparent; overflow: visible; }
 html.v3 .project-drawer.pd-embed > .db { height: auto; max-height: none; overflow: visible; }
 @media (max-width: 860px) { html.v3 .project-drawer.pd-embed { width: auto; zoom: 1; } }
 html.v3 .tk-gav-tg { width: 30px; height: 30px; aspect-ratio: 1; flex-shrink: 0; border-radius: 50%; background: #fff; color: #121212; display: inline-flex; align-items: center; justify-content: center; }

@@ -93,7 +93,11 @@ function tkGavetasHTML(rows, f, q, modoSeg) {
    refresh redesenha a tela de Tarefas; fechar não faz nada. A escala segue a largura (a gaveta é desenhada em 1440). */
 function tkGavetasLigar() {
   document.querySelectorAll('.content .pd-embed[data-pd-embed]').forEach(el => {
-    const z = Math.min(1, (el.parentElement.clientWidth || 1440) / 1440); el.style.setProperty('--pd-embed-z', String(z));
+    /* V3.04.84 (Tulio: "ficou muito grande no Mac"): a gaveta é desenhada no dobro (nome da tarefa 24px, campos 56px).
+       Escala fixa .58 deixa o texto do tamanho da lista normal (~14px); a largura acompanha a página
+       (página ÷ escala, no mínimo 1440, que é a largura de desenho da gaveta). Página estreita: encolhe para caber. */
+    const cw = el.parentElement.clientWidth || 1440; const z = Math.min(.58, cw / 1440); const larg = Math.max(1440, Math.round(cw / z));
+    el.style.setProperty('--pd-embed-z', String(z)); el.style.setProperty('--pd-embed-w', larg + 'px');
     if (el._pdLigado === el.dataset.pdEmbed) return; el._pdLigado = el.dataset.pdEmbed;
     const id = el.dataset.pdEmbed; const st = TK_GAV_ST[id] || (TK_GAV_ST[id] = { tab: 'tasks' });
     const ly = { box: el, live: true, refresh: () => render(), close: () => {}, onClose: null };
