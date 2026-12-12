@@ -44,8 +44,8 @@ function openProject(id, tab = 'time') {
     onMount: (ly) => { bindProjectDrawer(ly, id, st); pdAbaVisivel(ly.box); }
   });
   l.box.classList.add('project-drawer');
-  // V3.04.87 (Tulio): a gaveta vem até um pouco antes do meio da tela (55% da largura), nunca mais estreita que o desenho de 1440
-  const syncProjectDrawerScale = () => { const z = Math.min(1, window.innerHeight / 2192); const r = document.documentElement.style; r.setProperty('--project-drawer-scale', String(z)); r.setProperty('--project-drawer-w', Math.max(1440, Math.round(window.innerWidth * .55 / z)) + 'px'); };
+  // V3.04.87 (Tulio): a gaveta vem até perto do meio da tela (48% da largura; 55% foi demais), nunca mais estreita que o desenho de 1440
+  const syncProjectDrawerScale = () => { const z = Math.min(1, window.innerHeight / 2192); const r = document.documentElement.style; r.setProperty('--project-drawer-scale', String(z)); r.setProperty('--project-drawer-w', Math.max(1440, Math.round(window.innerWidth * .48 / z)) + 'px'); };
   syncProjectDrawerScale();
   if (!window.__projectDrawerScaleListener) {
     window.addEventListener('resize', syncProjectDrawerScale, { passive: true });
