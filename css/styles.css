@@ -6289,3 +6289,43 @@ html.v3 .tk-gav-tg { width: 30px; height: 30px; aspect-ratio: 1; flex-shrink: 0;
 html.v3 .tk-gav-tg svg { width: 16px; height: 16px; }
 html.v3 .tk-gav-h .btn { background: #fff; }
 html.v3 .tk-gav-h .btn:hover { background: var(--fg); color: var(--surface); }
+/* V3.04.85 (Tulio: "distribua melhor, organize com lógica"): detalhes da tarefa e do deadline numa grade de 4 colunas
+   iguais. Tarefa: nome (2 colunas) · tipo · responsável / data · hora · previsto·trabalhado · fora do deadline /
+   status · segue o projeto · sem pressa · depende de. "+ Ajuste" foi para a linha de ações. Deadline: nome (2) · data · hora /
+   tarefas · entregue (ou prevista) · hora. Largura máxima para não esticar na página de Tarefas. */
+html.v3 .project-drawer .tkd-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:28px 24px; align-items:start; max-width:1320px; }
+html.v3 .project-drawer .tkd-grid .c-nome { grid-column:span 2; }
+html.v3 .project-drawer .tkd-grid .tkd-c > .tkd-v, html.v3 .project-drawer .tkd-grid .tkd-tog { width:100%; max-width:none; }
+html.v3 .project-drawer .tkd-grid .tkd-chip { min-height:64px; }
+html.v3 .project-drawer .tkd-grid .tkd-deps, html.v3 .project-drawer .tkd-grid .tkd-deps > * { width:100%; max-width:none; box-sizing:border-box; }
+html.v3 .project-drawer .tk-det .tkd-acoes, html.v3 .project-drawer .tk-ent-det .tkd-acoes { display:flex; gap:16px; justify-content:flex-start; max-width:1320px; }
+html.v3 .project-drawer .tkd-acoes .grow { flex:1; }
+html.v3 .project-drawer .tkd-acoes .tkd-aj { background:#7824FF !important; color:#fff !important; gap:10px; }
+html.v3 .project-drawer .tkd-acoes .tkd-aj:hover { background:#5E14D6 !important; }
+html.v3 .project-drawer .tkd-acoes .tkd-aj svg { width:22px; height:22px; stroke:#fff; }
+html.v3 .project-drawer .tked-grid .tkd-v.ro { background:#F1F1EF; }
+html.v3 .project-drawer .tk-ent-det > .tkd-h { margin:0 0 28px; }
+@media (max-width: 860px) {
+  html.v3 .project-drawer .tkd-grid { grid-template-columns:1fr 1fr; gap:12px 10px; }
+  html.v3 .project-drawer .tkd-grid .c-nome, html.v3 .project-drawer .tkd-grid .c-tempo, html.v3 .project-drawer .tkd-grid .c-dep { grid-column:1 / -1; }
+  html.v3 .project-drawer .tk-det .tkd-acoes { flex-wrap:wrap; gap:8px; }
+  html.v3 .project-drawer .tkd-acoes .grow { display:none; }
+}
+html.v3 .project-drawer .tkd-grid .c-resp .tkd-v, html.v3 .project-drawer .tkd-grid .c-dep .tkd-v, html.v3 .project-drawer .tkd-grid .tkd-deps .btn, html.v3 .project-drawer .tkd-grid .tkd-deps select { width:100% !important; max-width:100% !important; min-width:0 !important; }
+html.v3 .project-drawer .tkd-grid .tkd-c { min-width:0; overflow:hidden; }
+html.v3 .project-drawer .tkd-grid .tkd-herda { font-size:24px; }
+html.v3 .project-drawer .tk-det .tkd-sec { max-width:1320px; }
+@media (max-width: 860px) { html.v3 .project-drawer .tkd-grid .tkd-herda { font-size:inherit; } }
+/* V3.04.85 (Tulio): na linha da tarefa, status · previsto · trabalhado lado a lado e maiores, com o texto no tamanho do
+   nome da tarefa (24px no desenho da gaveta). Previsto vem antes de trabalhado. */
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk-l { grid-template-columns:minmax(0,1fr) 170px 472px 188px 88px !important; }
+  html.v3 .project-drawer .tk:not(.sub) > .tk-l > .tk-tempo:not(.sub-t) { flex-direction:row !important; align-items:center; gap:12px !important; }
+  html.v3 .project-drawer .tk-tempo .tk-t2 { order:1; }
+  html.v3 .project-drawer .tk-tempo .tk-t1 { order:2; }
+  html.v3 .project-drawer .tk:not(.sub) .tk-t1, html.v3 .project-drawer .tk:not(.sub) .tk-t2 { width:218px !important; height:46px !important; min-height:46px !important; padding:0 0 0 6px !important; gap:10px !important; }
+  html.v3 .project-drawer .tk:not(.sub) .tk-t1 b, html.v3 .project-drawer .tk:not(.sub) .tk-t2 b, html.v3 .project-drawer .tk:not(.sub) .tk-t2 input.tk-prev { width:76px !important; min-width:76px !important; max-width:76px !important; height:34px !important; font:700 22px/34px Sora, var(--font-ui), sans-serif !important; letter-spacing:-.3px; }
+  html.v3 .project-drawer .tk:not(.sub) .tk-t1 i, html.v3 .project-drawer .tk:not(.sub) .tk-t2 i { font:500 19px/1 Sora, var(--font-ui), sans-serif !important; }
+  html.v3 .project-drawer .tk-reuniao .tk-t1 { width:218px !important; }
+  html.v3 .project-drawer .tk:not(.sub) > .tk-l > .tk-st .combo-btn .tag { min-height:46px !important; padding:0 20px !important; font:500 22px/46px Sora, var(--font-ui), sans-serif !important; }
+}
