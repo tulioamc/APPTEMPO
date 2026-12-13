@@ -701,7 +701,7 @@
   }
   /* antes de começar: aula ou prova, assistido ou sozinho, com ou sem lápis */
   function preparar(t, opIn) {
-    const op = { ...(opIn || { modo: 'aula', assist: 'sozinho', lapis: 'nao', tam: 'normal', dica: 'sim', quem: 'rafael', rit: 'sim' }) };
+    const op = { ...(opIn || { modo: 'aula', assist: 'sozinho', lapis: 'nao', tam: 'normal', dica: 'sim', quem: 'rafael', rit: 'sim', traco: 'facil' }) };
     const corpo = el('div', 'wrap');
     const grupo = (k, titulo, ops) => {
       const g = el('div', 'opcao'), seg = el('div', 'seg'), exp = el('div', 'expl');
@@ -721,7 +721,7 @@
     const inicia = () => {
       const pags = resumo(); if (!pags.length) return;
       quemFaz = user ? op.quem : null; cfg.divertido = op.dica !== 'nao'; salvaCfg(); atualizaDiv(); const teste = quemFaz === 'adulto';
-      const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, assist: op.assist, lapis: op.lapis, rit: op.rit, tam: op.tam, quem: quemFaz || 'rafael', inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
+      const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, assist: op.assist, lapis: op.lapis, rit: op.rit, traco: t.paginas.some(precisaLapis) ? op.traco : undefined, tam: op.tam, quem: quemFaz || 'rafael', inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
       if (teste) s.teste = 1; else sessoes.push(s);
       S = s; salvar(s); falar(`Vamos lá! São ${pags.length} questões.`); aula();
     };
@@ -733,6 +733,7 @@
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
       grupo('assist', 'Quem está junto?', [['sozinho', '🙋 Sozinho', 'Sozinho: ele faz sem ajuda. Fica anotado no relatório.'], ['assistido', '🧑‍🏫 Assistido', 'Assistido: um adulto está do lado ajudando. Fica anotado no relatório.']]),
       t.paginas.some(precisaLapis) ? grupo('lapis', 'Tem lápis digital?', [['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.'], ['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.']]) : null,
+      t.paginas.some(precisaLapis) ? grupo('traco', 'Como vai ser o traçado?', [['facil', '🙂 Fácil', 'Fácil: se a linha sair da faixa, some só o último traço.'], ['desafio', '🔥 Desafio', 'Desafio: a faixa fica mais fina e, se sair dela, apaga tudo e recomeça.']]) : null,
       grupo('dica', 'Modo dica/divertido?', [['sim', '✨ Ativado', 'Ativado: contagem em voz alta, dicas que tremem, vai-um espacial e estrelinhas.'], ['nao', '🔕 Desativado', 'Desativado: sem dicas nem brincadeiras, só a questão.']]),
       user ? grupo('quem', 'Vale como registro?', [['rafael', '👦 RAFAEL', 'RAFAEL: conta como registro. Guarda acertos, erros e estrelas.'], ['adulto', '🧪 ' + esc(NOME) + ' (teste)', 'Modo teste: não registra acertos/erros nem estrelas.']]) : null,
       grupo('rit', 'Ele tomou ritalina hoje?', [['sim', '💊 Sim', 'Sim: fica anotado no relatório.'], ['nao', 'Não', 'Não: fica anotado no relatório.']]),
@@ -912,13 +913,14 @@
     const vigia = st => {
       if (pg.tipo !== 'trace' || pg.modo === 'livre' || ocupado) return true;
       if (!cache || cache.st !== st) {
-        cache = { st, alvos: [...stage.querySelectorAll('.alvo')].map(path => { const m = path.getScreenCTM(), L = path.getTotalLength(), sc = Math.hypot(m.a, m.b), pts = []; for (let k = 0; k <= 160; k++) { const q = path.getPointAtLength(L * k / 160), sp = new DOMPoint(q.x, q.y).matrixTransform(m); pts.push([sp.x, sp.y]); } return { pts, tol: Number(path.dataset.faixa) / 2 * sc + 5 }; }) };
+        cache = { st, alvos: [...stage.querySelectorAll('.alvo')].map(path => { const m = path.getScreenCTM(), L = path.getTotalLength(), sc = Math.hypot(m.a, m.b), pts = []; for (let k = 0; k <= 160; k++) { const q = path.getPointAtLength(L * k / 160), sp = new DOMPoint(q.x, q.y).matrixTransform(m); pts.push([sp.x, sp.y]); } return { pts, tol: Number(path.dataset.faixa) / 2 * sc * (S.traco === 'desafio' ? .55 : .85) + 2 }; }) };
         if (!cache.alvos.length) return true;
       }
       const r = cv.getBoundingClientRect(), n = st.p.length, x = r.left + st.p[n - 2] * r.width / cv.width, y = r.top + st.p[n - 1] * r.height / cv.height;
       if (cache.alvos.some(a => a.pts.some(p => Math.hypot(p[0] - x, p[1] - y) <= a.tol))) { if (diverte()) brilhoEm(x, y); return true; }
       P.erros = P.erros || []; P.erros.push({ e: 'traço do ' + pg.itens.join(' '), v: 'saiu da linha', t: Date.now() }); balanca();
-      setTimeout(() => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, 0);
+      /* Fácil: some só o último traço (ligaDesenho já tira). Desafio: apaga tudo e recomeça. */
+      if (S.traco === 'desafio') setTimeout(() => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, 0); else setTimeout(() => { salvar(S); }, 0);
       return false;
     };
     let pad = null;
@@ -994,7 +996,7 @@
   const dataC = d => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
   const barra = (ok, no, outro) => { const t = ok + no + (outro || 0) || 1; return `<div class="mbar" data-tip="${ok} acertos · ${no} erros"><i class="ok" style="width:${ok / t * 100}%"></i><i class="no" style="width:${no / t * 100}%"></i></div>`; };
   const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
-  const rotModo = s => [s.modo ? (s.modo === 'prova' ? '📝 Prova' : '📘 Aula') : '', s.assist ? (s.assist === 'assistido' ? '🧑‍🏫 Assistido' : '🙋 Sozinho') : '', s.lapis ? (s.lapis === 'sim' ? '✏️ Com lápis' : '👆 Sem lápis') : '', s.tam === 'curta' ? '⚡ Curta' : '', s.rit === 'sim' ? '💊 Ritalina' : s.rit === 'nao' ? 'Sem ritalina' : ''].filter(Boolean).map(x => `<span class="tag">${x}</span>`).join('');
+  const rotModo = s => [s.modo ? (s.modo === 'prova' ? '📝 Prova' : '📘 Aula') : '', s.assist ? (s.assist === 'assistido' ? '🧑‍🏫 Assistido' : '🙋 Sozinho') : '', s.lapis ? (s.lapis === 'sim' ? '✏️ Com lápis' : '👆 Sem lápis') : '', s.tam === 'curta' ? '⚡ Curta' : '', s.traco === 'desafio' ? '🔥 Desafio' : '', s.rit === 'sim' ? '💊 Ritalina' : s.rit === 'nao' ? 'Sem ritalina' : ''].filter(Boolean).map(x => `<span class="tag">${x}</span>`).join('');
   /* junta tudo: por tipo de questão, por número, padrões de erro */
   function analisa(lista) {
     const tipos = {}, nums = {}, pads = {}, trocas = {};
