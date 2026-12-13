@@ -473,3 +473,16 @@ input,textarea{user-select:text;-webkit-user-select:text}
 .sug-img img{max-width:100%;border-radius:12px;display:block}
 @media print{.sug-btn,.sug-fundo{display:none!important}}
 @media (max-width:600px){.sug-btn{width:34px;height:60px;opacity:.75}.sug-btn small{display:none}}
+
+/* pintar: a forma treme e o algarismo do número pula */
+.pinta .shape.tremeu{animation:tremeForma .5s ease}
+.pinta .shape.bar10.tremeu{animation-name:tremeBarra}
+.num i.pula{display:inline-block;animation:pulaNum .6s cubic-bezier(.3,1.5,.5,1)}
+@keyframes tremeForma{0%{transform:scale(.7)}20%{transform:scale(1.25) rotate(-8deg)}40%{transform:scale(1.1) rotate(7deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(2deg)}100%{transform:none}}
+@keyframes tremeBarra{0%{transform:scaleY(.94)}20%{transform:translateX(-5px) scaleY(1.02)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}100%{transform:none}}
+@keyframes pulaNum{0%{transform:none}35%{transform:translateY(-26px) scale(1.22)}65%{transform:translateY(2px) scale(.96)}100%{transform:none}}
+body.calmo .pinta .shape.tremeu,body.calmo .num i.pula{animation:none}
+tr.lin-num{cursor:pointer}
+tr.lin-num:hover td{background:var(--surface-2)}
+tr.lin-num:hover .btn-det{background:var(--fg);color:#fff}
+.btn-det{white-space:nowrap}
