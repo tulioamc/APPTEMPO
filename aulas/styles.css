@@ -637,3 +637,22 @@ body.calmo .fx{animation:none}
 .fx.ouro{background-image:linear-gradient(115deg,#a86a00 0%,#ffcc33 20%,#fff3b0 30%,#e09a00 45%,#ffc933 62%,#fff0a0 70%,#b87800 100%)}
 .fx.prata{background-image:linear-gradient(115deg,#59626e 0%,#dfe6ee 22%,#ffffff 30%,#7d8794 48%,#e6ecf3 65%,#ffffff 72%,#5f6875 100%)}
 .fx.holo{mix-blend-mode:color;opacity:.85}
+
+/* raras v2: brilhinhos piscando, fundo e contorno próprios de cada tipo */
+.bri{position:absolute;width:16px;height:16px;pointer-events:none;z-index:5;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 3px #fff);animation:piscaBri 1.8s ease-in-out infinite;opacity:0}
+.bri.b1{width:11px;height:11px;animation-duration:2.3s}.bri.b2{width:20px;height:20px;animation-duration:2.9s}
+@keyframes piscaBri{0%,100%{opacity:0;transform:scale(.2) rotate(0)}45%,55%{opacity:1;transform:scale(1) rotate(45deg)}}
+body.calmo .bri{display:none}
+/* contorno cromado no desenho */
+.fig.rara.prata .rwrap>img,.fig.rara.prata .rwrap>svg{filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #8e98a6) drop-shadow(0 1.5px 0 #e9eef4) drop-shadow(0 -1.5px 0 #7a8493) drop-shadow(0 0 3px rgba(255,255,255,.9))}
+.fig.rara.ouro .rwrap>img,.fig.rara.ouro .rwrap>svg{filter:drop-shadow(1.5px 0 0 #fff2a8) drop-shadow(-1.5px 0 0 #b07a00) drop-shadow(0 1.5px 0 #ffd44d) drop-shadow(0 -1.5px 0 #9a6500) drop-shadow(0 0 4px rgba(255,214,80,.9))}
+.fig.rara.holo .rwrap>img,.fig.rara.holo .rwrap>svg{filter:drop-shadow(1.5px 0 0 #ff7ad9) drop-shadow(-1.5px 0 0 #6ad8ff) drop-shadow(0 1.5px 0 #ffe56a) drop-shadow(0 -1.5px 0 #9a7bff) drop-shadow(0 0 4px rgba(255,255,255,.8))}
+/* fundos */
+.fig.rara.ouro{background:radial-gradient(circle at 30% 20%,#fffbe0,transparent 45%),linear-gradient(135deg,#f9d65c,#e6a817 45%,#ffe58a 70%,#d9961a)!important}
+.fig.rara.prata{background:radial-gradient(circle at 30% 20%,#fff,transparent 45%),linear-gradient(135deg,#eef1f5,#a9b1bc 40%,#f8fafc 62%,#8d97a4)!important}
+.fig.rara.holo{background:linear-gradient(115deg,#ffc4ec,#c4f1ff,#e1d2ff,#fff4b8,#c4ffe3,#ffc4ec);background-size:300% 300%;background-position:calc(50% + var(--gx,0) * 40%) calc(50% + var(--gy,0) * 40%);animation:fundoHolo 5s linear infinite!important}
+@keyframes fundoHolo{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+body.calmo .fig.rara.holo{animation:none!important}
+.fig.rara b{position:relative;z-index:6;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.vaga.cheia .empilha .fig.rara.holo{animation:fundoHolo 5s linear infinite}
+.fig.rara.holo{background:linear-gradient(115deg,#ff9fe0,#9fe6ff,#c4a8ff,#fff08a,#9fffd0,#ff9fe0)!important;background-size:300% 300%!important;background-position:calc(50% + var(--gx,0) * 40%) calc(50% + var(--gy,0) * 40%)!important}
