@@ -37,7 +37,6 @@
   P('Ligue o desenho ao número', 'link', [[21, 12, 20], [12, 20, 21]], { desenho: true });
   [12, 21, 20].forEach(v => P('Quanto dinheiro tem?', 'money', [v]));
   [12, 21, 20, 12, 21, 20].forEach(v => P('Ouça e escreva', 'dictation', [v]));
-  ['2', '5'].forEach(d => { P('Comece na bolinha e siga a seta', 'trace', [d], { modo: 'guia' }); P('Passe o lápis por cima', 'trace', [d], { modo: 'pontos' }); P('Agora escreva sozinho', 'trace', [d], { modo: 'livre' }); });
 
   /* Tarefa 3: pares 13/30 a 19/90, misturados */
   const m = [];
@@ -83,8 +82,21 @@
     ou(96, 69, 96, 66, 99), ex('Cinquenta e nove', 59), ex('Noventa e cinco', 95)
   ];
 
+  /* Cada atividade tem no máximo 30 questões. As maiores foram divididas em partes.
+     grupo = nome da tarefa na tela; nome = parte. Ids novos: os relatórios antigos usam legado.js. */
+  const T = (id, grupo, nome, sub, paginas) => ({ id, grupo, nome, sub, paginas });
   window.MATERIAS = [
-    { id: 'mat', nome: 'MATEMÁTICA', tarefas: [{ id: 'mat1b', nome: 'Tarefa 1', sub: 'Somar', paginas: soma }, { id: 'mat2b', nome: 'Tarefa 2', sub: '12, 20 e 21', paginas: n }, { id: 'mat3', nome: 'Tarefa 3', sub: '13 e 30 até 19 e 90', paginas: m }, { id: 'mattr2', nome: 'Traçado', sub: '2, 5, 6 e 9 · sem sair da faixa', paginas: tr }, { id: 'matdes', nome: 'Desafio', sub: 'Leia e escreva · cascas de banana', paginas: des }] },
+    { id: 'mat', nome: 'MATEMÁTICA', tarefas: [
+      T('m1p1', 'Tarefa 1 · Somar', 'Parte 1', 'Somas simples, 2 e 3 algarismos', soma.slice(0, 25)),
+      T('m1p2', 'Tarefa 1 · Somar', 'Parte 2', 'Somas com reserva (vai um)', soma.slice(25, 45)),
+      T('m1p3', 'Tarefa 1 · Somar', 'Parte 3', '3 e 4 números e problemas', soma.slice(45)),
+      T('m2', 'Tarefa 2 · 12, 20 e 21', 'Atividade completa', 'Contar, pintar, ouvir, ligar, dinheiro e ditado', n),
+      T('m3p1', 'Tarefa 3 · 13 e 30 até 19 e 90', 'Parte 1', 'Contar, pintar e escolher', m.slice(0, 16)),
+      T('m3p2', 'Tarefa 3 · 13 e 30 até 19 e 90', 'Parte 2', 'Ouvir, ligar, dinheiro e ditado', m.slice(16)),
+      T('mtr', 'Traçado · 2, 5, 6 e 9', 'Atividade completa', 'Sem sair da faixa · precisa de lápis', tr),
+      T('mdp1', 'Desafio · cascas de banana', 'Parte 1', 'Ler e escrever: 9, 6, 2, 5, 69, 96, 16, 61, 19, 91', des.slice(0, 14)),
+      T('mdp2', 'Desafio · cascas de banana', 'Parte 2', 'Ler e escrever: 13, 31, 25, 52, 12, 21 e mais', des.slice(14))
+    ] },
     { id: 'por', nome: 'PORTUGUÊS', tarefas: [] }
   ];
 })();

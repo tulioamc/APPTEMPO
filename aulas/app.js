@@ -1,13 +1,14 @@
 (function () {
   const $ = s => document.querySelector(s), app = $('#app');
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-  const btn = (label, fn, cls, dica) => { const b = el('button', cls, label); if (dica) b.title = dica; b.onclick = fn; return b; };
+  const btn = (label, fn, cls, dica) => { const b = el('button', 'btn ' + (cls || ''), label); if (dica) { b.dataset.tip = dica; b.setAttribute('aria-label', dica); } b.onclick = fn; return b; };
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
   const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const tempo = s => { s = Math.round(s || 0); return s < 60 ? s + 's' : Math.floor(s / 60) + 'min ' + String(s % 60).padStart(2, '0') + 's'; };
   const largo = n => n >= 30 || n % 10 >= 3; // números com muitos blocos/notas precisam de mais espaço
   const tarefaDe = id => MATERIAS.flatMap(m => m.tarefas).find(t => t.id === id);
-  const tarefaS = s => s.rev ? { id: s.tarefa, nome: 'Revisão', sub: 'o que precisa treinar', paginas: s.rev } : tarefaDe(s.tarefa);
+  /* cada sessão guarda as questões que fez (a lista muda com o lápis e com as partes); as antigas usam legado.js */
+  const tarefaS = s => s.paginas ? { id: s.tarefa, nome: s.nome, grupo: s.grupo || '', sub: s.sub || '', paginas: s.paginas } : s.rev ? { id: s.tarefa, nome: 'Revisão', grupo: '', sub: '', paginas: s.rev } : tarefaDe(s.tarefa) || (window.LEGADO || {})[s.tarefa];
   const CFG = 'aulas.cfg';
   const cfg = (() => { try { return JSON.parse(localStorage.getItem(CFG)) || {}; } catch (e) { return {}; } })();
   const salvaCfg = () => { try { localStorage.setItem(CFG, JSON.stringify(cfg)); } catch (e) {} document.body.classList.toggle('calmo', !!cfg.calmo); };
@@ -42,7 +43,7 @@
   } catch (e) { sb = null; }
 
   /* ---------- voz ---------- */
-  function falar(t) { if (!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t)); u.lang = 'pt-BR'; u.rate = .75; speechSynthesis.speak(u); }
+  function falar(t, depois) { if (!window.speechSynthesis) return depois && depois(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t)); u.lang = 'pt-BR'; u.rate = .75; if (depois) { u.onend = depois; u.onerror = depois; } speechSynthesis.speak(u); }
 
   /* ---------- desenho ---------- */
   function pintar(cv, strokes) {
@@ -89,8 +90,8 @@
     const d = Math.floor(n / 10), u = n % 10, W = d * 52 + u * 46 + 10;
     if (maxW) h = Math.min(h, maxW * 200 / W);
     let s = '';
-    for (let i = 0; i < d; i++) for (let k = 0; k < 10; k++) s += `<rect x="${i * 52 + 5}" y="${5 + k * 19}" width="32" height="19" fill="#5b8def" stroke="#1c3f8f" stroke-width="2.5"/>`;
-    for (let i = 0; i < u; i++) s += `<rect x="${d * 52 + 8 + i * 46}" y="158" width="34" height="34" rx="3" fill="#ef5b5b" stroke="#a11f1f" stroke-width="2.5"/>`;
+    for (let i = 0; i < d; i++) for (let k = 0; k < 10; k++) s += `<rect x="${i * 52 + 5}" y="${5 + k * 19}" width="32" height="19" fill="#BFDCFF" stroke="#121212" stroke-width="2.5"/>`;
+    for (let i = 0; i < u; i++) s += `<circle cx="${d * 52 + 25 + i * 46}" cy="175" r="18" fill="#E5484D" stroke="#121212" stroke-width="2.5"/>`;
     return `<svg viewBox="0 0 ${W} 200" width="${W * h / 200}" height="${h}">${s}</svg>`;
   }
   const PATH = {
@@ -186,6 +187,37 @@
     return null;
   }
 
+  /* ---------- classificação das questões e dos erros ---------- */
+  const TIPOS = { sum: 'Somas', problem: 'Problemas', du: 'Contar e escrever (D/U)', paint: 'Montar o número (pintar)', choose: 'Escolher o certo', hear: 'Ouvir e tocar', link: 'Ligar', money: 'Dinheiro', dictation: 'Ditado (ouvir e escrever)', extenso: 'Ler por extenso e escrever', trace: 'Traçado' };
+  const tipoDe = pg => pg.tipo === 'sum' ? 'Somas · ' + pg.t.replace(/^Somar ?/, '').replace(/^./, c => c.toUpperCase()).replace(/^$/, 'Simples') : TIPOS[pg.tipo] || pg.tipo;
+  const precisaLapis = pg => pg.tipo === 'trace';
+  const precisaAdulto = pg => pg.tipo === 'trace';
+  const inverte = n => Number(String(n).split('').reverse().join(''));
+  /* o que a troca revela: os nomes vêm dos próprios dados */
+  function padrao(e, v) {
+    if (typeof e !== 'number') return String(e).startsWith('traço') ? (v === 'saiu da linha' ? 'Traçado: saiu da faixa' : 'Traçado: fez ao contrário') : 'Outro';
+    const n = Number(v); if (v === '' || v == null || isNaN(n)) return 'Deixou em branco';
+    if (e >= 10 && e < 100 && e % 11 && n === inverte(e)) return 'Inverteu a ordem (ex.: 12 → 21)';
+    if (e > 12 && e < 20 && n === (e % 10) * 10) return 'Trocou -ze por -enta (ex.: 13 → 30)';
+    if (e >= 30 && e < 100 && e % 10 === 0 && n === 10 + e / 10) return 'Trocou -enta por -ze (ex.: 30 → 13)';
+    if (e >= 10 && n >= 10 && n < 100 && e < 100) { if (e % 10 === n % 10) return 'Errou a dezena'; if (Math.floor(e / 10) === Math.floor(n / 10)) return 'Errou a unidade'; }
+    if (e < 10 && n < 10) { const par = [e, n].sort().join(''); return par === '69' ? 'Trocou 6 e 9 (espelhado)' : par === '25' ? 'Trocou 2 e 5 (espelhado)' : 'Trocou o número'; }
+    if (Math.abs(e - n) === 10) return 'Errou 10 (vai um / dezena)';
+    if (Math.abs(e - n) === 1) return 'Errou por 1';
+    return 'Outro';
+  }
+  /* resultado de uma questão numa sessão: ok | no | meio | pend | '' (não feita) */
+  function resultado(pg, p) {
+    if (!pg || !p) return '';
+    if (p.m) return p.m;
+    if (precisaAdulto(pg)) return (p.d && p.d.length) || p.ok ? 'pend' : '';
+    if (p.erros && p.erros.length) return 'no';
+    if (p.ok) return 'ok';
+    const r = corrige(pg, p.a); return r === true ? 'ok' : r === false ? 'no' : '';
+  }
+  const ROT = { ok: 'Acertou', no: 'Errou', meio: 'Em parte', pend: 'Aguardando sua avaliação', '': 'Não feita' };
+  const conta = (s, t) => { const c = { ok: 0, no: 0, meio: 0, pend: 0, '': 0 }; s.pg.forEach((p, i) => c[resultado(t.paginas[i], p)]++); return c; };
+
   /* ---------- telas ---------- */
   let S = null, limpa = () => {};
   function tela(node) { limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
@@ -199,121 +231,164 @@
   function inicio() {
     S = null;
     const n = estrelas();
-    pagina(el('h1', '', 'Aulinhas'), ...MATERIAS.map(m => btn(m.nome, () => materia(m), 'big')),
+    pagina(el('h1', '', 'Aulinhas'), ...MATERIAS.map((m, i) => btn(m.nome, () => materia(m), 'big c' + i)),
       btn(`⭐ Minhas estrelas: ${n}<small>Ver minha coleção de amigos</small>`, colecao, 'big estrelas'),
-      btn(cfg.calmo ? '🌙 Modo calmo: ligado' : '🌙 Modo calmo: desligado', () => { cfg.calmo = !cfg.calmo; salvaCfg(); inicio(); }, cfg.calmo ? 'on' : '', 'Menos animação e sem som nas comemorações'),
-      segura('Área do adulto (segure)', adulto));
+      segura('Área do adulto (segure)', adulto),
+      btn(cfg.calmo ? '🌙 Modo calmo: ligado' : '🌙 Modo calmo: desligado', () => { cfg.calmo = !cfg.calmo; salvaCfg(); inicio(); }, cfg.calmo ? 'on' : '', 'Menos animação e sem som nas comemorações'));
   }
   function colecao() {
     const n = estrelas(), total = MASCOTES.total, ganhos = Math.min(total, Math.floor(n / 10));
     const g = el('div', 'colecao');
-    for (let i = 0; i < total; i++) { const c = el('div', 'amigo' + (i < ganhos ? '' : ' preso'), MASCOTES.html(i) + `<b>${i < ganhos ? esc(MASCOTES.nome(i)) || 'Amigo ' + (i + 1) : '?'}</b>`); if (i < ganhos) { c.onclick = () => falar(MASCOTES.nome(i)); c.title = 'Toque para ouvir o nome'; } g.appendChild(c); }
+    for (let i = 0; i < total; i++) { const c = el('div', 'amigo' + (i < ganhos ? '' : ' preso'), MASCOTES.html(i) + `<b>${i < ganhos ? esc(MASCOTES.nome(i)) || 'Amigo ' + (i + 1) : '?'}</b>`); if (i < ganhos) c.onclick = () => falar(MASCOTES.nome(i)); g.appendChild(c); }
     const falta = ganhos < total ? `Faltam ${10 - n % 10} estrelas para o próximo amigo.` : 'Você ganhou todos os amigos!';
     pagina(el('h1', '', `⭐ ${n} estrelas`), el('div', 'q menor', falta), g, btn('← Voltar', inicio, 'big'));
   }
   /* páginas que ele errou nas últimas sessões desta matéria */
   function paraRevisar(m) {
     const ids = m.tarefas.map(t => t.id), vistos = new Set(), out = [];
-    sessoes.filter(s => !s.apagada && !s.rev && ids.includes(s.tarefa)).sort((a, b) => b.inicio - a.inicio).slice(0, 3).forEach(s => {
-      const t = tarefaDe(s.tarefa); if (!t) return;
-      s.pg.forEach((p, i) => { const pg = t.paginas[i]; if (!pg || pg.tipo === 'trace') return; const errou = (p.erros && p.erros.length) || corrige(pg, p.a) === false; const k = JSON.stringify(pg); if (errou && !vistos.has(k)) { vistos.add(k); out.push(pg); } });
+    sessoes.filter(s => !s.apagada && ids.includes(s.tarefa)).sort((a, b) => b.inicio - a.inicio).slice(0, 3).forEach(s => {
+      const t = tarefaS(s); if (!t) return;
+      s.pg.forEach((p, i) => { const pg = t.paginas[i]; if (!pg || precisaAdulto(pg)) return; const k = JSON.stringify(pg); if (resultado(pg, p) === 'no' && !vistos.has(k)) { vistos.add(k); out.push(pg); } });
     });
     return out.slice(0, 12);
   }
+  const abertaDe = id => sessoes.filter(s => s.tarefa === id && !s.fim && !s.apagada).sort((a, b) => b.updated - a.updated)[0];
   function materia(m) {
-    const rev = paraRevisar(m), revAberta = sessoes.filter(s => s.tarefa === 'rev-' + m.id && !s.fim && !s.apagada).sort((a, b) => b.updated - a.updated)[0];
-    const bRev = revAberta ? btn(`Revisão<small>continuar da página ${revAberta.at + 1}</small>`, () => { S = revAberta; aula(); }, 'big rev')
-      : rev.length ? btn(`Revisão<small>${rev.length} páginas para treinar de novo</small>`, () => abrir({ id: 'rev-' + m.id, paginas: rev }, null, rev), 'big rev') : null;
-    pagina(el('h1', '', m.nome), bRev, ...m.tarefas.map(t => {
-      const aberta = sessoes.filter(s => s.tarefa === t.id && !s.fim && !s.apagada).sort((a, b) => b.updated - a.updated)[0];
-      return btn(`${t.nome}<small>${t.sub} · ${t.paginas.length} páginas${aberta ? ' · continuar da página ' + (aberta.at + 1) : ''}</small>`, () => abrir(t, aberta), 'big');
-    }), m.tarefas.length ? null : el('h1', '', 'Em breve'), btn('← Voltar', inicio));
+    const rev = paraRevisar(m), revAberta = abertaDe('rev-' + m.id);
+    const bRev = revAberta ? btn(`🔁 Revisão<small>continuar da questão ${revAberta.at + 1}</small>`, () => { S = revAberta; aula(); }, 'big rev')
+      : rev.length ? btn(`🔁 Revisão<small>${rev.length} questões para treinar de novo</small>`, () => preparar({ id: 'rev-' + m.id, grupo: 'Revisão', nome: 'Revisão', sub: 'o que precisa treinar', paginas: rev }), 'big rev') : null;
+    const grupos = [];
+    m.tarefas.forEach(t => { let g = grupos.find(x => x.nome === t.grupo); if (!g) grupos.push(g = { nome: t.grupo, ts: [] }); g.ts.push(t); });
+    const blocos = grupos.map((g, gi) => {
+      const box = el('div', 'grupo c' + (gi % 4)); box.appendChild(el('h2', '', esc(g.nome)));
+      g.ts.forEach(t => {
+        const ab = abertaDe(t.id), feitas = sessoes.filter(s => s.tarefa === t.id && s.fim && !s.apagada).length;
+        box.appendChild(btn(`<b>${esc(t.nome)}</b><small>${esc(t.sub)} · ${t.paginas.length} questões${ab ? ' · continuar da questão ' + (ab.at + 1) : feitas ? ' · feita ' + feitas + 'x' : ''}</small>`, () => ab ? (S = ab, aula()) : preparar(t), 'parte'));
+      });
+      return box;
+    });
+    pagina(el('h1', '', m.nome), bRev, ...blocos, m.tarefas.length ? null : el('h1', '', 'Em breve'), btn('← Voltar', inicio, 'big'));
   }
-  function abrir(t, s, rev) {
-    if (s) { S = s; return aula(); }
-    s = { id: uid(), tarefa: t.id, inicio: Date.now(), at: 0, pg: t.paginas.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
-    if (rev) s.rev = rev;
-    sessoes.push(s); S = s; rotina();
-  }
-  /* rotina visual: quantas páginas tem e onde estão as pausas */
-  function rotina() {
-    const t = tarefaS(S), n = t.paginas.length, mapa = el('div', 'mapa');
-    for (let i = 0; i < n; i += 10) { if (i) mapa.appendChild(el('span', 'pz', '☕')); mapa.appendChild(el('span', 'grupo', '<i></i>'.repeat(Math.min(10, n - i)))); }
-    pagina(el('h1', '', t.nome), el('div', 'q', `Hoje: ${n} páginas`), mapa, el('div', 'q menor', n > 10 ? 'A cada 10 páginas tem uma pausa ☕' : 'Vamos lá!'), btn('Começar →', aula, 'big pri'));
-    falar(`Hoje são ${n} páginas.`);
+  /* antes de começar: aula ou prova, assistido ou sozinho, com ou sem lápis */
+  function preparar(t) {
+    const esc1 = cfg.ult || { modo: 'aula', assist: 'sozinho', lapis: 'sim' };
+    const op = { ...esc1 };
+    const corpo = el('div', 'wrap');
+    const grupo = (k, titulo, ops) => {
+      const g = el('div', 'opcao'), seg = el('div', 'seg'), exp = el('div', 'expl');
+      g.append(el('h3', '', titulo), seg, exp);
+      const desenha = () => { seg.innerHTML = ''; ops.forEach(([v, l, x]) => { const b = btn(l, () => { op[k] = v; desenha(); resumo(); }, op[k] === v ? 'on' : ''); seg.appendChild(b); if (op[k] === v) exp.textContent = x; }); };
+      desenha(); return g;
+    };
+    const info = el('div', 'box info');
+    const resumo = () => {
+      const pags = t.paginas.filter(pg => op.lapis === 'sim' || !precisaLapis(pg)), n = pags.length, mapa = el('div', 'mapa');
+      for (let i = 0; i < n; i += 10) { if (i) mapa.appendChild(el('span', 'pz', '☕')); mapa.appendChild(el('span', 'grupo-p', '<i></i>'.repeat(Math.min(10, n - i)))); }
+      info.innerHTML = ''; info.append(el('div', 'q menor', n ? `Hoje: ${n} questões` + (n > 10 ? ' · pausa ☕ a cada 10' : '') : 'Esta atividade precisa do lápis digital.'), mapa);
+      comeca.disabled = !n; return pags;
+    };
+    const comeca = btn('Começar →', () => {
+      const pags = resumo(); if (!pags.length) return;
+      cfg.ult = op; salvaCfg();
+      const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, assist: op.assist, lapis: op.lapis, inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
+      sessoes.push(s); S = s; salvar(s); falar(`Vamos lá! São ${pags.length} questões.`); aula();
+    }, 'big pri');
+    corpo.append(
+      el('h1', '', esc(t.grupo || t.nome)), t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
+      grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
+      grupo('assist', 'Quem está junto?', [['assistido', '🧑‍🏫 Assistido', 'Assistido: um adulto está do lado ajudando. Fica anotado no relatório.'], ['sozinho', '🙋 Sozinho', 'Sozinho: ele faz sem ajuda. Fica anotado no relatório.']]),
+      grupo('lapis', 'Tem lápis digital?', [['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.'], ['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.']]),
+      info, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big'));
+    resumo();
+    const sc = el('div', 'scroll'); sc.appendChild(corpo); tela(sc);
   }
   function pausa(depois) {
     const ideias = ['Estique os braços para cima', 'Gire os ombros devagar', 'Levante e dê 5 pulinhos', 'Aperte as mãos e solte', 'Beba um pouco de água'];
     const ideia = ideias[Math.floor(Math.random() * ideias.length)];
-    const bola = el('div', 'respira', '<span></span>');
-    pagina(el('h1', '', '☕ Pausa'), el('div', 'q', 'Respire com a bolinha'), bola, el('div', 'q menor', 'Cresce: puxe o ar · Diminui: solte o ar'), el('div', 'q menor', ideia), btn('Continuar a tarefa →', depois, 'big pri'));
+    pagina(el('h1', '', '☕ Pausa'), el('div', 'q', 'Respire com a bolinha'), el('div', 'respira', '<span></span>'), el('div', 'q menor', 'Cresce: puxe o ar · Diminui: solte o ar'), el('div', 'q menor', ideia), btn('Continuar a tarefa →', depois, 'big pri'));
     falar('Hora da pausa. Respire com a bolinha. ' + ideia);
   }
-  const FRASES = ['Acertou!', 'Mandou bem!', 'Isso aí!', 'Muito bem!', 'Show!', 'Arrasou!'];
+  const FRASES = ['Parabéns!', 'Mandou bem!', 'Isso aí!', 'Muito bem!', 'Show!', 'Arrasou!'];
+  /* acerto: primeiro fala a resposta, depois o parabéns; só então segue */
   function festa(wrap, numero, depois) {
-    let k = (cfg.festa || 0); cfg.festa = k + 1; salvaCfg();
+    const k = cfg.festa || 0; cfg.festa = k + 1; salvaCfg();
     const frase = FRASES[k % FRASES.length];
-    const o = el('div', 'festa', `<div class="cena"><svg class="estrela" viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z" fill="#ffd23f" stroke="#161616" stroke-width="4" stroke-linejoin="round"/></svg><div class="mascote">${MASCOTES.html(k)}</div><div class="balao">${frase}${numero != null ? `<b>${cor(numero)}</b>` : ''}</div></div>`);
-    o.title = 'Toque para continuar';
-    let foi = false; const segue = () => { if (foi) return; foi = true; clearTimeout(tm); depois(); };
+    const o = el('div', 'festa', `<div class="cena"><svg class="estrela" viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z" fill="#FBE7A6" stroke="#121212" stroke-width="4" stroke-linejoin="round"/></svg><div class="mascote">${MASCOTES.html(k)}</div><div class="balao">${numero != null ? `<b>${cor(numero)}</b>` : ''}<span>${frase}</span></div></div>`);
+    o.dataset.tip = 'Toque para continuar';
+    let foi = false, t0 = Date.now(), tm;
+    const segue = () => { if (foi) return; foi = true; clearTimeout(tm); depois(); };
     o.onclick = segue; wrap.appendChild(o);
-    if (!cfg.calmo) falar(frase + (numero != null ? ' ' + extenso(numero) : ''));
-    const tm = setTimeout(segue, cfg.calmo ? 1500 : 2300);
+    if (cfg.calmo || !window.speechSynthesis) { tm = setTimeout(segue, 1800); return; }
+    const fim = () => { const resto = Math.max(400, 1800 - (Date.now() - t0)); clearTimeout(tm); tm = setTimeout(segue, resto); };
+    falar((numero != null ? extenso(numero) + '! ' : '') + frase, fim);
+    tm = setTimeout(segue, 7000);
   }
 
   let ferramenta = 'seta';
   function aula() {
-    const t = tarefaS(S), i = S.at, pg = t.paginas[i], P = S.pg[i];
+    const t = tarefaS(S), i = S.at, pg = t.paginas[i], P = S.pg[i] || (S.pg[i] = { a: {}, d: [], s: 0 });
+    const prova = S.modo === 'prova';
     if (!P.o) P.o = innerHeight > innerWidth ? 'r' : 'p';
     const retrato = P.o === 'r', W = retrato ? 600 : 1000; let H;
     const escreve = ['sum', 'problem', 'du', 'money', 'dictation', 'extenso'].includes(pg.tipo);
     ferramenta = 'lapis';
 
     const wrap = el('div', 'aula'), top = el('div', 'top'), area = el('div', 'area'), stage = el('div', 'stage'), tools = el('div', 'tools');
-    const relogio = el('b', '', tempo(P.s)); relogio.title = 'Tempo nesta página';
+    const relogio = el('b', 'num', tempo(P.s)); relogio.dataset.tip = 'Tempo nesta questão';
     const N = t.paginas.length, marcas = Array.from({ length: Math.floor((N - 1) / 10) }, (_, j) => `<s style="left:${(j + 1) * 10 / N * 100}%"></s>`).join('');
-    top.append(btn('✕', () => { salvar(S); inicio(); }, '', 'Sair (o que foi feito fica guardado)'), el('span', 'conta', `${i + 1} de ${N}<small>${N - i - 1 ? 'faltam ' + (N - i - 1) : 'última!'}</small>`), el('div', 'bar', `<i style="width:${(i + 1) / N * 100}%"></i>${marcas}`), relogio);
+    top.append(btn('✕', () => { salvar(S); inicio(); }, 'icon', 'Sair (o que foi feito fica guardado)'), el('span', 'conta', `${i + 1} de ${N}<small>${N - i - 1 ? 'faltam ' + (N - i - 1) : 'última!'}</small>`), el('div', 'bar', `<i style="width:${(i + 1) / N * 100}%"></i>${marcas}`), el('span', 'modo', prova ? '📝 Prova' : '📘 Aula'), relogio);
     const cv = el('canvas');
 
     let campoAtivo = null, ocupado = false;
     const marca = k => { campoAtivo = k; stage.querySelectorAll('.ans').forEach(x => x.classList.toggle('sel', x.dataset.k === k)); };
     const ir = n => { salvar(S); if (n >= N) { S.fim = S.fim || Date.now(); salvar(S); return fim(); } S.pausas = S.pausas || {}; if (n > i && n % 10 === 0 && !S.pausas[n]) { S.pausas[n] = 1; S.at = n; salvar(S); limpa(); limpa = () => {}; return pausa(aula); } S.at = n; aula(); };
     const balanca = () => { const pgEl = stage.querySelector('.page'); pgEl.classList.remove('balanca'); void pgEl.offsetWidth; pgEl.classList.add('balanca'); };
-    /* a resposta está completa? (só então conferimos) */
-    const completo = () => {
+    const temResposta = () => {
       const A = P.a, cheio = k => A[k] != null && A[k] !== '';
-      if (pg.tipo === 'sum') return String(A.s0 || '').length >= String(resposta(pg)).length;
-      if (pg.tipo === 'problem' || pg.tipo === 'extenso') return String(A.r || '').length >= String(resposta(pg)).length;
-      if (pg.tipo === 'du') return cheio('d0D') && cheio('d0U');
-      if (pg.tipo === 'money') return cheio('mD') && cheio('mU');
-      if (pg.tipo === 'dictation') return cheio('t0D') && cheio('t0U');
+      if (pg.tipo === 'sum') return cheio('s0');
+      if (pg.tipo === 'problem' || pg.tipo === 'extenso') return cheio('r');
+      if (pg.tipo === 'du') return cheio('d0U') || cheio('d0D');
+      if (pg.tipo === 'money') return cheio('mU') || cheio('mD');
+      if (pg.tipo === 'dictation') return cheio('t0U') || cheio('t0D');
       if (pg.tipo === 'choose') return A.c != null;
       if (pg.tipo === 'hear') return A.h0 != null;
-      if (pg.tipo === 'link') return pg.itens[0].every(v => A['l' + v] != null);
-      if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 2); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v >= pg.itens[0]; }
-      return false;
+      if (pg.tipo === 'link') return Object.keys(A).length > 0;
+      if (pg.tipo === 'paint') return Object.keys(A).some(k => A[k]);
+      if (pg.tipo === 'trace') return P.d.length > 0;
+      return true;
     };
-    const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + A['l' + v]).join(' '); return ''; };
-    const acertou = () => { P.ok = 1; ocupado = true; salvar(S); festa(wrap, pg.tipo === 'link' || pg.tipo === 'trace' ? null : resposta(pg), () => ir(i + 1)); };
+    const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 2); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
+    const acertou = () => { P.ok = 1; P.feito = 1; ocupado = true; salvar(S); if (prova) return ir(i + 1); festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : resposta(pg), () => ir(i + 1)); };
     const errou = (e, v) => {
-      P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); salvar(S); balanca(); ocupado = true;
-      setTimeout(() => {
-        ocupado = false; const A = P.a;
-        if (escreve) { Object.keys(A).forEach(k => delete A[k]); ui.muda(); const pr = stage.querySelector('.ans'); if (pr) marca(pr.dataset.k); }
-        else if (pg.tipo === 'choose') { delete A.c; ui.muda(); } else if (pg.tipo === 'hear') { delete A.h0; ui.muda(); } else if (pg.tipo === 'link') { Object.keys(A).forEach(k => delete A[k]); ui.muda(); }
-      }, 650);
+      P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); salvar(S);
+      if (prova) { P.feito = 1; salvar(S); return ir(i + 1); }
+      balanca(); ocupado = true;
+      setTimeout(() => { ocupado = false; if (escreve) { Object.keys(P.a).forEach(k => delete P.a[k]); ui.muda(); const pr = stage.querySelector('.ans'); if (pr) marca(pr.dataset.k); } desenhaNav(); }, 650);
     };
-    const confere = () => { if (ocupado || !completo()) return; const r = corrige(pg, P.a); if (r === true) acertou(); else if (r === false) errou(resposta(pg), escrito()); };
+    /* Concluir: só aqui a resposta é conferida (evita chutar até acertar) */
+    const concluir = () => {
+      if (ocupado) return;
+      if (pg.tipo === 'trace') {
+        if (pg.modo === 'livre') { if (!P.d.length) return balanca(); P.feito = 1; salvar(S); return ir(i + 1); }
+        const total = stage.querySelectorAll('.alvo').length;
+        if ((P.tr || []).length >= total) return acertou();
+        if (!P.d.length) return balanca();
+        return errou('traço do ' + pg.itens.join(' '), 'não terminou');
+      }
+      if (!temResposta()) return balanca();
+      const r = corrige(pg, P.a);
+      if (r === true) acertou(); else errou(resposta(pg) != null ? resposta(pg) : pg.t, escrito());
+    };
     const digita = c => {
       if (!campoAtivo || ocupado) return; const du = /[DU]$/.test(campoAtivo); let v = String(P.a[campoAtivo] || '');
+      if (c === '⌫' && du && campoAtivo.endsWith('U') && !v) { const d = campoAtivo.slice(0, -1) + 'D'; marca(d); P.a[d] = ''; const b = stage.querySelector(`[data-k="${d}"]`); if (b) b.textContent = ''; salvar(S); return; }
       v = c === '⌫' ? v.slice(0, -1) : du ? c : (v + c).slice(0, 4);
       P.a[campoAtivo] = v; const b = stage.querySelector(`[data-k="${campoAtivo}"]`); if (b) b.textContent = v; salvar(S);
-      if (du && c !== '⌫' && campoAtivo.endsWith('D') && !P.a[campoAtivo.slice(0, -1) + 'U']) marca(campoAtivo.slice(0, -1) + 'U');
-      if (c !== '⌫') confere();
+      if (du && c !== '⌫' && campoAtivo.endsWith('D')) marca(campoAtivo.slice(0, -1) + 'U');
     };
     const ui = {
       sel: null,
-      muda() { salvar(S); stage.querySelector('.page').replaceWith(conteudo(pg, P.a, retrato, ui)); marca(campoAtivo); if (!ocupado) confere(); },
+      muda() { salvar(S); stage.querySelector('.page').replaceWith(conteudo(pg, P.a, retrato, ui)); marca(campoAtivo); },
       teclado(k) { marca(k); }
     };
     /* traçado: confere direção de cada traço */
@@ -335,10 +410,9 @@
       if (melhor.media > .2) return;
       const ts = melhor.ts, cob = Math.max(...ts) - Math.min(...ts); if (cob < .3) return;
       let sobe = 0, desce = 0; for (let j = 1; j < ts.length; j++) { const d = ts[j] - ts[j - 1]; if (Math.abs(d) > .5) continue; if (d > 0) sobe += d; else desce -= d; }
-      if (desce > sobe * 1.3) { errou('traço do ' + pg.itens.join(' '), 'ao contrário'); setTimeout(() => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, 650); return; }
+      if (desce > sobe * 1.3) { P.erros = P.erros || []; P.erros.push({ e: 'traço do ' + pg.itens.join(' '), v: 'ao contrário', t: Date.now() }); balanca(); setTimeout(() => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, 650); return; }
       if (cob < .55) return;
       P.tr = P.tr || []; if (!P.tr.includes(melhor.idx)) P.tr.push(melhor.idx); salvar(S);
-      if (P.tr.length >= alvos.length) acertou();
     };
     /* área obrigatória: se a linha sair da faixa cinza, treme e volta ao começo */
     let cache = null;
@@ -349,43 +423,49 @@
         if (!cache.alvos.length) return true;
       }
       const r = cv.getBoundingClientRect(), n = st.p.length, x = r.left + st.p[n - 2] * r.width / cv.width, y = r.top + st.p[n - 1] * r.height / cv.height;
-      const dentro = cache.alvos.some(a => a.pts.some(p => Math.hypot(p[0] - x, p[1] - y) <= a.tol));
-      if (dentro) return true;
-      errou('traço do ' + pg.itens.join(' '), 'saiu da linha');
+      if (cache.alvos.some(a => a.pts.some(p => Math.hypot(p[0] - x, p[1] - y) <= a.tol))) return true;
+      P.erros = P.erros || []; P.erros.push({ e: 'traço do ' + pg.itens.join(' '), v: 'saiu da linha', t: Date.now() }); balanca();
       setTimeout(() => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, 0);
       return false;
     };
     let pad = null;
-    if (escreve) { pad = el('div', 'pad'); '1234567890'.split('').forEach(c => pad.appendChild(btn(c, () => digita(c)))); pad.appendChild(btn('⌫ Apagar número', () => digita('⌫'), 'apaga')); }
+    if (escreve) { pad = el('div', 'pad'); '1234567890'.split('').forEach(c => pad.appendChild(btn(c, () => digita(c)))); pad.appendChild(btn('⌫ Apagar', () => digita('⌫'), 'apaga', 'Apaga o último número')); }
     area.appendChild(stage);
     const ico = { seta: '<svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg>', lapis: '<svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>', borracha: '<svg viewBox="0 0 24 24"><path d="M3 15l10-10 8 8-7 7H8zM8 10l8 8M14 20h7"/></svg>' };
     const fs = {};
     const usa = f => { ferramenta = f; stage.classList.toggle('seta', f === 'seta'); for (const k in fs) fs[k].classList.toggle('on', k === f); };
-    [['seta', 'Seta', 'Seta: clicar'], ['lapis', 'Lápis', 'Lápis: escrever e desenhar'], ['borracha', 'Borracha', 'Borracha: apagar um pedaço']].forEach(([f, l, d]) => { fs[f] = btn(ico[f] + `<small>${l}</small>`, () => usa(f), '', d); tools.appendChild(fs[f]); });
-    tools.appendChild(btn('<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg><small>Limpar</small>', () => { P.d.length = 0; pintar(cv, P.d); salvar(S); }, '', 'Apagar todo o desenho desta página'));
-    /* material dourado: mostra os números da conta em barras e cubinhos */
+    [['seta', 'Seta', 'Seta: tocar e escolher'], ['lapis', 'Lápis', 'Lápis: escrever e desenhar'], ['borracha', 'Borracha', 'Borracha: apagar um pedaço']].forEach(([f, l, d]) => { fs[f] = btn(ico[f] + `<small>${l}</small>`, () => usa(f), '', d); tools.appendChild(fs[f]); });
+    tools.appendChild(btn('<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg><small>Limpar</small>', () => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, '', 'Apagar todo o desenho desta questão'));
+    /* material dourado: mostra os números da conta em barras e bolinhas */
     const nums = pg.tipo === 'sum' || pg.tipo === 'problem' ? pg.itens[0] : null;
     if (nums && nums.every(x => x < 100)) {
       let painel = null;
-      tools.appendChild(btn('<svg viewBox="0 0 24 24"><rect x="4" y="3" width="5" height="18"/><rect x="13" y="13" width="7" height="7"/></svg><small>Blocos</small>', () => {
+      tools.appendChild(btn('<svg viewBox="0 0 24 24"><rect x="4" y="3" width="5" height="18"/><circle cx="16.5" cy="16.5" r="3.5"/></svg><small>Blocos</small>', () => {
         if (painel) { painel.remove(); painel = null; return; }
-        painel = el('div', 'blocos', nums.map(x => `<div><b>${cor(x)}</b>${blocos(x, retrato ? 100 : 150)}</div>`).join('') + '<small>Barra azul = 10 · cubinho vermelho = 1 · toque para fechar</small>');
+        painel = el('div', 'blocos', nums.map(x => `<div><b>${cor(x)}</b>${blocos(x, retrato ? 100 : 150)}</div>`).join('') + '<small>Barra azul = 10 · bolinha vermelha = 1 · toque para fechar</small>');
         painel.onclick = () => { painel.remove(); painel = null; }; area.appendChild(painel);
-      }, '', 'Mostrar a conta com barras (dezenas) e cubinhos (unidades)'));
+      }, '', 'Mostrar a conta com barras (dezenas) e bolinhas (unidades)'));
     }
     const nav = el('div', 'tools nav');
-    const volta = btn('←', () => ir(i - 1), '', 'Página anterior'); volta.disabled = !i;
-    nav.append(volta, btn(i + 1 === N ? 'Terminar ✓' : 'Próxima →', () => ir(i + 1), 'pri'));
-    const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
+    const desenhaNav = () => {
+      nav.innerHTML = '';
+      const volta = btn('←', () => ir(i - 1), 'icon', 'Questão anterior'); volta.disabled = !i;
+      const segue = btn('→', () => ir(i + 1), 'icon', 'Próxima (só depois de concluir esta)'); segue.disabled = !P.feito;
+      nav.append(volta, btn(i + 1 === N ? '✓ Concluir e terminar' : '✓ Concluir', concluir, 'ok', 'Conferir a resposta'), segue);
+      /* na aula, depois de 3 tentativas, o adulto pode deixar pular (conta como erro) */
+      if (!prova && !P.feito && (P.erros || []).length >= 3) nav.appendChild(btn('Pular', () => { P.feito = 1; P.pulou = 1; salvar(S); ir(i + 1); }, 'ghost', 'Pular esta questão (conta como erro)'));
+    };
+    desenhaNav();
+    const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve icon', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
     wrap.append(...[top, tit, area, pad, tools, nav].filter(Boolean)); tela(wrap);
-    if (!P.h) P.h = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? 660 : pg.tipo === 'paint' ? (retrato ? 760 : 640) : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
+    if (!P.h) P.h = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? 660 : pg.tipo === 'extenso' ? 600 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
     H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
     stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }, vigia); usa(ferramenta);
     const primeiro = stage.querySelector('.ans'); if (primeiro) marca(primeiro.dataset.k);
 
     const ajusta = () => { const k = Math.min((area.clientWidth - 8) / W, (area.clientHeight - 4) / H); stage.style.transform = `scale(${k})`; stage.style.left = (area.clientWidth - W * k) / 2 + 'px'; stage.style.top = (area.clientHeight - H * k) / 2 + 'px'; };
     ajusta();
-    const tecla = e => { if (/^\d$/.test(e.key)) digita(e.key); else if (e.key === 'Backspace') digita('⌫'); };
+    const tecla = e => { if (/^\d$/.test(e.key)) digita(e.key); else if (e.key === 'Backspace') digita('⌫'); else if (e.key === 'Enter') concluir(); };
     let ult = Date.now(), n = 0;
     const timer = setInterval(() => { const a = Date.now(); if (!document.hidden) P.s += (a - ult) / 1000; ult = a; relogio.textContent = tempo(P.s); if (++n % 10 === 0) { S.updated = a; persist(); } }, 1000);
     addEventListener('resize', ajusta); addEventListener('keydown', tecla);
@@ -404,44 +484,98 @@
   }
 
   function fim() {
-    const s = S, t = tarefaS(s), ganhou = s.pg.filter(p => p.ok).length;
+    const s = S, ganhou = s.pg.filter(p => p.ok).length;
     pagina(el('h1', '', '⭐'), el('div', 'q', `Parabéns!<br>Você terminou!<br>Ganhou ${ganhou} estrelas`), btn('Ver minha coleção', colecao, 'big estrelas'), btn('Voltar ao começo', inicio, 'big'), segura('Relatório (adulto, segure)', () => relatorio(s)));
     if (!cfg.calmo) falar(`Parabéns! Você terminou! Ganhou ${ganhou} estrelas.`);
   }
 
   /* ---------- área do adulto ---------- */
-  /* evolução por número e mapa de erros */
-  function evolucao() {
-    const lista = sessoes.filter(s => !s.apagada).sort((a, b) => a.inicio - b.inicio), por = {}, erros = {};
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+  const dataC = d => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const barra = (ok, no, outro) => { const t = ok + no + (outro || 0) || 1; return `<div class="mbar" data-tip="${ok} acertos · ${no} erros"><i class="ok" style="width:${ok / t * 100}%"></i><i class="no" style="width:${no / t * 100}%"></i></div>`; };
+  const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+  const rotModo = s => [s.modo ? (s.modo === 'prova' ? '📝 Prova' : '📘 Aula') : '', s.assist ? (s.assist === 'assistido' ? '🧑‍🏫 Assistido' : '🙋 Sozinho') : '', s.lapis ? (s.lapis === 'sim' ? '✏️ Com lápis' : '👆 Sem lápis') : ''].filter(Boolean).map(x => `<span class="tag">${x}</span>`).join('');
+  /* junta tudo: por tipo de questão, por número, padrões de erro */
+  function analisa(lista) {
+    const tipos = {}, nums = {}, pads = {}, trocas = {};
     lista.forEach((s, si) => {
       const t = tarefaS(s); if (!t) return;
       s.pg.forEach((p, i) => {
-        const pg = t.paginas[i]; if (!pg) return;
-        (p.erros || []).forEach(e => { const k = `${e.e} → ${e.v}`; erros[k] = erros[k] || { e: e.e, v: e.v, n: 0, ult: 0 }; erros[k].n++; erros[k].ult = Math.max(erros[k].ult, e.t || 0); });
-        const n = alvo(pg); if (n == null || !p.o) return;
-        const r = por[n] = por[n] || { sess: {}, tempo: 0, q: 0 }; const x = r.sess[si] = r.sess[si] || { ok: 0, q: 0, d: s.inicio };
-        x.q++; if (p.ok && !(p.erros && p.erros.length)) x.ok++; r.tempo += p.s; r.q++;
+        const pg = t.paginas[i], r = resultado(pg, p); if (!pg || !r || r === 'pend') return;
+        const ty = tipoDe(pg), x = tipos[ty] = tipos[ty] || { ok: 0, no: 0, ses: {} }, xs = x.ses[si] = x.ses[si] || { ok: 0, q: 0, d: s.inicio };
+        x[r === 'ok' ? 'ok' : 'no']++; xs.q++; if (r === 'ok') xs.ok++;
+        const n = alvo(pg); if (n != null) { const y = nums[n] = nums[n] || { ok: 0, no: 0, tempo: 0, ses: {} }, ys = y.ses[si] = y.ses[si] || { ok: 0, q: 0, d: s.inicio }; y[r === 'ok' ? 'ok' : 'no']++; y.tempo += p.s; ys.q++; if (r === 'ok') ys.ok++; }
+        (p.erros || []).forEach(e => {
+          const k = padrao(e.e, e.v), z = pads[k] = pads[k] || { n: 0, ex: {} }; z.n++; const ek = `${e.e} → ${e.v}`; z.ex[ek] = (z.ex[ek] || 0) + 1;
+          if (typeof e.e === 'number') { const tk = e.e + '→' + e.v; trocas[tk] = trocas[tk] || { e: e.e, v: e.v, n: 0, ult: 0 }; trocas[tk].n++; trocas[tk].ult = Math.max(trocas[tk].ult, e.t || 0); }
+        });
       });
     });
-    const tab = el('div', 'box evol');
-    const nums = Object.keys(por).map(Number).sort((a, b) => a - b);
-    tab.innerHTML = '<b>Acerto de primeira por número, sessão a sessão</b><div class="leg">Cada ponto é uma sessão (da mais antiga à mais recente). Tempo = média por página.</div>' + (nums.length ? `<table><tr><th>Número</th><th>Evolução</th><th>Última</th><th>Tempo</th></tr>${nums.map(n => {
-      const ss = Object.values(por[n].sess), pc = ss.map(x => x.ok / x.q), w = 220, h = 44, dx = ss.length > 1 ? (w - 16) / (ss.length - 1) : 0;
-      const pts = pc.map((v, j) => [8 + j * dx, h - 6 - v * (h - 12)]);
-      const linha = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><line x1="0" x2="${w}" y1="${h - 6}" y2="${h - 6}" stroke="#ddd"/><line x1="0" x2="${w}" y1="6" y2="6" stroke="#eee" stroke-dasharray="3 3"/>${pts.length > 1 ? `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#2a62c9" stroke-width="2.5"/>` : ''}${pts.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="${j === pts.length - 1 ? 4.5 : 3}" fill="#2a62c9"><title>${new Date(ss[j].d).toLocaleDateString('pt-BR')}: ${Math.round(pc[j] * 100)}%</title></circle>`).join('')}</svg>`;
-      return `<tr><td class="n">${cor(n)}</td><td>${linha}</td><td>${Math.round(pc[pc.length - 1] * 100)}%</td><td>${tempo(por[n].tempo / por[n].q)}</td></tr>`;
-    }).join('')}</table>` : '<div>Ainda não há páginas de números feitas.</div>');
-    const mapa = el('div', 'box'), es = Object.values(erros).sort((a, b) => b.n - a.n || b.ult - a.ult).slice(0, 30);
-    mapa.innerHTML = '<b>Mapa de erros: o que era e o que ele respondeu</b>' + (es.length ? `<table><tr><th>Era</th><th>Respondeu</th><th>Vezes</th><th>Última vez</th></tr>${es.map(x => `<tr><td${typeof x.e === 'number' ? ' class="n">' + cor(x.e) : '>' + esc(x.e)}</td><td${/^\d+$/.test(String(x.v)) ? ' class="n">' + cor(x.v) : '>' + esc(x.v)}</td><td>${x.n}</td><td>${x.ult ? new Date(x.ult).toLocaleDateString('pt-BR') : ''}</td></tr>`).join('')}</table>` : '<div>Nenhum erro registrado ainda (os erros passam a ser guardados a partir desta versão).</div>');
-    pagina(btn('← Área do adulto', adulto), el('h2', '', 'Evolução'), tab, mapa, btn('← Área do adulto', adulto));
+    return { tipos, nums, pads, trocas };
+  }
+  /* tendência: compara a última sessão com a média das anteriores */
+  const tendencia = ses => { const v = Object.values(ses).sort((a, b) => a.d - b.d).map(x => x.ok / x.q); if (v.length < 2) return ''; const ult = v[v.length - 1], ant = v.slice(0, -1).reduce((a, b) => a + b, 0) / (v.length - 1), d = Math.round((ult - ant) * 100); return d > 4 ? `<span class="sobe" data-tip="Última vez comparada com as anteriores">▲ ${d} pts</span>` : d < -4 ? `<span class="desce" data-tip="Última vez comparada com as anteriores">▼ ${-d} pts</span>` : '<span class="igual" data-tip="Última vez comparada com as anteriores">= estável</span>'; };
+  const linhaEvol = ses => { const ss = Object.values(ses).sort((a, b) => a.d - b.d), pc = ss.map(x => x.ok / x.q), w = 160, h = 36, dx = ss.length > 1 ? (w - 12) / (ss.length - 1) : 0, pts = pc.map((v, j) => [6 + j * dx, h - 5 - v * (h - 10)]); return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><line x1="0" x2="${w}" y1="${h - 5}" y2="${h - 5}" stroke="#E9E9E5"/>${pts.length > 1 ? `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#121212" stroke-width="2"/>` : ''}${pts.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#121212"><title>${dataC(ss[j].d)}: ${Math.round(pc[j] * 100)}%</title></circle>`).join('')}</svg>`; };
+  function painelAnalise(an, titulo) {
+    const box = el('div', 'analise');
+    const tipos = Object.entries(an.tipos).sort((a, b) => (a[1].ok / (a[1].ok + a[1].no)) - (b[1].ok / (b[1].ok + b[1].no)));
+    box.appendChild(el('div', 'panel', `<h3>${titulo || 'Por tipo de questão'}</h3><div class="leg">Do que ele mais erra para o que mais acerta. Verde = acerto de primeira, vermelho = erro.</div>` + (tipos.length ? `<table><tr><th>Tipo</th><th>Acertos</th><th></th><th class="r">%</th><th>Tendência</th></tr>${tipos.map(([k, x]) => `<tr><td>${esc(k)}</td><td class="r num">${x.ok}/${x.ok + x.no}</td><td>${barra(x.ok, x.no)}</td><td class="r num">${pct(x.ok, x.ok + x.no)}</td><td>${tendencia(x.ses)}</td></tr>`).join('')}</table>` : '<div class="leg">Sem questões avaliadas ainda.</div>')));
+    const pads = Object.entries(an.pads).sort((a, b) => b[1].n - a[1].n);
+    box.appendChild(el('div', 'panel', '<h3>Onde está errando</h3><div class="leg">Cada erro foi classificado pelo tipo de troca. Os exemplos mostram o que era → o que ele respondeu.</div>' + (pads.length ? `<table><tr><th>Padrão</th><th class="r">Vezes</th><th>Exemplos</th></tr>${pads.map(([k, z]) => `<tr><td><b>${esc(k)}</b></td><td class="r num">${z.n}</td><td>${Object.entries(z.ex).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([e, c]) => `<span class="tag">${esc(e)}${c > 1 ? ' ×' + c : ''}</span>`).join(' ')}</td></tr>`).join('')}</table>` : '<div class="leg">Nenhum erro registrado.</div>')));
+    const nums = Object.keys(an.nums).map(Number).sort((a, b) => a - b);
+    if (nums.length) {
+      const trocasDe = n => Object.values(an.trocas).filter(x => x.e === n).sort((a, b) => b.n - a.n);
+      box.appendChild(el('div', 'panel', '<h3>Por número</h3><div class="leg">Quanto acerta cada número, a evolução sessão a sessão e com o que ele confunde.</div>' + `<table><tr><th>Número</th><th class="r">Acertos</th><th>Evolução</th><th>Confunde com</th><th class="r">Tempo</th></tr>${nums.map(n => { const x = an.nums[n], tr = trocasDe(n); return `<tr><td class="n">${cor(n)}</td><td class="r num">${x.ok}/${x.ok + x.no} · ${pct(x.ok, x.ok + x.no)}</td><td>${linhaEvol(x.ses)}</td><td>${tr.length ? tr.slice(0, 3).map(z => `<span class="tag">${/^\d+$/.test(String(z.v)) ? cor(z.v) : esc(z.v || 'em branco')} ×${z.n}</span>`).join(' ') : '<span class="leg">—</span>'}</td><td class="r num">${tempo(x.tempo / (x.ok + x.no))}</td></tr>`; }).join('')}</table>`));
+    }
+    return box;
+  }
+  const abertos = {};
+  function adulto() {
+    S = null;
+    const lista = sessoes.filter(s => !s.apagada && tarefaS(s)).sort((a, b) => b.inicio - a.inicio);
+    const an = analisa(lista);
+    let tot = { ok: 0, no: 0, pend: 0, q: 0, tempo: 0 };
+    lista.forEach(s => { const c = conta(s, tarefaS(s)); tot.ok += c.ok; tot.no += c.no + c.meio; tot.pend += c.pend; tot.q += c.ok + c.no + c.meio; tot.tempo += s.pg.reduce((a, p) => a + p.s, 0); });
+    const resumo = el('div', 'kpis', kpi(lista.length, 'atividades feitas') + kpi(tot.q, 'questões respondidas') + kpi(pct(tot.ok, tot.q), 'acerto de primeira') + kpi(tot.pend, 'aguardando sua avaliação'));
+    /* relatórios agrupados por tarefa: só as que já foram feitas; tocar abre os registros */
+    const porAtiv = el('div', 'panel');
+    porAtiv.innerHTML = '<h3>Relatórios por tarefa</h3><div class="leg">Toque numa tarefa para ver cada vez que ela foi feita. Nota de 0 a 10 = acertos de primeira sobre as questões respondidas.</div>';
+    const grupos = [];
+    lista.forEach(s => { const t = tarefaS(s), nome = (t.grupo ? t.grupo + ' · ' : '') + t.nome; let g = grupos.find(x => x.nome === nome); if (!g) grupos.push(g = { nome, ss: [] }); g.ss.push(s); });
+    const nota = c => { const q = c.ok + c.no + c.meio; return q ? (Math.round((c.ok + c.meio / 2) / q * 100) / 10).toLocaleString('pt-BR') : '–'; };
+    grupos.forEach(g => {
+      const cs = g.ss.map(s => conta(s, tarefaS(s))), sok = cs.reduce((a, c) => a + c.ok, 0), sno = cs.reduce((a, c) => a + c.no + c.meio, 0);
+      const cab = btn(`<span class="nm"><b>${esc(g.nome)}</b><small>${g.ss.length} ${g.ss.length > 1 ? 'registros' : 'registro'} · última ${dataC(g.ss[0].inicio)}</small></span><span class="ok num">✓ ${sok}</span><span class="no num">✗ ${sno}</span>${barra(sok, sno)}<span class="chev">⌄</span>`, null, 'tarefa' + (abertos[g.nome] ? ' aberta' : ''), 'Ver os registros desta tarefa');
+      const regs = el('div', 'regs'); regs.hidden = !abertos[g.nome];
+      cab.onclick = () => { abertos[g.nome] = !abertos[g.nome]; regs.hidden = !abertos[g.nome]; cab.classList.toggle('aberta', !!abertos[g.nome]); };
+      regs.innerHTML = '<div class="reg cab"><span>Data e hora</span><span class="r">Acertos</span><span class="r">Erros</span><span class="r">Nota</span><span>Como foi</span></div>';
+      g.ss.forEach((s, j) => {
+        const c = cs[j], r = el('button', 'reg');
+        r.innerHTML = `<span class="num">${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span><span class="r ok num">✓ ${c.ok}</span><span class="r no num">✗ ${c.no + c.meio}</span><span class="r nota num">${nota(c)}</span><span class="tags">${rotModo(s)}${s.fim ? '' : '<span class="tag aviso">não terminou</span>'}${c.pend ? `<span class="tag">✏️ ${c.pend} para avaliar</span>` : ''}</span>`;
+        r.onclick = () => relatorio(s); regs.appendChild(r);
+      });
+      porAtiv.append(cab, regs);
+    });
+    if (!grupos.length) porAtiv.appendChild(el('div', 'leg', 'Ainda não há nenhuma tarefa feita.'));
+    const login = el('div', 'panel');
+    if (user) login.append(el('div', '', `Conectado: ${esc(user.email)}. ${esc(status)}`), btn('Sincronizar agora', async () => { await sync(); adulto(); }));
+    else if (sb) {
+      const e = el('input', 'input'), p = el('input', 'input'), m = el('div'); e.type = 'email'; e.placeholder = 'E-mail do TEMPO'; p.type = 'password'; p.placeholder = 'Senha do TEMPO';
+      login.append(el('h3', '', 'Salvar na nuvem'), el('div', 'leg', 'Entre com a conta do TEMPO para guardar os relatórios na nuvem. Sem entrar, eles ficam só neste aparelho.'), e, p, m, btn('Entrar', async () => {
+        const r = await sb.auth.signInWithPassword({ email: e.value.trim(), password: p.value });
+        if (r.error) { m.textContent = 'Não entrou: ' + r.error.message; return; } user = r.data.user; await sync(); adulto();
+      }, 'pri'));
+    }
+    pagina(el('h1', 'adt', 'Área do adulto'), el('h2', '', 'Resumo'), resumo, painelAnalise(an), porAtiv,
+      btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
   /* impressão em preto e branco de uma tarefa inteira */
   function imprimir(t) {
     let pr = document.getElementById('print'); if (pr) pr.remove();
     pr = el('div'); pr.id = 'print';
     t.paginas.forEach((pg, i) => {
-      const escreve = ['sum', 'problem', 'du', 'money', 'dictation', 'extenso'].includes(pg.tipo), W = 1000, H = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? 660 : pg.tipo === 'extenso' ? 600 : escreve ? 540 : 560, 660));
-      const folha = el('div', 'folha', `<div class="ftit">${esc(t.nome)} · ${i + 1}/${t.paginas.length} · ${esc(pg.t)}</div>`);
+      const escreve = ['sum', 'problem', 'du', 'money', 'dictation', 'extenso'].includes(pg.tipo), W = 1000, H = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? 660 : escreve ? 540 : 560, 660));
+      const folha = el('div', 'folha', `<div class="ftit">${esc(t.grupo || '')} ${esc(t.nome)} · ${i + 1}/${t.paginas.length} · ${esc(pg.t)}</div>`);
       const st = el('div', 'stage'); st.style.width = W + 'px'; st.style.height = H + 'px'; st.style.transform = `scale(${680 / W})`;
       st.appendChild(conteudo(pg, {}, false, null)); const box = el('div', 'fbox'); box.style.height = H * 680 / W + 'px'; box.appendChild(st); folha.appendChild(box); pr.appendChild(folha);
     });
@@ -450,55 +584,64 @@
     addEventListener('afterprint', () => pr.remove(), { once: true });
   }
   function escolheImpressao() {
-    pagina(el('h2', '', 'Imprimir tarefa (preto e branco)'), ...MATERIAS.flatMap(m => m.tarefas).map(t => btn(`${t.nome} · ${t.sub} (${t.paginas.length} páginas)`, () => imprimir(t))), btn('← Área do adulto', adulto));
+    pagina(el('h2', '', 'Imprimir tarefa (preto e branco)'), ...MATERIAS.flatMap(m => m.tarefas).map(t => btn(`${esc(t.grupo)} · ${esc(t.nome)} (${t.paginas.length} questões)`, () => imprimir(t))), btn('← Área do adulto', adulto));
   }
-  function adulto() {
-    S = null;
-    const login = el('div', 'box');
-    if (user) login.append(el('div', '', `Conectado: ${esc(user.email)}. ${esc(status)}`), btn('Sincronizar agora', async () => { await sync(); adulto(); }));
-    else if (sb) {
-      const e = el('input', 'field'), p = el('input', 'field'), m = el('div'); e.type = 'email'; e.placeholder = 'E-mail do TEMPO'; p.type = 'password'; p.placeholder = 'Senha do TEMPO';
-      login.append(el('div', '', 'Entre para guardar os relatórios na nuvem. Sem entrar, eles ficam só neste aparelho.'), e, p, m, btn('Entrar', async () => {
-        const r = await sb.auth.signInWithPassword({ email: e.value.trim(), password: p.value });
-        if (r.error) { m.textContent = 'Não entrou: ' + r.error.message; return; } user = r.data.user; await sync(); adulto();
-      }, 'pri'));
-    }
-    const lista = sessoes.filter(s => !s.apagada).sort((a, b) => b.inicio - a.inicio).map(s => {
-      const t = tarefaS(s); if (!t) return null;
-      const total = s.pg.reduce((a, p) => a + p.s, 0);
-      return btn(`${t.nome} (${t.sub}) · ${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · ${tempo(total)}${s.fim ? '' : ' · não terminou'}`, () => relatorio(s));
-    });
-    pagina(el('h2', '', 'Área do adulto'), btn('📈 Evolução e mapa de erros', evolucao, 'pri'), btn('🖨 Imprimir tarefa', escolheImpressao), el('h2', '', 'Relatórios'), ...lista, lista.length ? null : el('div', '', 'Ainda não há nenhum.'), login, btn('← Voltar', inicio));
-  }
-  function campoNota(obj, k, kd, rotulo) {
-    const b = el('div', 'box'), tx = el('textarea'), cv = el('canvas', 'draw'); tx.placeholder = rotulo; tx.value = obj[k] || ''; cv.width = 900; cv.height = 450;
+  function campoNota(obj, k, kd, rotulo, compacto) {
+    const b = el('div', 'notas'), tx = el('textarea'), cv = el('canvas', 'draw'); tx.placeholder = rotulo; tx.value = obj[k] || ''; cv.width = 900; cv.height = 450;
     obj[kd] = obj[kd] || []; let apaga = false; const s = sessaoAberta;
     tx.oninput = () => { obj[k] = tx.value; salvar(s); };
     ligaDesenho(cv, obj[kd], () => apaga, () => salvar(s));
-    const bl = btn('Lápis', () => { apaga = false; bl.classList.add('on'); bb.classList.remove('on'); }, 'on', 'Desenhar na área abaixo');
-    const bb = btn('Borracha', () => { apaga = true; bb.classList.add('on'); bl.classList.remove('on'); }, '', 'Apagar o desenho');
+    if (compacto && !obj[kd].length) cv.hidden = true;
+    const bl = btn('✏️ Lápis', () => { cv.hidden = false; apaga = false; bl.classList.add('on'); bb.classList.remove('on'); }, 'sm' + (cv.hidden ? '' : ' on'), 'Desenhar uma anotação');
+    const bb = btn('Borracha', () => { apaga = true; bb.classList.add('on'); bl.classList.remove('on'); }, 'sm', 'Apagar o desenho');
     const r = el('div', 'row'); r.append(bl, bb); b.append(tx, r, cv); return b;
   }
   let sessaoAberta = null;
+  /* resumo de um registro: números, tempo por questão e tipos; o registro completo fica num botão */
   function relatorio(s) {
     sessaoAberta = s; S = null;
-    const t = tarefaS(s), res = s.pg.map((p, i) => p.m || ({ true: 'ok', false: 'no', null: '' })[corrige(t.paginas[i], p.a)]);
-    const resumo = el('div', 'box');
-    const conta = () => { const r = s.pg.map((p, i) => p.m || ({ true: 'ok', false: 'no', null: '' })[corrige(t.paginas[i], p.a)]); resumo.innerHTML = `<b>${esc(t.nome)} · ${esc(t.sub)}</b><div>${new Date(s.inicio).toLocaleString('pt-BR')} · tempo total ${tempo(s.pg.reduce((a, p) => a + p.s, 0))}</div><div>Acertou ${r.filter(x => x === 'ok').length} · Em parte ${r.filter(x => x === 'meio').length} · Errou ${r.filter(x => x === 'no').length} · Sem avaliar ${r.filter(x => !x).length}</div><div>Acertou de primeira: ${s.pg.filter(p => p.ok && !(p.erros && p.erros.length)).length} · Estrelas: ${s.pg.filter(p => p.ok).length}</div>`; };
-    conta();
-    const cards = s.pg.map((p, i) => {
-      const pg = t.paginas[i], c = el('div', 'box'), ret = p.o === 'r', W = p.w || (ret ? 600 : 1000), H = p.h || (ret ? 850 : 660), k = Math.min(ret ? 260 : 440, innerWidth - 66) / W;
-      const th = el('div', 'thumb'); th.style.width = W * k + 'px'; th.style.height = H * k + 'px';
+    const t = tarefaS(s), c = conta(s, t), total = s.pg.reduce((a, p) => a + p.s, 0), feitas = c.ok + c.no + c.meio;
+    const cab = el('div', 'panel', `<div class="sobre">${esc(t.grupo || '')}</div><h2>${esc(t.nome)}</h2><div class="leg">${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · tempo total ${tempo(total)}${s.fim ? '' : ' · não terminou'}</div><div class="tags">${rotModo(s)}</div>`);
+    const kp = el('div', 'kpis', kpi(c.ok, 'acertos de primeira') + kpi(c.no + c.meio, 'erros') + kpi(pct(c.ok, feitas), 'aproveitamento') + kpi(c.pend, 'aguardando sua avaliação') + kpi(tempo(feitas ? total / feitas : 0), 'tempo por questão'));
+    const W = Math.max(...s.pg.map(p => p.s), 1);
+    const tempos = el('div', 'panel', '<h3>Tempo por questão</h3><div class="leg">Cada barra é uma questão. Altura = tempo; cor = resultado (verde acertou, vermelho errou, lilás aguardando você, cinza não feita).</div>');
+    const g = el('div', 'tbar');
+    s.pg.forEach((p, i) => { const r = resultado(t.paginas[i], p), b = el('button', 'tb r-' + (r || 'vazio'), `<i style="height:${Math.max(3, p.s / W * 100)}%"></i><span class="num">${i + 1}</span>`); b.dataset.tip = `${i + 1}. ${tipoDe(t.paginas[i])} · ${tempo(p.s)} · ${ROT[r]}`; b.onclick = () => registro(s, Math.floor(i / 4), 'todas'); g.appendChild(b); });
+    const lentas = s.pg.map((p, i) => [i, p.s]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    tempos.append(g, el('div', 'leg', lentas.length ? 'Mais demoradas: ' + lentas.map(([i, x]) => `<span class="tag">${i + 1}. ${esc(tipoDe(t.paginas[i]))} · ${tempo(x)}</span>`).join(' ') : ''));
+    pagina(btn('← Área do adulto', adulto), cab, kp, tempos, painelAnalise(analisa([s]), 'Resumo por tipo de questão'),
+      btn('📋 Registro completo: cada questão e como ele respondeu', () => registro(s, 0, 'todas'), 'big pri'),
+      el('h2', '', 'Observação geral'), campoNota(s, 'nota', 'notaD', 'Como foi a atividade?'),
+      btn('Apagar este registro', () => { if (confirm('Apagar este registro?')) { s.apagada = 1; salvar(s); adulto(); } }, 'danger'), btn('← Área do adulto', adulto));
+  }
+  /* registro completo: questão a questão, 4 por vez */
+  function registro(s, pag, filtro) {
+    sessaoAberta = s; S = null; pag = pag || 0; filtro = filtro || 'todas';
+    const t = tarefaS(s), c = conta(s, t);
+    /* questão a questão, 4 por vez */
+    const idx = s.pg.map((p, i) => i).filter(i => { const r = resultado(t.paginas[i], s.pg[i]); return filtro === 'todas' || (filtro === 'erros' && (r === 'no' || r === 'meio')) || (filtro === 'pend' && r === 'pend'); });
+    const POR = 4, paginas = Math.max(1, Math.ceil(idx.length / POR)); if (pag >= paginas) pag = paginas - 1;
+    const filtros = el('div', 'seg');
+    [['todas', `Todas (${s.pg.length})`], ['erros', `Erros (${c.no + c.meio})`], ['pend', `Para avaliar (${c.pend})`]].forEach(([k, l]) => filtros.appendChild(btn(l, () => registro(s, 0, k), filtro === k ? 'on' : '')));
+    const grade = el('div', 'grade');
+    idx.slice(pag * POR, pag * POR + POR).forEach(i => {
+      const p = s.pg[i], pg = t.paginas[i], r = resultado(pg, p), cd = el('div', 'qcard r-' + (r || 'vazio')), ret = p.o === 'r', W = p.w || (ret ? 600 : 1000), H = p.h || (ret ? 850 : 660);
+      const th = el('div', 'thumb'), larg = 300, k = Math.min(larg / W, 220 / H); th.style.width = W * k + 'px'; th.style.height = H * k + 'px';
       const st = el('div', 'stage'); st.style.width = W + 'px'; st.style.height = H + 'px'; st.style.transform = `scale(${k})`;
       const cv = el('canvas'); cv.width = W; cv.height = H; pintar(cv, p.d); st.append(conteudo(pg, p.a, ret, null), cv); th.appendChild(st);
-      const marcas = el('div', 'row'), bs = {};
-      [['ok', 'Acertou'], ['meio', 'Em parte'], ['no', 'Errou']].forEach(([m, l]) => { bs[m] = btn(l, () => { p.m = m; for (const x in bs) bs[x].classList.toggle('on', x === m); salvar(s); conta(); }, res[i] === m ? 'on' : ''); marcas.appendChild(bs[m]); });
-      const tent = (p.erros || []).length ? el('div', 'tent', 'Tentativas erradas antes: ' + p.erros.map(e => esc(e.v)).join(', ')) : null;
-      c.append(...[el('b', '', `${i + 1}. ${esc(pg.t)} · ${p.o ? tempo(p.s) : 'não feita'}`), th, tent].filter(Boolean), marcas, campoNota(p, 'n', 'nd', 'Anotação desta página'));
-      return c;
+      const tent = (p.erros || []).length ? `<div class="leg">Respostas erradas antes: ${p.erros.map(e => `<span class="tag">${esc(e.v)}</span>`).join(' ')}${p.ok ? ' · depois acertou' : ''}${p.pulou ? ' · pulou' : ''}</div>` : '';
+      cd.innerHTML = `<div class="qh"><b class="num">${i + 1}</b><span>${esc(tipoDe(pg))}</span><span class="tag st">${ROT[r]}</span><span class="leg num">${p.o ? tempo(p.s) : ''}</span></div>`;
+      cd.appendChild(th); if (tent) cd.insertAdjacentHTML('beforeend', tent);
+      const marcas = el('div', 'seg sm'), bs = {};
+      [['ok', 'Acertou'], ['meio', 'Em parte'], ['no', 'Errou']].forEach(([m, l]) => { bs[m] = btn(l, () => { p.m = p.m === m ? undefined : m; salvar(s); registro(s, pag, filtro); }, p.m === m ? 'on' : '', precisaAdulto(pg) ? 'Sua avaliação deste desenho' : 'Corrigir a avaliação automática'); marcas.appendChild(bs[m]); });
+      cd.append(el('div', 'leg', precisaAdulto(pg) ? 'Desenho: precisa da sua aprovação' : 'Avaliação automática (pode corrigir):'), marcas, campoNota(p, 'n', 'nd', 'Anotação desta questão', true));
+      grade.appendChild(cd);
     });
-    pagina(btn('← Relatórios', adulto), resumo, ...cards, el('h2', '', 'Observação geral'), campoNota(s, 'nota', 'notaD', 'Como foi a aula?'),
-      btn('Apagar este relatório', () => { if (confirm('Apagar este relatório?')) { s.apagada = 1; salvar(s); adulto(); } }), btn('← Relatórios', adulto));
+    const pager = el('div', 'pager');
+    const ant = btn('‹', () => registro(s, pag - 1, filtro), 'icon', 'Anteriores'), prox = btn('›', () => registro(s, pag + 1, filtro), 'icon', 'Próximas'); ant.disabled = !pag; prox.disabled = pag >= paginas - 1;
+    pager.append(ant, el('span', 'num', idx.length ? `${pag * POR + 1}–${Math.min(idx.length, pag * POR + POR)} de ${idx.length}` : 'Nenhuma'), prox);
+    pagina(btn('← Resumo do registro', () => relatorio(s)), el('div', 'panel', `<div class="sobre">${esc(t.grupo || '')}</div><h2>${esc(t.nome)} · registro completo</h2><div class="leg">${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</div>`), filtros, pager, grade, pager.cloneNode(false), btn('← Resumo do registro', () => relatorio(s)));
+    const p2 = document.querySelectorAll('.pager')[1]; if (p2) { const a2 = btn('‹', () => registro(s, pag - 1, filtro), 'icon', 'Anteriores'), b2 = btn('›', () => registro(s, pag + 1, filtro), 'icon', 'Próximas'); a2.disabled = ant.disabled; b2.disabled = prox.disabled; p2.append(a2, el('span', 'num', pager.children[1].textContent), b2); }
   }
 
   addEventListener('pagehide', persist);
