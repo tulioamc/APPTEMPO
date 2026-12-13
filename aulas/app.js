@@ -392,11 +392,25 @@
   const zigV = y => { let d = ''; for (let x = 300; x >= 0; x -= 15) d += `L${x} ${y + ((x / 15) % 2 ? 8 : 0)} `; return d; };
   const zig = (y, sobe) => { let d = ''; for (let x = 0; x <= 300; x += 15) d += `L${x} ${y + ((x / 15) % 2 ? (sobe ? -8 : 8) : 0)} `; return d; };
 
+  /* costas da figurinha: ninguém sabe quem é até virar */
+  const VERSO = `<div class="verso-c"><span>?</span><b>AULINHAS</b></div>`;
+  /* rufar de tambor (suspense): batidas cada vez mais rápidas e fortes, com um tom que sobe */
+  function somSuspense(dur) {
+    const a = audio(); if (!a) return;
+    let t = 0, k = 0;
+    while (t < dur) { const p = t / dur; tom(43 + Math.round(p * 5), t, .09, 'triangle', .08 + p * .2); if (k % 2) tom(31, t, .07, 'square', .03 + p * .05); t += .13 - p * .08; k++; }
+    const t0 = a.currentTime + .03, o = a.createOscillator(), g = a.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(220, t0); o.frequency.exponentialRampToValueAtTime(880, t0 + dur);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.05, t0 + dur * .9); g.gain.linearRampToValueAtTime(0, t0 + dur + .05);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + .1);
+  }
+  function somVira() { tom(79, 0, .08, 'sine', .12); tom(86, .05, .12, 'sine', .1); }
+
   /* saquinho fechado: passa o dedo (ou a caneta) na linha pontilhada para cortar */
   function pacote(k, depois) {
     const o = el('div', 'pacote');
     const saco = el('div', 'saco');
-    saco.innerHTML = `<div class="sai">${figHTML(k)}</div>` +
+    saco.innerHTML = `<div class="sai">${VERSO}</div>` +
       `<div class="aba">${SACO}<path d="M0 8 ${zig(8, true)} L300 72 L0 72Z" fill="url(#listra)" stroke="#121212" stroke-width="5" stroke-linejoin="round"/></svg></div>` +
       `<div class="corpo">${SACO}<path d="M0 72 L300 72 ${zigV(392)} Z" fill="url(#listra)" stroke="#121212" stroke-width="5" stroke-linejoin="round"/>` +
       `<rect x="40" y="130" width="220" height="190" rx="28" fill="#fff" stroke="#121212" stroke-width="5"/><text x="150" y="215" text-anchor="middle" font-family="Sora,sans-serif" font-size="74" font-weight="800" fill="#121212">?</text><text x="150" y="280" text-anchor="middle" font-family="Sora,sans-serif" font-size="26" font-weight="700" fill="#121212">FIGURINHA</text><text x="150" y="305" text-anchor="middle" font-family="Sora,sans-serif" font-size="16" font-weight="600" fill="#5D5D5D">AULINHAS</text></svg></div>` +
@@ -428,15 +442,34 @@
       saco.classList.add('aberto');
       setTimeout(revela, cfg.calmo ? 500 : 1100);
     }
+    /* revelação em 3 tempos: carta de costas (ele toca para virar) → sombra com rufar de tambor → cor, música e confetes */
     function revela() {
       o.innerHTML = ''; o.classList.add('revela');
-      const raios = el('div', 'raios'), card = el('div', 'grande', figHTML(k, 'nova'));
-      const cont = btn('Guardar para colar no álbum →', () => { o.remove(); document.querySelectorAll('canvas.confete').forEach(c => c.remove()); depois(); }, 'big pri', 'Guardar a figurinha e continuar');
-      o.append(el('h1', '', 'Figurinha nova!'), el('div', 'palco'), el('div', 'q menor', 'Você cola no álbum no fim da tarefa 📒'), cont);
+      const calmo = !!cfg.calmo, raios = el('div', 'raios'), card = el('div', 'grande misterio');
+      card.innerHTML = `<div class="virar"><div class="frente">${figHTML(k, 'nova')}</div><div class="verso">${VERSO}</div></div>`;
+      card.dataset.tip = 'Toque para virar';
+      const tit = el('h1', '', 'Quem será? 🤔'), sub = el('div', 'q menor', 'Toque na figurinha para virar');
+      const cont = btn('Guardar para colar no álbum →', () => { o.remove(); document.querySelectorAll('canvas.confete').forEach(c => c.remove()); depois(); }, 'big pri escondido', 'Guardar a figurinha e continuar');
+      o.append(tit, el('div', 'palco'), sub, cont);
       o.querySelector('.palco').append(raios, card);
-      card.onclick = () => falar(MASCOTES.nome(k));
-      somVitoria(); confetes(4500, 170);
-      if (!cfg.calmo) setTimeout(() => falar('Figurinha nova! ' + MASCOTES.nome(k) + '!'), 1900);
+      falar('Quem será? Toque na figurinha para virar.');
+      let fase = 0;
+      const vira = () => {
+        if (fase) return; fase = 1; clearTimeout(auto); delete card.dataset.tip; speechSynthesis && speechSynthesis.cancel();
+        somVira(); card.classList.add('virado', 'sombra'); tit.textContent = 'Quem é?'; sub.textContent = ' ';
+        const sus = calmo ? 900 : 2200;
+        setTimeout(() => { if (!calmo) { somSuspense(sus / 1000 - .2); card.classList.add('treme'); } }, 700);
+        setTimeout(mostra, 700 + sus);
+      };
+      const mostra = () => {
+        fase = 2; card.classList.remove('treme', 'sombra', 'misterio'); card.classList.add('revelada'); o.classList.add('luz');
+        tit.textContent = 'Figurinha nova!'; sub.textContent = (MASCOTES.tema(k) ? 'Do álbum ' + MASCOTES.tema(k) + ' · ' : '') + 'você cola no fim da tarefa 📒';
+        cont.classList.remove('escondido');
+        somVitoria(); confetes(4500, 170);
+        if (!calmo) setTimeout(() => falar(MASCOTES.nome(k) + '! Figurinha nova!'), 1500);
+      };
+      card.onclick = () => fase === 2 ? falar(MASCOTES.nome(k)) : vira();
+      const auto = setTimeout(vira, 7000);
     }
   }
   /* abre todos os pacotinhos que ainda estão fechados, um por vez */

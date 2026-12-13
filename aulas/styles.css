@@ -419,3 +419,33 @@ body.calmo .saco *{transition-duration:.2s!important;transition-delay:0s!importa
 .dica.on{opacity:1}
 /* o atributo hidden estava perdendo para display:flex (por isso as tarefas abertas não fechavam) */
 [hidden]{display:none!important}
+/* revelação com mistério: costas → sombra → cor */
+.verso-c{width:100%;height:100%;border-radius:28px;background:repeating-linear-gradient(35deg,var(--v3-manteiga) 0 22px,var(--v3-lilas) 22px 38px);box-shadow:0 0 0 4px var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.verso-c span{width:46%;aspect-ratio:1;flex-shrink:0;border-radius:50%;background:#fff;box-shadow:0 0 0 4px var(--fg);display:flex;align-items:center;justify-content:center;font-size:clamp(48px,12vw,96px);font-weight:800}
+.verso-c b{background:var(--fg);color:#fff;border-radius:999px;padding:4px 14px;font-size:14px;letter-spacing:.08em}
+.saco .sai .verso-c{aspect-ratio:3/4;border-radius:20px;box-shadow:0 0 0 3px var(--fg)}
+.saco .sai .verso-c b{font-size:11px;padding:3px 10px}
+.grande{perspective:1400px}
+.grande .virar{position:relative;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.35,.5,1)}
+.grande .frente,.grande .verso{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.grande .frente{transform:rotateY(180deg)}
+.grande .verso{position:absolute;inset:0}
+.grande.virado .virar{transform:rotateY(180deg)}
+.grande.misterio:not(.virado) .virar{animation:respiro 1.6s ease-in-out infinite}
+.grande .fimg img,.grande .fimg svg{transition:filter .9s ease}
+.grande.sombra .fimg img,.grande.sombra .fimg svg{filter:brightness(0)}
+.grande.sombra .fimg img.caixa{filter:blur(18px) brightness(.45)}
+.grande .fig b{transition:color .6s,background .6s;border-radius:999px;padding:0 10px}
+.grande.sombra .fig b{color:transparent;background:var(--surface-3)}
+.grande .fig .nro{transition:opacity .6s}
+.grande.sombra .fig .nro{opacity:0}
+.grande.treme{animation:treme .11s linear infinite}
+.grande.revelada .virar{animation:estoura .6s cubic-bezier(.2,1.6,.4,1)}
+.pacote.revela .raios{opacity:.2;transition:opacity .8s}
+.pacote.revela.luz .raios{opacity:1}
+.pacote.luz::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(circle at 50% 45%,#fff 0,rgba(255,255,255,.85) 25%,rgba(255,255,255,0) 65%);animation:flash 1s ease-out forwards}
+@keyframes respiro{0%,100%{transform:rotate(-2deg) scale(1)}50%{transform:rotate(2deg) scale(1.03)}}
+@keyframes treme{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(-3px,1px) rotate(-1.5deg)}50%{transform:translate(2px,-2px) rotate(1deg)}75%{transform:translate(-1px,2px) rotate(-.5deg)}100%{transform:translate(0,0) rotate(0)}}
+@keyframes estoura{0%{transform:rotateY(180deg) scale(1.18)}100%{transform:rotateY(180deg) scale(1)}}
+@keyframes flash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+body.calmo .pacote.luz::before{animation:none;opacity:0}
