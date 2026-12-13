@@ -140,5 +140,28 @@
  {
   "img": "bingo-danca-3.webp",
   "nome": "Bingo dançando"
+ },
+ {
+  "img": "dogman-1.webp",
+  "nome": "Dog Man",
+  "caixa": true
+ },
+ {
+  "img": "dogman-danca-1.webp",
+  "nome": "Dog Man dançando"
+ },
+ {
+  "img": "dogman-danca-2.webp",
+  "nome": "Dog Man dançando",
+  "caixa": true
+ },
+ {
+  "img": "dogman-danca-3.webp",
+  "nome": "Dog Man dançando",
+  "caixa": true
+ },
+ {
+  "img": "petey-danca.webp",
+  "nome": "Petey dançando"
  }
 ]
