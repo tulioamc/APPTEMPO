@@ -133,7 +133,17 @@
     const card = (v, k, comBlocos) => { const b = el('button', 'card' + (A[k] === v ? ' pick' : ''), (comBlocos ? blocos(v, 130, 300) : '') + `<b>${cor(v)}</b>`); if (ui) b.onclick = () => { A[k] = v; ui.muda(); }; return b; };
     const linha = (...x) => { const l = el('div', 'line'); if (retrato) { l.style.justifyContent = 'space-around'; if (largo(pg.itens[0])) l.style.flexDirection = 'column'; } l.append(...x); return l; };
     if (pg.tipo === 'sum') {
-      const ns = pg.itens[0], s = el('div', 'sum', ns.map((n, j) => `<div>${j === ns.length - 1 ? '<em>+</em> ' : ''}${cor(n)}</div>`).join('')); s.appendChild(campo('s0')); box.appendChild(s);
+      /* conta armada: cada casa na sua coluna; um campo por casa, da unidade para a esquerda */
+      const ns = pg.itens[0], L = Math.max(...ns.map(n => String(n).length)) + 1, CASA = ['U', 'D', 'C', 'M', 'DM'];
+      const g = el('div', 'armada'); g.style.gridTemplateColumns = `auto repeat(${L}, var(--col))`;
+      const cel = (cls, html) => g.appendChild(el('div', cls, html));
+      cel('', ''); for (let c = L - 1; c >= 0; c--) cel('casa p' + c, CASA[c]);
+      const temCel = Object.keys(A).some(k => /^s0c/.test(k)), antigo = !temCel && A.s0 ? String(A.s0).split('').reverse() : [];
+      ns.forEach((n, j) => { cel('sinal', j === ns.length - 1 ? '+' : ''); const d = String(n).split('').reverse(); for (let c = L - 1; c >= 0; c--) cel('dig p' + c, d[c] || ''); });
+      g.appendChild(el('div', 'traco'));
+      cel('', '');
+      for (let c = L - 1; c >= 0; c--) { const k = 's0c' + c; if (!temCel && antigo[c] != null) A[k] = antigo[c]; const b = campo(k); b.classList.add('cel'); if (c === 0) b.classList.add('inicio'); if (!temCel && antigo.length) delete A[k]; g.appendChild(b); }
+      box.appendChild(g);
     } else if (pg.tipo === 'extenso') {
       box.append(el('div', 'palavra', esc(pg.palavra)), campo('r'));
     } else if (pg.tipo === 'problem') {
@@ -210,16 +220,20 @@
     return 'Outro';
   }
   /* resultado de uma questão numa sessão: ok | no | meio | pend | '' (não feita) */
-  function resultado(pg, p) {
+  /* Pedido do Tulio (13/12): nas somas feitas antes dos campos por casa, a resposta escrita ao contrário conta como acerto */
+  const CORTE_INV = Date.parse('2026-12-13T18:45:00Z');
+  const invertidaOk = (pg, s, v) => pg.tipo === 'sum' && s && s.inicio < CORTE_INV && String(v || '').length > 1 && inverte(String(v).trim()) === resposta(pg);
+  function resultado(pg, p, s) {
     if (!pg || !p) return '';
     if (p.m) return p.m;
     if (precisaAdulto(pg)) return (p.d && p.d.length) || p.ok ? 'pend' : '';
+    if (s && pg.tipo === 'sum' && s.inicio < CORTE_INV) { const er = (p.erros || []).filter(e => !invertidaOk(pg, s, e.v)); if (er.length) return 'no'; if (p.ok || invertidaOk(pg, s, p.a.s0)) return 'ok'; }
     if (p.erros && p.erros.length) return 'no';
     if (p.ok) return 'ok';
     const r = corrige(pg, p.a); return r === true ? 'ok' : r === false ? 'no' : '';
   }
   const ROT = { ok: 'Acertou', no: 'Errou', meio: 'Em parte', pend: 'Aguardando sua avaliação', '': 'Não feita' };
-  const conta = (s, t) => { const c = { ok: 0, no: 0, meio: 0, pend: 0, '': 0 }; s.pg.forEach((p, i) => c[resultado(t.paginas[i], p)]++); return c; };
+  const conta = (s, t) => { const c = { ok: 0, no: 0, meio: 0, pend: 0, '': 0 }; s.pg.forEach((p, i) => c[resultado(t.paginas[i], p, s)]++); return c; };
 
   /* ---------- telas ---------- */
   let S = null, limpa = () => {};
@@ -251,7 +265,7 @@
     const ids = m.tarefas.map(t => t.id), vistos = new Set(), out = [];
     sessoes.filter(s => !s.apagada && ids.includes(s.tarefa)).sort((a, b) => b.inicio - a.inicio).slice(0, 3).forEach(s => {
       const t = tarefaS(s); if (!t) return;
-      s.pg.forEach((p, i) => { const pg = t.paginas[i]; if (!pg || precisaAdulto(pg)) return; const k = JSON.stringify(pg); if (resultado(pg, p) === 'no' && !vistos.has(k)) { vistos.add(k); out.push(pg); } });
+      s.pg.forEach((p, i) => { const pg = t.paginas[i]; if (!pg || precisaAdulto(pg)) return; const k = JSON.stringify(pg); if (resultado(pg, p, s) === 'no' && !vistos.has(k)) { vistos.add(k); out.push(pg); } });
     });
     return out.slice(0, 12);
   }
@@ -368,7 +382,7 @@
       P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); salvar(S);
       if (prova) { P.feito = 1; salvar(S); return ir(i + 1); }
       balanca(); ocupado = true;
-      setTimeout(() => { ocupado = false; if (escreve) { Object.keys(P.a).forEach(k => delete P.a[k]); ui.muda(); const pr = stage.querySelector('.ans'); if (pr) marca(pr.dataset.k); } desenhaNav(); }, 650);
+      setTimeout(() => { ocupado = false; if (escreve) { Object.keys(P.a).forEach(k => delete P.a[k]); ui.muda(); const pr = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (pr) marca(pr.dataset.k); } desenhaNav(); }, 650);
     };
     /* Concluir: só aqui a resposta é conferida (evita chutar até acertar) */
     const concluir = () => {
@@ -386,6 +400,15 @@
     };
     const digita = c => {
       if (!campoAtivo || ocupado) return; const du = /[DU]$/.test(campoAtivo); let v = String(P.a[campoAtivo] || '');
+      const cm = /^s0c(\d)$/.exec(campoAtivo);
+      if (cm) {
+        const i0 = Number(cm[1]), L = stage.querySelectorAll('.ans.cel').length, put = (k, x) => { P.a[k] = x; const b = stage.querySelector(`[data-k="${k}"]`); if (b) b.textContent = x; };
+        if (c === '⌫') { if (v) put(campoAtivo, ''); else if (i0 > 0) { marca('s0c' + (i0 - 1)); put(campoAtivo, ''); } }
+        else { put(campoAtivo, c); if (i0 + 1 < L) marca('s0c' + (i0 + 1)); }
+        /* junta as casas no número (casas vazias à esquerda não contam) */
+        let txt = ''; for (let j = L - 1; j >= 0; j--) { const x = P.a['s0c' + j] || ''; if (x || txt) txt += x || ' '; }
+        P.a.s0 = txt; salvar(S); return;
+      }
       if (c === '⌫' && du && campoAtivo.endsWith('U') && !v) { const d = campoAtivo.slice(0, -1) + 'D'; marca(d); P.a[d] = ''; const b = stage.querySelector(`[data-k="${d}"]`); if (b) b.textContent = ''; salvar(S); return; }
       v = c === '⌫' ? v.slice(0, -1) : du ? c : (v + c).slice(0, 4);
       P.a[campoAtivo] = v; const b = stage.querySelector(`[data-k="${campoAtivo}"]`); if (b) b.textContent = v; salvar(S);
@@ -466,7 +489,7 @@
     if (!P.h) P.h = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? 660 : pg.tipo === 'extenso' ? 600 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
     H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
     stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }, vigia); usa(ferramenta);
-    const primeiro = stage.querySelector('.ans'); if (primeiro) marca(primeiro.dataset.k);
+    const primeiro = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (primeiro) marca(primeiro.dataset.k);
 
     const ajusta = () => { const k = Math.min((area.clientWidth - 8) / W, (area.clientHeight - 4) / H); stage.style.transform = `scale(${k})`; stage.style.left = (area.clientWidth - W * k) / 2 + 'px'; stage.style.top = (area.clientHeight - H * k) / 2 + 'px'; };
     ajusta();
@@ -506,12 +529,12 @@
     lista.forEach((s, si) => {
       const t = tarefaS(s); if (!t) return;
       s.pg.forEach((p, i) => {
-        const pg = t.paginas[i], r = resultado(pg, p); if (!pg || !r || r === 'pend') return;
+        const pg = t.paginas[i], r = resultado(pg, p, s); if (!pg || !r || r === 'pend') return;
         const ty = tipoDe(pg), x = tipos[ty] = tipos[ty] || { ok: 0, no: 0, ses: {} }, xs = x.ses[si] = x.ses[si] || { ok: 0, q: 0, d: s.inicio };
         x[r === 'ok' ? 'ok' : 'no']++; xs.q++; if (r === 'ok') xs.ok++;
         const n = alvo(pg); if (n != null) { const y = nums[n] = nums[n] || { ok: 0, no: 0, tempo: 0, ses: {} }, ys = y.ses[si] = y.ses[si] || { ok: 0, q: 0, d: s.inicio }; y[r === 'ok' ? 'ok' : 'no']++; y.tempo += p.s; ys.q++; if (r === 'ok') ys.ok++; }
         (p.erros || []).forEach(e => {
-          const k = padrao(e.e, e.v), z = pads[k] = pads[k] || { n: 0, ex: {} }; z.n++; const ek = `${e.e} → ${e.v}`; z.ex[ek] = (z.ex[ek] || 0) + 1;
+          const k = invertidaOk(pg, s, e.v) ? 'Soma escrita ao contrário (contada como certa)' : padrao(e.e, e.v), z = pads[k] = pads[k] || { n: 0, ex: {} }; z.n++; const ek = `${e.e} → ${e.v}`; z.ex[ek] = (z.ex[ek] || 0) + 1;
           if (typeof e.e === 'number') { const tk = e.e + '→' + e.v; trocas[tk] = trocas[tk] || { e: e.e, v: e.v, n: 0, ult: 0 }; trocas[tk].n++; trocas[tk].ult = Math.max(trocas[tk].ult, e.t || 0); }
         });
       });
@@ -611,7 +634,7 @@
     const W = Math.max(...s.pg.map(p => p.s), 1);
     const tempos = el('div', 'panel', '<h3>Tempo por questão</h3><div class="leg">Cada barra é uma questão. Altura = tempo; cor = resultado (verde acertou, vermelho errou, lilás aguardando você, cinza não feita).</div>');
     const g = el('div', 'tbar');
-    s.pg.forEach((p, i) => { const r = resultado(t.paginas[i], p), b = el('button', 'tb r-' + (r || 'vazio'), `<i style="height:${Math.max(3, p.s / W * 100)}%"></i><span class="num">${i + 1}</span>`); b.dataset.tip = `${i + 1}. ${tipoDe(t.paginas[i])} · ${tempo(p.s)} · ${ROT[r]}`; b.onclick = () => registro(s, Math.floor(i / 4), 'todas'); g.appendChild(b); });
+    s.pg.forEach((p, i) => { const r = resultado(t.paginas[i], p, s), b = el('button', 'tb r-' + (r || 'vazio'), `<i style="height:${Math.max(3, p.s / W * 100)}%"></i><span class="num">${i + 1}</span>`); b.dataset.tip = `${i + 1}. ${tipoDe(t.paginas[i])} · ${tempo(p.s)} · ${ROT[r]}`; b.onclick = () => registro(s, Math.floor(i / 4), 'todas'); g.appendChild(b); });
     const lentas = s.pg.map((p, i) => [i, p.s]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
     tempos.append(g, el('div', 'leg', lentas.length ? 'Mais demoradas: ' + lentas.map(([i, x]) => `<span class="tag">${i + 1}. ${esc(tipoDe(t.paginas[i]))} · ${tempo(x)}</span>`).join(' ') : ''));
     pagina(btn('← Área do adulto', adulto), cab, kp, tempos, painelAnalise(analisa([s]), 'Resumo por tipo de questão'),
@@ -624,13 +647,13 @@
     sessaoAberta = s; S = null; pag = pag || 0; filtro = filtro || 'todas';
     const t = tarefaS(s), c = conta(s, t);
     /* questão a questão, 4 por vez */
-    const idx = s.pg.map((p, i) => i).filter(i => { const r = resultado(t.paginas[i], s.pg[i]); return filtro === 'todas' || (filtro === 'erros' && (r === 'no' || r === 'meio')) || (filtro === 'pend' && r === 'pend'); });
+    const idx = s.pg.map((p, i) => i).filter(i => { const r = resultado(t.paginas[i], s.pg[i], s); return filtro === 'todas' || (filtro === 'erros' && (r === 'no' || r === 'meio')) || (filtro === 'pend' && r === 'pend'); });
     const POR = 4, paginas = Math.max(1, Math.ceil(idx.length / POR)); if (pag >= paginas) pag = paginas - 1;
     const filtros = el('div', 'seg');
     [['todas', `Todas (${s.pg.length})`], ['erros', `Erros (${c.no + c.meio})`], ['pend', `Para avaliar (${c.pend})`]].forEach(([k, l]) => filtros.appendChild(btn(l, () => registro(s, 0, k), filtro === k ? 'on' : '')));
     const grade = el('div', 'grade');
     idx.slice(pag * POR, pag * POR + POR).forEach(i => {
-      const p = s.pg[i], pg = t.paginas[i], r = resultado(pg, p), cd = el('div', 'qcard r-' + (r || 'vazio')), ret = p.o === 'r', W = p.w || (ret ? 600 : 1000), H = p.h || (ret ? 850 : 660);
+      const p = s.pg[i], pg = t.paginas[i], r = resultado(pg, p, s), cd = el('div', 'qcard r-' + (r || 'vazio')), ret = p.o === 'r', W = p.w || (ret ? 600 : 1000), H = p.h || (ret ? 850 : 660);
       const th = el('div', 'thumb'), larg = 300, k = Math.min(larg / W, 220 / H); th.style.width = W * k + 'px'; th.style.height = H * k + 'px';
       const st = el('div', 'stage'); st.style.width = W + 'px'; st.style.height = H + 'px'; st.style.transform = `scale(${k})`;
       const cv = el('canvas'); cv.width = W; cv.height = H; pintar(cv, p.d); st.append(conteudo(pg, p.a, ret, null), cv); th.appendChild(st);
