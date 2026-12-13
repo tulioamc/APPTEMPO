@@ -274,7 +274,7 @@
   }
   /* antes de começar: aula ou prova, assistido ou sozinho, com ou sem lápis */
   function preparar(t) {
-    const esc1 = cfg.ult || { modo: 'aula', assist: 'sozinho', lapis: 'sim' };
+    const esc1 = Object.assign({ modo: 'aula', assist: 'sozinho', lapis: 'sim', tam: 'normal' }, cfg.ult);
     const op = { ...esc1 };
     const corpo = el('div', 'wrap');
     const grupo = (k, titulo, ops) => {
@@ -285,7 +285,8 @@
     };
     const info = el('div', 'box info');
     const resumo = () => {
-      const pags = t.paginas.filter(pg => op.lapis === 'sim' || !precisaLapis(pg)), n = pags.length, mapa = el('div', 'mapa');
+      /* curta = metade: fica uma questão sim, outra não, para manter todos os tipos */
+      const pags = t.paginas.filter(pg => op.lapis === 'sim' || !precisaLapis(pg)).filter((pg, i) => op.tam !== 'curta' || i % 2 === 0), n = pags.length, mapa = el('div', 'mapa');
       for (let i = 0; i < n; i += 10) { if (i) mapa.appendChild(el('span', 'pz', '☕')); mapa.appendChild(el('span', 'grupo-p', '<i></i>'.repeat(Math.min(10, n - i)))); }
       info.innerHTML = ''; info.append(el('div', 'q menor', n ? `Hoje: ${n} questões` + (n > 10 ? ' · pausa ☕ a cada 10' : '') : 'Esta atividade precisa do lápis digital.'), mapa);
       comeca.disabled = !n; return pags;
@@ -293,11 +294,12 @@
     const comeca = btn('Começar →', () => {
       const pags = resumo(); if (!pags.length) return;
       cfg.ult = op; salvaCfg();
-      const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, assist: op.assist, lapis: op.lapis, inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
+      const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, assist: op.assist, lapis: op.lapis, tam: op.tam, inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
       sessoes.push(s); S = s; salvar(s); falar(`Vamos lá! São ${pags.length} questões.`); aula();
     }, 'big pri');
     corpo.append(
       el('h1', '', esc(t.grupo || t.nome)), t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
+      grupo('tam', 'Qual tamanho?', [['normal', '📚 Normal', `Normal: todas as ${t.paginas.length} questões.`], ['curta', '⚡ Curta', `Curta: metade das questões (${Math.ceil(t.paginas.length / 2)}), com um pouco de cada tipo. Bom para dias mais cansados.`]]),
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
       grupo('assist', 'Quem está junto?', [['assistido', '🧑‍🏫 Assistido', 'Assistido: um adulto está do lado ajudando. Fica anotado no relatório.'], ['sozinho', '🙋 Sozinho', 'Sozinho: ele faz sem ajuda. Fica anotado no relatório.']]),
       grupo('lapis', 'Tem lápis digital?', [['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.'], ['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.']]),
@@ -497,7 +499,7 @@
   const dataC = d => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
   const barra = (ok, no, outro) => { const t = ok + no + (outro || 0) || 1; return `<div class="mbar" data-tip="${ok} acertos · ${no} erros"><i class="ok" style="width:${ok / t * 100}%"></i><i class="no" style="width:${no / t * 100}%"></i></div>`; };
   const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
-  const rotModo = s => [s.modo ? (s.modo === 'prova' ? '📝 Prova' : '📘 Aula') : '', s.assist ? (s.assist === 'assistido' ? '🧑‍🏫 Assistido' : '🙋 Sozinho') : '', s.lapis ? (s.lapis === 'sim' ? '✏️ Com lápis' : '👆 Sem lápis') : ''].filter(Boolean).map(x => `<span class="tag">${x}</span>`).join('');
+  const rotModo = s => [s.modo ? (s.modo === 'prova' ? '📝 Prova' : '📘 Aula') : '', s.assist ? (s.assist === 'assistido' ? '🧑‍🏫 Assistido' : '🙋 Sozinho') : '', s.lapis ? (s.lapis === 'sim' ? '✏️ Com lápis' : '👆 Sem lápis') : '', s.tam === 'curta' ? '⚡ Curta' : ''].filter(Boolean).map(x => `<span class="tag">${x}</span>`).join('');
   /* junta tudo: por tipo de questão, por número, padrões de erro */
   function analisa(lista) {
     const tipos = {}, nums = {}, pads = {}, trocas = {};
