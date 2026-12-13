@@ -694,3 +694,24 @@ body.calmo .fig.rara.holo{animation:none!important}
 @media(hover:hover){.flut [data-tip]:hover::after{left:auto;right:0;transform:none;top:calc(100% + 8px);background:#fff;color:#121212}}
 body:has(.aula) .top{padding-right:440px}
 @media(max-width:700px){body:has(.aula) .top{padding-right:132px}}
+
+.btn.montar{background:#D6EEF9}
+.checks{display:flex;flex-direction:column;gap:6px}
+.btn.chk{justify-content:flex-start;text-align:left;font-size:15px;min-height:44px;gap:10px;background:var(--surface-2)}
+.btn.chk .ck{width:22px;height:22px;border-radius:50%;aspect-ratio:1;flex-shrink:0;border:2px solid var(--fg-3);background:#fff}
+.btn.chk.on .ck{background:#121212;border-color:#121212;box-shadow:inset 0 0 0 4px #fff}
+.sel-todos{display:flex;gap:8px;margin-top:6px}
+@media print{.btn.montar{display:none}}
+
+/* raras: robustez no iPhone/Safari (sem mix-blend dentro de 3D, máscara direta, menos filtros) */
+.fig.rara{transform-style:flat!important}
+.fig.rara.ouro .rwrap>img,.fig.rara.ouro .rwrap>svg{filter:drop-shadow(0 0 2px #ffd44d) drop-shadow(0 0 1px #9a6500)}
+.fig.rara.prata .rwrap>img,.fig.rara.prata .rwrap>svg{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #6f7886)}
+.fig.rara.holo .rwrap>img,.fig.rara.holo .rwrap>svg{filter:drop-shadow(0 0 2px #ff7ad9) drop-shadow(0 0 1px #6ad8ff)}
+.rwrap>img,.rwrap>svg{position:relative;z-index:1}
+.fx{z-index:2}
+@supports (-webkit-touch-callout:none){
+  .fx{mix-blend-mode:normal!important;opacity:.5!important;animation:none!important}
+  .fx.holo{opacity:.55!important}
+  .fig.rara.holo,.vaga.cheia .empilha .fig.rara.holo{animation:none!important}
+}

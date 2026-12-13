@@ -386,7 +386,7 @@
   }
   /* a figurinha com o efeito: a camada .fx usa a própria imagem como máscara, então só brilha no desenho */
   const BRI = [[12, 18, 0], [78, 12, .6], [22, 62, 1.2], [84, 58, .3], [50, 8, 1.7], [60, 80, .9], [8, 85, 1.4], [92, 30, 2]];
-  const comFx = (i, t) => t ? `<div class="rwrap">${MASCOTES.html(i)}<div class="fx ${t}" style="--m:url('${MASCOTES.img(i)}')"></div>${BRI.map(([x, y, d], k) => `<i class="bri b${k % 3}" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join('')}</div>` : MASCOTES.html(i);
+  const comFx = (i, t) => t ? `<div class="rwrap">${MASCOTES.html(i, true)}<div class="fx ${t}" style="-webkit-mask-image:url('${MASCOTES.img(i)}');mask-image:url('${MASCOTES.img(i)}')"></div>${BRI.map(([x, y, d], k) => `<i class="bri b${k % 3}" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join('')}</div>` : MASCOTES.html(i);
   const rot = id => { const h = hashN(String(id).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); return { r: ((h % 70) - 35) / 10, x: ((h >> 7) % 7) - 3, y: ((h >> 11) % 7) - 3 }; };
   /* sorteia uma figurinha que ele ainda não tem */
   const sorteia = () => { const t = posicoes(figs().tem), livres = []; for (let i = 0; i < MASCOTES.total; i++) if (!t.includes(i)) livres.push(i); return livres.length ? livres[Math.floor(Math.random() * livres.length)] : -1; };
@@ -699,7 +699,7 @@
     else { const grupos = [];
     m.tarefas.forEach(t => { let g = grupos.find(x => x.nome === t.grupo); if (!g) grupos.push(g = { nome: t.grupo, ts: [] }); g.ts.push(t); });
     blocos = grupos.map((g, gi) => { const box = el('div', 'grupo c' + (gi % 4)); box.appendChild(el('h2', '', esc(g.nome))); g.ts.forEach(t => box.appendChild(tarefaBtn(t))); return box; }); }
-    pagina(el('h1', '', m.nome), bRev, ...blocos, m.tarefas.length ? null : el('h1', '', 'Em breve'), user && membro ? btn('💡 Sugerir atividade', () => abreSugAtividade(m), 'big sugat', 'Mandar uma ideia de atividade, com PDF, imagem ou vídeo') : null, btn('← Voltar', inicio, 'big'));
+    pagina(el('h1', '', m.nome), bRev, ...blocos, m.tarefas.length ? null : el('h1', '', 'Em breve'), btn('🧩 Montar tarefa', () => montar(m), 'big montar', 'Juntar questões de vários temas ou do que ele mais erra'), user && membro ? btn('💡 Sugerir atividade', () => abreSugAtividade(m), 'big sugat', 'Mandar uma ideia de atividade, com PDF, imagem ou vídeo') : null, btn('← Voltar', inicio, 'big'));
   }
   /* antes de começar: aula ou prova, assistido ou sozinho, com ou sem lápis */
   function preparar(t, opIn) {
@@ -1381,6 +1381,42 @@
       m.textContent = admin ? '✓ Guardada no banco de sugestões.' : '✓ Enviada! O Tulio vai ver e aprovar.'; setTimeout(fecha, 1600);
     };
     fundo.appendChild(f); document.body.appendChild(fundo); tx.focus();
+  }
+  /* ---------- montar tarefa: junta X questões de temas escolhidos, do que ele mais erra, dos tipos ou números que mais erra ---------- */
+  function montar(m) {
+    const op = JSON.parse(JSON.stringify(cfg.montar || { n: 15, fonte: 'temas', ids: null })); if (!op.ids) op.ids = m.tarefas.map(t => t.id);
+    const lista = sessoes.concat(outros).filter(s => !s.apagada && !s.teste && s.pg && tarefaS(s)), an = analisa(lista);
+    /* erros por questão (mesma questão = mesmo conteúdo) */
+    const errosDe = {}; lista.forEach(s => { const t = tarefaS(s); s.pg.forEach((p, i) => { const pg = t.paginas[i]; if (pg && resultado(pg, p, s) === 'no') { const k = JSON.stringify(pg); errosDe[k] = (errosDe[k] || 0) + 1; } }); });
+    const taxa = x => (x.ok + x.no) >= 3 ? x.no / (x.ok + x.no) : 0;
+    const tiposPior = Object.entries(an.tipos).filter(([, x]) => x.no > 0).sort((a, b) => taxa(b[1]) - taxa(a[1])).slice(0, 3).map(x => x[0]);
+    const numsPior = Object.entries(an.nums).filter(([, x]) => x.no > 0).sort((a, b) => taxa(b[1]) - taxa(a[1])).slice(0, 4).map(x => Number(x[0]));
+    const embaralha = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+    const monta = () => {
+      const base = m.tarefas.filter(t => op.ids.includes(t.id)).flatMap(t => t.paginas), vistos = new Set(), pool = base.filter(pg => { const k = JSON.stringify(pg); if (vistos.has(k)) return false; vistos.add(k); return true; });
+      let esc2 = pool;
+      if (op.fonte === 'erros') { const com = pool.filter(pg => errosDe[JSON.stringify(pg)]).sort((a, b) => errosDe[JSON.stringify(b)] - errosDe[JSON.stringify(a)]); const resto = embaralha(pool.filter(pg => !errosDe[JSON.stringify(pg)] && tiposPior.includes(tipoDe(pg)))); esc2 = com.concat(resto); }
+      else if (op.fonte === 'tipos') esc2 = embaralha(pool.filter(pg => tiposPior.includes(tipoDe(pg))));
+      else if (op.fonte === 'numeros') esc2 = embaralha(pool.filter(pg => numsPior.includes(alvo(pg))));
+      else esc2 = embaralha(pool);
+      const n = Math.min(op.n, 30); let sel = esc2.slice(0, n);
+      if (op.fonte === 'erros' || op.fonte === 'tipos' || op.fonte === 'numeros') sel = embaralha(sel);
+      return sel;
+    };
+    const corpo = el('div', 'wrap'), info = el('div', 'box info'), comeca = btn('Montar e começar →', () => { const pags = monta(); if (!pags.length) return; cfg.montar = op; salvaCfg(); const nome = { temas: 'Temas escolhidos', erros: 'O que mais erra', tipos: 'Tipos que mais erra', numeros: 'Números que mais erra' }[op.fonte]; preparar({ id: 'mont-' + m.id, grupo: 'Tarefa montada', nome: nome, sub: nome + ' · ' + pags.length + ' questões', paginas: pags }); }, 'big pri');
+    const atualiza = () => { const pags = monta(), falta = { erros: 'Ainda não há erros registrados para montar a partir deles.', tipos: 'Ainda não há tipo de questão com erros.', numeros: 'Ainda não há números com erros.' }[op.fonte];
+      info.innerHTML = ''; info.append(el('div', 'q menor', pags.length ? `Vão ser ${pags.length} questões` : (falta && op.fonte !== 'temas' ? falta : 'Escolha pelo menos um tema.')), op.fonte === 'tipos' && tiposPior.length ? el('div', 'leg', 'Tipos que mais erra: ' + tiposPior.map(esc).join(' · ')) : null, op.fonte === 'numeros' && numsPior.length ? el('div', 'leg', 'Números que mais erra: ' + numsPior.join(', ')) : null);
+      comeca.disabled = !pags.length; };
+    const grupo = (titulo, ops, k, ext) => { const g = el('div', 'opcao'), seg = el('div', 'seg'); g.append(el('h3', '', titulo), seg); const d = () => { seg.innerHTML = ''; ops.forEach(([v, l]) => seg.appendChild(btn(l, () => { op[k] = v; d(); atualiza(); }, op[k] === v ? 'on' : ''))); }; d(); return g; };
+    const temas = el('div', 'opcao'); temas.appendChild(el('h3', '', 'De quais tarefas?'));
+    const lt = el('div', 'checks'); const dtem = () => { lt.innerHTML = ''; m.tarefas.forEach(t => { const on = op.ids.includes(t.id), b = btn(`<span class="ck${on ? ' on' : ''}" aria-hidden="true"></span><span>${esc(t.grupo)}${t.nome === 'Atividade completa' ? '' : ' · ' + esc(t.nome)}</span>`, () => { op.ids = on ? op.ids.filter(x => x !== t.id) : op.ids.concat(t.id); dtem(); atualiza(); }, 'chk' + (on ? ' on' : '')); lt.appendChild(b); }); };
+    dtem(); temas.append(lt, el('div', 'sel-todos', ''));
+    temas.lastChild.append(btn('Marcar todas', () => { op.ids = m.tarefas.map(t => t.id); dtem(); atualiza(); }, 'sm'), btn('Limpar', () => { op.ids = []; dtem(); atualiza(); }, 'sm'));
+    corpo.append(el('h1', '', '🧩 Montar tarefa'), el('div', 'sobre', 'Junta questões das tarefas que você escolher, ou só do que ele mais erra.'),
+      grupo('Quantas questões?', [[10, '10'], [15, '15'], [20, '20'], [30, '30']], 'n'),
+      grupo('Como escolher?', [['temas', '🎲 Das tarefas'], ['erros', '❌ O que mais erra'], ['tipos', '📊 Tipos que mais erra'], ['numeros', '🔢 Números que mais erra']], 'fonte'),
+      temas, info, comeca, btn('← Voltar', () => materia(m), 'big'));
+    const sc = el('div', 'scroll'); sc.appendChild(corpo); tela(sc); atualiza();
   }
   /* sugerir atividade: texto + PDF, imagens e vídeos (guardados no armazenamento privado aulas-anexos) */
   const tamTxt = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
