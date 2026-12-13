@@ -449,3 +449,27 @@ body.calmo .saco *{transition-duration:.2s!important;transition-delay:0s!importa
 @keyframes estoura{0%{transform:rotateY(180deg) scale(1.18)}100%{transform:rotateY(180deg) scale(1)}}
 @keyframes flash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
 body.calmo .pacote.luz::before{animation:none;opacity:0}
+
+/* logins, quem faz, sugestões */
+input,textarea{user-select:text;-webkit-user-select:text}
+.conta-quem{text-align:center;color:var(--fg-2);font-size:13px;margin-top:-6px}
+.quem-op{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.quem-expl{text-align:center;font-size:15px;color:var(--fg-2);padding:0 10px}
+.sug-btn{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:90;width:44px;min-height:0;height:88px;padding:6px 2px;border-radius:22px 0 0 22px!important;background:#E9D4FA;box-shadow:0 2px 10px rgba(0,0,0,.14);flex-direction:column;gap:2px;font-size:18px;opacity:.9}
+.sug-btn small{font-size:9px;font-weight:600}
+.sug-btn:hover{opacity:1;background:#DDBFF5}
+.sug-fundo{position:fixed;inset:0;z-index:300;background:rgba(18,18,18,.45);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.sug{width:min(560px,100%);max-height:100%;overflow:auto;gap:12px}
+.sug-print{border-radius:20px;background:var(--surface-2);min-height:70px;display:flex;align-items:center;justify-content:center;padding:6px}
+.sug-print img{max-width:100%;max-height:220px;border-radius:12px;display:block}
+.sug textarea.input{border-radius:18px;min-height:110px;resize:vertical;font:inherit;font-size:16px;padding:12px 16px}
+.sug .linha .btn{flex:1}
+.sug .msg{min-height:1.2em}
+.sug-lista{display:flex;flex-direction:column;gap:10px}
+.sug-lista h4{margin-top:8px;font-size:14px}
+.sug-item{background:var(--surface-2);border-radius:20px;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.sug-item .cab{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sug-item .txt{white-space:pre-wrap;font-size:15px}
+.sug-img img{max-width:100%;border-radius:12px;display:block}
+@media print{.sug-btn,.sug-fundo{display:none!important}}
+@media (max-width:600px){.sug-btn{width:34px;height:60px;opacity:.75}.sug-btn small{display:none}}

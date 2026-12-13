@@ -28,6 +28,7 @@
   let KEY = KEY0;
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
   let sessoes = [], sb = null, user = null, pushT = null, status = '';
+  let meuNome = '', membro = false, negado = false, ident = Promise.resolve(), quemFaz = null, pausado = false, sugAberta = false; // quemFaz: 'rafael' | 'adulto' (pergunta a cada login)
   let outros = [], admin = false, verTodos = false; // outros = registros das outras contas (só leitura; o administrador pode mudar e apagar)
   /* álbum de figurinhas: um registro por conta em aulas_sessoes (id = id da conta, dados.tipo = 'album'), fora da lista de sessões */
   let alb = null, albOutros = []; // albOutros = álbuns gravados pelas outras contas; tudo é juntado num só
@@ -61,6 +62,7 @@
   }
   async function sync() {
     if (!user) return;
+    await ident; if (negado) return;
     await carregaOutros();
     let { data, error } = await sb.from('aulas_sessoes').select('id,dados').eq('user_id', user.id);
     if (error) { status = 'Não consegui sincronizar: ' + error.message; return; }
@@ -87,13 +89,15 @@
   /* troca de conta: carrega a lista dessa pessoa (e adota o que foi feito sem conta neste aparelho) */
   function usar(u) {
     user = u || null; KEY = user ? KEY0 + '.' + user.id : KEY0; sessoes = load(); alb = null; albOutros = []; outros = []; admin = false; verTodos = false;
-    if (user) sb.rpc('aulas_sou_admin').then(r => { admin = !!r.data; }, () => {});
+    quemFaz = null; meuNome = ''; membro = false; negado = false;
+    ident = user ? sb.from('aulas_pessoas').select('nome,admin').eq('user_id', user.id).maybeSingle().then(r => { if (r.data) { membro = true; admin = !!r.data.admin; meuNome = r.data.nome; } else if (!r.error) negado = true; }, () => {}) : Promise.resolve();
     if (user) {
       const soltas = (() => { try { return JSON.parse(localStorage.getItem(KEY0)) || []; } catch (e) { return []; } })();
       if (soltas.length) { soltas.forEach(s => { if (!sessoes.some(x => x.id === s.id)) sessoes.push(s); }); persist(); localStorage.removeItem(KEY0); }
     }
   }
-  const nomeUser = () => user ? ((user.user_metadata || {}).nome || user.email.split('@')[0]) : '';
+  const nomeUser = () => user ? (meuNome || (user.user_metadata || {}).nome || user.email.split('@')[0]) : '';
+  const primeiroNome = () => (nomeUser() || 'Adulto').split(' ')[0];
   try {
     sb = supabase.createClient('https://bhupkabvbblcrmdlaukb.supabase.co', 'sb_publishable_uSTceFT6P2pGQP2Rgmkpqg_2tzqTKm9');
   } catch (e) { sb = null; }
@@ -298,7 +302,7 @@
   /* ---------- telas ---------- */
   let S = null, limpa = () => {};
   let emInicio = false;
-  function tela(node) { emInicio = false; document.body.classList.remove('adt'); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
+  function tela(node) { emInicio = false; document.body.classList.remove('adt'); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
   const paginaAdt = (...x) => { const w = pagina(...x); document.body.classList.add('adt'); return w; };
   function pagina(...x) { const s = el('div', 'scroll'), w = el('div', 'wrap'); w.append(...x.filter(Boolean)); s.appendChild(w); tela(s); return w; }
   function segura(label, fn) {
@@ -310,7 +314,7 @@
   function inicio() {
     S = null;
     const n = estrelas();
-    pagina(el('h1', '', 'Aulinhas'), ...MATERIAS.map((m, i) => btn(m.nome, () => materia(m), 'big c' + i)),
+    pagina(el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, ...MATERIAS.map((m, i) => btn(m.nome, () => materia(m), 'big c' + i)),
       btn(`📒 Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>⭐ ${n} estrelas · ${coladas().length} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas'),
       segura('Área do adulto (segure)', adulto),
       btn(cfg.calmo ? '🌙 Modo calmo: ligado' : '🌙 Modo calmo: desligado', () => { cfg.calmo = !cfg.calmo; salvaCfg(); inicio(); }, cfg.calmo ? 'on' : '', 'Menos animação e sem som nas comemorações'));
@@ -564,9 +568,9 @@
     pagina(el('h1', '', m.nome), bRev, ...blocos, m.tarefas.length ? null : el('h1', '', 'Em breve'), btn('← Voltar', inicio, 'big'));
   }
   /* antes de começar: aula ou prova, assistido ou sozinho, com ou sem lápis */
-  function preparar(t) {
+  function preparar(t, opIn) {
     const esc1 = Object.assign({ modo: 'aula', assist: 'sozinho', lapis: 'sim', tam: 'normal' }, cfg.ult);
-    const op = { ...esc1 }; let teste = false; // teste do adulto não fica salvo como última escolha
+    const op = { ...(opIn || esc1) };
     const corpo = el('div', 'wrap');
     const grupo = (k, titulo, ops) => {
       const g = el('div', 'opcao'), seg = el('div', 'seg'), exp = el('div', 'expl');
@@ -582,25 +586,35 @@
       info.innerHTML = ''; info.append(el('div', 'q menor', n ? `Hoje: ${n} questões` + (n > 10 ? ' · pausa ☕ a cada 10' : '') : 'Esta atividade precisa do lápis digital.'), mapa);
       comeca.disabled = !n; return pags;
     };
-    const comeca = btn('Começar →', () => {
+    const inicia = () => {
       const pags = resumo(); if (!pags.length) return;
+      const teste = quemFaz === 'adulto';
       if (!teste) { cfg.ult = op; salvaCfg(); }
-      const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, assist: op.assist, lapis: op.lapis, tam: op.tam, inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
+      const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, assist: op.assist, lapis: op.lapis, tam: op.tam, quem: quemFaz || 'rafael', inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
       if (teste) s.teste = 1; else sessoes.push(s);
       S = s; salvar(s); falar(`Vamos lá! São ${pags.length} questões.`); aula();
-    }, 'big pri');
-    const tbtn = btn('', () => { teste = !teste; marcaTeste(); }, 'teste', 'Para o adulto experimentar: não conta no registro nem dá estrelas');
-    const marcaTeste = () => { tbtn.innerHTML = teste ? '🧪 Teste do adulto: ligado<small>Não conta no registro nem dá estrelas</small>' : '🧪 Teste do adulto: desligado<small>Ligue para experimentar sem contar no registro</small>'; tbtn.classList.toggle('on', teste); comeca.innerHTML = teste ? 'Começar teste →' : 'Começar →'; };
-    marcaTeste();
+    };
+    const comeca = btn(quemFaz === 'adulto' ? 'Começar teste →' : 'Começar →', () => { if (!resumo().length) return; if (user && !quemFaz) return perguntaQuem(inicia, () => preparar(t, op)); inicia(); }, 'big pri');
+    const adulto1 = quemFaz === 'adulto';
+    const qbtn = user && quemFaz ? btn(`${adulto1 ? '🧪' : '👦'} Quem faz: ${adulto1 ? primeiroNome().toUpperCase() : 'RAFAEL'}<small>${adulto1 ? 'Conta como teste, não registra os acertos/erros' : 'Conta como registro'} · toque para trocar</small>`, () => perguntaQuem(() => preparar(t, op), () => preparar(t, op)), 'teste' + (adulto1 ? ' on' : ''), 'Trocar quem vai fazer a atividade') : null;
     corpo.append(
       el('h1', '', esc(t.grupo || t.nome)), t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
       grupo('tam', 'Qual tamanho?', [['normal', '📚 Normal', `Normal: todas as ${t.paginas.length} questões.`], ['curta', '⚡ Curta', `Curta: metade das questões (${Math.ceil(t.paginas.length / 2)}), com um pouco de cada tipo. Bom para dias mais cansados.`]]),
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
       grupo('assist', 'Quem está junto?', [['assistido', '🧑‍🏫 Assistido', 'Assistido: um adulto está do lado ajudando. Fica anotado no relatório.'], ['sozinho', '🙋 Sozinho', 'Sozinho: ele faz sem ajuda. Fica anotado no relatório.']]),
       grupo('lapis', 'Tem lápis digital?', [['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.'], ['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.']]),
-      info, tbtn, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big'));
+      info, qbtn, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big'));
     resumo();
     const sc = el('div', 'scroll'); sc.appendChild(corpo); tela(sc);
+  }
+  /* primeira atividade de cada login: quem vai fazer? RAFAEL conta como registro; o adulto conta como teste */
+  function perguntaQuem(depois, voltar) {
+    const NOME = primeiroNome().toUpperCase();
+    const opc = (rotulo, expl, q, cls) => { const w = el('div', 'quem-op'); w.append(btn(rotulo, () => { quemFaz = q; depois(); }, 'big ' + (cls || '')), el('div', 'quem-expl', expl)); return w; };
+    pagina(el('h1', '', 'Quem vai fazer a atividade?'), el('div', 'q menor', `Quem vai fazer a atividade é <b>${esc(NOME)}</b> ou <b>RAFAEL</b>?`),
+      opc('RAFAEL', 'Com a opção <b>RAFAEL</b> conta como registro: guarda os acertos, os erros e as estrelas.', 'rafael', 'pri'),
+      opc(esc(NOME), `<b>${esc(NOME)}</b> &gt; Conta como teste, não registra os acertos/erros.`, 'adulto'),
+      voltar ? btn('← Voltar', voltar, 'ghost') : null);
   }
   function pausa(depois) {
     const ideias = ['Estique os braços para cima', 'Gire os ombros devagar', 'Levante e dê 5 pulinhos', 'Aperte as mãos e solte', 'Beba um pouco de água'];
@@ -774,11 +788,11 @@
 
     const ajusta = () => { const k = Math.min((area.clientWidth - 8) / W, (area.clientHeight - 4) / H); stage.style.transform = `scale(${k})`; stage.style.left = (area.clientWidth - W * k) / 2 + 'px'; stage.style.top = (area.clientHeight - H * k) / 2 + 'px'; };
     ajusta();
-    const tecla = e => { if (/^\d$/.test(e.key)) digita(e.key); else if (e.key === 'Backspace') digita('⌫'); else if (e.key === 'Enter') concluir(); };
+    const tecla = e => { if (sugAberta) return; if (/^\d$/.test(e.key)) digita(e.key); else if (e.key === 'Backspace') digita('⌫'); else if (e.key === 'Enter') concluir(); };
     let ult = Date.now(), n = 0;
-    const timer = setInterval(() => { const a = Date.now(); if (!document.hidden) P.s += (a - ult) / 1000; ult = a; relogio.textContent = tempo(P.s); if (++n % 10 === 0) { S.updated = a; persist(); } }, 1000);
+    const timer = setInterval(() => { const a = Date.now(); if (!document.hidden && !pausado) P.s += (a - ult) / 1000; ult = a; relogio.textContent = tempo(P.s); if (++n % 10 === 0) { S.updated = a; persist(); } }, 1000);
     addEventListener('resize', ajusta); addEventListener('keydown', tecla);
-    limpa = () => { clearInterval(timer); if (!document.hidden) P.s += (Date.now() - ult) / 1000; removeEventListener('resize', ajusta); removeEventListener('keydown', tecla); persist(); };
+    limpa = () => { clearInterval(timer); if (!document.hidden && !pausado) P.s += (Date.now() - ult) / 1000; removeEventListener('resize', ajusta); removeEventListener('keydown', tecla); persist(); };
   }
   /* o que o botão 🔊 lê: a pergunta, nunca a resposta */
   function leitura(pg) {
@@ -904,6 +918,44 @@
       el('div', 'panel', '<h3>Questões</h3>'), seg, lista, btn('← Voltar', volta));
     const p = document.querySelectorAll('.panel'); p[p.length - 1].append(seg, lista);
   }
+  function painelSugestoes() {
+    const corpo = el('div', 'sug-lista', '<div class="leg">Carregando...</div>');
+    const sec = secao('g-sug', admin ? '💡 Sugestões de melhoria' : '💡 Minhas sugestões', admin ? 'As de outras pessoas ficam em "Para aprovar" até você publicar no banco. As suas já entram direto no banco.' : 'O que você sugeriu. Quando o Tulio aprovar, entra no banco de sugestões.', corpo);
+    const rot = { pendente: 'Esperando aprovação', publicada: 'No banco de sugestões', recusada: 'Recusada' };
+    const decide = async (id, st) => { await sb.from('aulas_sugestoes').update({ status: st, decidida_em: new Date().toISOString() }).eq('id', id); carrega(); };
+    const item = x => {
+      const c = el('div', 'sug-item'), cx = x.contexto || {};
+      const onde = cx.tarefa ? esc(cx.tarefa) + (cx.questao ? ' · questão ' + cx.questao : '') : esc(cx.tela || '');
+      c.innerHTML = `<div class="cab"><b>${esc(x.autor)}</b><span class="num">${dataH(x.criada_em)}</span><span class="tag">${rot[x.status]}</span></div><div class="txt">${esc(x.texto)}</div>${onde ? `<div class="leg">${onde}${cx.quem ? ' · feito por ' + (cx.quem === 'rafael' ? 'Rafael' : 'adulto (teste)') : ''}</div>` : ''}`;
+      const acoes = el('div', 'linha'), img = el('div', 'sug-img');
+      acoes.append(btn('🖼 Ver o print', async () => {
+        if (img.firstChild) { img.innerHTML = ''; return; }
+        img.textContent = 'Carregando o print...';
+        const p = await sb.from('aulas_sugestoes').select('print').eq('id', x.id).single();
+        img.innerHTML = '';
+        if (p.data && typeof p.data.print === 'string' && p.data.print.startsWith('data:image/jpeg;base64,')) { const im = new Image(); im.src = p.data.print; im.alt = 'Print da tela'; img.appendChild(im); } else img.appendChild(el('span', 'leg', 'Sem print.'));
+      }, 'sm'));
+      if (admin) {
+        if (x.status !== 'publicada') acoes.append(btn('✓ Publicar no banco', () => decide(x.id, 'publicada'), 'sm pri'));
+        if (x.status === 'pendente') acoes.append(btn('✗ Recusar', () => decide(x.id, 'recusada'), 'sm'));
+        acoes.append(btn('Apagar', async () => { if (confirm('Apagar esta sugestão?')) { await sb.from('aulas_sugestoes').delete().eq('id', x.id); carrega(); } }, 'sm danger'));
+      }
+      c.append(acoes, img); return c;
+    };
+    const carrega = async () => {
+      const r = await sb.from('aulas_sugestoes').select('id,autor,texto,contexto,status,criada_em').order('criada_em', { ascending: false }).limit(300);
+      if (r.error) { corpo.innerHTML = '<div class="leg">Não consegui carregar as sugestões: ' + esc(r.error.message) + '</div>'; return; }
+      corpo.innerHTML = '';
+      const pend = r.data.filter(x => x.status === 'pendente').length, t = sec.querySelector('.cab-sec b');
+      if (t) t.textContent = (admin ? '💡 Sugestões de melhoria' : '💡 Minhas sugestões') + (admin && pend ? ` (${pend} para aprovar)` : '');
+      if (!r.data.length) corpo.appendChild(el('div', 'leg', 'Ainda não há sugestões. Toque no 💡 no canto da tela ou use Ctrl + Option + G.'));
+      [['pendente', admin ? 'Para aprovar' : 'Esperando aprovação'], ['publicada', 'Banco de sugestões'], ['recusada', 'Recusadas']].forEach(([st, titulo]) => {
+        const lista = r.data.filter(x => x.status === st); if (!lista.length) return;
+        corpo.appendChild(el('h4', '', `${titulo} (${lista.length})`)); lista.forEach(x => corpo.appendChild(item(x)));
+      });
+    };
+    carrega(); return sec;
+  }
   const abertos = {};
   function adulto() {
     S = null;
@@ -938,7 +990,7 @@
     if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
     if (user) login.lastChild.append(btn('Sincronizar agora', async () => { await sync(); adulto(); }), btn('Sair da conta', async () => { persist(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
     paginaAdt(el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todas as pessoas)' : 'Resumo'), resumo, painelAnalise(an), secAtiv,
-      btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
+      sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
   /* impressão em preto e branco de uma tarefa inteira */
   function imprimir(t) {
@@ -1017,44 +1069,75 @@
   }
 
   /* ---------- entrar / criar conta (antes de tudo) ---------- */
-  function entrar(modo, aviso) {
-    modo = modo || 'entrar';
-    const cria = modo === 'criar', m = el('div', 'leg msg', esc(aviso || ''));
-    const campo = (tipo, ph, auto) => { const i = el('input', 'input'); i.type = tipo; i.placeholder = ph; i.autocomplete = auto; return i; };
-    const nome = campo('text', 'Nome de quem vai fazer as tarefas', 'name'), em = campo('email', 'E-mail', 'email'), se = campo('password', cria ? 'Crie uma senha (mínimo 6 letras ou números)' : 'Senha', cria ? 'new-password' : 'current-password');
-    const seg = el('div', 'seg');
-    seg.append(btn('Entrar', () => entrar('entrar'), cria ? '' : 'on'), btn('Criar conta', () => entrar('criar'), cria ? 'on' : ''));
-    const go = async () => {
-      const e = em.value.trim(), p = se.value;
-      if (cria && !nome.value.trim()) { m.textContent = 'Escreva o nome.'; return nome.focus(); }
-      if (!e || !p) { m.textContent = 'Preencha o e-mail e a senha.'; return; }
-      vai.disabled = true; m.textContent = cria ? 'Criando a conta...' : 'Entrando...';
-      const r = cria ? await sb.auth.signUp({ email: e, password: p, options: { data: { nome: nome.value.trim() }, emailRedirectTo: location.origin + location.pathname } })
-        : await sb.auth.signInWithPassword({ email: e, password: p });
+  const slug = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  /* o nome vira o e-mail interno (nome@aulinhas.app); nome e senha não diferenciam maiúsculas de minúsculas */
+  const credencial = (nome, senha) => { const n = nome.trim(); return n.includes('@') ? { email: n.toLowerCase(), password: senha } : { email: slug(n) + '@aulinhas.app', password: senha.toLowerCase() }; };
+  const traduz = t => /Invalid login/i.test(t) ? 'Nome ou senha errados.' : /rate limit/i.test(t) ? 'Muitas tentativas. Espere um pouco e tente de novo.' : /fetch|network/i.test(t) ? 'Sem internet. Tente de novo.' : 'Não deu certo: ' + t;
+  function entrar(aviso) {
+    const m = el('div', 'leg msg', esc(aviso || ''));
+    const campo = (ph, tipo, auto) => { const i = el('input', 'input'); i.type = tipo; i.placeholder = ph; i.autocomplete = auto; i.setAttribute('autocapitalize', 'none'); i.setAttribute('autocorrect', 'off'); i.spellcheck = false; return i; };
+    const nome = campo('Nome', 'text', 'username'), se = campo('Senha', 'password', 'current-password');
+    const vai = btn('Entrar', null, 'big pri'); vai.type = 'submit';
+    const f = el('form', 'panel entrar');
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      if (!nome.value.trim() || !se.value) { m.textContent = 'Preencha o nome e a senha.'; return; }
+      vai.disabled = true; m.textContent = 'Entrando...';
+      let r; try { r = await sb.auth.signInWithPassword(credencial(nome.value, se.value)); } catch (e) { r = { error: { message: 'fetch' } }; }
       vai.disabled = false;
-      if (r.error) { m.textContent = traduz(r.error.message); return; }
-      if (!r.data.session) { entrar('entrar', 'Conta criada. Abra o e-mail que enviamos para confirmar e depois entre aqui.'); return; }
-      usar(r.data.session.user); await sync(); inicio();
+      if (r.error) { m.textContent = traduz(r.error.message); se.value = ''; return; }
+      abre(r.data.session.user);
     };
-    const vai = btn(cria ? 'Criar conta' : 'Entrar', null, 'big pri'); vai.type = 'submit';
-    const f = el('form', 'panel entrar');
-    f.onsubmit = ev => { ev.preventDefault(); go(); };
-    f.append(seg, cria ? nome : '', em, se, m, vai);
-    if (!cria) f.append(btn('Esqueci a senha', async () => {
-      const e = em.value.trim(); if (!e) { m.textContent = 'Escreva o e-mail primeiro.'; return em.focus(); }
-      const r = await sb.auth.resetPasswordForEmail(e, { redirectTo: location.origin + location.pathname });
-      m.textContent = r.error ? traduz(r.error.message) : 'Mandamos um e-mail com o link para trocar a senha.';
-    }, 'link'));
-    pagina(el('h1', '', 'Aulinhas'), el('div', 'q menor', cria ? 'Crie uma conta para guardar as tarefas e os relatórios.' : 'Entre para começar.'), f);
+    f.append(nome, se, m, vai);
+    pagina(el('h1', '', 'Aulinhas'), el('div', 'q menor', 'Quem está entrando?'), f);
   }
-  const traduz = t => /Invalid login/i.test(t) ? 'E-mail ou senha errados.' : /already registered|already exists/i.test(t) ? 'Esse e-mail já tem conta. Use "Entrar".' : /Email not confirmed/i.test(t) ? 'Falta confirmar o e-mail: abra a mensagem que enviamos.' : /at least 6/i.test(t) ? 'A senha precisa ter pelo menos 6 letras ou números.' : /Signups not allowed|disabled/i.test(t) ? 'Criar conta está desligado no momento. Fale com o Tulio.' : /rate limit/i.test(t) ? 'Muitas tentativas. Espere um pouco e tente de novo.' : 'Não deu certo: ' + t;
-  function trocarSenha() {
-    const se = el('input', 'input'), m = el('div', 'leg msg'); se.type = 'password'; se.placeholder = 'Nova senha'; se.autocomplete = 'new-password';
-    const f = el('form', 'panel entrar');
-    f.onsubmit = async ev => { ev.preventDefault(); const r = await sb.auth.updateUser({ password: se.value }); if (r.error) { m.textContent = traduz(r.error.message); return; } inicio(); };
-    const b = btn('Salvar nova senha', null, 'big pri'); b.type = 'submit';
-    f.append(se, m, b); pagina(el('h1', '', 'Nova senha'), f);
+  /* depois de entrar: só segue quem está na lista de pessoas do Aulinhas */
+  async function abre(u) {
+    usar(u); await ident;
+    if (negado) { try { await sb.auth.signOut(); } catch (e) {} usar(null); return entrar('Esta conta não tem acesso ao Aulinhas. Fale com o Tulio.'); }
+    inicio(); sync().then(() => { if (emInicio) inicio(); });
   }
+
+  /* ---------- sugestões de melhoria: botão no canto direito ou Ctrl+Option+G; vai com print da tela ---------- */
+  const sugBtn = btn('💡<small>Sugestão</small>', () => abreSugestao(), 'sug-btn', 'Sugerir uma melhoria (Ctrl + Option + G)');
+  document.body.appendChild(sugBtn); sugBtn.hidden = true;
+  function mostraSug() { sugBtn.hidden = !(user && membro) || sugAberta; }
+  let h2cP = null;
+  const carregaH2C = () => h2cP || (h2cP = new Promise((ok, no) => { if (window.html2canvas) return ok(); const sc = document.createElement('script'); sc.src = 'vendor/html2canvas.min.js'; sc.onload = ok; sc.onerror = () => { h2cP = null; no(); }; document.head.appendChild(sc); }));
+  async function tiraPrint() {
+    try {
+      await carregaH2C();
+      const c = await html2canvas(document.body, { x: 0, y: 0, width: innerWidth, height: innerHeight, windowWidth: innerWidth, windowHeight: innerHeight, scale: Math.min(1, 900 / innerWidth), backgroundColor: '#EFEFEC', logging: false, ignoreElements: n => n.classList && (n.classList.contains('sug-fundo') || n.classList.contains('sug-btn') || n.classList.contains('dica')) });
+      let d = c.toDataURL('image/jpeg', .6); if (d.length > 450000) d = c.toDataURL('image/jpeg', .4);
+      return d;
+    } catch (e) { return null; }
+  }
+  const contextoSug = () => ({ tela: (document.querySelector('h1') || {}).textContent || '', tarefa: S ? ((S.grupo ? S.grupo + ' · ' : '') + S.nome) : null, questao: S ? (S.at || 0) + 1 : null, modo: S ? S.modo : null, quem: quemFaz, tamanho: innerWidth + 'x' + innerHeight, quando: new Date().toISOString() });
+  async function abreSugestao() {
+    if (!user || !membro || sugAberta) return;
+    sugAberta = true; pausado = true; sugBtn.hidden = true; document.body.classList.add('sug-aberta');
+    const ctx = contextoSug(); let print = null;
+    const pp = tiraPrint().then(d => { print = d; const pv = fundo.querySelector('.sug-print'); if (pv) { pv.innerHTML = ''; if (d) { const im = new Image(); im.src = d; im.alt = 'Print da tela'; pv.appendChild(im); } else pv.innerHTML = '<span class="leg">Não consegui tirar o print. A sugestão vai só com o texto.</span>'; } });
+    const fundo = el('div', 'sug-fundo'), f = el('form', 'panel sug');
+    const tx = el('textarea', 'input'); tx.rows = 5; tx.maxLength = 2000; tx.placeholder = 'O que pode melhorar? Escreva do seu jeito.';
+    const m = el('div', 'leg msg'), enviar = btn('Enviar sugestão', null, 'pri'); enviar.type = 'submit';
+    const fecha = () => { fundo.remove(); removeEventListener('keydown', tEsc, true); sugAberta = false; pausado = false; document.body.classList.remove('sug-aberta'); mostraSug(); };
+    const tEsc = e => { if (e.key === 'Escape') { e.stopPropagation(); fecha(); } };
+    addEventListener('keydown', tEsc, true);
+    f.append(el('h2', '', '💡 Sugestão de melhoria'), el('div', 'leg', 'Escreva o que pode melhorar. O print desta tela vai junto.'), el('div', 'sug-print', '<span class="leg">Tirando o print da tela...</span>'), tx,
+      el('div', 'leg', admin ? 'Vai direto para o banco de sugestões.' : 'Vai para o Tulio aprovar e publicar no banco de sugestões.'), m,
+      (() => { const l = el('div', 'linha'); l.append(btn('Cancelar', fecha, ''), enviar); return l; })());
+    f.onsubmit = async ev => {
+      ev.preventDefault(); const texto = tx.value.trim();
+      if (!texto) { m.textContent = 'Escreva a sugestão.'; return tx.focus(); }
+      enviar.disabled = true; m.textContent = 'Enviando...'; await pp;
+      const r = await sb.from('aulas_sugestoes').insert({ user_id: user.id, autor: nomeUser(), texto, print, contexto: ctx, status: admin ? 'publicada' : 'pendente' });
+      if (r.error) { m.textContent = 'Não consegui enviar: ' + r.error.message; enviar.disabled = false; return; }
+      m.textContent = admin ? '✓ Guardada no banco de sugestões.' : '✓ Enviada! O Tulio vai ver e aprovar.'; setTimeout(fecha, 1600);
+    };
+    fundo.appendChild(f); document.body.appendChild(fundo); tx.focus();
+  }
+  addEventListener('keydown', e => { if (e.ctrlKey && e.altKey && !e.metaKey && e.code === 'KeyG') { e.preventDefault(); abreSugestao(); } });
 
   /* dica flutuante: mouse em [data-dica] (gráficos) e toque em qualquer dica no celular */
   const dica = el('div', 'dica'); document.body.appendChild(dica); let dicaT = null;
@@ -1065,12 +1148,7 @@
   addEventListener('pagehide', persist);
   if (!sb) { usar(null); inicio(); } // sem internet: funciona só no aparelho
   else {
-    let pronto = false;
-    sb.auth.onAuthStateChange((ev, ses) => { if (ev === 'PASSWORD_RECOVERY') { usar(ses && ses.user); trocarSenha(); } });
-    sb.auth.getSession().then(r => {
-      const u = r.data.session && r.data.session.user; pronto = true;
-      if (u) { usar(u); inicio(); sync().then(() => { if (emInicio) inicio(); }); } else entrar();
-    }, () => { usar(null); inicio(); });
+    sb.auth.getSession().then(r => { const u = r.data.session && r.data.session.user; if (u) abre(u); else entrar(); }, () => { usar(null); inicio(); });
     app.innerHTML = '<div class="q menor" style="text-align:center;margin-top:40vh">Carregando...</div>';
   }
 })();
