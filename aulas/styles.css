@@ -272,3 +272,11 @@ body.calmo .festa *,body.calmo .respira span{animation:none!important}
 .tb:hover i{filter:brightness(.85)}
 @media(max-width:480px){.opcao .seg .btn{font-size:16px;min-height:50px}}
 .qcard textarea{min-height:48px}
+/* pintar: dezenas à esquerda (quadrados), unidades à direita (bolinhas do mesmo tamanho) */
+.pinta{display:flex;align-items:flex-end;justify-content:center}
+.pinta .dezenas{display:flex;align-items:flex-end}
+.pinta .unidades{display:grid;align-content:end}
+.pinta .shape.bar10{border-radius:4px;border-width:3px;background-image:linear-gradient(to bottom,transparent calc(100% - 3px),var(--fg) calc(100% - 3px));background-repeat:repeat-y;background-origin:border-box;background-position:0 0}
+.pinta .shape.ball{border-width:3px}
+.page:has(.pinta) .num{font-size:110px;line-height:1}
+.page:has(.pinta){justify-content:center;gap:28px}

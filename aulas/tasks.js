@@ -26,7 +26,7 @@
   const n = [];
   const P = (t, tipo, itens, extra) => n.push(Object.assign({ t, tipo, itens }, extra));
   [12, 21, 20, 21, 20, 12].forEach(v => P('Conte e escreva o número', 'du', [v]));
-  [12, 20, 21].forEach(v => P('Toque para pintar: barra = 10, bolinha = 1', 'paint', [v]));
+  [12, 20, 21].forEach(v => P('Pinte: cada coluna = 10, cada bolinha = 1', 'paint', [v]));
   const ch = (q, ok, a, b) => ({ q, ok, op: [a, b] });
   P('Toque na resposta', 'choose', [ch('Qual tem 2 dezenas?', 21, 12, 21)], { blocos: true });
   P('Toque na resposta', 'choose', [ch('Qual tem 2 unidades?', 12, 21, 12)], { blocos: true });
@@ -42,7 +42,7 @@
   const m = [];
   const Q = (t, tipo, itens, extra) => m.push(Object.assign({ t, tipo, itens }, extra));
   [14, 70, 16, 30, 19, 50].forEach(v => Q('Conte e escreva o número', 'du', [v]));
-  [17, 60, 13, 80].forEach(v => Q('Toque para pintar: barra = 10, bolinha = 1', 'paint', [v], { barras: 9 }));
+  [17, 60, 13, 80].forEach(v => Q('Pinte: cada coluna = 10, cada bolinha = 1', 'paint', [v], { barras: 9 }));
   Q('Toque na resposta', 'choose', [ch('Qual é o quinze?', 15, 50, 15)], { blocos: true });
   Q('Toque na resposta', 'choose', [ch('Qual tem 1 dezena?', 17, 17, 70)], { blocos: true });
   Q('Toque na resposta', 'choose', [ch('Qual é o sessenta?', 60, 16, 60)], { blocos: true });

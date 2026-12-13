@@ -141,12 +141,15 @@
       box.append(el('div', 'q', 'Resposta:'), campo('r'));
     } else if (pg.tipo === 'du') box.appendChild(linha(el('div', '', blocos(pg.itens[0], 250, 540)), DU('d0')));
     else if (pg.tipo === 'paint') {
+      /* dezenas (colunas de 10 quadrados) à esquerda, unidades (bolinhas do tamanho de um quadrado) à direita */
+      const nb = pg.barras || 4, q = retrato ? (nb > 4 ? 30 : 40) : (nb > 6 ? 36 : 42);
       box.appendChild(el('div', 'num', cor(pg.itens[0])));
-      const nb = pg.barras || 2, bars = el('div', 'row'), balls = el('div', 'row'); balls.style.maxWidth = nb > 2 ? '520px' : '360px'; balls.style.justifyContent = 'center';
+      const w = el('div', 'pinta'), dz = el('div', 'dezenas'), un = el('div', 'unidades');
+      dz.style.gap = q * .45 + 'px'; un.style.gap = q * .6 + 'px'; un.style.gridTemplateColumns = `repeat(3,${q}px)`; w.style.gap = q * 1.6 + 'px';
       const forma = (k, cls) => { const b = el('button', 'shape ' + cls + (A[k] ? ' fill' : '')); if (ui) b.onclick = () => { A[k] = A[k] ? 0 : 1; ui.muda(); }; return b; };
-      for (let i = 0; i < nb; i++) bars.appendChild(forma('b' + i, 'bar10'));
-      for (let i = 0; i < 9; i++) balls.appendChild(forma('u' + i, 'ball'));
-      box.append(bars, balls);
+      for (let i = 0; i < nb; i++) { const b = forma('b' + i, 'bar10'); b.style.width = q + 'px'; b.style.height = q * 10 + 'px'; b.style.backgroundSize = `100% ${q}px`; dz.appendChild(b); }
+      for (let i = 0; i < 9; i++) { const b = forma('u' + i, 'ball'); b.style.width = b.style.height = q + 'px'; un.appendChild(b); }
+      w.append(dz, un); box.appendChild(w);
     } else if (pg.tipo === 'choose') {
       const it = pg.itens[0]; box.appendChild(el('div', 'q', it.q));
       const r = el('div', 'row'); r.style.justifyContent = 'space-around'; r.style.width = '100%'; if (retrato) r.style.flexDirection = 'column';
@@ -183,7 +186,7 @@
     if (pg.tipo === 'choose') return A.c === pg.itens[0].ok;
     if (pg.tipo === 'hear') return pg.itens.every((it, i) => A['h' + i] === it.ok);
     if (pg.tipo === 'link') return pg.itens[0].every(v => A['l' + v] === v);
-    if (pg.tipo === 'paint') { let v = 0; for (let i = 0; i < (pg.barras || 2); i++) v += A['b' + i] ? 10 : 0; for (let i = 0; i < 9; i++) v += A['u' + i] ? 1 : 0; return v === pg.itens[0]; }
+    if (pg.tipo === 'paint') { let v = 0; for (let i = 0; i < (pg.barras || 4); i++) v += A['b' + i] ? 10 : 0; for (let i = 0; i < 9; i++) v += A['u' + i] ? 1 : 0; return v === pg.itens[0]; }
     return null;
   }
 
@@ -357,7 +360,7 @@
       if (pg.tipo === 'trace') return P.d.length > 0;
       return true;
     };
-    const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 2); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
+    const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
     const acertou = () => { P.ok = 1; P.feito = 1; ocupado = true; salvar(S); if (prova) return ir(i + 1); festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : resposta(pg), () => ir(i + 1)); };
     const errou = (e, v) => {
       P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); salvar(S);
