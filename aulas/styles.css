@@ -525,3 +525,28 @@ body.calmo .treme-dica,body.calmo .brilha,body.calmo .vaium *,body.calmo .bola-e
 .opcao .expl{display:flex;flex-direction:column;gap:6px}
 .opcao .expl .sel{color:var(--fg);font-weight:600}
 .mbar i{display:block;height:100%;border-radius:999px;background:var(--fg)}
+
+/* botões flutuantes: inteiros dentro da tela, texto legível */
+.sug-btn,.div-btn{right:0;width:62px;height:62px;min-height:0;padding:4px 2px;gap:1px;border-radius:18px 0 0 18px!important;font-size:18px;line-height:1.1;opacity:.95;transform:translateY(-50%);background:#E9D4FA;color:#121212;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.sug-btn{top:calc(50% + 36px)}
+.div-btn{top:calc(50% - 36px)}
+.sug-btn small,.div-btn small{display:block!important;font-size:10.5px;font-weight:700;color:#121212;letter-spacing:0;white-space:nowrap}
+.div-btn.off{background:#E6E6E3}
+@media (max-width:600px){.sug-btn,.div-btn{width:58px;height:56px}.sug-btn{top:calc(50% + 32px)}.div-btn{top:calc(50% - 32px)}}
+
+.nuvem{position:fixed;left:10px;bottom:8px;z-index:80;font-size:11px;font-weight:600;color:var(--fg-2);background:rgba(255,255,255,.85);padding:3px 10px;border-radius:999px;pointer-events:none}
+.nuvem[data-e=erro],.nuvem[data-e=off]{color:#B3262B}
+.nuvem[hidden]{display:none}
+body:has(.aula) .nuvem{display:none}
+@media print{.nuvem{display:none!important}}
+
+/* botões flutuantes: bolinhas no canto superior direito */
+.sug-btn,.div-btn{top:10px!important;bottom:auto;transform:none!important;width:40px;height:40px;min-height:0;padding:0;border-radius:50%!important;font-size:20px;justify-content:center;align-items:center;opacity:1;box-shadow:0 2px 8px rgba(0,0,0,.2);aspect-ratio:1;flex-shrink:0}
+.sug-btn{right:10px}
+.div-btn{right:58px}
+.sug-btn small,.div-btn small{display:none!important}
+.div-btn.off{opacity:.8}
+@media (max-width:600px){.sug-btn,.div-btn{width:38px;height:38px;top:8px!important}.sug-btn{right:8px}.div-btn{right:52px}}
+/* dá lugar às bolinhas no topo das questões e das telas */
+body:has(.aula) .top{padding-right:100px}
+body:has(.entrar) .sug-btn,body:has(.entrar) .div-btn{display:none}

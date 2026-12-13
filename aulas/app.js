@@ -51,7 +51,7 @@
       if (admin) { const d = Object.assign({}, s); delete d._dono; sb.from('aulas_sessoes').update({ dados: d, updated_at: new Date(s.updated).toISOString() }).eq('id', s.id).then(r => { if (r.error) status = 'Não consegui salvar: ' + r.error.message; }); }
       return;
     }
-    persist(); clearTimeout(pushT); pushT = setTimeout(sync, 2500);
+    persist(); nuvem = 'pend'; atualizaNuvem(); clearTimeout(pushT); pushT = setTimeout(sync, 1200);
   }
   async function carregaOutros() {
     if (!user) return;
@@ -60,7 +60,20 @@
     albOutros = data.filter(r => r.dados && r.dados.tipo === 'album').map(r => r.dados);
     outros = data.filter(r => r.dados && r.dados.tipo !== 'album').map(r => Object.assign(r.dados, { _dono: r.user_id })); outrosOk = true;
   }
+  /* sincronização automática: ao abrir, ao gravar, ao voltar a internet/aba, a cada minuto; tenta de novo se falhar */
+  let nuvem = 'ok', rodando = false, denovo = false, tentativas = 0, retryT = null;
   async function sync() {
+    if (!user) return;
+    if (rodando) { denovo = true; return; }
+    rodando = true; let ok = false;
+    try { ok = !!(await syncUma()); } catch (e) { status = 'Sem conexão: ' + (e.message || e); }
+    rodando = false; clearTimeout(retryT);
+    if (ok) { tentativas = 0; nuvem = 'ok'; } else { nuvem = 'erro'; retryT = setTimeout(sync, Math.min(120000, 8000 * Math.pow(2, tentativas++))); }
+    atualizaNuvem();
+    if (denovo) { denovo = false; setTimeout(sync, 300); }
+    return ok;
+  }
+  async function syncUma() {
     if (!user) return;
     await ident; if (negado) return;
     await carregaOutros();
@@ -84,7 +97,7 @@
       alb = novo; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {}
       if (mudou) { const r = await sb.from('aulas_sessoes').upsert({ id: user.id, user_id: user.id, dados: alb, updated_at: new Date(alb.updated || Date.now()).toISOString() }); if (r.error) { status = 'Não consegui salvar o álbum: ' + r.error.message; return; } }
     }
-    status = 'Salvo na nuvem'; persist();
+    status = 'Salvo na nuvem'; persist(); return true;
   }
   /* troca de conta: carrega a lista dessa pessoa (e adota o que foi feito sem conta neste aparelho) */
   function usar(u) {
@@ -1081,7 +1094,7 @@
     const secAtiv = secao('g-tarefas', 'Relatórios por tarefa', 'Toque numa tarefa para ver cada vez que ela foi feita. Nota de 0 a 10 = acertos de primeira sobre as questões respondidas.', porAtiv);
     const login = el('div', 'panel');
     if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
-    if (user) login.lastChild.append(btn('Sincronizar agora', async () => { await sync(); adulto(); }), btn('Sair da conta', async () => { persist(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
+    if (user) login.lastChild.append(btn('Sair da conta', async () => { persist(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
     paginaAdt(el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, painelAnalise(an), painelHorario(lista), secAtiv,
       sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
@@ -1197,7 +1210,18 @@
   const divBtn = btn('✨<small>Divertido</small>', () => { cfg.divertido = cfg.divertido === false; salvaCfg(); atualizaDiv(); if (S && !S.fim && document.querySelector('.stage .page')) aula(); }, 'div-btn', '');
   function atualizaDiv() { const on = cfg.divertido !== false; divBtn.classList.toggle('off', !on); divBtn.querySelector('small').textContent = on ? 'Divertido' : 'Desligado'; divBtn.dataset.tip = on ? 'Modo divertido ligado: dicas e brincadeiras. Toque para desligar' : 'Modo divertido desligado. Toque para ligar'; divBtn.setAttribute('aria-label', divBtn.dataset.tip); }
   document.body.appendChild(divBtn); atualizaDiv();
-  function mostraSug() { sugBtn.hidden = !(user && membro) || sugAberta; divBtn.hidden = !!(sb && !user) || sugAberta; }
+  const nuvemEl = el('div', 'nuvem'); nuvemEl.setAttribute('role', 'status'); document.body.appendChild(nuvemEl);
+  function atualizaNuvem() {
+    const n = !navigator.onLine && user ? 'off' : nuvem;
+    nuvemEl.hidden = !user; nuvemEl.dataset.e = n;
+    nuvemEl.textContent = n === 'ok' ? '☁️ Sincronizado' : n === 'pend' ? '⏳ Salvando…' : n === 'off' ? '📴 Sem internet: guardado no aparelho' : '⚠️ Pendente: tentando de novo';
+    nuvemEl.dataset.tip = status || '';
+  }
+  addEventListener('online', () => { atualizaNuvem(); sync(); });
+  addEventListener('offline', atualizaNuvem);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  setInterval(() => { if (user && !document.hidden) sync(); }, 60000);
+  function mostraSug() { try { atualizaNuvem(); } catch (e) {} sugBtn.hidden = !(user && membro) || sugAberta; divBtn.hidden = !!(sb && !user) || sugAberta; }
   let h2cP = null;
   const carregaH2C = () => h2cP || (h2cP = new Promise((ok, no) => { if (window.html2canvas) return ok(); const sc = document.createElement('script'); sc.src = 'vendor/html2canvas.min.js'; sc.onload = ok; sc.onerror = () => { h2cP = null; no(); }; document.head.appendChild(sc); }));
   async function tiraPrint() {
