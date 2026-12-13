@@ -267,12 +267,16 @@
     if (typeof e !== 'number') return String(e).startsWith('traço') ? (v === 'saiu da linha' ? 'Traçado: saiu da faixa' : 'Traçado: fez ao contrário') : 'Outro';
     const n = Number(v); if (v === '' || v == null || isNaN(n)) return 'Deixou em branco';
     if (e >= 10 && e < 100 && e % 11 && n === inverte(e)) return 'Inverteu a ordem (ex.: 12 → 21)';
+    if ([12, 20, 21].includes(e) && [12, 20, 21].includes(n)) return 'Confundiu 12, 20 e 21';
+    if (e > 10 && e < 100 && e % 10 && String(n) === String(e - e % 10) + (e % 10)) return 'Escreveu como se fala (ex.: 19 → 109)';
     if (e > 12 && e < 20 && n === (e % 10) * 10) return 'Trocou -ze por -enta (ex.: 13 → 30)';
     if (e >= 30 && e < 100 && e % 10 === 0 && n === 10 + e / 10) return 'Trocou -enta por -ze (ex.: 30 → 13)';
     if (e >= 10 && n >= 10 && n < 100 && e < 100) { if (e % 10 === n % 10) return 'Errou a dezena'; if (Math.floor(e / 10) === Math.floor(n / 10)) return 'Errou a unidade'; }
     if (e < 10 && n < 10) { const par = [e, n].sort().join(''); return par === '69' ? 'Trocou 6 e 9 (espelhado)' : par === '25' ? 'Trocou 2 e 5 (espelhado)' : 'Trocou o número'; }
     if (Math.abs(e - n) === 10) return 'Errou 10 (vai um / dezena)';
     if (Math.abs(e - n) === 1) return 'Errou por 1';
+    if (e > 10 && e < 100 && n % 10 === 0 && n > e && n - e < 10) return 'Pulou para a dezena seguinte (ex.: 21 → 30)';
+    if (e > 12 && e < 20 && n >= 30 && n < 100 && n % 10 === 0) return 'Trocou -ze por -enta com outro número (ex.: 17 → 30)';
     return 'Outro';
   }
   /* resultado de uma questão numa sessão: ok | no | meio | pend | '' (não feita) */
@@ -294,7 +298,8 @@
   /* ---------- telas ---------- */
   let S = null, limpa = () => {};
   let emInicio = false;
-  function tela(node) { emInicio = false; limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
+  function tela(node) { emInicio = false; document.body.classList.remove('adt'); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
+  const paginaAdt = (...x) => { const w = pagina(...x); document.body.classList.add('adt'); return w; };
   function pagina(...x) { const s = el('div', 'scroll'), w = el('div', 'wrap'); w.append(...x.filter(Boolean)); s.appendChild(w); tela(s); return w; }
   function segura(label, fn) {
     const b = btn(label, null, '', 'Segure por 1 segundo para abrir'); let t;
@@ -780,11 +785,11 @@
       const t = tarefaS(s); if (!t) return;
       s.pg.forEach((p, i) => {
         const pg = t.paginas[i], r = resultado(pg, p, s); if (!pg || !r || r === 'pend') return;
-        const ty = tipoDe(pg), x = tipos[ty] = tipos[ty] || { ok: 0, no: 0, ses: {} }, xs = x.ses[si] = x.ses[si] || { ok: 0, q: 0, d: s.inicio };
+        const ty = tipoDe(pg), x = tipos[ty] = tipos[ty] || { ok: 0, no: 0, ses: {} }, xs = x.ses[si] = x.ses[si] || { ok: 0, q: 0, d: s.inicio, s };
         x[r === 'ok' ? 'ok' : 'no']++; xs.q++; if (r === 'ok') xs.ok++;
-        const n = alvo(pg); if (n != null) { const y = nums[n] = nums[n] || { ok: 0, no: 0, tempo: 0, ses: {} }, ys = y.ses[si] = y.ses[si] || { ok: 0, q: 0, d: s.inicio }; y[r === 'ok' ? 'ok' : 'no']++; y.tempo += p.s; ys.q++; if (r === 'ok') ys.ok++; }
+        const n = alvo(pg); if (n != null) { const y = nums[n] = nums[n] || { ok: 0, no: 0, tempo: 0, ses: {}, qs: [] }, ys = y.ses[si] = y.ses[si] || { ok: 0, q: 0, d: s.inicio, tempo: 0, s }; y[r === 'ok' ? 'ok' : 'no']++; y.tempo += p.s; ys.tempo += p.s; ys.q++; if (r === 'ok') ys.ok++; y.qs.push({ s, i, r, pg, p }); }
         (p.erros || []).forEach(e => {
-          const k = invertidaOk(pg, s, e.v) ? 'Soma escrita ao contrário (contada como certa)' : padrao(e.e, e.v), z = pads[k] = pads[k] || { n: 0, ex: {} }; z.n++; const ek = `${e.e} → ${e.v}`; z.ex[ek] = (z.ex[ek] || 0) + 1;
+          const k = invertidaOk(pg, s, e.v) ? 'Soma escrita ao contrário (contada como certa)' : padrao(e.e, e.v), z = pads[k] = pads[k] || { n: 0, ex: {} }; z.n++; const ek = `${e.e} → ${e.v}`, ex = z.ex[ek] = z.ex[ek] || { n: 0, ult: 0, onde: {} }; ex.n++; ex.ult = Math.max(ex.ult, e.t || s.inicio); ex.onde[t.nome] = 1; z.ult = Math.max(z.ult || 0, ex.ult);
           if (typeof e.e === 'number') { const tk = e.e + '→' + e.v; trocas[tk] = trocas[tk] || { e: e.e, v: e.v, n: 0, ult: 0 }; trocas[tk].n++; trocas[tk].ult = Math.max(trocas[tk].ult, e.t || 0); }
         });
       });
@@ -793,19 +798,78 @@
   }
   /* tendência: compara a última sessão com a média das anteriores */
   const tendencia = ses => { const v = Object.values(ses).sort((a, b) => a.d - b.d).map(x => x.ok / x.q); if (v.length < 2) return ''; const ult = v[v.length - 1], ant = v.slice(0, -1).reduce((a, b) => a + b, 0) / (v.length - 1), d = Math.round((ult - ant) * 100); return d > 4 ? `<span class="sobe" data-tip="Última vez comparada com as anteriores">▲ ${d} pts</span>` : d < -4 ? `<span class="desce" data-tip="Última vez comparada com as anteriores">▼ ${-d} pts</span>` : '<span class="igual" data-tip="Última vez comparada com as anteriores">= estável</span>'; };
-  const linhaEvol = ses => { const ss = Object.values(ses).sort((a, b) => a.d - b.d), pc = ss.map(x => x.ok / x.q), w = 160, h = 36, dx = ss.length > 1 ? (w - 12) / (ss.length - 1) : 0, pts = pc.map((v, j) => [6 + j * dx, h - 5 - v * (h - 10)]); return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><line x1="0" x2="${w}" y1="${h - 5}" y2="${h - 5}" stroke="#E9E9E5"/>${pts.length > 1 ? `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#121212" stroke-width="2"/>` : ''}${pts.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#121212"><title>${dataC(ss[j].d)}: ${Math.round(pc[j] * 100)}%</title></circle>`).join('')}</svg>`; };
+  const dataH = d => new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const dicaSes = x => `${dataH(x.d)} · ${x.ok}/${x.q} certas (${Math.round(x.ok / x.q * 100)}%)` + (x.s ? ` · ${(tarefaS(x.s) || {}).nome || ''}` : '');
+  const linhaEvolVelha = ses => { const ss = Object.values(ses).sort((a, b) => a.d - b.d), pc = ss.map(x => x.ok / x.q), w = 160, h = 36, dx = ss.length > 1 ? (w - 12) / (ss.length - 1) : 0, pts = pc.map((v, j) => [6 + j * dx, h - 5 - v * (h - 10)]); return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><line x1="0" x2="${w}" y1="${h - 5}" y2="${h - 5}" stroke="#E9E9E5"/>${pts.length > 1 ? `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#121212" stroke-width="2"/>` : ''}${pts.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#121212"><title>${dataC(ss[j].d)}: ${Math.round(pc[j] * 100)}%</title></circle>`).join('')}</svg>`; };
+  /* gráfico de evolução: cada ponto é um registro; passar o mouse (ou tocar) mostra data, hora e acertos */
+  function grafico(ses, w, h, grande) {
+    const ss = Object.values(ses).sort((a, b) => a.d - b.d), pad = grande ? 36 : 6, top = grande ? 14 : 5, base = h - (grande ? 28 : 5);
+    const dx = ss.length > 1 ? (w - pad - (grande ? 16 : 6)) / (ss.length - 1) : 0, pts = ss.map((x, j) => [pad + j * dx, base - x.ok / x.q * (base - top)]);
+    let g = `<svg class="spark${grande ? ' grande' : ''}" viewBox="0 0 ${w} ${h}"${grande ? ` style="aspect-ratio:${w}/${h}"` : ` width="${w}" height="${h}"`}>`;
+    if (grande) [0, .5, 1].forEach(v => { const y = base - v * (base - top); g += `<line x1="${pad}" x2="${w - 6}" y1="${y}" y2="${y}" stroke="#E9E9E5"/><text x="${pad - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="#8A8A86">${v * 100}%</text>`; });
+    else g += `<line x1="0" x2="${w}" y1="${base}" y2="${base}" stroke="#E9E9E5"/>`;
+    if (pts.length > 1) g += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#121212" stroke-width="2"/>`;
+    pts.forEach((p, j) => {
+      const x = ss[j], cls = x.ok === x.q ? 'ok' : x.ok ? 'meio' : 'no';
+      g += `<g class="pt ${cls}" data-dica="${esc(dicaSes(x))}"><circle cx="${p[0]}" cy="${p[1]}" r="${grande ? 14 : 9}" fill="transparent"/><circle class="v" cx="${p[0]}" cy="${p[1]}" r="${grande ? 5 : 3}"/></g>`;
+      if (grande && (ss.length <= 8 || j % Math.ceil(ss.length / 8) === 0 || j === ss.length - 1)) g += `<text x="${p[0]}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#8A8A86">${dataC(x.d)}</text>`;
+    });
+    return g + '</svg>';
+  }
+  const linhaEvol = ses => grafico(ses, 160, 36);
+  /* seção que abre e fecha (lembra o estado) */
+  function secao(chave, titulo, leg, ...corpo) {
+    cfg.fechadas = cfg.fechadas || {};
+    const p = el('div', 'panel secao' + (cfg.fechadas[chave] ? ' fechada' : ''));
+    const cab = btn(`<span><b>${titulo}</b></span><span class="chev" aria-hidden="true">⌄</span>`, () => { cfg.fechadas[chave] = !cfg.fechadas[chave]; salvaCfg(); p.classList.toggle('fechada', !!cfg.fechadas[chave]); }, 'cab-sec', 'Abrir ou fechar esta parte');
+    const c = el('div', 'corpo-sec'); if (leg) c.appendChild(el('div', 'leg', leg)); c.append(...corpo.filter(Boolean));
+    p.append(cab, c); return p;
+  }
+  let filtroNum = 'todos';
   function painelAnalise(an, titulo) {
-    const box = el('div', 'analise');
+    const box = el('div', 'analise'), k = titulo ? 'r-' : 'g-';
     const tipos = Object.entries(an.tipos).sort((a, b) => (a[1].ok / (a[1].ok + a[1].no)) - (b[1].ok / (b[1].ok + b[1].no)));
-    box.appendChild(el('div', 'panel', `<h3>${titulo || 'Por tipo de questão'}</h3><div class="leg">Do que ele mais erra para o que mais acerta. Verde = acerto de primeira, vermelho = erro.</div>` + (tipos.length ? `<table><tr><th>Tipo</th><th>Acertos</th><th></th><th class="r">%</th><th>Tendência</th></tr>${tipos.map(([k, x]) => `<tr><td>${esc(k)}</td><td class="r num">${x.ok}/${x.ok + x.no}</td><td>${barra(x.ok, x.no)}</td><td class="r num">${pct(x.ok, x.ok + x.no)}</td><td>${tendencia(x.ses)}</td></tr>`).join('')}</table>` : '<div class="leg">Sem questões avaliadas ainda.</div>')));
+    box.appendChild(secao(k + 'tipos', titulo || 'Por tipo de questão', 'Do que ele mais erra para o que mais acerta. Verde = acerto de primeira, vermelho = erro. Passe o mouse para ver mais.', el('div', 'tabela', tipos.length ? `<table><tr><th>Tipo</th><th>Acertos</th><th></th><th class="r">%</th><th>Tendência</th></tr>${tipos.map(([t, x]) => { const ss = Object.values(x.ses).sort((a, b) => b.d - a.d)[0]; return `<tr><td>${esc(t)}</td><td class="r num" data-tip="${x.ok} certas de primeira em ${x.ok + x.no} questões">${x.ok}/${x.ok + x.no}</td><td>${barra(x.ok, x.no)}</td><td class="r num">${pct(x.ok, x.ok + x.no)}</td><td>${tendencia(x.ses)}${ss ? `<span class="leg" data-tip="Última vez: ${esc(dicaSes(ss))}"> · última ${dataC(ss.d)}</span>` : ''}</td></tr>`; }).join('')}</table>` : '<div class="leg">Sem questões avaliadas ainda.</div>')));
     const pads = Object.entries(an.pads).sort((a, b) => b[1].n - a[1].n);
-    box.appendChild(el('div', 'panel', '<h3>Onde está errando</h3><div class="leg">Cada erro foi classificado pelo tipo de troca. Os exemplos mostram o que era → o que ele respondeu.</div>' + (pads.length ? `<table><tr><th>Padrão</th><th class="r">Vezes</th><th>Exemplos</th></tr>${pads.map(([k, z]) => `<tr><td><b>${esc(k)}</b></td><td class="r num">${z.n}</td><td>${Object.entries(z.ex).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([e, c]) => `<span class="tag">${esc(e)}${c > 1 ? ' ×' + c : ''}</span>`).join(' ')}</td></tr>`).join('')}</table>` : '<div class="leg">Nenhum erro registrado.</div>')));
-    const nums = Object.keys(an.nums).map(Number).sort((a, b) => a - b);
-    if (nums.length) {
+    box.appendChild(secao(k + 'pads', 'Onde está errando', 'Cada erro foi classificado pelo tipo de troca. Os exemplos mostram o que era → o que ele respondeu.', el('div', 'tabela', pads.length ? `<table><tr><th>Padrão</th><th class="r">Vezes</th><th>Exemplos</th></tr>${pads.map(([t, z]) => `<tr><td><b>${esc(t)}</b></td><td class="r num" data-tip="${z.n} ${z.n > 1 ? 'erros' : 'erro'} deste tipo · último ${dataH(z.ult)}">${z.n}</td><td><div class="pilulas">${Object.entries(z.ex).sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([e, c]) => `<span class="tag" data-tip="Era ${esc(e.split(' → ')[0])}, respondeu ${esc(e.split(' → ')[1] || 'em branco')} · ${c.n} ${c.n > 1 ? 'vezes' : 'vez'} · última ${dataH(c.ult)} · ${esc(Object.keys(c.onde).join(', '))}">${esc(e)}${c.n > 1 ? ` <b class="vezes">(x${c.n})</b>` : ''}</span>`).join('')}${Object.keys(z.ex).length > 6 ? `<span class="leg" data-tip="${esc(Object.keys(z.ex).slice(6).join(' · '))}">+${Object.keys(z.ex).length - 6}</span>` : ''}</div></td></tr>`).join('')}</table>` : '<div class="leg">Nenhum erro registrado.</div>')));
+    const todos = Object.keys(an.nums).map(Number).sort((a, b) => a - b);
+    if (todos.length) {
       const trocasDe = n => Object.values(an.trocas).filter(x => x.e === n).sort((a, b) => b.n - a.n);
-      box.appendChild(el('div', 'panel', '<h3>Por número</h3><div class="leg">Quanto acerta cada número, a evolução sessão a sessão e com o que ele confunde.</div>' + `<table><tr><th>Número</th><th class="r">Acertos</th><th>Evolução</th><th>Confunde com</th><th class="r">Tempo</th></tr>${nums.map(n => { const x = an.nums[n], tr = trocasDe(n); return `<tr><td class="n">${cor(n)}</td><td class="r num">${x.ok}/${x.ok + x.no} · ${pct(x.ok, x.ok + x.no)}</td><td>${linhaEvol(x.ses)}</td><td>${tr.length ? tr.slice(0, 3).map(z => `<span class="tag">${/^\d+$/.test(String(z.v)) ? cor(z.v) : esc(z.v || 'em branco')} ×${z.n}</span>`).join(' ') : '<span class="leg">—</span>'}</td><td class="r num">${tempo(x.tempo / (x.ok + x.no))}</td></tr>`; }).join('')}</table>`));
+      const nums = todos.filter(n => filtroNum === 'todos' || (filtroNum === 'erros' ? an.nums[n].no > 0 : an.nums[n].no === 0));
+      const filtro = el('div', 'seg filtro');
+      [['todos', 'Todos'], ['erros', 'Só com erros'], ['acertos', 'Só acertos']].forEach(([v, l]) => filtro.appendChild(btn(l, () => { filtroNum = v; const novo = painelAnalise(an, titulo); box.replaceWith(novo); }, filtroNum === v ? 'on' : '', v === 'erros' ? 'Números em que ele errou alguma vez' : v === 'acertos' ? 'Números em que ele nunca errou' : 'Todos os números')));
+      const tab = el('div', 'tabela', nums.length ? `<table><tr><th>Número</th><th class="r">Acertos</th><th>Evolução</th><th>Confunde com</th><th class="r">Tempo</th></tr>${nums.map(n => { const x = an.nums[n], tr = trocasDe(n); return `<tr><td class="n"><button type="button" class="btn-num" data-n="${n}" data-tip="Ver o ${n} em detalhe">${cor(n)}</button></td><td class="r num" data-tip="${x.ok} certas de primeira em ${x.ok + x.no} questões">${x.ok}/${x.ok + x.no} · ${pct(x.ok, x.ok + x.no)}</td><td>${linhaEvol(x.ses)}</td><td>${tr.length ? '<div class="pilulas">' + tr.slice(0, 3).map(z => `<span class="tag" data-tip="Era ${n}, escreveu ${esc(z.v || 'em branco')} · ${z.n} ${z.n > 1 ? 'vezes' : 'vez'}${z.ult ? ' · última ' + dataH(z.ult) : ''}">${/^\d+$/.test(String(z.v)) ? cor(z.v) : esc(z.v || 'em branco')}${z.n > 1 ? ` <b class="vezes">(x${z.n})</b>` : ''}</span>`).join('') + '</div>' : '<span class="leg">—</span>'}</td><td class="r num" data-tip="Tempo médio por questão com o ${n}">${tempo(x.tempo / (x.ok + x.no))}</td></tr>`; }).join('')}</table>` : '<div class="leg">Nenhum número neste filtro.</div>');
+      tab.querySelectorAll('.btn-num').forEach(b => b.onclick = () => detalheNumero(Number(b.dataset.n), an, titulo ? null : adulto));
+      box.appendChild(secao(k + 'nums', 'Por número', 'Quanto acerta cada número, a evolução registro a registro e com o que ele confunde. Toque no número para ver em detalhe.', filtro, tab));
     }
     return box;
+  }
+  /* um número em detalhe: gráfico grande, cada registro e as questões (todas ou só as erradas) */
+  function detalheNumero(n, an, voltar, filtro) {
+    filtro = filtro || 'erros';
+    const GW = Math.max(300, Math.min(640, innerWidth - 90));
+    const x = an.nums[n], volta = voltar || (sessaoAberta ? () => relatorio(sessaoAberta) : adulto);
+    const regs = Object.values(x.ses).sort((a, b) => b.d - a.d);
+    const tab = el('div', 'tabela', `<table><tr><th>Data e hora</th><th>Tarefa</th><th class="r">Acertos</th><th class="r">Erros</th><th class="r">Tempo</th></tr>${regs.map(r => `<tr><td class="num">${dataH(r.d)}</td><td>${esc((tarefaS(r.s) || {}).nome || '')}</td><td class="r ok num">✓ ${r.ok}</td><td class="r no num">✗ ${r.q - r.ok}</td><td class="r num">${tempo(r.tempo / r.q)}</td></tr>`).join('')}</table>`);
+    const qs = x.qs.filter(q => filtro === 'todas' || q.r !== 'ok').sort((a, b) => b.s.inicio - a.s.inicio);
+    const seg = el('div', 'seg filtro');
+    [['erros', `Só onde errou (${x.qs.filter(q => q.r !== 'ok').length})`], ['todas', `Todas (${x.qs.length})`]].forEach(([v, l]) => seg.appendChild(btn(l, () => detalheNumero(n, an, voltar, v), filtro === v ? 'on' : '')));
+    const lista = el('div', 'qlista');
+    qs.forEach(q => {
+      const er = (q.p.erros || []).map(e => e.v), rot = q.r === 'ok' ? '✓ Acertou de primeira' : q.p.pulou ? '⤼ Pulou' : q.r === 'meio' ? '◐ Em parte' : q.p.ok ? '✓ Acertou depois de errar' : '✗ Errou';
+      const b = el('button', 'qitem r-' + q.r);
+      b.type = 'button'; b.dataset.tip = 'Abrir esta questão no registro completo';
+      b.innerHTML = `<span class="num">${dataH(q.s.inicio)}</span><span>${esc((tarefaS(q.s) || {}).nome || '')} · questão ${q.i + 1}<small>${esc(q.pg.t || tipoDe(q.pg))}</small></span><span class="res">${rot}</span><span class="tags">${er.length ? er.map(v => `<span class="tag" data-tip="Resposta errada">${/^\d+$/.test(String(v)) ? cor(v) : esc(v || 'em branco')}</span>`).join(' ') : ''}</span>`;
+      b.onclick = () => registro(q.s, Math.floor(q.i / 4), 'todas');
+      lista.appendChild(b);
+    });
+    if (!qs.length) lista.appendChild(el('div', 'leg', 'Nenhuma questão errada com este número. 🎉'));
+    const tr = Object.values(an.trocas).filter(z => z.e === n).sort((a, b) => b.n - a.n);
+    paginaAdt(btn('← Voltar', volta), el('div', 'panel', `<div class="sobre">Por número</div><h2 class="n-grande">${cor(n)}</h2><div class="kpis">${kpi(x.ok + '/' + (x.ok + x.no), 'certas de primeira')}${kpi(pct(x.ok, x.ok + x.no), 'aproveitamento')}${kpi(regs.length, regs.length > 1 ? 'registros' : 'registro')}${kpi(tempo(x.tempo / (x.ok + x.no)), 'tempo por questão')}</div>${tr.length ? '<div class="leg pilulas">Confunde com: ' + tr.map(z => `<span class="tag" data-tip="${z.n} ${z.n > 1 ? 'vezes' : 'vez'}${z.ult ? ' · última ' + dataH(z.ult) : ''}">${/^\d+$/.test(String(z.v)) ? cor(z.v) : esc(z.v || 'em branco')}${z.n > 1 ? ` <b class="vezes">(x${z.n})</b>` : ''}</span>`).join('') + '</div>' : ''}`),
+      el('div', 'panel', '<h3>Evolução</h3><div class="leg">Cada ponto é um registro. Verde = acertou tudo, amarelo = parte, vermelho = errou tudo. Passe o mouse ou toque no ponto para ver data, hora e acertos.</div>' + grafico(x.ses, GW, Math.round(GW * (GW < 500 ? .75 : .36)), true)),
+      secao('det-regs', 'Cada registro', '', tab),
+      el('div', 'panel', '<h3>Questões</h3>'), seg, lista, btn('← Voltar', volta));
+    const p = document.querySelectorAll('.panel'); p[p.length - 1].append(seg, lista);
   }
   const abertos = {};
   function adulto() {
@@ -818,8 +882,7 @@
     lista.forEach(s => { const c = conta(s, tarefaS(s)); tot.ok += c.ok; tot.no += c.no + c.meio; tot.pend += c.pend; tot.q += c.ok + c.no + c.meio; tot.tempo += s.pg.reduce((a, p) => a + p.s, 0); });
     const resumo = el('div', 'kpis', kpi(lista.length, 'atividades feitas') + kpi(tot.q, 'questões respondidas') + kpi(pct(tot.ok, tot.q), 'acerto de primeira') + kpi(tot.pend, 'aguardando sua avaliação'));
     /* relatórios agrupados por tarefa: só as que já foram feitas; tocar abre os registros */
-    const porAtiv = el('div', 'panel');
-    porAtiv.innerHTML = '<h3>Relatórios por tarefa</h3><div class="leg">Toque numa tarefa para ver cada vez que ela foi feita. Nota de 0 a 10 = acertos de primeira sobre as questões respondidas.</div>';
+    const porAtiv = el('div', 'lista-tarefas');
     const grupos = [];
     lista.forEach(s => { const t = tarefaS(s), nome = (t.grupo ? t.grupo + ' · ' : '') + t.nome; let g = grupos.find(x => x.nome === nome); if (!g) grupos.push(g = { nome, ss: [] }); g.ss.push(s); });
     const nota = c => { const q = c.ok + c.no + c.meio; return q ? (Math.round((c.ok + c.meio / 2) / q * 100) / 10).toLocaleString('pt-BR') : '–'; };
@@ -837,10 +900,11 @@
       porAtiv.append(cab, regs);
     });
     if (!grupos.length) porAtiv.appendChild(el('div', 'leg', 'Ainda não há nenhuma tarefa feita.'));
+    const secAtiv = secao('g-tarefas', 'Relatórios por tarefa', 'Toque numa tarefa para ver cada vez que ela foi feita. Nota de 0 a 10 = acertos de primeira sobre as questões respondidas.', porAtiv);
     const login = el('div', 'panel');
     if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
     if (user) login.lastChild.append(btn('Sincronizar agora', async () => { await sync(); adulto(); }), btn('Sair da conta', async () => { persist(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
-    pagina(el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todas as pessoas)' : 'Resumo'), resumo, painelAnalise(an), porAtiv,
+    paginaAdt(el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todas as pessoas)' : 'Resumo'), resumo, painelAnalise(an), secAtiv,
       btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
   /* impressão em preto e branco de uma tarefa inteira */
@@ -878,12 +942,13 @@
     const cab = el('div', 'panel', `<div class="sobre">${esc(t.grupo || '')}</div><h2>${esc(t.nome)}</h2><div class="leg">${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · tempo total ${tempo(total)}${s.fim ? '' : ' · não terminou'}</div><div class="tags">${s._dono ? `<span class="tag quem">${esc(s.autor || 'Outra pessoa')}</span>` : ''}${rotModo(s)}</div>`);
     const kp = el('div', 'kpis', kpi(c.ok, 'acertos de primeira') + kpi(c.no + c.meio, 'erros') + kpi(pct(c.ok, feitas), 'aproveitamento') + kpi(c.pend, 'aguardando sua avaliação') + kpi(tempo(feitas ? total / feitas : 0), 'tempo por questão'));
     const W = Math.max(...s.pg.map(p => p.s), 1);
-    const tempos = el('div', 'panel', '<h3>Tempo por questão</h3><div class="leg">Cada barra é uma questão. Altura = tempo; cor = resultado (verde acertou, vermelho errou, lilás aguardando você, cinza não feita).</div>');
+    const tempos = el('div', 'tempos');
     const g = el('div', 'tbar');
     s.pg.forEach((p, i) => { const r = resultado(t.paginas[i], p, s), b = el('button', 'tb r-' + (r || 'vazio'), `<i style="height:${Math.max(3, p.s / W * 100)}%"></i><span class="num">${i + 1}</span>`); b.dataset.tip = `${i + 1}. ${tipoDe(t.paginas[i])} · ${tempo(p.s)} · ${ROT[r]}`; b.onclick = () => registro(s, Math.floor(i / 4), 'todas'); g.appendChild(b); });
     const lentas = s.pg.map((p, i) => [i, p.s]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
     tempos.append(g, el('div', 'leg', lentas.length ? 'Mais demoradas: ' + lentas.map(([i, x]) => `<span class="tag">${i + 1}. ${esc(tipoDe(t.paginas[i]))} · ${tempo(x)}</span>`).join(' ') : ''));
-    pagina(btn('← Área do adulto', adulto), cab, kp, tempos, painelAnalise(analisa([s]), 'Resumo por tipo de questão'),
+    const secTempo = secao('r-tempo', 'Tempo por questão', 'Cada barra é uma questão. Altura = tempo; cor = resultado (verde acertou, vermelho errou, lilás aguardando você, cinza não feita). Passe o mouse para ver detalhes.', tempos);
+    paginaAdt(btn('← Área do adulto', adulto), cab, kp, secTempo, painelAnalise(analisa([s]), 'Resumo por tipo de questão'),
       btn('📋 Registro completo: cada questão e como ele respondeu', () => registro(s, 0, 'todas'), 'big pri'),
       el('h2', '', 'Observação geral'), campoNota(s, 'nota', 'notaD', 'Como foi a atividade?'),
       !s._dono || admin ? btn('Apagar este registro', () => { if (confirm('Apagar este registro?')) { s.apagada = 1; salvar(s); adulto(); } }, 'danger') : null, btn('← Área do adulto', adulto));
@@ -914,7 +979,7 @@
     const pager = el('div', 'pager');
     const ant = btn('‹', () => registro(s, pag - 1, filtro), 'icon', 'Anteriores'), prox = btn('›', () => registro(s, pag + 1, filtro), 'icon', 'Próximas'); ant.disabled = !pag; prox.disabled = pag >= paginas - 1;
     pager.append(ant, el('span', 'num', idx.length ? `${pag * POR + 1}–${Math.min(idx.length, pag * POR + POR)} de ${idx.length}` : 'Nenhuma'), prox);
-    pagina(btn('← Resumo do registro', () => relatorio(s)), el('div', 'panel', `<div class="sobre">${esc(t.grupo || '')}</div><h2>${esc(t.nome)} · registro completo</h2><div class="leg">${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</div>`), filtros, pager, grade, pager.cloneNode(false), btn('← Resumo do registro', () => relatorio(s)));
+    paginaAdt(btn('← Resumo do registro', () => relatorio(s)), el('div', 'panel', `<div class="sobre">${esc(t.grupo || '')}</div><h2>${esc(t.nome)} · registro completo</h2><div class="leg">${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</div>`), filtros, pager, grade, pager.cloneNode(false), btn('← Resumo do registro', () => relatorio(s)));
     const p2 = document.querySelectorAll('.pager')[1]; if (p2) { const a2 = btn('‹', () => registro(s, pag - 1, filtro), 'icon', 'Anteriores'), b2 = btn('›', () => registro(s, pag + 1, filtro), 'icon', 'Próximas'); a2.disabled = ant.disabled; b2.disabled = prox.disabled; p2.append(a2, el('span', 'num', pager.children[1].textContent), b2); }
   }
 
@@ -958,6 +1023,12 @@
     f.append(se, m, b); pagina(el('h1', '', 'Nova senha'), f);
   }
 
+  /* dica flutuante: mouse em [data-dica] (gráficos) e toque em qualquer dica no celular */
+  const dica = el('div', 'dica'); document.body.appendChild(dica); let dicaT = null;
+  const mostraDica = (alvoD, txt) => { dica.textContent = txt; dica.classList.add('on'); const r = alvoD.getBoundingClientRect(), w = dica.offsetWidth; dica.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; dica.style.top = (r.top - dica.offsetHeight - 8 < 8 ? r.bottom + 8 : r.top - dica.offsetHeight - 8) + 'px'; };
+  document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const a = e.target.closest && e.target.closest('[data-dica]'); if (a) mostraDica(a, a.dataset.dica); else dica.classList.remove('on'); });
+  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const a = e.target.closest && e.target.closest('[data-dica],body.adt [data-tip]'); clearTimeout(dicaT); if (!a) return dica.classList.remove('on'); mostraDica(a, a.dataset.dica || a.dataset.tip); dicaT = setTimeout(() => dica.classList.remove('on'), 2500); });
+  addEventListener('scroll', () => dica.classList.remove('on'), true);
   addEventListener('pagehide', persist);
   if (!sb) { usar(null); inicio(); } // sem internet: funciona só no aparelho
   else {

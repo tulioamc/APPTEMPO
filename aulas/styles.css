@@ -371,7 +371,53 @@ body.calmo .saco *{transition-duration:.2s!important;transition-delay:0s!importa
 .btn.teste small{font-size:13px;font-weight:400;color:var(--fg-2)}
 .btn.teste.on{background:#E9D4FA;color:var(--fg)}
 .btn.teste.on small{color:var(--fg-2)}
+<<<<<<< Updated upstream
 .album-temas{display:flex;flex-direction:column;gap:20px}
 .tema{display:flex;flex-direction:column;gap:10px}
 .tema h2{display:flex;align-items:center;gap:8px;font-size:22px;padding:0 4px}
 .tema h2 .tag{background:var(--surface);font-size:13px}
+=======
+
+/* seções que abrem e fecham */
+.secao{gap:0}
+.secao .cab-sec{background:transparent!important;justify-content:space-between;padding:0;min-height:36px;width:100%;font-size:17px;text-align:left}
+.secao .cab-sec .chev{width:30px;height:30px;border-radius:50%;aspect-ratio:1;flex-shrink:0;background:var(--surface-2);display:flex;align-items:center;justify-content:center;transition:transform .15s;transform:rotate(180deg)}
+.secao .cab-sec:hover .chev{background:var(--surface-3)}
+.secao.fechada .cab-sec .chev{transform:none}
+.secao .corpo-sec{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.secao.fechada .corpo-sec{display:none}
+.lista-tarefas{display:flex;flex-direction:column;gap:10px}
+.seg.filtro{align-self:flex-start;background:var(--surface-2)}
+.seg.filtro .btn{flex:0 0 auto;font-size:13px;min-height:32px;padding:4px 14px}
+/* pílulas de exemplo mais espaçadas; contagem (x2) em vermelho */
+.pilulas{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:2px 0}
+.pilulas .tag{padding:4px 12px;font-size:13px}
+.vezes{color:#E5484D;font-weight:600}
+/* gráfico de evolução com pontos coloridos */
+.spark .pt .v{fill:#121212}
+.spark .pt.ok .v{fill:#77DB89;stroke:#121212;stroke-width:1.5}
+.spark .pt.meio .v{fill:#FBE7A6;stroke:#121212;stroke-width:1.5}
+.spark .pt.no .v{fill:#E5484D;stroke:#121212;stroke-width:1.5}
+.spark .pt{cursor:pointer}
+.spark .pt:hover .v{r:6}
+.spark.grande{width:100%;height:auto;display:block}
+.spark.grande .pt:hover .v{r:8}
+.btn-num{border:0;background:transparent;padding:2px 8px;border-radius:12px;font:inherit;cursor:pointer}
+.btn-num:hover{background:var(--surface-3)}
+.n-grande{font-size:64px;line-height:1}
+.qlista{display:flex;flex-direction:column;gap:8px}
+.qitem{display:grid;grid-template-columns:150px 1fr auto;gap:4px 14px;align-items:center;text-align:left;border:0;border-radius:20px;background:#fff;padding:12px 16px;font:inherit;cursor:pointer}
+.qitem:hover{background:var(--surface-3)}
+.qitem small{display:block;color:var(--fg-2);font-size:12px}
+.qitem .res{font-weight:600;font-size:13px}
+.qitem.r-ok .res{color:var(--ok-ink,#1d7a35)}
+.qitem.r-no .res{color:#E5484D}
+.qitem .tags{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.qitem .tags:empty{display:none}
+@media (max-width:600px){.qitem{grid-template-columns:1fr auto}.qitem>.num{grid-column:1/-1;font-size:12px;color:var(--fg-2)}}
+/* dica flutuante (gráficos e toque no celular) */
+.dica{position:fixed;z-index:200;background:var(--fg);color:#fff;font-size:12px;font-weight:500;padding:6px 12px;border-radius:12px;pointer-events:none;opacity:0;transition:opacity .12s;max-width:min(320px,90vw)}
+.dica.on{opacity:1}
+/* o atributo hidden estava perdendo para display:flex (por isso as tarefas abertas não fechavam) */
+[hidden]{display:none!important}
+>>>>>>> Stashed changes
