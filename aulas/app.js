@@ -381,6 +381,14 @@
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol || .16, t0 + .012); g.gain.exponentialRampToValueAtTime(.0008, t0 + d);
     o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + d + .05);
   }
+  /* erro: um "pêeeem" suave e curtinho (onda senoidal, desce um pouco), para não assustar */
+  function somErro() {
+    const a = audio(); if (!a) return; const t0 = a.currentTime + .02, o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+    o.type = 'sine'; o.frequency.setValueAtTime(330, t0); o.frequency.exponentialRampToValueAtTime(247, t0 + .5);
+    f.type = 'lowpass'; f.frequency.value = 900;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.12, t0 + .06); g.gain.setValueAtTime(.12, t0 + .2); g.gain.exponentialRampToValueAtTime(.0008, t0 + .6);
+    o.connect(f); f.connect(g); g.connect(master); o.start(t0); o.stop(t0 + .65);
+  }
   /* "tchic" da tesoura: um sopro de ruído curto */
   function somCorte() {
     const a = audio(); if (!a) return; const n = Math.floor(a.sampleRate * .16), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
@@ -499,7 +507,7 @@
     /* revelação em 3 tempos: carta de costas (ele toca para virar) → sombra com rufar de tambor → cor, música e confetes */
     function revela() {
       o.innerHTML = ''; o.classList.add('revela');
-      const calmo = !!cfg.calmo, raios = el('div', 'raios'), card = el('div', 'grande misterio');
+      const calmo = !!cfg.calmo, raios = el('div', 'raios'), card = el('div', 'grande misterio sombra'); /* já nasce escura: a cor só aparece na revelação */
       card.innerHTML = `<div class="virar"><div class="frente">${figHTML(k, 'nova')}</div><div class="verso">${VERSO}</div></div>`;
       card.dataset.tip = 'Toque para virar';
       const tit = el('h1', '', 'Quem será? 🤔'), sub = el('div', 'q menor', 'Toque na figurinha para virar');
@@ -605,17 +613,35 @@
     const rev = paraRevisar(m), revAberta = abertaDe('rev-' + m.id);
     const bRev = revAberta ? btn(`🔁 Revisão<small>continuar da questão ${revAberta.at + 1}</small>`, () => { S = revAberta; aula(); }, 'big rev')
       : rev.length ? btn(`🔁 Revisão<small>${rev.length} questões para treinar de novo</small>`, () => preparar({ id: 'rev-' + m.id, grupo: 'Revisão', nome: 'Revisão', sub: 'o que precisa treinar', paginas: rev }), 'big rev') : null;
-    const grupos = [];
-    m.tarefas.forEach(t => { let g = grupos.find(x => x.nome === t.grupo); if (!g) grupos.push(g = { nome: t.grupo, ts: [] }); g.ts.push(t); });
-    const blocos = grupos.map((g, gi) => {
-      const box = el('div', 'grupo c' + (gi % 4)); box.appendChild(el('h2', '', esc(g.nome)));
-      g.ts.forEach(t => {
-        const ab = abertaDe(t.id), feitas = sessoes.filter(s => s.tarefa === t.id && s.fim && !s.apagada).length;
-        box.appendChild(btn(`<b>${esc(t.nome)}</b><small>${esc(t.sub)} · ${t.paginas.length} questões${ab ? ' · continuar da questão ' + (ab.at + 1) : feitas ? ' · feita ' + feitas + 'x' : ''}</small>`, () => ab ? (S = ab, aula()) : preparar(t), 'parte'));
+    const tarefaBtn = t => { const ab = abertaDe(t.id), feitas = sessoes.filter(s => s.tarefa === t.id && s.fim && !s.apagada).length, nm = t.nome === 'Atividade completa' ? t.grupo : `${t.grupo} · ${t.nome}`;
+      return btn(`<b>${esc(nm)}</b><small>${esc(t.sub)} · ${t.paginas.length} questões${ab ? ' · continuar da questão ' + (ab.at + 1) : feitas ? ' · feita ' + feitas + 'x' : ''}</small>`, () => ab ? (S = ab, aula()) : preparar(t), 'parte'); };
+    const abre = (chave, def) => { cfg.temas = cfg.temas || {}; return cfg.temas[chave] != null ? cfg.temas[chave] : !!def; };
+    /* cabeçalho com chevron: toque abre e fecha, e o aparelho lembra */
+    const cabeca = (chave, txt, leg, corpo, cls) => {
+      const o = abre(chave), cab = btn(`<span class="nm"><b>${txt}</b><small>${leg}</small></span><span class="chev" aria-hidden="true">⌄</span>`, null, cls + (o ? ' aberta' : ''), 'Abrir ou fechar');
+      corpo.hidden = !o;
+      cab.onclick = () => { const v = corpo.hidden; corpo.hidden = !v; cfg.temas[chave] = v; salvaCfg(); cab.classList.toggle('aberta', v); };
+      return cab;
+    };
+    const TEMAS = (window.TEMAS || {})[m.id];
+    const porId = id => m.tarefas.find(t => t.id === id);
+    let blocos;
+    if (TEMAS) blocos = TEMAS.map((tm, ti) => {
+      const box = el('div', 'grupo tema c' + (ti % 4)), cx = el('div', 'tema-corpo'), todas = tm.subs.flatMap(sb2 => sb2.ids.map(porId).filter(Boolean));
+      box.append(cabeca('t-' + tm.nome, `${tm.icone || ''} ${esc(tm.nome)}`, `${todas.length} ${todas.length === 1 ? 'tarefa' : 'tarefas'}${tm.sub ? ' · ' + esc(tm.sub) : ''}`, cx, 'tema-cab'), cx);
+      tm.subs.forEach(sb2 => {
+        const ts = sb2.ids.map(porId).filter(Boolean);
+        if (!sb2.nome) { ts.forEach(t => cx.appendChild(tarefaBtn(t))); return; }
+        const sc = el('div', 'sub-corpo'), sw = el('div', 'subtema');
+        if (ts.length) ts.forEach(t => sc.appendChild(tarefaBtn(t))); else sc.appendChild(el('div', 'leg', 'Em breve'));
+        sw.append(cabeca('s-' + tm.nome + '-' + sb2.nome, esc(sb2.nome), ts.length ? `${ts.length} ${ts.length === 1 ? 'tarefa' : 'tarefas'}` : 'em breve', sc, 'sub-cab'), sc); cx.appendChild(sw);
       });
       return box;
     });
-    pagina(el('h1', '', m.nome), bRev, ...blocos, m.tarefas.length ? null : el('h1', '', 'Em breve'), btn('← Voltar', inicio, 'big'));
+    else { const grupos = [];
+    m.tarefas.forEach(t => { let g = grupos.find(x => x.nome === t.grupo); if (!g) grupos.push(g = { nome: t.grupo, ts: [] }); g.ts.push(t); });
+    blocos = grupos.map((g, gi) => { const box = el('div', 'grupo c' + (gi % 4)); box.appendChild(el('h2', '', esc(g.nome))); g.ts.forEach(t => box.appendChild(tarefaBtn(t))); return box; }); }
+    pagina(el('h1', '', m.nome), bRev, ...blocos, m.tarefas.length ? null : el('h1', '', 'Em breve'), user && membro ? btn('💡 Sugerir atividade', () => abreSugAtividade(m), 'big sugat', 'Mandar uma ideia de atividade, com PDF, imagem ou vídeo') : null, btn('← Voltar', inicio, 'big'));
   }
   /* antes de começar: aula ou prova, assistido ou sozinho, com ou sem lápis */
   function preparar(t, opIn) {
@@ -650,7 +676,7 @@
       grupo('tam', 'Qual tamanho?', [['normal', '📚 Normal', () => `Normal: todas as ${base().length} questões.`], ['curta', '⚡ Curta', () => `Curta: metade das questões, total de ${Math.ceil(base().length / 2)} questões. Ideal para dias mais cansados.`]]),
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
       grupo('assist', 'Quem está junto?', [['sozinho', '🙋 Sozinho', 'Sozinho: ele faz sem ajuda. Fica anotado no relatório.'], ['assistido', '🧑‍🏫 Assistido', 'Assistido: um adulto está do lado ajudando. Fica anotado no relatório.']]),
-      grupo('lapis', 'Tem lápis digital?', [['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.'], ['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.']]),
+      t.paginas.some(precisaLapis) ? grupo('lapis', 'Tem lápis digital?', [['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.'], ['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.']]) : null,
       grupo('dica', 'Modo dica/divertido?', [['sim', '✨ Ativado', 'Ativado: contagem em voz alta, dicas que tremem, vai-um espacial e estrelinhas.'], ['nao', '🔕 Desativado', 'Desativado: sem dicas nem brincadeiras, só a questão.']]),
       user ? grupo('quem', 'Vale como registro?', [['rafael', '👦 RAFAEL', 'RAFAEL: conta como registro. Guarda acertos, erros e estrelas.'], ['adulto', '🧪 ' + esc(NOME) + ' (teste)', 'Modo teste: não registra acertos/erros nem estrelas.']]) : null,
       grupo('rit', 'Ele tomou ritalina hoje?', [['sim', '💊 Sim', 'Sim: fica anotado no relatório.'], ['nao', 'Não', 'Não: fica anotado no relatório.']]),
@@ -745,7 +771,7 @@
     const errou = (e, v) => {
       P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); salvar(S);
       if (prova) { P.feito = 1; salvar(S); return ir(i + 1); }
-      balanca(); ocupado = true;
+      balanca(); somErro(); ocupado = true;
       setTimeout(() => { ocupado = false; if (escreve) { Object.keys(P.a).forEach(k => delete P.a[k]); ui.muda(); const pr = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (pr) marca(pr.dataset.k); } desenhaNav(); }, 650);
     };
     /* Concluir: só aqui a resposta é conferida (evita chutar até acertar) */
@@ -1023,6 +1049,33 @@
       el('div', 'panel', '<h3>Questões</h3>'), seg, lista, btn('← Voltar', volta));
     const p = document.querySelectorAll('.panel'); p[p.length - 1].append(seg, lista);
   }
+  function painelAtividades() {
+    const corpo = el('div', 'sug-lista', '<div class="leg">Carregando...</div>');
+    const sec = secao('g-atv', admin ? '📚 Sugestões de atividade' : '📚 Minhas ideias de atividade', admin ? 'Ideias que as pessoas mandaram, com os arquivos. Marque "Já virou atividade" quando transformar em tarefa.' : 'O que você sugeriu. O Tulio vê e transforma em atividade.', corpo);
+    const abre = async a => { const u = await sb.storage.from('aulas-anexos').createSignedUrl(a.path, 3600); if (u.error) return alert('Não consegui abrir: ' + u.error.message); window.open(u.data.signedUrl, '_blank'); };
+    const item = x => {
+      const c = el('div', 'sug-item' + (x.status === 'feita' ? ' feita' : ''));
+      c.innerHTML = `<div class="cab"><b>${esc(x.autor)}</b><span class="num">${dataH(x.criada_em)}</span><span class="tag">${x.status === 'feita' ? '✓ Já virou atividade' : 'Nova ideia'}</span></div><div class="txt">${esc(x.texto)}</div>${(x.contexto || {}).tarefa ? `<div class="leg">Matéria: ${esc(x.contexto.tarefa)}</div>` : ''}`;
+      const an = el('div', 'anexos'); (x.anexos || []).forEach(a => { const l = el('div', 'anexo', `<span>${/^video/.test(a.tipo) ? '🎬' : /^image/.test(a.tipo) ? '🖼' : '📄'}</span><b>${esc(a.nome)}</b><small>${tamTxt(a.tam || 0)}</small>`); l.appendChild(btn('Abrir', () => abre(a), 'sm', 'Abrir em outra aba')); an.appendChild(l); });
+      const ac = el('div', 'linha'), meu = x.user_id === user.id;
+      if (meu) ac.append(btn('✏️ Editar texto', async () => { const n = prompt('Editar a sugestão:', x.texto); if (n == null || !n.trim()) return; await sb.from('aulas_sugestoes').update({ texto: n.trim() }).eq('id', x.id); carrega(); }, 'sm'));
+      if (meu && !admin) ac.append(btn('Excluir', async () => { if (!confirm('Excluir esta sugestão e os arquivos?')) return; if ((x.anexos || []).length) await sb.storage.from('aulas-anexos').remove(x.anexos.map(a => a.path)); await sb.from('aulas_sugestoes').delete().eq('id', x.id); carrega(); }, 'sm danger'));
+      if (admin) {
+        if (x.status !== 'feita') ac.append(btn('✓ Já virou atividade', async () => { await sb.from('aulas_sugestoes').update({ status: 'feita', decidida_em: new Date().toISOString() }).eq('id', x.id); carrega(); }, 'sm pri'));
+        ac.append(btn('Apagar', async () => { if (!confirm('Apagar esta ideia e os arquivos?')) return; if ((x.anexos || []).length) await sb.storage.from('aulas-anexos').remove(x.anexos.map(a => a.path)); await sb.from('aulas_sugestoes').delete().eq('id', x.id); carrega(); }, 'sm danger'));
+      }
+      c.append(an, ac); return c;
+    };
+    const carrega = async () => {
+      const r = await sb.from('aulas_sugestoes').select('id,user_id,autor,texto,contexto,status,criada_em,anexos').eq('tipo', 'atividade').order('criada_em', { ascending: false }).limit(300);
+      corpo.innerHTML = '';
+      if (r.error) { corpo.appendChild(el('div', 'leg', 'Não consegui carregar: ' + r.error.message)); return; }
+      const novas = r.data.filter(x => x.status !== 'feita').length, t = sec.querySelector('.cab-sec b'); if (t) t.textContent = (admin ? '📚 Sugestões de atividade' : '📚 Minhas ideias de atividade') + (admin && novas ? ` (${novas} novas)` : '');
+      if (!r.data.length) corpo.appendChild(el('div', 'leg', 'Ainda não há ideias. Use "Sugerir atividade" dentro de cada matéria.'));
+      r.data.forEach(x => corpo.appendChild(item(x)));
+    };
+    carrega(); return sec;
+  }
   function painelSugestoes() {
     const corpo = el('div', 'sug-lista', '<div class="leg">Carregando...</div>');
     const sec = secao('g-sug', admin ? '💡 Sugestões de melhoria' : '💡 Minhas sugestões', admin ? 'As de outras pessoas ficam em "Para aprovar" até você publicar no banco. As suas já entram direto no banco.' : 'O que você sugeriu. Quando o Tulio aprovar, entra no banco de sugestões.', corpo);
@@ -1048,7 +1101,7 @@
       c.append(acoes, img); return c;
     };
     const carrega = async () => {
-      const r = await sb.from('aulas_sugestoes').select('id,autor,texto,contexto,status,criada_em').order('criada_em', { ascending: false }).limit(300);
+      const r = await sb.from('aulas_sugestoes').select('id,autor,texto,contexto,status,criada_em').eq('tipo', 'melhoria').order('criada_em', { ascending: false }).limit(300);
       if (r.error) { corpo.innerHTML = '<div class="leg">Não consegui carregar as sugestões: ' + esc(r.error.message) + '</div>'; return; }
       corpo.innerHTML = '';
       const pend = r.data.filter(x => x.status === 'pendente').length, t = sec.querySelector('.cab-sec b');
@@ -1096,7 +1149,7 @@
     if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
     if (user) login.lastChild.append(btn('Sair da conta', async () => { persist(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
     paginaAdt(el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, painelAnalise(an), painelHorario(lista), secAtiv,
-      sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
+      sb && user ? painelAtividades() : null, sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
   /* impressão em preto e branco de uma tarefa inteira */
   function imprimir(t) {
@@ -1254,6 +1307,43 @@
       const r = await sb.from('aulas_sugestoes').insert({ user_id: user.id, autor: nomeUser(), texto, print, contexto: ctx, status: admin ? 'publicada' : 'pendente' });
       if (r.error) { m.textContent = 'Não consegui enviar: ' + r.error.message; enviar.disabled = false; return; }
       m.textContent = admin ? '✓ Guardada no banco de sugestões.' : '✓ Enviada! O Tulio vai ver e aprovar.'; setTimeout(fecha, 1600);
+    };
+    fundo.appendChild(f); document.body.appendChild(fundo); tx.focus();
+  }
+  /* sugerir atividade: texto + PDF, imagens e vídeos (guardados no armazenamento privado aulas-anexos) */
+  const tamTxt = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const ehOk = f => /^(application\/pdf|image\/|video\/)/.test(f.type) || /\.(pdf|jpe?g|png|webp|gif|heic|mp4|mov|webm)$/i.test(f.name);
+  const MAX_ANEXO = 50 * 1048576;
+  function abreSugAtividade(m) {
+    if (!user || !membro || sugAberta) return;
+    sugAberta = true; pausado = true; sugBtn.hidden = true;
+    const fundo = el('div', 'sug-fundo'), f = el('form', 'panel sug'), arqs = [];
+    const tx = el('textarea', 'input'); tx.rows = 5; tx.maxLength = 3000; tx.placeholder = 'Que atividade você imagina? Conte do seu jeito (assunto, número de questões, o que ele precisa treinar...).';
+    const inp = el('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'application/pdf,image/*,video/*'; inp.hidden = true;
+    const lista = el('div', 'anexos'), m1 = el('div', 'leg msg'), enviar = btn('Enviar sugestão', null, 'pri'); enviar.type = 'submit';
+    const desenha = () => { lista.innerHTML = ''; arqs.forEach((a, i) => { const l = el('div', 'anexo', `<span>${/^video/.test(a.type) ? '🎬' : /^image/.test(a.type) ? '🖼' : '📄'}</span><b>${esc(a.name)}</b><small>${tamTxt(a.size)}</small>`); l.appendChild(btn('✕', () => { arqs.splice(i, 1); desenha(); }, 'icon sm', 'Tirar este arquivo')); lista.appendChild(l); }); };
+    inp.onchange = () => { const ruins = []; [...inp.files].forEach(a => { if (!ehOk(a)) ruins.push(a.name + ' (só PDF, imagem ou vídeo)'); else if (a.size > MAX_ANEXO) ruins.push(a.name + ' (passa de 50 MB)'); else arqs.push(a); }); inp.value = ''; m1.textContent = ruins.length ? 'Não entraram: ' + ruins.join('; ') : ''; desenha(); };
+    const fecha = () => { fundo.remove(); removeEventListener('keydown', tEsc, true); sugAberta = false; pausado = false; mostraSug(); };
+    const tEsc = e => { if (e.key === 'Escape') { e.stopPropagation(); fecha(); } };
+    addEventListener('keydown', tEsc, true);
+    f.append(el('h2', '', '💡 Sugerir atividade'), el('div', 'leg', `Matéria: ${esc(m.nome)}. A ideia fica guardada para o Tulio ver e transformar em atividade.`), tx,
+      btn('📎 Anexar PDF, imagem ou vídeo', () => inp.click(), '', 'Escolher arquivos (até 50 MB cada)'), inp, lista, m1,
+      (() => { const l = el('div', 'linha'); l.append(btn('Cancelar', fecha, ''), enviar); return l; })());
+    f.onsubmit = async ev => {
+      ev.preventDefault(); const texto = tx.value.trim();
+      if (!texto && !arqs.length) { m1.textContent = 'Escreva a ideia ou anexe um arquivo.'; return tx.focus(); }
+      enviar.disabled = true; const anexos = [];
+      for (let i = 0; i < arqs.length; i++) {
+        const a = arqs[i]; m1.textContent = `Enviando arquivo ${i + 1} de ${arqs.length}...`;
+        const path = `${user.id}/${Date.now()}-${i}-${a.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\-]+/g, '_')}`;
+        const up = await sb.storage.from('aulas-anexos').upload(path, a, { contentType: a.type || undefined });
+        if (up.error) { m1.textContent = `Não consegui enviar "${a.name}": ${up.error.message}`; enviar.disabled = false; return; }
+        anexos.push({ path, nome: a.name, tipo: a.type, tam: a.size });
+      }
+      m1.textContent = 'Guardando...';
+      const r = await sb.from('aulas_sugestoes').insert({ user_id: user.id, autor: nomeUser(), texto: texto || '(só anexos)', contexto: { tela: 'Sugerir atividade', tarefa: m.nome }, status: 'publicada', tipo: 'atividade', anexos });
+      if (r.error) { m1.textContent = 'Não consegui enviar: ' + r.error.message; enviar.disabled = false; return; }
+      m1.textContent = '✓ Enviada! O Tulio vai ver.'; setTimeout(fecha, 1500);
     };
     fundo.appendChild(f); document.body.appendChild(fundo); tx.focus();
   }

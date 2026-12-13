@@ -566,3 +566,23 @@ body:has(.entrar) .sug-btn,body:has(.entrar) .div-btn{display:none}
 @media(hover:hover){
   .sug-btn[data-tip]:hover::after,.div-btn[data-tip]:hover::after{background:#fff;color:#121212;box-shadow:0 6px 20px rgba(0,0,0,.28),0 1px 4px rgba(0,0,0,.2)}
 }
+
+.anexos{display:flex;flex-direction:column;gap:8px}
+.anexo{display:flex;align-items:center;gap:10px;background:var(--surface-2);border-radius:20px;padding:8px 12px;font-size:14px}
+.anexo b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.anexo small{color:var(--fg-2);font-size:12px}
+.sug-item.feita{opacity:.7}
+.btn.sugat{background:#E9D4FA}
+@media print{.btn.sugat{display:none}}
+
+/* temas e subtemas com chevron */
+.tema-cab,.sub-cab{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent!important;justify-content:space-between}
+.tema-cab .nm,.sub-cab .nm{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+.tema-cab b{font-size:24px}.sub-cab b{font-size:19px}
+.tema-cab small,.sub-cab small{font-size:13px;font-weight:500;color:var(--fg-2)}
+.tema-cab .chev,.sub-cab .chev{width:34px;height:34px;aspect-ratio:1;flex-shrink:0;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;transition:transform .2s;font-size:18px}
+.tema-cab.aberta .chev,.sub-cab.aberta .chev{transform:rotate(180deg)}
+.tema-corpo{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.subtema{background:rgba(255,255,255,.55);border-radius:20px;padding:6px 10px 10px}
+.sub-corpo{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.grupo.tema{padding:12px 16px}

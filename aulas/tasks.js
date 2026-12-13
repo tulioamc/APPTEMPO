@@ -99,4 +99,12 @@
     ] },
     { id: 'por', nome: 'PORTUGUÊS', tarefas: [] }
   ];
+  /* temas da Matemática: tema > (subtema) > tarefas. Para acrescentar uma tarefa, ponha o id dela em ids. */
+  window.TEMAS = {
+    mat: [
+      { nome: 'Números', icone: '🔢', sub: 'Dezenas, números trocados e leitura', subs: [{ nome: '', ids: ['m2', 'm3p1', 'm3p2', 'mdp1', 'mdp2'] }] },
+      { nome: 'Caligrafia', icone: '✏️', sub: 'Traçado e escrita dos algarismos', subs: [{ nome: '', ids: ['mtr'] }] },
+      { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1p1', 'm1p2', 'm1p3'] }, { nome: 'Subtração', ids: [] }, { nome: 'Multiplicação', ids: [] }] }
+    ]
+  };
 })();
