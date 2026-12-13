@@ -1,0 +1,50 @@
+/* Conteúdo das aulinhas. Cada página: {t: título, tipo, itens}. */
+(function () {
+  const sums = (t, list) => { const out = []; for (let i = 0; i < list.length; i += 4) out.push({ t, tipo: 'sum', itens: list.slice(i, i + 4).map(s => s.split('+').map(Number)) }); return out; };
+  const prob = (q, nums) => ({ t: 'Problema', tipo: 'problem', q, itens: [nums] });
+  const soma = [].concat(
+    sums('Somar', ['2+3','4+1','5+2','3+3','6+2','1+7','4+4','7+0','2+5','3+6','0+6','8+1','5+4','1+3','2+2']),
+    sums('Somar 2 algarismos', ['12+15','23+41','34+25','51+36','62+17']),
+    sums('Somar 3 algarismos', ['123+145','231+452','314+275','502+346','641+228']),
+    sums('Somar com reserva', ['5+7','8+4','9+6','6+6','7+8','9+9','4+8','3+9','8+7','5+6']),
+    sums('2 algarismos com reserva', ['18+15','27+34','36+27','45+38','19+19','28+46','57+25','39+42','66+18','47+29']),
+    sums('Somar 3 números', ['1+3+5','2+2+4','4+1+2','3+3+3']),
+    sums('3 números com reserva', ['5+6+2','7+4+3','8+5+4','9+3+6']),
+    sums('Somar 4 números', ['1+4+2+1','2+2+3+1','3+1+1+2','4+2+1+2']),
+    sums('4 números com reserva', ['4+5+3+2','6+4+2+3','7+3+5+1','5+5+4+2']),
+    [
+      prob('João tinha 3 maçãs e ganhou 4 laranjas. Quantas frutas ele tem?', [3, 4]),
+      prob('Ana tinha 23 figurinhas e ganhou 14. Quantas ela tem agora?', [23, 14]),
+      prob('A escola tem 142 meninos e 135 meninas. Quantos alunos são?', [142, 135]),
+      prob('Pedro tinha 8 carrinhos e ganhou 5. Quantos carrinhos ele tem?', [8, 5]),
+      prob('Bia leu 27 páginas ontem e 18 hoje. Quantas páginas ela leu?', [27, 18]),
+      prob('Na mesa há 2 copos, 3 pratos e 4 colheres. Quantos objetos são?', [2, 3, 4]),
+      prob('Lia comeu 7 uvas, depois 5 e depois 4. Quantas uvas ela comeu?', [7, 5, 4]),
+      prob('No parque há 3 cães, 2 gatos, 1 pato e 2 pássaros. Quantos bichos são?', [3, 2, 1, 2]),
+      prob('Davi juntou 6, 5, 3 e 4 moedas. Quantas moedas ele juntou?', [6, 5, 3, 4])
+    ]);
+  const n = [];
+  const P = (t, tipo, itens, extra) => n.push(Object.assign({ t, tipo, itens }, extra));
+  P('Conte e escreva o número', 'du', [12, 21, 20]);
+  P('Conte e escreva o número', 'du', [21, 20, 12]);
+  [12, 20, 21].forEach(v => P('Toque para pintar: barra = 10, bolinha = 1', 'paint', [v]));
+  const ch = (q, ok, a, b) => ({ q, ok, op: [a, b] });
+  P('Toque na resposta', 'choose', [ch('Qual tem 2 dezenas?', 21, 12, 21)], { blocos: true });
+  P('Toque na resposta', 'choose', [ch('Qual tem 2 unidades?', 12, 21, 12)], { blocos: true });
+  P('Toque na resposta', 'choose', [ch('Qual é o doze?', 12, 20, 12)], { blocos: true });
+  P('Toque na resposta', 'choose', [ch('Qual é o vinte e um?', 21, 12, 21)], { blocos: true });
+  P('Ouça e toque', 'hear', [{ ok: 12, op: [12, 20, 21] }, { ok: 20, op: [21, 12, 20] }, { ok: 21, op: [20, 21, 12] }]);
+  P('Ouça e toque', 'hear', [{ ok: 20, op: [21, 20, 12] }, { ok: 12, op: [12, 21, 20] }, { ok: 21, op: [20, 12, 21] }]);
+  P('Ligue o número ao nome', 'link', [[12, 20, 21], [20, 21, 12]], { nomes: true });
+  P('Ligue o desenho ao número', 'link', [[21, 12, 20], [12, 20, 21]], { desenho: true });
+  [12, 21, 20].forEach(v => P('Quanto dinheiro tem?', 'money', [v]));
+  P('Ouça e escreva', 'dictation', [12, 21]);
+  P('Ouça e escreva', 'dictation', [20, 12]);
+  P('Ouça e escreva', 'dictation', [21, 20]);
+  ['2', '5'].forEach(d => { P('Comece na bolinha e siga a seta', 'trace', [d], { modo: 'guia' }); P('Passe o lápis por cima', 'trace', [d], { modo: 'pontos' }); P('Agora escreva sozinho', 'trace', [d], { modo: 'livre' }); });
+
+  window.MATERIAS = [
+    { id: 'mat', nome: 'MATEMÁTICA', tarefas: [{ id: 'mat1', nome: 'Tarefa 1', sub: 'Somar', paginas: soma }, { id: 'mat2', nome: 'Tarefa 2', sub: '12, 20 e 21', paginas: n }] },
+    { id: 'por', nome: 'PORTUGUÊS', tarefas: [] }
+  ];
+})();
