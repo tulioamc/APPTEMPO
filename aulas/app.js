@@ -20,7 +20,7 @@
   const alvo = pg => ['du', 'paint', 'money', 'dictation', 'extenso'].includes(pg.tipo) ? pg.itens[0] : ['choose', 'hear'].includes(pg.tipo) ? pg.itens[0].ok : null;
   const resposta = pg => pg.tipo === 'sum' || pg.tipo === 'problem' ? pg.itens[0].reduce((a, b) => a + b) : alvo(pg);
   /* quem faz as tarefas é sempre o Rafa: estrelas somam os registros de todas as contas (o teste do adulto nunca entra na lista) */
-  const estrelas = () => sessoes.concat(outros).filter(s => !s.apagada && !s.teste && s.pg).reduce((a, s) => a + s.pg.filter(p => p.ok).length, 0);
+  const estrelas = () => sessoes.concat(outros).filter(s => !s.apagada && !s.teste && s.pg).reduce((a, s) => a + s.pg.filter(p => p.ok).length + (s.extras || 0), 0);
 
   /* ---------- dados: ficam no aparelho e, com login, sobem para o Supabase ---------- */
   /* cada conta tem sua própria lista no aparelho; 'aulas.sessoes' (sem conta) é adotada por quem entrar primeiro */
@@ -198,6 +198,7 @@
       const g = el('div', 'armada'); g.style.gridTemplateColumns = `auto repeat(${L}, var(--col))`;
       const cel = (cls, html) => g.appendChild(el('div', cls, html));
       cel('', ''); for (let c = L - 1; c >= 0; c--) cel('casa p' + c, CASA[c]);
+      if (ui && !ui.prova && diverte()) { cel('', ''); for (let c = L - 1; c >= 0; c--) { const v = el('div', 'vaium p' + c, esc(A['v' + c] || '')); v.dataset.v = c; g.appendChild(v); } }
       const temCel = Object.keys(A).some(k => /^s0c/.test(k)), antigo = !temCel && A.s0 ? String(A.s0).split('').reverse() : [];
       ns.forEach((n, j) => { cel('sinal', j === ns.length - 1 ? '+' : ''); const d = String(n).split('').reverse(); for (let c = L - 1; c >= 0; c--) cel('dig p' + c, d[c] || ''); });
       g.appendChild(el('div', 'traco'));
@@ -214,14 +215,25 @@
       /* dezenas (colunas de 10 quadrados) à esquerda, unidades (bolinhas do tamanho de um quadrado) à direita */
       const nb = pg.barras || 4, q = retrato ? (nb > 4 ? 30 : 40) : (nb > 6 ? 36 : 42);
       /* ao pintar: a forma treme e o algarismo certo do número pula (dezena -> algarismo da dezena; unidade -> algarismo da unidade) */
-      const ul = ui && ui.ultimo; if (ui) ui.ultimo = null;
+      const ul = ui && ui.ultimo, dica = !!ui && !ui.prova && diverte(); if (ui) ui.ultimo = null;
       const numEl = el('div', 'num', cor(pg.itens[0])); box.appendChild(numEl);
-      if (ul && ul.enche) { const dg = numEl.querySelector(ul.k[0] === 'b' ? '.p1' : '.p0'); if (dg) dg.classList.add('pula'); }
+      if (dica && ul && ul.enche) { const dg = numEl.querySelector(ul.k[0] === 'b' ? '.p1' : '.p0'); if (dg) dg.classList.add('pula'); }
+      /* dica: o algarismo da dezena (ou da unidade) fica tremendo até a quantidade pintada ficar certa */
+      if (dica) {
+        const alvoN = pg.itens[0], nbP = Array.from({ length: pg.barras || 4 }, (_, i) => A['b' + i]).filter(Boolean).length, nuP = Array.from({ length: 9 }, (_, i) => A['u' + i]).filter(Boolean).length;
+        const d1 = numEl.querySelector('.p1'), d0 = numEl.querySelector('.p0');
+        if (d1 && nbP !== Math.floor(alvoN / 10)) d1.classList.add('treme-dica');
+        if (d0 && nuP !== alvoN % 10) d0.classList.add('treme-dica');
+      }
       const w = el('div', 'pinta'), dz = el('div', 'dezenas'), un = el('div', 'unidades');
       dz.style.gap = q * .45 + 'px'; un.style.gap = q * .6 + 'px'; un.style.gridTemplateColumns = `repeat(3,${q}px)`; w.style.gap = q * 1.6 + 'px';
       const forma = (k, cls) => {
-        const b = el('button', 'shape ' + cls + (A[k] ? ' fill' : '') + (ul && ul.k === k ? ' tremeu' : ''));
-        if (ui) b.onclick = () => { A[k] = A[k] ? 0 : 1; if (A[k]) somPinta(k[0] === 'b', Object.keys(A).filter(x => A[x] && x[0] === k[0]).length); ui.ultimo = { k, enche: !!A[k] }; ui.muda(); };
+        const b = el('button', 'shape ' + cls + (A[k] ? ' fill' : '') + (dica && ul && ul.k === k ? ' tremeu' : ''));
+        if (ui) b.onclick = () => {
+          A[k] = A[k] ? 0 : 1;
+          if (A[k] && dica) { const nn = Object.keys(A).filter(x => A[x] && x[0] === k[0]).length; somPinta(k[0] === 'b', nn); if (!cfg.calmo) falar(extenso(k[0] === 'b' ? nn * 10 : nn)); }
+          ui.ultimo = { k, enche: !!A[k] }; ui.muda();
+        };
         return b;
       };
       for (let i = 0; i < nb; i++) { const b = forma('b' + i, 'bar10'); b.style.width = q + 'px'; b.style.height = q * 10 + 'px'; b.style.backgroundSize = `100% ${q}px`; dz.appendChild(b); }
@@ -309,7 +321,7 @@
   /* ---------- telas ---------- */
   let S = null, limpa = () => {};
   let emInicio = false;
-  function tela(node) { emInicio = false; document.body.classList.remove('adt'); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
+  function tela(node) { emInicio = false; document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag').forEach(x => x.remove()); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
   const paginaAdt = (...x) => { const w = pagina(...x); document.body.classList.add('adt'); return w; };
   function pagina(...x) { const s = el('div', 'scroll'), w = el('div', 'wrap'); w.append(...x.filter(Boolean)); s.appendChild(w); tela(s); return w; }
   function segura(label, fn) {
@@ -373,6 +385,23 @@
     [96, 100, 103, 108].forEach((m, k) => tom(m, 10 * b + .05 + k * .06, .35, 'sine', .035));
   }
   function somPinta(dezena, n) { if (dezena) { tom(52 + 3 * n, 0, .22, 'sine', .14); tom(64 + 3 * n, .04, .16, 'sine', .08); } else tom(71 + Math.min(n, 9), 0, .14, 'triangle', .12); }
+  /* modo divertido (botão ✨ no canto): dicas e brincadeiras; também some no modo calmo */
+  const diverte = () => cfg.divertido !== false && !cfg.calmo;
+  const ESTR = '<svg viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z"/></svg>';
+  const CORES_E = ['#FFD84D', '#FBE7A6', '#5B8DEF', '#E5484D', '#77DB89', '#FFFFFF'];
+  function estrelinhas(x, y, n, raio, grande) {
+    for (let i = 0; i < n; i++) {
+      const t = (grande ? 16 : 9) + Math.random() * (grande ? 16 : 8), e = el('div', 'fag', ESTR), ang = Math.random() * Math.PI * 2, d = raio * (.45 + Math.random() * .55), dx = Math.cos(ang) * d, dy = Math.sin(ang) * d, rot = (Math.random() - .5) * 360;
+      e.style.cssText = `left:${x}px;top:${y}px;width:${t}px;height:${t}px;color:${CORES_E[Math.floor(Math.random() * CORES_E.length)]}`;
+      document.body.appendChild(e);
+      const a = e.animate([{ transform: 'translate(-50%,-50%) scale(.2) rotate(0deg)', opacity: 1 }, { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1) rotate(${rot}deg)`, opacity: 1, offset: .55 }, { transform: `translate(calc(-50% + ${dx * 1.15}px),calc(-50% + ${dy * 1.15 + 28}px)) scale(.3) rotate(${rot * 1.5}deg)`, opacity: 0 }], { duration: 650 + Math.random() * 450, easing: 'cubic-bezier(.2,.7,.3,1)' });
+      a.onfinish = () => e.remove();
+    }
+  }
+  const explosaoDe = alvoEl => { if (!alvoEl) return; const r = alvoEl.getBoundingClientRect(); estrelinhas(r.left + r.width / 2, r.top + r.height / 2, 22, 130, true); };
+  let ultBrilho = 0;
+  const brilhoEm = (x, y) => { const a = Date.now(); if (a - ultBrilho < 70) return; ultBrilho = a; estrelinhas(x, y, 1, 30, false); };
+  function avisoDiscreto(txt) { const t = el('div', 'toast-extra', txt); document.body.appendChild(t); setTimeout(() => t.classList.add('sai'), 2300); setTimeout(() => t.remove(), 2800); }
   function somCola() { tom(72, 0, .12, 'sine', .18); tom(79, .07, .22, 'sine', .14); }
 
   /* confetes caindo (canvas por cima de tudo, não bloqueia o toque) */
@@ -640,6 +669,7 @@
     let foi = false, t0 = Date.now(), tm;
     const segue = () => { if (foi) return; foi = true; clearTimeout(tm); depois(); };
     o.onclick = segue; wrap.appendChild(o);
+    if (diverte()) setTimeout(() => { const b = o.querySelector('.balao b'); if (b) b.classList.add('brilha'); explosaoDe(b || o.querySelector('.estrela')); }, 420);
     if (cfg.calmo || !window.speechSynthesis) { tm = setTimeout(segue, 1800); return; }
     const fim = () => { const resto = Math.max(400, 1800 - (Date.now() - t0)); clearTimeout(tm); tm = setTimeout(segue, resto); };
     falar((numero != null ? extenso(numero) + '! ' : '') + frase, fim);
@@ -662,7 +692,19 @@
     const cv = el('canvas');
 
     let campoAtivo = null, ocupado = false;
-    const marca = k => { campoAtivo = k; stage.querySelectorAll('.ans').forEach(x => x.classList.toggle('sel', x.dataset.k === k)); };
+    let pendC = -1; const dv = !prova && diverte() && pg.tipo === 'sum';
+    const limpaPend = () => { pendC = -1; stage.querySelectorAll('.cel.dois').forEach(x => x.classList.remove('dois')); };
+    const somaCol = c => { let carry = 0, sm = 0; for (let j = 0; j <= c; j++) { sm = pg.itens[0].reduce((a, n) => a + (Number(String(n).split('').reverse()[j]) || 0), 0) + carry; carry = Math.floor(sm / 10); } return sm; };
+    /* o 1 do "vai um" vira uma bolinha espacial que viaja até cima da dezena */
+    function voaVaiUm(de, col, dig) {
+      const alvoC = stage.querySelector(`[data-v="${col}"]`); if (!de || !alvoC) return;
+      const r0 = de.getBoundingClientRect(), r1 = alvoC.getBoundingClientRect(), x0 = r0.left + r0.width / 2, y0 = r0.top + r0.height / 2, x1 = r1.left + r1.width / 2, y1 = r1.top + r1.height / 2;
+      const bola = el('div', 'bola-espacial', esc(dig)); document.body.appendChild(bola); alvoC.textContent = ''; alvoC.classList.add('espera');
+      const an = bola.animate([{ transform: `translate(${x0}px,${y0}px) scale(1.5)`, offset: 0 }, { transform: `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) - 110}px) scale(1.1)`, offset: .5 }, { transform: `translate(${x1}px,${y1}px) scale(.75)`, offset: 1 }], { duration: 1200, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
+      const rastro = setInterval(() => { const r = bola.getBoundingClientRect(); estrelinhas(r.left + r.width / 2, r.top + r.height / 2, 1, 24, false); }, 90);
+      an.onfinish = () => { clearInterval(rastro); bola.remove(); alvoC.textContent = dig; alvoC.classList.remove('espera'); alvoC.classList.add('chegou'); somCola(); estrelinhas(x1, y1, 6, 40, false); };
+    }
+    const marca = k => { if (pendC >= 0 && k !== 's0c' + pendC) limpaPend(); campoAtivo = k; stage.querySelectorAll('.ans').forEach(x => x.classList.toggle('sel', x.dataset.k === k)); };
     const ir = n => { salvar(S); if (n >= N) { S.fim = S.fim || Date.now(); salvar(S); return fim(); } S.pausas = S.pausas || {}; if (n > i && n % 10 === 0 && !S.pausas[n]) { S.pausas[n] = 1; S.at = n; salvar(S); limpa(); limpa = () => {}; return pausa(aula); } S.at = n; aula(); };
     const balanca = () => { const pgEl = stage.querySelector('.page'); pgEl.classList.remove('balanca'); void pgEl.offsetWidth; pgEl.classList.add('balanca'); };
     const temResposta = () => {
@@ -680,7 +722,11 @@
       return true;
     };
     const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
-    const acertou = () => { P.ok = 1; P.feito = 1; ocupado = true; salvar(S); if (prova) return ir(i + 1); festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : resposta(pg), () => abrePacotes(() => ir(i + 1))); };
+    const acertou = () => {
+      P.ok = 1; P.feito = 1; ocupado = true;
+      /* 5 acertos de primeira seguidos: 1 estrela extra (só na Aula; o teste do adulto não conta) */
+      if (!prova && !S.teste) { if (!(P.erros || []).length) { S.seq = (S.seq || 0) + 1; if (S.seq >= 5) { S.seq = 0; S.extras = (S.extras || 0) + 1; avisoDiscreto('⭐ +1 estrela extra: 5 acertos seguidos!'); } } else S.seq = 0; }
+      salvar(S); if (prova) return ir(i + 1); festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : resposta(pg), () => abrePacotes(() => ir(i + 1))); };
     const errou = (e, v) => {
       P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); salvar(S);
       if (prova) { P.feito = 1; salvar(S); return ir(i + 1); }
@@ -707,7 +753,14 @@
       if (cm) {
         const i0 = Number(cm[1]), L = stage.querySelectorAll('.ans.cel').length, put = (k, x) => { P.a[k] = x; const b = stage.querySelector(`[data-k="${k}"]`); if (b) b.textContent = x; };
         if (c === '⌫') { if (v) put(campoAtivo, ''); else if (i0 > 0) { marca('s0c' + (i0 - 1)); put(campoAtivo, ''); } }
-        else { put(campoAtivo, c); if (i0 + 1 < L) marca('s0c' + (i0 + 1)); }
+        else if (dv && pendC === i0 && c !== '⌫') { // segundo algarismo: o primeiro vira "vai um" e sobe
+          const primeiro = P.a[campoAtivo], celEl = stage.querySelector(`[data-k="${campoAtivo}"]`); put(campoAtivo, c); limpaPend();
+          P.a['v' + (i0 + 1)] = primeiro; voaVaiUm(celEl, i0 + 1, primeiro); if (i0 + 1 < L) marca('s0c' + (i0 + 1));
+        } else {
+          put(campoAtivo, c); const sz = somaCol(i0);
+          if (dv && sz >= 10 && c === String(Math.floor(sz / 10)) && i0 + 1 < L) { pendC = i0; const ce = stage.querySelector(`[data-k="${campoAtivo}"]`); if (ce) ce.classList.add('dois'); }
+          else if (i0 + 1 < L) marca('s0c' + (i0 + 1));
+        }
         /* junta as casas no número (casas vazias à esquerda não contam) */
         let txt = ''; for (let j = L - 1; j >= 0; j--) { const x = P.a['s0c' + j] || ''; if (x || txt) txt += x || ' '; }
         P.a.s0 = txt; salvar(S); return;
@@ -718,7 +771,7 @@
       if (du && c !== '⌫' && campoAtivo.endsWith('D')) marca(campoAtivo.slice(0, -1) + 'U');
     };
     const ui = {
-      sel: null,
+      sel: null, prova,
       muda() { salvar(S); stage.querySelector('.page').replaceWith(conteudo(pg, P.a, retrato, ui)); marca(campoAtivo); },
       teclado(k) { marca(k); }
     };
@@ -743,7 +796,8 @@
       let sobe = 0, desce = 0; for (let j = 1; j < ts.length; j++) { const d = ts[j] - ts[j - 1]; if (Math.abs(d) > .5) continue; if (d > 0) sobe += d; else desce -= d; }
       if (desce > sobe * 1.3) { P.erros = P.erros || []; P.erros.push({ e: 'traço do ' + pg.itens.join(' '), v: 'ao contrário', t: Date.now() }); balanca(); setTimeout(() => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, 650); return; }
       if (cob < .55) return;
-      P.tr = P.tr || []; if (!P.tr.includes(melhor.idx)) P.tr.push(melhor.idx); salvar(S);
+      P.tr = P.tr || []; const nova = !P.tr.includes(melhor.idx); if (nova) P.tr.push(melhor.idx); salvar(S);
+      if (nova && diverte()) { const fim = pts[pts.length - 1]; estrelinhas(fim[0], fim[1], P.tr.length >= alvos.length ? 26 : 10, P.tr.length >= alvos.length ? 140 : 70, true); }
     };
     /* área obrigatória: se a linha sair da faixa cinza, treme e volta ao começo */
     let cache = null;
@@ -754,7 +808,7 @@
         if (!cache.alvos.length) return true;
       }
       const r = cv.getBoundingClientRect(), n = st.p.length, x = r.left + st.p[n - 2] * r.width / cv.width, y = r.top + st.p[n - 1] * r.height / cv.height;
-      if (cache.alvos.some(a => a.pts.some(p => Math.hypot(p[0] - x, p[1] - y) <= a.tol))) return true;
+      if (cache.alvos.some(a => a.pts.some(p => Math.hypot(p[0] - x, p[1] - y) <= a.tol))) { if (diverte()) brilhoEm(x, y); return true; }
       P.erros = P.erros || []; P.erros.push({ e: 'traço do ' + pg.itens.join(' '), v: 'saiu da linha', t: Date.now() }); balanca();
       setTimeout(() => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, 0);
       return false;
@@ -784,7 +838,7 @@
       const segue = btn('→', () => ir(i + 1), 'icon', 'Próxima (só depois de concluir esta)'); segue.disabled = !P.feito;
       nav.append(volta, btn(i + 1 === N ? '✓ Concluir e terminar' : '✓ Concluir', concluir, 'ok', 'Conferir a resposta'), segue);
       /* na aula, depois de 3 tentativas, o adulto pode deixar pular (conta como erro) */
-      if (!prova && !P.feito && (P.erros || []).length >= 3) nav.appendChild(btn('Pular', () => { P.feito = 1; P.pulou = 1; salvar(S); ir(i + 1); }, 'ghost', 'Pular esta questão (conta como erro)'));
+      if (!prova && !P.feito && (P.erros || []).length >= 3) nav.appendChild(btn('Pular', () => { P.feito = 1; P.pulou = 1; S.seq = 0; salvar(S); ir(i + 1); }, 'ghost', 'Pular esta questão (conta como erro)'));
     };
     desenhaNav();
     const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve icon', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
@@ -815,7 +869,7 @@
   }
 
   function fim() {
-    const s = S, ganhou = s.pg.filter(p => p.ok).length;
+    const s = S, ganhou = s.pg.filter(p => p.ok).length + (s.extras || 0);
     if (s.teste) return pagina(el('h1', '', '🧪 Teste terminado'), el('div', 'q menor', `${ganhou} acertos de primeira. Nada foi guardado no registro e nenhuma estrela foi contada.`), btn('Voltar ao começo', inicio, 'big pri'));
     /* na prova os pacotinhos ficam para o fim; depois vem o convite para colar */
     abrePacotes(() => {
@@ -1116,7 +1170,10 @@
   /* ---------- sugestões de melhoria: botão no canto direito ou Ctrl+Option+G; vai com print da tela ---------- */
   const sugBtn = btn('💡<small>Sugestão</small>', () => abreSugestao(), 'sug-btn', 'Sugerir uma melhoria (Ctrl + Option + G)');
   document.body.appendChild(sugBtn); sugBtn.hidden = true;
-  function mostraSug() { sugBtn.hidden = !(user && membro) || sugAberta; }
+  const divBtn = btn('✨<small>Divertido</small>', () => { cfg.divertido = cfg.divertido === false; salvaCfg(); atualizaDiv(); if (S && !S.fim && document.querySelector('.stage .page')) aula(); }, 'div-btn', '');
+  function atualizaDiv() { const on = cfg.divertido !== false; divBtn.classList.toggle('off', !on); divBtn.querySelector('small').textContent = on ? 'Divertido' : 'Desligado'; divBtn.dataset.tip = on ? 'Modo divertido ligado: dicas e brincadeiras. Toque para desligar' : 'Modo divertido desligado. Toque para ligar'; divBtn.setAttribute('aria-label', divBtn.dataset.tip); }
+  document.body.appendChild(divBtn); atualizaDiv();
+  function mostraSug() { sugBtn.hidden = !(user && membro) || sugAberta; divBtn.hidden = !!(sb && !user) || sugAberta; }
   let h2cP = null;
   const carregaH2C = () => h2cP || (h2cP = new Promise((ok, no) => { if (window.html2canvas) return ok(); const sc = document.createElement('script'); sc.src = 'vendor/html2canvas.min.js'; sc.onload = ok; sc.onerror = () => { h2cP = null; no(); }; document.head.appendChild(sc); }));
   async function tiraPrint() {
