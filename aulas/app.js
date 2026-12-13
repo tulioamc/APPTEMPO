@@ -1,6 +1,8 @@
 (function () {
   const $ = s => document.querySelector(s), app = $('#app');
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  /* chevron do APP TEMPO: sempre dentro de um círculo, traço de 2px */
+  const CHEV = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const btn = (label, fn, cls, dica) => { const b = el('button', 'btn ' + (cls || ''), label); b.type = 'button'; if (dica) { b.dataset.tip = dica; b.setAttribute('aria-label', dica); } b.onclick = fn; return b; };
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
   const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -674,7 +676,7 @@
     const abre = (chave, def) => { cfg.temas = cfg.temas || {}; return cfg.temas[chave] != null ? cfg.temas[chave] : !!def; };
     /* cabeçalho com chevron: toque abre e fecha, e o aparelho lembra */
     const cabeca = (chave, txt, leg, corpo, cls) => {
-      const o = abre(chave), cab = btn(`<span class="nm"><b>${txt}</b><small>${leg}</small></span><span class="chev" aria-hidden="true">⌄</span>`, null, cls + (o ? ' aberta' : ''), 'Abrir ou fechar');
+      const o = abre(chave), cab = btn(`<span class="nm"><b>${txt}</b><small>${leg}</small></span><span class="chev" aria-hidden="true">${CHEV}</span>`, null, cls + (o ? ' aberta' : ''), 'Abrir ou fechar');
       corpo.hidden = !o;
       cab.onclick = () => { const v = corpo.hidden; corpo.hidden = !v; cfg.temas[chave] = v; salvaCfg(); cab.classList.toggle('aberta', v); };
       return cab;
@@ -1046,7 +1048,7 @@
   function secao(chave, titulo, leg, ...corpo) {
     cfg.fechadas = cfg.fechadas || {};
     const p = el('div', 'panel secao' + (cfg.fechadas[chave] ? ' fechada' : ''));
-    const cab = btn(`<span><b>${titulo}</b></span><span class="chev" aria-hidden="true">⌄</span>`, () => { cfg.fechadas[chave] = !cfg.fechadas[chave]; salvaCfg(); p.classList.toggle('fechada', !!cfg.fechadas[chave]); }, 'cab-sec', 'Abrir ou fechar esta parte');
+    const cab = btn(`<span><b>${titulo}</b></span><span class="chev" aria-hidden="true">${CHEV}</span>`, () => { cfg.fechadas[chave] = !cfg.fechadas[chave]; salvaCfg(); p.classList.toggle('fechada', !!cfg.fechadas[chave]); }, 'cab-sec', 'Abrir ou fechar esta parte');
     const c = el('div', 'corpo-sec'); if (leg) c.appendChild(el('div', 'leg', leg)); c.append(...corpo.filter(Boolean));
     p.append(cab, c); return p;
   }
@@ -1201,7 +1203,7 @@
     const nota = c => { const q = c.ok + c.no + c.meio; return q ? (Math.round((c.ok + c.meio / 2) / q * 100) / 10).toLocaleString('pt-BR') : '–'; };
     grupos.forEach(g => {
       const cs = g.ss.map(s => conta(s, tarefaS(s))), sok = cs.reduce((a, c) => a + c.ok, 0), sno = cs.reduce((a, c) => a + c.no + c.meio, 0);
-      const cab = btn(`<span class="nm"><b>${esc(g.nome)}</b><small>${g.ss.length} ${g.ss.length > 1 ? 'registros' : 'registro'} · última ${dataC(g.ss[0].inicio)}</small></span><span class="ok num">✓ ${sok}</span><span class="no num">✗ ${sno}</span>${barra(sok, sno)}<span class="chev">⌄</span>`, null, 'tarefa' + (abertos[g.nome] ? ' aberta' : ''), 'Ver os registros desta tarefa');
+      const cab = btn(`<span class="nm"><b>${esc(g.nome)}</b><small>${g.ss.length} ${g.ss.length > 1 ? 'registros' : 'registro'} · última ${dataC(g.ss[0].inicio)}</small></span><span class="ok num">✓ ${sok}</span><span class="no num">✗ ${sno}</span>${barra(sok, sno)}<span class="chev">${CHEV}</span>`, null, 'tarefa' + (abertos[g.nome] ? ' aberta' : ''), 'Ver os registros desta tarefa');
       const regs = el('div', 'regs'); regs.hidden = !abertos[g.nome];
       cab.onclick = () => { abertos[g.nome] = !abertos[g.nome]; regs.hidden = !abertos[g.nome]; cab.classList.toggle('aberta', !!abertos[g.nome]); };
       regs.innerHTML = '<div class="reg cab"><span>Data e hora</span><span class="r">Acertos</span><span class="r">Erros</span><span class="r">Nota</span><span>Como foi</span></div>';

@@ -671,3 +671,12 @@ body.calmo .fig.rara.holo{animation:none!important}
 .btn.icon.lixo{background:#FFE2DE!important;color:#E5484D}
 .btn.icon.lixo svg{stroke:#E5484D;width:20px;height:20px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .btn.icon.lixo:hover{background:#E5484D!important}.btn.icon.lixo:hover svg{stroke:#fff}
+
+/* chevrons: um só padrão (como no APP TEMPO): círculo perfeito com a seta de traço fino dentro */
+.chev{width:32px!important;height:32px!important;min-width:32px;aspect-ratio:1;flex-shrink:0;border-radius:50%!important;display:inline-flex!important;align-items:center;justify-content:center;font-size:0!important;line-height:0;color:var(--fg);transition:transform .18s,background .15s}
+.chev svg{width:16px;height:16px;display:block}
+.btn.tarefa .chev,.tema-cab .chev,.sub-cab .chev{background:#fff!important}
+.secao .cab-sec .chev{background:var(--surface-2)!important}
+.btn.tarefa:hover .chev,.tema-cab:hover .chev,.sub-cab:hover .chev{background:var(--surface-3)!important}
+.secao .cab-sec:hover .chev{background:var(--surface-3)!important}
+.tema-cab:hover,.sub-cab:hover{background:transparent!important}
