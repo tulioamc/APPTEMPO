@@ -1,7 +1,7 @@
 (function () {
   const $ = s => document.querySelector(s), app = $('#app');
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-  const btn = (label, fn, cls, dica) => { const b = el('button', 'btn ' + (cls || ''), label); if (dica) { b.dataset.tip = dica; b.setAttribute('aria-label', dica); } b.onclick = fn; return b; };
+  const btn = (label, fn, cls, dica) => { const b = el('button', 'btn ' + (cls || ''), label); b.type = 'button'; if (dica) { b.dataset.tip = dica; b.setAttribute('aria-label', dica); } b.onclick = fn; return b; };
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
   const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const tempo = s => { s = Math.round(s || 0); return s < 60 ? s + 's' : Math.floor(s / 60) + 'min ' + String(s % 60).padStart(2, '0') + 's'; };
@@ -22,24 +22,50 @@
   const estrelas = () => sessoes.filter(s => !s.apagada).reduce((a, s) => a + s.pg.filter(p => p.ok).length, 0);
 
   /* ---------- dados: ficam no aparelho e, com login, sobem para o Supabase ---------- */
-  const KEY = 'aulas.sessoes';
+  /* cada conta tem sua própria lista no aparelho; 'aulas.sessoes' (sem conta) é adotada por quem entrar primeiro */
+  const KEY0 = 'aulas.sessoes';
+  let KEY = KEY0;
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
-  let sessoes = load(), sb = null, user = null, pushT = null, status = '';
+  let sessoes = [], sb = null, user = null, pushT = null, status = '';
+  let outros = [], admin = false, verTodos = false; // outros = registros das outras contas (só leitura; o administrador pode mudar e apagar)
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(sessoes)); } catch (e) { status = 'Memória do aparelho cheia'; } };
-  function salvar(s) { s.updated = Date.now(); persist(); clearTimeout(pushT); pushT = setTimeout(sync, 2500); }
+  function salvar(s) {
+    s.updated = Date.now();
+    if (s._dono) { // registro de outra pessoa: só o administrador grava
+      if (admin) { const d = Object.assign({}, s); delete d._dono; sb.from('aulas_sessoes').update({ dados: d, updated_at: new Date(s.updated).toISOString() }).eq('id', s.id).then(r => { if (r.error) status = 'Não consegui salvar: ' + r.error.message; }); }
+      return;
+    }
+    persist(); clearTimeout(pushT); pushT = setTimeout(sync, 2500);
+  }
+  async function carregaOutros() {
+    if (!user) return;
+    const { data, error } = await sb.from('aulas_sessoes').select('user_id,dados').neq('user_id', user.id);
+    if (error) { status = 'Não consegui ver os registros gerais: ' + error.message; return; }
+    outros = data.map(r => Object.assign(r.dados, { _dono: r.user_id }));
+  }
   async function sync() {
     if (!user) return;
-    const { data, error } = await sb.from('aulas_sessoes').select('id,dados');
+    const { data, error } = await sb.from('aulas_sessoes').select('id,dados').eq('user_id', user.id);
     if (error) { status = 'Não consegui sincronizar: ' + error.message; return; }
     const remoto = new Map(data.map(r => [r.id, r.dados]));
     remoto.forEach((d, id) => { const i = sessoes.findIndex(s => s.id === id); if (i < 0) sessoes.push(d); else if (d.updated > sessoes[i].updated && sessoes[i] !== S) sessoes[i] = d; });
-    const sobe = sessoes.filter(s => !remoto.has(s.id) || s.updated > remoto.get(s.id).updated);
+    const sobe = sessoes.filter(s => !remoto.has(s.id) || s.updated > remoto.get(s.id).updated || !s.autor);
+    sobe.forEach(s => { if (!s.autor) s.autor = nomeUser(); });
     if (sobe.length) { const r = await sb.from('aulas_sessoes').upsert(sobe.map(s => ({ id: s.id, user_id: user.id, dados: s, updated_at: new Date(s.updated).toISOString() }))); if (r.error) { status = 'Não consegui salvar na nuvem: ' + r.error.message; return; } }
     status = 'Salvo na nuvem'; persist();
   }
+  /* troca de conta: carrega a lista dessa pessoa (e adota o que foi feito sem conta neste aparelho) */
+  function usar(u) {
+    user = u || null; KEY = user ? KEY0 + '.' + user.id : KEY0; sessoes = load(); outros = []; admin = false; verTodos = false;
+    if (user) sb.rpc('aulas_sou_admin').then(r => { admin = !!r.data; }, () => {});
+    if (user) {
+      const soltas = (() => { try { return JSON.parse(localStorage.getItem(KEY0)) || []; } catch (e) { return []; } })();
+      if (soltas.length) { soltas.forEach(s => { if (!sessoes.some(x => x.id === s.id)) sessoes.push(s); }); persist(); localStorage.removeItem(KEY0); }
+    }
+  }
+  const nomeUser = () => user ? ((user.user_metadata || {}).nome || user.email.split('@')[0]) : '';
   try {
     sb = supabase.createClient('https://bhupkabvbblcrmdlaukb.supabase.co', 'sb_publishable_uSTceFT6P2pGQP2Rgmkpqg_2tzqTKm9');
-    sb.auth.getSession().then(r => { user = r.data.session && r.data.session.user; sync(); });
   } catch (e) { sb = null; }
 
   /* ---------- voz ---------- */
@@ -560,8 +586,10 @@
   const abertos = {};
   function adulto() {
     S = null;
-    const lista = sessoes.filter(s => !s.apagada && tarefaS(s)).sort((a, b) => b.inicio - a.inicio);
+    const lista = (verTodos ? sessoes.concat(outros) : sessoes).filter(s => !s.apagada && tarefaS(s)).sort((a, b) => b.inicio - a.inicio);
     const an = analisa(lista);
+    const quem = el('div', 'seg quem');
+    if (user) quem.append(btn('Meus registros', () => { verTodos = false; adulto(); }, verTodos ? '' : 'on'), btn('Todos (geral)', async () => { await carregaOutros(); verTodos = true; adulto(); }, verTodos ? 'on' : '', 'Registros de todas as pessoas que usam o Aulinhas'));
     let tot = { ok: 0, no: 0, pend: 0, q: 0, tempo: 0 };
     lista.forEach(s => { const c = conta(s, tarefaS(s)); tot.ok += c.ok; tot.no += c.no + c.meio; tot.pend += c.pend; tot.q += c.ok + c.no + c.meio; tot.tempo += s.pg.reduce((a, p) => a + p.s, 0); });
     const resumo = el('div', 'kpis', kpi(lista.length, 'atividades feitas') + kpi(tot.q, 'questões respondidas') + kpi(pct(tot.ok, tot.q), 'acerto de primeira') + kpi(tot.pend, 'aguardando sua avaliação'));
@@ -579,22 +607,16 @@
       regs.innerHTML = '<div class="reg cab"><span>Data e hora</span><span class="r">Acertos</span><span class="r">Erros</span><span class="r">Nota</span><span>Como foi</span></div>';
       g.ss.forEach((s, j) => {
         const c = cs[j], r = el('button', 'reg');
-        r.innerHTML = `<span class="num">${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span><span class="r ok num">✓ ${c.ok}</span><span class="r no num">✗ ${c.no + c.meio}</span><span class="r nota num">${nota(c)}</span><span class="tags">${rotModo(s)}${s.fim ? '' : '<span class="tag aviso">não terminou</span>'}${c.pend ? `<span class="tag">✏️ ${c.pend} para avaliar</span>` : ''}</span>`;
+        r.innerHTML = `<span class="num">${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span><span class="r ok num">✓ ${c.ok}</span><span class="r no num">✗ ${c.no + c.meio}</span><span class="r nota num">${nota(c)}</span><span class="tags">${verTodos ? `<span class="tag quem">${esc(s._dono ? s.autor || 'Outra pessoa' : 'Eu')}</span>` : ''}${rotModo(s)}${s.fim ? '' : '<span class="tag aviso">não terminou</span>'}${c.pend ? `<span class="tag">✏️ ${c.pend} para avaliar</span>` : ''}</span>`;
         r.onclick = () => relatorio(s); regs.appendChild(r);
       });
       porAtiv.append(cab, regs);
     });
     if (!grupos.length) porAtiv.appendChild(el('div', 'leg', 'Ainda não há nenhuma tarefa feita.'));
     const login = el('div', 'panel');
-    if (user) login.append(el('div', '', `Conectado: ${esc(user.email)}. ${esc(status)}`), btn('Sincronizar agora', async () => { await sync(); adulto(); }));
-    else if (sb) {
-      const e = el('input', 'input'), p = el('input', 'input'), m = el('div'); e.type = 'email'; e.placeholder = 'E-mail do TEMPO'; p.type = 'password'; p.placeholder = 'Senha do TEMPO';
-      login.append(el('h3', '', 'Salvar na nuvem'), el('div', 'leg', 'Entre com a conta do TEMPO para guardar os relatórios na nuvem. Sem entrar, eles ficam só neste aparelho.'), e, p, m, btn('Entrar', async () => {
-        const r = await sb.auth.signInWithPassword({ email: e.value.trim(), password: p.value });
-        if (r.error) { m.textContent = 'Não entrou: ' + r.error.message; return; } user = r.data.user; await sync(); adulto();
-      }, 'pri'));
-    }
-    pagina(el('h1', 'adt', 'Área do adulto'), el('h2', '', 'Resumo'), resumo, painelAnalise(an), porAtiv,
+    if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
+    if (user) login.lastChild.append(btn('Sincronizar agora', async () => { await sync(); adulto(); }), btn('Sair da conta', async () => { persist(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
+    pagina(el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todas as pessoas)' : 'Resumo'), resumo, painelAnalise(an), porAtiv,
       btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
   /* impressão em preto e branco de uma tarefa inteira */
@@ -629,7 +651,7 @@
   function relatorio(s) {
     sessaoAberta = s; S = null;
     const t = tarefaS(s), c = conta(s, t), total = s.pg.reduce((a, p) => a + p.s, 0), feitas = c.ok + c.no + c.meio;
-    const cab = el('div', 'panel', `<div class="sobre">${esc(t.grupo || '')}</div><h2>${esc(t.nome)}</h2><div class="leg">${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · tempo total ${tempo(total)}${s.fim ? '' : ' · não terminou'}</div><div class="tags">${rotModo(s)}</div>`);
+    const cab = el('div', 'panel', `<div class="sobre">${esc(t.grupo || '')}</div><h2>${esc(t.nome)}</h2><div class="leg">${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · tempo total ${tempo(total)}${s.fim ? '' : ' · não terminou'}</div><div class="tags">${s._dono ? `<span class="tag quem">${esc(s.autor || 'Outra pessoa')}</span>` : ''}${rotModo(s)}</div>`);
     const kp = el('div', 'kpis', kpi(c.ok, 'acertos de primeira') + kpi(c.no + c.meio, 'erros') + kpi(pct(c.ok, feitas), 'aproveitamento') + kpi(c.pend, 'aguardando sua avaliação') + kpi(tempo(feitas ? total / feitas : 0), 'tempo por questão'));
     const W = Math.max(...s.pg.map(p => p.s), 1);
     const tempos = el('div', 'panel', '<h3>Tempo por questão</h3><div class="leg">Cada barra é uma questão. Altura = tempo; cor = resultado (verde acertou, vermelho errou, lilás aguardando você, cinza não feita).</div>');
@@ -640,7 +662,7 @@
     pagina(btn('← Área do adulto', adulto), cab, kp, tempos, painelAnalise(analisa([s]), 'Resumo por tipo de questão'),
       btn('📋 Registro completo: cada questão e como ele respondeu', () => registro(s, 0, 'todas'), 'big pri'),
       el('h2', '', 'Observação geral'), campoNota(s, 'nota', 'notaD', 'Como foi a atividade?'),
-      btn('Apagar este registro', () => { if (confirm('Apagar este registro?')) { s.apagada = 1; salvar(s); adulto(); } }, 'danger'), btn('← Área do adulto', adulto));
+      !s._dono || admin ? btn('Apagar este registro', () => { if (confirm('Apagar este registro?')) { s.apagada = 1; salvar(s); adulto(); } }, 'danger') : null, btn('← Área do adulto', adulto));
   }
   /* registro completo: questão a questão, 4 por vez */
   function registro(s, pag, filtro) {
@@ -672,6 +694,55 @@
     const p2 = document.querySelectorAll('.pager')[1]; if (p2) { const a2 = btn('‹', () => registro(s, pag - 1, filtro), 'icon', 'Anteriores'), b2 = btn('›', () => registro(s, pag + 1, filtro), 'icon', 'Próximas'); a2.disabled = ant.disabled; b2.disabled = prox.disabled; p2.append(a2, el('span', 'num', pager.children[1].textContent), b2); }
   }
 
+  /* ---------- entrar / criar conta (antes de tudo) ---------- */
+  function entrar(modo, aviso) {
+    modo = modo || 'entrar';
+    const cria = modo === 'criar', m = el('div', 'leg msg', esc(aviso || ''));
+    const campo = (tipo, ph, auto) => { const i = el('input', 'input'); i.type = tipo; i.placeholder = ph; i.autocomplete = auto; return i; };
+    const nome = campo('text', 'Nome de quem vai fazer as tarefas', 'name'), em = campo('email', 'E-mail', 'email'), se = campo('password', cria ? 'Crie uma senha (mínimo 6 letras ou números)' : 'Senha', cria ? 'new-password' : 'current-password');
+    const seg = el('div', 'seg');
+    seg.append(btn('Entrar', () => entrar('entrar'), cria ? '' : 'on'), btn('Criar conta', () => entrar('criar'), cria ? 'on' : ''));
+    const go = async () => {
+      const e = em.value.trim(), p = se.value;
+      if (cria && !nome.value.trim()) { m.textContent = 'Escreva o nome.'; return nome.focus(); }
+      if (!e || !p) { m.textContent = 'Preencha o e-mail e a senha.'; return; }
+      vai.disabled = true; m.textContent = cria ? 'Criando a conta...' : 'Entrando...';
+      const r = cria ? await sb.auth.signUp({ email: e, password: p, options: { data: { nome: nome.value.trim() }, emailRedirectTo: location.origin + location.pathname } })
+        : await sb.auth.signInWithPassword({ email: e, password: p });
+      vai.disabled = false;
+      if (r.error) { m.textContent = traduz(r.error.message); return; }
+      if (!r.data.session) { entrar('entrar', 'Conta criada. Abra o e-mail que enviamos para confirmar e depois entre aqui.'); return; }
+      usar(r.data.session.user); await sync(); inicio();
+    };
+    const vai = btn(cria ? 'Criar conta' : 'Entrar', null, 'big pri'); vai.type = 'submit';
+    const f = el('form', 'panel entrar');
+    f.onsubmit = ev => { ev.preventDefault(); go(); };
+    f.append(seg, cria ? nome : '', em, se, m, vai);
+    if (!cria) f.append(btn('Esqueci a senha', async () => {
+      const e = em.value.trim(); if (!e) { m.textContent = 'Escreva o e-mail primeiro.'; return em.focus(); }
+      const r = await sb.auth.resetPasswordForEmail(e, { redirectTo: location.origin + location.pathname });
+      m.textContent = r.error ? traduz(r.error.message) : 'Mandamos um e-mail com o link para trocar a senha.';
+    }, 'link'));
+    pagina(el('h1', '', 'Aulinhas'), el('div', 'q menor', cria ? 'Crie uma conta para guardar as tarefas e os relatórios.' : 'Entre para começar.'), f);
+  }
+  const traduz = t => /Invalid login/i.test(t) ? 'E-mail ou senha errados.' : /already registered|already exists/i.test(t) ? 'Esse e-mail já tem conta. Use "Entrar".' : /Email not confirmed/i.test(t) ? 'Falta confirmar o e-mail: abra a mensagem que enviamos.' : /at least 6/i.test(t) ? 'A senha precisa ter pelo menos 6 letras ou números.' : /Signups not allowed|disabled/i.test(t) ? 'Criar conta está desligado no momento. Fale com o Tulio.' : /rate limit/i.test(t) ? 'Muitas tentativas. Espere um pouco e tente de novo.' : 'Não deu certo: ' + t;
+  function trocarSenha() {
+    const se = el('input', 'input'), m = el('div', 'leg msg'); se.type = 'password'; se.placeholder = 'Nova senha'; se.autocomplete = 'new-password';
+    const f = el('form', 'panel entrar');
+    f.onsubmit = async ev => { ev.preventDefault(); const r = await sb.auth.updateUser({ password: se.value }); if (r.error) { m.textContent = traduz(r.error.message); return; } inicio(); };
+    const b = btn('Salvar nova senha', null, 'big pri'); b.type = 'submit';
+    f.append(se, m, b); pagina(el('h1', '', 'Nova senha'), f);
+  }
+
   addEventListener('pagehide', persist);
-  inicio();
+  if (!sb) { usar(null); inicio(); } // sem internet: funciona só no aparelho
+  else {
+    let pronto = false;
+    sb.auth.onAuthStateChange((ev, ses) => { if (ev === 'PASSWORD_RECOVERY') { usar(ses && ses.user); trocarSenha(); } });
+    sb.auth.getSession().then(r => {
+      const u = r.data.session && r.data.session.user; pronto = true;
+      if (u) { usar(u); inicio(); sync(); } else entrar();
+    }, () => { usar(null); inicio(); });
+    app.innerHTML = '<div class="q menor" style="text-align:center;margin-top:40vh">Carregando...</div>';
+  }
 })();

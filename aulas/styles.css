@@ -291,3 +291,14 @@ body.calmo .festa *,body.calmo .respira span{animation:none!important}
 .armada .traco{grid-column:1/-1;width:100%;border-top:6px solid var(--fg);margin:6px 0 10px}
 .armada .ans.cel{min-width:0;width:var(--col);height:150px;font-size:110px;padding:0}
 @media(orientation:portrait){.armada{--col:104px}.armada .dig{font-size:96px}.armada .ans.cel{height:130px;font-size:90px}.armada .sinal{font-size:80px}}
+
+/* entrar / criar conta */
+.entrar{max-width:440px;width:100%;margin:8px auto 0;gap:12px}
+.entrar .input{min-height:52px;font-size:18px;padding:12px 20px}
+.entrar .seg .btn{min-height:44px;font-size:16px}
+.entrar .msg{min-height:1.2em;text-align:center}
+.btn.link{background:transparent!important;color:var(--fg-2);text-decoration:underline;min-height:32px}
+.btn.link:hover{color:var(--fg)}
+.linha{display:flex;gap:8px;flex-wrap:wrap}
+.seg.quem{max-width:440px}
+.tag.quem{background:#E9D4FA}
