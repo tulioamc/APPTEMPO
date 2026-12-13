@@ -359,16 +359,24 @@
   const posicoes = ids => ids.map(id => MASCOTES.idx(id)).filter(i => i >= 0).sort((a, b) => a - b);
   const temN = () => posicoes(figs().tem).length;
   const coladas = () => posicoes(figs().col);
-  const paraAbrir = () => Math.max(0, Math.min(MASCOTES.total, ganhas()) - temN());
+  const doadas = () => (figs().raras || []).filter(r => r.nova).length; /* figurinhas que vieram de brinde junto com uma rara */
+  const paraAbrir = () => Math.max(0, Math.min(MASCOTES.total, ganhas()) - (temN() - doadas()));
   const paraColar = () => { const c = coladas(); return posicoes(figs().tem).filter(i => !c.includes(i)); };
   /* figurinhas RARAS: a cada 3 figurinhas ganhas vem uma rara (ouro, prata, holográfica) de uma que ele já colou e que tem fundo transparente; cola por cima da normal */
   const RARAS = ['ouro', 'prata', 'holo'], RNOME = { ouro: 'Dourada', prata: 'Prateada', holo: 'Holográfica' };
   const raras = () => (figs().raras || []).filter(r => MASCOTES.idx(r.id) >= 0);
   const hashN = n => { let h = (n + 1) * 2654435761 >>> 0; h ^= h >>> 15; return h >>> 0; };
   function garanteRaras() {
-    const a = figs(); a.raras = a.raras || []; const alvo = Math.floor(posicoes(a.tem).length / 3);
-    const cand = posicoes(a.col).filter(i => !MASCOTES.caixa(i)).map(i => MASCOTES.id(i)); let novas = 0;
-    while (a.raras.length < alvo && cand.length) { const j = a.raras.length; let id = cand[hashN(j) % cand.length], t = RARAS[j % 3], k = 0; while (a.raras.some(r => r.id === id && r.t === t) && k++ < cand.length) id = cand[(hashN(j) + k) % cand.length]; a.raras.push({ id, t, n: j }); novas++; }
+    const a = figs(); a.raras = a.raras || []; const alvo = Math.floor((posicoes(a.tem).length - doadas()) / 3), alpha = i => !MASCOTES.caixa(i); let novas = 0;
+    while (a.raras.length < alvo) {
+      const j = a.raras.length, t = RARAS[j % 3], tem = posicoes(a.tem), col = posicoes(a.col);
+      const novos = []; for (let i = 0; i < MASCOTES.total; i++) if (alpha(i) && !tem.includes(i)) novos.push(i);
+      const donos = col.filter(alpha);
+      let i, nova = false;
+      /* a rara pode ser de uma figurinha que ele ainda NÃO tem (vem de brinde, para colar) ou de uma que já colou */
+      if (novos.length && (hashN(j + 99) % 10 < 6 || !donos.length)) { i = novos[hashN(j) % novos.length]; nova = true; } else if (donos.length) { i = donos[hashN(j) % donos.length]; let k = 0; while (a.raras.some(r => r.id === MASCOTES.id(i) && r.t === t) && k++ < donos.length) i = donos[(hashN(j) + k) % donos.length]; } else break;
+      const id = MASCOTES.id(i); a.raras.push(nova ? { id, t, n: j, nova: 1 } : { id, t, n: j }); if (nova && !a.tem.includes(id)) a.tem.push(id); novas++;
+    }
     if (novas) salvaAlb(); return novas;
   }
   /* a figurinha com o efeito: a camada .fx usa a própria imagem como máscara, então só brilha no desenho */
@@ -600,7 +608,7 @@
     let bandeja = null;
     if (pend.length) {
       bandeja = el('div', 'bandeja');
-      bandeja.append(el('div', 'leg-b', 'Arraste a figurinha até o número dela, ou toque nela e depois no espaço que pisca'), el('div', 'pilha', pend.map(i => figHTML(i, 'solta')).join('')));
+      bandeja.append(el('div', 'leg-b', 'Arraste a figurinha até o número dela, ou toque nela e depois no espaço que pisca'), el('div', 'pilha', pend.map(i => { const r = rr.find(x => MASCOTES.idx(x.id) === i); return figHTML(i, 'solta', r && r.t); }).join('')));
     }
     const w = pagina(...topo, grade, btn('← Voltar', voltar, 'big'));
     if (bandeja) { w.parentNode.classList.add('com-bandeja'); w.parentNode.appendChild(bandeja); }
