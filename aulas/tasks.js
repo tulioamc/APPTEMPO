@@ -1,6 +1,6 @@
 /* Conteúdo das aulinhas. Cada página: {t: título, tipo, itens}. */
 (function () {
-  const sums = (t, list) => { const out = []; for (let i = 0; i < list.length; i += 4) out.push({ t, tipo: 'sum', itens: list.slice(i, i + 4).map(s => s.split('+').map(Number)) }); return out; };
+  const sums = (t, list) => { const out = []; list.forEach(s => out.push({ t, tipo: 'sum', itens: [s.split('+').map(Number)] })); return out; };
   const prob = (q, nums) => ({ t: 'Problema', tipo: 'problem', q, itens: [nums] });
   const soma = [].concat(
     sums('Somar', ['2+3','4+1','5+2','3+3','6+2','1+7','4+4','7+0','2+5','3+6','0+6','8+1','5+4','1+3','2+2']),
@@ -25,26 +25,22 @@
     ]);
   const n = [];
   const P = (t, tipo, itens, extra) => n.push(Object.assign({ t, tipo, itens }, extra));
-  P('Conte e escreva o número', 'du', [12, 21, 20]);
-  P('Conte e escreva o número', 'du', [21, 20, 12]);
+  [12, 21, 20, 21, 20, 12].forEach(v => P('Conte e escreva o número', 'du', [v]));
   [12, 20, 21].forEach(v => P('Toque para pintar: barra = 10, bolinha = 1', 'paint', [v]));
   const ch = (q, ok, a, b) => ({ q, ok, op: [a, b] });
   P('Toque na resposta', 'choose', [ch('Qual tem 2 dezenas?', 21, 12, 21)], { blocos: true });
   P('Toque na resposta', 'choose', [ch('Qual tem 2 unidades?', 12, 21, 12)], { blocos: true });
   P('Toque na resposta', 'choose', [ch('Qual é o doze?', 12, 20, 12)], { blocos: true });
   P('Toque na resposta', 'choose', [ch('Qual é o vinte e um?', 21, 12, 21)], { blocos: true });
-  P('Ouça e toque', 'hear', [{ ok: 12, op: [12, 20, 21] }, { ok: 20, op: [21, 12, 20] }, { ok: 21, op: [20, 21, 12] }]);
-  P('Ouça e toque', 'hear', [{ ok: 20, op: [21, 20, 12] }, { ok: 12, op: [12, 21, 20] }, { ok: 21, op: [20, 12, 21] }]);
+  [[12, 12, 20, 21], [20, 21, 12, 20], [21, 20, 21, 12], [20, 21, 20, 12], [12, 12, 21, 20], [21, 20, 12, 21]].forEach(([ok, ...op]) => P('Ouça e toque', 'hear', [{ ok, op }]));
   P('Ligue o número ao nome', 'link', [[12, 20, 21], [20, 21, 12]], { nomes: true });
   P('Ligue o desenho ao número', 'link', [[21, 12, 20], [12, 20, 21]], { desenho: true });
   [12, 21, 20].forEach(v => P('Quanto dinheiro tem?', 'money', [v]));
-  P('Ouça e escreva', 'dictation', [12, 21]);
-  P('Ouça e escreva', 'dictation', [20, 12]);
-  P('Ouça e escreva', 'dictation', [21, 20]);
+  [12, 21, 20, 12, 21, 20].forEach(v => P('Ouça e escreva', 'dictation', [v]));
   ['2', '5'].forEach(d => { P('Comece na bolinha e siga a seta', 'trace', [d], { modo: 'guia' }); P('Passe o lápis por cima', 'trace', [d], { modo: 'pontos' }); P('Agora escreva sozinho', 'trace', [d], { modo: 'livre' }); });
 
   window.MATERIAS = [
-    { id: 'mat', nome: 'MATEMÁTICA', tarefas: [{ id: 'mat1', nome: 'Tarefa 1', sub: 'Somar', paginas: soma }, { id: 'mat2', nome: 'Tarefa 2', sub: '12, 20 e 21', paginas: n }] },
+    { id: 'mat', nome: 'MATEMÁTICA', tarefas: [{ id: 'mat1b', nome: 'Tarefa 1', sub: 'Somar', paginas: soma }, { id: 'mat2b', nome: 'Tarefa 2', sub: '12, 20 e 21', paginas: n }] },
     { id: 'por', nome: 'PORTUGUÊS', tarefas: [] }
   ];
 })();
