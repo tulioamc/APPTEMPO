@@ -656,3 +656,18 @@ body.calmo .fig.rara.holo{animation:none!important}
 .fig.rara b{position:relative;z-index:6;text-shadow:0 1px 0 rgba(255,255,255,.7)}
 .vaga.cheia .empilha .fig.rara.holo{animation:fundoHolo 5s linear infinite}
 .fig.rara.holo{background:linear-gradient(115deg,#ff9fe0,#9fe6ff,#c4a8ff,#fff08a,#9fffd0,#ff9fe0)!important;background-size:300% 300%!important;background-position:calc(50% + var(--gx,0) * 40%) calc(50% + var(--gy,0) * 40%)!important}
+
+/* reserva: a casa da unidade toma o lugar da dezena para caberem 2 algarismos; reserva editável */
+.armada .ans.cel.largo{justify-self:end;width:calc(var(--col) * 2 + 8px);position:relative;z-index:3;background:var(--v3-manteiga);outline:3px dashed #7824FF;outline-offset:2px}
+.cel.dois{outline:none}.cel.dois::after{display:none}
+.armada .vaium{cursor:pointer;position:relative;gap:4px}
+.armada .vaium.apagando{color:#E5484D;background:#FFE2DE;border-radius:12px}
+.vaium .xvai{width:22px;height:22px;min-height:0;padding:0;font-size:12px;background:#E5484D!important;color:#fff;border-radius:50%!important}
+.armada .vaium{min-height:34px;font-size:26px;padding:0 6px;color:#5b3df5}
+.armada .vaium.apagando{padding:0 8px;outline:2px solid #E5484D}
+.vaium .xvai{position:absolute;left:100%;top:50%;transform:translate(6px,-50%);width:26px!important;height:26px!important;min-width:26px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;z-index:6;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.armada .vaium{z-index:6}
+
+.btn.icon.lixo{background:#FFE2DE!important;color:#E5484D}
+.btn.icon.lixo svg{stroke:#E5484D;width:20px;height:20px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn.icon.lixo:hover{background:#E5484D!important}.btn.icon.lixo:hover svg{stroke:#fff}

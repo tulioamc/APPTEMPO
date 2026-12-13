@@ -211,7 +211,10 @@
       const g = el('div', 'armada'); g.style.gridTemplateColumns = `auto repeat(${L}, var(--col))`;
       const cel = (cls, html) => g.appendChild(el('div', cls, html));
       cel('', ''); for (let c = L - 1; c >= 0; c--) cel('casa p' + c, CASA[c]);
-      if (ui && !ui.prova && diverte()) { cel('', ''); for (let c = L - 1; c >= 0; c--) { const v = el('div', 'vaium p' + c, esc(A['v' + c] || '')); v.dataset.v = c; g.appendChild(v); } }
+      if (ui && !ui.prova && diverte()) { cel('', ''); for (let c = L - 1; c >= 0; c--) { const v = el('div', 'vaium p' + c, A['v' + c] ? '+' + esc(A['v' + c]) : ''); v.dataset.v = c; g.appendChild(v);
+        /* tocar na reserva: fica vermelha com um X; tocar no X apaga */
+        if (ui) v.onclick = ev => { if (!A['v' + c] || v.classList.contains('apagando')) return; ev.stopPropagation(); v.classList.add('apagando'); const x = btn('✕', e2 => { e2.stopPropagation(); delete A['v' + c]; ui.muda(); }, 'icon sm xvai', 'Apagar a reserva'); v.appendChild(x); const fora = e3 => { if (e3.target.closest && e3.target.closest('.xvai')) return; document.removeEventListener('pointerdown', fora, true); v.classList.remove('apagando'); x.remove(); }; setTimeout(() => document.addEventListener('pointerdown', fora, true), 0); };
+      } }
       const temCel = Object.keys(A).some(k => /^s0c/.test(k)), antigo = !temCel && A.s0 ? String(A.s0).split('').reverse() : [];
       ns.forEach((n, j) => { cel('sinal', j === ns.length - 1 ? '+' : ''); const d = String(n).split('').reverse(); for (let c = L - 1; c >= 0; c--) cel('dig p' + c, d[c] || ''); });
       g.appendChild(el('div', 'traco'));
@@ -786,7 +789,12 @@
     const wrap = el('div', 'aula'), top = el('div', 'top'), area = el('div', 'area'), stage = el('div', 'stage'), tools = el('div', 'tools');
     const relogio = el('b', 'num', tempo(P.s)); relogio.dataset.tip = 'Tempo nesta questão';
     const N = t.paginas.length, marcas = Array.from({ length: Math.floor((N - 1) / 10) }, (_, j) => `<s style="left:${(j + 1) * 10 / N * 100}%"></s>`).join('');
-    top.append(btn('✕', () => { salvar(S); inicio(); }, 'icon', S.teste ? 'Sair do teste' : 'Sair (o que foi feito fica guardado)'), el('span', 'conta', `${i + 1} de ${N}<small>${N - i - 1 ? 'faltam ' + (N - i - 1) : 'última!'}</small>`), el('div', 'bar', `<i style="width:${(i + 1) / N * 100}%"></i>${marcas}`), el('span', 'modo', (S.teste ? '🧪 Teste · ' : '') + (prova ? '📝 Prova' : '📘 Aula')), relogio);
+    top.append(btn('✕', () => { salvar(S); inicio(); }, 'icon', S.teste ? 'Sair do teste' : 'Sair (o que foi feito fica guardado)'), btn('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>', () => {
+        /* cancelar a tarefa e apagar o registro: pergunta 2 vezes */
+        if (!confirm('Cancelar esta tarefa e APAGAR o registro dela?')) return;
+        if (!confirm('Tem certeza? O que ele fez nesta tarefa será apagado e não dá para desfazer.')) return;
+        if (!S.teste) { S.apagada = 1; salvar(S); } const antes = S; S = null; inicio(); void antes;
+      }, 'icon lixo', 'Cancelar a tarefa e apagar o registro'), el('span', 'conta', `${i + 1} de ${N}<small>${N - i - 1 ? 'faltam ' + (N - i - 1) : 'última!'}</small>`), el('div', 'bar', `<i style="width:${(i + 1) / N * 100}%"></i>${marcas}`), el('span', 'modo', (S.teste ? '🧪 Teste · ' : '') + (prova ? '📝 Prova' : '📘 Aula')), relogio);
     const cv = el('canvas');
 
     let campoAtivo = null, ocupado = false;
@@ -797,12 +805,13 @@
     function voaVaiUm(de, col, dig) {
       const alvoC = stage.querySelector(`[data-v="${col}"]`); if (!de || !alvoC) return;
       const r0 = de.getBoundingClientRect(), r1 = alvoC.getBoundingClientRect(), x0 = r0.left + r0.width / 2, y0 = r0.top + r0.height / 2, x1 = r1.left + r1.width / 2, y1 = r1.top + r1.height / 2;
-      const bola = el('div', 'bola-espacial', esc(dig)); document.body.appendChild(bola); alvoC.textContent = ''; alvoC.classList.add('espera');
+      const bola = el('div', 'bola-espacial', '+' + esc(dig)); document.body.appendChild(bola); alvoC.textContent = ''; alvoC.classList.add('espera');
       const an = bola.animate([{ transform: `translate(${x0}px,${y0}px) scale(1.5)`, offset: 0 }, { transform: `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) - 110}px) scale(1.1)`, offset: .5 }, { transform: `translate(${x1}px,${y1}px) scale(.75)`, offset: 1 }], { duration: 1200, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
       const rastro = setInterval(() => { const r = bola.getBoundingClientRect(); estrelinhas(r.left + r.width / 2, r.top + r.height / 2, 1, 24, false); }, 90);
-      an.onfinish = () => { clearInterval(rastro); bola.remove(); alvoC.textContent = dig; alvoC.classList.remove('espera'); alvoC.classList.add('chegou'); somCola(); estrelinhas(x1, y1, 6, 40, false); };
+      an.onfinish = () => { clearInterval(rastro); bola.remove(); alvoC.textContent = '+' + dig; alvoC.classList.remove('espera'); alvoC.classList.add('chegou'); somCola(); estrelinhas(x1, y1, 6, 40, false); };
     }
-    const marca = k => { if (pendC >= 0 && k !== 's0c' + pendC) limpaPend(); campoAtivo = k; stage.querySelectorAll('.ans').forEach(x => x.classList.toggle('sel', x.dataset.k === k)); };
+    const expande = k => { stage.querySelectorAll('.cel.largo').forEach(x => x.classList.remove('largo')); const m = /^s0c(\d)$/.exec(k || ''); if (!dv || !m) return; const c0 = Number(m[1]); if (c0 + 1 < stage.querySelectorAll('.ans.cel').length && somaCol(c0) >= 10) { const e = stage.querySelector(`[data-k="${k}"]`); if (e) e.classList.add('largo'); } };
+    const marca = k => { if (pendC >= 0 && k !== 's0c' + pendC) limpaPend(); expande(k); campoAtivo = k; stage.querySelectorAll('.ans').forEach(x => x.classList.toggle('sel', x.dataset.k === k)); };
     const ir = n => { salvar(S); if (n >= N) { S.fim = S.fim || Date.now(); salvar(S); return fim(); } S.pausas = S.pausas || {}; if (n > i && n % 10 === 0 && !S.pausas[n]) { S.pausas[n] = 1; S.at = n; salvar(S); limpa(); limpa = () => {}; return pausa(aula); } S.at = n; aula(); };
     const balanca = () => { const pgEl = stage.querySelector('.page'); pgEl.classList.remove('balanca'); void pgEl.offsetWidth; pgEl.classList.add('balanca'); };
     const temResposta = () => {
@@ -852,8 +861,9 @@
         const i0 = Number(cm[1]), L = stage.querySelectorAll('.ans.cel').length, put = (k, x) => { P.a[k] = x; const b = stage.querySelector(`[data-k="${k}"]`); if (b) b.textContent = x; };
         if (c === '⌫') { if (v) put(campoAtivo, ''); else if (i0 > 0) { marca('s0c' + (i0 - 1)); put(campoAtivo, ''); } }
         else if (dv && pendC === i0 && c !== '⌫') { // segundo algarismo: o primeiro vira "vai um" e sobe
-          const primeiro = P.a[campoAtivo], celEl = stage.querySelector(`[data-k="${campoAtivo}"]`); put(campoAtivo, c); limpaPend();
-          P.a['v' + (i0 + 1)] = primeiro; voaVaiUm(celEl, i0 + 1, primeiro); if (i0 + 1 < L) marca('s0c' + (i0 + 1));
+          const primeiro = P.a[campoAtivo], celEl = stage.querySelector(`[data-k="${campoAtivo}"]`); put(campoAtivo, c); limpaPend(); const kk = campoAtivo;
+          P.a['v' + (i0 + 1)] = primeiro; if (celEl) { celEl.classList.add('largo'); celEl.textContent = primeiro + c; }
+          setTimeout(() => { if (celEl) { celEl.textContent = c; celEl.classList.remove('largo'); } voaVaiUm(celEl, i0 + 1, primeiro); }, 550); if (i0 + 1 < L) marca('s0c' + (i0 + 1));
         } else {
           put(campoAtivo, c); const sz = somaCol(i0);
           if (dv && sz >= 10 && c === String(Math.floor(sz / 10)) && i0 + 1 < L) { pendC = i0; const ce = stage.querySelector(`[data-k="${campoAtivo}"]`); if (ce) ce.classList.add('dois'); }
