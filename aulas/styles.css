@@ -371,3 +371,7 @@ body.calmo .saco *{transition-duration:.2s!important;transition-delay:0s!importa
 .btn.teste small{font-size:13px;font-weight:400;color:var(--fg-2)}
 .btn.teste.on{background:#E9D4FA;color:var(--fg)}
 .btn.teste.on small{color:var(--fg-2)}
+.album-temas{display:flex;flex-direction:column;gap:20px}
+.tema{display:flex;flex-direction:column;gap:10px}
+.tema h2{display:flex;align-items:center;gap:8px;font-size:22px;padding:0 4px}
+.tema h2 .tag{background:var(--surface);font-size:13px}
