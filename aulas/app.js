@@ -221,7 +221,7 @@
   }
   /* resultado de uma questão numa sessão: ok | no | meio | pend | '' (não feita) */
   /* Pedido do Tulio (13/12): nas somas feitas antes dos campos por casa, a resposta escrita ao contrário conta como acerto */
-  const CORTE_INV = Date.parse('2026-12-13T18:45:00Z');
+  const CORTE_INV = Date.parse('2026-12-13T18:34:00Z');
   const invertidaOk = (pg, s, v) => pg.tipo === 'sum' && s && s.inicio < CORTE_INV && String(v || '').length > 1 && inverte(String(v).trim()) === resposta(pg);
   function resultado(pg, p, s) {
     if (!pg || !p) return '';
