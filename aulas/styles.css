@@ -366,3 +366,7 @@ body.calmo .saco *{transition-duration:.2s!important;transition-delay:0s!importa
 .linha{display:flex;gap:8px;flex-wrap:wrap}
 .seg.quem{max-width:440px}
 .tag.quem{background:#E9D4FA}
+.btn.teste{flex-direction:column;gap:2px;min-height:56px;font-size:16px;background:#fff;border-radius:20px}
+.btn.teste small{font-size:13px;font-weight:400;color:var(--fg-2)}
+.btn.teste.on{background:#E9D4FA;color:var(--fg)}
+.btn.teste.on small{color:var(--fg-2)}

@@ -19,7 +19,8 @@
   /* número que a página treina (para relatório e evolução) */
   const alvo = pg => ['du', 'paint', 'money', 'dictation', 'extenso'].includes(pg.tipo) ? pg.itens[0] : ['choose', 'hear'].includes(pg.tipo) ? pg.itens[0].ok : null;
   const resposta = pg => pg.tipo === 'sum' || pg.tipo === 'problem' ? pg.itens[0].reduce((a, b) => a + b) : alvo(pg);
-  const estrelas = () => sessoes.filter(s => !s.apagada).reduce((a, s) => a + s.pg.filter(p => p.ok).length, 0);
+  /* quem faz as tarefas é sempre o Rafa: estrelas somam os registros de todas as contas (o teste do adulto nunca entra na lista) */
+  const estrelas = () => sessoes.concat(outros).filter(s => !s.apagada && !s.teste && s.pg).reduce((a, s) => a + s.pg.filter(p => p.ok).length, 0);
 
   /* ---------- dados: ficam no aparelho e, com login, sobem para o Supabase ---------- */
   /* cada conta tem sua própria lista no aparelho; 'aulas.sessoes' (sem conta) é adotada por quem entrar primeiro */
@@ -29,17 +30,18 @@
   let sessoes = [], sb = null, user = null, pushT = null, status = '';
   let outros = [], admin = false, verTodos = false; // outros = registros das outras contas (só leitura; o administrador pode mudar e apagar)
   /* álbum de figurinhas: um registro por conta em aulas_sessoes (id = id da conta, dados.tipo = 'album'), fora da lista de sessões */
-  let alb = null;
+  let alb = null, albOutros = []; // albOutros = álbuns gravados pelas outras contas; tudo é juntado num só
   const KEYA = () => 'aulas.album' + (user ? '.' + user.id : '');
   const loadAlb = () => { try { return JSON.parse(localStorage.getItem(KEYA())); } catch (e) { return null; } };
   const salvaAlb = () => { alb.updated = Date.now(); try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {} clearTimeout(pushT); pushT = setTimeout(sync, 1500); };
   /* quem já tinha amigos antes do álbum: esses entram abertos e colados */
-  const migraAlb = a => { const g = Math.floor(sessoes.filter(s => !s.apagada).reduce((t, s) => t + s.pg.filter(p => p.ok).length, 0) / 10); a.abertas = Math.max(a.abertas, g); for (let i = 0; i < g; i++) if (!a.coladas.includes(i)) a.coladas.push(i); return a; };
+  const migraAlb = a => { const g = Math.floor(estrelas() / 10); a.abertas = Math.max(a.abertas, g); for (let i = 0; i < g; i++) if (!a.coladas.includes(i)) a.coladas.push(i); return a; };
   /* junta o álbum do aparelho com o da nuvem sem nunca perder figurinha */
   const juntaAlb = (a, b) => ({ tipo: 'album', abertas: Math.max(a.abertas || 0, b.abertas || 0), coladas: [...new Set([...(a.coladas || []), ...(b.coladas || [])])].sort((x, y) => x - y), updated: Math.max(a.updated || 0, b.updated || 0) });
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(sessoes)); } catch (e) { status = 'Memória do aparelho cheia'; } };
   function salvar(s) {
     s.updated = Date.now();
+    if (s.teste) return; // teste do adulto: não grava nada
     if (s._dono) { // registro de outra pessoa: só o administrador grava
       if (admin) { const d = Object.assign({}, s); delete d._dono; sb.from('aulas_sessoes').update({ dados: d, updated_at: new Date(s.updated).toISOString() }).eq('id', s.id).then(r => { if (r.error) status = 'Não consegui salvar: ' + r.error.message; }); }
       return;
@@ -50,10 +52,12 @@
     if (!user) return;
     const { data, error } = await sb.from('aulas_sessoes').select('user_id,dados').neq('user_id', user.id);
     if (error) { status = 'Não consegui ver os registros gerais: ' + error.message; return; }
-    outros = data.filter(r => !(r.dados && r.dados.tipo === 'album')).map(r => Object.assign(r.dados, { _dono: r.user_id }));
+    albOutros = data.filter(r => r.dados && r.dados.tipo === 'album').map(r => r.dados);
+    outros = data.filter(r => r.dados && r.dados.tipo !== 'album').map(r => Object.assign(r.dados, { _dono: r.user_id }));
   }
   async function sync() {
     if (!user) return;
+    await carregaOutros();
     let { data, error } = await sb.from('aulas_sessoes').select('id,dados').eq('user_id', user.id);
     if (error) { status = 'Não consegui sincronizar: ' + error.message; return; }
     const albR = (data.find(r => r.dados && r.dados.tipo === 'album') || {}).dados;
@@ -63,9 +67,11 @@
     const sobe = sessoes.filter(s => !remoto.has(s.id) || s.updated > remoto.get(s.id).updated || !s.autor);
     sobe.forEach(s => { if (!s.autor) s.autor = nomeUser(); });
     if (sobe.length) { const r = await sb.from('aulas_sessoes').upsert(sobe.map(s => ({ id: s.id, user_id: user.id, dados: s, updated_at: new Date(s.updated).toISOString() }))); if (r.error) { status = 'Não consegui salvar na nuvem: ' + r.error.message; return; } }
-    if (alb || albR) {
-      const local = alb || loadAlb();
-      let novo = local && albR ? juntaAlb(local, albR) : Object.assign({}, local || albR);
+    if (alb || albR || albOutros.length) {
+      let local = alb || loadAlb();
+      if (local && local.mig && !albR && albOutros.length) local = null; // conta nova: o álbum do Rafa já existe nas outras contas, não recria a partir das estrelas
+      let novo = [local, albR, ...albOutros].filter(Boolean).reduce((a, b) => juntaAlb(a, b), { tipo: 'album', abertas: 0, coladas: [] });
+      if (local && local.mig && !albR && !albOutros.length) novo.mig = 1;
       if (!albR && novo.mig) novo = migraAlb(novo); // primeira vez desta conta: o que ele já tinha entra colado
       delete novo.mig;
       const mudou = !albR || JSON.stringify([albR.abertas, albR.coladas]) !== JSON.stringify([novo.abertas, novo.coladas]);
@@ -76,7 +82,7 @@
   }
   /* troca de conta: carrega a lista dessa pessoa (e adota o que foi feito sem conta neste aparelho) */
   function usar(u) {
-    user = u || null; KEY = user ? KEY0 + '.' + user.id : KEY0; sessoes = load(); alb = null; outros = []; admin = false; verTodos = false;
+    user = u || null; KEY = user ? KEY0 + '.' + user.id : KEY0; sessoes = load(); alb = null; albOutros = []; outros = []; admin = false; verTodos = false;
     if (user) sb.rpc('aulas_sou_admin').then(r => { admin = !!r.data; }, () => {});
     if (user) {
       const soltas = (() => { try { return JSON.parse(localStorage.getItem(KEY0)) || []; } catch (e) { return []; } })();
@@ -283,7 +289,8 @@
 
   /* ---------- telas ---------- */
   let S = null, limpa = () => {};
-  function tela(node) { limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
+  let emInicio = false;
+  function tela(node) { emInicio = false; limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
   function pagina(...x) { const s = el('div', 'scroll'), w = el('div', 'wrap'); w.append(...x.filter(Boolean)); s.appendChild(w); tela(s); return w; }
   function segura(label, fn) {
     const b = btn(label, null, '', 'Segure por 1 segundo para abrir'); let t;
@@ -298,6 +305,7 @@
       btn(`📒 Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>⭐ ${n} estrelas · ${Math.min(MASCOTES.total, figs().coladas.length)} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas'),
       segura('Área do adulto (segure)', adulto),
       btn(cfg.calmo ? '🌙 Modo calmo: ligado' : '🌙 Modo calmo: desligado', () => { cfg.calmo = !cfg.calmo; salvaCfg(); inicio(); }, cfg.calmo ? 'on' : '', 'Menos animação e sem som nas comemorações'));
+    emInicio = true;
   }
   /* ---------- figurinhas: 1 pacotinho a cada 10 estrelas; corta o saquinho, comemora e cola no álbum no fim ---------- */
   const ganhas = () => Math.floor(estrelas() / 10);
@@ -505,7 +513,7 @@
   /* antes de começar: aula ou prova, assistido ou sozinho, com ou sem lápis */
   function preparar(t) {
     const esc1 = Object.assign({ modo: 'aula', assist: 'sozinho', lapis: 'sim', tam: 'normal' }, cfg.ult);
-    const op = { ...esc1 };
+    const op = { ...esc1 }; let teste = false; // teste do adulto não fica salvo como última escolha
     const corpo = el('div', 'wrap');
     const grupo = (k, titulo, ops) => {
       const g = el('div', 'opcao'), seg = el('div', 'seg'), exp = el('div', 'expl');
@@ -523,17 +531,21 @@
     };
     const comeca = btn('Começar →', () => {
       const pags = resumo(); if (!pags.length) return;
-      cfg.ult = op; salvaCfg();
+      if (!teste) { cfg.ult = op; salvaCfg(); }
       const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, assist: op.assist, lapis: op.lapis, tam: op.tam, inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
-      sessoes.push(s); S = s; salvar(s); falar(`Vamos lá! São ${pags.length} questões.`); aula();
+      if (teste) s.teste = 1; else sessoes.push(s);
+      S = s; salvar(s); falar(`Vamos lá! São ${pags.length} questões.`); aula();
     }, 'big pri');
+    const tbtn = btn('', () => { teste = !teste; marcaTeste(); }, 'teste', 'Para o adulto experimentar: não conta no registro nem dá estrelas');
+    const marcaTeste = () => { tbtn.innerHTML = teste ? '🧪 Teste do adulto: ligado<small>Não conta no registro nem dá estrelas</small>' : '🧪 Teste do adulto: desligado<small>Ligue para experimentar sem contar no registro</small>'; tbtn.classList.toggle('on', teste); comeca.innerHTML = teste ? 'Começar teste →' : 'Começar →'; };
+    marcaTeste();
     corpo.append(
       el('h1', '', esc(t.grupo || t.nome)), t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
       grupo('tam', 'Qual tamanho?', [['normal', '📚 Normal', `Normal: todas as ${t.paginas.length} questões.`], ['curta', '⚡ Curta', `Curta: metade das questões (${Math.ceil(t.paginas.length / 2)}), com um pouco de cada tipo. Bom para dias mais cansados.`]]),
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
       grupo('assist', 'Quem está junto?', [['assistido', '🧑‍🏫 Assistido', 'Assistido: um adulto está do lado ajudando. Fica anotado no relatório.'], ['sozinho', '🙋 Sozinho', 'Sozinho: ele faz sem ajuda. Fica anotado no relatório.']]),
       grupo('lapis', 'Tem lápis digital?', [['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.'], ['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.']]),
-      info, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big'));
+      info, tbtn, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big'));
     resumo();
     const sc = el('div', 'scroll'); sc.appendChild(corpo); tela(sc);
   }
@@ -571,7 +583,7 @@
     const wrap = el('div', 'aula'), top = el('div', 'top'), area = el('div', 'area'), stage = el('div', 'stage'), tools = el('div', 'tools');
     const relogio = el('b', 'num', tempo(P.s)); relogio.dataset.tip = 'Tempo nesta questão';
     const N = t.paginas.length, marcas = Array.from({ length: Math.floor((N - 1) / 10) }, (_, j) => `<s style="left:${(j + 1) * 10 / N * 100}%"></s>`).join('');
-    top.append(btn('✕', () => { salvar(S); inicio(); }, 'icon', 'Sair (o que foi feito fica guardado)'), el('span', 'conta', `${i + 1} de ${N}<small>${N - i - 1 ? 'faltam ' + (N - i - 1) : 'última!'}</small>`), el('div', 'bar', `<i style="width:${(i + 1) / N * 100}%"></i>${marcas}`), el('span', 'modo', prova ? '📝 Prova' : '📘 Aula'), relogio);
+    top.append(btn('✕', () => { salvar(S); inicio(); }, 'icon', S.teste ? 'Sair do teste' : 'Sair (o que foi feito fica guardado)'), el('span', 'conta', `${i + 1} de ${N}<small>${N - i - 1 ? 'faltam ' + (N - i - 1) : 'última!'}</small>`), el('div', 'bar', `<i style="width:${(i + 1) / N * 100}%"></i>${marcas}`), el('span', 'modo', (S.teste ? '🧪 Teste · ' : '') + (prova ? '📝 Prova' : '📘 Aula')), relogio);
     const cv = el('canvas');
 
     let campoAtivo = null, ocupado = false;
@@ -729,6 +741,7 @@
 
   function fim() {
     const s = S, ganhou = s.pg.filter(p => p.ok).length;
+    if (s.teste) return pagina(el('h1', '', '🧪 Teste terminado'), el('div', 'q menor', `${ganhou} acertos de primeira. Nada foi guardado no registro e nenhuma estrela foi contada.`), btn('Voltar ao começo', inicio, 'big pri'));
     /* na prova os pacotinhos ficam para o fim; depois vem o convite para colar */
     abrePacotes(() => {
       const pend = paraColar().length;
@@ -937,7 +950,7 @@
     sb.auth.onAuthStateChange((ev, ses) => { if (ev === 'PASSWORD_RECOVERY') { usar(ses && ses.user); trocarSenha(); } });
     sb.auth.getSession().then(r => {
       const u = r.data.session && r.data.session.user; pronto = true;
-      if (u) { usar(u); inicio(); sync(); } else entrar();
+      if (u) { usar(u); inicio(); sync().then(() => { if (emInicio) inicio(); }); } else entrar();
     }, () => { usar(null); inicio(); });
     app.innerHTML = '<div class="q menor" style="text-align:center;margin-top:40vh">Carregando...</div>';
   }
