@@ -82,6 +82,18 @@
     ou(96, 69, 96, 66, 99), ex('Cinquenta e nove', 59), ex('Noventa e cinco', 95)
   ];
 
+  /* "Qual número é...?": escolhe entre o certo e o invertido, cobre o modelo e escreve sozinho (sem modelo).
+     Algarismo + 'e' = espelhado (ex.: '2e' é o 2 invertido). Número de dois algarismos: escolhe e traça os dois. */
+  const qi = lista => { const out = []; lista.forEach(([q, ok, ...op], k) => { const pos = [1, 3, 0, 2][k % 4], ops = op.slice(); ops.splice(pos, 0, ok);
+    out.push({ t: 'Toque no número certo', tipo: 'choose', glifos: true, itens: [{ q, ok, op: ops}] });
+    const ds = ok.split('');
+    if (ds.length === 1) out.push({ t: 'Passe o lápis por cima, sem sair da faixa', tipo: 'trace', itens: [ok], modo: 'pontos' }, { t: 'Agora escreva o ' + ok + ' sozinho, nas duas caixas', tipo: 'trace', itens: [ok], modo: 'sem' });
+    else out.push({ t: 'Escreva por cima, no tamanho do caderno', tipo: 'trace', itens: ds, modo: 'pequeno' }); }); return out; };
+  const qi1 = qi([['Quanto é 1 + 1?', '2', '2e', '6', '6e'], ['Quanto é 3 + 2?', '5', '5e', '2', '2e'], ['Qual número é "dois"?', '2', '2e', '5', '5e'], ['Qual número é "cinco"?', '5', '5e', '2', '2e'],
+    ['Quanto é 1 + 4?', '5', '5e', '4', '2'], ['Quanto é 2 + 0?', '2', '2e', '5', '5e'], ['Qual número é "vinte e cinco"?', '25', '52', '2e5', '25e'], ['Qual número é "cinquenta e dois"?', '52', '25', '5e2', '52e']]);
+  const qi2 = qi([['Quanto é 3 + 3?', '6', '6e', '9', '9e'], ['Quanto é 4 + 5?', '9', '9e', '6', '6e'], ['Qual número é "sete"?', '7', '7e', '1', '1e'], ['Quanto é 1 + 2?', '3', '3e', '2', '5'],
+    ['Quanto é 5 + 2?', '7', '7e', '2', '5'], ['Qual número é "dezesseis"?', '16', '61', '1e6', '16e'], ['Qual número é "noventa e seis"?', '96', '69', '9e6', '96e'], ['Qual número é "trinta e sete"?', '37', '73', '3e7', '37e']]);
+
   /* Cada atividade tem no máximo 30 questões. As maiores foram divididas em partes.
      grupo = nome da tarefa na tela; nome = parte. Ids novos: os relatórios antigos usam legado.js. */
   const T = (id, grupo, nome, sub, paginas) => ({ id, grupo, nome, sub, paginas });
@@ -94,6 +106,8 @@
       T('m3p1', 'Tarefa 3 · 13 e 30 até 19 e 90', 'Parte 1', 'Contar, pintar e escolher', m.slice(0, 16)),
       T('m3p2', 'Tarefa 3 · 13 e 30 até 19 e 90', 'Parte 2', 'Ouvir, ligar, dinheiro e ditado', m.slice(16)),
       T('mtr', 'Traçado · 2, 5, 6 e 9', 'Atividade completa', 'Sem sair da faixa · precisa de lápis', tr),
+      T('mq1', 'Qual número é…? · invertidos', 'Parte 1', '2 e 5: contas e leitura, escolher o certo e escrever', qi1),
+      T('mq2', 'Qual número é…? · invertidos', 'Parte 2', '6, 9, 7, 3 e 1: contas e leitura, escolher o certo e escrever', qi2),
       T('mdp1', 'Desafio · cascas de banana', 'Parte 1', 'Ler e escrever: 9, 6, 2, 5, 69, 96, 16, 61, 19, 91', des.slice(0, 14)),
       T('mdp2', 'Desafio · cascas de banana', 'Parte 2', 'Ler e escrever: 13, 31, 25, 52, 12, 21 e mais', des.slice(14))
     ] },
@@ -103,7 +117,7 @@
   window.TEMAS = {
     mat: [
       { nome: 'Números', icone: '🔢', sub: 'Dezenas, números trocados e leitura', subs: [{ nome: '', ids: ['m2', 'm3p1', 'm3p2', 'mdp1', 'mdp2'] }] },
-      { nome: 'Caligrafia', icone: '✏️', sub: 'Traçado e escrita dos algarismos', subs: [{ nome: '', ids: ['mtr'] }] },
+      { nome: 'Caligrafia', icone: '✏️', sub: 'Traçado e escrita dos algarismos', subs: [{ nome: '', ids: ['mtr', 'mq1', 'mq2'] }] },
       { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1p1', 'm1p2', 'm1p3'] }, { nome: 'Subtração', ids: [] }, { nome: 'Multiplicação', ids: [] }] }
     ]
   };

@@ -19,7 +19,7 @@
   const DEZ = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
   const extenso = n => n < 20 ? NOMES[n] : n < 100 ? DEZ[Math.floor(n / 10)] + (n % 10 ? ' e ' + NOMES[n % 10] : '') : String(n);
   /* número que a página treina (para relatório e evolução) */
-  const alvo = pg => ['du', 'paint', 'money', 'dictation', 'extenso'].includes(pg.tipo) ? pg.itens[0] : ['choose', 'hear'].includes(pg.tipo) ? pg.itens[0].ok : null;
+  const alvo = pg => ['du', 'paint', 'money', 'dictation', 'extenso'].includes(pg.tipo) ? pg.itens[0] : ['choose', 'hear'].includes(pg.tipo) ? (pg.glifos ? Number(pg.itens[0].ok) : pg.itens[0].ok) : null;
   const resposta = pg => pg.tipo === 'sum' || pg.tipo === 'problem' ? pg.itens[0].reduce((a, b) => a + b) : alvo(pg);
   /* quem faz as tarefas é sempre o Rafa: estrelas somam os registros de todas as contas (o teste do adulto nunca entra na lista) */
   const estrelas = () => sessoes.concat(outros).filter(s => !s.apagada && !s.teste && s.pg).reduce((a, s) => a + s.pg.filter(p => p.ok).length + (s.extras || 0), 0);
@@ -173,10 +173,31 @@
     '2': ['M148 190 C152 75 392 75 386 200 C383 270 285 335 142 470 L395 470'],
     '5': ['M172 100 L157 275 C255 220 372 260 370 355 C368 455 215 470 140 400', 'M172 100 L370 100'],
     '6': ['M360 96 C250 104 160 210 160 340 C160 440 222 478 278 478 C346 478 388 432 388 370 C388 302 334 262 276 262 C214 262 168 298 162 350'],
-    '1': ['M214 150 L300 80 L300 474'],
+    '1': ['M214 150 L300 80 L300 474', 'M200 474 L400 474'],
+    '7': ['M150 100 L390 100 L255 474', 'M205 295 L345 295'],
     '3': ['M160 120 C220 60 360 66 360 160 C360 228 300 258 240 264 C320 266 386 302 386 382 C386 472 232 492 150 420'],
     '9': ['M380 178 C380 116 330 76 270 76 C204 76 160 122 160 182 C160 244 206 284 266 284 C328 284 380 242 380 178 L380 474']
   };
+  /* número desenhado com o traçado; 'e' depois do algarismo = espelhado (invertido) */
+  const glifo = (v, h) => { const gs = [...String(v).matchAll(/(\d)(e?)/g)], W = 420 * gs.length;
+    return `<svg viewBox="40 40 ${W} 480" height="${h || 150}" width="${(h || 150) * W / 480}">${gs.map((g, k) => `<g transform="translate(${k * 420 + (g[2] ? 540 : 0)} 0)${g[2] ? ' scale(-1 1)' : ''}" fill="none" stroke="#121212" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">${(PATH[g[1]] || []).map(q => `<path d="${q}"/>`).join('')}</g>`).join('')}</svg>`; };
+  /* escrita sem modelo: compara o desenho com o formato do número (e com o espelhado) */
+  const amostra = (strokes, N) => { let tot = 0; strokes.forEach(st => { for (let j = 1; j < st.length; j++) tot += Math.hypot(st[j][0] - st[j - 1][0], st[j][1] - st[j - 1][1]); }); const passo = (tot / N) || 1, out = [];
+    strokes.forEach(st => { out.push(st[0]); let falta = passo; for (let j = 1; j < st.length; j++) { let [x0, y0] = st[j - 1]; const [x1, y1] = st[j]; let seg = Math.hypot(x1 - x0, y1 - y0); while (seg >= falta && seg > 0) { const f = falta / seg; x0 += (x1 - x0) * f; y0 += (y1 - y0) * f; out.push([x0, y0]); seg -= falta; falta = passo; } falta -= seg; } }); return out; };
+  const normaliza = pts => { const xs = pts.map(a => a[0]), ys = pts.map(a => a[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = Math.max(x1 - x0, y1 - y0) || 1; return pts.map(a => [(a[0] - (x0 + x1) / 2) / k, (a[1] - (y0 + y1) / 2) / k]); };
+  const chanfro = (A, B) => { const m = (X, Y) => X.reduce((s, a) => s + Math.min(...Y.map(b => Math.hypot(a[0] - b[0], a[1] - b[1]))), 0) / X.length; return (m(A, B) + m(B, A)) / 2; };
+  const modeloPts = d => { const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('style', 'position:absolute;width:0;height:0;visibility:hidden'); document.body.appendChild(sv);
+    const st = (PATH[d] || []).map(q => { const pa = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pa.setAttribute('d', q); sv.appendChild(pa); const L = pa.getTotalLength(), r = []; for (let k = 0; k <= 60; k++) { const o = pa.getPointAtLength(L * k / 60); r.push([o.x, o.y]); } return r; }); sv.remove(); return st; };
+  /* 'ok' = parecido; 'esp' = parece o número invertido; 'dif' = muito diferente */
+  function parecido(strokes, d, caixa) {
+    const todos = strokes.flat(), xs = todos.map(a => a[0]), ys = todos.map(a => a[1]);
+    if (Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) < Math.min(caixa.width, caixa.height) * .28) return { r: 'dif', d: 9 };
+    const mod = modeloPts(d), M = normaliza(amostra(mod, 120)), E = M.map(a => [-a[0], a[1]]), D = normaliza(amostra(strokes, 120));
+    const dok = chanfro(D, M), des = chanfro(D, E), lim = .08;
+    if (dok <= lim && dok < des * .85) return { r: 'ok', d: dok };
+    if (des <= lim && des < dok * .85) return { r: 'esp', d: des };
+    return { r: 'dif', d: dok };
+  }
   const inicioDe = p => p.match(/M(\S+) (\S+)/).slice(1).map(Number);
   /* faixa = largura da área permitida (em unidades do desenho do número) */
   function traco(itens, modo) {
@@ -195,6 +216,11 @@
       const qs = lista.length === 1 ? [d, d, d, d] : lista;
       qs.forEach((dig, j) => { const x = 40 + j * (480 / qs.length); c += um(dig, x - 140 * k, base - 478 * k, k, { faixa: 120, linha: 12, tracos: '1 40', bola: 42 }); });
     }
+    else if (modo === 'sem') {
+      /* modelo pequeno em cima e caixas vazias embaixo: ele escreve sozinho, sem faixa */
+      c = `<g transform="translate(135 -14) scale(.5)" fill="none" stroke-linecap="round" stroke-linejoin="round">${(PATH[d] || []).map(q => `<path d="${q}" stroke="#bdbdb8" stroke-width="22"/>`).join('')}</g>`;
+      [30, 280].forEach(x => { c += `<rect class="cxs" x="${x}" y="240" width="230" height="280" rx="20" fill="#fff" stroke="#999" stroke-width="3" stroke-dasharray="10 8"/><line x1="${x + 14}" x2="${x + 216}" y1="470" y2="470" stroke="#9db5e0" stroke-width="3"/>`; });
+    }
     else { c = `<text x="270" y="150" text-anchor="middle" font-size="150" font-weight="700">${lista.join(' ')}</text>`; for (let i = 0; i < 4; i++) c += `<rect x="${60 + (i % 2) * 230}" y="${180 + Math.floor(i / 2) * 180}" width="190" height="160" rx="16" fill="none" stroke="#999" stroke-width="3"/>`; }
     return `<svg viewBox="0 0 540 540" width="100%" height="100%">${c}</svg>`;
   }
@@ -205,7 +231,7 @@
     const campo = k => { const b = el('button', 'ans', esc(A[k])); b.dataset.k = k; if (ui) b.onclick = () => ui.teclado(k, b); return b; };
     const ouvir = t => btn('🔊 Ouvir', () => falar(t), 'hear', 'Fala o número em voz alta');
     const DU = k => { const d = el('div', 'du'); ['D', 'U'].forEach((l, i) => { const c = el('div', '', `<span>${l}</span>`); c.appendChild(campo(k + l)); d.appendChild(c); }); return d; };
-    const card = (v, k, comBlocos) => { const b = el('button', 'card' + (A[k] === v ? ' pick' : ''), (comBlocos ? blocos(v, 130, 300) : '') + `<b>${cor(v)}</b>`); if (ui) b.onclick = () => { A[k] = v; ui.muda(); }; return b; };
+    const card = (v, k, comBlocos) => { const b = el('button', 'card' + (A[k] === v ? ' pick' : ''), pg.glifos ? glifo(v, retrato ? 200 : 150) : (comBlocos ? blocos(v, 130, 300) : '') + `<b>${cor(v)}</b>`); if (ui) b.onclick = () => { A[k] = v; ui.muda(); }; return b; };
     const linha = (...x) => { const l = el('div', 'line'); if (retrato) { l.style.justifyContent = 'space-around'; if (largo(pg.itens[0])) l.style.flexDirection = 'column'; } l.append(...x); return l; };
     if (pg.tipo === 'sum') {
       /* conta armada: cada casa na sua coluna; um campo por casa, da unidade para a esquerda */
@@ -305,6 +331,9 @@
   const inverte = n => Number(String(n).split('').reverse().join(''));
   /* o que a troca revela: os nomes vêm dos próprios dados */
   function padrao(e, v) {
+    if (typeof v === 'string' && /\de/.test(v)) return 'Escolheu o número invertido (espelhado)';
+    if (v === 'invertido') return 'Traçado: fez o número invertido (espelhado)';
+    if (v === 'muito diferente') return 'Traçado: ficou muito diferente';
     if (typeof e !== 'number') return String(e).startsWith('traço') ? (v === 'saiu da linha' ? 'Traçado: saiu da faixa' : 'Traçado: fez ao contrário') : 'Outro';
     const n = Number(v); if (v === '' || v == null || isNaN(n)) return 'Deixou em branco';
     if (e >= 10 && e < 100 && e % 11 && n === inverte(e)) return 'Inverteu a ordem (ex.: 12 → 21)';
@@ -847,6 +876,16 @@
     const concluir = () => {
       if (ocupado) return;
       if (pg.tipo === 'trace') {
+        if (pg.modo === 'sem') {
+          const caixas = [...stage.querySelectorAll('.cxs')], r = cv.getBoundingClientRect(), por = caixas.map(() => []);
+          P.d.forEach(st => { if (st.e || st.p.length < 4) return; const pts = []; for (let j = 0; j < st.p.length; j += 2) pts.push([r.left + st.p[j] * r.width / cv.width, r.top + st.p[j + 1] * r.height / cv.height]);
+            const cx = pts.reduce((a, q) => a + q[0], 0) / pts.length, cy = pts.reduce((a, q) => a + q[1], 0) / pts.length, k = caixas.findIndex(c => { const b = c.getBoundingClientRect(); return cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom; }); if (k >= 0) por[k].push(pts); });
+          if (por.some(x => !x.length)) return balanca();
+          const res = por.map((sts, k) => parecido(sts, pg.itens[0], caixas[k].getBoundingClientRect()));
+          if (res.every(x => x.r === 'ok')) return acertou();
+          const inv = res.some(x => x.r === 'esp'); P.d.length = 0; P.tr = []; pintar(cv, P.d);
+          return errou('traço do ' + pg.itens[0], inv ? 'invertido' : 'muito diferente');
+        }
         if (pg.modo === 'livre') { if (!P.d.length) return balanca(); P.feito = 1; salvar(S); return ir(i + 1); }
         const total = stage.querySelectorAll('.alvo').length;
         if ((P.tr || []).length >= total) return acertou();
@@ -888,7 +927,7 @@
     };
     /* traçado: confere direção de cada traço */
     const avaliaTraco = st => {
-      if (pg.tipo !== 'trace' || pg.modo === 'livre' || ocupado || st.e) return;
+      if (pg.tipo !== 'trace' || ['livre', 'sem'].includes(pg.modo) || ocupado || st.e) return;
       const alvos = [...stage.querySelectorAll('.alvo')]; if (!alvos.length) return;
       const r = cv.getBoundingClientRect(), pts = [];
       for (let j = 0; j < st.p.length; j += 2) pts.push([r.left + st.p[j] * r.width / cv.width, r.top + st.p[j + 1] * r.height / cv.height]);
@@ -913,7 +952,7 @@
     /* área obrigatória: se a linha sair da faixa cinza, treme e volta ao começo */
     let cache = null;
     const vigia = st => {
-      if (pg.tipo !== 'trace' || pg.modo === 'livre' || ocupado) return true;
+      if (pg.tipo !== 'trace' || ['livre', 'sem'].includes(pg.modo) || ocupado) return true;
       if (!cache || cache.st !== st) {
         cache = { st, alvos: [...stage.querySelectorAll('.alvo')].map(path => { const m = path.getScreenCTM(), L = path.getTotalLength(), sc = Math.hypot(m.a, m.b), pts = []; for (let k = 0; k <= 160; k++) { const q = path.getPointAtLength(L * k / 160), sp = new DOMPoint(q.x, q.y).matrixTransform(m); pts.push([sp.x, sp.y]); } return { pts, tol: Number(path.dataset.faixa) / 2 * sc * (S.traco === 'desafio' ? .55 : .85) + 2 }; }) };
         if (!cache.alvos.length) return true;
