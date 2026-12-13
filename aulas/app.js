@@ -729,7 +729,7 @@
     };
     const comeca = btn(op.quem === 'adulto' ? 'Começar teste →' : 'Começar →', () => { if (!resumo().length) return; inicia(); }, 'big pri');
     const NOME = primeiroNome().toUpperCase();
-    corpo.append(
+    corpo.append(...[
       el('h1', '', esc(t.grupo || t.nome)), t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
       grupo('tam', 'Qual tamanho?', [['normal', '📚 Normal', () => `Normal: todas as ${base().length} questões.`], ['curta', '⚡ Curta', () => `Curta: metade das questões, total de ${Math.ceil(base().length / 2)} questões. Ideal para dias mais cansados.`]]),
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
@@ -739,7 +739,7 @@
       grupo('dica', 'Modo dica/divertido?', [['sim', '✨ Ativado', 'Ativado: contagem em voz alta, dicas que tremem, vai-um espacial e estrelinhas.'], ['nao', '🔕 Desativado', 'Desativado: sem dicas nem brincadeiras, só a questão.']]),
       user ? grupo('quem', 'Vale como registro?', [['rafael', '👦 RAFAEL', 'RAFAEL: conta como registro. Guarda acertos, erros e estrelas.'], ['adulto', '🧪 ' + esc(NOME) + ' (teste)', 'Modo teste: não registra acertos/erros nem estrelas.']]) : null,
       grupo('rit', 'Ele tomou ritalina hoje?', [['sim', '💊 Sim', 'Sim: fica anotado no relatório.'], ['nao', 'Não', 'Não: fica anotado no relatório.']]),
-      info, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big'));
+      info, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big')].filter(Boolean));
     resumo();
     const sc = el('div', 'scroll'); sc.appendChild(corpo); tela(sc);
   }
@@ -1329,11 +1329,12 @@
   }
 
   /* ---------- sugestões de melhoria: botão no canto direito ou Ctrl+Option+G; vai com print da tela ---------- */
-  const sugBtn = btn('💡<small>Sugestão</small>', () => abreSugestao(), 'sug-btn', 'Sugerir uma melhoria (Ctrl + Option + G)');
-  document.body.appendChild(sugBtn); sugBtn.hidden = true;
-  const divBtn = btn('✨<small>Divertido</small>', () => { cfg.divertido = cfg.divertido === false; salvaCfg(); atualizaDiv(); if (S && !S.fim && document.querySelector('.stage .page')) aula(); }, 'div-btn', '');
-  function atualizaDiv() { const on = cfg.divertido !== false; divBtn.classList.toggle('off', !on); divBtn.querySelector('small').textContent = on ? 'Divertido' : 'Desligado'; divBtn.dataset.tip = on ? 'Modo divertido ligado: dicas e brincadeiras. Toque para desligar' : 'Modo divertido desligado. Toque para ligar'; divBtn.setAttribute('aria-label', divBtn.dataset.tip); }
-  document.body.appendChild(divBtn); atualizaDiv();
+  const flut = el('div', 'flut'); document.body.appendChild(flut); /* pílulas roxas no canto superior direito */
+  const sugBtn = btn('<span class="ic">💡</span><span class="rot">Fazer Sugestões</span>', () => abreSugestao(), 'sug-btn', 'Fazer uma sugestão de melhoria (Ctrl + Option + G)');
+  flut.appendChild(sugBtn); sugBtn.hidden = true;
+  const divBtn = btn('<span class="ic">✨</span><span class="rot">Modo Dicas/Divertido</span><span class="sw"><i></i></span>', () => { cfg.divertido = cfg.divertido === false; salvaCfg(); atualizaDiv(); if (S && !S.fim && document.querySelector('.stage .page')) aula(); }, 'div-btn', '');
+  function atualizaDiv() { const on = cfg.divertido !== false; divBtn.classList.toggle('off', !on); divBtn.setAttribute('aria-pressed', on); divBtn.dataset.tip = on ? 'Modo divertido ligado: dicas e brincadeiras. Toque para desligar' : 'Modo divertido desligado. Toque para ligar'; divBtn.setAttribute('aria-label', divBtn.dataset.tip); }
+  flut.insertBefore(divBtn, sugBtn); atualizaDiv();
   const nuvemEl = el('div', 'nuvem'); nuvemEl.setAttribute('role', 'status'); document.body.appendChild(nuvemEl);
   function atualizaNuvem() {
     const n = !navigator.onLine && user ? 'off' : nuvem;

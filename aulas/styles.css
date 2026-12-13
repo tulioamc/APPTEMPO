@@ -541,7 +541,7 @@ body:has(.aula) .nuvem{display:none}
 @media print{.nuvem{display:none!important}}
 
 /* botões flutuantes: bolinhas no canto superior direito */
-.sug-btn,.div-btn{top:10px!important;bottom:auto;transform:none!important;width:40px;height:40px;min-height:0;padding:0;border-radius:50%!important;font-size:20px;justify-content:center;align-items:center;opacity:1;box-shadow:0 2px 8px rgba(0,0,0,.2);aspect-ratio:1;flex-shrink:0}
+.xx-sug,.xx-div{top:10px!important;bottom:auto;transform:none!important;width:40px;height:40px;min-height:0;padding:0;border-radius:50%!important;font-size:20px;justify-content:center;align-items:center;opacity:1;box-shadow:0 2px 8px rgba(0,0,0,.2);aspect-ratio:1;flex-shrink:0}
 .sug-btn{right:10px}
 .div-btn{right:58px}
 .sug-btn small,.div-btn small{display:none!important}
@@ -680,3 +680,17 @@ body.calmo .fig.rara.holo{animation:none!important}
 .btn.tarefa:hover .chev,.tema-cab:hover .chev,.sub-cab:hover .chev{background:var(--surface-3)!important}
 .secao .cab-sec:hover .chev{background:var(--surface-3)!important}
 .tema-cab:hover,.sub-cab:hover{background:transparent!important}
+
+/* pílulas roxas fixas no topo direito (modelo do Tulio) */
+.flut{position:fixed;top:10px;right:10px;z-index:90;display:flex;gap:8px;align-items:center}
+.flut .sug-btn,.flut .div-btn{position:relative!important;top:auto!important;right:auto!important;left:auto!important;transform:none!important;width:auto!important;height:36px!important;min-height:0;padding:0 14px!important;border:0!important;border-radius:999px!important;background:#6F2DF5!important;color:#fff!important;font-size:13px;font-weight:600;gap:8px;flex-direction:row;display:inline-flex;align-items:center;box-shadow:0 3px 12px rgba(111,45,245,.4)!important;opacity:1;aspect-ratio:auto}
+.flut .sug-btn:hover,.flut .div-btn:hover{background:#5a1fd9!important}
+.flut .ic{font-size:16px;line-height:1}.flut .rot{white-space:nowrap}
+.flut .sw{width:36px;height:20px;border-radius:999px;background:#8fdc8f;position:relative;flex-shrink:0;transition:background .15s}
+.flut .sw i{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:all .15s}
+.flut .div-btn.off .sw{background:#fff}.flut .div-btn.off .sw i{right:auto;left:2px;background:#6F2DF5}
+@media(max-width:700px){.flut .rot{display:none}.flut .div-btn .sw{width:30px}.flut .sug-btn,.flut .div-btn{padding:0 11px!important;height:34px!important}.flut{top:8px;right:8px;gap:6px}}
+.flut .div-btn.off{opacity:1!important}
+@media(hover:hover){.flut [data-tip]:hover::after{left:auto;right:0;transform:none;top:calc(100% + 8px);background:#fff;color:#121212}}
+body:has(.aula) .top{padding-right:440px}
+@media(max-width:700px){body:has(.aula) .top{padding-right:132px}}
