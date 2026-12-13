@@ -606,14 +606,15 @@
   }
   /* antes de começar: aula ou prova, assistido ou sozinho, com ou sem lápis */
   function preparar(t, opIn) {
-    const op = { ...(opIn || { modo: 'aula', assist: 'sozinho', lapis: 'nao', tam: 'normal', quem: 'rafael' }) };
+    const op = { ...(opIn || { modo: 'aula', assist: 'sozinho', lapis: 'nao', tam: 'normal', dica: 'sim', quem: 'rafael', rit: 'sim' }) };
     const corpo = el('div', 'wrap');
     const grupo = (k, titulo, ops) => {
       const g = el('div', 'opcao'), seg = el('div', 'seg'), exp = el('div', 'expl');
       g.append(el('h3', '', titulo), seg, exp);
-      const desenha = () => { seg.innerHTML = ''; ops.forEach(([v, l, x]) => { const b = btn(l, () => { op[k] = v; desenha(); resumo(); if (k === 'quem') comeca.firstChild && (comeca.textContent = op.quem === 'adulto' ? 'Começar teste →' : 'Começar →'); }, op[k] === v ? 'on' : ''); seg.appendChild(b); if (op[k] === v) exp.textContent = x; }); };
+      const desenha = () => { seg.innerHTML = ''; exp.innerHTML = ''; ops.forEach(([v, l, x]) => { const b = btn(l, () => { op[k] = v; desenha(); resumo(); if (k === 'quem') comeca.textContent = op.quem === 'adulto' ? 'Começar teste →' : 'Começar →'; }, op[k] === v ? 'on' : ''); seg.appendChild(b); exp.appendChild(el('div', op[k] === v ? 'sel' : '', typeof x === 'function' ? x() : x)); }); };
       desenha(); return g;
     };
+    const base = () => t.paginas.filter(pg => op.lapis === 'sim' || !precisaLapis(pg));
     const info = el('div', 'box info');
     const resumo = () => {
       /* curta = metade: fica uma questão sim, outra não, para manter todos os tipos */
@@ -624,8 +625,8 @@
     };
     const inicia = () => {
       const pags = resumo(); if (!pags.length) return;
-      quemFaz = user ? op.quem : null; const teste = quemFaz === 'adulto';
-      const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, assist: op.assist, lapis: op.lapis, tam: op.tam, quem: quemFaz || 'rafael', inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
+      quemFaz = user ? op.quem : null; cfg.divertido = op.dica !== 'nao'; salvaCfg(); atualizaDiv(); const teste = quemFaz === 'adulto';
+      const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, assist: op.assist, lapis: op.lapis, rit: op.rit, tam: op.tam, quem: quemFaz || 'rafael', inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
       if (teste) s.teste = 1; else sessoes.push(s);
       S = s; salvar(s); falar(`Vamos lá! São ${pags.length} questões.`); aula();
     };
@@ -633,11 +634,13 @@
     const NOME = primeiroNome().toUpperCase();
     corpo.append(
       el('h1', '', esc(t.grupo || t.nome)), t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
-      grupo('tam', 'Qual tamanho?', [['normal', '📚 Normal', `Normal: todas as ${t.paginas.length} questões.`], ['curta', '⚡ Curta', `Curta: metade das questões (${Math.ceil(t.paginas.length / 2)}), com um pouco de cada tipo. Bom para dias mais cansados.`]]),
+      grupo('tam', 'Qual tamanho?', [['normal', '📚 Normal', () => `Normal: todas as ${base().length} questões.`], ['curta', '⚡ Curta', () => `Curta: metade das questões, total de ${Math.ceil(base().length / 2)} questões. Ideal para dias mais cansados.`]]),
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
       grupo('assist', 'Quem está junto?', [['sozinho', '🙋 Sozinho', 'Sozinho: ele faz sem ajuda. Fica anotado no relatório.'], ['assistido', '🧑‍🏫 Assistido', 'Assistido: um adulto está do lado ajudando. Fica anotado no relatório.']]),
       grupo('lapis', 'Tem lápis digital?', [['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.'], ['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.']]),
+      grupo('dica', 'Modo dica/divertido?', [['sim', '✨ Ativado', 'Ativado: contagem em voz alta, dicas que tremem, vai-um espacial e estrelinhas.'], ['nao', '🔕 Desativado', 'Desativado: sem dicas nem brincadeiras, só a questão.']]),
       user ? grupo('quem', 'Vale como registro?', [['rafael', '👦 RAFAEL', 'RAFAEL: conta como registro. Guarda acertos, erros e estrelas.'], ['adulto', '🧪 ' + esc(NOME) + ' (teste)', 'Modo teste: não registra acertos/erros nem estrelas.']]) : null,
+      grupo('rit', 'Ele tomou ritalina hoje?', [['sim', '💊 Sim', 'Sim: fica anotado no relatório.'], ['nao', 'Não', 'Não: fica anotado no relatório.']]),
       info, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big'));
     resumo();
     const sc = el('div', 'scroll'); sc.appendChild(corpo); tela(sc);
@@ -885,7 +888,7 @@
   const dataC = d => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
   const barra = (ok, no, outro) => { const t = ok + no + (outro || 0) || 1; return `<div class="mbar" data-tip="${ok} acertos · ${no} erros"><i class="ok" style="width:${ok / t * 100}%"></i><i class="no" style="width:${no / t * 100}%"></i></div>`; };
   const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
-  const rotModo = s => [s.modo ? (s.modo === 'prova' ? '📝 Prova' : '📘 Aula') : '', s.assist ? (s.assist === 'assistido' ? '🧑‍🏫 Assistido' : '🙋 Sozinho') : '', s.lapis ? (s.lapis === 'sim' ? '✏️ Com lápis' : '👆 Sem lápis') : '', s.tam === 'curta' ? '⚡ Curta' : ''].filter(Boolean).map(x => `<span class="tag">${x}</span>`).join('');
+  const rotModo = s => [s.modo ? (s.modo === 'prova' ? '📝 Prova' : '📘 Aula') : '', s.assist ? (s.assist === 'assistido' ? '🧑‍🏫 Assistido' : '🙋 Sozinho') : '', s.lapis ? (s.lapis === 'sim' ? '✏️ Com lápis' : '👆 Sem lápis') : '', s.tam === 'curta' ? '⚡ Curta' : '', s.rit === 'sim' ? '💊 Ritalina' : s.rit === 'nao' ? 'Sem ritalina' : ''].filter(Boolean).map(x => `<span class="tag">${x}</span>`).join('');
   /* junta tudo: por tipo de questão, por número, padrões de erro */
   function analisa(lista) {
     const tipos = {}, nums = {}, pads = {}, trocas = {};
@@ -938,6 +941,28 @@
     const cab = btn(`<span><b>${titulo}</b></span><span class="chev" aria-hidden="true">⌄</span>`, () => { cfg.fechadas[chave] = !cfg.fechadas[chave]; salvaCfg(); p.classList.toggle('fechada', !!cfg.fechadas[chave]); }, 'cab-sec', 'Abrir ou fechar esta parte');
     const c = el('div', 'corpo-sec'); if (leg) c.appendChild(el('div', 'leg', leg)); c.append(...corpo.filter(Boolean));
     p.append(cab, c); return p;
+  }
+  /* em que horas ele vai melhor: acertos e velocidade, por hora de início da atividade */
+  function painelHorario(lista) {
+    const h = {}, rit = { sim: { ok: 0, q: 0, t: 0 }, nao: { ok: 0, q: 0, t: 0 } };
+    lista.forEach(s => {
+      const t = tarefaS(s), c = conta(s, t), q = c.ok + c.no + c.meio; if (!q) return;
+      const seg = s.pg.reduce((a, p, i) => a + (resultado(t.paginas[i], p, s) ? p.s || 0 : 0), 0), H = new Date(s.inicio).getHours();
+      const x = h[H] = h[H] || { ok: 0, q: 0, t: 0, n: 0 }; x.ok += c.ok; x.q += q; x.t += seg; x.n++;
+      if (rit[s.rit]) { rit[s.rit].ok += c.ok; rit[s.rit].q += q; rit[s.rit].t += seg; }
+    });
+    const horas = Object.keys(h).map(Number).sort((a, b) => a - b);
+    const corpo = [];
+    if (!horas.length) corpo.push(el('div', 'leg', 'Ainda não há registros para comparar.'));
+    else {
+      const ok = H => h[H].ok / h[H].q, vel = H => h[H].t / h[H].q, valido = horas.filter(H => h[H].q >= 5), base = valido.length ? valido : horas;
+      const melhor = base.reduce((a, b) => ok(b) > ok(a) ? b : a), rapido = base.reduce((a, b) => vel(b) < vel(a) ? b : a), maxT = Math.max(...horas.map(vel)) || 1;
+      const hh = H => String(H).padStart(2, '0') + 'h';
+      corpo.push(el('div', 'q menor', `🏆 Mais acertos: <b>${hh(melhor)}</b> (${pct(h[melhor].ok, h[melhor].q)}) · ⚡ Mais rápido: <b>${hh(rapido)}</b> (${Math.round(vel(rapido))} s por questão)` + (valido.length ? '' : '<br><small>Ainda poucos registros: o resultado pode mudar.</small>')));
+      corpo.push(el('div', 'tabela', `<table><tr><th>Hora</th><th>Acertos de primeira</th><th>Velocidade</th><th class="r">Questões</th></tr>${horas.map(H => `<tr><td class="n"><b>${hh(H)}</b></td><td>${barra(h[H].ok, h[H].q - h[H].ok)}<small>${pct(h[H].ok, h[H].q)}</small></td><td><div class="mbar" data-tip="${Math.round(vel(H))} s por questão"><i style="width:${Math.max(4, vel(H) / maxT * 100)}%;background:var(--v3-ceu)"></i></div><small>${Math.round(vel(H))} s/questão</small></td><td class="r">${h[H].q}</td></tr>`).join('')}</table>`));
+    }
+    if (rit.sim.q || rit.nao.q) corpo.push(el('div', 'q menor', `💊 Com ritalina: ${pct(rit.sim.ok, rit.sim.q)} de acertos${rit.sim.q ? ', ' + Math.round(rit.sim.t / rit.sim.q) + ' s/questão' : ''} · Sem: ${pct(rit.nao.ok, rit.nao.q)}${rit.nao.q ? ', ' + Math.round(rit.nao.t / rit.nao.q) + ' s/questão' : ''}`));
+    return secao('g-hora', 'Melhor hora do dia', 'Mostra em que horário ele acerta mais e responde mais rápido (hora em que a atividade começou). Barra azul menor = mais rápido. Só entram as respostas feitas pelo Rafa.', ...corpo);
   }
   let filtroNum = 'todos';
   function painelAnalise(an, titulo) {
@@ -1057,7 +1082,7 @@
     const login = el('div', 'panel');
     if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
     if (user) login.lastChild.append(btn('Sincronizar agora', async () => { await sync(); adulto(); }), btn('Sair da conta', async () => { persist(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
-    paginaAdt(el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, painelAnalise(an), secAtiv,
+    paginaAdt(el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, painelAnalise(an), painelHorario(lista), secAtiv,
       sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
   /* impressão em preto e branco de uma tarefa inteira */
