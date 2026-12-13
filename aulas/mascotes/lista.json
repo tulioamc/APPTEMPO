@@ -26,29 +26,34 @@
   "nome": "Sonic dançando"
  },
  {
-  "img": "tails-1.webp",
-  "nome": "Tails"
- },
- {
   "img": "bingo-danca-2.webp",
   "nome": "Bingo dançando",
   "caixa": true
+ },
+ {
+  "img": "tails-1.webp",
+  "nome": "Tails"
  },
  {
   "img": "mario-1.webp",
   "nome": "Mario"
  },
  {
+  "img": "gato-espaco-1.webp",
+  "nome": "Gato no espaço",
+  "caixa": true
+ },
+ {
   "img": "shadow-1.webp",
   "nome": "Shadow"
  },
  {
-  "img": "knuckles-1.webp",
-  "nome": "Knuckles"
- },
- {
   "img": "estrela-1.webp",
   "nome": "Estrela"
+ },
+ {
+  "img": "knuckles-1.webp",
+  "nome": "Knuckles"
  },
  {
   "img": "bluey-e-bingo-danca.webp",
@@ -63,17 +68,26 @@
   "nome": "Luigi"
  },
  {
+  "img": "dogman-1.webp",
+  "nome": "Dog Man",
+  "caixa": true
+ },
+ {
   "img": "sonic-danca-2.webp",
   "nome": "Sonic dançando",
   "caixa": true
  },
  {
-  "img": "mario-elefante.webp",
-  "nome": "Mario elefante"
- },
- {
   "img": "bingo-1.webp",
   "nome": "Bingo"
+ },
+ {
+  "img": "dogman-danca-1.webp",
+  "nome": "Dog Man dançando"
+ },
+ {
+  "img": "mario-elefante.webp",
+  "nome": "Mario elefante"
  },
  {
   "img": "tails-2.webp",
@@ -82,6 +96,10 @@
  {
   "img": "mario-gato.webp",
   "nome": "Mario gato"
+ },
+ {
+  "img": "petey-danca.webp",
+  "nome": "Petey dançando"
  },
  {
   "img": "shadow-2.webp",
@@ -109,13 +127,18 @@
   "nome": "Mario"
  },
  {
-  "img": "tails-3.webp",
-  "nome": "Tails"
+  "img": "dogman-danca-2.webp",
+  "nome": "Dog Man dançando",
+  "caixa": true
  },
  {
   "img": "bluey-danca.webp",
   "nome": "Bluey dançando",
   "caixa": true
+ },
+ {
+  "img": "tails-3.webp",
+  "nome": "Tails"
  },
  {
   "img": "estrela-2.webp",
@@ -128,31 +151,17 @@
   "caixa": true
  },
  {
-  "img": "mario-danca-3.webp",
-  "nome": "Mario dançando",
-  "caixa": true
- },
- {
-  "img": "sonic-danca-5.webp",
-  "nome": "Sonic dançando",
-  "caixa": true
- },
- {
   "img": "bingo-danca-3.webp",
   "nome": "Bingo dançando"
  },
  {
-  "img": "dogman-1.webp",
-  "nome": "Dog Man",
+  "img": "gato-espaco-2.webp",
+  "nome": "Princesa e robô",
   "caixa": true
  },
  {
-  "img": "dogman-danca-1.webp",
-  "nome": "Dog Man dançando"
- },
- {
-  "img": "dogman-danca-2.webp",
-  "nome": "Dog Man dançando",
+  "img": "mario-danca-3.webp",
+  "nome": "Mario dançando",
   "caixa": true
  },
  {
@@ -161,7 +170,8 @@
   "caixa": true
  },
  {
-  "img": "petey-danca.webp",
-  "nome": "Petey dançando"
+  "img": "sonic-danca-5.webp",
+  "nome": "Sonic dançando",
+  "caixa": true
  }
 ]
