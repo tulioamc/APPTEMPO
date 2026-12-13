@@ -17,8 +17,8 @@
   "nome": "Sonic"
  },
  {
-  "img": "mario-danca-1.webp",
-  "nome": "Mario dançando",
+  "img": "bob-02.webp",
+  "nome": "Bob Esponja",
   "caixa": true
  },
  {
@@ -26,8 +26,18 @@
   "nome": "Sonic dançando"
  },
  {
-  "img": "bingo-danca-2.webp",
-  "nome": "Bingo dançando",
+  "img": "gumball-01.webp",
+  "nome": "Gumball",
+  "caixa": true
+ },
+ {
+  "img": "mario-danca-1.webp",
+  "nome": "Mario dançando",
+  "caixa": true
+ },
+ {
+  "img": "patrick-01.webp",
+  "nome": "Patrick",
   "caixa": true
  },
  {
@@ -35,8 +45,32 @@
   "nome": "Tails"
  },
  {
+  "img": "darwin-03.webp",
+  "nome": "Gumball e Darwin",
+  "caixa": true
+ },
+ {
+  "img": "bingo-danca-2.webp",
+  "nome": "Bingo dançando",
+  "caixa": true
+ },
+ {
+  "img": "lula-02.webp",
+  "nome": "Lula Molusco",
+  "caixa": true
+ },
+ {
   "img": "mario-1.webp",
   "nome": "Mario"
+ },
+ {
+  "img": "darwin-01.webp",
+  "nome": "Darwin",
+  "caixa": true
+ },
+ {
+  "img": "dogman-danca-1.webp",
+  "nome": "Dog Man dançando"
  },
  {
   "img": "gato-espaco-1.webp",
@@ -48,6 +82,21 @@
   "nome": "Shadow"
  },
  {
+  "img": "bob-03.webp",
+  "nome": "Bob Esponja e Patrick",
+  "caixa": true
+ },
+ {
+  "img": "gumball-02.webp",
+  "nome": "Gumball",
+  "caixa": true
+ },
+ {
+  "img": "perola.webp",
+  "nome": "Pérola",
+  "caixa": true
+ },
+ {
   "img": "estrela-1.webp",
   "nome": "Estrela"
  },
@@ -56,8 +105,28 @@
   "nome": "Knuckles"
  },
  {
+  "img": "darwin-04.webp",
+  "nome": "Gumball e Darwin",
+  "caixa": true
+ },
+ {
+  "img": "bob-04.webp",
+  "nome": "Bob Esponja",
+  "caixa": true
+ },
+ {
   "img": "bluey-e-bingo-danca.webp",
   "nome": "Bluey e Bingo dançando"
+ },
+ {
+  "img": "darwin-02.webp",
+  "nome": "Darwin",
+  "caixa": true
+ },
+ {
+  "img": "patrick-02.webp",
+  "nome": "Patrick",
+  "caixa": true
  },
  {
   "img": "amy.webp",
@@ -73,8 +142,28 @@
   "caixa": true
  },
  {
+  "img": "gumball-03.webp",
+  "nome": "Gumball",
+  "caixa": true
+ },
+ {
+  "img": "lula-03.webp",
+  "nome": "Lula Molusco",
+  "caixa": true
+ },
+ {
   "img": "sonic-danca-2.webp",
   "nome": "Sonic dançando",
+  "caixa": true
+ },
+ {
+  "img": "bob-05.webp",
+  "nome": "Bob Esponja",
+  "caixa": true
+ },
+ {
+  "img": "darwin-05.webp",
+  "nome": "Gumball e Darwin",
   "caixa": true
  },
  {
@@ -82,32 +171,62 @@
   "nome": "Bingo"
  },
  {
-  "img": "dogman-danca-1.webp",
-  "nome": "Dog Man dançando"
- },
- {
   "img": "mario-elefante.webp",
   "nome": "Mario elefante"
+ },
+ {
+  "img": "patrick-03.webp",
+  "nome": "Patrick",
+  "caixa": true
  },
  {
   "img": "tails-2.webp",
   "nome": "Tails"
  },
  {
-  "img": "mario-gato.webp",
-  "nome": "Mario gato"
+  "img": "darwin-06.webp",
+  "nome": "Darwin"
  },
  {
-  "img": "petey-danca.webp",
-  "nome": "Petey dançando"
+  "img": "lula-molusco.webp",
+  "nome": "Lula Molusco",
+  "caixa": true
+ },
+ {
+  "img": "gumball-04.webp",
+  "nome": "Gumball",
+  "caixa": true
+ },
+ {
+  "img": "mario-gato.webp",
+  "nome": "Mario gato"
  },
  {
   "img": "shadow-2.webp",
   "nome": "Shadow"
  },
  {
+  "img": "petey-danca.webp",
+  "nome": "Petey dançando"
+ },
+ {
+  "img": "bob-06.webp",
+  "nome": "Bob Esponja",
+  "caixa": true
+ },
+ {
+  "img": "gumball-e-darwin-01.webp",
+  "nome": "Gumball e Darwin",
+  "caixa": true
+ },
+ {
   "img": "bingo-e-bluey.webp",
   "nome": "Bingo e Bluey"
+ },
+ {
+  "img": "patrick-05.webp",
+  "nome": "Patrick",
+  "caixa": true
  },
  {
   "img": "knuckles-2.webp",
@@ -119,8 +238,31 @@
   "caixa": true
  },
  {
+  "img": "gumball-05.webp",
+  "nome": "Gumball",
+  "caixa": true
+ },
+ {
+  "img": "gato-espaco-2.webp",
+  "nome": "Princesa e robô",
+  "caixa": true
+ },
+ {
+  "img": "lula.webp",
+  "nome": "Lula Molusco"
+ },
+ {
+  "img": "gumball-07.webp",
+  "nome": "Gumball",
+  "caixa": true
+ },
+ {
   "img": "sonic-danca-3.webp",
   "nome": "Sonic dançando"
+ },
+ {
+  "img": "bob-07.webp",
+  "nome": "Bob Esponja"
  },
  {
   "img": "mario-2.webp",
@@ -129,6 +271,16 @@
  {
   "img": "dogman-danca-2.webp",
   "nome": "Dog Man dançando",
+  "caixa": true
+ },
+ {
+  "img": "gumball-08.webp",
+  "nome": "Gumball",
+  "caixa": true
+ },
+ {
+  "img": "patrick-06.webp",
+  "nome": "Patrick",
   "caixa": true
  },
  {
@@ -141,6 +293,15 @@
   "nome": "Tails"
  },
  {
+  "img": "gumball-09.webp",
+  "nome": "Gumball"
+ },
+ {
+  "img": "bob-08.webp",
+  "nome": "Bob Esponja",
+  "caixa": true
+ },
+ {
   "img": "estrela-2.webp",
   "nome": "Estrela",
   "caixa": true
@@ -151,13 +312,32 @@
   "caixa": true
  },
  {
-  "img": "bingo-danca-3.webp",
-  "nome": "Bingo dançando"
+  "img": "gumball-10.webp",
+  "nome": "Gumball"
  },
  {
-  "img": "gato-espaco-2.webp",
-  "nome": "Princesa e robô",
+  "img": "patrick-07.webp",
+  "nome": "Patrick",
   "caixa": true
+ },
+ {
+  "img": "gumball-11.webp",
+  "nome": "Gumball",
+  "caixa": true
+ },
+ {
+  "img": "bob-09.webp",
+  "nome": "Bob Esponja",
+  "caixa": true
+ },
+ {
+  "img": "sonic-danca-5.webp",
+  "nome": "Sonic dançando",
+  "caixa": true
+ },
+ {
+  "img": "bingo-danca-3.webp",
+  "nome": "Bingo dançando"
  },
  {
   "img": "mario-danca-3.webp",
@@ -170,8 +350,13 @@
   "caixa": true
  },
  {
-  "img": "sonic-danca-5.webp",
-  "nome": "Sonic dançando",
+  "img": "bob.webp",
+  "nome": "Bob Esponja",
+  "caixa": true
+ },
+ {
+  "img": "gumball-14.webp",
+  "nome": "Gumball",
   "caixa": true
  }
 ]
