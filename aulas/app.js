@@ -5,6 +5,7 @@
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
   const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const tempo = s => { s = Math.round(s || 0); return s < 60 ? s + 's' : Math.floor(s / 60) + 'min ' + String(s % 60).padStart(2, '0') + 's'; };
+  const largo = n => n >= 30 || n % 10 >= 3; // números com muitos blocos/notas precisam de mais espaço
   const tarefaDe = id => MATERIAS.flatMap(m => m.tarefas).find(t => t.id === id);
   const tarefaS = s => s.rev ? { id: s.tarefa, nome: 'Revisão', sub: 'o que precisa treinar', paginas: s.rev } : tarefaDe(s.tarefa);
   const CFG = 'aulas.cfg';
@@ -82,8 +83,9 @@
 
   /* ---------- desenhos do conteúdo ---------- */
   const cor = n => String(n).split('').reverse().map((d, i) => `<i class="p${i}">${d}</i>`).reverse().join('');
-  function blocos(n, h) {
+  function blocos(n, h, maxW) {
     const d = Math.floor(n / 10), u = n % 10, W = d * 52 + u * 46 + 10;
+    if (maxW) h = Math.min(h, maxW * 200 / W);
     let s = '';
     for (let i = 0; i < d; i++) for (let k = 0; k < 10; k++) s += `<rect x="${i * 52 + 5}" y="${5 + k * 19}" width="32" height="19" fill="#5b8def" stroke="#1c3f8f" stroke-width="2.5"/>`;
     for (let i = 0; i < u; i++) s += `<rect x="${d * 52 + 8 + i * 46}" y="158" width="34" height="34" rx="3" fill="#ef5b5b" stroke="#a11f1f" stroke-width="2.5"/>`;
@@ -115,36 +117,36 @@
     const campo = k => { const b = el('button', 'ans', esc(A[k])); b.dataset.k = k; if (ui) b.onclick = () => ui.teclado(k, b); return b; };
     const ouvir = t => btn('🔊 Ouvir', () => falar(t), 'hear', 'Fala o número em voz alta');
     const DU = k => { const d = el('div', 'du'); ['D', 'U'].forEach((l, i) => { const c = el('div', '', `<span>${l}</span>`); c.appendChild(campo(k + l)); d.appendChild(c); }); return d; };
-    const card = (v, k, comBlocos) => { const b = el('button', 'card' + (A[k] === v ? ' pick' : ''), (comBlocos ? blocos(v, 130) : '') + `<b>${cor(v)}</b>`); if (ui) b.onclick = () => { A[k] = v; ui.muda(); }; return b; };
-    const linha = (...x) => { const l = el('div', 'line'); if (retrato) l.style.justifyContent = 'space-around'; l.append(...x); return l; };
+    const card = (v, k, comBlocos) => { const b = el('button', 'card' + (A[k] === v ? ' pick' : ''), (comBlocos ? blocos(v, 130, 300) : '') + `<b>${cor(v)}</b>`); if (ui) b.onclick = () => { A[k] = v; ui.muda(); }; return b; };
+    const linha = (...x) => { const l = el('div', 'line'); if (retrato) { l.style.justifyContent = 'space-around'; if (largo(pg.itens[0])) l.style.flexDirection = 'column'; } l.append(...x); return l; };
     if (pg.tipo === 'sum') {
       const ns = pg.itens[0], s = el('div', 'sum', ns.map((n, j) => `<div>${j === ns.length - 1 ? '<em>+</em> ' : ''}${cor(n)}</div>`).join('')); s.appendChild(campo('s0')); box.appendChild(s);
     } else if (pg.tipo === 'problem') {
       box.appendChild(el('div', 'q', esc(pg.q)));
       box.append(el('div', 'q', 'Resposta:'), campo('r'));
-    } else if (pg.tipo === 'du') box.appendChild(linha(el('div', '', blocos(pg.itens[0], 250)), DU('d0')));
+    } else if (pg.tipo === 'du') box.appendChild(linha(el('div', '', blocos(pg.itens[0], 250, 540)), DU('d0')));
     else if (pg.tipo === 'paint') {
       box.appendChild(el('div', 'num', cor(pg.itens[0])));
-      const bars = el('div', 'row'), balls = el('div', 'row'); balls.style.maxWidth = '360px'; balls.style.justifyContent = 'center';
+      const nb = pg.barras || 2, bars = el('div', 'row'), balls = el('div', 'row'); balls.style.maxWidth = nb > 2 ? '520px' : '360px'; balls.style.justifyContent = 'center';
       const forma = (k, cls) => { const b = el('button', 'shape ' + cls + (A[k] ? ' fill' : '')); if (ui) b.onclick = () => { A[k] = A[k] ? 0 : 1; ui.muda(); }; return b; };
-      [0, 1].forEach(i => bars.appendChild(forma('b' + i, 'bar10')));
+      for (let i = 0; i < nb; i++) bars.appendChild(forma('b' + i, 'bar10'));
       for (let i = 0; i < 9; i++) balls.appendChild(forma('u' + i, 'ball'));
       box.append(bars, balls);
     } else if (pg.tipo === 'choose') {
       const it = pg.itens[0]; box.appendChild(el('div', 'q', it.q));
       const r = el('div', 'row'); r.style.justifyContent = 'space-around'; r.style.width = '100%'; if (retrato) r.style.flexDirection = 'column';
-      it.op.forEach(v => { const c = card(v, 'c', pg.blocos); if (retrato) { c.style.width = '420px'; c.style.minHeight = '240px'; c.style.fontSize = '96px'; c.style.gap = '40px'; } r.appendChild(c); }); box.appendChild(r);
+      it.op.forEach(v => { const c = card(v, 'c', pg.blocos); if (retrato) { c.style.width = '420px'; c.style.flexWrap = 'wrap'; c.style.minHeight = '240px'; c.style.fontSize = '96px'; c.style.gap = '40px'; } r.appendChild(c); }); box.appendChild(r);
     } else if (pg.tipo === 'hear') {
       const it = pg.itens[0], r = el('div', 'row'); r.style.justifyContent = 'center'; it.op.forEach(v => r.appendChild(card(v, 'h0'))); box.append(ouvir(it.ok), r);
     } else if (pg.tipo === 'link') {
-      const [esq, dir] = pg.itens, nomes = { 12: 'doze', 20: 'vinte', 21: 'vinte e um' };
+      const [esq, dir] = pg.itens;
       const w = el('div', 'link'), a = el('div'), b = el('div'), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'lines');
-      esq.forEach(v => { const x = el('button', ui && ui.sel === v ? 'sel' : '', pg.desenho ? blocos(v, 130) : cor(v)); if (ui) x.onclick = () => { ui.sel = v; ui.muda(); }; a.appendChild(x); });
-      dir.forEach(v => { const x = el('button', '', pg.nomes ? nomes[v] : cor(v)); if (ui) x.onclick = () => { if (ui.sel == null) return; for (const k in A) if (A[k] === v) delete A[k]; A['l' + ui.sel] = v; ui.sel = null; ui.muda(); }; b.appendChild(x); });
+      esq.forEach(v => { const x = el('button', ui && ui.sel === v ? 'sel' : '', pg.desenho ? blocos(v, 130, 260) : cor(v)); if (ui) x.onclick = () => { ui.sel = v; ui.muda(); }; a.appendChild(x); });
+      dir.forEach(v => { const x = el('button', '', pg.nomes ? extenso(v) : cor(v)); if (ui) x.onclick = () => { if (ui.sel == null) return; for (const k in A) if (A[k] === v) delete A[k]; A['l' + ui.sel] = v; ui.sel = null; ui.muda(); }; b.appendChild(x); });
       w.append(svg, a, b); box.appendChild(w);
       requestAnimationFrame(() => { svg.innerHTML = esq.map((v, i) => { const j = dir.indexOf(A['l' + v]); if (j < 0) return ''; const p = a.children[i], q = b.children[j]; return `<line x1="${p.offsetLeft + p.offsetWidth}" y1="${p.offsetTop + p.offsetHeight / 2}" x2="${q.offsetLeft + b.offsetLeft - a.offsetLeft}" y2="${q.offsetTop + q.offsetHeight / 2}" stroke="#161616" stroke-width="7" stroke-linecap="round"/>`; }).join(''); });
     } else if (pg.tipo === 'money') {
-      const n = pg.itens[0], m = el('div', 'money', '<div class="note">10</div>'.repeat(Math.floor(n / 10)) + '<div style="flex-basis:100%"></div>' + '<div class="coin">1</div>'.repeat(n % 10));
+      const n = pg.itens[0], m = el('div', 'money' + (largo(n) ? ' larga' : ''), '<div class="note">10</div>'.repeat(Math.floor(n / 10)) + '<div style="flex-basis:100%"></div>' + '<div class="coin">1</div>'.repeat(n % 10));
       box.appendChild(linha(m, DU('m')));
     } else if (pg.tipo === 'dictation') box.append(ouvir(pg.itens[0]), DU('t0'));
     else if (pg.tipo === 'trace') { box.innerHTML = traco(pg.itens[0], pg.modo); }
@@ -165,7 +167,7 @@
     if (pg.tipo === 'choose') return A.c === pg.itens[0].ok;
     if (pg.tipo === 'hear') return pg.itens.every((it, i) => A['h' + i] === it.ok);
     if (pg.tipo === 'link') return pg.itens[0].every(v => A['l' + v] === v);
-    if (pg.tipo === 'paint') { let v = 0; for (let i = 0; i < 2; i++) v += A['b' + i] ? 10 : 0; for (let i = 0; i < 9; i++) v += A['u' + i] ? 1 : 0; return v === pg.itens[0]; }
+    if (pg.tipo === 'paint') { let v = 0; for (let i = 0; i < (pg.barras || 2); i++) v += A['b' + i] ? 10 : 0; for (let i = 0; i < 9; i++) v += A['u' + i] ? 1 : 0; return v === pg.itens[0]; }
     return null;
   }
 
@@ -273,7 +275,7 @@
       if (pg.tipo === 'choose') return A.c != null;
       if (pg.tipo === 'hear') return A.h0 != null;
       if (pg.tipo === 'link') return pg.itens[0].every(v => A['l' + v] != null);
-      if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < 2; j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v >= pg.itens[0]; }
+      if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 2); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v >= pg.itens[0]; }
       return false;
     };
     const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + A['l' + v]).join(' '); return ''; };
@@ -346,7 +348,7 @@
     nav.append(volta, btn(i + 1 === N ? 'Terminar ✓' : 'Próxima →', () => ir(i + 1), 'pri'));
     const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
     wrap.append(...[top, tit, area, pad, tools, nav].filter(Boolean)); tela(wrap);
-    if (!P.h) P.h = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? 660 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
+    if (!P.h) P.h = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? 660 : pg.tipo === 'paint' ? (retrato ? 760 : 640) : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
     H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
     stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }); usa(ferramenta);
     const primeiro = stage.querySelector('.ans'); if (primeiro) marca(primeiro.dataset.k);

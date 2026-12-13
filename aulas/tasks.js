@@ -39,12 +39,30 @@
   [12, 21, 20, 12, 21, 20].forEach(v => P('Ouça e escreva', 'dictation', [v]));
   ['2', '5'].forEach(d => { P('Comece na bolinha e siga a seta', 'trace', [d], { modo: 'guia' }); P('Passe o lápis por cima', 'trace', [d], { modo: 'pontos' }); P('Agora escreva sozinho', 'trace', [d], { modo: 'livre' }); });
 
+  /* Tarefa 3: pares 13/30 a 19/90, misturados */
+  const m = [];
+  const Q = (t, tipo, itens, extra) => m.push(Object.assign({ t, tipo, itens }, extra));
+  [14, 70, 16, 30, 19, 50].forEach(v => Q('Conte e escreva o número', 'du', [v]));
+  [17, 60, 13, 80].forEach(v => Q('Toque para pintar: barra = 10, bolinha = 1', 'paint', [v], { barras: 9 }));
+  Q('Toque na resposta', 'choose', [ch('Qual é o quinze?', 15, 50, 15)], { blocos: true });
+  Q('Toque na resposta', 'choose', [ch('Qual tem 1 dezena?', 17, 17, 70)], { blocos: true });
+  Q('Toque na resposta', 'choose', [ch('Qual é o sessenta?', 60, 16, 60)], { blocos: true });
+  Q('Toque na resposta', 'choose', [ch('Qual tem 8 unidades?', 18, 80, 18)], { blocos: true });
+  Q('Toque na resposta', 'choose', [ch('Qual é o treze?', 13, 13, 30)], { blocos: true });
+  Q('Toque na resposta', 'choose', [ch('Qual tem 9 dezenas?', 90, 19, 90)], { blocos: true });
+  [[40, 14, 40, 18], [19, 90, 19, 16], [70, 17, 70, 60], [16, 60, 16, 19], [80, 18, 80, 30], [13, 30, 13, 17]].forEach(([ok, ...op]) => Q('Ouça e toque', 'hear', [{ ok, op }]));
+  Q('Ligue o número ao nome', 'link', [[14, 40, 19], [40, 19, 14]], { nomes: true });
+  Q('Ligue o número ao nome', 'link', [[30, 13, 70], [13, 70, 30]], { nomes: true });
+  Q('Ligue o desenho ao número', 'link', [[18, 80, 15], [80, 15, 18]], { desenho: true });
+  [15, 90, 17, 40].forEach(v => Q('Quanto dinheiro tem?', 'money', [v]));
+  [16, 90, 13, 60, 18, 30].forEach(v => Q('Ouça e escreva', 'dictation', [v]));
+
   /* Traçado: 2, 5, 6 e 9 (os que ele inverte). A bolinha amarela mostra o caminho. */
   const tr = [];
   ['2', '5', '6', '9'].forEach(d => { tr.push({ t: 'Siga a bolinha amarela com o lápis', tipo: 'trace', itens: [d], modo: 'guia' }, { t: 'Passe o lápis por cima, começando na bolinha', tipo: 'trace', itens: [d], modo: 'pontos' }, { t: 'Agora escreva sozinho', tipo: 'trace', itens: [d], modo: 'livre' }); });
 
   window.MATERIAS = [
-    { id: 'mat', nome: 'MATEMÁTICA', tarefas: [{ id: 'mat1b', nome: 'Tarefa 1', sub: 'Somar', paginas: soma }, { id: 'mat2b', nome: 'Tarefa 2', sub: '12, 20 e 21', paginas: n }, { id: 'mattr', nome: 'Traçado', sub: '2, 5, 6 e 9', paginas: tr }] },
+    { id: 'mat', nome: 'MATEMÁTICA', tarefas: [{ id: 'mat1b', nome: 'Tarefa 1', sub: 'Somar', paginas: soma }, { id: 'mat2b', nome: 'Tarefa 2', sub: '12, 20 e 21', paginas: n }, { id: 'mat3', nome: 'Tarefa 3', sub: '13 e 30 até 19 e 90', paginas: m }, { id: 'mattr', nome: 'Traçado', sub: '2, 5, 6 e 9', paginas: tr }] },
     { id: 'por', nome: 'PORTUGUÊS', tarefas: [] }
   ];
 })();

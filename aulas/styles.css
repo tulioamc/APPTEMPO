@@ -178,3 +178,4 @@ body.calmo .festa{background:rgba(238,244,255,.95)}
 .festa .mascote>svg{animation:balanco 1s .6s ease-in-out 2}
 @keyframes balanco{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
 @media(max-width:480px){.tools:not(.nav) button{min-width:62px;padding:4px 8px}.tools{gap:6px}}
+.money.larga{max-width:560px;flex:none;gap:10px}.money.larga .note{width:124px;height:78px;font-size:44px}.money.larga .coin{width:84px;height:84px;font-size:40px}
