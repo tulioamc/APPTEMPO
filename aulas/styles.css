@@ -510,3 +510,11 @@ tr.lin-num:hover .btn-det{background:var(--fg);color:#fff}
 @media (max-width:600px){.div-btn{top:calc(50% - 96px);width:34px;height:60px;opacity:.75}.div-btn small{display:none}}
 @media print{.div-btn,.fag,.bola-espacial{display:none!important}}
 body.calmo .treme-dica,body.calmo .brilha,body.calmo .vaium *,body.calmo .bola-espacial{animation:none!important}
+
+/* preparar: mais respiro, textos e botões menores */
+.opcao{padding:20px 22px;gap:14px;border-radius:28px}
+.opcao h3{font-size:16px;font-weight:600}
+.opcao .seg .btn{font-size:16px;min-height:46px}
+.opcao .expl{font-size:13px;line-height:1.5;padding:2px 8px 0}
+.wrap:has(.opcao){gap:18px}
+@media(max-width:480px){.opcao .seg .btn{font-size:14px;min-height:42px}.opcao{padding:16px 16px}}

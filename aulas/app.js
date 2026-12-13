@@ -606,13 +606,12 @@
   }
   /* antes de começar: aula ou prova, assistido ou sozinho, com ou sem lápis */
   function preparar(t, opIn) {
-    const esc1 = Object.assign({ modo: 'aula', assist: 'sozinho', lapis: 'sim', tam: 'normal' }, cfg.ult);
-    const op = { ...(opIn || esc1) };
+    const op = { ...(opIn || { modo: 'aula', assist: 'sozinho', lapis: 'sim', tam: 'normal', quem: 'rafael' }) };
     const corpo = el('div', 'wrap');
     const grupo = (k, titulo, ops) => {
       const g = el('div', 'opcao'), seg = el('div', 'seg'), exp = el('div', 'expl');
       g.append(el('h3', '', titulo), seg, exp);
-      const desenha = () => { seg.innerHTML = ''; ops.forEach(([v, l, x]) => { const b = btn(l, () => { op[k] = v; desenha(); resumo(); }, op[k] === v ? 'on' : ''); seg.appendChild(b); if (op[k] === v) exp.textContent = x; }); };
+      const desenha = () => { seg.innerHTML = ''; ops.forEach(([v, l, x]) => { const b = btn(l, () => { op[k] = v; desenha(); resumo(); if (k === 'quem') comeca.firstChild && (comeca.textContent = op.quem === 'adulto' ? 'Começar teste →' : 'Começar →'); }, op[k] === v ? 'on' : ''); seg.appendChild(b); if (op[k] === v) exp.textContent = x; }); };
       desenha(); return g;
     };
     const info = el('div', 'box info');
@@ -625,22 +624,21 @@
     };
     const inicia = () => {
       const pags = resumo(); if (!pags.length) return;
-      const teste = quemFaz === 'adulto';
-      if (!teste) { cfg.ult = op; salvaCfg(); }
+      quemFaz = user ? op.quem : null; const teste = quemFaz === 'adulto';
       const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, assist: op.assist, lapis: op.lapis, tam: op.tam, quem: quemFaz || 'rafael', inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
       if (teste) s.teste = 1; else sessoes.push(s);
       S = s; salvar(s); falar(`Vamos lá! São ${pags.length} questões.`); aula();
     };
-    const comeca = btn(quemFaz === 'adulto' ? 'Começar teste →' : 'Começar →', () => { if (!resumo().length) return; if (user && !quemFaz) return perguntaQuem(inicia, () => preparar(t, op)); inicia(); }, 'big pri');
-    const adulto1 = quemFaz === 'adulto';
-    const qbtn = user && quemFaz ? btn(`${adulto1 ? '🧪' : '👦'} Quem faz: ${adulto1 ? primeiroNome().toUpperCase() : 'RAFAEL'}<small>${adulto1 ? 'Conta como teste, não registra os acertos/erros' : 'Conta como registro'} · toque para trocar</small>`, () => perguntaQuem(() => preparar(t, op), () => preparar(t, op)), 'teste' + (adulto1 ? ' on' : ''), 'Trocar quem vai fazer a atividade') : null;
+    const comeca = btn(op.quem === 'adulto' ? 'Começar teste →' : 'Começar →', () => { if (!resumo().length) return; inicia(); }, 'big pri');
+    const NOME = primeiroNome().toUpperCase();
     corpo.append(
       el('h1', '', esc(t.grupo || t.nome)), t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
       grupo('tam', 'Qual tamanho?', [['normal', '📚 Normal', `Normal: todas as ${t.paginas.length} questões.`], ['curta', '⚡ Curta', `Curta: metade das questões (${Math.ceil(t.paginas.length / 2)}), com um pouco de cada tipo. Bom para dias mais cansados.`]]),
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
-      grupo('assist', 'Quem está junto?', [['assistido', '🧑‍🏫 Assistido', 'Assistido: um adulto está do lado ajudando. Fica anotado no relatório.'], ['sozinho', '🙋 Sozinho', 'Sozinho: ele faz sem ajuda. Fica anotado no relatório.']]),
+      grupo('assist', 'Quem está junto?', [['sozinho', '🙋 Sozinho', 'Sozinho: ele faz sem ajuda. Fica anotado no relatório.'], ['assistido', '🧑‍🏫 Assistido', 'Assistido: um adulto está do lado ajudando. Fica anotado no relatório.']]),
       grupo('lapis', 'Tem lápis digital?', [['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.'], ['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.']]),
-      info, qbtn, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big'));
+      user ? grupo('quem', 'Vale como registro?', [['rafael', '👦 RAFAEL', 'RAFAEL: conta como registro. Guarda acertos, erros e estrelas.'], ['adulto', '🧪 ' + esc(NOME) + ' (teste)', 'Modo teste: não registra acertos/erros nem estrelas.']]) : null,
+      info, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big'));
     resumo();
     const sc = el('div', 'scroll'); sc.appendChild(corpo); tela(sc);
   }
