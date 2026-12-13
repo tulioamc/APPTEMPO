@@ -42,7 +42,7 @@
   const normAlb = a => { if (!a) return null; if (a.v === 2) return a; const tem = [], col = []; for (let i = 0; i < (a.abertas || 0); i++) if (ANTIGA[i]) tem.push(ANTIGA[i]); (a.coladas || []).forEach(i => { if (ANTIGA[i]) { col.push(ANTIGA[i]); if (!tem.includes(ANTIGA[i])) tem.push(ANTIGA[i]); } }); return { tipo: 'album', v: 2, tem, col, updated: a.updated || 0, mig: a.mig }; };
   const migraAlb = a => { a = normAlb(a); const g = Math.floor(estrelas() / 10); for (let i = 0; i < g && i < ANTIGA.length; i++) { if (!a.tem.includes(ANTIGA[i])) a.tem.push(ANTIGA[i]); if (!a.col.includes(ANTIGA[i])) a.col.push(ANTIGA[i]); } return a; };
   /* junta o álbum do aparelho com o da nuvem sem nunca perder figurinha */
-  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, updated: Math.max(a.updated || 0, b.updated || 0) }; };
+  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, updated: Math.max(a.updated || 0, b.updated || 0) }; };
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(sessoes)); } catch (e) { status = 'Memória do aparelho cheia'; } };
   function salvar(s) {
     s.updated = Date.now();
@@ -93,7 +93,7 @@
       if (local && local.mig && !albR && !albOutros.length) novo.mig = 1;
       if (!albR && novo.mig) novo = migraAlb(novo); // primeira vez desta conta: o que ele já tinha entra colado
       delete novo.mig;
-      const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col]) !== JSON.stringify([novo.tem, novo.col]);
+      const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col, albR.raras || []]) !== JSON.stringify([novo.tem, novo.col, novo.raras || []]);
       alb = novo; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {}
       if (mudou) { const r = await sb.from('aulas_sessoes').upsert({ id: user.id, user_id: user.id, dados: alb, updated_at: new Date(alb.updated || Date.now()).toISOString() }); if (r.error) { status = 'Não consegui salvar o álbum: ' + r.error.message; return; } }
     }
@@ -361,6 +361,19 @@
   const coladas = () => posicoes(figs().col);
   const paraAbrir = () => Math.max(0, Math.min(MASCOTES.total, ganhas()) - temN());
   const paraColar = () => { const c = coladas(); return posicoes(figs().tem).filter(i => !c.includes(i)); };
+  /* figurinhas RARAS: a cada 3 figurinhas ganhas vem uma rara (ouro, prata, holográfica) de uma que ele já colou e que tem fundo transparente; cola por cima da normal */
+  const RARAS = ['ouro', 'prata', 'holo'], RNOME = { ouro: 'Dourada', prata: 'Prateada', holo: 'Holográfica' };
+  const raras = () => (figs().raras || []).filter(r => MASCOTES.idx(r.id) >= 0);
+  const hashN = n => { let h = (n + 1) * 2654435761 >>> 0; h ^= h >>> 15; return h >>> 0; };
+  function garanteRaras() {
+    const a = figs(); a.raras = a.raras || []; const alvo = Math.floor(posicoes(a.tem).length / 3);
+    const cand = posicoes(a.col).filter(i => !MASCOTES.caixa(i)).map(i => MASCOTES.id(i)); let novas = 0;
+    while (a.raras.length < alvo && cand.length) { const j = a.raras.length; let id = cand[hashN(j) % cand.length], t = RARAS[j % 3], k = 0; while (a.raras.some(r => r.id === id && r.t === t) && k++ < cand.length) id = cand[(hashN(j) + k) % cand.length]; a.raras.push({ id, t, n: j }); novas++; }
+    if (novas) salvaAlb(); return novas;
+  }
+  /* a figurinha com o efeito: a camada .fx usa a própria imagem como máscara, então só brilha no desenho */
+  const comFx = (i, t) => t ? `<div class="rwrap">${MASCOTES.html(i)}<div class="fx ${t}" style="--m:url('${MASCOTES.img(i)}')"></div></div>` : MASCOTES.html(i);
+  const rot = id => { const h = hashN(String(id).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); return { r: ((h % 70) - 35) / 10, x: ((h >> 7) % 7) - 3, y: ((h >> 11) % 7) - 3 }; };
   /* sorteia uma figurinha que ele ainda não tem */
   const sorteia = () => { const t = posicoes(figs().tem), livres = []; for (let i = 0; i < MASCOTES.total; i++) if (!t.includes(i)) livres.push(i); return livres.length ? livres[Math.floor(Math.random() * livres.length)] : -1; };
 
@@ -449,7 +462,7 @@
     requestAnimationFrame(passo);
   }
 
-  const figHTML = (i, extra) => `<div class="fig${extra ? ' ' + extra : ''}" data-i="${i}"><span class="nro num">${i + 1}</span><div class="fimg">${MASCOTES.html(i)}</div><b>${esc(MASCOTES.nome(i))}</b></div>`;
+  const figHTML = (i, extra, rara) => `<div class="fig${extra ? ' ' + extra : ''}${rara ? ' rara ' + rara : ''}" data-i="${i}"><span class="nro num">${i + 1}</span><div class="fimg">${comFx(i, rara)}</div><b>${esc(MASCOTES.nome(i))}</b></div>`;
   const SACO = `<svg viewBox="0 0 300 400" class="saco-svg" aria-hidden="true"><defs><pattern id="listra" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="40" height="40" fill="#FBE7A6"/><rect width="18" height="40" fill="#E9D4FA"/></pattern></defs>`;
   const zigV = y => { let d = ''; for (let x = 300; x >= 0; x -= 15) d += `L${x} ${y + ((x / 15) % 2 ? 8 : 0)} `; return d; };
   const zig = (y, sobe) => { let d = ''; for (let x = 0; x <= 300; x += 15) d += `L${x} ${y + ((x / 15) % 2 ? (sobe ? -8 : 8) : 0)} `; return d; };
@@ -538,9 +551,36 @@
   function abrePacotes(depois) { const k = paraAbrir() ? sorteia() : -1; if (k < 0) return depois(); pacote(k, () => abrePacotes(depois)); }
 
   /* álbum: espaços numerados; arrasta (ou toca) a figurinha até o número dela */
+  /* figurinha colada: um pouco torta, com sombrinha; as raras ficam coladas por cima da normal */
+  const colaHTML = (i, rr) => figHTML(i) + rr.filter(r => MASCOTES.idx(r.id) === i).map((r, k) => `<div class="empilha" style="--rr:${((k % 2 ? -1 : 1) * (2 + k)) }deg;--ox:${k * 3}px">${figHTML(i, '', r.t)}</div>`).join('');
+  const estiloCola = (v, i) => { const t = rot(MASCOTES.id(i)); v.style.setProperty('--rot', t.r + 'deg'); v.style.setProperty('--dx', t.x + 'px'); v.style.setProperty('--dy', t.y + 'px'); };
+  /* visor: a figurinha grande com o nome; as setas passam pelas que ele já tem (normais e raras) */
+  function visor(i0, t0, fonte) {
+    const col = coladas(), rr = raras(), itens = [];
+    col.forEach(i => { itens.push({ i, t: null }); rr.filter(r => MASCOTES.idx(r.id) === i).forEach(r => itens.push({ i, t: r.t })); });
+    if (!itens.length) return;
+    let p = Math.max(0, itens.findIndex(x => x.i === i0 && x.t === t0)); const fundo = el('div', 'visor');
+    const desenha = () => { const x = itens[p]; fundo.innerHTML = `<div class="v-cena"><div class="v-fig">${figHTML(x.i, 'vis', x.t)}</div><div class="v-nome">${esc(MASCOTES.nome(x.i))}${x.t ? ` <span class="tag rtag ${x.t}">✨ ${RNOME[x.t]}</span>` : ''}</div><div class="v-cont num">${p + 1} de ${itens.length}</div></div>`;
+      const ant = btn('‹', () => { p = (p - 1 + itens.length) % itens.length; desenha(); }, 'icon v-seta ant', 'Figurinha anterior'), prox = btn('›', () => { p = (p + 1) % itens.length; desenha(); }, 'icon v-seta prox', 'Próxima figurinha'), fe = btn('✕', fecha, 'icon v-fecha', 'Fechar');
+      fundo.append(ant, prox, fe); if (!cfg.calmo) falar(MASCOTES.nome(x.i)); };
+    const fecha = () => { fundo.remove(); removeEventListener('keydown', tecla, true); };
+    const tecla = e => { if (e.key === 'ArrowLeft') { p = (p - 1 + itens.length) % itens.length; desenha(); } else if (e.key === 'ArrowRight') { p = (p + 1) % itens.length; desenha(); } else if (e.key === 'Escape') fecha(); };
+    addEventListener('keydown', tecla, true);
+    fundo.onclick = e => { if (e.target === fundo || e.target.classList.contains('v-cena')) fecha(); };
+    let x0 = null; fundo.onpointerdown = e => { x0 = e.clientX; }; fundo.onpointerup = e => { if (x0 != null && Math.abs(e.clientX - x0) > 60) { p = (p + (e.clientX < x0 ? 1 : -1) + itens.length) % itens.length; desenha(); } x0 = null; };
+    document.body.appendChild(fundo); desenha();
+  }
+  /* inclinação 3D e brilho nas raras: mouse por cima ou giro do celular */
+  (() => {
+    const inclina = (el1, nx, ny) => { el1.style.setProperty('--gx', nx.toFixed(3)); el1.style.setProperty('--gy', ny.toFixed(3)); };
+    document.addEventListener('pointermove', e => { if (cfg.calmo || e.pointerType === 'touch') return; const f = e.target.closest && e.target.closest('.fig.rara'); document.querySelectorAll('.fig.rara.mexendo').forEach(x => { if (x !== f) { x.classList.remove('mexendo'); x.style.removeProperty('--gx'); x.style.removeProperty('--gy'); } }); if (!f) return; const r = f.getBoundingClientRect(); f.classList.add('mexendo'); inclina(f, ((e.clientX - r.left) / r.width - .5) * 2, ((e.clientY - r.top) / r.height - .5) * 2); });
+    let pediu = false;
+    document.addEventListener('pointerdown', () => { if (pediu) return; pediu = true; if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {}); });
+    addEventListener('deviceorientation', e => { if (cfg.calmo || e.gamma == null) return; const nx = Math.max(-1, Math.min(1, e.gamma / 30)), ny = Math.max(-1, Math.min(1, ((e.beta || 0) - 40) / 30)); document.documentElement.style.setProperty('--gx', nx.toFixed(3)); document.documentElement.style.setProperty('--gy', ny.toFixed(3)); });
+  })();
   function album(voltar) {
     voltar = voltar || inicio;
-    const total = MASCOTES.total, n = estrelas(), pend = paraColar(), col = coladas();
+    const novasRaras = garanteRaras(), total = MASCOTES.total, n = estrelas(), pend = paraColar(), col = coladas(), rr = raras();
     /* uma seção por tema; os números seguem a lista, então ficam em sequência dentro de cada tema */
     const grade = el('div', 'album-temas');
     let sec = null, tema = null;
@@ -549,8 +589,8 @@
         tema = MASCOTES.tema(i); let q = 0, c = 0; for (let j = i; j < total && MASCOTES.tema(j) === tema; j++) { q++; if (col.includes(j)) c++; }
         const bloco = el('section', 'tema'); bloco.append(el('h2', '', `${esc(tema || 'Figurinhas')} <span class="tag">${c} de ${q}</span>`)); sec = el('div', 'album'); bloco.appendChild(sec); grade.appendChild(bloco);
       }
-      const tem = col.includes(i), v = el('div', 'vaga' + (tem ? ' cheia' : ''), tem ? figHTML(i) : `<span class="num">${i + 1}</span>`);
-      v.dataset.i = i; if (tem) v.onclick = () => falar(MASCOTES.nome(i));
+      const tem = col.includes(i), v = el('div', 'vaga' + (tem ? ' cheia' : ''), tem ? colaHTML(i, rr) : `<span class="num">${i + 1}</span>`);
+      v.dataset.i = i; if (tem) { v.onclick = () => visor(i, null); estiloCola(v, i); }
       sec.appendChild(v);
     }
     const falta = temN() < total ? `Faltam ${10 - n % 10} estrelas para o próximo pacotinho.` : 'Você completou o álbum! 🏆';
@@ -564,12 +604,16 @@
     const w = pagina(...topo, grade, btn('← Voltar', voltar, 'big'));
     if (bandeja) { w.parentNode.classList.add('com-bandeja'); w.parentNode.appendChild(bandeja); }
     const sc = w.parentNode;
+    /* de vez em quando passa um brilho (barras na diagonal) por uma figurinha qualquer */
+    const brilho = setInterval(() => { if (cfg.calmo || document.hidden) return; const fs = grade.querySelectorAll('.vaga.cheia > .fig'); if (!fs.length) return; const f = fs[Math.floor(Math.random() * fs.length)]; f.classList.remove('passa'); void f.offsetWidth; f.classList.add('passa'); setTimeout(() => f.classList.remove('passa'), 1400); }, 2600);
+    limpa = () => clearInterval(brilho);
+    if (novasRaras) setTimeout(() => { somVitoria(); confetes(2500, 90); avisoDiscreto(`✨ ${novasRaras === 1 ? 'Figurinha rara nova!' : novasRaras + ' figurinhas raras novas!'} Toque numa figurinha para ver.`); }, 500);
     let escolhida = null;
     const vagaDe = i => grade.querySelector(`.vaga[data-i="${i}"]`);
     const marca = i => { grade.querySelectorAll('.vaga.alvo').forEach(v => v.classList.remove('alvo')); bandeja.querySelectorAll('.fig.pega').forEach(x => x.classList.remove('pega')); escolhida = i; if (i == null) return; const v = vagaDe(i); v.classList.add('alvo'); bandeja.querySelector(`.fig[data-i="${i}"]`).classList.add('pega'); v.scrollIntoView({ behavior: cfg.calmo ? 'auto' : 'smooth', block: 'center' }); };
     const cola = i => {
       const v = vagaDe(i), fa = figs(), id = MASCOTES.id(i); if (!fa.col.includes(id)) fa.col.push(id); salvaAlb();
-      v.className = 'vaga cheia colou'; v.innerHTML = figHTML(i); v.onclick = () => falar(MASCOTES.nome(i));
+      v.className = 'vaga cheia colou'; v.innerHTML = colaHTML(i, raras()); estiloCola(v, i); v.onclick = () => visor(i, null);
       const r = v.getBoundingClientRect(); somCola(); confetes(1600, 40, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
       falar(MASCOTES.nome(i) + '!');
       const fs = bandeja.querySelector(`.fig[data-i="${i}"]`); if (fs) fs.remove(); escolhida = null;
@@ -702,9 +746,13 @@
   const FRASES = ['Parabéns!', 'Mandou bem!', 'Isso aí!', 'Muito bem!', 'Show!', 'Arrasou!'];
   /* acerto: primeiro fala a resposta, depois o parabéns; só então segue */
   function festa(wrap, numero, depois) {
-    const k0 = cfg.festa || 0; cfg.festa = k0 + 1; salvaCfg(); const k = Math.floor(Math.random() * Math.max(1, MASCOTES.total));
+    const k0 = cfg.festa || 0; cfg.festa = k0 + 1; salvaCfg();
+    /* só aparecem figurinhas que ele já ganhou (as raras com o efeito); sem nenhuma ainda, sorteia qualquer uma */
+    const minhas = []; posicoes(figs().tem).forEach(i => { minhas.push({ i, t: null }); raras().filter(r => MASCOTES.idx(r.id) === i).forEach(r => minhas.push({ i, t: r.t, peso: 1 })); });
+    const raraPeso = minhas.filter(x => x.t), esc2 = raraPeso.length && Math.random() < .4 ? raraPeso[Math.floor(Math.random() * raraPeso.length)] : (minhas.length ? minhas[Math.floor(Math.random() * minhas.length)] : { i: Math.floor(Math.random() * Math.max(1, MASCOTES.total)), t: null });
+    const k = esc2.i;
     const frase = FRASES[k0 % FRASES.length];
-    const o = el('div', 'festa', `<div class="cena"><svg class="estrela" viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z" fill="#FBE7A6" stroke="#121212" stroke-width="4" stroke-linejoin="round"/></svg><div class="mascote">${MASCOTES.html(k)}</div><div class="balao">${numero != null ? `<b>${cor(numero)}</b>` : ''}<span>${frase}</span></div></div>`);
+    const o = el('div', 'festa', `<div class="cena"><svg class="estrela" viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z" fill="#FBE7A6" stroke="#121212" stroke-width="4" stroke-linejoin="round"/></svg><div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b>${cor(numero)}</b>` : ''}<span>${frase}</span></div></div>`);
     o.dataset.tip = 'Toque para continuar';
     let foi = false, t0 = Date.now(), tm;
     const segue = () => { if (foi) return; foi = true; clearTimeout(tm); depois(); };

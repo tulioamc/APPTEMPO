@@ -59,6 +59,8 @@
     get total() { return lista.length; },
     html(i) { const m = lista[((i % lista.length) + lista.length) % lista.length], prox = lista[(((i + 1) % lista.length) + lista.length) % lista.length]; if (prox.img) new Image().src = prox.img; return m.img ? `<img src="${m.img}" alt="${m.nome}"${m.caixa ? ' class="caixa"' : ''}>` : `<svg viewBox="0 0 200 200" role="img" aria-label="${m.nome}">${m.svg()}</svg>`; },
     nome(i) { return lista[((i % lista.length) + lista.length) % lista.length].nome; },
+    img(i) { return (lista[i] || {}).img || ''; },
+    caixa(i) { return !!(lista[i] || {}).caixa; },
     /* id = nome do arquivo sem extensão (o álbum guarda por id, então a ordem da lista pode mudar) */
     id(i) { const m = lista[i]; return m ? m.id || m.nome : ''; },
     idx(id) { return lista.findIndex(m => (m.id || m.nome) === id); },
