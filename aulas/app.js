@@ -28,6 +28,15 @@
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
   let sessoes = [], sb = null, user = null, pushT = null, status = '';
   let outros = [], admin = false, verTodos = false; // outros = registros das outras contas (só leitura; o administrador pode mudar e apagar)
+  /* álbum de figurinhas: um registro por conta em aulas_sessoes (id = id da conta, dados.tipo = 'album'), fora da lista de sessões */
+  let alb = null;
+  const KEYA = () => 'aulas.album' + (user ? '.' + user.id : '');
+  const loadAlb = () => { try { return JSON.parse(localStorage.getItem(KEYA())); } catch (e) { return null; } };
+  const salvaAlb = () => { alb.updated = Date.now(); try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {} clearTimeout(pushT); pushT = setTimeout(sync, 1500); };
+  /* quem já tinha amigos antes do álbum: esses entram abertos e colados */
+  const migraAlb = a => { const g = Math.floor(sessoes.filter(s => !s.apagada).reduce((t, s) => t + s.pg.filter(p => p.ok).length, 0) / 10); a.abertas = Math.max(a.abertas, g); for (let i = 0; i < g; i++) if (!a.coladas.includes(i)) a.coladas.push(i); return a; };
+  /* junta o álbum do aparelho com o da nuvem sem nunca perder figurinha */
+  const juntaAlb = (a, b) => ({ tipo: 'album', abertas: Math.max(a.abertas || 0, b.abertas || 0), coladas: [...new Set([...(a.coladas || []), ...(b.coladas || [])])].sort((x, y) => x - y), updated: Math.max(a.updated || 0, b.updated || 0) });
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(sessoes)); } catch (e) { status = 'Memória do aparelho cheia'; } };
   function salvar(s) {
     s.updated = Date.now();
@@ -41,22 +50,33 @@
     if (!user) return;
     const { data, error } = await sb.from('aulas_sessoes').select('user_id,dados').neq('user_id', user.id);
     if (error) { status = 'Não consegui ver os registros gerais: ' + error.message; return; }
-    outros = data.map(r => Object.assign(r.dados, { _dono: r.user_id }));
+    outros = data.filter(r => !(r.dados && r.dados.tipo === 'album')).map(r => Object.assign(r.dados, { _dono: r.user_id }));
   }
   async function sync() {
     if (!user) return;
-    const { data, error } = await sb.from('aulas_sessoes').select('id,dados').eq('user_id', user.id);
+    let { data, error } = await sb.from('aulas_sessoes').select('id,dados').eq('user_id', user.id);
     if (error) { status = 'Não consegui sincronizar: ' + error.message; return; }
+    const albR = (data.find(r => r.dados && r.dados.tipo === 'album') || {}).dados;
+    data = data.filter(r => !(r.dados && r.dados.tipo === 'album'));
     const remoto = new Map(data.map(r => [r.id, r.dados]));
     remoto.forEach((d, id) => { const i = sessoes.findIndex(s => s.id === id); if (i < 0) sessoes.push(d); else if (d.updated > sessoes[i].updated && sessoes[i] !== S) sessoes[i] = d; });
     const sobe = sessoes.filter(s => !remoto.has(s.id) || s.updated > remoto.get(s.id).updated || !s.autor);
     sobe.forEach(s => { if (!s.autor) s.autor = nomeUser(); });
     if (sobe.length) { const r = await sb.from('aulas_sessoes').upsert(sobe.map(s => ({ id: s.id, user_id: user.id, dados: s, updated_at: new Date(s.updated).toISOString() }))); if (r.error) { status = 'Não consegui salvar na nuvem: ' + r.error.message; return; } }
+    if (alb || albR) {
+      const local = alb || loadAlb();
+      let novo = local && albR ? juntaAlb(local, albR) : Object.assign({}, local || albR);
+      if (!albR && novo.mig) novo = migraAlb(novo); // primeira vez desta conta: o que ele já tinha entra colado
+      delete novo.mig;
+      const mudou = !albR || JSON.stringify([albR.abertas, albR.coladas]) !== JSON.stringify([novo.abertas, novo.coladas]);
+      alb = novo; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {}
+      if (mudou) { const r = await sb.from('aulas_sessoes').upsert({ id: user.id, user_id: user.id, dados: alb, updated_at: new Date(alb.updated || Date.now()).toISOString() }); if (r.error) { status = 'Não consegui salvar o álbum: ' + r.error.message; return; } }
+    }
     status = 'Salvo na nuvem'; persist();
   }
   /* troca de conta: carrega a lista dessa pessoa (e adota o que foi feito sem conta neste aparelho) */
   function usar(u) {
-    user = u || null; KEY = user ? KEY0 + '.' + user.id : KEY0; sessoes = load(); outros = []; admin = false; verTodos = false;
+    user = u || null; KEY = user ? KEY0 + '.' + user.id : KEY0; sessoes = load(); alb = null; outros = []; admin = false; verTodos = false;
     if (user) sb.rpc('aulas_sou_admin').then(r => { admin = !!r.data; }, () => {});
     if (user) {
       const soltas = (() => { try { return JSON.parse(localStorage.getItem(KEY0)) || []; } catch (e) { return []; } })();
@@ -275,16 +295,186 @@
     S = null;
     const n = estrelas();
     pagina(el('h1', '', 'Aulinhas'), ...MATERIAS.map((m, i) => btn(m.nome, () => materia(m), 'big c' + i)),
-      btn(`⭐ Minhas estrelas: ${n}<small>Ver minha coleção de amigos</small>`, colecao, 'big estrelas'),
+      btn(`📒 Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>⭐ ${n} estrelas · ${Math.min(MASCOTES.total, figs().coladas.length)} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas'),
       segura('Área do adulto (segure)', adulto),
       btn(cfg.calmo ? '🌙 Modo calmo: ligado' : '🌙 Modo calmo: desligado', () => { cfg.calmo = !cfg.calmo; salvaCfg(); inicio(); }, cfg.calmo ? 'on' : '', 'Menos animação e sem som nas comemorações'));
   }
-  function colecao() {
-    const n = estrelas(), total = MASCOTES.total, ganhos = Math.min(total, Math.floor(n / 10));
-    const g = el('div', 'colecao');
-    for (let i = 0; i < total; i++) { const c = el('div', 'amigo' + (i < ganhos ? '' : ' preso'), MASCOTES.html(i) + `<b>${i < ganhos ? esc(MASCOTES.nome(i)) || 'Amigo ' + (i + 1) : '?'}</b>`); if (i < ganhos) c.onclick = () => falar(MASCOTES.nome(i)); g.appendChild(c); }
-    const falta = ganhos < total ? `Faltam ${10 - n % 10} estrelas para o próximo amigo.` : 'Você ganhou todos os amigos!';
-    pagina(el('h1', '', `⭐ ${n} estrelas`), el('div', 'q menor', falta), g, btn('← Voltar', inicio, 'big'));
+  /* ---------- figurinhas: 1 pacotinho a cada 10 estrelas; corta o saquinho, comemora e cola no álbum no fim ---------- */
+  const ganhas = () => Math.floor(estrelas() / 10);
+  /* quem já tinha amigos antes do álbum: esses já entram abertos e colados */
+  const figs = () => { if (!alb) { alb = loadAlb() || migraAlb({ tipo: 'album', mig: 1, abertas: 0, coladas: [] }); salvaAlb(); } return alb; };
+  const paraAbrir = () => Math.max(0, Math.min(MASCOTES.total, ganhas()) - Math.min(MASCOTES.total, figs().abertas));
+  const paraColar = () => { const f = figs(), out = []; for (let i = 0; i < Math.min(f.abertas, MASCOTES.total); i++) if (!f.coladas.includes(i)) out.push(i); return out; };
+
+  /* sons próprios (Web Audio), nunca no modo calmo */
+  let actx = null, master = null;
+  const audio = () => {
+    if (cfg.calmo) return null;
+    try {
+      if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); const comp = actx.createDynamicsCompressor(); master = actx.createGain(); master.gain.value = .9; master.connect(comp); comp.connect(actx.destination); }
+      if (actx.state === 'suspended') actx.resume();
+      return actx;
+    } catch (e) { return null; }
+  };
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  function tom(m, t, d, tipo, vol) {
+    const a = audio(); if (!a) return; const t0 = a.currentTime + .03 + t, o = a.createOscillator(), g = a.createGain();
+    o.type = tipo || 'triangle'; o.frequency.value = hz(m);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol || .16, t0 + .012); g.gain.exponentialRampToValueAtTime(.0008, t0 + d);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + d + .05);
+  }
+  /* "tchic" da tesoura: um sopro de ruído curto */
+  function somCorte() {
+    const a = audio(); if (!a) return; const n = Math.floor(a.sampleRate * .16), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = buf; f.type = 'highpass'; f.frequency.value = 2500; g.gain.value = .5;
+    s.connect(f); f.connect(g); g.connect(master); s.start();
+  }
+  /* musiquinha de vitória (composição própria, ~2,5 s): sobe, faz uma curva e termina num acorde brilhante */
+  function somVitoria() {
+    if (!audio()) return;
+    const b = .13;
+    [[67, 0, 1], [72, 1, 1], [76, 2, 1], [79, 3, 2], [76, 5, 1], [77, 6, 1], [81, 7, 2], [79, 9, 1], [84, 10, 7]].forEach(([m, t, d]) => { tom(m, t * b, d * b + .12, 'square', .045); tom(m, t * b, d * b + .15, 'triangle', .15); });
+    [[48, 0, 3], [53, 5, 2], [55, 7, 3], [48, 10, 7]].forEach(([m, t, d]) => tom(m, t * b, d * b + .2, 'triangle', .2));
+    [76, 79].forEach(m => tom(m, 10 * b, 1.1, 'sine', .07));
+    [96, 100, 103, 108].forEach((m, k) => tom(m, 10 * b + .05 + k * .06, .35, 'sine', .035));
+  }
+  function somCola() { tom(72, 0, .12, 'sine', .18); tom(79, .07, .22, 'sine', .14); }
+
+  /* confetes caindo (canvas por cima de tudo, não bloqueia o toque) */
+  function confetes(dur, qtd, origem) {
+    const cv = el('canvas', 'confete'), g = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+    const W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; g.scale(dpr, dpr); document.body.appendChild(cv);
+    const cores = ['#E9D4FA', '#D6EEF9', '#CDEFD4', '#FBE7A6', '#FFE2DE', '#77DB89', '#E5484D', '#2a62c9', '#121212'];
+    const calmo = !!cfg.calmo, n = calmo ? Math.round(qtd / 4) : qtd, ps = [];
+    for (let i = 0; i < n; i++) {
+      const o = origem ? { x: origem.x, y: origem.y, vx: (Math.random() - .5) * 9, vy: -Math.random() * 9 - 3 } : { x: Math.random() * W, y: -20 - Math.random() * H * .6, vx: (Math.random() - .5) * 2, vy: Math.random() * 2 + 1.5 };
+      ps.push(Object.assign(o, { r: Math.random() * 6.3, vr: (Math.random() - .5) * .3, w: 7 + Math.random() * 7, h: 10 + Math.random() * 8, c: cores[i % cores.length], bola: Math.random() < .3, os: Math.random() * 6.3 }));
+    }
+    const t0 = performance.now(), lento = calmo ? .5 : 1;
+    const passo = agora => {
+      const t = agora - t0; g.clearRect(0, 0, W, H); g.globalAlpha = Math.max(0, Math.min(1, (dur - t) / 600));
+      for (const p of ps) {
+        p.vy += (origem ? .32 : .05) * lento; p.vy = Math.min(p.vy, 6 * lento); p.x += (p.vx + Math.sin(t / 300 + p.os) * .8) * lento; p.y += p.vy * lento; p.r += p.vr * lento;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.strokeStyle = '#121212'; g.lineWidth = 1;
+        if (p.bola) { g.beginPath(); g.arc(0, 0, p.w / 2, 0, 7); g.fill(); g.stroke(); } else { const sx = Math.abs(Math.cos(t / 200 + p.os)); g.fillRect(-p.w / 2 * sx, -p.h / 2, p.w * sx, p.h); g.strokeRect(-p.w / 2 * sx, -p.h / 2, p.w * sx, p.h); }
+        g.restore();
+      }
+      if (t < dur) requestAnimationFrame(passo); else cv.remove();
+    };
+    requestAnimationFrame(passo);
+  }
+
+  const figHTML = (i, extra) => `<div class="fig${extra ? ' ' + extra : ''}" data-i="${i}"><span class="nro num">${i + 1}</span><div class="fimg">${MASCOTES.html(i)}</div><b>${esc(MASCOTES.nome(i))}</b></div>`;
+  const SACO = `<svg viewBox="0 0 300 400" class="saco-svg" aria-hidden="true"><defs><pattern id="listra" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="40" height="40" fill="#FBE7A6"/><rect width="18" height="40" fill="#E9D4FA"/></pattern></defs>`;
+  const zigV = y => { let d = ''; for (let x = 300; x >= 0; x -= 15) d += `L${x} ${y + ((x / 15) % 2 ? 8 : 0)} `; return d; };
+  const zig = (y, sobe) => { let d = ''; for (let x = 0; x <= 300; x += 15) d += `L${x} ${y + ((x / 15) % 2 ? (sobe ? -8 : 8) : 0)} `; return d; };
+
+  /* saquinho fechado: passa o dedo (ou a caneta) na linha pontilhada para cortar */
+  function pacote(k, depois) {
+    const o = el('div', 'pacote');
+    const saco = el('div', 'saco');
+    saco.innerHTML = `<div class="sai">${figHTML(k)}</div>` +
+      `<div class="aba">${SACO}<path d="M0 8 ${zig(8, true)} L300 72 L0 72Z" fill="url(#listra)" stroke="#121212" stroke-width="5" stroke-linejoin="round"/></svg></div>` +
+      `<div class="corpo">${SACO}<path d="M0 72 L300 72 ${zigV(392)} Z" fill="url(#listra)" stroke="#121212" stroke-width="5" stroke-linejoin="round"/>` +
+      `<rect x="40" y="130" width="220" height="190" rx="28" fill="#fff" stroke="#121212" stroke-width="5"/><text x="150" y="215" text-anchor="middle" font-family="Sora,sans-serif" font-size="74" font-weight="800" fill="#121212">?</text><text x="150" y="280" text-anchor="middle" font-family="Sora,sans-serif" font-size="26" font-weight="700" fill="#121212">FIGURINHA</text><text x="150" y="305" text-anchor="middle" font-family="Sora,sans-serif" font-size="16" font-weight="600" fill="#5D5D5D">AULINHAS</text></svg></div>` +
+      `<div class="linha"><i></i><span class="tesoura">✂️</span></div>`;
+    const ajuda = btn('✂️ Abrir para mim', () => corta(), 'ghost escondido', 'Abre o pacotinho sem precisar cortar');
+    o.append(el('h1', '', 'Você ganhou um pacotinho!'), saco, el('div', 'q menor dica', 'Passe o dedo na linha para cortar ✂️'), ajuda);
+    document.body.appendChild(o);
+    falar('Você ganhou um pacotinho de figurinha! Passe o dedo na linha para cortar.');
+    const linha = saco.querySelector('.linha'), corte = linha.querySelector('i'), tes = linha.querySelector('.tesoura');
+    let ini = null, mn = 0, mx = 0, cortado = false, toques = 0;
+    const ajudaT = setTimeout(() => ajuda.classList.remove('escondido'), 9000);
+    const xRel = e => { const r = saco.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+    saco.onpointerdown = e => { if (cortado) return; saco.setPointerCapture(e.pointerId); ini = xRel(e); mn = mx = ini; tes.style.left = ini * 100 + '%'; linha.classList.add('ativa'); };
+    saco.onpointermove = e => {
+      if (ini == null || cortado) return; const x = xRel(e); mn = Math.min(mn, x); mx = Math.max(mx, x);
+      corte.style.left = mn * 100 + '%'; corte.style.width = (mx - mn) * 100 + '%'; tes.style.left = x * 100 + '%';
+      if (mx - mn >= .55) corta();
+    };
+    saco.onpointerup = saco.onpointercancel = () => {
+      if (cortado || ini == null) return; ini = null; linha.classList.remove('ativa');
+      if (mx - mn < .05 && ++toques >= 2) ajuda.classList.remove('escondido');
+      if (mx - mn < .55) { saco.classList.remove('mexe'); void saco.offsetWidth; saco.classList.add('mexe'); }
+    };
+    function corta() {
+      if (cortado) return; cortado = true; clearTimeout(ajudaT); speechSynthesis && speechSynthesis.cancel();
+      figs().abertas++; salvaAlb();
+      corte.style.left = '0'; corte.style.width = '100%'; ajuda.remove(); o.querySelector('.dica').textContent = ' ';
+      somCorte(); if (navigator.vibrate) navigator.vibrate(30);
+      saco.classList.add('aberto');
+      setTimeout(revela, cfg.calmo ? 500 : 1100);
+    }
+    function revela() {
+      o.innerHTML = ''; o.classList.add('revela');
+      const raios = el('div', 'raios'), card = el('div', 'grande', figHTML(k, 'nova'));
+      const cont = btn('Guardar para colar no álbum →', () => { o.remove(); document.querySelectorAll('canvas.confete').forEach(c => c.remove()); depois(); }, 'big pri', 'Guardar a figurinha e continuar');
+      o.append(el('h1', '', 'Figurinha nova!'), el('div', 'palco'), el('div', 'q menor', 'Você cola no álbum no fim da tarefa 📒'), cont);
+      o.querySelector('.palco').append(raios, card);
+      card.onclick = () => falar(MASCOTES.nome(k));
+      somVitoria(); confetes(4500, 170);
+      if (!cfg.calmo) setTimeout(() => falar('Figurinha nova! ' + MASCOTES.nome(k) + '!'), 1900);
+    }
+  }
+  /* abre todos os pacotinhos que ainda estão fechados, um por vez */
+  function abrePacotes(depois) { if (!paraAbrir()) return depois(); pacote(figs().abertas, () => abrePacotes(depois)); }
+
+  /* álbum: espaços numerados; arrasta (ou toca) a figurinha até o número dela */
+  function album(voltar) {
+    voltar = voltar || inicio;
+    const f = figs(), total = MASCOTES.total, n = estrelas(), pend = paraColar();
+    const grade = el('div', 'album');
+    for (let i = 0; i < total; i++) {
+      const v = el('div', 'vaga' + (f.coladas.includes(i) ? ' cheia' : ''), f.coladas.includes(i) ? figHTML(i) : `<span class="num">${i + 1}</span>`);
+      v.dataset.i = i; if (f.coladas.includes(i)) v.onclick = () => falar(MASCOTES.nome(i));
+      grade.appendChild(v);
+    }
+    const falta = Math.min(total, ganhas()) < total ? `Faltam ${10 - n % 10} estrelas para o próximo pacotinho.` : 'Você completou o álbum! 🏆';
+    const topo = [el('h1', '', '📒 Meu álbum'), el('div', 'q menor', `⭐ ${n} estrelas · ${f.coladas.filter(i => i < total).length} de ${total} figurinhas`), el('div', 'sobre', falta)];
+    if (paraAbrir()) topo.push(btn(`🎁 Abrir pacotinho${paraAbrir() > 1 ? 's (' + paraAbrir() + ')' : ''}`, () => abrePacotes(() => album(voltar)), 'big pri'));
+    let bandeja = null;
+    if (pend.length) {
+      bandeja = el('div', 'bandeja');
+      bandeja.append(el('div', 'leg-b', 'Arraste a figurinha até o número dela, ou toque nela e depois no espaço que pisca'), el('div', 'pilha', pend.map(i => figHTML(i, 'solta')).join('')));
+    }
+    const w = pagina(...topo, grade, btn('← Voltar', voltar, 'big'));
+    if (bandeja) { w.parentNode.classList.add('com-bandeja'); w.parentNode.appendChild(bandeja); }
+    const sc = w.parentNode;
+    let escolhida = null;
+    const vagaDe = i => grade.querySelector(`.vaga[data-i="${i}"]`);
+    const marca = i => { grade.querySelectorAll('.vaga.alvo').forEach(v => v.classList.remove('alvo')); bandeja.querySelectorAll('.fig.pega').forEach(x => x.classList.remove('pega')); escolhida = i; if (i == null) return; const v = vagaDe(i); v.classList.add('alvo'); bandeja.querySelector(`.fig[data-i="${i}"]`).classList.add('pega'); v.scrollIntoView({ behavior: cfg.calmo ? 'auto' : 'smooth', block: 'center' }); };
+    const cola = i => {
+      const v = vagaDe(i), fa = figs(); if (!fa.coladas.includes(i)) fa.coladas.push(i); salvaAlb();
+      v.className = 'vaga cheia colou'; v.innerHTML = figHTML(i); v.onclick = () => falar(MASCOTES.nome(i));
+      const r = v.getBoundingClientRect(); somCola(); confetes(1600, 40, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      falar(MASCOTES.nome(i) + '!');
+      const fs = bandeja.querySelector(`.fig[data-i="${i}"]`); if (fs) fs.remove(); escolhida = null;
+      grade.querySelectorAll('.vaga.alvo').forEach(x => x.classList.remove('alvo'));
+      if (!bandeja.querySelector('.fig')) { bandeja.remove(); sc.classList.remove('com-bandeja'); setTimeout(() => { if (!cfg.calmo) falar('Tudo colado! Muito bem!'); }, 900); }
+    };
+    const erra = v => { v.classList.remove('mexe'); void v.offsetWidth; v.classList.add('mexe'); };
+    grade.onclick = e => { const v = e.target.closest('.vaga'); if (!v || v.classList.contains('cheia') || escolhida == null) return; if (Number(v.dataset.i) === escolhida) cola(escolhida); else { erra(v); falar(`Esse é o ${extenso(Number(v.dataset.i) + 1)}. Procure o ${extenso(escolhida + 1)}.`); } };
+    if (!bandeja) return;
+    /* arrastar: um "fantasma" da figurinha segue o dedo; a tela rola sozinha perto das bordas */
+    bandeja.onpointerdown = e => {
+      const fig = e.target.closest('.fig'); if (!fig) return; e.preventDefault();
+      const i = Number(fig.dataset.i), x0 = e.clientX, y0 = e.clientY; let fant = null, rola = 0, ry = y0;
+      marca(i); fig.setPointerCapture(e.pointerId);
+      const loop = () => { if (!fant) return; if (ry < 90) sc.scrollTop -= 12; else if (ry > innerHeight - bandeja.offsetHeight - 40 && ry < innerHeight - bandeja.offsetHeight + 30) sc.scrollTop += 12; rola = requestAnimationFrame(loop); };
+      fig.onpointermove = ev => {
+        ry = ev.clientY;
+        if (!fant && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 12) { fant = el('div', 'fantasma', figHTML(i)); document.body.appendChild(fant); fig.classList.add('vazia'); loop(); }
+        if (fant) fant.style.transform = `translate(${ev.clientX - 55}px,${ev.clientY - 70}px) rotate(-4deg)`;
+      };
+      fig.onpointerup = fig.onpointercancel = ev => {
+        fig.onpointermove = fig.onpointerup = fig.onpointercancel = null; cancelAnimationFrame(rola);
+        if (!fant) return; fant.remove(); fant = null; fig.classList.remove('vazia');
+        const v = document.elementFromPoint(ev.clientX, ev.clientY); const vaga = v && v.closest('.vaga');
+        if (vaga && !vaga.classList.contains('cheia') && Number(vaga.dataset.i) === i) return cola(i);
+        if (vaga && !vaga.classList.contains('cheia')) { erra(vaga); falar(`Esse é o ${extenso(Number(vaga.dataset.i) + 1)}. Procure o ${extenso(i + 1)}.`); }
+      };
+    };
   }
   /* páginas que ele errou nas últimas sessões desta matéria */
   function paraRevisar(m) {
@@ -403,7 +593,7 @@
       return true;
     };
     const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
-    const acertou = () => { P.ok = 1; P.feito = 1; ocupado = true; salvar(S); if (prova) return ir(i + 1); festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : resposta(pg), () => ir(i + 1)); };
+    const acertou = () => { P.ok = 1; P.feito = 1; ocupado = true; salvar(S); if (prova) return ir(i + 1); festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : resposta(pg), () => abrePacotes(() => ir(i + 1))); };
     const errou = (e, v) => {
       P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); salvar(S);
       if (prova) { P.feito = 1; salvar(S); return ir(i + 1); }
@@ -539,8 +729,14 @@
 
   function fim() {
     const s = S, ganhou = s.pg.filter(p => p.ok).length;
-    pagina(el('h1', '', '⭐'), el('div', 'q', `Parabéns!<br>Você terminou!<br>Ganhou ${ganhou} estrelas`), btn('Ver minha coleção', colecao, 'big estrelas'), btn('Voltar ao começo', inicio, 'big'), segura('Relatório (adulto, segure)', () => relatorio(s)));
-    if (!cfg.calmo) falar(`Parabéns! Você terminou! Ganhou ${ganhou} estrelas.`);
+    /* na prova os pacotinhos ficam para o fim; depois vem o convite para colar */
+    abrePacotes(() => {
+      const pend = paraColar().length;
+      pagina(el('h1', '', '⭐'), el('div', 'q', `Parabéns!<br>Você terminou!<br>Ganhou ${ganhou} estrelas`),
+        pend ? btn(`📒 Colar no álbum<small>${pend === 1 ? 'Você tem 1 figurinha nova' : `Você tem ${pend} figurinhas novas`}</small>`, () => album(), 'big pri') : btn('📒 Ver meu álbum', () => album(), 'big estrelas'),
+        btn('Voltar ao começo', inicio, 'big'), segura('Relatório (adulto, segure)', () => relatorio(s)));
+      if (!cfg.calmo) falar(`Parabéns! Você terminou! Ganhou ${ganhou} estrelas.` + (pend ? ' Agora cole sua figurinha nova no álbum!' : ''));
+    });
   }
 
   /* ---------- área do adulto ---------- */
