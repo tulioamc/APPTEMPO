@@ -550,3 +550,11 @@ body:has(.aula) .nuvem{display:none}
 /* dá lugar às bolinhas no topo das questões e das telas */
 body:has(.aula) .top{padding-right:100px}
 body:has(.entrar) .sug-btn,body:has(.entrar) .div-btn{display:none}
+
+/* bolinhas ✨ e 💡: mais contraste e dica legível, alinhada à borda direita */
+.sug-btn,.div-btn{border:2px solid #121212!important;background:#E9D4FA;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.sug-btn:hover,.div-btn:hover{background:#fff}
+.div-btn.off{background:#fff;opacity:1}
+@media(hover:hover){
+  .sug-btn[data-tip]:hover::after,.div-btn[data-tip]:hover::after{left:auto;right:0;transform:none;top:calc(100% + 8px);background:#121212;color:#fff;font-size:14px;font-weight:600;padding:8px 14px;border-radius:12px;white-space:normal;width:max-content;max-width:min(260px,calc(100vw - 20px));box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:300}
+}
