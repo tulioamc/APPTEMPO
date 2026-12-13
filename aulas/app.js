@@ -606,7 +606,7 @@
   }
   /* antes de começar: aula ou prova, assistido ou sozinho, com ou sem lápis */
   function preparar(t, opIn) {
-    const op = { ...(opIn || { modo: 'aula', assist: 'sozinho', lapis: 'sim', tam: 'normal', quem: 'rafael' }) };
+    const op = { ...(opIn || { modo: 'aula', assist: 'sozinho', lapis: 'nao', tam: 'normal', quem: 'rafael' }) };
     const corpo = el('div', 'wrap');
     const grupo = (k, titulo, ops) => {
       const g = el('div', 'opcao'), seg = el('div', 'seg'), exp = el('div', 'expl');
@@ -636,7 +636,7 @@
       grupo('tam', 'Qual tamanho?', [['normal', '📚 Normal', `Normal: todas as ${t.paginas.length} questões.`], ['curta', '⚡ Curta', `Curta: metade das questões (${Math.ceil(t.paginas.length / 2)}), com um pouco de cada tipo. Bom para dias mais cansados.`]]),
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
       grupo('assist', 'Quem está junto?', [['sozinho', '🙋 Sozinho', 'Sozinho: ele faz sem ajuda. Fica anotado no relatório.'], ['assistido', '🧑‍🏫 Assistido', 'Assistido: um adulto está do lado ajudando. Fica anotado no relatório.']]),
-      grupo('lapis', 'Tem lápis digital?', [['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.'], ['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.']]),
+      grupo('lapis', 'Tem lápis digital?', [['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.'], ['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.']]),
       user ? grupo('quem', 'Vale como registro?', [['rafael', '👦 RAFAEL', 'RAFAEL: conta como registro. Guarda acertos, erros e estrelas.'], ['adulto', '🧪 ' + esc(NOME) + ' (teste)', 'Modo teste: não registra acertos/erros nem estrelas.']]) : null,
       info, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big'));
     resumo();
@@ -666,12 +666,13 @@
     o.dataset.tip = 'Toque para continuar';
     let foi = false, t0 = Date.now(), tm;
     const segue = () => { if (foi) return; foi = true; clearTimeout(tm); depois(); };
-    o.onclick = segue; wrap.appendChild(o);
+    const MIN = 6800; /* a comemoração dura uns 5 s a mais; o botão Próximo fecha antes */
+    o.onclick = segue; o.appendChild(btn('Próximo →', e => { if (e && e.stopPropagation) e.stopPropagation(); segue(); }, 'pri proximo-festa', 'Fechar e ir para a próxima')); wrap.appendChild(o);
     if (diverte()) setTimeout(() => { const b = o.querySelector('.balao b'); if (b) b.classList.add('brilha'); explosaoDe(b || o.querySelector('.estrela')); }, 420);
-    if (cfg.calmo || !window.speechSynthesis) { tm = setTimeout(segue, 1800); return; }
-    const fim = () => { const resto = Math.max(400, 1800 - (Date.now() - t0)); clearTimeout(tm); tm = setTimeout(segue, resto); };
+    if (cfg.calmo || !window.speechSynthesis) { tm = setTimeout(segue, MIN); return; }
+    const fim = () => { const resto = Math.max(400, MIN - (Date.now() - t0)); clearTimeout(tm); tm = setTimeout(segue, resto); };
     falar((numero != null ? extenso(numero) + '! ' : '') + frase, fim);
-    tm = setTimeout(segue, 7000);
+    tm = setTimeout(segue, 12000);
   }
 
   let ferramenta = 'seta';

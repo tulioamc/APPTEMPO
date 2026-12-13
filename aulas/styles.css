@@ -518,3 +518,6 @@ body.calmo .treme-dica,body.calmo .brilha,body.calmo .vaium *,body.calmo .bola-e
 .opcao .expl{font-size:13px;line-height:1.5;padding:2px 8px 0}
 .wrap:has(.opcao){gap:18px}
 @media(max-width:480px){.opcao .seg .btn{font-size:14px;min-height:42px}.opcao{padding:16px 16px}}
+
+.festa .proximo-festa{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;min-height:52px;font-size:18px;padding:0 28px}
+.festa .proximo-festa{width:auto;min-width:200px}
