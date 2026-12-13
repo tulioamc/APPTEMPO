@@ -39,8 +39,12 @@
   [12, 21, 20, 12, 21, 20].forEach(v => P('Ouça e escreva', 'dictation', [v]));
   ['2', '5'].forEach(d => { P('Comece na bolinha e siga a seta', 'trace', [d], { modo: 'guia' }); P('Passe o lápis por cima', 'trace', [d], { modo: 'pontos' }); P('Agora escreva sozinho', 'trace', [d], { modo: 'livre' }); });
 
+  /* Traçado: 2, 5, 6 e 9 (os que ele inverte). A bolinha amarela mostra o caminho. */
+  const tr = [];
+  ['2', '5', '6', '9'].forEach(d => { tr.push({ t: 'Siga a bolinha amarela com o lápis', tipo: 'trace', itens: [d], modo: 'guia' }, { t: 'Passe o lápis por cima, começando na bolinha', tipo: 'trace', itens: [d], modo: 'pontos' }, { t: 'Agora escreva sozinho', tipo: 'trace', itens: [d], modo: 'livre' }); });
+
   window.MATERIAS = [
-    { id: 'mat', nome: 'MATEMÁTICA', tarefas: [{ id: 'mat1b', nome: 'Tarefa 1', sub: 'Somar', paginas: soma }, { id: 'mat2b', nome: 'Tarefa 2', sub: '12, 20 e 21', paginas: n }] },
+    { id: 'mat', nome: 'MATEMÁTICA', tarefas: [{ id: 'mat1b', nome: 'Tarefa 1', sub: 'Somar', paginas: soma }, { id: 'mat2b', nome: 'Tarefa 2', sub: '12, 20 e 21', paginas: n }, { id: 'mattr', nome: 'Traçado', sub: '2, 5, 6 e 9', paginas: tr }] },
     { id: 'por', nome: 'PORTUGUÊS', tarefas: [] }
   ];
 })();

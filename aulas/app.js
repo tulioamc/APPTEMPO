@@ -6,6 +6,18 @@
   const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const tempo = s => { s = Math.round(s || 0); return s < 60 ? s + 's' : Math.floor(s / 60) + 'min ' + String(s % 60).padStart(2, '0') + 's'; };
   const tarefaDe = id => MATERIAS.flatMap(m => m.tarefas).find(t => t.id === id);
+  const tarefaS = s => s.rev ? { id: s.tarefa, nome: 'Revisão', sub: 'o que precisa treinar', paginas: s.rev } : tarefaDe(s.tarefa);
+  const CFG = 'aulas.cfg';
+  const cfg = (() => { try { return JSON.parse(localStorage.getItem(CFG)) || {}; } catch (e) { return {}; } })();
+  const salvaCfg = () => { try { localStorage.setItem(CFG, JSON.stringify(cfg)); } catch (e) {} document.body.classList.toggle('calmo', !!cfg.calmo); };
+  document.body.classList.toggle('calmo', !!cfg.calmo);
+  const NOMES = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'catorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+  const DEZ = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+  const extenso = n => n < 20 ? NOMES[n] : n < 100 ? DEZ[Math.floor(n / 10)] + (n % 10 ? ' e ' + NOMES[n % 10] : '') : String(n);
+  /* número que a página treina (para relatório e evolução) */
+  const alvo = pg => ['du', 'paint', 'money', 'dictation'].includes(pg.tipo) ? pg.itens[0] : ['choose', 'hear'].includes(pg.tipo) ? pg.itens[0].ok : null;
+  const resposta = pg => pg.tipo === 'sum' || pg.tipo === 'problem' ? pg.itens[0].reduce((a, b) => a + b) : alvo(pg);
+  const estrelas = () => sessoes.filter(s => !s.apagada).reduce((a, s) => a + s.pg.filter(p => p.ok).length, 0);
 
   /* ---------- dados: ficam no aparelho e, com login, sobem para o Supabase ---------- */
   const KEY = 'aulas.sessoes';
@@ -63,7 +75,7 @@
       if (!ini[2]) { // foi só um toque: aciona o botão que está embaixo; se não houver, marca um ponto
         if (e.type !== 'pointerup') return; const b = !t.e && botaoEm(e.clientX, e.clientY); if (b) return b.click(); strokes.push(t); pintar(cv, strokes);
       }
-      mudou();
+      mudou(t);
     };
     pintar(cv, strokes);
   }
@@ -74,21 +86,27 @@
     const d = Math.floor(n / 10), u = n % 10, W = d * 52 + u * 46 + 10;
     let s = '';
     for (let i = 0; i < d; i++) for (let k = 0; k < 10; k++) s += `<rect x="${i * 52 + 5}" y="${5 + k * 19}" width="32" height="19" fill="#5b8def" stroke="#1c3f8f" stroke-width="2.5"/>`;
-    for (let i = 0; i < u; i++) s += `<circle cx="${d * 52 + 25 + i * 46}" cy="175" r="19" fill="#ef5b5b"/>`;
+    for (let i = 0; i < u; i++) s += `<rect x="${d * 52 + 8 + i * 46}" y="158" width="34" height="34" rx="3" fill="#ef5b5b" stroke="#a11f1f" stroke-width="2.5"/>`;
     return `<svg viewBox="0 0 ${W} 200" width="${W * h / 200}" height="${h}">${s}</svg>`;
   }
-  const PATH = { '2': ['M148 190 C152 75 392 75 386 200 C383 270 285 335 142 470 L395 470'], '5': ['M172 100 L157 275 C255 220 372 260 370 355 C368 455 215 470 140 400', 'M172 100 L370 100'] };
+  const PATH = {
+    '2': ['M148 190 C152 75 392 75 386 200 C383 270 285 335 142 470 L395 470'],
+    '5': ['M172 100 L157 275 C255 220 372 260 370 355 C368 455 215 470 140 400', 'M172 100 L370 100'],
+    '6': ['M360 96 C250 104 160 210 160 340 C160 440 222 478 278 478 C346 478 388 432 388 370 C388 302 334 262 276 262 C214 262 168 298 162 350'],
+    '9': ['M380 178 C380 116 330 76 270 76 C204 76 160 122 160 182 C160 244 206 284 266 284 C328 284 380 242 380 178 L380 474']
+  };
+  const inicioDe = p => p.match(/M(\S+) (\S+)/).slice(1).map(Number);
   function traco(d, modo) {
-    const paths = PATH[d], inicio = d === '2' ? [[148, 190]] : [[172, 100], [210, 58]];
+    const paths = PATH[d] || PATH['2'];
     const bola = (x, y, t) => `<circle cx="${x}" cy="${y}" r="19" fill="#777"/>` + (t ? `<text x="${x}" y="${y + 8}" text-anchor="middle" font-size="24" fill="#fff">${t}</text>` : '');
-    const seta = (x1, y1, x2, y2) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#161616" stroke-width="6" marker-end="url(#pt)"/>`;
-    const um = (dx, dy, k, guia) => `<g transform="translate(${dx} ${dy}) scale(${k})" fill="none" stroke-linecap="round" stroke-linejoin="round">${paths.map(p => (guia ? `<path d="${p}" stroke="#ddd" stroke-width="52"/>` : '') + `<path d="${p}" stroke="#555" stroke-width="${guia ? 3 : 9}" stroke-dasharray="${guia ? '8 10' : '1 26'}"/>`).join('')}</g>`;
-    const def = '<defs><marker id="pt" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>';
+    const um = (dx, dy, k, guia) => `<g transform="translate(${dx} ${dy}) scale(${k})" fill="none" stroke-linecap="round" stroke-linejoin="round">${paths.map(p => (guia ? `<path d="${p}" stroke="#ddd" stroke-width="52"/>` : '') + `<path class="alvo" d="${p}" stroke="#555" stroke-width="${guia ? 3 : 9}" stroke-dasharray="${guia ? '8 10' : '1 26'}"/>`).join('')}${paths.map((p, j) => { const [x, y] = inicioDe(p); return bola(x, y, paths.length > 1 && guia ? j + 1 : ''); }).join('')}</g>`;
+    /* bolinha amarela que mostra o caminho, do começo ao fim */
+    const guiaAnim = (dx, dy, k) => paths.map((p, j) => `<g transform="translate(${dx} ${dy}) scale(${k})"><circle r="${22 / k}" fill="#ffd23f" stroke="#161616" stroke-width="${4 / k}" opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.9;1" dur="${paths.length * 2.6}s" begin="${j * 2.6}s" repeatCount="indefinite"/><animateMotion dur="${paths.length * 2.6}s" begin="${j * 2.6}s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;${(1 / paths.length).toFixed(3)};1" calcMode="linear" path="${p}"/></circle></g>`).join('');
     let c = '';
-    if (modo === 'guia') c = um(0, 0, 1, true) + bola(inicio[0][0], inicio[0][1], d === '5' ? 1 : '') + (d === '2' ? seta(100, 175, 120, 110) : bola(210, 52, 2) + seta(110, 120, 104, 220) + seta(245, 52, 330, 52));
-    else if (modo === 'pontos') for (let i = 0; i < 4; i++) { const dx = (i % 2) * 270 - 30, dy = Math.floor(i / 2) * 270; c += um(dx, dy, .52) + bola(dx + inicio[0][0] * .52, dy + inicio[0][1] * .52); }
+    if (modo === 'guia') c = um(0, 0, 1, true) + guiaAnim(0, 0, 1);
+    else if (modo === 'pontos') for (let i = 0; i < 4; i++) { const dx = (i % 2) * 270 - 30, dy = Math.floor(i / 2) * 270; c += um(dx, dy, .52) + (i === 0 ? guiaAnim(dx, dy, .52) : ''); }
     else { c = `<text x="270" y="150" text-anchor="middle" font-size="150" font-weight="700">${d}</text>`; for (let i = 0; i < 4; i++) c += `<rect x="${60 + (i % 2) * 230}" y="${180 + Math.floor(i / 2) * 180}" width="190" height="160" rx="16" fill="none" stroke="#999" stroke-width="3"/>`; }
-    return `<svg viewBox="0 0 540 540" width="100%" height="100%">${def}${c}</svg>`;
+    return `<svg viewBox="0 0 540 540" width="100%" height="100%">${c}</svg>`;
   }
 
   /* monta o conteúdo de uma página. A = respostas; muda() grava e redesenha */
@@ -163,22 +181,72 @@
   }
   function inicio() {
     S = null;
-    pagina(el('h1', '', 'Aulinhas'), ...MATERIAS.map(m => btn(m.nome, () => materia(m), 'big')), segura('Área do adulto (segure)', adulto));
+    const n = estrelas();
+    pagina(el('h1', '', 'Aulinhas'), ...MATERIAS.map(m => btn(m.nome, () => materia(m), 'big')),
+      btn(`⭐ Minhas estrelas: ${n}<small>Ver minha coleção de amigos</small>`, colecao, 'big estrelas'),
+      btn(cfg.calmo ? '🌙 Modo calmo: ligado' : '🌙 Modo calmo: desligado', () => { cfg.calmo = !cfg.calmo; salvaCfg(); inicio(); }, cfg.calmo ? 'on' : '', 'Menos animação e sem som nas comemorações'),
+      segura('Área do adulto (segure)', adulto));
+  }
+  function colecao() {
+    const n = estrelas(), total = MASCOTES.total, ganhos = Math.min(total, Math.floor(n / 10));
+    const g = el('div', 'colecao');
+    for (let i = 0; i < total; i++) { const c = el('div', 'amigo' + (i < ganhos ? '' : ' preso'), MASCOTES.html(i) + `<b>${i < ganhos ? esc(MASCOTES.nome(i)) || 'Amigo ' + (i + 1) : '?'}</b>`); if (i < ganhos) { c.onclick = () => falar(MASCOTES.nome(i)); c.title = 'Toque para ouvir o nome'; } g.appendChild(c); }
+    const falta = ganhos < total ? `Faltam ${10 - n % 10} estrelas para o próximo amigo.` : 'Você ganhou todos os amigos!';
+    pagina(el('h1', '', `⭐ ${n} estrelas`), el('div', 'q menor', falta), g, btn('← Voltar', inicio, 'big'));
+  }
+  /* páginas que ele errou nas últimas sessões desta matéria */
+  function paraRevisar(m) {
+    const ids = m.tarefas.map(t => t.id), vistos = new Set(), out = [];
+    sessoes.filter(s => !s.apagada && !s.rev && ids.includes(s.tarefa)).sort((a, b) => b.inicio - a.inicio).slice(0, 3).forEach(s => {
+      const t = tarefaDe(s.tarefa); if (!t) return;
+      s.pg.forEach((p, i) => { const pg = t.paginas[i]; if (!pg || pg.tipo === 'trace') return; const errou = (p.erros && p.erros.length) || corrige(pg, p.a) === false; const k = JSON.stringify(pg); if (errou && !vistos.has(k)) { vistos.add(k); out.push(pg); } });
+    });
+    return out.slice(0, 12);
   }
   function materia(m) {
-    pagina(el('h1', '', m.nome), ...m.tarefas.map(t => {
+    const rev = paraRevisar(m), revAberta = sessoes.filter(s => s.tarefa === 'rev-' + m.id && !s.fim && !s.apagada).sort((a, b) => b.updated - a.updated)[0];
+    const bRev = revAberta ? btn(`Revisão<small>continuar da página ${revAberta.at + 1}</small>`, () => { S = revAberta; aula(); }, 'big rev')
+      : rev.length ? btn(`Revisão<small>${rev.length} páginas para treinar de novo</small>`, () => abrir({ id: 'rev-' + m.id, paginas: rev }, null, rev), 'big rev') : null;
+    pagina(el('h1', '', m.nome), bRev, ...m.tarefas.map(t => {
       const aberta = sessoes.filter(s => s.tarefa === t.id && !s.fim && !s.apagada).sort((a, b) => b.updated - a.updated)[0];
-      return btn(`${t.nome}<small>${t.sub}${aberta ? ' · continuar da página ' + (aberta.at + 1) : ''}</small>`, () => abrir(t, aberta), 'big');
+      return btn(`${t.nome}<small>${t.sub} · ${t.paginas.length} páginas${aberta ? ' · continuar da página ' + (aberta.at + 1) : ''}</small>`, () => abrir(t, aberta), 'big');
     }), m.tarefas.length ? null : el('h1', '', 'Em breve'), btn('← Voltar', inicio));
   }
-  function abrir(t, s) {
-    if (!s) { s = { id: uid(), tarefa: t.id, inicio: Date.now(), at: 0, pg: t.paginas.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] }; sessoes.push(s); }
-    S = s; aula();
+  function abrir(t, s, rev) {
+    if (s) { S = s; return aula(); }
+    s = { id: uid(), tarefa: t.id, inicio: Date.now(), at: 0, pg: t.paginas.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
+    if (rev) s.rev = rev;
+    sessoes.push(s); S = s; rotina();
+  }
+  /* rotina visual: quantas páginas tem e onde estão as pausas */
+  function rotina() {
+    const t = tarefaS(S), n = t.paginas.length, mapa = el('div', 'mapa');
+    for (let i = 0; i < n; i += 10) { if (i) mapa.appendChild(el('span', 'pz', '☕')); mapa.appendChild(el('span', 'grupo', '<i></i>'.repeat(Math.min(10, n - i)))); }
+    pagina(el('h1', '', t.nome), el('div', 'q', `Hoje: ${n} páginas`), mapa, el('div', 'q menor', n > 10 ? 'A cada 10 páginas tem uma pausa ☕' : 'Vamos lá!'), btn('Começar →', aula, 'big pri'));
+    falar(`Hoje são ${n} páginas.`);
+  }
+  function pausa(depois) {
+    const ideias = ['Estique os braços para cima', 'Gire os ombros devagar', 'Levante e dê 5 pulinhos', 'Aperte as mãos e solte', 'Beba um pouco de água'];
+    const ideia = ideias[Math.floor(Math.random() * ideias.length)];
+    const bola = el('div', 'respira', '<span></span>');
+    pagina(el('h1', '', '☕ Pausa'), el('div', 'q', 'Respire com a bolinha'), bola, el('div', 'q menor', 'Cresce: puxe o ar · Diminui: solte o ar'), el('div', 'q menor', ideia), btn('Continuar a tarefa →', depois, 'big pri'));
+    falar('Hora da pausa. Respire com a bolinha. ' + ideia);
+  }
+  const FRASES = ['Acertou!', 'Mandou bem!', 'Isso aí!', 'Muito bem!', 'Show!', 'Arrasou!'];
+  function festa(wrap, numero, depois) {
+    let k = (cfg.festa || 0); cfg.festa = k + 1; salvaCfg();
+    const frase = FRASES[k % FRASES.length];
+    const o = el('div', 'festa', `<div class="cena"><svg class="estrela" viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z" fill="#ffd23f" stroke="#161616" stroke-width="4" stroke-linejoin="round"/></svg><div class="mascote">${MASCOTES.html(k)}</div><div class="balao">${frase}${numero != null ? `<b>${cor(numero)}</b>` : ''}</div></div>`);
+    o.title = 'Toque para continuar';
+    let foi = false; const segue = () => { if (foi) return; foi = true; clearTimeout(tm); depois(); };
+    o.onclick = segue; wrap.appendChild(o);
+    if (!cfg.calmo) falar(frase + (numero != null ? ' ' + extenso(numero) : ''));
+    const tm = setTimeout(segue, cfg.calmo ? 1500 : 2300);
   }
 
   let ferramenta = 'seta';
   function aula() {
-    const t = tarefaDe(S.tarefa), i = S.at, pg = t.paginas[i], P = S.pg[i];
+    const t = tarefaS(S), i = S.at, pg = t.paginas[i], P = S.pg[i];
     if (!P.o) P.o = innerHeight > innerWidth ? 'r' : 'p';
     const retrato = P.o === 'r', W = retrato ? 600 : 1000; let H;
     const escreve = ['sum', 'problem', 'du', 'money', 'dictation'].includes(pg.tipo);
@@ -186,21 +254,74 @@
 
     const wrap = el('div', 'aula'), top = el('div', 'top'), area = el('div', 'area'), stage = el('div', 'stage'), tools = el('div', 'tools');
     const relogio = el('b', '', tempo(P.s)); relogio.title = 'Tempo nesta página';
-    top.append(btn('✕', () => { salvar(S); inicio(); }, '', 'Sair (o que foi feito fica guardado)'), el('span', '', `${i + 1} de ${t.paginas.length}`), el('div', 'bar', `<i style="width:${(i + 1) / t.paginas.length * 100}%"></i>`), relogio);
+    const N = t.paginas.length, marcas = Array.from({ length: Math.floor((N - 1) / 10) }, (_, j) => `<s style="left:${(j + 1) * 10 / N * 100}%"></s>`).join('');
+    top.append(btn('✕', () => { salvar(S); inicio(); }, '', 'Sair (o que foi feito fica guardado)'), el('span', 'conta', `${i + 1} de ${N}<small>${N - i - 1 ? 'faltam ' + (N - i - 1) : 'última!'}</small>`), el('div', 'bar', `<i style="width:${(i + 1) / N * 100}%"></i>${marcas}`), relogio);
     const cv = el('canvas');
 
-    let campoAtivo = null;
+    let campoAtivo = null, ocupado = false;
     const marca = k => { campoAtivo = k; stage.querySelectorAll('.ans').forEach(x => x.classList.toggle('sel', x.dataset.k === k)); };
+    const ir = n => { salvar(S); if (n >= N) { S.fim = S.fim || Date.now(); salvar(S); return fim(); } S.pausas = S.pausas || {}; if (n > i && n % 10 === 0 && !S.pausas[n]) { S.pausas[n] = 1; S.at = n; salvar(S); limpa(); limpa = () => {}; return pausa(aula); } S.at = n; aula(); };
+    const balanca = () => { const pgEl = stage.querySelector('.page'); pgEl.classList.remove('balanca'); void pgEl.offsetWidth; pgEl.classList.add('balanca'); };
+    /* a resposta está completa? (só então conferimos) */
+    const completo = () => {
+      const A = P.a, cheio = k => A[k] != null && A[k] !== '';
+      if (pg.tipo === 'sum') return String(A.s0 || '').length >= String(resposta(pg)).length;
+      if (pg.tipo === 'problem') return String(A.r || '').length >= String(resposta(pg)).length;
+      if (pg.tipo === 'du') return cheio('d0D') && cheio('d0U');
+      if (pg.tipo === 'money') return cheio('mD') && cheio('mU');
+      if (pg.tipo === 'dictation') return cheio('t0D') && cheio('t0U');
+      if (pg.tipo === 'choose') return A.c != null;
+      if (pg.tipo === 'hear') return A.h0 != null;
+      if (pg.tipo === 'link') return pg.itens[0].every(v => A['l' + v] != null);
+      if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < 2; j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v >= pg.itens[0]; }
+      return false;
+    };
+    const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + A['l' + v]).join(' '); return ''; };
+    const acertou = () => { P.ok = 1; ocupado = true; salvar(S); festa(wrap, pg.tipo === 'link' || pg.tipo === 'trace' ? null : resposta(pg), () => ir(i + 1)); };
+    const errou = (e, v) => {
+      P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); salvar(S); balanca(); ocupado = true;
+      setTimeout(() => {
+        ocupado = false; const A = P.a;
+        if (escreve) { Object.keys(A).forEach(k => delete A[k]); ui.muda(); const pr = stage.querySelector('.ans'); if (pr) marca(pr.dataset.k); }
+        else if (pg.tipo === 'choose') { delete A.c; ui.muda(); } else if (pg.tipo === 'hear') { delete A.h0; ui.muda(); } else if (pg.tipo === 'link') { Object.keys(A).forEach(k => delete A[k]); ui.muda(); }
+      }, 650);
+    };
+    const confere = () => { if (ocupado || !completo()) return; const r = corrige(pg, P.a); if (r === true) acertou(); else if (r === false) errou(resposta(pg), escrito()); };
     const digita = c => {
-      if (!campoAtivo) return; const du = /[DU]$/.test(campoAtivo); let v = String(P.a[campoAtivo] || '');
+      if (!campoAtivo || ocupado) return; const du = /[DU]$/.test(campoAtivo); let v = String(P.a[campoAtivo] || '');
       v = c === '⌫' ? v.slice(0, -1) : du ? c : (v + c).slice(0, 4);
       P.a[campoAtivo] = v; const b = stage.querySelector(`[data-k="${campoAtivo}"]`); if (b) b.textContent = v; salvar(S);
-      if (du && c !== '⌫' && campoAtivo.endsWith('D')) marca(campoAtivo.slice(0, -1) + 'U');
+      if (du && c !== '⌫' && campoAtivo.endsWith('D') && !P.a[campoAtivo.slice(0, -1) + 'U']) marca(campoAtivo.slice(0, -1) + 'U');
+      if (c !== '⌫') confere();
     };
     const ui = {
       sel: null,
-      muda() { salvar(S); stage.querySelector('.page').replaceWith(conteudo(pg, P.a, retrato, ui)); marca(campoAtivo); },
+      muda() { salvar(S); stage.querySelector('.page').replaceWith(conteudo(pg, P.a, retrato, ui)); marca(campoAtivo); if (!ocupado) confere(); },
       teclado(k) { marca(k); }
+    };
+    /* traçado: confere direção de cada traço */
+    const avaliaTraco = st => {
+      if (pg.tipo !== 'trace' || pg.modo === 'livre' || ocupado || st.e) return;
+      const alvos = [...stage.querySelectorAll('.alvo')]; if (!alvos.length) return;
+      const r = cv.getBoundingClientRect(), pts = [];
+      for (let j = 0; j < st.p.length; j += 2) pts.push([r.left + st.p[j] * r.width / cv.width, r.top + st.p[j + 1] * r.height / cv.height]);
+      if (pts.length < 4) return;
+      let melhor = null;
+      alvos.forEach((path, idx) => {
+        const m = path.getScreenCTM(), L = path.getTotalLength(), am = [];
+        for (let k = 0; k <= 80; k++) { const q = path.getPointAtLength(L * k / 80), sp = new DOMPoint(q.x, q.y).matrixTransform(m); am.push([sp.x, sp.y, k / 80]); }
+        const xs = am.map(a => a[0]), ys = am.map(a => a[1]), diag = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 1;
+        let soma = 0; const ts = pts.map(p => { let b = 1e9, tt = 0; for (const a of am) { const d = Math.hypot(a[0] - p[0], a[1] - p[1]); if (d < b) { b = d; tt = a[2]; } } soma += b; return tt; });
+        const media = soma / pts.length / diag;
+        if (!melhor || media < melhor.media) melhor = { idx, media, ts };
+      });
+      if (melhor.media > .2) return;
+      const ts = melhor.ts, cob = Math.max(...ts) - Math.min(...ts); if (cob < .3) return;
+      let sobe = 0, desce = 0; for (let j = 1; j < ts.length; j++) { const d = ts[j] - ts[j - 1]; if (Math.abs(d) > .5) continue; if (d > 0) sobe += d; else desce -= d; }
+      if (desce > sobe * 1.3) { const k = P.d.indexOf(st); errou('traço do ' + pg.itens[0], 'ao contrário'); setTimeout(() => { if (k >= 0) P.d.splice(k, 1); pintar(cv, P.d); salvar(S); }, 650); return; }
+      if (cob < .55) return;
+      P.tr = P.tr || []; if (!P.tr.includes(melhor.idx)) P.tr.push(melhor.idx); salvar(S);
+      if (P.tr.length >= alvos.length) acertou();
     };
     let pad = null;
     if (escreve) { pad = el('div', 'pad'); '1234567890'.split('').forEach(c => pad.appendChild(btn(c, () => digita(c)))); pad.appendChild(btn('⌫ Apagar número', () => digita('⌫'), 'apaga')); }
@@ -210,14 +331,24 @@
     const usa = f => { ferramenta = f; stage.classList.toggle('seta', f === 'seta'); for (const k in fs) fs[k].classList.toggle('on', k === f); };
     [['seta', 'Seta', 'Seta: clicar'], ['lapis', 'Lápis', 'Lápis: escrever e desenhar'], ['borracha', 'Borracha', 'Borracha: apagar um pedaço']].forEach(([f, l, d]) => { fs[f] = btn(ico[f] + `<small>${l}</small>`, () => usa(f), '', d); tools.appendChild(fs[f]); });
     tools.appendChild(btn('<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg><small>Limpar</small>', () => { P.d.length = 0; pintar(cv, P.d); salvar(S); }, '', 'Apagar todo o desenho desta página'));
+    /* material dourado: mostra os números da conta em barras e cubinhos */
+    const nums = pg.tipo === 'sum' || pg.tipo === 'problem' ? pg.itens[0] : null;
+    if (nums && nums.every(x => x < 100)) {
+      let painel = null;
+      tools.appendChild(btn('<svg viewBox="0 0 24 24"><rect x="4" y="3" width="5" height="18"/><rect x="13" y="13" width="7" height="7"/></svg><small>Blocos</small>', () => {
+        if (painel) { painel.remove(); painel = null; return; }
+        painel = el('div', 'blocos', nums.map(x => `<div><b>${cor(x)}</b>${blocos(x, retrato ? 100 : 150)}</div>`).join('') + '<small>Barra azul = 10 · cubinho vermelho = 1 · toque para fechar</small>');
+        painel.onclick = () => { painel.remove(); painel = null; }; area.appendChild(painel);
+      }, '', 'Mostrar a conta com barras (dezenas) e cubinhos (unidades)'));
+    }
     const nav = el('div', 'tools nav');
-    const ir = n => { salvar(S); if (n >= t.paginas.length) { S.fim = S.fim || Date.now(); salvar(S); return fim(); } S.at = n; aula(); };
     const volta = btn('←', () => ir(i - 1), '', 'Página anterior'); volta.disabled = !i;
-    nav.append(volta, btn(i + 1 === t.paginas.length ? 'Terminar ✓' : 'Próxima →', () => ir(i + 1), 'pri'));
-    wrap.append(...[top, el('div', 'tit', pg.t), area, pad, tools, nav].filter(Boolean)); tela(wrap);
+    nav.append(volta, btn(i + 1 === N ? 'Terminar ✓' : 'Próxima →', () => ir(i + 1), 'pri'));
+    const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
+    wrap.append(...[top, tit, area, pad, tools, nav].filter(Boolean)); tela(wrap);
     if (!P.h) P.h = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? 660 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
     H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
-    stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', () => salvar(S)); usa(ferramenta);
+    stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }); usa(ferramenta);
     const primeiro = stage.querySelector('.ans'); if (primeiro) marca(primeiro.dataset.k);
 
     const ajusta = () => { const k = Math.min((area.clientWidth - 8) / W, (area.clientHeight - 4) / H); stage.style.transform = `scale(${k})`; stage.style.left = (area.clientWidth - W * k) / 2 + 'px'; stage.style.top = (area.clientHeight - H * k) / 2 + 'px'; };
@@ -228,14 +359,66 @@
     addEventListener('resize', ajusta); addEventListener('keydown', tecla);
     limpa = () => { clearInterval(timer); if (!document.hidden) P.s += (Date.now() - ult) / 1000; removeEventListener('resize', ajusta); removeEventListener('keydown', tecla); persist(); };
   }
+  /* o que o botão 🔊 lê: a pergunta, nunca a resposta */
+  function leitura(pg) {
+    if (pg.tipo === 'sum') return pg.itens[0].map(extenso).join(' mais ');
+    if (pg.tipo === 'problem') return pg.q;
+    if (pg.tipo === 'choose') return pg.itens[0].q;
+    if (pg.tipo === 'hear' || pg.tipo === 'dictation') return extenso(pg.tipo === 'hear' ? pg.itens[0].ok : pg.itens[0]);
+    if (pg.tipo === 'paint') return pg.t + '. O número é ' + extenso(pg.itens[0]);
+    if (pg.tipo === 'trace') return pg.t + '. Número ' + extenso(Number(pg.itens[0]));
+    return pg.t;
+  }
 
   function fim() {
-    const s = S;
-    pagina(el('h1', '', '⭐'), el('div', 'q', 'Parabéns!<br>Você terminou!'), btn('Voltar ao começo', inicio, 'big'), segura('Relatório (adulto, segure)', () => relatorio(s)));
-    falar('Parabéns! Você terminou!');
+    const s = S, t = tarefaS(s), ganhou = s.pg.filter(p => p.ok).length;
+    pagina(el('h1', '', '⭐'), el('div', 'q', `Parabéns!<br>Você terminou!<br>Ganhou ${ganhou} estrelas`), btn('Ver minha coleção', colecao, 'big estrelas'), btn('Voltar ao começo', inicio, 'big'), segura('Relatório (adulto, segure)', () => relatorio(s)));
+    if (!cfg.calmo) falar(`Parabéns! Você terminou! Ganhou ${ganhou} estrelas.`);
   }
 
   /* ---------- área do adulto ---------- */
+  /* evolução por número e mapa de erros */
+  function evolucao() {
+    const lista = sessoes.filter(s => !s.apagada).sort((a, b) => a.inicio - b.inicio), por = {}, erros = {};
+    lista.forEach((s, si) => {
+      const t = tarefaS(s); if (!t) return;
+      s.pg.forEach((p, i) => {
+        const pg = t.paginas[i]; if (!pg) return;
+        (p.erros || []).forEach(e => { const k = `${e.e} → ${e.v}`; erros[k] = erros[k] || { e: e.e, v: e.v, n: 0, ult: 0 }; erros[k].n++; erros[k].ult = Math.max(erros[k].ult, e.t || 0); });
+        const n = alvo(pg); if (n == null || !p.o) return;
+        const r = por[n] = por[n] || { sess: {}, tempo: 0, q: 0 }; const x = r.sess[si] = r.sess[si] || { ok: 0, q: 0, d: s.inicio };
+        x.q++; if (p.ok && !(p.erros && p.erros.length)) x.ok++; r.tempo += p.s; r.q++;
+      });
+    });
+    const tab = el('div', 'box evol');
+    const nums = Object.keys(por).map(Number).sort((a, b) => a - b);
+    tab.innerHTML = '<b>Acerto de primeira por número, sessão a sessão</b><div class="leg">Cada ponto é uma sessão (da mais antiga à mais recente). Tempo = média por página.</div>' + (nums.length ? `<table><tr><th>Número</th><th>Evolução</th><th>Última</th><th>Tempo</th></tr>${nums.map(n => {
+      const ss = Object.values(por[n].sess), pc = ss.map(x => x.ok / x.q), w = 220, h = 44, dx = ss.length > 1 ? (w - 16) / (ss.length - 1) : 0;
+      const pts = pc.map((v, j) => [8 + j * dx, h - 6 - v * (h - 12)]);
+      const linha = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><line x1="0" x2="${w}" y1="${h - 6}" y2="${h - 6}" stroke="#ddd"/><line x1="0" x2="${w}" y1="6" y2="6" stroke="#eee" stroke-dasharray="3 3"/>${pts.length > 1 ? `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#2a62c9" stroke-width="2.5"/>` : ''}${pts.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="${j === pts.length - 1 ? 4.5 : 3}" fill="#2a62c9"><title>${new Date(ss[j].d).toLocaleDateString('pt-BR')}: ${Math.round(pc[j] * 100)}%</title></circle>`).join('')}</svg>`;
+      return `<tr><td class="n">${cor(n)}</td><td>${linha}</td><td>${Math.round(pc[pc.length - 1] * 100)}%</td><td>${tempo(por[n].tempo / por[n].q)}</td></tr>`;
+    }).join('')}</table>` : '<div>Ainda não há páginas de números feitas.</div>');
+    const mapa = el('div', 'box'), es = Object.values(erros).sort((a, b) => b.n - a.n || b.ult - a.ult).slice(0, 30);
+    mapa.innerHTML = '<b>Mapa de erros: o que era e o que ele respondeu</b>' + (es.length ? `<table><tr><th>Era</th><th>Respondeu</th><th>Vezes</th><th>Última vez</th></tr>${es.map(x => `<tr><td${typeof x.e === 'number' ? ' class="n">' + cor(x.e) : '>' + esc(x.e)}</td><td${/^\d+$/.test(String(x.v)) ? ' class="n">' + cor(x.v) : '>' + esc(x.v)}</td><td>${x.n}</td><td>${x.ult ? new Date(x.ult).toLocaleDateString('pt-BR') : ''}</td></tr>`).join('')}</table>` : '<div>Nenhum erro registrado ainda (os erros passam a ser guardados a partir desta versão).</div>');
+    pagina(btn('← Área do adulto', adulto), el('h2', '', 'Evolução'), tab, mapa, btn('← Área do adulto', adulto));
+  }
+  /* impressão em preto e branco de uma tarefa inteira */
+  function imprimir(t) {
+    let pr = document.getElementById('print'); if (pr) pr.remove();
+    pr = el('div'); pr.id = 'print';
+    t.paginas.forEach((pg, i) => {
+      const escreve = ['sum', 'problem', 'du', 'money', 'dictation'].includes(pg.tipo), W = 1000, H = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? 660 : escreve ? 540 : 560, 660));
+      const folha = el('div', 'folha', `<div class="ftit">${esc(t.nome)} · ${i + 1}/${t.paginas.length} · ${esc(pg.t)}</div>`);
+      const st = el('div', 'stage'); st.style.width = W + 'px'; st.style.height = H + 'px'; st.style.transform = `scale(${680 / W})`;
+      st.appendChild(conteudo(pg, {}, false, null)); const box = el('div', 'fbox'); box.style.height = H * 680 / W + 'px'; box.appendChild(st); folha.appendChild(box); pr.appendChild(folha);
+    });
+    document.body.appendChild(pr);
+    setTimeout(() => { print(); }, 300);
+    addEventListener('afterprint', () => pr.remove(), { once: true });
+  }
+  function escolheImpressao() {
+    pagina(el('h2', '', 'Imprimir tarefa (preto e branco)'), ...MATERIAS.flatMap(m => m.tarefas).map(t => btn(`${t.nome} · ${t.sub} (${t.paginas.length} páginas)`, () => imprimir(t))), btn('← Área do adulto', adulto));
+  }
   function adulto() {
     S = null;
     const login = el('div', 'box');
@@ -248,11 +431,11 @@
       }, 'pri'));
     }
     const lista = sessoes.filter(s => !s.apagada).sort((a, b) => b.inicio - a.inicio).map(s => {
-      const t = tarefaDe(s.tarefa); if (!t) return null;
+      const t = tarefaS(s); if (!t) return null;
       const total = s.pg.reduce((a, p) => a + p.s, 0);
       return btn(`${t.nome} (${t.sub}) · ${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · ${tempo(total)}${s.fim ? '' : ' · não terminou'}`, () => relatorio(s));
     });
-    pagina(el('h2', '', 'Relatórios'), ...lista, lista.length ? null : el('div', '', 'Ainda não há nenhum.'), login, btn('← Voltar', inicio));
+    pagina(el('h2', '', 'Área do adulto'), btn('📈 Evolução e mapa de erros', evolucao, 'pri'), btn('🖨 Imprimir tarefa', escolheImpressao), el('h2', '', 'Relatórios'), ...lista, lista.length ? null : el('div', '', 'Ainda não há nenhum.'), login, btn('← Voltar', inicio));
   }
   function campoNota(obj, k, kd, rotulo) {
     const b = el('div', 'box'), tx = el('textarea'), cv = el('canvas', 'draw'); tx.placeholder = rotulo; tx.value = obj[k] || ''; cv.width = 900; cv.height = 450;
@@ -266,9 +449,9 @@
   let sessaoAberta = null;
   function relatorio(s) {
     sessaoAberta = s; S = null;
-    const t = tarefaDe(s.tarefa), res = s.pg.map((p, i) => p.m || ({ true: 'ok', false: 'no', null: '' })[corrige(t.paginas[i], p.a)]);
+    const t = tarefaS(s), res = s.pg.map((p, i) => p.m || ({ true: 'ok', false: 'no', null: '' })[corrige(t.paginas[i], p.a)]);
     const resumo = el('div', 'box');
-    const conta = () => { const r = s.pg.map((p, i) => p.m || ({ true: 'ok', false: 'no', null: '' })[corrige(t.paginas[i], p.a)]); resumo.innerHTML = `<b>${esc(t.nome)} · ${esc(t.sub)}</b><div>${new Date(s.inicio).toLocaleString('pt-BR')} · tempo total ${tempo(s.pg.reduce((a, p) => a + p.s, 0))}</div><div>Acertou ${r.filter(x => x === 'ok').length} · Em parte ${r.filter(x => x === 'meio').length} · Errou ${r.filter(x => x === 'no').length} · Sem avaliar ${r.filter(x => !x).length}</div>`; };
+    const conta = () => { const r = s.pg.map((p, i) => p.m || ({ true: 'ok', false: 'no', null: '' })[corrige(t.paginas[i], p.a)]); resumo.innerHTML = `<b>${esc(t.nome)} · ${esc(t.sub)}</b><div>${new Date(s.inicio).toLocaleString('pt-BR')} · tempo total ${tempo(s.pg.reduce((a, p) => a + p.s, 0))}</div><div>Acertou ${r.filter(x => x === 'ok').length} · Em parte ${r.filter(x => x === 'meio').length} · Errou ${r.filter(x => x === 'no').length} · Sem avaliar ${r.filter(x => !x).length}</div><div>Acertou de primeira: ${s.pg.filter(p => p.ok && !(p.erros && p.erros.length)).length} · Estrelas: ${s.pg.filter(p => p.ok).length}</div>`; };
     conta();
     const cards = s.pg.map((p, i) => {
       const pg = t.paginas[i], c = el('div', 'box'), ret = p.o === 'r', W = p.w || (ret ? 600 : 1000), H = p.h || (ret ? 850 : 660), k = Math.min(ret ? 260 : 440, innerWidth - 66) / W;
@@ -277,7 +460,8 @@
       const cv = el('canvas'); cv.width = W; cv.height = H; pintar(cv, p.d); st.append(conteudo(pg, p.a, ret, null), cv); th.appendChild(st);
       const marcas = el('div', 'row'), bs = {};
       [['ok', 'Acertou'], ['meio', 'Em parte'], ['no', 'Errou']].forEach(([m, l]) => { bs[m] = btn(l, () => { p.m = m; for (const x in bs) bs[x].classList.toggle('on', x === m); salvar(s); conta(); }, res[i] === m ? 'on' : ''); marcas.appendChild(bs[m]); });
-      c.append(el('b', '', `${i + 1}. ${esc(pg.t)} · ${p.o ? tempo(p.s) : 'não feita'}`), th, marcas, campoNota(p, 'n', 'nd', 'Anotação desta página'));
+      const tent = (p.erros || []).length ? el('div', 'tent', 'Tentativas erradas antes: ' + p.erros.map(e => esc(e.v)).join(', ')) : null;
+      c.append(...[el('b', '', `${i + 1}. ${esc(pg.t)} · ${p.o ? tempo(p.s) : 'não feita'}`), th, tent].filter(Boolean), marcas, campoNota(p, 'n', 'nd', 'Anotação desta página'));
       return c;
     });
     pagina(btn('← Relatórios', adulto), resumo, ...cards, el('h2', '', 'Observação geral'), campoNota(s, 'nota', 'notaD', 'Como foi a aula?'),

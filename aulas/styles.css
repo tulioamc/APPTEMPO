@@ -111,3 +111,70 @@ body{background:#eef4ff}
 .pad .apaga{grid-column:1/-1;font-size:16px;min-height:36px}
 @media(min-width:900px){.pad{max-width:900px;grid-template-columns:repeat(11,1fr)}.pad .apaga{grid-column:auto}}
 .page>svg{flex:1;min-height:0}
+/* ---------- acerto, erro, pausas, coleção ---------- */
+.top .conta{display:flex;flex-direction:column;align-items:center;line-height:1.1;font-weight:700;font-size:16px}
+.top .conta small{font-weight:400;font-size:13px;color:#444}
+.bar{position:relative}
+.bar s{position:absolute;top:-2px;bottom:-2px;width:3px;background:#161616;opacity:.35}
+.tit{display:flex;align-items:center;justify-content:center;gap:10px}
+.tit .ouve{min-height:36px;padding:2px 12px;font-size:18px;background:#ffe27a;border-color:#161616}
+.tit .ouve:hover{background:#ffd84a}
+.page.balanca{animation:balanca .55s ease}
+@keyframes balanca{0%,100%{transform:translateX(0)}20%{transform:translateX(-18px)}40%{transform:translateX(16px)}60%{transform:translateX(-10px)}80%{transform:translateX(6px)}}
+.festa{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(238,244,255,.82);cursor:pointer}
+.festa .cena{position:relative;display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center;max-width:94vw}
+.festa .estrela{width:min(34vw,220px);height:min(34vw,220px);animation:estrela 1s cubic-bezier(.2,1.6,.4,1) both;filter:drop-shadow(0 6px 0 rgba(0,0,0,.12))}
+.festa .mascote{width:min(40vw,250px);height:min(40vw,250px);animation:pula .7s .15s cubic-bezier(.2,1.5,.4,1) both}
+.festa .mascote svg,.festa .mascote img{width:100%;height:100%;object-fit:contain}
+.festa .mascote .braco{transform-origin:140px 130px;animation:acena .5s .6s ease-in-out 3 alternate}
+.festa .pisca{animation:pisca .4s infinite alternate}
+.festa .balao{flex-basis:100%;text-align:center;font-size:clamp(40px,8vw,72px);font-weight:700;background:#fff;border:4px solid #161616;border-radius:28px;padding:8px 28px;animation:pula .5s .3s both;display:flex;gap:20px;justify-content:center;align-items:center}
+.festa .balao b{font-size:1.1em}
+@keyframes estrela{0%{transform:scale(0) rotate(-180deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes pula{0%{transform:translateY(60px) scale(.5);opacity:0}100%{transform:none;opacity:1}}
+@keyframes acena{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@keyframes pisca{to{opacity:.3}}
+body.calmo .festa *,body.calmo .respira span{animation:none!important}
+body.calmo .festa{background:rgba(238,244,255,.95)}
+.big.estrelas{background:#fff2b8}
+.big.rev{background:#dff5e6}
+.big.pri{background:#1f8a50;border-color:#1f8a50;color:#fff}
+.big.pri:hover{background:#176b3e;color:#fff}
+.q.menor{font-size:30px;font-weight:400}
+.mapa{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;background:#fff;border-radius:18px;padding:16px}
+.mapa i{width:22px;height:22px;border-radius:50%;border:3px solid #161616;background:#cfe0ff}
+.mapa .pz{font-size:26px;margin:0 6px}
+.respira{display:flex;align-items:center;justify-content:center;height:260px}
+.respira span{width:90px;height:90px;border-radius:50%;background:#9fd8cb;border:4px solid #161616;animation:respira 8s ease-in-out infinite}
+@keyframes respira{0%,100%{transform:scale(1)}50%{transform:scale(2.6)}}
+.colecao{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.amigo{background:#fff;border-radius:18px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:18px;text-align:center;cursor:pointer}
+.amigo svg,.amigo img{width:120px;height:120px;object-fit:contain}
+.amigo.preso{cursor:default}
+.amigo.preso svg,.amigo.preso img{filter:brightness(0);opacity:.18}
+.blocos{position:absolute;inset:8px;z-index:5;background:#fff;border:4px solid #161616;border-radius:18px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:center;padding:14px;cursor:pointer;overflow:auto}
+.blocos>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.blocos b{font-size:56px}
+.blocos small{flex-basis:100%;text-align:center;font-size:18px}
+/* área do adulto */
+.box table{border-collapse:collapse;width:100%;font-size:15px}
+.box th,.box td{text-align:left;padding:6px 8px;border-bottom:1px solid #e4e4e4;vertical-align:middle}
+.box td.n{font-size:24px;font-weight:700}
+.box .leg{font-size:13px;color:#555}
+.tent{font-size:14px;color:#555}
+#print{display:none}
+@media print{
+  html,body{height:auto;overflow:visible;background:#fff}
+  body>#app{display:none}
+  #print{display:block;filter:grayscale(1) contrast(1.15)}
+  .folha{page-break-after:always;break-after:page;padding:10px}
+  .ftit{font-size:13px;margin-bottom:8px}
+  .fbox{position:relative;width:680px;border:1px solid #999}
+  .fbox .stage{left:0;top:0;border-radius:0}
+  .ans{border-color:#000!important}
+  .hear{display:none}
+}
+.mapa .grupo{display:inline-flex;gap:5px;white-space:nowrap}
+.festa .mascote>svg{animation:balanco 1s .6s ease-in-out 2}
+@keyframes balanco{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@media(max-width:480px){.tools:not(.nav) button{min-width:62px;padding:4px 8px}.tools{gap:6px}}
