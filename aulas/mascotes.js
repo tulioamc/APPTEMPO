@@ -52,11 +52,12 @@
 
   let lista = SVG;
   fetch('mascotes/lista.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(l => {
-    if (Array.isArray(l) && l.length) { lista = l.map(f => ({ nome: String(f).replace(/\.[a-z]+$/i, '').replace(/[-_]/g, ' '), img: 'mascotes/' + f })); lista.forEach(m => { new Image().src = m.img; }); }
+    /* cada item: "nome.png" ou { img: "x.webp", nome: "Sonic", caixa: true } (caixa = imagem sem transparência, vai num quadro de cantos redondos) */
+    if (Array.isArray(l) && l.length) { lista = l.map(f => { const o = typeof f === 'string' ? { img: f } : f; return { nome: o.nome || String(o.img).replace(/\.[a-z]+$/i, '').replace(/[-_]/g, ' '), img: 'mascotes/' + o.img, caixa: !!o.caixa }; }); new Image().src = lista[0].img; }
   }).catch(() => {});
   window.MASCOTES = {
     get total() { return lista.length; },
-    html(i) { const m = lista[((i % lista.length) + lista.length) % lista.length]; return m.img ? `<img src="${m.img}" alt="">` : `<svg viewBox="0 0 200 200" role="img" aria-label="${m.nome}">${m.svg()}</svg>`; },
+    html(i) { const m = lista[((i % lista.length) + lista.length) % lista.length], prox = lista[(((i + 1) % lista.length) + lista.length) % lista.length]; if (prox.img) new Image().src = prox.img; return m.img ? `<img src="${m.img}" alt="${m.nome}"${m.caixa ? ' class="caixa"' : ''}>` : `<svg viewBox="0 0 200 200" role="img" aria-label="${m.nome}">${m.svg()}</svg>`; },
     nome(i) { return lista[((i % lista.length) + lista.length) % lista.length].nome; }
   };
 })();

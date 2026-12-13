@@ -175,6 +175,9 @@ textarea:focus{outline:none;background:#fff;box-shadow:0 0 0 1.5px var(--fg)}
 .festa .estrela{width:min(34vw,220px);height:min(34vw,220px);animation:estrela 1s cubic-bezier(.2,1.6,.4,1) both}
 .festa .mascote{width:min(40vw,250px);height:min(40vw,250px);animation:pula .7s .15s cubic-bezier(.2,1.5,.4,1) both}
 .festa .mascote svg,.festa .mascote img{width:100%;height:100%;object-fit:contain}
+.festa .mascote{display:flex;align-items:center;justify-content:center}
+.festa .mascote img.caixa,.amigo img.caixa{width:auto;height:auto;max-width:100%;max-height:100%;border-radius:28px;background:#fff}
+.amigo img.caixa{border-radius:20px;max-width:120px;max-height:120px}
 .festa .mascote>svg{animation:balanco 1s .6s ease-in-out 2}
 .festa .mascote .braco{transform-origin:140px 130px;animation:acena .5s .6s ease-in-out 3 alternate}
 .festa .pisca{animation:pisca .4s infinite alternate}

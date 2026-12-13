@@ -1,0 +1,144 @@
+[
+ {
+  "img": "sonic-1.webp",
+  "nome": "Sonic"
+ },
+ {
+  "img": "bingo-danca-1.webp",
+  "nome": "Bingo dançando",
+  "caixa": true
+ },
+ {
+  "img": "sonic-2.webp",
+  "nome": "Sonic"
+ },
+ {
+  "img": "sonic-3.webp",
+  "nome": "Sonic"
+ },
+ {
+  "img": "bingo-danca-2.webp",
+  "nome": "Bingo dançando",
+  "caixa": true
+ },
+ {
+  "img": "shadow-1.webp",
+  "nome": "Shadow"
+ },
+ {
+  "img": "shadow-2.webp",
+  "nome": "Shadow"
+ },
+ {
+  "img": "bluey-e-bingo-danca.webp",
+  "nome": "Bluey e Bingo dançando"
+ },
+ {
+  "img": "tails-1.webp",
+  "nome": "Tails"
+ },
+ {
+  "img": "tails-2.webp",
+  "nome": "Tails"
+ },
+ {
+  "img": "mario-danca-1.webp",
+  "nome": "Mario dançando",
+  "caixa": true
+ },
+ {
+  "img": "tails-3.webp",
+  "nome": "Tails"
+ },
+ {
+  "img": "amy.webp",
+  "nome": "Amy"
+ },
+ {
+  "img": "mario-danca-2.webp",
+  "nome": "Mario dançando",
+  "caixa": true
+ },
+ {
+  "img": "knuckles-1.webp",
+  "nome": "Knuckles"
+ },
+ {
+  "img": "knuckles-2.webp",
+  "nome": "Knuckles"
+ },
+ {
+  "img": "mario-danca-3.webp",
+  "nome": "Mario dançando",
+  "caixa": true
+ },
+ {
+  "img": "mario-1.webp",
+  "nome": "Mario"
+ },
+ {
+  "img": "luigi.webp",
+  "nome": "Luigi"
+ },
+ {
+  "img": "sonic-danca-1.webp",
+  "nome": "Sonic dançando"
+ },
+ {
+  "img": "estrela-1.webp",
+  "nome": "Estrela"
+ },
+ {
+  "img": "estrela-2.webp",
+  "nome": "Estrela",
+  "caixa": true
+ },
+ {
+  "img": "sonic-danca-2.webp",
+  "nome": "Sonic dançando",
+  "caixa": true
+ },
+ {
+  "img": "mario-2.webp",
+  "nome": "Mario"
+ },
+ {
+  "img": "mario-elefante.webp",
+  "nome": "Mario elefante"
+ },
+ {
+  "img": "sonic-danca-3.webp",
+  "nome": "Sonic dançando"
+ },
+ {
+  "img": "mario-gato.webp",
+  "nome": "Mario gato"
+ },
+ {
+  "img": "bingo-1.webp",
+  "nome": "Bingo"
+ },
+ {
+  "img": "sonic-danca-4.webp",
+  "nome": "Sonic dançando",
+  "caixa": true
+ },
+ {
+  "img": "bingo-e-bluey.webp",
+  "nome": "Bingo e Bluey"
+ },
+ {
+  "img": "sonic-danca-5.webp",
+  "nome": "Sonic dançando",
+  "caixa": true
+ },
+ {
+  "img": "bingo-danca-3.webp",
+  "nome": "Bingo dançando"
+ },
+ {
+  "img": "bluey-danca.webp",
+  "nome": "Bluey dançando",
+  "caixa": true
+ }
+]
