@@ -16,7 +16,7 @@
   const DEZ = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
   const extenso = n => n < 20 ? NOMES[n] : n < 100 ? DEZ[Math.floor(n / 10)] + (n % 10 ? ' e ' + NOMES[n % 10] : '') : String(n);
   /* número que a página treina (para relatório e evolução) */
-  const alvo = pg => ['du', 'paint', 'money', 'dictation'].includes(pg.tipo) ? pg.itens[0] : ['choose', 'hear'].includes(pg.tipo) ? pg.itens[0].ok : null;
+  const alvo = pg => ['du', 'paint', 'money', 'dictation', 'extenso'].includes(pg.tipo) ? pg.itens[0] : ['choose', 'hear'].includes(pg.tipo) ? pg.itens[0].ok : null;
   const resposta = pg => pg.tipo === 'sum' || pg.tipo === 'problem' ? pg.itens[0].reduce((a, b) => a + b) : alvo(pg);
   const estrelas = () => sessoes.filter(s => !s.apagada).reduce((a, s) => a + s.pg.filter(p => p.ok).length, 0);
 
@@ -57,7 +57,7 @@
     g.globalCompositeOperation = 'source-over';
   }
   let canetaVista = false;
-  function ligaDesenho(cv, strokes, borracha, mudou) {
+  function ligaDesenho(cv, strokes, borracha, mudou, vigia) {
     let atual = null, id = null, ini = null;
     const pos = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * cv.width / r.width), Math.round((e.clientY - r.top) * cv.height / r.height)]; };
     const botaoEm = (x, y) => { cv.style.pointerEvents = 'none'; const a = document.elementFromPoint(x, y); cv.style.pointerEvents = ''; return a && a.closest('button'); };
@@ -69,7 +69,9 @@
     cv.onpointermove = e => {
       if (!atual || e.pointerId !== id) return; e.preventDefault();
       if (!ini[2]) { if (Math.hypot(e.clientX - ini[0], e.clientY - ini[1]) < 9) return; ini[2] = true; strokes.push(atual); }
-      atual.p.push(...pos(e)); pintar(cv, strokes);
+      atual.p.push(...pos(e));
+      if (vigia && !atual.e && vigia(atual) === false) { const k = strokes.indexOf(atual); if (k >= 0) strokes.splice(k, 1); atual = null; try { cv.releasePointerCapture(id); } catch (x) {} }
+      pintar(cv, strokes);
     };
     cv.onpointerup = cv.onpointercancel = e => {
       if (e.pointerId !== id || !atual) return; const t = atual; atual = null;
@@ -95,19 +97,29 @@
     '2': ['M148 190 C152 75 392 75 386 200 C383 270 285 335 142 470 L395 470'],
     '5': ['M172 100 L157 275 C255 220 372 260 370 355 C368 455 215 470 140 400', 'M172 100 L370 100'],
     '6': ['M360 96 C250 104 160 210 160 340 C160 440 222 478 278 478 C346 478 388 432 388 370 C388 302 334 262 276 262 C214 262 168 298 162 350'],
+    '1': ['M214 150 L300 80 L300 474'],
+    '3': ['M160 120 C220 60 360 66 360 160 C360 228 300 258 240 264 C320 266 386 302 386 382 C386 472 232 492 150 420'],
     '9': ['M380 178 C380 116 330 76 270 76 C204 76 160 122 160 182 C160 244 206 284 266 284 C328 284 380 242 380 178 L380 474']
   };
   const inicioDe = p => p.match(/M(\S+) (\S+)/).slice(1).map(Number);
-  function traco(d, modo) {
-    const paths = PATH[d] || PATH['2'];
-    const bola = (x, y, t) => `<circle cx="${x}" cy="${y}" r="19" fill="#777"/>` + (t ? `<text x="${x}" y="${y + 8}" text-anchor="middle" font-size="24" fill="#fff">${t}</text>` : '');
-    const um = (dx, dy, k, guia) => `<g transform="translate(${dx} ${dy}) scale(${k})" fill="none" stroke-linecap="round" stroke-linejoin="round">${paths.map(p => (guia ? `<path d="${p}" stroke="#ddd" stroke-width="52"/>` : '') + `<path class="alvo" d="${p}" stroke="#555" stroke-width="${guia ? 3 : 9}" stroke-dasharray="${guia ? '8 10' : '1 26'}"/>`).join('')}${paths.map((p, j) => { const [x, y] = inicioDe(p); return bola(x, y, paths.length > 1 && guia ? j + 1 : ''); }).join('')}</g>`;
+  /* faixa = largura da área permitida (em unidades do desenho do número) */
+  function traco(itens, modo) {
+    const lista = (Array.isArray(itens) ? itens : [itens]).map(String), d = lista[0];
+    const bola = (x, y, t, r) => `<circle cx="${x}" cy="${y}" r="${r || 19}" fill="#777"/>` + (t ? `<text x="${x}" y="${y + 8}" text-anchor="middle" font-size="24" fill="#fff">${t}</text>` : '');
+    const um = (dig, dx, dy, k, o) => { const paths = PATH[dig] || PATH['2']; return `<g transform="translate(${dx} ${dy}) scale(${k})" fill="none" stroke-linecap="round" stroke-linejoin="round">${paths.map(p => `<path d="${p}" stroke="#e2e2e2" stroke-width="${o.faixa}"/><path class="alvo" data-faixa="${o.faixa}" d="${p}" stroke="#555" stroke-width="${o.linha}" stroke-dasharray="${o.tracos}"/>`).join('')}${paths.map((p, j) => { const [x, y] = inicioDe(p); return bola(x, y, paths.length > 1 && o.num ? j + 1 : '', o.bola); }).join('')}</g>`; };
     /* bolinha amarela que mostra o caminho, do começo ao fim */
-    const guiaAnim = (dx, dy, k) => paths.map((p, j) => `<g transform="translate(${dx} ${dy}) scale(${k})"><circle r="${22 / k}" fill="#ffd23f" stroke="#161616" stroke-width="${4 / k}" opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.9;1" dur="${paths.length * 2.6}s" begin="${j * 2.6}s" repeatCount="indefinite"/><animateMotion dur="${paths.length * 2.6}s" begin="${j * 2.6}s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;${(1 / paths.length).toFixed(3)};1" calcMode="linear" path="${p}"/></circle></g>`).join('');
+    const guiaAnim = (dig, dx, dy, k) => { const paths = PATH[dig] || PATH['2']; return paths.map((p, j) => `<g transform="translate(${dx} ${dy}) scale(${k})"><circle r="${22 / k}" fill="#ffd23f" stroke="#161616" stroke-width="${4 / k}" opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.9;1" dur="${paths.length * 2.6}s" begin="${j * 2.6}s" repeatCount="indefinite"/><animateMotion dur="${paths.length * 2.6}s" begin="${j * 2.6}s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;${(1 / paths.length).toFixed(3)};1" calcMode="linear" path="${p}"/></circle></g>`).join(''); };
     let c = '';
-    if (modo === 'guia') c = um(0, 0, 1, true) + guiaAnim(0, 0, 1);
-    else if (modo === 'pontos') for (let i = 0; i < 4; i++) { const dx = (i % 2) * 270 - 30, dy = Math.floor(i / 2) * 270; c += um(dx, dy, .52) + (i === 0 ? guiaAnim(dx, dy, .52) : ''); }
-    else { c = `<text x="270" y="150" text-anchor="middle" font-size="150" font-weight="700">${d}</text>`; for (let i = 0; i < 4; i++) c += `<rect x="${60 + (i % 2) * 230}" y="${180 + Math.floor(i / 2) * 180}" width="190" height="160" rx="16" fill="none" stroke="#999" stroke-width="3"/>`; }
+    if (modo === 'guia') c = um(d, 0, 0, 1, { faixa: 60, linha: 3, tracos: '8 10', num: 1 }) + guiaAnim(d, 0, 0, 1);
+    else if (modo === 'pontos') for (let i = 0; i < 4; i++) { const dx = (i % 2) * 270 - 30, dy = Math.floor(i / 2) * 270; c += um(d, dx, dy, .52, { faixa: 70, linha: 9, tracos: '1 26' }) + (i === 0 ? guiaAnim(d, dx, dy, .52) : ''); }
+    else if (modo === 'pequeno') {
+      /* tamanho de letra de caderno: 4 números numa linha */
+      const k = .2, base = 330, alto = 400 * k;
+      c = `<line x1="20" x2="520" y1="${base}" y2="${base}" stroke="#9db5e0" stroke-width="3"/><line x1="20" x2="520" y1="${base - alto - 8}" y2="${base - alto - 8}" stroke="#d6e1f5" stroke-width="2"/>`;
+      const qs = lista.length === 1 ? [d, d, d, d] : lista;
+      qs.forEach((dig, j) => { const x = 40 + j * (480 / qs.length); c += um(dig, x - 140 * k, base - 478 * k, k, { faixa: 120, linha: 12, tracos: '1 40', bola: 42 }); });
+    }
+    else { c = `<text x="270" y="150" text-anchor="middle" font-size="150" font-weight="700">${lista.join(' ')}</text>`; for (let i = 0; i < 4; i++) c += `<rect x="${60 + (i % 2) * 230}" y="${180 + Math.floor(i / 2) * 180}" width="190" height="160" rx="16" fill="none" stroke="#999" stroke-width="3"/>`; }
     return `<svg viewBox="0 0 540 540" width="100%" height="100%">${c}</svg>`;
   }
 
@@ -121,6 +133,8 @@
     const linha = (...x) => { const l = el('div', 'line'); if (retrato) { l.style.justifyContent = 'space-around'; if (largo(pg.itens[0])) l.style.flexDirection = 'column'; } l.append(...x); return l; };
     if (pg.tipo === 'sum') {
       const ns = pg.itens[0], s = el('div', 'sum', ns.map((n, j) => `<div>${j === ns.length - 1 ? '<em>+</em> ' : ''}${cor(n)}</div>`).join('')); s.appendChild(campo('s0')); box.appendChild(s);
+    } else if (pg.tipo === 'extenso') {
+      box.append(el('div', 'palavra', esc(pg.palavra)), campo('r'));
     } else if (pg.tipo === 'problem') {
       box.appendChild(el('div', 'q', esc(pg.q)));
       box.append(el('div', 'q', 'Resposta:'), campo('r'));
@@ -149,7 +163,7 @@
       const n = pg.itens[0], m = el('div', 'money' + (largo(n) ? ' larga' : ''), '<div class="note">10</div>'.repeat(Math.floor(n / 10)) + '<div style="flex-basis:100%"></div>' + '<div class="coin">1</div>'.repeat(n % 10));
       box.appendChild(linha(m, DU('m')));
     } else if (pg.tipo === 'dictation') box.append(ouvir(pg.itens[0]), DU('t0'));
-    else if (pg.tipo === 'trace') { box.innerHTML = traco(pg.itens[0], pg.modo); }
+    else if (pg.tipo === 'trace') { box.innerHTML = traco(pg.itens, pg.modo); }
     if (ro) box.querySelectorAll('button').forEach(b => b.tabIndex = -1);
     return box;
   }
@@ -161,6 +175,7 @@
     const du = (k, n) => Number(String(A[k + 'D'] || 0) + String(A[k + 'U'] || 0)) === n && A[k + 'U'] != null && A[k + 'U'] !== '';
     if (pg.tipo === 'sum') return pg.itens.every((ns, i) => Number(A['s' + i]) === ns.reduce((a, b) => a + b));
     if (pg.tipo === 'problem') return Number(A.r) === pg.itens[0].reduce((a, b) => a + b);
+    if (pg.tipo === 'extenso') return Number(A.r) === pg.itens[0];
     if (pg.tipo === 'du') return pg.itens.every((n, i) => du('d' + i, n));
     if (pg.tipo === 'money') return du('m', pg.itens[0]);
     if (pg.tipo === 'dictation') return pg.itens.every((n, i) => du('t' + i, n));
@@ -251,7 +266,7 @@
     const t = tarefaS(S), i = S.at, pg = t.paginas[i], P = S.pg[i];
     if (!P.o) P.o = innerHeight > innerWidth ? 'r' : 'p';
     const retrato = P.o === 'r', W = retrato ? 600 : 1000; let H;
-    const escreve = ['sum', 'problem', 'du', 'money', 'dictation'].includes(pg.tipo);
+    const escreve = ['sum', 'problem', 'du', 'money', 'dictation', 'extenso'].includes(pg.tipo);
     ferramenta = 'lapis';
 
     const wrap = el('div', 'aula'), top = el('div', 'top'), area = el('div', 'area'), stage = el('div', 'stage'), tools = el('div', 'tools');
@@ -268,7 +283,7 @@
     const completo = () => {
       const A = P.a, cheio = k => A[k] != null && A[k] !== '';
       if (pg.tipo === 'sum') return String(A.s0 || '').length >= String(resposta(pg)).length;
-      if (pg.tipo === 'problem') return String(A.r || '').length >= String(resposta(pg)).length;
+      if (pg.tipo === 'problem' || pg.tipo === 'extenso') return String(A.r || '').length >= String(resposta(pg)).length;
       if (pg.tipo === 'du') return cheio('d0D') && cheio('d0U');
       if (pg.tipo === 'money') return cheio('mD') && cheio('mU');
       if (pg.tipo === 'dictation') return cheio('t0D') && cheio('t0U');
@@ -278,7 +293,7 @@
       if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 2); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v >= pg.itens[0]; }
       return false;
     };
-    const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + A['l' + v]).join(' '); return ''; };
+    const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + A['l' + v]).join(' '); return ''; };
     const acertou = () => { P.ok = 1; ocupado = true; salvar(S); festa(wrap, pg.tipo === 'link' || pg.tipo === 'trace' ? null : resposta(pg), () => ir(i + 1)); };
     const errou = (e, v) => {
       P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); salvar(S); balanca(); ocupado = true;
@@ -320,10 +335,25 @@
       if (melhor.media > .2) return;
       const ts = melhor.ts, cob = Math.max(...ts) - Math.min(...ts); if (cob < .3) return;
       let sobe = 0, desce = 0; for (let j = 1; j < ts.length; j++) { const d = ts[j] - ts[j - 1]; if (Math.abs(d) > .5) continue; if (d > 0) sobe += d; else desce -= d; }
-      if (desce > sobe * 1.3) { const k = P.d.indexOf(st); errou('traço do ' + pg.itens[0], 'ao contrário'); setTimeout(() => { if (k >= 0) P.d.splice(k, 1); pintar(cv, P.d); salvar(S); }, 650); return; }
+      if (desce > sobe * 1.3) { errou('traço do ' + pg.itens.join(' '), 'ao contrário'); setTimeout(() => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, 650); return; }
       if (cob < .55) return;
       P.tr = P.tr || []; if (!P.tr.includes(melhor.idx)) P.tr.push(melhor.idx); salvar(S);
       if (P.tr.length >= alvos.length) acertou();
+    };
+    /* área obrigatória: se a linha sair da faixa cinza, treme e volta ao começo */
+    let cache = null;
+    const vigia = st => {
+      if (pg.tipo !== 'trace' || pg.modo === 'livre' || ocupado) return true;
+      if (!cache || cache.st !== st) {
+        cache = { st, alvos: [...stage.querySelectorAll('.alvo')].map(path => { const m = path.getScreenCTM(), L = path.getTotalLength(), sc = Math.hypot(m.a, m.b), pts = []; for (let k = 0; k <= 160; k++) { const q = path.getPointAtLength(L * k / 160), sp = new DOMPoint(q.x, q.y).matrixTransform(m); pts.push([sp.x, sp.y]); } return { pts, tol: Number(path.dataset.faixa) / 2 * sc + 5 }; }) };
+        if (!cache.alvos.length) return true;
+      }
+      const r = cv.getBoundingClientRect(), n = st.p.length, x = r.left + st.p[n - 2] * r.width / cv.width, y = r.top + st.p[n - 1] * r.height / cv.height;
+      const dentro = cache.alvos.some(a => a.pts.some(p => Math.hypot(p[0] - x, p[1] - y) <= a.tol));
+      if (dentro) return true;
+      errou('traço do ' + pg.itens.join(' '), 'saiu da linha');
+      setTimeout(() => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, 0);
+      return false;
     };
     let pad = null;
     if (escreve) { pad = el('div', 'pad'); '1234567890'.split('').forEach(c => pad.appendChild(btn(c, () => digita(c)))); pad.appendChild(btn('⌫ Apagar número', () => digita('⌫'), 'apaga')); }
@@ -350,7 +380,7 @@
     wrap.append(...[top, tit, area, pad, tools, nav].filter(Boolean)); tela(wrap);
     if (!P.h) P.h = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? 660 : pg.tipo === 'paint' ? (retrato ? 760 : 640) : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
     H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
-    stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }); usa(ferramenta);
+    stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }, vigia); usa(ferramenta);
     const primeiro = stage.querySelector('.ans'); if (primeiro) marca(primeiro.dataset.k);
 
     const ajusta = () => { const k = Math.min((area.clientWidth - 8) / W, (area.clientHeight - 4) / H); stage.style.transform = `scale(${k})`; stage.style.left = (area.clientWidth - W * k) / 2 + 'px'; stage.style.top = (area.clientHeight - H * k) / 2 + 'px'; };
@@ -365,10 +395,11 @@
   function leitura(pg) {
     if (pg.tipo === 'sum') return pg.itens[0].map(extenso).join(' mais ');
     if (pg.tipo === 'problem') return pg.q;
+    if (pg.tipo === 'extenso') return pg.palavra;
     if (pg.tipo === 'choose') return pg.itens[0].q;
     if (pg.tipo === 'hear' || pg.tipo === 'dictation') return extenso(pg.tipo === 'hear' ? pg.itens[0].ok : pg.itens[0]);
     if (pg.tipo === 'paint') return pg.t + '. O número é ' + extenso(pg.itens[0]);
-    if (pg.tipo === 'trace') return pg.t + '. Número ' + extenso(Number(pg.itens[0]));
+    if (pg.tipo === 'trace') return pg.t + '. ' + pg.itens.map(x => extenso(Number(x))).join(', ');
     return pg.t;
   }
 
@@ -409,7 +440,7 @@
     let pr = document.getElementById('print'); if (pr) pr.remove();
     pr = el('div'); pr.id = 'print';
     t.paginas.forEach((pg, i) => {
-      const escreve = ['sum', 'problem', 'du', 'money', 'dictation'].includes(pg.tipo), W = 1000, H = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? 660 : escreve ? 540 : 560, 660));
+      const escreve = ['sum', 'problem', 'du', 'money', 'dictation', 'extenso'].includes(pg.tipo), W = 1000, H = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? 660 : pg.tipo === 'extenso' ? 600 : escreve ? 540 : 560, 660));
       const folha = el('div', 'folha', `<div class="ftit">${esc(t.nome)} · ${i + 1}/${t.paginas.length} · ${esc(pg.t)}</div>`);
       const st = el('div', 'stage'); st.style.width = W + 'px'; st.style.height = H + 'px'; st.style.transform = `scale(${680 / W})`;
       st.appendChild(conteudo(pg, {}, false, null)); const box = el('div', 'fbox'); box.style.height = H * 680 / W + 'px'; box.appendChild(st); folha.appendChild(box); pr.appendChild(folha);

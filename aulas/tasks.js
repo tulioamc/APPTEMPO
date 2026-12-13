@@ -57,12 +57,34 @@
   [15, 90, 17, 40].forEach(v => Q('Quanto dinheiro tem?', 'money', [v]));
   [16, 90, 13, 60, 18, 30].forEach(v => Q('Ouça e escreva', 'dictation', [v]));
 
-  /* Traçado: 2, 5, 6 e 9 (os que ele inverte). A bolinha amarela mostra o caminho. */
+  /* Traçado: 2, 5, 6 e 9 (os que ele inverte). A linha tem que ficar dentro da faixa cinza.
+     Primeiro um número por vez (grande, médio, pequeno, sozinho), depois misturados no tamanho de caderno. */
   const tr = [];
-  ['2', '5', '6', '9'].forEach(d => { tr.push({ t: 'Siga a bolinha amarela com o lápis', tipo: 'trace', itens: [d], modo: 'guia' }, { t: 'Passe o lápis por cima, começando na bolinha', tipo: 'trace', itens: [d], modo: 'pontos' }, { t: 'Agora escreva sozinho', tipo: 'trace', itens: [d], modo: 'livre' }); });
+  ['2', '5', '6', '9'].forEach(d => tr.push(
+    { t: 'Siga a bolinha amarela sem sair da faixa', tipo: 'trace', itens: [d], modo: 'guia' },
+    { t: 'Passe o lápis por cima, sem sair da faixa', tipo: 'trace', itens: [d], modo: 'pontos' },
+    { t: 'Agora pequeno, do tamanho do caderno', tipo: 'trace', itens: [d], modo: 'pequeno' },
+    { t: 'Agora escreva sozinho', tipo: 'trace', itens: [d], modo: 'livre' }));
+  [['9', '6', '2', '5'], ['6', '9', '5', '2'], ['2', '9', '6', '5'], ['5', '6', '9', '2'], ['6', '6', '9', '9'], ['1', '6', '6', '1'], ['1', '9', '9', '1'], ['1', '3', '3', '1']].forEach(l => tr.push({ t: 'Misturados: cuidado com a ordem', tipo: 'trace', itens: l, modo: 'pequeno' }));
+
+  /* Desafio: aparece o nome escrito e ele digita o número, sem dica. Com cascas de banana (69 e 96, 16 e 61...). */
+  const ex = (palavra, n) => ({ t: 'Leia e escreva o número', tipo: 'extenso', palavra, itens: [n] });
+  const ar = (q, ok, ...op) => ({ t: 'Cuidado! Toque no certo', tipo: 'choose', itens: [{ q, ok, op }] });
+  const ou = (ok, ...op) => ({ t: 'Ouça e toque', tipo: 'hear', itens: [{ ok, op }] });
+  const des = [
+    ex('Nove', 9), ex('Seis', 6), ex('Dois', 2), ex('Cinco', 5),
+    ex('Sessenta e nove', 69), ex('Noventa e seis', 96), ar('Qual é o sessenta e nove?', 69, 96, 69, 609),
+    ex('Dezesseis', 16), ex('Sessenta e um', 61), ar('Qual é o dezesseis?', 16, 61, 60, 16),
+    ex('Dezenove', 19), ex('Noventa e um', 91), ex('Noventa', 90), ar('Qual é o noventa e um?', 91, 19, 901, 91),
+    ex('Treze', 13), ex('Trinta e um', 31), ex('Trinta', 30), ou(31, 13, 30, 31, 3),
+    ex('Vinte e cinco', 25), ex('Cinquenta e dois', 52), ar('Qual é o cinquenta e dois?', 52, 25, 52, 502),
+    ex('Doze', 12), ex('Vinte e um', 21), ex('Vinte', 20), ou(12, 21, 20, 12, 2),
+    ex('Sessenta', 60), ex('Dezesseis', 16), ex('Noventa e nove', 99), ex('Sessenta e seis', 66),
+    ou(96, 69, 96, 66, 99), ex('Cinquenta e nove', 59), ex('Noventa e cinco', 95)
+  ];
 
   window.MATERIAS = [
-    { id: 'mat', nome: 'MATEMÁTICA', tarefas: [{ id: 'mat1b', nome: 'Tarefa 1', sub: 'Somar', paginas: soma }, { id: 'mat2b', nome: 'Tarefa 2', sub: '12, 20 e 21', paginas: n }, { id: 'mat3', nome: 'Tarefa 3', sub: '13 e 30 até 19 e 90', paginas: m }, { id: 'mattr', nome: 'Traçado', sub: '2, 5, 6 e 9', paginas: tr }] },
+    { id: 'mat', nome: 'MATEMÁTICA', tarefas: [{ id: 'mat1b', nome: 'Tarefa 1', sub: 'Somar', paginas: soma }, { id: 'mat2b', nome: 'Tarefa 2', sub: '12, 20 e 21', paginas: n }, { id: 'mat3', nome: 'Tarefa 3', sub: '13 e 30 até 19 e 90', paginas: m }, { id: 'mattr2', nome: 'Traçado', sub: '2, 5, 6 e 9 · sem sair da faixa', paginas: tr }, { id: 'matdes', nome: 'Desafio', sub: 'Leia e escreva · cascas de banana', paginas: des }] },
     { id: 'por', nome: 'PORTUGUÊS', tarefas: [] }
   ];
 })();
