@@ -968,3 +968,9 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .du.mini>div:first-child span{border-radius:12px 0 0 0}.du.mini>div:last-child span{border-radius:0 12px 0 0}
 .festa .balao b.varios{font-size:.8em;white-space:nowrap;flex-basis:100%;text-align:center}
 .festa .balao:has(b.varios){flex-wrap:wrap;row-gap:2px}
+/* lápis para renomear tarefa (só admin) */
+.parte-w{position:relative;display:flex;flex-direction:column}
+.parte-w>.parte{padding-right:60px}
+.parte-w>.renomear{position:absolute;top:10px;right:10px;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:var(--surface-2);font-size:17px}
+.parte-w>.renomear:hover{background:var(--surface-3)}
+@media(max-width:600px){.parte b{font-size:17px}.parte small{font-size:13px}.parte{padding:12px 16px;min-height:56px;border-radius:18px}.tema-cab b{font-size:20px}.sub-cab b{font-size:17px}}

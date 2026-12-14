@@ -75,12 +75,25 @@
     }
     persist(); nuvem = 'pend'; atualizaNuvem(); clearTimeout(pushT); pushT = setTimeout(sync, 1200);
   }
+  /* nomes das tarefas trocados pelo Tulio (lápis ✏️): um registro só em aulas_sessoes (dados.tipo = 'nomes'), todos leem */
+  const NOMES_ID = '00000000-0000-4000-8000-00000a0a0001';
+  let nomes = (() => { try { return JSON.parse(localStorage.getItem('aulas.nomes')) || { tipo: 'nomes', n: {}, updated: 0 }; } catch (e) { return { tipo: 'nomes', n: {}, updated: 0 }; } })();
+  const pegaNomes = rows => { const r = rows.find(x => x.dados && x.dados.tipo === 'nomes'); if (r && (r.dados.updated || 0) > (nomes.updated || 0)) { nomes = r.dados; try { localStorage.setItem('aulas.nomes', JSON.stringify(nomes)); } catch (e) {} } };
+  const nomeOrig = t => t.nome === 'Atividade completa' ? t.grupo : `${t.grupo} · ${t.nome}`;
+  const nomeT = t => (nomes.n || {})[t.id] || nomeOrig(t);
+  async function renomeia(t, depois) {
+    const v = prompt('Novo nome da tarefa (deixe vazio para voltar ao original):', nomeT(t)); if (v == null) return;
+    const n = Object.assign({}, nomes.n || {}); if (v.trim() && v.trim() !== nomeOrig(t)) n[t.id] = v.trim(); else delete n[t.id];
+    nomes = { tipo: 'nomes', n, updated: Date.now() }; try { localStorage.setItem('aulas.nomes', JSON.stringify(nomes)); } catch (e) {}
+    depois();
+    if (sb && user) { const r = await sb.from('aulas_sessoes').upsert({ id: NOMES_ID, user_id: user.id, dados: nomes, updated_at: new Date().toISOString() }); if (r.error) alert('Não consegui salvar o nome na nuvem: ' + r.error.message); }
+  }
   async function carregaOutros() {
     if (!user) return;
     const { data, error } = await sb.from('aulas_sessoes').select('user_id,dados').neq('user_id', user.id);
     if (error) { status = 'Não consegui ver os registros gerais: ' + error.message; return; }
-    albOutros = data.filter(r => r.dados && r.dados.tipo === 'album').map(r => r.dados);
-    outros = data.filter(r => r.dados && r.dados.tipo !== 'album').map(r => Object.assign(r.dados, { _dono: r.user_id })); outrosOk = true;
+    albOutros = data.filter(r => r.dados && r.dados.tipo === 'album').map(r => r.dados); pegaNomes(data);
+    outros = data.filter(r => r.dados && r.dados.tipo !== 'album' && r.dados.tipo !== 'nomes').map(r => Object.assign(r.dados, { _dono: r.user_id })); outrosOk = true;
   }
   /* sincronização automática: ao abrir, ao gravar, ao voltar a internet/aba, a cada minuto; tenta de novo se falhar */
   let nuvem = 'ok', rodando = false, denovo = false, tentativas = 0, retryT = null;
@@ -102,7 +115,7 @@
     let { data, error } = await sb.from('aulas_sessoes').select('id,dados').eq('user_id', user.id);
     if (error) { status = 'Não consegui sincronizar: ' + error.message; return; }
     const albR = (data.find(r => r.dados && r.dados.tipo === 'album') || {}).dados;
-    data = data.filter(r => !(r.dados && r.dados.tipo === 'album'));
+    pegaNomes(data); data = data.filter(r => !(r.dados && (r.dados.tipo === 'album' || r.dados.tipo === 'nomes')));
     const remoto = new Map(data.map(r => [r.id, r.dados]));
     remoto.forEach((d, id) => { const i = sessoes.findIndex(s => s.id === id); if (i < 0) sessoes.push(d); else if (d.updated > sessoes[i].updated && sessoes[i] !== S) sessoes[i] = d; });
     const sobe = sessoes.filter(s => !remoto.has(s.id) || s.updated > remoto.get(s.id).updated || !s.autor);
@@ -776,8 +789,9 @@
     const rev = paraRevisar(m), revAberta = abertaDe('rev-' + m.id);
     const bRev = revAberta ? btn(`🔁 Revisão<small>continuar da questão ${revAberta.at + 1}</small>`, () => { S = revAberta; aula(); }, 'big rev')
       : rev.length ? btn(`🔁 Revisão<small>${rev.length} questões para treinar de novo</small>`, () => preparar({ id: 'rev-' + m.id, grupo: 'Revisão', nome: 'Revisão', sub: 'o que precisa treinar', paginas: rev }), 'big rev') : null;
-    const tarefaBtn = t => { const ab = abertaDe(t.id), feitas = sessoes.filter(s => s.tarefa === t.id && s.fim && !s.apagada).length, nm = t.nome === 'Atividade completa' ? t.grupo : `${t.grupo} · ${t.nome}`;
-      return btn(`<b>${esc(nm)}</b><small>${esc(t.sub)} · ${t.paginas.length} questões${ab ? ' · continuar da questão ' + (ab.at + 1) : feitas ? ' · feita ' + feitas + 'x' : ''}</small>`, () => ab ? (S = ab, aula()) : preparar(t), 'parte'); };
+    const tarefaBtn = t => { const ab = abertaDe(t.id), feitas = sessoes.filter(s => s.tarefa === t.id && s.fim && !s.apagada).length, nm = nomeT(t);
+      const b0 = btn(`<b>${esc(nm)}</b><small>${esc(t.sub)} · ${t.paginas.length} questões${ab ? ' · continuar da questão ' + (ab.at + 1) : feitas ? ' · feita ' + feitas + 'x' : ''}</small>`, () => ab ? (S = ab, aula()) : preparar(t), 'parte');
+      if (!admin) return b0; const w = el('div', 'parte-w'); w.append(b0, btn('✏️', () => renomeia(t, () => materia(m)), 'icon renomear', 'Renomear esta tarefa (só você vê o lápis)')); return w; };
     const abre = (chave, def) => { cfg.temas = cfg.temas || {}; return cfg.temas[chave] != null ? cfg.temas[chave] : !!def; };
     /* cabeçalho com chevron: toque abre e fecha, e o aparelho lembra */
     const cabeca = (chave, txt, leg, corpo, cls) => {
@@ -839,7 +853,7 @@
     };
     const comeca = btn(op.quem === 'adulto' ? 'Começar teste →' : 'Começar →', () => { if (!resumo().length) return; inicia(); }, 'big pri');
     corpo.append(...[
-      el('h1', '', esc(t.grupo || t.nome)), t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
+      el('h1', '', esc((nomes.n || {})[t.id] || t.grupo || t.nome)), (nomes.n || {})[t.id] ? el('div', 'sobre', esc(t.sub || '')) : t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
       grupo('tam', 'Qual tamanho?', [['normal', '📚 Completa', () => `Completa: todas as ${base().length} questões.`], ['media', '⏱ Média', () => `Média: metade das questões, total de ${qtd(base().length, 'media')}.`], ['curta', '⚡ Curta', () => `Curta: 30% das questões, total de ${qtd(base().length, 'curta')}. Ideal para dias mais cansados.`]]),
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
       t.paginas.some(precisaLapis) ? grupo('lapis', 'Tem lápis digital?', [['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.'], ['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.']]) : null,
@@ -868,9 +882,9 @@
   /* acerto: primeiro fala a resposta, depois o parabéns; só então segue */
   function festa(wrap, numero, depois) {
     const k0 = cfg.festa || 0; cfg.festa = k0 + 1; salvaCfg();
-    /* só aparecem figurinhas que ele já ganhou (as raras com o efeito); sem nenhuma ainda, sorteia qualquer uma */
-    const minhas = []; posicoes(figs().tem).forEach(i => { minhas.push({ i, t: null }); raras().filter(r => MASCOTES.idx(r.id) === i).forEach(r => minhas.push({ i, t: r.t, peso: 1 })); });
-    const raraPeso = minhas.filter(x => x.t), esc2 = raraPeso.length && Math.random() < .4 ? raraPeso[Math.floor(Math.random() * raraPeso.length)] : (minhas.length ? minhas[Math.floor(Math.random() * minhas.length)] : { i: Math.floor(Math.random() * Math.max(1, MASCOTES.total)), t: null });
+    /* só aparecem figurinhas que ele já ganhou, sempre no modo normal (sem efeito de rara: saía quebrado, pedido do Tulio 14/12); sem nenhuma ainda, sorteia qualquer uma */
+    const minhas = posicoes(figs().tem).map(i => ({ i, t: null }));
+    const esc2 = minhas.length ? minhas[Math.floor(Math.random() * minhas.length)] : { i: Math.floor(Math.random() * Math.max(1, MASCOTES.total)), t: null };
     const k = esc2.i;
     const frase = FRASES[k0 % FRASES.length];
     const o = el('div', 'festa', `<div class="cena"><svg class="estrela" viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z" fill="#FBE7A6" stroke="#121212" stroke-width="4" stroke-linejoin="round"/></svg><div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(cor).join(' · ')}</b>` : ''}<span>${frase}</span></div></div>`);
@@ -1349,7 +1363,7 @@
     /* relatórios agrupados por tarefa: só as que já foram feitas; tocar abre os registros */
     const porAtiv = el('div', 'lista-tarefas');
     const grupos = [];
-    lista.forEach(s => { const t = tarefaS(s), nome = (t.grupo ? t.grupo + ' · ' : '') + t.nome; let g = grupos.find(x => x.nome === nome); if (!g) grupos.push(g = { nome, ss: [] }); g.ss.push(s); });
+    lista.forEach(s => { const t = tarefaS(s), nome = (nomes.n || {})[t.id] || (t.grupo ? t.grupo + ' · ' : '') + t.nome; let g = grupos.find(x => x.nome === nome); if (!g) grupos.push(g = { nome, ss: [] }); g.ss.push(s); });
     const nota = c => { const q = c.ok + c.no + c.meio; return q ? (Math.round((c.ok + c.meio / 2) / q * 100) / 10).toLocaleString('pt-BR') : '–'; };
     grupos.forEach(g => {
       const cs = g.ss.map(s => conta(s, tarefaS(s))), sok = cs.reduce((a, c) => a + c.ok, 0), sno = cs.reduce((a, c) => a + c.no + c.meio, 0);
