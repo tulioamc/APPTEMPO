@@ -789,9 +789,11 @@
     blocos = grupos.map((g, gi) => { const box = el('div', 'grupo c' + (gi % 4)); box.appendChild(el('h2', '', esc(g.nome))); g.ts.forEach(t => box.appendChild(tarefaBtn(t))); return box; }); }
     pagina(el('h1', '', m.nome), bRev, ...blocos, m.tarefas.length ? null : el('h1', '', 'Em breve'), btn('🧩 Montar tarefa', () => montar(m), 'big montar', 'Juntar questões de vários temas ou do que ele mais erra'), user && membro ? btn('💡 Sugerir atividade', () => abreSugAtividade(m), 'big sugat', 'Mandar uma ideia de atividade, com PDF, imagem ou vídeo') : null, btn('← Voltar', inicio, 'big'));
   }
-  /* antes de começar: aula ou prova, assistido ou sozinho, com ou sem lápis */
+  /* antes de começar: tamanho, aula ou prova, com ou sem lápis, registro ou teste.
+     Desde 14/12 não pergunta mais modo dica (fica no botão ✨ do topo), assistido/sozinho nem ritalina:
+     sessões novas não gravam assist/rit; as antigas continuam mostrando no relatório. */
   function preparar(t, opIn) {
-    const op = { ...(opIn || { modo: 'aula', assist: 'sozinho', lapis: 'nao', tam: 'normal', dica: 'sim', quem: 'rafael', rit: 'sim', traco: 'facil' }) };
+    const op = { ...(opIn || { modo: 'aula', lapis: 'nao', tam: 'normal', quem: 'rafael', traco: 'facil' }) };
     const corpo = el('div', 'wrap');
     const redesenha = [];
     const grupo = (k, titulo, ops) => {
@@ -813,8 +815,8 @@
     };
     const inicia = () => {
       const pags = resumo(); if (!pags.length) return;
-      quemFaz = user ? op.quem : null; cfg.divertido = op.dica !== 'nao'; salvaCfg(); atualizaDiv(); const teste = quemFaz === 'adulto';
-      const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, assist: op.assist, lapis: op.lapis, rit: op.rit, traco: t.paginas.some(precisaLapis) ? op.traco : undefined, tam: op.tam, quem: quemFaz || 'rafael', inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
+      quemFaz = user ? op.quem : null; const teste = quemFaz === 'adulto';
+      const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, lapis: op.lapis, traco: t.paginas.some(precisaLapis) ? op.traco : undefined, tam: op.tam, quem: quemFaz || 'rafael', inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
       if (teste) s.teste = 1; else sessoes.push(s);
       S = s; salvar(s); falar(`Vamos lá! São ${pags.length} questões.`); aula();
     };
@@ -824,12 +826,9 @@
       el('h1', '', esc(t.grupo || t.nome)), t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
       grupo('tam', 'Qual tamanho?', [['normal', '📚 Completa', () => `Completa: todas as ${base().length} questões.`], ['media', '⏱ Média', () => `Média: metade das questões, total de ${qtd(base().length, 'media')}.`], ['curta', '⚡ Curta', () => `Curta: 30% das questões, total de ${qtd(base().length, 'curta')}. Ideal para dias mais cansados.`]]),
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
-      grupo('assist', 'Quem está junto?', [['sozinho', '🙋 Sozinho', 'Sozinho: ele faz sem ajuda. Fica anotado no relatório.'], ['assistido', '🧑‍🏫 Assistido', 'Assistido: um adulto está do lado ajudando. Fica anotado no relatório.']]),
       t.paginas.some(precisaLapis) ? grupo('lapis', 'Tem lápis digital?', [['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.'], ['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.']]) : null,
       t.paginas.some(precisaLapis) ? grupo('traco', 'Como vai ser o traçado?', [['facil', '🙂 Fácil', 'Fácil: se a linha sair da faixa, some só o último traço.'], ['desafio', '🔥 Desafio', 'Desafio: a faixa fica mais fina e, se sair dela, apaga tudo e recomeça.']]) : null,
-      grupo('dica', 'Modo dica/divertido?', [['sim', '✨ Ativado', 'Ativado: contagem em voz alta, dicas que tremem, vai-um espacial e estrelinhas.'], ['nao', '🔕 Desativado', 'Desativado: sem dicas nem brincadeiras, só a questão.']]),
       user ? grupo('quem', 'Vale como registro?', [['rafael', '👦 RAFAEL', 'RAFAEL: conta como registro. Guarda acertos, erros e estrelas.'], ['adulto', '🧪 ' + esc(NOME) + ' (teste)', 'Modo teste: não registra acertos/erros nem estrelas.']]) : null,
-      grupo('rit', 'Ele tomou ritalina hoje?', [['sim', '💊 Sim', 'Sim: fica anotado no relatório.'], ['nao', 'Não', 'Não: fica anotado no relatório.']]),
       info, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big')].filter(Boolean));
     resumo();
     const sc = el('div', 'scroll'); sc.appendChild(corpo); tela(sc);
