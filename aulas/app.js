@@ -388,7 +388,7 @@
   /* ---------- telas ---------- */
   let S = null, limpa = () => {};
   let emInicio = false;
-  function tela(node) { emInicio = false; document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag').forEach(x => x.remove()); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
+  function tela(node) { emInicio = false; try { dica.classList.remove('on'); } catch (e) {} document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag').forEach(x => x.remove()); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
   /* botão voltar fixo no topo (álbum e área do adulto): não precisa rolar até o fim */
   const topoVolta = fn => btn('‹', fn, 'icon topo-volta', 'Voltar');
   const paginaAdt = (...x) => { const w = pagina(...x); document.body.classList.add('adt'); return w; };
@@ -1179,7 +1179,7 @@
   function painelAnalise(an, titulo) {
     const box = el('div', 'analise'), k = titulo ? 'r-' : 'g-';
     const tipos = Object.entries(an.tipos).sort((a, b) => (a[1].ok / (a[1].ok + a[1].no)) - (b[1].ok / (b[1].ok + b[1].no)));
-    box.appendChild(secao(k + 'tipos', titulo || 'Por tipo de questão', 'Do que ele mais erra para o que mais acerta. Verde = acerto de primeira, vermelho = erro. Tendência = acerto da última vez menos a média das vezes anteriores, em %; até 4% é estável. Passe o mouse para ver os números.', el('div', 'tabela', tipos.length ? `<table><tr><th>Tipo</th><th>Acertos</th><th></th><th class="r">%</th><th>Tendência</th></tr>${tipos.map(([t, x]) => { const ss = Object.values(x.ses).sort((a, b) => b.d - a.d)[0]; return `<tr><td>${esc(t)}</td><td class="r num" data-tip="${x.ok} certas de primeira em ${x.ok + x.no} questões">${x.ok}/${x.ok + x.no}</td><td>${barra(x.ok, x.no)}</td><td class="r num">${pct(x.ok, x.ok + x.no)}</td><td>${tendencia(x.ses)}${ss ? `<span class="leg" data-tip="Última vez: ${esc(dicaSes(ss))}"> · última ${dataC(ss.d)}</span>` : ''}</td></tr>`; }).join('')}</table>` : '<div class="leg">Sem questões avaliadas ainda.</div>')));
+    box.appendChild(secao(k + 'tipos', titulo || 'Por tipo de questão', 'Do que ele mais erra para o que mais acerta. Verde = acerto de primeira, vermelho = erro. Tendência = acerto da última vez menos a média das vezes anteriores, em %; até 4% é estável. Toque ou passe o mouse nos números para ver os detalhes.', el('div', 'tabela', tipos.length ? `<table><tr><th>Tipo</th><th>Acertos</th><th></th><th class="r">%</th><th>Tendência</th></tr>${tipos.map(([t, x]) => { const ss = Object.values(x.ses).sort((a, b) => b.d - a.d)[0]; return `<tr><td>${esc(t)}</td><td class="r num" data-tip="${x.ok} certas de primeira em ${x.ok + x.no} questões">${x.ok}/${x.ok + x.no}</td><td>${barra(x.ok, x.no)}</td><td class="r num">${pct(x.ok, x.ok + x.no)}</td><td>${tendencia(x.ses)}${ss ? `<span class="leg" data-tip="Última vez: ${esc(dicaSes(ss))}"> · última ${dataC(ss.d)}</span>` : ''}</td></tr>`; }).join('')}</table>` : '<div class="leg">Sem questões avaliadas ainda.</div>')));
     const pads = Object.entries(an.pads).sort((a, b) => b[1].n - a[1].n);
     box.appendChild(secao(k + 'pads', 'Onde está errando', 'Cada erro foi classificado pelo tipo de troca. Os exemplos mostram o que era → o que ele respondeu.', el('div', 'tabela', pads.length ? `<table><tr><th>Padrão</th><th class="r">Vezes</th><th>Exemplos</th></tr>${pads.map(([t, z]) => `<tr><td><b>${esc(t)}</b></td><td class="r num" data-tip="${z.n} ${z.n > 1 ? 'erros' : 'erro'} deste tipo · último ${dataH(z.ult)}">${z.n}</td><td><div class="pilulas">${Object.entries(z.ex).sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([e, c]) => `<span class="tag" data-tip="Era ${esc(e.split(' → ')[0])}, respondeu ${esc(e.split(' → ')[1] || 'em branco')} · ${c.n} ${c.n > 1 ? 'vezes' : 'vez'} · última ${dataH(c.ult)} · ${esc(Object.keys(c.onde).join(', '))}">${esc(e)}${c.n > 1 ? ` <b class="vezes">(x${c.n})</b>` : ''}</span>`).join('')}${Object.keys(z.ex).length > 6 ? `<span class="leg" data-tip="${esc(Object.keys(z.ex).slice(6).join(' · '))}">+${Object.keys(z.ex).length - 6}</span>` : ''}</div></td></tr>`).join('')}</table>` : '<div class="leg">Nenhum erro registrado.</div>')));
     const todos = Object.keys(an.nums).map(Number).sort((a, b) => a - b);
@@ -1433,7 +1433,13 @@
   const flut = el('div', 'flut'); document.body.appendChild(flut); /* pílulas roxas no canto superior direito */
   const sugBtn = btn('<span class="ic">💡</span><span class="rot">Fazer Sugestões</span>', () => abreSugestao(), 'sug-btn', 'Fazer uma sugestão de melhoria (Ctrl + Option + G)');
   flut.appendChild(sugBtn); sugBtn.hidden = true;
-  const divBtn = btn('<span class="ic">✨</span><span class="rot">Modo Dicas/Divertido</span><span class="sw"><i></i></span>', () => { cfg.divertido = cfg.divertido === false; salvaCfg(); atualizaDiv(); if (S && !S.fim && document.querySelector('.stage .page')) aula(); }, 'div-btn', '');
+  let divToque = '';
+  const divBtn = btn('<span class="ic">✨</span><span class="rot">Modo Dicas/Divertido</span><span class="sw"><i></i></span>', () => {
+    cfg.divertido = cfg.divertido === false; salvaCfg(); atualizaDiv(); if (S && !S.fim && document.querySelector('.stage .page')) aula();
+    /* no celular não tem passar o mouse: ao tocar, um aviso curto diz o que o modo faz e se ficou ligado ou desligado */
+    if (divToque !== 'mouse') setTimeout(() => avisa(divBtn, cfg.divertido !== false ? '✨ Modo divertido LIGADO: dicas, contagem em voz alta e estrelinhas.' : '🔕 Modo divertido DESLIGADO: sem dicas nem brincadeiras, só a questão.', 3500, true), 30);
+  }, 'div-btn', '');
+  divBtn.addEventListener('pointerdown', e => { divToque = e.pointerType; });
   function atualizaDiv() { const on = cfg.divertido !== false; divBtn.classList.toggle('off', !on); divBtn.setAttribute('aria-pressed', on); divBtn.dataset.tip = on ? 'Modo divertido ligado: dicas e brincadeiras. Toque para desligar' : 'Modo divertido desligado. Toque para ligar'; divBtn.setAttribute('aria-label', divBtn.dataset.tip); }
   flut.insertBefore(divBtn, sugBtn); atualizaDiv();
   const nuvemEl = el('div', 'nuvem'); nuvemEl.setAttribute('role', 'status'); document.body.appendChild(nuvemEl);
@@ -1508,7 +1514,7 @@
     const atualiza = () => { const pags = monta(), falta = { erros: 'Ainda não há erros registrados para montar a partir deles.', tipos: 'Ainda não há tipo de questão com erros.', numeros: 'Ainda não há números com erros.' }[op.fonte];
       info.innerHTML = ''; info.append(...[el('div', 'q menor', pags.length ? `Vão ser ${pags.length} questões` : (falta && op.fonte !== 'temas' ? falta : 'Escolha pelo menos um tema.')), op.fonte === 'tipos' && tiposPior.length ? el('div', 'leg', 'Tipos que mais erra: ' + tiposPior.map(esc).join(' · ')) : null, op.fonte === 'numeros' && numsPior.length ? el('div', 'leg', 'Números que mais erra: ' + numsPior.join(', ')) : null].filter(Boolean));
       comeca.disabled = !pags.length; };
-    const grupo = (titulo, ops, k, ext) => { const g = el('div', 'opcao'), seg = el('div', 'seg'); g.append(el('h3', '', titulo), seg); const d = () => { seg.innerHTML = ''; ops.forEach(([v, l]) => seg.appendChild(btn(l, () => { op[k] = v; d(); atualiza(); }, op[k] === v ? 'on' : ''))); }; d(); return g; };
+    const grupo = (titulo, ops, k, ext) => { const g = el('div', 'opcao'), seg = el('div', 'seg' + (ops.some(o => String(o[1]).length > 14) ? ' seg-grade' : '')); g.append(el('h3', '', titulo), seg); const d = () => { seg.innerHTML = ''; ops.forEach(([v, l]) => seg.appendChild(btn(l, () => { op[k] = v; d(); atualiza(); }, op[k] === v ? 'on' : ''))); }; d(); return g; };
     const temas = el('div', 'opcao'); temas.appendChild(el('h3', '', 'De quais tarefas?'));
     const lt = el('div', 'checks'); const dtem = () => { lt.innerHTML = ''; m.tarefas.forEach(t => { const on = op.ids.includes(t.id), b = btn(`<span class="ck${on ? ' on' : ''}" aria-hidden="true"></span><span>${esc(t.grupo)}${t.nome === 'Atividade completa' ? '' : ' · ' + esc(t.nome)}</span>`, () => { op.ids = on ? op.ids.filter(x => x !== t.id) : op.ids.concat(t.id); dtem(); atualiza(); }, 'chk' + (on ? ' on' : '')); lt.appendChild(b); }); };
     dtem(); temas.append(lt, el('div', 'sel-todos', ''));
@@ -1560,9 +1566,13 @@
 
   /* dica flutuante: mouse em [data-dica] (gráficos) e toque em qualquer dica no celular */
   const dica = el('div', 'dica'); document.body.appendChild(dica); let dicaT = null;
-  const mostraDica = (alvoD, txt) => { dica.textContent = txt; dica.classList.add('on'); const r = alvoD.getBoundingClientRect(), w = dica.offsetWidth; dica.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; dica.style.top = (r.top - dica.offsetHeight - 8 < 8 ? r.bottom + 8 : r.top - dica.offsetHeight - 8) + 'px'; };
+  const mostraDica = (alvoD, txt) => { dica.textContent = txt; dica.style.left = '0px'; dica.style.top = '0px'; dica.classList.add('on'); const r = alvoD.getBoundingClientRect(), w = dica.offsetWidth; dica.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; dica.style.top = (r.top - dica.offsetHeight - 8 < 8 ? r.bottom + 8 : r.top - dica.offsetHeight - 8) + 'px'; };
   document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const a = e.target.closest && e.target.closest('[data-dica]'); if (a) mostraDica(a, a.dataset.dica); else dica.classList.remove('on'); });
-  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const a = e.target.closest && e.target.closest('[data-dica],body.adt [data-tip]'); clearTimeout(dicaT); if (!a) return dica.classList.remove('on'); mostraDica(a, a.dataset.dica || a.dataset.tip); dicaT = setTimeout(() => dica.classList.remove('on'), 2500); });
+  /* aviso curto (celular): mostra a dica perto do botão por alguns segundos */
+  function avisa(alvoD, txt, ms, forte) { clearTimeout(dicaT); dica.classList.toggle('forte', !!forte); mostraDica(alvoD, txt); dicaT = setTimeout(() => dica.classList.remove('on'), ms || 2500); }
+  /* toque: gráficos, dicas da área do adulto e todo botão só com ícone (sem palavra escrita) mostram o que fazem */
+  const soIcone = b => b.matches('button,[role=button],.btn') && !/[A-Za-zÀ-ÿ]{2}/.test(b.textContent);
+  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const a = e.target.closest && (e.target.closest('[data-dica],body.adt [data-tip]') || [e.target.closest('[data-tip]')].find(b => b && b.dataset.tip && soIcone(b))); if (!a) { if (!dica.classList.contains('forte')) { clearTimeout(dicaT); dica.classList.remove('on'); } return; } avisa(a, a.dataset.dica || a.dataset.tip, 2500); });
   addEventListener('scroll', () => dica.classList.remove('on'), true);
   addEventListener('pagehide', persist);
   if (!sb) { usar(null); inicio(); } // sem internet: funciona só no aparelho
