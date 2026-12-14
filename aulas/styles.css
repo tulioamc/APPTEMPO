@@ -747,3 +747,8 @@ body:has(.aula) .top{padding-right:440px}
 @keyframes vSaiV{to{transform:translateX(120%) rotateY(65deg) rotate(8deg);opacity:0}}
 body.calmo .v-fig.frente,body.calmo .v-fig.sai{animation:none!important}
 .v-fig .fig.rara.vis{transform:none!important}
+/* raras animadas: sem filtro no desenho (Safari congela GIF com filter) e brilho que passa de verdade */
+@supports (-webkit-touch-callout:none){.fig.rara .rwrap>img,.fig.rara .rwrap>svg{filter:none!important}}
+.fx{animation:fxVai 3.2s ease-in-out infinite alternate!important}
+@keyframes fxVai{0%{background-position:0% 0%}100%{background-position:100% 100%}}
+body.calmo .fx{animation:none!important}
