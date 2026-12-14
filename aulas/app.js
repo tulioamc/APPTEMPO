@@ -562,7 +562,7 @@
     document.body.appendChild(o);
     falar('Você ganhou um pacotinho de figurinha! Passe o dedo na linha para cortar.');
     const linha = saco.querySelector('.linha'), corte = linha.querySelector('i'), tes = linha.querySelector('.tesoura');
-    let ini = null, mn = 0, mx = 0, cortado = false, toques = 0;
+    let ini = null, mn = 0, mx = 0, cortado = false, toques = 0, tRara = null;
     const ajudaT = setTimeout(() => ajuda.classList.remove('escondido'), 9000);
     const xRel = e => { const r = saco.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
     saco.onpointerdown = e => { if (cortado) return; saco.setPointerCapture(e.pointerId); ini = xRel(e); mn = mx = ini; tes.style.left = ini * 100 + '%'; linha.classList.add('ativa'); };
@@ -578,7 +578,10 @@
     };
     function corta() {
       if (cortado) return; cortado = true; clearTimeout(ajudaT); speechSynthesis && speechSynthesis.cancel();
-      const fa = figs(); if (!fa.tem.includes(MASCOTES.id(k))) fa.tem.push(MASCOTES.id(k)); salvaAlb();
+      const fa = figs(); if (!fa.tem.includes(MASCOTES.id(k))) fa.tem.push(MASCOTES.id(k));
+      /* a cada 3 figurinhas, a do PRÓPRIO pacotinho já vem especial (antes a rara era criada só ao abrir o álbum e aparecia do nada) */
+      fa.raras = fa.raras || []; if (fa.raras.length < Math.floor((posicoes(fa.tem).length - doadas()) / 3)) { const j = fa.raras.length; tRara = RARAS[j % 3]; fa.raras.push({ id: MASCOTES.id(k), t: tRara, n: j }); }
+      salvaAlb();
       corte.style.left = '0'; corte.style.width = '100%'; ajuda.remove(); o.querySelector('.dica').textContent = ' ';
       somCorte(); if (navigator.vibrate) navigator.vibrate(30);
       saco.classList.add('aberto');
@@ -588,7 +591,7 @@
     function revela() {
       o.innerHTML = ''; o.classList.add('revela');
       const calmo = !!cfg.calmo, raios = el('div', 'raios'), card = el('div', 'grande misterio sombra'); /* já nasce escura: a cor só aparece na revelação */
-      card.innerHTML = `<div class="virar"><div class="frente">${figHTML(k, 'nova')}</div><div class="verso">${VERSO}</div></div>`;
+      card.innerHTML = `<div class="virar"><div class="frente">${figHTML(k, 'nova', tRara)}</div><div class="verso">${VERSO}</div></div>`;
       card.dataset.tip = 'Toque para virar';
       const tit = el('h1', '', 'Quem será? 🤔'), sub = el('div', 'q menor', 'Toque na figurinha para virar');
       const cont = btn('Guardar para colar no álbum →', () => { o.remove(); document.querySelectorAll('canvas.confete').forEach(c => c.remove()); depois(); }, 'big pri escondido', 'Guardar a figurinha e continuar');
@@ -605,10 +608,10 @@
       };
       const mostra = () => {
         fase = 2; card.classList.remove('treme', 'sombra', 'misterio'); card.classList.add('revelada'); o.classList.add('luz');
-        tit.textContent = 'Figurinha nova!'; sub.textContent = (MASCOTES.tema(k) ? 'Do álbum ' + MASCOTES.tema(k) + ' · ' : '') + 'você cola no fim da tarefa 📒';
+        tit.textContent = tRara ? '✨ ' + RNOME[tRara] + '! ✨' : 'Figurinha nova!'; if (tRara) { o.classList.add('esp', tRara); if (!calmo) setTimeout(() => somEspecial(tRara), 900); } sub.textContent = (MASCOTES.tema(k) ? 'Do álbum ' + MASCOTES.tema(k) + ' · ' : '') + 'você cola no fim da tarefa 📒';
         cont.classList.remove('escondido');
         somVitoria(); confetes(4500, 170);
-        if (!calmo) setTimeout(() => falar(MASCOTES.nome(k) + '! Figurinha nova!'), 1500);
+        if (!calmo) setTimeout(() => falar(MASCOTES.nome(k) + (tRara ? '! ' + RNOME[tRara].replace('–', '') + '!' : '! Figurinha nova!')), 1500);
       };
       card.onclick = () => fase === 2 ? falar(MASCOTES.nome(k)) : vira();
       const auto = setTimeout(vira, 7000);
