@@ -904,3 +904,4 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .card.pick.errada{background:#E5484D!important;border-color:#E5484D!important;color:#fff}
 .card.pick.errada svg g{stroke:#fff}
 .card.pick.certa{background:var(--ok,#77DB89)!important;border-color:#121212!important}
+.seg .btn{white-space:nowrap}
