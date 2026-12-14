@@ -840,7 +840,7 @@
     if (!P.o) P.o = innerHeight > innerWidth ? 'r' : 'p';
     const retrato = P.o === 'r', W = retrato ? 600 : 1000; let H;
     const escreve = ['sum', 'problem', 'du', 'money', 'dictation', 'extenso'].includes(pg.tipo);
-    ferramenta = 'lapis';
+    const desenha = precisaLapis(pg); ferramenta = desenha ? 'lapis' : 'seta';
 
     const wrap = el('div', 'aula'), top = el('div', 'top'), area = el('div', 'area'), stage = el('div', 'stage'), tools = el('div', 'tools');
     const relogio = el('b', 'num', tempo(P.s)); relogio.dataset.tip = 'Tempo nesta questão';
@@ -886,14 +886,14 @@
     };
     const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
     const acertou = () => {
-      P.ok = 1; P.feito = 1; ocupado = true;
+      P.ok = 1; P.feito = 1; ocupado = true; stage.querySelectorAll('.card.pick').forEach(c => c.classList.add('certa'));
       /* 5 acertos de primeira seguidos: 1 estrela extra (só na Aula; o teste do adulto não conta) */
       if (!prova && !S.teste) { if (!(P.erros || []).length) { S.seq = (S.seq || 0) + 1; if (S.seq >= 5) { S.seq = 0; S.extras = (S.extras || 0) + 1; avisoDiscreto('⭐ +1 estrela extra: 5 acertos seguidos!'); } } else S.seq = 0; }
       salvar(S); if (prova) return ir(i + 1); festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : resposta(pg), () => abrePacotes(() => ir(i + 1))); };
     const errou = (e, v) => {
       P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); salvar(S);
       if (prova) { P.feito = 1; salvar(S); return ir(i + 1); }
-      balanca(); somErro(); ocupado = true;
+      balanca(); somErro(); ocupado = true; const marcadas = [...stage.querySelectorAll('.card.pick')]; marcadas.forEach(c => c.classList.add('errada')); setTimeout(() => marcadas.forEach(c => c.classList.remove('errada')), 900);
       setTimeout(() => { ocupado = false; if (escreve) { Object.keys(P.a).forEach(k => delete P.a[k]); ui.muda(); const pr = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (pr) marca(pr.dataset.k); } desenhaNav(); }, 650);
     };
     /* Concluir: só aqui a resposta é conferida (evita chutar até acertar) */
@@ -994,8 +994,10 @@
     const ico = { seta: '<svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg>', lapis: '<svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>', borracha: '<svg viewBox="0 0 24 24"><path d="M3 15l10-10 8 8-7 7H8zM8 10l8 8M14 20h7"/></svg>' };
     const fs = {};
     const usa = f => { ferramenta = f; stage.classList.toggle('seta', f === 'seta'); for (const k in fs) fs[k].classList.toggle('on', k === f); };
+    if (desenha) {
     [['seta', 'Seta', 'Seta: tocar e escolher'], ['lapis', 'Lápis', 'Lápis: escrever e desenhar'], ['borracha', 'Borracha', 'Borracha: apagar um pedaço']].forEach(([f, l, d]) => { fs[f] = btn(ico[f] + `<small>${l}</small>`, () => usa(f), '', d); tools.appendChild(fs[f]); });
     tools.appendChild(btn('<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg><small>Limpar</small>', () => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, '', 'Apagar todo o desenho desta questão'));
+    }
     /* material dourado: mostra os números da conta em barras e bolinhas */
     const nums = pg.tipo === 'sum' || pg.tipo === 'problem' ? pg.itens[0] : null;
     if (nums && nums.every(x => x < 100)) {
