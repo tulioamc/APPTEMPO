@@ -974,3 +974,5 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .parte-w>.renomear{position:absolute;top:10px;right:10px;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:var(--surface-2);font-size:17px}
 .parte-w>.renomear:hover{background:var(--surface-3)}
 @media(max-width:600px){.parte b{font-size:17px}.parte small{font-size:13px}.parte{padding:12px 16px;min-height:56px;border-radius:18px}.tema-cab b{font-size:20px}.sub-cab b{font-size:17px}}
+.sinal-btn.pisca-op{animation:piscaOp .4s ease-in-out 4;border-color:var(--fg)}
+@keyframes piscaOp{50%{background:#FBE7A6;transform:scale(1.08)}}

@@ -986,6 +986,9 @@
         if (!P.d.length) return balanca();
         return errou('traço do ' + pg.itens.join(' '), 'não terminou');
       }
+      if (pg.tipo === 'problem' && !P.a.montou && !(P.a.r != null && P.a.r !== '') && !P.a.op) { /* esqueceu a operação: só treme e avisa, não conta erro */
+        balanca(); const sbt = stage.querySelector('.sinal-btn'); if (sbt) { sbt.classList.add('pisca-op'); setTimeout(() => sbt.classList.remove('pisca-op'), 1600); avisa(sbt, 'Escolha a operação', 2600, true); } return;
+      }
       if (!temResposta()) return balanca();
       if (pg.tipo === 'problem' && !P.a.montou && !(P.a.r != null && P.a.r !== '')) {
         const certo = pg.itens[0].map(Number).sort((a, b) => a - b).join(','), feito = pg.itens[0].map((_, j) => Number(P.a['o' + j])).sort((a, b) => a - b).join(',');
@@ -1007,6 +1010,11 @@
         if (c === '⌫') { if (v) put(campoAtivo, ''); else if (i0 > 0) { marca('s0c' + (i0 - 1)); put(campoAtivo, ''); } }
         else if (dv && pendC === i0 && c !== '⌫') { // segundo algarismo: o primeiro vira "vai um" e sobe
           const primeiro = P.a[campoAtivo], celEl = stage.querySelector(`[data-k="${campoAtivo}"]`); put(campoAtivo, c); limpaPend(); const kk = campoAtivo;
+          if (!pg.itens[0].some(n => String(n).length > i0 + 1)) { /* nenhum número tem algarismo na próxima casa: não precisa "subir um", vai direto no resultado */
+            put('s0c' + (i0 + 1), primeiro); if (i0 + 2 < L) marca('s0c' + (i0 + 2)); else marca('s0c' + i0);
+            let t2 = ''; for (let j = L - 1; j >= 0; j--) { const x = P.a['s0c' + j] || ''; if (x || t2) t2 += x || ' '; }
+            P.a.s0 = t2; salvar(S); return;
+          }
           P.a['v' + (i0 + 1)] = primeiro; if (celEl) { celEl.classList.add('largo'); celEl.textContent = primeiro + c; }
           setTimeout(() => { if (celEl) { celEl.textContent = c; celEl.classList.remove('largo'); } voaVaiUm(celEl, i0 + 1, primeiro); }, 550); if (i0 + 1 < L) marca('s0c' + (i0 + 1));
         } else {
@@ -1093,7 +1101,8 @@
       nav.innerHTML = '';
       const volta = btn('←', () => ir(i - 1), 'icon', 'Questão anterior'); volta.disabled = !i;
       const segue = btn('→', () => ir(i + 1), 'icon', 'Próxima (só depois de concluir esta)'); segue.disabled = !P.feito;
-      nav.append(volta, btn(i + 1 === N ? '✓ Concluir e terminar' : '✓ Concluir', concluir, 'ok', 'Conferir a resposta'), segue);
+      const etapa1 = pg.tipo === 'problem' && !P.a.montou && !(P.a.r != null && P.a.r !== '');
+      nav.append(volta, btn(etapa1 ? 'Continuar →' : i + 1 === N ? '✓ Concluir e terminar' : '✓ Concluir', concluir, 'ok', etapa1 ? 'Conferir a conta montada e ir para a próxima parte' : 'Conferir a resposta'), segue);
       /* na aula, depois de 3 tentativas, o adulto pode deixar pular (conta como erro) */
       if (!prova && !P.feito && (P.erros || []).length >= 3) nav.appendChild(btn('Pular', () => { P.feito = 1; P.pulou = 1; S.seq = 0; salvar(S); ir(i + 1); }, 'ghost', 'Pular esta questão (conta como erro)'));
     };
@@ -1629,7 +1638,7 @@
 
   /* dica flutuante: mouse em [data-dica] (gráficos) e toque em qualquer dica no celular */
   const dica = el('div', 'dica'); document.body.appendChild(dica); let dicaT = null;
-  const mostraDica = (alvoD, txt) => { dica.textContent = txt; dica.style.left = '0px'; dica.style.top = '0px'; dica.classList.add('on'); const r = alvoD.getBoundingClientRect(), w = dica.offsetWidth; dica.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; dica.style.top = (r.top - dica.offsetHeight - 8 < 8 ? r.bottom + 8 : r.top - dica.offsetHeight - 8) + 'px'; };
+  const mostraDica = (alvoD, txt) => { dica.textContent = txt; dica.style.left = '0px'; dica.style.top = '0px'; dica.classList.add('on'); const r = alvoD.getBoundingClientRect(), w = dica.offsetWidth; dica.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; const baixo = alvoD.closest && alvoD.closest('.sinal-w'); dica.style.top = (baixo || r.top - dica.offsetHeight - 8 < 8 ? r.bottom + 8 : r.top - dica.offsetHeight - 8) + 'px'; };
   document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const a = e.target.closest && e.target.closest('[data-dica]'); if (a) mostraDica(a, a.dataset.dica); else dica.classList.remove('on'); });
   /* aviso curto (celular): mostra a dica perto do botão por alguns segundos */
   function avisa(alvoD, txt, ms, forte) { clearTimeout(dicaT); dica.classList.toggle('forte', !!forte); mostraDica(alvoD, txt); dicaT = setTimeout(() => dica.classList.remove('on'), ms || 2500); }
