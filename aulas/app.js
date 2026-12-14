@@ -415,7 +415,7 @@
   }
   /* a figurinha com o efeito: a camada .fx usa a própria imagem como máscara, então só brilha no desenho */
   const BRI = [[12, 18, 0], [78, 12, .6], [22, 62, 1.2], [84, 58, .3], [50, 8, 1.7], [60, 80, .9], [8, 85, 1.4], [92, 30, 2]];
-  const comFx = (i, t) => t ? `<div class="rwrap">${MASCOTES.html(i, true)}<div class="fx ${t}" style="-webkit-mask-image:url('${MASCOTES.img(i)}');mask-image:url('${MASCOTES.img(i)}')"></div>${BRI.map(([x, y, d], k) => `<i class="bri b${k % 3}" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join('')}</div>` : MASCOTES.html(i);
+  const comFx = (i, t) => t ? `<div class="rwrap"><div class="fx ${t}"></div>${MASCOTES.html(i, true)}${BRI.map(([x, y, d], k) => `<i class="bri b${k % 3}" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join('')}</div>` : MASCOTES.html(i);
   const rot = id => { const h = hashN(String(id).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); return { r: ((h % 70) - 35) / 10, x: ((h >> 7) % 7) - 3, y: ((h >> 11) % 7) - 3 }; };
   /* sorteia uma figurinha que ele ainda não tem */
   const sorteia = () => { const t = posicoes(figs().tem), livres = []; for (let i = 0; i < MASCOTES.total; i++) if (!t.includes(i)) livres.push(i); return livres.length ? livres[Math.floor(Math.random() * livres.length)] : -1; };
@@ -600,18 +600,26 @@
   /* visor: a figurinha grande com o nome; as setas passam pelas que ele já tem (normais e raras) */
   function visor(i0, t0, fonte) {
     const col = coladas(), rr = raras(), itens = [];
-    col.forEach(i => { itens.push({ i, t: null }); rr.filter(r => MASCOTES.idx(r.id) === i).forEach(r => itens.push({ i, t: r.t })); });
+    /* de cada figurinha: primeiro as especiais, e atrás delas a normal */
+    col.forEach(i => { rr.filter(r => MASCOTES.idx(r.id) === i).forEach(r => itens.push({ i, t: r.t })); itens.push({ i, t: null }); });
     if (!itens.length) return;
     let p = Math.max(0, itens.findIndex(x => x.i === i0 && x.t === t0)); const fundo = el('div', 'visor');
-    const desenha = () => { const x = itens[p]; fundo.innerHTML = `<div class="v-cena"><div class="v-fig">${figHTML(x.i, 'vis', x.t)}</div><div class="v-nome">${esc(MASCOTES.nome(x.i))}${x.t ? ` <span class="tag rtag ${x.t}">✨ ${RNOME[x.t]}</span>` : ''}</div><div class="v-cont num">${p + 1} de ${itens.length}</div></div>`;
-      const ant = btn('‹', () => { p = (p - 1 + itens.length) % itens.length; desenha(); }, 'icon v-seta ant', 'Figurinha anterior'), prox = btn('›', () => { p = (p + 1) % itens.length; desenha(); }, 'icon v-seta prox', 'Próxima figurinha'), fe = btn('✕', fecha, 'icon v-fecha', 'Fechar');
+    const N = itens.length, at = k => itens[((p + k) % N + N) % N];
+    const desenha = dir => {
+      const x = itens[p], velho = fundo.querySelector('.v-fig.frente');
+      const ghost = velho && dir ? velho.cloneNode(true) : null; if (ghost) { ghost.classList.add('sai', dir > 0 ? 'p' : 'v'); }
+      const atras = [2, 1].filter(k => k < N).map(k => { const y = at(k * (dir < 0 ? 1 : 1)); return `<div class="v-atras a${k}">${figHTML(y.i, 'vis', y.t)}</div>`; }).join('');
+      fundo.innerHTML = `<div class="v-cena"><div class="v-fig frente${dir ? (dir > 0 ? ' entra-p' : ' entra-v') : ' abre'}">${atras}<div class="v-topo">${figHTML(x.i, 'vis', x.t)}</div></div><div class="v-nome">${esc(MASCOTES.nome(x.i))}${x.t ? ` <span class="tag rtag ${x.t}">✨ ${RNOME[x.t]}</span>` : ''}</div><div class="v-cont num">${p + 1} de ${N}</div></div>`;
+      if (ghost) { const cena = fundo.querySelector('.v-cena'); cena.insertBefore(ghost, cena.firstChild); setTimeout(() => ghost.remove(), 520); }
+      const ant = btn('‹', () => vai(-1), 'icon v-seta ant', 'Figurinha anterior'), prox = btn('›', () => vai(1), 'icon v-seta prox', 'Próxima figurinha'), fe = btn('✕', fecha, 'icon v-fecha', 'Fechar');
       fundo.append(ant, prox, fe); if (!cfg.calmo) falar(MASCOTES.nome(x.i)); };
+    const vai = d => { p = ((p + d) % N + N) % N; desenha(d); };
     const fecha = () => { fundo.remove(); removeEventListener('keydown', tecla, true); };
-    const tecla = e => { if (e.key === 'ArrowLeft') { p = (p - 1 + itens.length) % itens.length; desenha(); } else if (e.key === 'ArrowRight') { p = (p + 1) % itens.length; desenha(); } else if (e.key === 'Escape') fecha(); };
+    const tecla = e => { if (e.key === 'ArrowLeft') vai(-1); else if (e.key === 'ArrowRight') vai(1); else if (e.key === 'Escape') fecha(); };
     addEventListener('keydown', tecla, true);
     fundo.onclick = e => { if (e.target === fundo || e.target.classList.contains('v-cena')) fecha(); };
-    let x0 = null; fundo.onpointerdown = e => { x0 = e.clientX; }; fundo.onpointerup = e => { if (x0 != null && Math.abs(e.clientX - x0) > 60) { p = (p + (e.clientX < x0 ? 1 : -1) + itens.length) % itens.length; desenha(); } x0 = null; };
-    document.body.appendChild(fundo); desenha();
+    let x0 = null; fundo.onpointerdown = e => { x0 = e.clientX; }; fundo.onpointerup = e => { if (x0 != null && Math.abs(e.clientX - x0) > 60) vai(e.clientX < x0 ? 1 : -1); x0 = null; };
+    document.body.appendChild(fundo); desenha(0);
   }
   /* inclinação 3D e brilho nas raras: mouse por cima ou giro do celular */
   (() => {
@@ -633,7 +641,7 @@
         const bloco = el('section', 'tema'); bloco.append(el('h2', '', `${esc(tema || 'Figurinhas')} <span class="tag">${c} de ${q}</span>`)); sec = el('div', 'album'); bloco.appendChild(sec); grade.appendChild(bloco);
       }
       const tem = col.includes(i), v = el('div', 'vaga' + (tem ? ' cheia' : ''), tem ? colaHTML(i, rr) : `<span class="num">${i + 1}</span>`);
-      v.dataset.i = i; if (tem) { v.onclick = () => visor(i, null); estiloCola(v, i); }
+      v.dataset.i = i; if (tem) { v.onclick = () => { const r0 = rr.find(r => MASCOTES.idx(r.id) === i); visor(i, r0 ? r0.t : null); }; estiloCola(v, i); }
       sec.appendChild(v);
     }
     const falta = temN() < total ? `Faltam ${10 - n % 10} estrelas para o próximo pacotinho.` : 'Você completou o álbum! 🏆';
