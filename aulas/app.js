@@ -831,14 +831,13 @@
       S = s; salvar(s); falar(`Vamos lá! São ${pags.length} questões.`); aula();
     };
     const comeca = btn(op.quem === 'adulto' ? 'Começar teste →' : 'Começar →', () => { if (!resumo().length) return; inicia(); }, 'big pri');
-    const NOME = primeiroNome().toUpperCase();
     corpo.append(...[
       el('h1', '', esc(t.grupo || t.nome)), t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
       grupo('tam', 'Qual tamanho?', [['normal', '📚 Completa', () => `Completa: todas as ${base().length} questões.`], ['media', '⏱ Média', () => `Média: metade das questões, total de ${qtd(base().length, 'media')}.`], ['curta', '⚡ Curta', () => `Curta: 30% das questões, total de ${qtd(base().length, 'curta')}. Ideal para dias mais cansados.`]]),
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
       t.paginas.some(precisaLapis) ? grupo('lapis', 'Tem lápis digital?', [['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.'], ['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.']]) : null,
       t.paginas.some(precisaLapis) ? grupo('traco', 'Como vai ser o traçado?', [['facil', '🙂 Fácil', 'Fácil: se a linha sair da faixa, some só o último traço.'], ['desafio', '🔥 Desafio', 'Desafio: a faixa fica mais fina e, se sair dela, apaga tudo e recomeça.']]) : null,
-      user ? grupo('quem', 'Vale como registro?', [['rafael', '👦 RAFAEL', 'RAFAEL: conta como registro. Guarda acertos, erros e estrelas.'], ['adulto', '🧪 ' + esc(NOME) + ' (teste)', 'Modo teste: não registra acertos/erros nem estrelas.']]) : null,
+      user ? grupo('quem', 'Quem vai fazer?', [['rafael', '👦 RAFA', 'RAFA: vale como registro. Guarda acertos, erros e estrelas.'], ['adulto', '🧪 TESTE', 'TESTE: para o adulto experimentar. Não grava registro nem conta estrelas.']]) : null,
       info, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big')].filter(Boolean));
     resumo();
     const sc = el('div', 'scroll'); sc.appendChild(corpo); tela(sc);
