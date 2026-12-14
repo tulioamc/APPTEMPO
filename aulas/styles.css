@@ -946,3 +946,12 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
   .tabela table{min-width:520px}
   body.adt .q.menor{font-size:18px}
 }
+/* problemas: personagens no cantinho do enunciado */
+.penun{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;width:100%}
+.penun>.q{grid-column:2}
+.pfigs{display:flex;gap:6px;align-items:flex-end}
+.pfigs:empty{width:0}
+.pfig{width:150px;height:150px;object-fit:contain;pointer-events:none;user-select:none}
+.penun>.q.menor~.pfigs .pfig,.penun .pfigs:has(~.q.menor) .pfig{width:100px;height:100px}
+@media(max-width:600px){.penun{grid-template-columns:1fr 1fr;gap:4px 8px}.penun>.q{grid-column:1/-1;grid-row:2}.pfigs{grid-row:1}.pfigs:last-child{justify-content:flex-end}.pfig{width:96px;height:96px}.penun>.q.menor~.pfigs .pfig,.penun .pfigs:has(~.q.menor) .pfig{width:72px;height:72px}}
+@media print{.pfigs{display:none}}

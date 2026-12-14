@@ -20,6 +20,15 @@
   const extenso = n => n < 20 ? NOMES[n] : n < 100 ? DEZ[Math.floor(n / 10)] + (n % 10 ? ' e ' + NOMES[n % 10] : '') : String(n);
   /* número que a página treina (para relatório e evolução) */
   const alvo = pg => ['du', 'paint', 'money', 'dictation', 'extenso'].includes(pg.tipo) ? pg.itens[0] : ['choose', 'hear'].includes(pg.tipo) ? (pg.glifos ? Number(pg.itens[0].ok) : pg.itens[0].ok) : null;
+  /* enunciado do problema com personagens no cantinho (pg.fig = ids de aulas/mascotes): metade à esquerda, metade à direita; 1 só fica à direita. Só na tela, não na impressão. */
+  const enun = (pg, cls, ui) => {
+    const q = el('div', cls, esc(pg.q));
+    if (!ui || !pg.fig || !pg.fig.length) return q;
+    const img = id => { const i = el('img', 'pfig'); i.src = 'mascotes/' + id + '.webp'; i.alt = ''; i.draggable = false; return i; };
+    const meio = Math.floor(pg.fig.length / 2), esq = el('div', 'pfigs'), dir = el('div', 'pfigs');
+    pg.fig.slice(0, meio).forEach(id => esq.appendChild(img(id))); pg.fig.slice(meio).forEach(id => dir.appendChild(img(id)));
+    const w = el('div', 'penun'); w.append(esq, q, dir); return w;
+  };
   const resposta = pg => pg.tipo === 'sum' || pg.tipo === 'problem' ? pg.itens[0].reduce((a, b) => a + b) : alvo(pg);
   /* quem faz as tarefas é sempre o Rafa: estrelas somam os registros de todas as contas (o teste do adulto nunca entra na lista) */
   const estrelas = () => sessoes.concat(outros).filter(s => !s.apagada && !s.teste && s.pg).reduce((a, s) => a + s.pg.filter(p => p.ok).length + (s.extras || 0), 0);
@@ -258,7 +267,7 @@
       box.append(el('div', 'q', esc(pg.q)), el('div', 'q', 'Resposta:'), campo('r'));
     } else if (pg.tipo === 'problem' && !A.montou) {
       /* 1º passo: montar a conta (um número em cima do outro), conferida só no Concluir */
-      box.append(el('div', 'q', esc(pg.q)), el('div', 'q menor', 'Primeiro, monte a conta:'));
+      box.append(enun(pg, 'q', ui), el('div', 'q menor', 'Primeiro, monte a conta:'));
       const g = el('div', 'monta');
       pg.itens[0].forEach((n, j) => { const l = el('div', 'mlin'), ult = j === pg.itens[0].length - 1;
         if (ult) { /* caixinha do sinal: ao tocar, abre + − × ÷ para escolher */
@@ -270,7 +279,7 @@
       g.appendChild(el('div', 'traco')); box.appendChild(g);
     } else if (pg.tipo === 'problem') {
       /* 2º passo: resolver na conta armada, com o vai um */
-      box.appendChild(el('div', 'q menor', esc(pg.q)));
+      box.appendChild(enun(pg, 'q menor', ui));
       const ns = pg.itens[0].map((_, j) => Number(A['o' + j])), arm = conteudo({ tipo: 'sum', itens: [ns.length ? ns : pg.itens[0]] }, A, retrato, ui);
       [...arm.childNodes].forEach(x => box.appendChild(x));
     } else if (pg.tipo === 'du') box.appendChild(linha(el('div', '', blocos(pg.itens[0], 250, 540)), DU('d0')));

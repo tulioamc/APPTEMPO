@@ -1,7 +1,8 @@
 /* Conteúdo das aulinhas. Cada página: {t: título, tipo, itens}. */
 (function () {
   const sums = (t, list) => { const out = []; list.forEach(s => out.push({ t, tipo: 'sum', itens: [s.split('+').map(Number)] })); return out; };
-  const prob = (q, nums) => ({ t: 'Problema', tipo: 'problem', q, itens: [nums] });
+  /* fig = personagens no cantinho (ids de aulas/mascotes): metade à esquerda, metade à direita */
+  const prob = (q, nums, fig) => ({ t: 'Problema', tipo: 'problem', q, itens: [nums], ...(fig ? { fig } : {}) });
   const soma = [].concat(
     sums('Somar', ['2+3','4+1','5+2','3+3','6+2','1+7','4+4','7+0','2+5','3+6','0+6','8+1','5+4','1+3','2+2']),
     sums('Somar 2 algarismos', ['12+15','23+41','34+25','51+36','62+17']),
@@ -13,15 +14,15 @@
     sums('Somar 4 números', ['1+4+2+1','2+2+3+1','3+1+1+2','4+2+1+2']),
     sums('4 números com reserva', ['4+5+3+2','6+4+2+3','7+3+5+1','5+5+4+2']),
     [
-      prob('João tinha 3 maçãs e ganhou 4 laranjas. Quantas frutas ele tem?', [3, 4]),
-      prob('Ana tinha 23 figurinhas e ganhou 14. Quantas ela tem agora?', [23, 14]),
-      prob('A escola tem 142 meninos e 135 meninas. Quantos alunos são?', [142, 135]),
-      prob('Pedro tinha 8 carrinhos e ganhou 5. Quantos carrinhos ele tem?', [8, 5]),
-      prob('Bia leu 27 páginas ontem e 18 hoje. Quantas páginas ela leu?', [27, 18]),
-      prob('Na mesa há 2 copos, 3 pratos e 4 colheres. Quantos objetos são?', [2, 3, 4]),
-      prob('Lia comeu 7 uvas, depois 5 e depois 4. Quantas uvas ela comeu?', [7, 5, 4]),
-      prob('No parque há 3 cães, 2 gatos, 1 pato e 2 pássaros. Quantos bichos são?', [3, 2, 1, 2]),
-      prob('Davi juntou 6, 5, 3 e 4 moedas. Quantas moedas ele juntou?', [6, 5, 3, 4])
+      prob('Amy pegou 3 maçãs e 4 laranjas. Quantas frutas ela pegou?', [3, 4], ['amy']),
+      prob('Sonic tinha 23 anéis. Pegou mais 14. Quantos anéis ele tem agora?', [23, 14], ['sonic-1']),
+      prob('Robotnik fez 142 robôs grandes e 135 robôs pequenos. Quantos robôs ele fez?', [142, 135]),
+      prob('Knuckles quebrou 8 pedras. Depois quebrou mais 5. Quantas pedras ele quebrou?', [8, 5], ['knuckles-1']),
+      prob('Sonic deu 27 voltas na pista. Metal Sonic deu 18. Quantas voltas eles deram juntos?', [27, 18], ['sonic-2']),
+      prob('Na oficina do Tails há 2 aviões, 3 carros e 4 robôs. Quantos brinquedos são?', [2, 3, 4], ['tails-1']),
+      prob('Shadow pegou 7 anéis, depois 5 e depois 4. Quantos anéis ele pegou?', [7, 5, 4], ['shadow-1']),
+      prob('Sonic e Tails acharam 3 esmeraldas, 2 escudos, 1 mola e 2 anéis. Quantas coisas eles acharam?', [3, 2, 1, 2], ['sonic-3', 'tails-1']),
+      prob('Sonic pegou 6 anéis, Tails 5, Knuckles 3 e Amy 4. Quantos anéis eles pegaram juntos?', [6, 5, 3, 4], ['sonic-1', 'knuckles-2', 'amy', 'tails-2'])
     ]);
   const n = [];
   const P = (t, tipo, itens, extra) => n.push(Object.assign({ t, tipo, itens }, extra));
