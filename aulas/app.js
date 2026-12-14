@@ -758,11 +758,12 @@
   function preparar(t, opIn) {
     const op = { ...(opIn || { modo: 'aula', assist: 'sozinho', lapis: 'nao', tam: 'normal', dica: 'sim', quem: 'rafael', rit: 'sim', traco: 'facil' }) };
     const corpo = el('div', 'wrap');
+    const redesenha = [];
     const grupo = (k, titulo, ops) => {
       const g = el('div', 'opcao'), seg = el('div', 'seg'), exp = el('div', 'expl');
       g.append(el('h3', '', titulo), seg, exp);
-      const desenha = () => { seg.innerHTML = ''; exp.innerHTML = ''; ops.forEach(([v, l, x]) => { const b = btn(l, () => { op[k] = v; desenha(); resumo(); if (k === 'quem') comeca.textContent = op.quem === 'adulto' ? 'Começar teste →' : 'Começar →'; }, op[k] === v ? 'on' : ''); seg.appendChild(b); exp.appendChild(el('div', op[k] === v ? 'sel' : '', typeof x === 'function' ? x() : x)); }); };
-      desenha(); return g;
+      const desenha = () => { seg.innerHTML = ''; exp.innerHTML = ''; ops.forEach(([v, l, x]) => { const b = btn(l, () => { op[k] = v; redesenha.forEach(f => f()); resumo(); if (k === 'quem') comeca.textContent = op.quem === 'adulto' ? 'Começar teste →' : 'Começar →'; }, op[k] === v ? 'on' : ''); seg.appendChild(b); exp.appendChild(el('div', op[k] === v ? 'sel' : '', typeof x === 'function' ? x() : x)); }); };
+      desenha(); redesenha.push(desenha); return g;
     };
     const FR = { normal: 1, media: .5, curta: .3 }, qtd = (m, tam) => Math.max(1, Math.round(m * (FR[tam] || 1)));
     const espalha = (l, tam) => { const k = qtd(l.length, tam); if (k >= l.length) return l; const out = []; for (let j = 0; j < k; j++) out.push(l[Math.floor((j + .5) * l.length / k)]); return out; };
