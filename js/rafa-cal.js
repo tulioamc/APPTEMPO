@@ -191,12 +191,13 @@ function rcCompModal(c0) {
   const verH = () => { const dt = l.box.querySelector('#rcc-dt').checked; l.box.querySelectorAll('[data-rcc-h]').forEach(f => { f.hidden = dt; }); };
   l.box.addEventListener('input', avisar); l.box.addEventListener('change', () => { verH(); avisar(); }); verH(); avisar();
   setTimeout(() => l.box.querySelector('#rcc-t')?.focus(), 30);
-  l.box.addEventListener('click', async (e) => { const b = e.target.closest('[data-rcc]'); if (!b) return;
-    if (b.dataset.rcc === 'del') { if (!(await confirmBox({ title: 'Apagar este compromisso?', body: c.titulo, ok: 'Apagar', danger: true }))) return; db.setSetting('rafaComp', rcComps().filter(x => x.id !== c.id)); l.close(); db.emit(); return; }
+  let feito = false;   /* um clique a mais em Salvar/Apagar não cria nem apaga de novo */
+  l.box.addEventListener('click', async (e) => { const b = e.target.closest('[data-rcc]'); if (!b || feito) return;
+    if (b.dataset.rcc === 'del') { if (!(await confirmBox({ title: 'Apagar este compromisso?', body: c.titulo, ok: 'Apagar', danger: true })) || feito) return; feito = true; db.setSetting('rafaComp', rcComps().filter(x => x.id !== c.id)); l.close(); db.emit(); return; }
     const x = lei(); if (!x.titulo) { l.box.querySelector('#rcc-t').focus(); return toast('Dê um título ao compromisso.'); }
     if (x.diaTodo) { x.ini = '00:00'; x.fim = '23:59'; }
     if (!x.dia || rcHora(x.ini) == null || rcHora(x.fim) == null || rcHora(x.fim) <= rcHora(x.ini)) return toast('Confira o dia e os horários (o fim depois do começo).');
-    const l2 = rcComps(); db.setSetting('rafaComp', novo ? [...l2, { ...x, id: uid() }] : l2.map(k => k.id === c.id ? { ...k, ...x } : k)); l.close(); db.emit(); });
+    feito = true; const l2 = rcComps(); db.setSetting('rafaComp', novo ? [...l2, { ...x, id: uid() }] : l2.map(k => k.id === c.id ? { ...k, ...x } : k)); l.close(); db.emit(); });
 }
 ACTIONS['rc-comp-novo'] = (el) => rcCompModal({ dia: el.dataset.day || ymd(new Date()), ini: el.dataset.ini || '08:00', fim: el.dataset.fim || '09:00', quem: el.dataset.quem || '' });
 ACTIONS['rc-comp-edit'] = (el) => { const c = rcComps().find(x => x.id === el.dataset.id); if (c) rcCompModal(c); };
@@ -510,11 +511,19 @@ function rcPaineisHTML(ym) {
 /* ---------- tela própria: Calendário Rafa (menu Filho) ---------- */
 ACTIONS['rc-dia'] = (el) => {
   const iso = el.dataset.day; const [y, m, d] = iso.split('-').map(Number);
-  openLayer({ html: `<div class="dh"><h2>${esc(`${RF_WD[rafaWd(y, m, d)]}, ${d} de ${RF_MES[m - 1]} de ${y}`)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+  /* V3.04.90: janela "ao vivo": criar, editar ou apagar um compromisso redesenha a lista na hora (sem fechar e reabrir). O que já foi escolhido e ainda não salvo continua (morph em segundo plano). */
+  const l = openLayer({ render: () => `<div class="dh"><h2>${esc(`${RF_WD[rafaWd(y, m, d)]}, ${d} de ${RF_MES[m - 1]} de ${y}`)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db"><div class="small muted">Dorme com: <b>${esc(RF_NOME[rafaQuem(iso)] || 'sem marcação')}</b> <span class="faint">(muda em Dias de Rafa)</span></div>${rcDiaHTML(iso)}</div>
     <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-act="rc-dia-salvar" data-day="${iso}">Salvar</button></div>` });
+  l.live = true; l.box.classList.add('rc-dia-modal');
+  /* escolhas ainda não salvas (quem leva, horário só neste dia) voltam depois de cada redesenho */
+  const pend = {}; const chave = (el) => { const bl = el.closest('.rc-dbl'); return bl ? `${bl.dataset.fonte}|${bl.dataset.id}|${el.classList.contains('rc-qd') ? 'q' : el.dataset.f}` : null; };
+  const guarda = (e) => { const el = e.target; if (!el.matches || !el.matches('.rc-qd, .rc-dh')) return; const k = chave(el); if (k) pend[k] = el.value; };
+  l.box.addEventListener('change', guarda); l.box.addEventListener('input', guarda);
+  const r0 = l.refresh; l.refresh = (...a) => { r0(...a);
+    l.box.querySelectorAll('.rc-qd, .rc-dh').forEach(el => { const k = chave(el); if (k && k in pend && el.value !== pend[k]) { el.value = pend[k]; if (el.classList.contains('rc-qd')) el.dispatchEvent(new Event('change', { bubbles: true })); } }); };
 };
-ACTIONS['rc-dia-salvar'] = (el) => { rcDiaSalvar(el.dataset.day); document.querySelector('[data-act="close-layer"]')?.click(); db.emit(); };
+ACTIONS['rc-dia-salvar'] = (el) => { rcDiaSalvar(el.dataset.day); const ly = layers.find(x => x.box.contains(el)); if (ly) ly.close(); else document.querySelector('[data-act="close-layer"]')?.click(); db.emit(); };
 ACTIONS['rc-ocorrencia-apagar'] = async (el) => {
   const dia = el.dataset.day, id = el.dataset.id;
   const ocorrencia = rcDemandas(dia).find(d => d.fonte === 'r' && d.id === id && !d.auto);
@@ -522,7 +531,8 @@ ACTIONS['rc-ocorrencia-apagar'] = async (el) => {
   if (!(await confirmBox({ title: 'Apagar só neste dia?', body: `${ocorrencia.titulo} · ${fmtDate(dia)}. A rotina continua nos outros dias.`, ok: 'Apagar', danger: true }))) return;
   const ocultos = { ...(db.setting('rafaRotOcultos', {}) || {}), [dia + '|' + id]: true };
   db.setSetting('rafaRotOcultos', ocultos);
-  document.querySelector('[data-act="close-layer"]')?.click();
+  /* a janela do dia fica aberta e tira a ocorrência na hora (ao vivo) */
+  if (!layers.some(x => x.live && x.box.classList.contains('rc-dia-modal'))) document.querySelector('[data-act="close-layer"]')?.click();
   db.emit();
 };
 RC.vista = null; RC.dia = null;
