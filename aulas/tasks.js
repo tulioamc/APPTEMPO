@@ -123,7 +123,8 @@
     { id: 'mat', nome: 'MATEMÁTICA', tarefas: [
       T('m1p1', 'Tarefa 1 · Somar', 'Parte 1', 'Somas simples, 2 e 3 algarismos', soma.slice(0, 25)),
       T('m1p2', 'Tarefa 1 · Somar', 'Parte 2', 'Somas com reserva (vai um)', soma.slice(25, 45)),
-      T('m1p3', 'Tarefa 1 · Somar', 'Parte 3', '3 e 4 números e problemas', soma.slice(45)),
+      T('m1p3', 'Tarefa 1 · Somar', 'Parte 3', 'Somar 3 e 4 números', soma.slice(45).filter(pg => pg.tipo !== 'problem')),
+      T('m1p4', 'Tarefa 1 · Somar', 'Parte 4', 'Problemas com Sonic e amigos', soma.slice(45).filter(pg => pg.tipo === 'problem')),
       T('m2', 'Tarefa 2 · 12, 20 e 21', 'Atividade completa', 'Contar, pintar, ouvir, ligar, dinheiro e ditado', n),
       T('m3p1', 'Tarefa 3 · 13 e 30 até 19 e 90', 'Parte 1', 'Contar, pintar e escolher', m.slice(0, 16)),
       T('m3p2', 'Tarefa 3 · 13 e 30 até 19 e 90', 'Parte 2', 'Ouvir, ligar, dinheiro e ditado', m.slice(16)),
@@ -141,7 +142,7 @@
     mat: [
       { nome: 'Números', icone: '🔢', sub: 'Dezenas, números trocados e leitura', subs: [{ nome: '', ids: ['m2', 'm3p1', 'm3p2', 'm10', 'mdp1', 'mdp2'] }] },
       { nome: 'Caligrafia', icone: '✏️', sub: 'Traçado e escrita dos algarismos', subs: [{ nome: '', ids: ['mtr', 'mq1', 'mq2'] }] },
-      { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1p1', 'm1p2', 'm1p3'] }, { nome: 'Subtração', ids: [] }, { nome: 'Multiplicação', ids: [] }] }
+      { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1p1', 'm1p2', 'm1p3', 'm1p4'] }, { nome: 'Subtração', ids: [] }, { nome: 'Multiplicação', ids: [] }] }
     ]
   };
 })();
