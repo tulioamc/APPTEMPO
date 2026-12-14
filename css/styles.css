@@ -6317,17 +6317,18 @@ html.v3 .project-drawer .tkd-grid .tkd-herda { font-size:24px; }
 html.v3 .project-drawer .tk-det .tkd-sec { max-width:1320px; }
 @media (max-width: 860px) { html.v3 .project-drawer .tkd-grid .tkd-herda { font-size:inherit; } }
 /* V3.04.85 (Tulio): na linha da tarefa, status · previsto · trabalhado lado a lado e maiores, com o texto no tamanho do
-   nome da tarefa (24px no desenho da gaveta). Previsto vem antes de trabalhado. */
+   nome da tarefa (24px no desenho da gaveta). Previsto vem antes de trabalhado.
+   V3.04.91 (Tulio): só na tela de Tarefas (.pd-embed), onde há espaço; a gaveta do lado volta ao desenho antigo. */
 @media (min-width:861px) {
-  html.v3 .project-drawer .tk-l { grid-template-columns:minmax(0,1fr) 170px 472px 188px 88px !important; }
-  html.v3 .project-drawer .tk:not(.sub) > .tk-l > .tk-tempo:not(.sub-t) { flex-direction:row !important; align-items:center; gap:12px !important; }
-  html.v3 .project-drawer .tk-tempo .tk-t2 { order:1; }
-  html.v3 .project-drawer .tk-tempo .tk-t1 { order:2; }
-  html.v3 .project-drawer .tk:not(.sub) .tk-t1, html.v3 .project-drawer .tk:not(.sub) .tk-t2 { width:218px !important; height:46px !important; min-height:46px !important; padding:0 0 0 6px !important; gap:10px !important; }
-  html.v3 .project-drawer .tk:not(.sub) .tk-t1 b, html.v3 .project-drawer .tk:not(.sub) .tk-t2 b, html.v3 .project-drawer .tk:not(.sub) .tk-t2 input.tk-prev { width:76px !important; min-width:76px !important; max-width:76px !important; height:34px !important; font:700 22px/34px Sora, var(--font-ui), sans-serif !important; letter-spacing:-.3px; }
-  html.v3 .project-drawer .tk:not(.sub) .tk-t1 i, html.v3 .project-drawer .tk:not(.sub) .tk-t2 i { font:500 19px/1 Sora, var(--font-ui), sans-serif !important; }
-  html.v3 .project-drawer .tk-reuniao .tk-t1 { width:218px !important; }
-  html.v3 .project-drawer .tk:not(.sub) > .tk-l > .tk-st .combo-btn .tag { min-height:46px !important; padding:0 20px !important; font:500 22px/46px Sora, var(--font-ui), sans-serif !important; }
+  html.v3 .project-drawer.pd-embed .tk-l { grid-template-columns:minmax(0,1fr) 170px 472px 188px 88px !important; }
+  html.v3 .project-drawer.pd-embed .tk:not(.sub) > .tk-l > .tk-tempo:not(.sub-t) { flex-direction:row !important; align-items:center; gap:12px !important; }
+  html.v3 .project-drawer.pd-embed .tk-tempo .tk-t2 { order:1; }
+  html.v3 .project-drawer.pd-embed .tk-tempo .tk-t1 { order:2; }
+  html.v3 .project-drawer.pd-embed .tk:not(.sub) .tk-t1, html.v3 .project-drawer.pd-embed .tk:not(.sub) .tk-t2 { width:218px !important; height:46px !important; min-height:46px !important; padding:0 0 0 6px !important; gap:10px !important; }
+  html.v3 .project-drawer.pd-embed .tk:not(.sub) .tk-t1 b, html.v3 .project-drawer.pd-embed .tk:not(.sub) .tk-t2 b, html.v3 .project-drawer.pd-embed .tk:not(.sub) .tk-t2 input.tk-prev { width:76px !important; min-width:76px !important; max-width:76px !important; height:34px !important; font:700 22px/34px Sora, var(--font-ui), sans-serif !important; letter-spacing:-.3px; }
+  html.v3 .project-drawer.pd-embed .tk:not(.sub) .tk-t1 i, html.v3 .project-drawer.pd-embed .tk:not(.sub) .tk-t2 i { font:500 19px/1 Sora, var(--font-ui), sans-serif !important; }
+  html.v3 .project-drawer.pd-embed .tk-reuniao .tk-t1 { width:218px !important; }
+  html.v3 .project-drawer.pd-embed .tk:not(.sub) > .tk-l > .tk-st .combo-btn .tag { min-height:46px !important; padding:0 20px !important; font:500 22px/46px Sora, var(--font-ui), sans-serif !important; }
 }
 
 /* V3.04.89 — Gaveta do projeto: abas Tempo, Visão geral, Ajustes, Financeiro e Histórico na escala da aba Tarefas
