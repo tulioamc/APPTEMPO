@@ -59,6 +59,13 @@
   /* junta o álbum do aparelho com o da nuvem sem nunca perder figurinha */
   const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); const ab = [a.abertos, b.abertos].filter(x => x != null); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, ...(ab.length ? { abertos: Math.max(...ab) } : {}), updated: Math.max(a.updated || 0, b.updated || 0) }; };
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(sessoes)); } catch (e) { status = 'Memória do aparelho cheia'; } };
+  /* teste do adulto: não entra nos registros do Rafa, mas vai para aulas_testes (só o admin lê; RLS no banco) */
+  function enviaTeste(s) {
+    if (!s || !s.teste || s.enviado || !sb || !user) return;
+    const t = tarefaS(s); if (!t) return; const c = conta(s, t); if (!(c.ok + c.no + c.meio)) return;
+    s.enviado = 1; const d = Object.assign({}, s, { fimTeste: Date.now(), autor: nomeUser() });
+    sb.from('aulas_testes').insert({ id: s.id, user_id: user.id, autor: nomeUser(), dados: d }).then(r => { if (r.error) { s.enviado = 0; console.warn('teste não enviado', r.error.message); } });
+  }
   function salvar(s) {
     s.updated = Date.now();
     if (s.teste) return; // teste do adulto: não grava nada
@@ -891,7 +898,7 @@
     const wrap = el('div', 'aula'), top = el('div', 'top'), area = el('div', 'area'), stage = el('div', 'stage'), tools = el('div', 'tools');
     const relogio = el('b', 'num', tempo(P.s)); relogio.dataset.tip = 'Tempo nesta questão';
     const N = t.paginas.length, marcas = Array.from({ length: Math.floor((N - 1) / 10) }, (_, j) => `<s style="left:${(j + 1) * 10 / N * 100}%"></s>`).join('');
-    top.append(btn('✕', () => { salvar(S); inicio(); }, 'icon', S.teste ? 'Sair do teste' : 'Sair (o que foi feito fica guardado)'), btn('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>', () => {
+    top.append(btn('✕', () => { salvar(S); enviaTeste(S); inicio(); }, 'icon', S.teste ? 'Sair do teste' : 'Sair (o que foi feito fica guardado)'), btn('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>', () => {
         /* cancelar a tarefa e apagar o registro: pergunta 2 vezes */
         if (!confirm('Cancelar esta tarefa e APAGAR o registro dela?')) return;
         if (!confirm('Tem certeza? O que ele fez nesta tarefa será apagado e não dá para desfazer.')) return;
@@ -1107,7 +1114,7 @@
 
   function fim() {
     const s = S, ganhou = s.pg.filter(p => p.ok).length + (s.extras || 0);
-    if (s.teste) return pagina(el('h1', '', '🧪 Teste terminado'), el('div', 'q menor', `${ganhou} acertos de primeira. Nada foi guardado no registro e nenhuma estrela foi contada.`), btn('Voltar ao começo', inicio, 'big pri'));
+    if (s.teste) { s.terminou = 1; enviaTeste(s); return pagina(el('h1', '', '🧪 Teste terminado'), el('div', 'q menor', `${ganhou} acertos de primeira. Não entrou nos registros do Rafa e nenhuma estrela foi contada.`), btn('Voltar ao começo', inicio, 'big pri')); }
     /* na prova os pacotinhos ficam para o fim; depois vem o convite para colar */
     abrePacotes(() => {
       const pend = paraColar().length;
@@ -1270,6 +1277,26 @@
     };
     carrega(); return sec;
   }
+  /* testes dos adultos: só o administrador (Tulio) vê; o banco também só deixa o admin ler */
+  function painelTestes() {
+    const corpo = el('div', 'regs testes', '<div class="leg">Carregando...</div>');
+    const sec = secao('g-testes', '🧪 Testes dos adultos', 'Quem testou as tarefas no modo TESTE. Não entra nos relatórios do Rafa nem conta estrelas. Só você vê esta parte.', corpo);
+    const carrega = async () => {
+      const r = await sb.from('aulas_testes').select('id,autor,dados,criado_em').order('criado_em', { ascending: false }).limit(300);
+      corpo.innerHTML = '';
+      if (r.error) { corpo.appendChild(el('div', 'leg', 'Não consegui carregar os testes: ' + esc(r.error.message))); return; }
+      if (!r.data.length) { corpo.appendChild(el('div', 'leg', 'Nenhum teste ainda.')); return; }
+      corpo.innerHTML = '<div class="reg cab"><span>Data e hora</span><span class="r">Acertos</span><span class="r">Erros</span><span>Quem · tarefa</span><span></span></div>';
+      r.data.forEach(x => {
+        const s = x.dados || {}, t = tarefaS(s), c = t && s.pg ? conta(s, t) : { ok: 0, no: 0, meio: 0 }, resp = c.ok + c.no + c.meio, nm = t ? (t.grupo ? t.grupo + ' · ' : '') + t.nome : (s.nome || 'Tarefa');
+        const linha = el('div', 'reg');
+        linha.innerHTML = `<span class="num">${new Date(s.inicio || x.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span><span class="r ok num">✓ ${c.ok}</span><span class="r no num">✗ ${c.no + c.meio}</span><span class="tags"><span class="tag quem">${esc(x.autor || s.autor || '?')}</span> ${esc(nm)} <small>${resp} de ${(s.pg || []).length} respondidas${s.terminou ? '' : ' · parou no meio'}</small></span>`;
+        const ap = btn('Apagar', async () => { if (!confirm('Apagar este teste?')) return; await sb.from('aulas_testes').delete().eq('id', x.id); carrega(); }, 'sm danger');
+        linha.appendChild(ap); corpo.appendChild(linha);
+      });
+    };
+    carrega(); return sec;
+  }
   function painelSugestoes() {
     const corpo = el('div', 'sug-lista', '<div class="leg">Carregando...</div>');
     const sec = secao('g-sug', admin ? '💡 Sugestões de melhoria' : '💡 Minhas sugestões', admin ? 'As de outras pessoas ficam em "Para aprovar" até você publicar no banco. As suas já entram direto no banco.' : 'O que você sugeriu. Quando o Tulio aprovar, entra no banco de sugestões.', corpo);
@@ -1342,7 +1369,7 @@
     const login = el('div', 'panel');
     if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
     if (user) login.lastChild.append(btn('Sair da conta', async () => { persist(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
-    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, painelAnalise(an), painelHorario(lista), secAtiv,
+    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, painelAnalise(an), painelHorario(lista), secAtiv, sb && user && admin ? painelTestes() : null,
       sb && user ? painelAtividades() : null, sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
   /* impressão em preto e branco de uma tarefa inteira */

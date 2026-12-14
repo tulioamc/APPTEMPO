@@ -331,6 +331,8 @@ body.calmo .saco *{transition-duration:.2s!important;transition-delay:0s!importa
 .reg .r{text-align:right}
 .reg .nota{font-weight:700;font-size:15px}
 @media(max-width:600px){.btn.tarefa{grid-template-columns:1fr 44px 44px 28px}.btn.tarefa .mbar{display:none}.reg{grid-template-columns:1fr 44px 44px 40px}.reg .tags{grid-column:1/-1}.reg.cab span:last-child{display:none}}
+.regs.testes{padding-left:0}.testes .reg{grid-template-columns:130px 60px 60px 1fr auto}.testes .reg small{color:var(--fg-3)}
+@media(max-width:600px){.testes .reg{grid-template-columns:1fr 44px 44px auto}.testes .reg .tags{grid-column:1/-1;grid-row:2}.testes .reg.cab span:nth-child(4){display:none}}
 /* tempo por questão */
 .tbar{display:flex;align-items:flex-end;gap:3px;height:140px;padding-top:6px}
 .tb{flex:1;min-width:6px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:2px;border-radius:6px}
