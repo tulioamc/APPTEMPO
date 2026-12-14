@@ -416,7 +416,7 @@
   /* a figurinha com o efeito: a camada .fx usa a própria imagem como máscara, então só brilha no desenho */
   const BRI = [[12, 18, 0], [78, 12, .6], [22, 62, 1.2], [84, 58, .3], [50, 8, 1.7], [60, 80, .9], [8, 85, 1.4], [92, 30, 2]];
   /* ecos: cópias da MESMA animação, atrasadas alguns quadros e tingidas (holo: ciano 2 quadros, magenta 4) */
-  const ECOS = { holo: [['ciano', 2], ['magenta', 4]], ouro: [['amarelo', 2], ['laranja', 4]], prata: [['branco', 2], ['azulado', 4]] };
+  const ECO2 = [['ciano', 2], ['magenta', 4]], ECOS = { holo: ECO2, ouro: ECO2, prata: ECO2 };
   const comFx = (i, t) => { if (!t) return MASCOTES.html(i);
     const anim = MASCOTES.anim(i), fd = MASCOTES.fd(i);
     const ecos = anim ? ECOS[t].slice().reverse().map(([c, q]) => `<img class="eco ${c}" alt="" data-src="${MASCOTES.src(i)}" data-atraso="${q * fd}">`).join('') : '';
