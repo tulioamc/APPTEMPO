@@ -33,6 +33,7 @@
   let meuNome = '', membro = false, negado = false, ident = Promise.resolve(), quemFaz = null, pausado = false, sugAberta = false; // quemFaz: 'rafael' | 'adulto' (pergunta a cada login)
   let outros = [], outrosOk = false, admin = false, verTodos = true; // área do adulto abre no "Geral"; "Meus registros" é opcional // outros = registros das outras contas (só leitura; o administrador pode mudar e apagar)
   /* álbum de figurinhas: um registro por conta em aulas_sessoes (id = id da conta, dados.tipo = 'album'), fora da lista de sessões */
+  let albPronto = false; /* com login: só mexe no álbum (pacotinhos, colar) depois de baixar o da nuvem */
   let alb = null, albOutros = []; // albOutros = álbuns gravados pelas outras contas; tudo é juntado num só
   const KEYA = () => 'aulas.album' + (user ? '.' + user.id : '');
   const loadAlb = () => { try { return JSON.parse(localStorage.getItem(KEYA())); } catch (e) { return null; } };
@@ -44,7 +45,7 @@
   const normAlb = a => { if (!a) return null; if (a.v === 2) return a; const tem = [], col = []; for (let i = 0; i < (a.abertas || 0); i++) if (ANTIGA[i]) tem.push(ANTIGA[i]); (a.coladas || []).forEach(i => { if (ANTIGA[i]) { col.push(ANTIGA[i]); if (!tem.includes(ANTIGA[i])) tem.push(ANTIGA[i]); } }); return { tipo: 'album', v: 2, tem, col, updated: a.updated || 0, mig: a.mig }; };
   const migraAlb = a => { a = normAlb(a); const g = Math.floor(estrelas() / 10); for (let i = 0; i < g && i < ANTIGA.length; i++) { if (!a.tem.includes(ANTIGA[i])) a.tem.push(ANTIGA[i]); if (!a.col.includes(ANTIGA[i])) a.col.push(ANTIGA[i]); } return a; };
   /* junta o álbum do aparelho com o da nuvem sem nunca perder figurinha */
-  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, updated: Math.max(a.updated || 0, b.updated || 0) }; };
+  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); const ab = [a.abertos, b.abertos].filter(x => x != null); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, ...(ab.length ? { abertos: Math.max(...ab) } : {}), updated: Math.max(a.updated || 0, b.updated || 0) }; };
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(sessoes)); } catch (e) { status = 'Memória do aparelho cheia'; } };
   function salvar(s) {
     s.updated = Date.now();
@@ -95,15 +96,16 @@
       if (local && local.mig && !albR && !albOutros.length) novo.mig = 1;
       if (!albR && novo.mig) novo = migraAlb(novo); // primeira vez desta conta: o que ele já tinha entra colado
       delete novo.mig;
-      const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col, albR.raras || []]) !== JSON.stringify([novo.tem, novo.col, novo.raras || []]);
+      const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col, albR.raras || [], albR.abertos]) !== JSON.stringify([novo.tem, novo.col, novo.raras || [], novo.abertos]);
       alb = novo; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {}
       if (mudou) { const r = await sb.from('aulas_sessoes').upsert({ id: user.id, user_id: user.id, dados: alb, updated_at: new Date(alb.updated || Date.now()).toISOString() }); if (r.error) { status = 'Não consegui salvar o álbum: ' + r.error.message; return; } }
     }
+    if (!albPronto) { albPronto = true; if (window.__albEspera) { const f = window.__albEspera; window.__albEspera = null; f(); } }
     status = 'Salvo na nuvem'; persist(); return true;
   }
   /* troca de conta: carrega a lista dessa pessoa (e adota o que foi feito sem conta neste aparelho) */
   function usar(u) {
-    user = u || null; KEY = user ? KEY0 + '.' + user.id : KEY0; sessoes = load(); alb = null; albOutros = []; outros = []; outrosOk = false; admin = false; verTodos = true;
+    user = u || null; KEY = user ? KEY0 + '.' + user.id : KEY0; sessoes = load(); alb = null; albPronto = !u; albOutros = []; outros = []; outrosOk = false; admin = false; verTodos = true;
     quemFaz = null; meuNome = ''; membro = false; negado = false;
     ident = user ? sb.from('aulas_pessoas').select('nome,admin').eq('user_id', user.id).maybeSingle().then(r => { if (r.data) { membro = true; admin = !!r.data.admin; meuNome = r.data.nome; } else if (!r.error) negado = true; }, () => {}) : Promise.resolve();
     if (user) {
@@ -409,12 +411,14 @@
   /* ---------- figurinhas: 1 pacotinho a cada 10 estrelas; corta o saquinho, comemora e cola no álbum no fim ---------- */
   const ganhas = () => Math.floor(estrelas() / 10);
   /* quem já tinha amigos antes do álbum: esses já entram abertos e colados */
-  const figs = () => { if (!alb || alb.v !== 2) { alb = normAlb(alb || loadAlb()) || migraAlb({ tipo: 'album', v: 2, mig: 1, tem: [], col: [] }); salvaAlb(); } return alb; };
+  const figs = () => { if (user && !albPronto && !alb) return normAlb(loadAlb()) || { tipo: 'album', v: 2, tem: [], col: [] }; if (!alb || alb.v !== 2) { alb = normAlb(alb || loadAlb()) || migraAlb({ tipo: 'album', v: 2, mig: 1, tem: [], col: [] }); salvaAlb(); } return alb; };
   const posicoes = ids => ids.map(id => MASCOTES.idx(id)).filter(i => i >= 0).sort((a, b) => a - b);
   const temN = () => posicoes(figs().tem).length;
   const coladas = () => posicoes(figs().col);
   const doadas = () => (figs().raras || []).filter(r => r.nova).length; /* figurinhas que vieram de brinde junto com uma rara */
-  const paraAbrir = () => Math.max(0, Math.min(MASCOTES.total, ganhas()) - (temN() - doadas()));
+  /* pacotinhos: conta quantos já foram abertos (fica no álbum e, juntando aparelhos, vale o maior). Antes contava pelas figurinhas que ele tem, e os brindes das raras bagunçavam a conta. */
+  const pacAbertos = () => { const a = figs(); return a.abertos != null ? a.abertos : temN(); };
+  const paraAbrir = () => (user && !albPronto) ? 0 : Math.max(0, Math.min(MASCOTES.total, ganhas()) - pacAbertos());
   const paraColar = () => { const c = coladas(); return posicoes(figs().tem).filter(i => !c.includes(i)); };
   /* figurinhas RARAS: a cada 3 figurinhas ganhas vem uma rara (ouro, prata, holográfica) de uma que ele já colou e que tem fundo transparente; cola por cima da normal */
   const RARAS = ['ouro', 'prata', 'holo'], RNOME = { ouro: 'Rara – Ouro', prata: 'Especial – Prata', holo: 'Ultra rara – Holográfica' };
@@ -584,7 +588,7 @@
     };
     function corta() {
       if (cortado) return; cortado = true; clearTimeout(ajudaT); speechSynthesis && speechSynthesis.cancel();
-      const fa = figs(); if (!fa.tem.includes(MASCOTES.id(k))) fa.tem.push(MASCOTES.id(k));
+      const fa = figs(); fa.abertos = pacAbertos() + 1; if (!fa.tem.includes(MASCOTES.id(k))) fa.tem.push(MASCOTES.id(k));
       /* a cada 3 figurinhas, a do PRÓPRIO pacotinho já vem especial (antes a rara era criada só ao abrir o álbum e aparecia do nada) */
       fa.raras = fa.raras || []; if (fa.raras.length < Math.floor((posicoes(fa.tem).length - doadas()) / 3)) { const j = fa.raras.length; tRara = RARAS[j % 3]; fa.raras.push({ id: MASCOTES.id(k), t: tRara, n: j }); }
       salvaAlb();
@@ -668,6 +672,7 @@
   })();
   function album(voltar) {
     voltar = voltar || inicio;
+    if (user && !albPronto) { window.__albEspera = () => album(voltar); pagina(topoVolta(voltar), el('h1', '', '📒 Meu álbum'), el('div', 'q menor', '☁️ Buscando as figurinhas do Rafa na nuvem…'), el('div', 'sobre', 'Precisa de internet. Assim que chegarem, o álbum abre sozinho.'), btn('← Voltar', () => { window.__albEspera = null; voltar(); }, 'big')); sync(); return; }
     const novasRaras = garanteRaras(), total = MASCOTES.total, n = estrelas(), pend = paraColar(), col = coladas(), rr = raras();
     /* uma seção por tema; os números seguem a lista, então ficam em sequência dentro de cada tema */
     const grade = el('div', 'album-temas');
