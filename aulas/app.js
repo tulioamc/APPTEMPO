@@ -415,7 +415,15 @@
   }
   /* a figurinha com o efeito: a camada .fx usa a própria imagem como máscara, então só brilha no desenho */
   const BRI = [[12, 18, 0], [78, 12, .6], [22, 62, 1.2], [84, 58, .3], [50, 8, 1.7], [60, 80, .9], [8, 85, 1.4], [92, 30, 2]];
-  const comFx = (i, t) => t ? `<div class="rwrap"><div class="fx ${t}"></div>${MASCOTES.html(i)}<div class="fx2 ${t}" style="-webkit-mask-image:url('${MASCOTES.img(i)}');mask-image:url('${MASCOTES.img(i)}')"></div>${BRI.map(([x, y, d], k) => `<i class="bri b${k % 3}" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join('')}</div>` : MASCOTES.html(i);
+  /* ecos: cópias da MESMA animação, atrasadas alguns quadros e tingidas (holo: ciano 2 quadros, magenta 4) */
+  const ECOS = { holo: [['ciano', 2], ['magenta', 4]], ouro: [['amarelo', 2], ['laranja', 4]], prata: [['branco', 2], ['azulado', 4]] };
+  const comFx = (i, t) => { if (!t) return MASCOTES.html(i);
+    const anim = MASCOTES.anim(i), fd = MASCOTES.fd(i);
+    const ecos = anim ? ECOS[t].slice().reverse().map(([c, q]) => `<img class="eco ${c}" alt="" data-src="${MASCOTES.src(i)}" data-atraso="${q * fd}">`).join('') : '';
+    const brilho = anim ? '' : `<div class="fx2 ${t}" style="-webkit-mask-image:url('${MASCOTES.img(i)}');mask-image:url('${MASCOTES.img(i)}')"></div>`;
+    return `<div class="rwrap"><div class="fx ${t}"></div>${ecos}${MASCOTES.html(i)}${brilho}${BRI.map(([x, y, d], k) => `<i class="bri b${k % 3}" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join('')}</div>`; };
+  /* os ecos começam a tocar depois: o atraso fica constante e a animação sai "arrastando" */
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; (n.matches && n.matches('img.eco[data-src]') ? [n] : [...n.querySelectorAll('img.eco[data-src]')]).forEach(im => { const src = im.dataset.src; delete im.dataset.src; setTimeout(() => { im.src = src; }, Number(im.dataset.atraso) || 150); }); }))).observe(document.documentElement, { childList: true, subtree: true });
   const rot = id => { const h = hashN(String(id).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); return { r: ((h % 70) - 35) / 10, x: ((h >> 7) % 7) - 3, y: ((h >> 11) % 7) - 3 }; };
   /* sorteia uma figurinha que ele ainda não tem */
   const sorteia = () => { const t = posicoes(figs().tem), livres = []; for (let i = 0; i < MASCOTES.total; i++) if (!t.includes(i)) livres.push(i); return livres.length ? livres[Math.floor(Math.random() * livres.length)] : -1; };

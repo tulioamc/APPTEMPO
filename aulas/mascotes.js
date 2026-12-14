@@ -53,13 +53,16 @@
   let lista = SVG;
   fetch('mascotes/lista.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(l => {
     /* cada item: "nome.png" ou { img: "x.webp", nome: "Sonic", caixa: true } (caixa = imagem sem transparência, vai num quadro de cantos redondos) */
-    if (Array.isArray(l) && l.length) { lista = l.map(f => { const o = typeof f === 'string' ? { img: f } : f; return { nome: o.nome || String(o.img).replace(/\.[a-z]+$/i, '').replace(/[-_]/g, ' '), img: 'mascotes/' + o.img, caixa: !!o.caixa, est: o.anim ? 'mascotes/est/' + String(o.img).replace(/\.[a-z]+$/i, '') + '.webp' : '', tema: o.tema || '', id: String(o.img).replace(/\.[a-z]+$/i, '') }; }); new Image().src = lista[0].img; }
+    if (Array.isArray(l) && l.length) { lista = l.map(f => { const o = typeof f === 'string' ? { img: f } : f; return { nome: o.nome || String(o.img).replace(/\.[a-z]+$/i, '').replace(/[-_]/g, ' '), img: 'mascotes/' + o.img, caixa: !!o.caixa, anim: !!o.anim, fd: o.fd || 70, est: o.anim ? 'mascotes/est/' + String(o.img).replace(/\.[a-z]+$/i, '') + '.webp' : '', tema: o.tema || '', id: String(o.img).replace(/\.[a-z]+$/i, '') }; }); new Image().src = lista[0].img; }
   }).catch(() => {});
   window.MASCOTES = {
     get total() { return lista.length; },
     html(i, parada) { const m = lista[((i % lista.length) + lista.length) % lista.length]; return m.img ? `<img src="${parada && m.est ? m.est : m.img}" alt="${m.nome}"${m.caixa ? ' class="caixa"' : ''}>` : `<svg viewBox="0 0 200 200" role="img" aria-label="${m.nome}">${m.svg()}</svg>`; },
     nome(i) { return lista[((i % lista.length) + lista.length) % lista.length].nome; },
     img(i) { const m = lista[i] || {}; return m.est || m.img || ''; },
+    anim(i) { return !!(lista[i] || {}).anim; },
+    fd(i) { return (lista[i] || {}).fd || 70; },
+    src(i) { return (lista[i] || {}).img || ''; },
     caixa(i) { return !!(lista[i] || {}).caixa; },
     /* id = nome do arquivo sem extensão (o álbum guarda por id, então a ordem da lista pode mudar) */
     id(i) { const m = lista[i]; return m ? m.id || m.nome : ''; },

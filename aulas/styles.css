@@ -748,7 +748,7 @@ body:has(.aula) .top{padding-right:440px}
 body.calmo .v-fig.frente,body.calmo .v-fig.sai{animation:none!important}
 .v-fig .fig.rara.vis{transform:none!important}
 /* raras animadas: sem filtro no desenho (Safari congela GIF com filter) e brilho que passa de verdade */
-@supports (-webkit-touch-callout:none){.fig.rara .rwrap>img,.fig.rara .rwrap>svg{filter:none!important}}
+@supports (-webkit-touch-callout:none){.fig.rara .rwrap>img:not(.eco),.fig.rara .rwrap>svg{filter:none!important}}
 .fx{animation:fxVai 3.2s ease-in-out infinite alternate!important}
 @keyframes fxVai{0%{background-position:0% 0%}100%{background-position:100% 100%}}
 body.calmo .fx{animation:none!important}
@@ -759,3 +759,14 @@ body.calmo .fx{animation:none!important}
 .fx2.prata{background-image:linear-gradient(115deg,transparent 34%,rgba(220,230,245,.7) 44%,rgba(255,255,255,.95) 50%,rgba(190,205,225,.7) 56%,transparent 66%)}
 .fx2.holo{background-image:linear-gradient(115deg,transparent 22%,rgba(255,110,200,.5) 34%,rgba(255,225,110,.5) 42%,rgba(110,255,180,.5) 50%,rgba(110,210,255,.5) 58%,rgba(160,130,255,.5) 66%,transparent 78%)}
 body.calmo .fx2{animation:none}
+
+/* ecos coloridos da animação (rara animada) */
+.rwrap>img.eco{position:absolute!important;z-index:0!important;inset:0;width:100%;height:100%;object-fit:contain;z-index:0;pointer-events:none;opacity:.9;transform:translate(-3%,1%) scale(1.05)}
+.fig.rara .rwrap>img.eco.ciano{filter:brightness(0) invert(78%) sepia(64%) saturate(3000%) hue-rotate(140deg) brightness(1.05)!important}
+.fig.rara .rwrap>img.eco.magenta{filter:brightness(0) invert(36%) sepia(90%) saturate(6000%) hue-rotate(295deg) brightness(1.1)!important}
+.fig.rara .rwrap>img.eco.amarelo{filter:brightness(0) invert(85%) sepia(80%) saturate(1500%) hue-rotate(5deg) brightness(1.05)!important}
+.fig.rara .rwrap>img.eco.laranja{filter:brightness(0) invert(55%) sepia(90%) saturate(2500%) hue-rotate(5deg)!important}
+.fig.rara .rwrap>img.eco.branco{filter:brightness(0) invert(1)!important}
+.fig.rara .rwrap>img.eco.azulado{filter:brightness(0) invert(75%) sepia(40%) saturate(900%) hue-rotate(175deg)!important}
+.rwrap>img.eco.magenta,.rwrap>img.eco.laranja,.rwrap>img.eco.azulado{transform:translate(3.5%,-1.5%) scale(1.08)}
+body.calmo .eco{display:none}

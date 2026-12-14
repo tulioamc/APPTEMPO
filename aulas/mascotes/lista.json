@@ -18,34 +18,39 @@
   "img": "sonic-danca-1.webp",
   "nome": "Sonic dançando",
   "tema": "Sonic",
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "sonic-danca-2.webp",
   "nome": "Sonic dançando",
   "tema": "Sonic",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "sonic-danca-3.webp",
   "nome": "Sonic dançando",
   "tema": "Sonic",
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "sonic-danca-4.webp",
   "nome": "Sonic dançando",
   "tema": "Sonic",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "sonic-danca-5.webp",
   "nome": "Sonic dançando",
   "tema": "Sonic",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "tails-1.webp",
@@ -92,21 +97,24 @@
   "nome": "Mario dançando",
   "tema": "Mario",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "mario-danca-2.webp",
   "nome": "Mario dançando",
   "tema": "Mario",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "mario-danca-3.webp",
   "nome": "Mario dançando",
   "tema": "Mario",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "mario-1.webp",
@@ -149,26 +157,30 @@
   "nome": "Bingo dançando",
   "tema": "Bluey",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "bingo-danca-2.webp",
   "nome": "Bingo dançando",
   "tema": "Bluey",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "bingo-danca-3.webp",
   "nome": "Bingo dançando",
   "tema": "Bluey",
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "bluey-e-bingo-danca.webp",
   "nome": "Bluey e Bingo dançando",
   "tema": "Bluey",
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "bingo-1.webp",
@@ -185,14 +197,16 @@
   "nome": "Bluey dançando",
   "tema": "Bluey",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "bob-02.webp",
   "nome": "Bob Esponja",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "bob-04.webp",
@@ -205,267 +219,306 @@
   "nome": "Bob Esponja",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "bob-06.webp",
   "nome": "Bob Esponja",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "bob-07.webp",
   "nome": "Bob Esponja",
   "tema": "Bob Esponja",
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "bob-08.webp",
   "nome": "Bob Esponja",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "bob-09.webp",
   "nome": "Bob Esponja",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "bob.webp",
   "nome": "Bob Esponja",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "patrick-01.webp",
   "nome": "Patrick",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "patrick-02.webp",
   "nome": "Patrick",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "patrick-03.webp",
   "nome": "Patrick",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "patrick-05.webp",
   "nome": "Patrick",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "patrick-06.webp",
   "nome": "Patrick",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "patrick-07.webp",
   "nome": "Patrick",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "lula-02.webp",
   "nome": "Lula Molusco",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "lula-03.webp",
   "nome": "Lula Molusco",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "lula-molusco.webp",
   "nome": "Lula Molusco",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "lula.webp",
   "nome": "Lula Molusco",
   "tema": "Bob Esponja",
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "bob-03.webp",
   "nome": "Bob Esponja e Patrick",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "perola.webp",
   "nome": "Pérola",
   "tema": "Bob Esponja",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "gumball-01.webp",
   "nome": "Gumball",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "gumball-02.webp",
   "nome": "Gumball",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "gumball-03.webp",
   "nome": "Gumball",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "gumball-04.webp",
   "nome": "Gumball",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "gumball-05.webp",
   "nome": "Gumball",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "gumball-07.webp",
   "nome": "Gumball",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "gumball-08.webp",
   "nome": "Gumball",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "gumball-09.webp",
   "nome": "Gumball",
   "tema": "Gumball",
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "gumball-10.webp",
   "nome": "Gumball",
   "tema": "Gumball",
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "gumball-11.webp",
   "nome": "Gumball",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "gumball-14.webp",
   "nome": "Gumball",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "darwin-03.webp",
   "nome": "Gumball e Darwin",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "darwin-04.webp",
   "nome": "Gumball e Darwin",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "darwin-05.webp",
   "nome": "Gumball e Darwin",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "gumball-e-darwin-01.webp",
   "nome": "Gumball e Darwin",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "darwin-01.webp",
   "nome": "Darwin",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "darwin-02.webp",
   "nome": "Darwin",
   "tema": "Gumball",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "darwin-06.webp",
   "nome": "Darwin",
   "tema": "Gumball",
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "dogman-danca-1.webp",
   "nome": "Dog Man dançando",
   "tema": "Dog Man",
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "dogman-danca-2.webp",
   "nome": "Dog Man dançando",
   "tema": "Dog Man",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "dogman-danca-3.webp",
   "nome": "Dog Man dançando",
   "tema": "Dog Man",
   "caixa": true,
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "dogman-1.webp",
@@ -477,7 +530,8 @@
   "img": "petey-danca.webp",
   "nome": "Petey dançando",
   "tema": "Dog Man",
-  "anim": true
+  "anim": true,
+  "fd": 60
  },
  {
   "img": "gato-espaco-1.webp",
