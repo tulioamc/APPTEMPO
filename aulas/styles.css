@@ -905,3 +905,10 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .card.pick.errada svg g{stroke:#fff}
 .card.pick.certa{background:var(--ok,#77DB89)!important;border-color:#121212!important}
 .seg .btn{white-space:nowrap}
+
+/* problema: montar a conta, um número em cima do outro */
+.monta{display:flex;flex-direction:column;align-items:flex-end;gap:10px;margin:10px auto 0;width:max-content}
+.monta .mlin{display:flex;align-items:center;gap:14px}
+.monta .sinal{font-size:64px;font-weight:700;width:44px;text-align:center}
+.monta .ans{min-width:240px;text-align:right;justify-content:flex-end}
+.monta .traco{height:6px;width:100%;background:var(--fg);border-radius:3px}

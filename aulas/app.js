@@ -251,9 +251,20 @@
       box.appendChild(g);
     } else if (pg.tipo === 'extenso') {
       box.append(el('div', 'palavra', esc(pg.palavra)), campo('r'));
+    } else if (pg.tipo === 'problem' && A.r != null && A.r !== '' && !A.montou && !Object.keys(A).some(k => /^o\d/.test(k))) {
+      /* registro antigo: resposta direta */
+      box.append(el('div', 'q', esc(pg.q)), el('div', 'q', 'Resposta:'), campo('r'));
+    } else if (pg.tipo === 'problem' && !A.montou) {
+      /* 1º passo: montar a conta (um número em cima do outro), conferida só no Concluir */
+      box.append(el('div', 'q', esc(pg.q)), el('div', 'q menor', 'Primeiro, monte a conta:'));
+      const g = el('div', 'monta');
+      pg.itens[0].forEach((n, j) => { const l = el('div', 'mlin'); l.append(el('div', 'sinal', j === pg.itens[0].length - 1 ? '+' : '')); const b = campo('o' + j); if (A['o' + j]) b.innerHTML = cor(A['o' + j]); if (j === 0) b.classList.add('inicio'); l.appendChild(b); g.appendChild(l); });
+      g.appendChild(el('div', 'traco')); box.appendChild(g);
     } else if (pg.tipo === 'problem') {
-      box.appendChild(el('div', 'q', esc(pg.q)));
-      box.append(el('div', 'q', 'Resposta:'), campo('r'));
+      /* 2º passo: resolver na conta armada, com o vai um */
+      box.appendChild(el('div', 'q menor', esc(pg.q)));
+      const ns = pg.itens[0].map((_, j) => Number(A['o' + j])), arm = conteudo({ tipo: 'sum', itens: [ns.length ? ns : pg.itens[0]] }, A, retrato, ui);
+      [...arm.childNodes].forEach(x => box.appendChild(x));
     } else if (pg.tipo === 'du') box.appendChild(linha(el('div', '', blocos(pg.itens[0], 250, 540)), DU('d0')));
     else if (pg.tipo === 'paint') {
       /* dezenas (colunas de 10 quadrados) à esquerda, unidades (bolinhas do tamanho de um quadrado) à direita */
@@ -311,7 +322,7 @@
     if (!tem || pg.tipo === 'trace') return null;
     const du = (k, n) => Number(String(A[k + 'D'] || 0) + String(A[k + 'U'] || 0)) === n && A[k + 'U'] != null && A[k + 'U'] !== '';
     if (pg.tipo === 'sum') return pg.itens.every((ns, i) => Number(A['s' + i]) === ns.reduce((a, b) => a + b));
-    if (pg.tipo === 'problem') return Number(A.r) === pg.itens[0].reduce((a, b) => a + b);
+    if (pg.tipo === 'problem') return Number(A.montou ? A.s0 : A.r) === pg.itens[0].reduce((a, b) => a + b);
     if (pg.tipo === 'extenso') return Number(A.r) === pg.itens[0];
     if (pg.tipo === 'du') return pg.itens.every((n, i) => du('d' + i, n));
     if (pg.tipo === 'money') return du('m', pg.itens[0]);
@@ -332,6 +343,7 @@
   /* o que a troca revela: os nomes vêm dos próprios dados */
   function padrao(e, v) {
     if (typeof v === 'string' && /\de/.test(v)) return 'Escolheu o número invertido (espelhado)';
+    if (e === 'montar a conta') return 'Montou a conta errada (problema)';
     if (v === 'invertido') return 'Traçado: fez o número invertido (espelhado)';
     if (v === 'muito diferente') return 'Traçado: ficou muito diferente';
     if (typeof e !== 'number') return String(e).startsWith('traço') ? (v === 'saiu da linha' ? 'Traçado: saiu da faixa' : 'Traçado: fez ao contrário') : 'Outro';
@@ -857,9 +869,9 @@
     const cv = el('canvas');
 
     let campoAtivo = null, ocupado = false;
-    let pendC = -1; const dv = !prova && diverte() && pg.tipo === 'sum';
+    let pendC = -1; const dv = !prova && diverte() && (pg.tipo === 'sum' || (pg.tipo === 'problem' && P.a.montou));
     const limpaPend = () => { pendC = -1; stage.querySelectorAll('.cel.dois').forEach(x => x.classList.remove('dois')); };
-    const somaCol = c => { let carry = 0, sm = 0; for (let j = 0; j <= c; j++) { sm = pg.itens[0].reduce((a, n) => a + (Number(String(n).split('').reverse()[j]) || 0), 0) + carry; carry = Math.floor(sm / 10); } return sm; };
+    const somaCol = c => { let carry = 0, sm = 0; for (let j = 0; j <= c; j++) { sm = (pg.tipo === 'problem' && P.a.montou ? pg.itens[0].map((_, q) => Number(P.a['o' + q])) : pg.itens[0]).reduce((a, n) => a + (Number(String(n).split('').reverse()[j]) || 0), 0) + carry; carry = Math.floor(sm / 10); } return sm; };
     /* o 1 do "vai um" vira uma bolinha espacial que viaja até cima da dezena */
     function voaVaiUm(de, col, dig) {
       const alvoC = stage.querySelector(`[data-v="${col}"]`); if (!de || !alvoC) return;
@@ -876,6 +888,8 @@
     const temResposta = () => {
       const A = P.a, cheio = k => A[k] != null && A[k] !== '';
       if (pg.tipo === 'sum') return cheio('s0');
+      if (pg.tipo === 'problem' && A.montou) return cheio('s0');
+      if (pg.tipo === 'problem' && !cheio('r')) return pg.itens[0].every((_, j) => cheio('o' + j));
       if (pg.tipo === 'problem' || pg.tipo === 'extenso') return cheio('r');
       if (pg.tipo === 'du') return cheio('d0U') || cheio('d0D');
       if (pg.tipo === 'money') return cheio('mU') || cheio('mD');
@@ -887,7 +901,7 @@
       if (pg.tipo === 'trace') return P.d.length > 0;
       return true;
     };
-    const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
+    const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' && A.montou) return A.s0; if (pg.tipo === 'problem' && !A.r) return pg.itens[0].map((_, j) => A['o' + j] || '?').join(' + '); if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
     const acertou = () => {
       P.ok = 1; P.feito = 1; ocupado = true; stage.querySelectorAll('.card.pick').forEach(c => c.classList.add('certa'));
       /* 5 acertos de primeira seguidos: 1 estrela extra (só na Aula; o teste do adulto não conta) */
@@ -897,7 +911,7 @@
       P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); salvar(S);
       if (prova) { P.feito = 1; salvar(S); return ir(i + 1); }
       balanca(); somErro(); ocupado = true; const marcadas = [...stage.querySelectorAll('.card.pick')]; marcadas.forEach(c => c.classList.add('errada')); setTimeout(() => marcadas.forEach(c => c.classList.remove('errada')), 900);
-      setTimeout(() => { ocupado = false; if (escreve) { Object.keys(P.a).forEach(k => delete P.a[k]); ui.muda(); const pr = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (pr) marca(pr.dataset.k); } desenhaNav(); }, 650);
+      setTimeout(() => { ocupado = false; if (escreve) { Object.keys(P.a).forEach(k => { if (P.a.montou && (k === 'montou' || /^o\d/.test(k))) return; delete P.a[k]; }); ui.muda(); const pr = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (pr) marca(pr.dataset.k); } desenhaNav(); }, 650);
     };
     /* Concluir: só aqui a resposta é conferida (evita chutar até acertar) */
     const concluir = () => {
@@ -920,6 +934,11 @@
         return errou('traço do ' + pg.itens.join(' '), 'não terminou');
       }
       if (!temResposta()) return balanca();
+      if (pg.tipo === 'problem' && !P.a.montou && !(P.a.r != null && P.a.r !== '')) {
+        const certo = pg.itens[0].map(Number).sort((a, b) => a - b).join(','), feito = pg.itens[0].map((_, j) => Number(P.a['o' + j])).sort((a, b) => a - b).join(',');
+        if (certo !== feito) return errou('montar a conta', escrito());
+        P.a.montou = 1; P.montou = (P.erros || []).filter(e => e.e === 'montar a conta').length ? 'depois' : 'de primeira'; delete P.h; salvar(S); somCola(); avisoDiscreto('✅ Conta montada! Agora resolva.'); return ir(i);
+      }
       const r = corrige(pg, P.a);
       if (r === true) acertou(); else errou(resposta(pg) != null ? resposta(pg) : pg.t, escrito());
     };
@@ -1023,7 +1042,7 @@
     desenhaNav();
     const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve icon', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
     wrap.append(...[top, tit, area, pad, tools, nav].filter(Boolean)); tela(wrap);
-    if (!P.h) P.h = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? 660 : pg.tipo === 'extenso' ? 600 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
+    if (!P.h) P.h = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
     H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
     stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }, vigia); usa(ferramenta);
     const primeiro = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (primeiro) marca(primeiro.dataset.k);
