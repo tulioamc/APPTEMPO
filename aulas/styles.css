@@ -770,3 +770,50 @@ body.calmo .fx2{animation:none}
 .fig.rara .rwrap>img.eco.azulado{filter:brightness(0) invert(75%) sepia(40%) saturate(900%) hue-rotate(175deg)!important}
 .rwrap>img.eco.magenta,.rwrap>img.eco.laranja,.rwrap>img.eco.azulado{transform:translate(3.5%,-1.5%) scale(1.08)}
 body.calmo .eco{display:none}
+
+/* ---- visor 2: troca de cartas e especiais com mais valor ---- */
+.visor{overflow:hidden}
+.visor.esp{background:radial-gradient(circle at 50% 42%,rgba(60,40,0,.55),rgba(10,10,14,.9) 70%)}
+.visor.esp.prata{background:radial-gradient(circle at 50% 42%,rgba(70,80,95,.6),rgba(10,10,14,.9) 70%)}
+.visor.esp.holo{background:radial-gradient(circle at 50% 42%,rgba(90,40,120,.6),rgba(8,10,20,.92) 70%)}
+.v-raios{position:absolute;left:50%;top:42%;width:240vmax;height:240vmax;margin:-120vmax 0 0 -120vmax;pointer-events:none;opacity:.35;animation:vGira 18s linear infinite;
+  background:repeating-conic-gradient(from 0deg,rgba(255,215,90,.55) 0 6deg,transparent 6deg 18deg)}
+.visor.prata .v-raios{background:repeating-conic-gradient(from 0deg,rgba(235,242,255,.55) 0 6deg,transparent 6deg 18deg)}
+.visor.holo .v-raios{opacity:.4;background:repeating-conic-gradient(from 0deg,rgba(255,110,200,.5) 0 5deg,transparent 5deg 12deg,rgba(110,220,255,.5) 12deg 17deg,transparent 17deg 24deg,rgba(255,230,110,.5) 24deg 29deg,transparent 29deg 36deg)}
+.v-luz{position:absolute;left:50%;top:42%;width:90vmin;height:90vmin;margin:-45vmin 0 0 -45vmin;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,230,140,.55),transparent 65%);animation:vPulsa 2.4s ease-in-out infinite}
+.visor.prata .v-luz{background:radial-gradient(circle,rgba(230,240,255,.55),transparent 65%)}
+.visor.holo .v-luz{background:radial-gradient(circle,rgba(200,150,255,.55),rgba(120,220,255,.25) 40%,transparent 65%)}
+.v-est{position:absolute;width:14px;height:14px;pointer-events:none;background:#fff;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);opacity:0;animation:piscaBri 2.2s ease-in-out infinite;filter:drop-shadow(0 0 4px #fff)}
+.v-est.e1{width:8px;height:8px;animation-duration:1.7s}.v-est.e2{width:22px;height:22px;animation-duration:3.1s}.v-est.e3{width:11px;height:11px;animation-duration:2.6s;background:#ffe27a}
+.visor.holo .v-est.e3{background:#9fe6ff}.visor.holo .v-est.e1{background:#ffb0e6}
+.visor .v-cena,.visor .v-seta,.visor .v-fecha{position:relative;z-index:2}
+.visor .v-seta,.visor .v-fecha{position:absolute}
+@keyframes vGira{to{transform:rotate(360deg)}}
+@keyframes vPulsa{0%,100%{transform:scale(.9);opacity:.7}50%{transform:scale(1.08);opacity:1}}
+/* nome das especiais */
+.v-nome{display:flex;flex-direction:column;align-items:center;gap:6px}
+.v-nome .rtag{font-size:15px;padding:4px 14px;font-weight:800;letter-spacing:.02em;position:relative;overflow:hidden}
+.v-nome .rtag::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.9) 50%,transparent 70%);background-size:250% 100%;animation:vTagBrilha 2.2s ease-in-out infinite}
+.v-nome.ouro{box-shadow:0 0 0 3px #e0b43a,0 0 30px rgba(255,200,60,.7)}
+.v-nome.prata{box-shadow:0 0 0 3px #aab1bb,0 0 30px rgba(220,230,245,.7)}
+.v-nome.holo{box-shadow:0 0 0 3px #b9a8ff,0 0 34px rgba(190,140,255,.8)}
+@keyframes vTagBrilha{0%{background-position:150% 0}100%{background-position:-50% 0}}
+/* troca: a carta sai girando e jogada; a de trás pula para a frente */
+@keyframes vEntraP{0%{transform:translate(22px,-16px) rotate(5deg) scale(.9);filter:brightness(.75)}60%{transform:translate(0,-10px) rotate(-2deg) scale(1.05);filter:brightness(1.15)}100%{transform:none;filter:none}}
+@keyframes vEntraV{0%{transform:translateX(-60%) rotateY(-70deg) rotate(-12deg) scale(.85);opacity:0}65%{transform:rotateY(8deg) scale(1.04);opacity:1}100%{transform:none}}
+@keyframes vSaiP{0%{transform:none}35%{transform:translate(-20%,-6%) rotateY(-25deg) rotate(-6deg)}100%{transform:translate(-150%,18%) rotateY(-80deg) rotate(-28deg);opacity:0}}
+@keyframes vSaiV{0%{transform:none}100%{transform:translate(10%,-8%) rotate(6deg) scale(.88);opacity:0}}
+.v-fig.frente.entra-p,.v-fig.frente.entra-v{animation-duration:.6s,6s;animation-delay:0s,.6s}
+.v-fig.sai.p,.v-fig.sai.v{animation-duration:.55s}
+.v-topo{overflow:visible}
+.v-topo::after{content:"";position:absolute;inset:0;border-radius:24px;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);background-size:300% 100%;background-position:150% 0;z-index:7}
+.v-fig.entra-p .v-topo::after,.v-fig.entra-v .v-topo::after,.v-fig.abre .v-topo::after{animation:vVarre .9s ease-out .25s 1}
+.visor.esp .v-topo::after{animation:vVarre 2.6s ease-in-out 1s infinite!important}
+@keyframes vVarre{from{background-position:150% 0}to{background-position:-50% 0}}
+.visor.esp .v-topo .fig{box-shadow:0 0 0 4px #fff,0 0 45px rgba(255,220,120,.85),0 14px 40px rgba(0,0,0,.5)!important}
+.visor.esp.prata .v-topo .fig{box-shadow:0 0 0 4px #fff,0 0 45px rgba(225,235,250,.85),0 14px 40px rgba(0,0,0,.5)!important}
+.visor.esp.holo .v-topo .fig{box-shadow:0 0 0 4px #fff,0 0 50px rgba(200,150,255,.9),0 14px 40px rgba(0,0,0,.5)!important}
+.visor.esp .v-fig.abre{animation:vAbreEsp .9s cubic-bezier(.2,.9,.3,1.1) both,vFlut 6s ease-in-out .9s infinite}
+@keyframes vAbreEsp{0%{transform:rotateY(-180deg) scale(.4);opacity:0;filter:brightness(3)}55%{transform:rotateY(10deg) scale(1.1);opacity:1;filter:brightness(1.6)}100%{transform:none;filter:none}}
+body.calmo .v-raios,body.calmo .v-luz,body.calmo .v-est,body.calmo .v-topo::after,body.calmo .rtag::after{animation:none!important}
+body.calmo .v-est{display:none}

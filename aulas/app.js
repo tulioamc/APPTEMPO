@@ -397,7 +397,7 @@
   const paraAbrir = () => Math.max(0, Math.min(MASCOTES.total, ganhas()) - (temN() - doadas()));
   const paraColar = () => { const c = coladas(); return posicoes(figs().tem).filter(i => !c.includes(i)); };
   /* figurinhas RARAS: a cada 3 figurinhas ganhas vem uma rara (ouro, prata, holográfica) de uma que ele já colou e que tem fundo transparente; cola por cima da normal */
-  const RARAS = ['ouro', 'prata', 'holo'], RNOME = { ouro: 'Dourada', prata: 'Prateada', holo: 'Holográfica' };
+  const RARAS = ['ouro', 'prata', 'holo'], RNOME = { ouro: 'Rara – Ouro', prata: 'Especial – Prata', holo: 'Ultra rara – Holográfica' };
   const raras = () => (figs().raras || []).filter(r => MASCOTES.idx(r.id) >= 0);
   const hashN = n => { let h = (n + 1) * 2654435761 >>> 0; h ^= h >>> 15; return h >>> 0; };
   function garanteRaras() {
@@ -487,6 +487,8 @@
   let ultBrilho = 0;
   const brilhoEm = (x, y) => { const a = Date.now(); if (a - ultBrilho < 70) return; ultBrilho = a; estrelinhas(x, y, 1, 30, false); };
   function avisoDiscreto(txt) { const t = el('div', 'toast-extra', txt); document.body.appendChild(t); setTimeout(() => t.classList.add('sai'), 2300); setTimeout(() => t.remove(), 2800); }
+  /* tilintar das especiais: arpejo subindo (holo tem mais notas) */
+  function somEspecial(t) { const ns = t === 'holo' ? [72, 76, 79, 84, 88, 91] : t === 'ouro' ? [72, 76, 79, 84] : [74, 79, 83]; ns.forEach((n, k) => tom(n, k * .07, .35, 'triangle', .09)); }
   function somCola() { tom(72, 0, .12, 'sine', .18); tom(79, .07, .22, 'sine', .14); }
 
   /* confetes caindo (canvas por cima de tudo, não bloqueia o toque) */
@@ -617,10 +619,14 @@
       const x = itens[p], velho = fundo.querySelector('.v-fig.frente');
       const ghost = velho && dir ? velho.cloneNode(true) : null; if (ghost) { ghost.classList.add('sai', dir > 0 ? 'p' : 'v'); }
       const atras = [2, 1].filter(k => k < N).map(k => { const y = at(k * (dir < 0 ? 1 : 1)); return `<div class="v-atras a${k}">${figHTML(y.i, 'vis', y.t)}</div>`; }).join('');
-      fundo.innerHTML = `<div class="v-cena"><div class="v-fig frente${dir ? (dir > 0 ? ' entra-p' : ' entra-v') : ' abre'}">${atras}<div class="v-topo">${figHTML(x.i, 'vis', x.t)}</div></div><div class="v-nome">${esc(MASCOTES.nome(x.i))}${x.t ? ` <span class="tag rtag ${x.t}">✨ ${RNOME[x.t]}</span>` : ''}</div><div class="v-cont num">${p + 1} de ${N}</div></div>`;
+      fundo.className = 'visor' + (x.t ? ' esp ' + x.t : '');
+      const ceu = x.t ? `<div class="v-raios"></div><div class="v-luz"></div>${Array.from({ length: 34 }, (_, k) => `<i class="v-est e${k % 4}" style="left:${(k * 37 + 11) % 100}%;top:${(k * 53 + 7) % 100}%;animation-delay:${((k * 7) % 23) / 10}s"></i>`).join('')}` : '';
+      fundo.innerHTML = ceu + `<div class="v-cena"><div class="v-fig frente${dir ? (dir > 0 ? ' entra-p' : ' entra-v') : ' abre'}">${atras}<div class="v-topo">${figHTML(x.i, 'vis', x.t)}</div></div><div class="v-nome${x.t ? ' ' + x.t : ''}">${esc(MASCOTES.nome(x.i))}${x.t ? `<span class="tag rtag ${x.t}">✨ ${RNOME[x.t]} ✨</span>` : ''}</div><div class="v-cont num">${p + 1} de ${N}</div></div>`;
       if (ghost) { const cena = fundo.querySelector('.v-cena'); cena.insertBefore(ghost, cena.firstChild); setTimeout(() => ghost.remove(), 520); }
       const ant = btn('‹', () => vai(-1), 'icon v-seta ant', 'Figurinha anterior'), prox = btn('›', () => vai(1), 'icon v-seta prox', 'Próxima figurinha'), fe = btn('✕', fecha, 'icon v-fecha', 'Fechar');
-      fundo.append(ant, prox, fe); if (!cfg.calmo) falar(MASCOTES.nome(x.i)); };
+      fundo.append(ant, prox, fe);
+      if (x.t && !cfg.calmo) { somEspecial(x.t); setTimeout(() => { const f = fundo.querySelector('.v-topo'); if (!f) return; const r = f.getBoundingClientRect(); estrelinhas(r.left + r.width / 2, r.top + r.height / 2, x.t === 'holo' ? 34 : 24, r.width * .75, true); }, dir ? 380 : 450); }
+      if (!cfg.calmo) falar(MASCOTES.nome(x.i) + (x.t ? ', ' + RNOME[x.t].replace('–', '') + '!' : '')); };
     const vai = d => { p = ((p + d) % N + N) % N; desenha(d); };
     const fecha = () => { fundo.remove(); removeEventListener('keydown', tecla, true); };
     const tecla = e => { if (e.key === 'ArrowLeft') vai(-1); else if (e.key === 'ArrowRight') vai(1); else if (e.key === 'Escape') fecha(); };
