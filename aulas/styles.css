@@ -79,7 +79,7 @@ textarea:focus{outline:none;background:#fff;box-shadow:0 0 0 1.5px var(--fg)}
 .parte b{font-size:22px}
 .parte small{font-size:14px;color:var(--fg-2)}
 .parte:hover{background:var(--fg);color:#fff}.parte:hover small{color:#ddd}
-/* preparar: aula/prova, assistido/sozinho, lápis */
+/* preparar: tamanho, aula/prova, lápis */
 .opcao{background:#fff;border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .opcao h3{font-size:20px}
 .opcao .seg .btn{font-size:20px;min-height:56px}

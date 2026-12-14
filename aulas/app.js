@@ -791,7 +791,7 @@
   }
   /* antes de começar: tamanho, aula ou prova, com ou sem lápis, registro ou teste.
      Desde 14/12 não pergunta mais modo dica (fica no botão ✨ do topo), assistido/sozinho nem ritalina:
-     sessões novas não gravam assist/rit; as antigas continuam mostrando no relatório. */
+     sessões novas não gravam assist/rit; desde 14/12 o relatório também não mostra (dados antigos ficam no banco). */
   function preparar(t, opIn) {
     const op = { ...(opIn || { modo: 'aula', lapis: 'nao', tam: 'normal', quem: 'rafael', traco: 'facil' }) };
     const corpo = el('div', 'wrap');
@@ -1107,7 +1107,7 @@
   const dataC = d => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
   const barra = (ok, no, outro) => { const t = ok + no + (outro || 0) || 1; return `<div class="mbar" data-tip="${ok} acertos · ${no} erros"><i class="ok" style="width:${ok / t * 100}%"></i><i class="no" style="width:${no / t * 100}%"></i></div>`; };
   const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
-  const rotModo = s => [s.modo ? (s.modo === 'prova' ? '📝 Prova' : '📘 Aula') : '', s.assist ? (s.assist === 'assistido' ? '🧑‍🏫 Assistido' : '🙋 Sozinho') : '', s.lapis ? (s.lapis === 'sim' ? '✏️ Com lápis' : '👆 Sem lápis') : '', s.tam === 'curta' ? '⚡ Curta' : s.tam === 'media' ? '⏱ Média' : '', s.traco === 'desafio' ? '🔥 Desafio' : '', s.rit === 'sim' ? '💊 Ritalina' : s.rit === 'nao' ? 'Sem ritalina' : ''].filter(Boolean).map(x => `<span class="tag">${x}</span>`).join('');
+  const rotModo = s => [s.modo ? (s.modo === 'prova' ? '📝 Prova' : '📘 Aula') : '', s.lapis ? (s.lapis === 'sim' ? '✏️ Com lápis' : '👆 Sem lápis') : '', s.tam === 'curta' ? '⚡ Curta' : s.tam === 'media' ? '⏱ Média' : '', s.traco === 'desafio' ? '🔥 Desafio' : ''].filter(Boolean).map(x => `<span class="tag">${x}</span>`).join('');
   /* junta tudo: por tipo de questão, por número, padrões de erro */
   function analisa(lista) {
     const tipos = {}, nums = {}, pads = {}, trocas = {};
@@ -1163,12 +1163,11 @@
   }
   /* em que horas ele vai melhor: acertos e velocidade, por hora de início da atividade */
   function painelHorario(lista) {
-    const h = {}, rit = { sim: { ok: 0, q: 0, t: 0 }, nao: { ok: 0, q: 0, t: 0 } };
+    const h = {};
     lista.forEach(s => {
       const t = tarefaS(s), c = conta(s, t), q = c.ok + c.no + c.meio; if (!q) return;
       const seg = s.pg.reduce((a, p, i) => a + (resultado(t.paginas[i], p, s) ? p.s || 0 : 0), 0), H = new Date(s.inicio).getHours();
       const x = h[H] = h[H] || { ok: 0, q: 0, t: 0, n: 0 }; x.ok += c.ok; x.q += q; x.t += seg; x.n++;
-      if (rit[s.rit]) { rit[s.rit].ok += c.ok; rit[s.rit].q += q; rit[s.rit].t += seg; }
     });
     const horas = Object.keys(h).map(Number).sort((a, b) => a - b);
     const corpo = [];
@@ -1180,7 +1179,6 @@
       corpo.push(el('div', 'q menor', `🏆 Mais acertos: <b>${hh(melhor)}</b> (${pct(h[melhor].ok, h[melhor].q)}) · ⚡ Mais rápido: <b>${hh(rapido)}</b> (${Math.round(vel(rapido))} s por questão)` + (valido.length ? '' : '<br><small>Ainda poucos registros: o resultado pode mudar.</small>')));
       corpo.push(el('div', 'tabela', `<table><tr><th>Hora</th><th>Acertos de primeira</th><th>Velocidade</th><th class="r">Questões</th></tr>${horas.map(H => `<tr><td class="n"><b>${hh(H)}</b></td><td>${barra(h[H].ok, h[H].q - h[H].ok)}<small>${pct(h[H].ok, h[H].q)}</small></td><td><div class="mbar" data-tip="${Math.round(vel(H))} s por questão"><i style="width:${Math.max(4, vel(H) / maxT * 100)}%;background:var(--v3-ceu)"></i></div><small>${Math.round(vel(H))} s/questão</small></td><td class="r">${h[H].q}</td></tr>`).join('')}</table>`));
     }
-    if (rit.sim.q || rit.nao.q) corpo.push(el('div', 'q menor', `💊 Com ritalina: ${pct(rit.sim.ok, rit.sim.q)} de acertos${rit.sim.q ? ', ' + Math.round(rit.sim.t / rit.sim.q) + ' s/questão' : ''} · Sem: ${pct(rit.nao.ok, rit.nao.q)}${rit.nao.q ? ', ' + Math.round(rit.nao.t / rit.nao.q) + ' s/questão' : ''}`));
     return secao('g-hora', 'Melhor hora do dia', 'Mostra em que horário ele acerta mais e responde mais rápido (hora em que a atividade começou). Barra azul menor = mais rápido. Só entram as respostas feitas pelo Rafa.', ...corpo);
   }
   let filtroNum = 'todos';
