@@ -752,3 +752,10 @@ body.calmo .v-fig.frente,body.calmo .v-fig.sai{animation:none!important}
 .fx{animation:fxVai 3.2s ease-in-out infinite alternate!important}
 @keyframes fxVai{0%{background-position:0% 0%}100%{background-position:100% 100%}}
 body.calmo .fx{animation:none!important}
+
+/* brilho que passa SOBRE o personagem, só em faixas finas e transparentes (o desenho nunca some) */
+.fx2{position:absolute;inset:0;z-index:2;pointer-events:none;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;background-size:300% 300%;background-position:calc(50% + var(--gx,0) * 45%) 50%;opacity:.8;animation:fxVai 3.2s ease-in-out infinite alternate}
+.fx2.ouro{background-image:linear-gradient(115deg,transparent 34%,rgba(255,226,120,.75) 44%,rgba(255,255,255,.9) 50%,rgba(255,200,60,.7) 56%,transparent 66%)}
+.fx2.prata{background-image:linear-gradient(115deg,transparent 34%,rgba(220,230,245,.7) 44%,rgba(255,255,255,.95) 50%,rgba(190,205,225,.7) 56%,transparent 66%)}
+.fx2.holo{background-image:linear-gradient(115deg,transparent 22%,rgba(255,110,200,.5) 34%,rgba(255,225,110,.5) 42%,rgba(110,255,180,.5) 50%,rgba(110,210,255,.5) 58%,rgba(160,130,255,.5) 66%,transparent 78%)}
+body.calmo .fx2{animation:none}

@@ -415,7 +415,7 @@
   }
   /* a figurinha com o efeito: a camada .fx usa a própria imagem como máscara, então só brilha no desenho */
   const BRI = [[12, 18, 0], [78, 12, .6], [22, 62, 1.2], [84, 58, .3], [50, 8, 1.7], [60, 80, .9], [8, 85, 1.4], [92, 30, 2]];
-  const comFx = (i, t) => t ? `<div class="rwrap"><div class="fx ${t}"></div>${MASCOTES.html(i)}${BRI.map(([x, y, d], k) => `<i class="bri b${k % 3}" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join('')}</div>` : MASCOTES.html(i);
+  const comFx = (i, t) => t ? `<div class="rwrap"><div class="fx ${t}"></div>${MASCOTES.html(i)}<div class="fx2 ${t}" style="-webkit-mask-image:url('${MASCOTES.img(i)}');mask-image:url('${MASCOTES.img(i)}')"></div>${BRI.map(([x, y, d], k) => `<i class="bri b${k % 3}" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join('')}</div>` : MASCOTES.html(i);
   const rot = id => { const h = hashN(String(id).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); return { r: ((h % 70) - 35) / 10, x: ((h >> 7) % 7) - 3, y: ((h >> 11) % 7) - 3 }; };
   /* sorteia uma figurinha que ele ainda não tem */
   const sorteia = () => { const t = posicoes(figs().tem), livres = []; for (let i = 0; i < MASCOTES.total; i++) if (!t.includes(i)) livres.push(i); return livres.length ? livres[Math.floor(Math.random() * livres.length)] : -1; };
