@@ -57,7 +57,7 @@
   const normAlb = a => { if (!a) return null; if (a.v === 2) return a; const tem = [], col = []; for (let i = 0; i < (a.abertas || 0); i++) if (ANTIGA[i]) tem.push(ANTIGA[i]); (a.coladas || []).forEach(i => { if (ANTIGA[i]) { col.push(ANTIGA[i]); if (!tem.includes(ANTIGA[i])) tem.push(ANTIGA[i]); } }); return { tipo: 'album', v: 2, tem, col, updated: a.updated || 0, mig: a.mig }; };
   const migraAlb = a => { a = normAlb(a); const g = Math.floor(estrelas() / 10); for (let i = 0; i < g && i < ANTIGA.length; i++) { if (!a.tem.includes(ANTIGA[i])) a.tem.push(ANTIGA[i]); if (!a.col.includes(ANTIGA[i])) a.col.push(ANTIGA[i]); } return a; };
   /* junta o álbum do aparelho com o da nuvem sem nunca perder figurinha */
-  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); const ab = [a.abertos, b.abertos].filter(x => x != null); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, ...(ab.length ? { abertos: Math.max(...ab) } : {}), updated: Math.max(a.updated || 0, b.updated || 0) }; };
+  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); const ab = [a.abertos, b.abertos].filter(x => x != null); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, ...(ab.length ? { abertos: Math.max(...ab) } : {}), ...(a.ab2 || b.ab2 ? { ab2: Math.max(a.ab2 || 0, b.ab2 || 0) } : {}), updated: Math.max(a.updated || 0, b.updated || 0) }; };
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(sessoes)); } catch (e) { status = 'Memória do aparelho cheia'; } };
   /* teste do adulto: não entra nos registros do Rafa, mas vai para aulas_testes (só o admin lê; RLS no banco) */
   function enviaTeste(s) {
@@ -128,7 +128,7 @@
       if (local && local.mig && !albR && !albOutros.length) novo.mig = 1;
       if (!albR && novo.mig) novo = migraAlb(novo); // primeira vez desta conta: o que ele já tinha entra colado
       delete novo.mig;
-      const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col, albR.raras || [], albR.abertos]) !== JSON.stringify([novo.tem, novo.col, novo.raras || [], novo.abertos]);
+      const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col, albR.raras || [], albR.abertos, albR.ab2]) !== JSON.stringify([novo.tem, novo.col, novo.raras || [], novo.abertos, novo.ab2]);
       alb = novo; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {}
       if (mudou) { const r = await sb.from('aulas_sessoes').upsert({ id: user.id, user_id: user.id, dados: alb, updated_at: new Date(alb.updated || Date.now()).toISOString() }); if (r.error) { status = 'Não consegui salvar o álbum: ' + r.error.message; return; } }
     }
@@ -457,7 +457,10 @@
   const doadas = () => (figs().raras || []).filter(r => r.nova).length; /* figurinhas que vieram de brinde junto com uma rara */
   /* pacotinhos: conta quantos já foram abertos (fica no álbum e, juntando aparelhos, vale o maior). Antes contava pelas figurinhas que ele tem, e os brindes das raras bagunçavam a conta. */
   const pacAbertos = () => { const a = figs(); return a.abertos != null ? a.abertos : temN(); };
-  const paraAbrir = () => (user && !albPronto) ? 0 : Math.max(0, Math.min(MASCOTES.total, ganhas()) - pacAbertos());
+  /* regra nova (Tulio, 14/12): com 145 estrelas a conta antiga não batia. A partir de 150 estrelas, 1 pacotinho a cada 10, não importa quantas ele já tem.
+     ab2 = pacotinhos abertos desde a regra nova (junta aparelhos pelo maior). O primeiro (150 estrelas) vem holográfico. */
+  const BASE_PAC = 14;
+  const paraAbrir = () => (user && !albPronto) ? 0 : Math.max(0, ganhas() - BASE_PAC - (figs().ab2 || 0));
   const paraColar = () => { const c = coladas(); return posicoes(figs().tem).filter(i => !c.includes(i)); };
   /* figurinhas RARAS: a cada 3 figurinhas ganhas vem uma rara (ouro, prata, holográfica) de uma que ele já colou e que tem fundo transparente; cola por cima da normal */
   const RARAS = ['ouro', 'prata', 'holo'], RNOME = { ouro: 'Rara – Ouro', prata: 'Especial – Prata', holo: 'Ultra rara – Holográfica' };
@@ -465,8 +468,8 @@
   const hashN = n => { let h = (n + 1) * 2654435761 >>> 0; h ^= h >>> 15; return h >>> 0; };
   function garanteRaras() {
     const a = figs(); a.raras = a.raras || []; const alvo = Math.floor((posicoes(a.tem).length - doadas()) / 3), alpha = i => !MASCOTES.caixa(i); let novas = 0;
-    while (a.raras.length < alvo) {
-      const j = a.raras.length, t = RARAS[j % 3], tem = posicoes(a.tem), col = posicoes(a.col);
+    while (a.raras.filter(r => !r.h150).length < alvo) {
+      const j = a.raras.filter(r => !r.h150).length, t = RARAS[j % 3], tem = posicoes(a.tem), col = posicoes(a.col);
       const novos = []; for (let i = 0; i < MASCOTES.total; i++) if (alpha(i) && !tem.includes(i)) novos.push(i);
       const donos = col.filter(alpha);
       let i, nova = false;
@@ -489,7 +492,7 @@
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; (n.matches && n.matches('img.eco[data-src]') ? [n] : [...n.querySelectorAll('img.eco[data-src]')]).forEach(im => { const src = im.dataset.src; delete im.dataset.src; setTimeout(() => { im.src = src; }, Number(im.dataset.atraso) || 150); }); }))).observe(document.documentElement, { childList: true, subtree: true });
   const rot = id => { const h = hashN(String(id).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); return { r: ((h % 70) - 35) / 10, x: ((h >> 7) % 7) - 3, y: ((h >> 11) % 7) - 3 }; };
   /* sorteia uma figurinha que ele ainda não tem */
-  const sorteia = () => { const t = posicoes(figs().tem), livres = []; for (let i = 0; i < MASCOTES.total; i++) if (!t.includes(i)) livres.push(i); return livres.length ? livres[Math.floor(Math.random() * livres.length)] : -1; };
+  const sorteia = () => { const t = posicoes(figs().tem), livres = [], holo150 = !(figs().ab2 || 0); for (let i = 0; i < MASCOTES.total; i++) if (!t.includes(i) && !(holo150 && MASCOTES.caixa(i))) livres.push(i); if (holo150 && !livres.length) for (let i = 0; i < MASCOTES.total; i++) if (!t.includes(i)) livres.push(i); return livres.length ? livres[Math.floor(Math.random() * livres.length)] : -1; };
 
   /* sons próprios (Web Audio), nunca no modo calmo */
   let actx = null, master = null;
@@ -627,9 +630,10 @@
     };
     function corta() {
       if (cortado) return; cortado = true; clearTimeout(ajudaT); speechSynthesis && speechSynthesis.cancel();
-      const fa = figs(); fa.abertos = pacAbertos() + 1; if (!fa.tem.includes(MASCOTES.id(k))) fa.tem.push(MASCOTES.id(k));
+      const fa = figs(); fa.abertos = pacAbertos() + 1; fa.ab2 = (fa.ab2 || 0) + 1; if (!fa.tem.includes(MASCOTES.id(k))) fa.tem.push(MASCOTES.id(k));
       /* a cada 3 figurinhas, a do PRÓPRIO pacotinho já vem especial (antes a rara era criada só ao abrir o álbum e aparecia do nada) */
-      fa.raras = fa.raras || []; if (fa.raras.length < Math.floor((posicoes(fa.tem).length - doadas()) / 3)) { const j = fa.raras.length; tRara = RARAS[j % 3]; fa.raras.push({ id: MASCOTES.id(k), t: tRara, n: j }); }
+      fa.raras = fa.raras || []; if (fa.ab2 === 1 && !fa.raras.some(r => r.h150)) { tRara = 'holo'; fa.raras.push({ id: MASCOTES.id(k), t: tRara, n: fa.raras.length, h150: 1 }); }
+      else if (fa.raras.filter(r => !r.h150).length < Math.floor((posicoes(fa.tem).length - doadas()) / 3)) { const j = fa.raras.filter(r => !r.h150).length; tRara = RARAS[j % 3]; fa.raras.push({ id: MASCOTES.id(k), t: tRara, n: j }); }
       salvaAlb();
       corte.style.left = '0'; corte.style.width = '100%'; ajuda.remove(); o.querySelector('.dica').textContent = ' ';
       somCorte(); if (navigator.vibrate) navigator.vibrate(30);
