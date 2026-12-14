@@ -912,3 +912,12 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .monta .sinal{font-size:64px;font-weight:700;width:44px;text-align:center}
 .monta .ans{min-width:240px;text-align:right;justify-content:flex-end}
 .monta .traco{height:6px;width:100%;background:var(--fg);border-radius:3px}
+
+/* sinal da operação no problema */
+.sinal-w{position:relative;width:76px;display:flex;justify-content:center}
+.sinal-btn{width:68px;height:68px;border-radius:16px;border:3px dashed #999;background:#fff;font-size:44px;font-weight:800;color:#8a8a86;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sinal-btn.tem{border:3px solid var(--fg);color:var(--fg)}
+.sinais{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);display:flex;gap:8px;background:#fff;padding:8px;border-radius:20px;box-shadow:0 8px 28px rgba(0,0,0,.22);z-index:8}
+.sinais[hidden]{display:none!important}
+.sinal-op{width:62px;height:62px;border-radius:50%;border:none;background:var(--surface-2,#EFEFEC);color:var(--fg);font-size:38px;font-weight:800;cursor:pointer}
+.sinal-op:hover,.sinal-op.on{background:var(--fg);color:#fff}

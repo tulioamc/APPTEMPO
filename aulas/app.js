@@ -258,7 +258,13 @@
       /* 1º passo: montar a conta (um número em cima do outro), conferida só no Concluir */
       box.append(el('div', 'q', esc(pg.q)), el('div', 'q menor', 'Primeiro, monte a conta:'));
       const g = el('div', 'monta');
-      pg.itens[0].forEach((n, j) => { const l = el('div', 'mlin'); l.append(el('div', 'sinal', j === pg.itens[0].length - 1 ? '+' : '')); const b = campo('o' + j); if (A['o' + j]) b.innerHTML = cor(A['o' + j]); if (j === 0) b.classList.add('inicio'); l.appendChild(b); g.appendChild(l); });
+      pg.itens[0].forEach((n, j) => { const l = el('div', 'mlin'), ult = j === pg.itens[0].length - 1;
+        if (ult) { /* caixinha do sinal: ao tocar, abre + − × ÷ para escolher */
+          const sb = el('button', 'sinal-btn' + (A.op ? ' tem' : ''), A.op || '?'); sb.type = 'button'; sb.dataset.tip = 'Escolha a operação'; const menu = el('div', 'sinais'); menu.hidden = true;
+          ['+', '−', '×', '÷'].forEach(x => { const o = el('button', 'sinal-op' + (A.op === x ? ' on' : ''), x); o.type = 'button'; if (ui) o.onclick = ev => { ev.stopPropagation(); A.op = x; ui.muda(); }; menu.appendChild(o); });
+          if (ui) sb.onclick = ev => { ev.stopPropagation(); menu.hidden = !menu.hidden; };
+          const w = el('div', 'sinal-w'); w.append(sb, menu); l.appendChild(w);
+        } else l.append(el('div', 'sinal', '')); const b = campo('o' + j); if (A['o' + j]) b.innerHTML = cor(A['o' + j]); if (j === 0) b.classList.add('inicio'); l.appendChild(b); g.appendChild(l); });
       g.appendChild(el('div', 'traco')); box.appendChild(g);
     } else if (pg.tipo === 'problem') {
       /* 2º passo: resolver na conta armada, com o vai um */
@@ -892,7 +898,7 @@
       const A = P.a, cheio = k => A[k] != null && A[k] !== '';
       if (pg.tipo === 'sum') return cheio('s0');
       if (pg.tipo === 'problem' && A.montou) return cheio('s0');
-      if (pg.tipo === 'problem' && !cheio('r')) return pg.itens[0].every((_, j) => cheio('o' + j));
+      if (pg.tipo === 'problem' && !cheio('r')) return cheio('op') && pg.itens[0].every((_, j) => cheio('o' + j));
       if (pg.tipo === 'problem' || pg.tipo === 'extenso') return cheio('r');
       if (pg.tipo === 'du') return cheio('d0U') || cheio('d0D');
       if (pg.tipo === 'money') return cheio('mU') || cheio('mD');
@@ -904,7 +910,7 @@
       if (pg.tipo === 'trace') return P.d.length > 0;
       return true;
     };
-    const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' && A.montou) return A.s0; if (pg.tipo === 'problem' && !A.r) return pg.itens[0].map((_, j) => A['o' + j] || '?').join(' + '); if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
+    const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' && A.montou) return A.s0; if (pg.tipo === 'problem' && !A.r) return pg.itens[0].map((_, j) => A['o' + j] || '?').join(' ' + (A.op || '?') + ' '); if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
     const acertou = () => {
       P.ok = 1; P.feito = 1; ocupado = true; stage.querySelectorAll('.card.pick').forEach(c => c.classList.add('certa'));
       /* 5 acertos de primeira seguidos: 1 estrela extra (só na Aula; o teste do adulto não conta) */
@@ -939,7 +945,7 @@
       if (!temResposta()) return balanca();
       if (pg.tipo === 'problem' && !P.a.montou && !(P.a.r != null && P.a.r !== '')) {
         const certo = pg.itens[0].map(Number).sort((a, b) => a - b).join(','), feito = pg.itens[0].map((_, j) => Number(P.a['o' + j])).sort((a, b) => a - b).join(',');
-        if (certo !== feito) return errou('montar a conta', escrito());
+        if (certo !== feito || P.a.op !== '+') return errou('montar a conta', escrito());
         P.a.montou = 1; P.montou = (P.erros || []).filter(e => e.e === 'montar a conta').length ? 'depois' : 'de primeira'; delete P.h; salvar(S); somCola(); avisoDiscreto('✅ Conta montada! Agora resolva.'); return ir(i);
       }
       const r = corrige(pg, P.a);
