@@ -955,3 +955,14 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .penun>.q.menor~.pfigs .pfig,.penun .pfigs:has(~.q.menor) .pfig{width:100px;height:100px}
 @media(max-width:600px){.penun{grid-template-columns:1fr 1fr;gap:4px 8px}.penun>.q{grid-column:1/-1;grid-row:2}.pfigs{grid-row:1}.pfigs:last-child{justify-content:flex-end}.pfig{width:96px;height:96px}.penun>.q.menor~.pfigs .pfig,.penun .pfigs:has(~.q.menor) .pfig{width:72px;height:72px}}
 @media print{.pfigs{display:none}}
+/* completar a sequência (de 10 em 10) */
+.seq{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:18px;max-width:960px}
+.seq.retrato{max-width:540px;gap:16px 20px}
+.seq .sqn{width:144px;height:150px;border:3px solid var(--fg);border-radius:20px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:84px;font-weight:700;letter-spacing:-2px}
+.du.mini>div{font-size:20px}
+.du.mini span{width:70px;border-width:3px}
+.du.mini .ans{width:70px;height:120px;font-size:84px}
+.du.mini>div:first-child .ans{border-radius:20px 0 0 20px}.du.mini>div:last-child .ans{border-radius:0 20px 20px 0}
+.du.mini>div:first-child span{border-radius:12px 0 0 0}.du.mini>div:last-child span{border-radius:0 12px 0 0}
+.festa .balao b.varios{font-size:.8em;white-space:nowrap;flex-basis:100%;text-align:center}
+.festa .balao:has(b.varios){flex-wrap:wrap;row-gap:2px}
