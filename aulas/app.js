@@ -770,7 +770,7 @@
       /* curta = metade: fica uma questão sim, outra não, para manter todos os tipos */
       const pags = t.paginas.filter(pg => op.lapis === 'sim' || !precisaLapis(pg)).filter((pg, i) => op.tam !== 'curta' || i % 2 === 0), n = pags.length, mapa = el('div', 'mapa');
       for (let i = 0; i < n; i += 10) { if (i) mapa.appendChild(el('span', 'pz', '☕')); mapa.appendChild(el('span', 'grupo-p', '<i></i>'.repeat(Math.min(10, n - i)))); }
-      info.innerHTML = ''; info.append(el('div', 'q menor', n ? `Hoje: ${n} questões` + (n > 10 ? ' · pausa ☕ a cada 10' : '') : 'Esta atividade precisa do lápis digital.'), mapa);
+      info.innerHTML = ''; info.append(...[el('div', 'q menor', n ? `Hoje: ${n} questões` + (n > 10 ? ' · pausa ☕ a cada 10' : '') : 'Esta atividade precisa do lápis digital.'), mapa].filter(Boolean));
       comeca.disabled = !n; return pags;
     };
     const inicia = () => {
@@ -1468,7 +1468,7 @@
     };
     const corpo = el('div', 'wrap'), info = el('div', 'box info'), comeca = btn('Montar e começar →', () => { const pags = monta(); if (!pags.length) return; cfg.montar = op; salvaCfg(); const nome = { temas: 'Temas escolhidos', erros: 'O que mais erra', tipos: 'Tipos que mais erra', numeros: 'Números que mais erra' }[op.fonte]; preparar({ id: 'mont-' + m.id, grupo: 'Tarefa montada', nome: nome, sub: nome + ' · ' + pags.length + ' questões', paginas: pags }); }, 'big pri');
     const atualiza = () => { const pags = monta(), falta = { erros: 'Ainda não há erros registrados para montar a partir deles.', tipos: 'Ainda não há tipo de questão com erros.', numeros: 'Ainda não há números com erros.' }[op.fonte];
-      info.innerHTML = ''; info.append(el('div', 'q menor', pags.length ? `Vão ser ${pags.length} questões` : (falta && op.fonte !== 'temas' ? falta : 'Escolha pelo menos um tema.')), op.fonte === 'tipos' && tiposPior.length ? el('div', 'leg', 'Tipos que mais erra: ' + tiposPior.map(esc).join(' · ')) : null, op.fonte === 'numeros' && numsPior.length ? el('div', 'leg', 'Números que mais erra: ' + numsPior.join(', ')) : null);
+      info.innerHTML = ''; info.append(...[el('div', 'q menor', pags.length ? `Vão ser ${pags.length} questões` : (falta && op.fonte !== 'temas' ? falta : 'Escolha pelo menos um tema.')), op.fonte === 'tipos' && tiposPior.length ? el('div', 'leg', 'Tipos que mais erra: ' + tiposPior.map(esc).join(' · ')) : null, op.fonte === 'numeros' && numsPior.length ? el('div', 'leg', 'Números que mais erra: ' + numsPior.join(', ')) : null].filter(Boolean));
       comeca.disabled = !pags.length; };
     const grupo = (titulo, ops, k, ext) => { const g = el('div', 'opcao'), seg = el('div', 'seg'); g.append(el('h3', '', titulo), seg); const d = () => { seg.innerHTML = ''; ops.forEach(([v, l]) => seg.appendChild(btn(l, () => { op[k] = v; d(); atualiza(); }, op[k] === v ? 'on' : ''))); }; d(); return g; };
     const temas = el('div', 'opcao'); temas.appendChild(el('h3', '', 'De quais tarefas?'));
