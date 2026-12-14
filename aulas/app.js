@@ -369,6 +369,8 @@
   let S = null, limpa = () => {};
   let emInicio = false;
   function tela(node) { emInicio = false; document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag').forEach(x => x.remove()); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
+  /* botão voltar fixo no topo (álbum e área do adulto): não precisa rolar até o fim */
+  const topoVolta = fn => btn('‹', fn, 'icon topo-volta', 'Voltar');
   const paginaAdt = (...x) => { const w = pagina(...x); document.body.classList.add('adt'); return w; };
   function pagina(...x) { const s = el('div', 'scroll'), w = el('div', 'wrap'); w.append(...x.filter(Boolean)); s.appendChild(w); tela(s); return w; }
   function segura(label, fn) {
@@ -666,7 +668,7 @@
       bandeja = el('div', 'bandeja');
       bandeja.append(el('div', 'leg-b', 'Arraste a figurinha até o número dela, ou toque nela e depois no espaço que pisca'), el('div', 'pilha', pend.map(i => { const r = rr.find(x => MASCOTES.idx(x.id) === i); return figHTML(i, 'solta', r && r.t); }).join('')));
     }
-    const w = pagina(...topo, grade, btn('← Voltar', voltar, 'big'));
+    const w = pagina(topoVolta(voltar), ...topo, grade, btn('← Voltar', voltar, 'big'));
     if (bandeja) { w.parentNode.classList.add('com-bandeja'); w.parentNode.appendChild(bandeja); }
     const sc = w.parentNode;
     /* de vez em quando passa um brilho (barras na diagonal) por uma figurinha qualquer */
@@ -1280,7 +1282,7 @@
     const login = el('div', 'panel');
     if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
     if (user) login.lastChild.append(btn('Sair da conta', async () => { persist(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
-    paginaAdt(el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, painelAnalise(an), painelHorario(lista), secAtiv,
+    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, painelAnalise(an), painelHorario(lista), secAtiv,
       sb && user ? painelAtividades() : null, sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
   /* impressão em preto e branco de uma tarefa inteira */
