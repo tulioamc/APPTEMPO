@@ -98,18 +98,25 @@
   /* De 10 em 10: o Rafa pula do 60 direto para o 90. Começa fácil (1 lacuna no fim) e vai ficando difícil:
      lacunas no meio, 70 e 80 juntos, para trás, e começando de números que não terminam em 0. */
   const sq = (lista, ...vazias) => ({ t: 'Complete a sequência', tipo: 'seq', itens: [lista], vazias, ...(lista[1] < lista[0] ? { dir: -1 } : {}) });
+  /* escrita: os números prontos aparecem por extenso; ele completa em número (pedido do Tulio: o 5+0, 6+0 dava a resposta) */
+  const sqe = (lista, ...vazias) => Object.assign(sq(lista, ...vazias), { t: 'Leia e complete em número', escrito: true });
   const dez = [
     sq([10, 20, 30, 40, 50], 4),
     sq([30, 40, 50, 60, 70], 3),
     { t: 'Toque na resposta', tipo: 'choose', itens: [ch('Depois do 60 vem…', 70, 90, 70)], blocos: true },
     sq([50, 60, 70, 80], 2),
     sq([60, 70, 80, 90], 2),
+    sqe([50, 60, 70, 80], 2),
+    sqe([60, 70, 80, 90], 2),
     { t: 'Ouça e toque', tipo: 'hear', itens: [{ ok: 80, op: [90, 18, 80, 60] }] },
     sq([50, 60, 70, 80, 90], 2, 3),
     { t: 'Toque na resposta', tipo: 'choose', itens: [ch('O que vem entre 70 e 90?', 80, 80, 90)], blocos: true },
     sq([40, 50, 60, 70, 80, 90], 1, 3, 4),
+    sqe([40, 50, 60, 70, 80], 3, 4),
+    sqe([60, 70, 80, 90], 1, 2),
     sq([90, 80, 70, 60, 50], 2),
     sq([90, 80, 70, 60, 50], 1, 2),
+    sqe([90, 80, 70, 60], 2),
     sq([41, 51, 61, 71, 81], 3, 4),
     sq([36, 46, 56, 66, 76, 86], 4, 5),
     sq([92, 82, 72, 62, 52], 1, 2),
@@ -131,7 +138,7 @@
       T('mtr', 'Traçado · 2, 5, 6 e 9', 'Atividade completa', 'Sem sair da faixa · precisa de lápis', tr),
       T('mq1', 'Qual número é…? · invertidos', 'Parte 1', '2 e 5: contas e leitura, escolher o certo e escrever', qi1),
       T('mq2', 'Qual número é…? · invertidos', 'Parte 2', '6, 9, 7, 3 e 1: contas e leitura, escolher o certo e escrever', qi2),
-      T('m10', 'Tarefa 4 · De 10 em 10 (60, 70, 80, 90)', 'Atividade completa', 'Do fácil ao difícil: completar a sequência, para frente e para trás', dez),
+      T('m10', 'Tarefa 4 · De 10 em 10 (60, 70, 80, 90)', 'Atividade completa', 'Do fácil ao difícil: completar a sequência, com números e por extenso', dez),
       T('mdp1', 'Desafio · cascas de banana', 'Parte 1', 'Ler e escrever: 9, 6, 2, 5, 69, 96, 16, 61, 19, 91', des.slice(0, 14)),
       T('mdp2', 'Desafio · cascas de banana', 'Parte 2', 'Ler e escrever: 13, 31, 25, 52, 12, 21 e mais', des.slice(14))
     ] },

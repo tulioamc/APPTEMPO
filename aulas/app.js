@@ -354,8 +354,9 @@
     else if (pg.tipo === 'trace') { box.innerHTML = traco(pg.itens, pg.modo); }
     else if (pg.tipo === 'seq') {
       /* completar a sequência: números prontos em quadros; cada lacuna tem D (azul) e U (vermelha) */
-      const w = el('div', 'seq' + (retrato ? ' retrato' : '')), vz = lacunas(pg);
-      pg.itens[0].forEach((v, j) => { if (vz.includes(j)) { const d = DU('q' + j); d.classList.add('mini'); if (vz[0] === j) d.querySelector('.ans').classList.add('inicio'); w.appendChild(d); } else w.appendChild(el('div', 'sqn', cor(v))); });
+      /* pg.escrito: os números prontos vêm por extenso (um embaixo do outro), sem a pista visual 5+0, 6+0... ele escreve as lacunas em número */
+      const w = el('div', 'seq' + (retrato ? ' retrato' : '') + (pg.escrito ? ' escrito' : '')), vz = lacunas(pg);
+      pg.itens[0].forEach((v, j) => { if (vz.includes(j)) { const d = DU('q' + j); d.classList.add('mini'); if (vz[0] === j) d.querySelector('.ans').classList.add('inicio'); w.appendChild(d); } else w.appendChild(pg.escrito ? el('div', 'sqw', extenso(v)) : el('div', 'sqn', cor(v))); });
       box.append(el('div', 'q menor', pg.dir < 0 ? 'Conte para trás, de 10 em 10' : 'Conte de 10 em 10'), w);
     }
     if (ro) box.querySelectorAll('button').forEach(b => b.tabIndex = -1);
@@ -1113,7 +1114,7 @@
     desenhaNav();
     const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve icon', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
     wrap.append(...[top, tit, area, pad, tools, nav].filter(Boolean)); tela(wrap);
-    if (!P.h) P.h = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
+    if (!P.h) P.h = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : pg.escrito ? 120 * pg.itens[0].length + 140 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
     H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
     stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }, vigia); usa(ferramenta);
     const primeiro = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (primeiro) marca(primeiro.dataset.k);
