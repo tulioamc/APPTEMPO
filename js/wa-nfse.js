@@ -135,7 +135,7 @@ function nfseEntradaReport(it, ent) {
   const exata = valor ? nfseEntradaLinha(ent, valor, pagoEm, true) : null;
   if (exata && !ent.pergunta) {
     d.linha = exata.id; nfseEntradaAplicar(d);
-    addNotice({ kind: 'reembolso', key: chave, title: `Comprovante de ${ent.nome}: ${fmtMoney(valor)} · ligado à entrada`, body: `Linha "${exata.name}" marcada como Recebido em ${fmtDate(pagoEm)}. O link do arquivo está na Anotação.`, entity: 'expense', data: d });
+    addNotice({ kind: 'reembolso', key: chave, title: `Comprovante de ${ent.nome}: ${fmtMoney(valor)} · ligado à entrada`, body: `Linha "${exata.name}" marcada como Recebido em ${fmtDate(pagoEm)}. O link do arquivo está na Anotação.`, entity: 'expense', data: { ...d, info: true } });
     return;
   }
   const alvo = exata || nfseEntradaLinha(ent, valor, pagoEm, false);
@@ -187,7 +187,7 @@ function nfseReport(itens) {
           if (row && !jaPago && (nfseIgual(row.amount, valor) || bateNota)) {
             // mesmo valor da linha: é o pagamento dela
             nfseAplicar(d);
-            addNotice({ kind: 'reembolso', key: chave, title: `Comprovante de ${nome}: ${fmtMoney(valor)} · marcado como Pago`, body: `Pago em ${fmtDate(d.pagoEm)} · ${rbLabel(ym)}. O valor bateu com a linha.`, entity: 'reimb', data: d });
+            addNotice({ kind: 'reembolso', key: chave, title: `Comprovante de ${nome}: ${fmtMoney(valor)} · marcado como Pago`, body: `Pago em ${fmtDate(d.pagoEm)} · ${rbLabel(ym)}. O valor bateu com a linha.`, entity: 'reimb', data: { ...d, info: true } });
           } else {
             const motivo = !row ? 'não há linha desse contato no mês' : jaPago ? 'a linha já está como Pago' : row.amount ? `a linha tem ${fmtMoney(row.amount)}` : row.suggested_amount ? `a nota diz ${fmtMoney(row.suggested_amount)}, diferente do comprovante` : 'a linha está sem valor';
             addNotice({ kind: 'nfse', key: chave, title: `Comprovante de ${nome}: ${fmtMoney(valor) || 'valor não lido'}`, body: `${rbLabel(ym)} · ${motivo}. Confirme para marcar como Pago em ${fmtDate(d.pagoEm)}.`, entity: 'reimb', data: d });
@@ -215,7 +215,7 @@ function nfseReport(itens) {
           if (!row.amount) db.update('tempo_reimb_rows', row.id, { suggested_amount: n.valor }, true);
           addNotice({ kind: 'nfse', key: chave, title: `Nota de ${nome} (foto): ${fmtMoney(n.valor)}`, body: `${rbLabel(ym)} · lida de uma foto, confira o valor antes de usar${row.amount ? ` · a linha tem ${fmtMoney(row.amount)}` : ''}.`, entity: 'reimb', data: d });
         } else if (nfseIgual(row.amount, n.valor)) {
-          addNotice({ kind: 'reembolso', key: chave, title: `Nota de ${nome} lida: ${fmtMoney(n.valor)}`, body: `${n.prestador || 'Prestador'} · ${rbLabel(ym)}. O valor já estava na linha.`, entity: 'reimb', data: d });
+          addNotice({ kind: 'reembolso', key: chave, title: `Nota de ${nome} lida: ${fmtMoney(n.valor)}`, body: `${n.prestador || 'Prestador'} · ${rbLabel(ym)}. O valor já estava na linha.`, entity: 'reimb', data: { ...d, info: true } });
         } else {
           // sem valor real na linha: mostra o da nota em cinza até você confirmar
           if (!row.amount) db.update('tempo_reimb_rows', row.id, { suggested_amount: n.valor }, true);
@@ -237,7 +237,7 @@ function planoAliceReport(it) {
   const nfc = (x) => String(x || '').normalize('NFC');
   const r = (db.all('tempo_expenses') || []).find(x => x.month === ym && x.name === PLANO_ALICE);
   if (!r) {
-    if (typeof addNotice === 'function') addNotice({ kind: 'reembolso', key: 'plano-alice:' + it.id, title: 'Plano da Alice chegou, mas não achei a despesa', body: `Não há "${PLANO_ALICE}" em ${ym}. O arquivo está no iCloud${it.codigo ? ` · código ${it.codigo}` : ''}.`, data: { arquivo: it.arquivo || null } });
+    if (typeof addNotice === 'function') addNotice({ kind: 'reembolso', key: 'plano-alice:' + it.id, title: 'Plano da Alice chegou, mas não achei a despesa', body: `Não há "${PLANO_ALICE}" em ${ym}. O arquivo está no iCloud${it.codigo ? ` · código ${it.codigo}` : ''}.`, data: { arquivo: it.arquivo || null, ym, despesa: PLANO_ALICE } });
     return false;
   }
   const partes = String(r.note || '').split(/\s*·\s*/).filter(Boolean);

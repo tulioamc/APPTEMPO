@@ -117,7 +117,7 @@ function tempoComprovanteReport(it, cfg) {
   const ym = String(pagoEm || it.data || '').slice(0, 7);
   const row = tempoLinhaDespesa(cfg, ym);
   const d = { saida: true, tipo: 'comprovante', nome: cfg.rotulo, valor, pagoEm, arquivo: it.arquivo || null, linha: row ? row.id : null };
-  const aviso = (kind, title, body) => addNotice({ kind, key: chave, title, body, entity: 'expense', data: d });
+  const aviso = (kind, title, body) => addNotice({ kind, key: chave, title, body, entity: 'expense', data: kind === 'reembolso' ? { ...d, info: true } : d });   // reembolso aqui = já foi feito, só informa
   if (!row) return aviso('nfse', `Comprovante de ${cfg.rotulo}: ${fmtMoney(valor) || 'valor não lido'}`, 'Não achei a despesa para ligar. Lance na mão em Despesas.');
   const igual = valor && nfseIgual(row.amount, valor);
   if (row.status === 'Pago') { tempoPagamentoAplicar(d); return aviso('reembolso', `Comprovante de ${cfg.rotulo}: link guardado`, `A despesa "${row.name}" de ${row.month} já estava como Pago; só guardei o link do comprovante na Anotação.`); }
@@ -137,14 +137,14 @@ ACTIONS['tempo-pg-usar'] = (el) => {
 /* Item do Mac: { id, contato: 'tempo', tipo: 'tempo', texto, data, arquivo }. */
 function tempoReport(it) {
   const ym = nfseJanelaMes(it.data); if (!ym) return;
-  const aviso = (key, title, body) => addNotice({ kind: 'reembolso', key, title, body, entity: 'reimb', data: {} });
+  const aviso = (key, title, body, info) => addNotice({ kind: 'reembolso', key, title, body, entity: 'reimb', data: info ? { info: true } : {} });
   const lista = tempoProtocolos(it.texto);
   const pg = !lista.length && tempoEhComprovante(it.texto) ? tempoPagamentoDe(it.texto) : null;
   if (pg) { tempoComprovanteReport(it, pg); return; }
   const aplicar = (ps) => ps.forEach(p => {
     const key = 'proto:' + p.sr;
     const r = tempoLigar(p, ym, it.arquivo, it.data);
-    if (r.ok) aviso(key, `Protocolo SR ${p.sr} ligado a ${r.nome} (${p.valor ? fmtMoney(p.valor) : 'valor?'})`, `Requerimento: ${r.status}.${p.protocolo ? ` Protocolo ${p.protocolo}.` : ''} Os números estão na Anotação e o print foi guardado na pasta "protocolo".`);
+    if (r.ok) aviso(key, `Protocolo SR ${p.sr} ligado a ${r.nome} (${p.valor ? fmtMoney(p.valor) : 'valor?'})`, `Requerimento: ${r.status}.${p.protocolo ? ` Protocolo ${p.protocolo}.` : ''} Os números estão na Anotação e o print foi guardado na pasta "protocolo".`, true);
     else aviso(key, `Protocolo SR ${p.sr}: não consegui ligar`, `${r.motivo[0].toUpperCase() + r.motivo.slice(1)}. Confira em Reembolsos.`);
   });
   if (lista.length) { aplicar(lista); return; }
@@ -170,13 +170,13 @@ function psicCobrancaReport(it) {
   if (db.all('tempo_notices').some(x => x.key === chave)) return false;
   const dia = new Date((Number(it.ts) || Date.now() / 1000) * 1000);
   const row = tempoLinhaDespesa({ linha: /^psic[óo]loga/i }, ymd(dia).slice(0, 7));
-  const aviso = (title, body) => addNotice({ kind: 'reembolso', key: chave, title, body, entity: 'expense', data: {} });
+  const aviso = (title, body, info) => addNotice({ kind: 'reembolso', key: chave, title, body, entity: 'expense', data: info ? { info: true } : {} });
   if (!row) { aviso(`Cobrança da psicóloga: ${fmtMoney(valor)}`, 'Não achei a despesa "Psicóloga (Alice)" em aberto. Lance na mão em Despesas.'); return true; }
   const nota = String(row.note || '').includes(link) ? row.note : [String(row.note || '').trim(), `LINK FATURA: ${link}`].filter(Boolean).join(' · ');
   const sessoes = Math.round(valor / PSIC_SESSAO);
   if (!psicMultiplo(valor)) { db.update('tempo_expenses', row.id, { note: nota }, true); aviso(`Cobrança da psicóloga: ${fmtMoney(valor)} não bate com as sessões`, `Cada sessão é R$ 137,50 e esse valor não é múltiplo disso. Guardei só o link em "${row.name}" de ${row.month}; confira o valor com ela.`); return true; }
   if (row.amount && !nfseIgual(row.amount, valor)) { db.update('tempo_expenses', row.id, { note: nota }, true); aviso(`Cobrança da psicóloga: ${fmtMoney(valor)} (${sessoes} sessões)`, `A despesa "${row.name}" de ${row.month} tem ${fmtMoney(row.amount)}. Guardei o link e deixei o valor como estava; ajuste em Despesas se o novo estiver certo.`); return true; }
   db.update('tempo_expenses', row.id, { note: nota, amount: valor }, true);
-  aviso(`Cobrança da psicóloga: ${fmtMoney(valor)} (${sessoes} sessões) lançada`, `Despesa "${row.name}" de ${row.month}: valor e link do Nubank na Anotação.`);
+  aviso(`Cobrança da psicóloga: ${fmtMoney(valor)} (${sessoes} sessões) lançada`, `Despesa "${row.name}" de ${row.month}: valor e link do Nubank na Anotação.`, true);
   return true;
 }

@@ -7,9 +7,25 @@
 
 const NOTICE_KINDS = { longo: ['Cronômetro esquecido?', 'clock'], semreg: ['Dia sem registro', 'clock'], sessao: ['Sessão aberta', 'clock'], conta: ['Conta a pagar', 'money'], pause: ['Pausa', 'alert'], prazo: ['Prazo', 'clock'], cobranca: ['Cobrança', 'money'], orcamento: ['Orçamento', 'doc'], reminder: ['Lembrete', 'bell'], todo: ['To-do', 'check'], vacina: ['Vacina', 'bell'], reembolso: ['Reembolso', 'money'], nfse: ['Nota ou comprovante', 'money'], semana: ['Resumo da semana', 'clock'], horas: ['Horas do projeto', 'clock'], ferias: ['Férias', 'cal'], behance: ['Behance', 'target'], exame: ['Exame repetido', 'doc'], bomdia: ['Bom dia', 'calendar'] };
 const noticeKind = (k) => NOTICE_KINDS[k] || [k, 'bell'];
+/* V3.04.98 (Tulio): todo aviso sai sozinho quando o que o gerou deixa de valer. Cada tipo diz aqui COMO:
+   'varredura' — scanAlerts gera a chave de novo a cada passada enquanto a condição vale (a mesma conta que cria o aviso);
+                 se a chave não foi gerada, a condição acabou e o aviso sai ("Resolvido: a situação mudou").
+   'regra'     — o aviso nasce de um evento (sessão, WhatsApp, e-mail, Mac); avisoDesatualizado/avisosResolvidosSozinhos
+                 reconferem a condição dele a cada varredura.
+   'info'      — só conta algo que já aconteceu (nada a resolver); sai com Ok ou sozinho depois de NOTICE_INFO_DIAS.
+   Avisos com data.info = true (relatos de "já fiz") também saem sozinhos depois de NOTICE_INFO_DIAS, seja qual for o tipo.
+   Tipo novo sem entrada aqui: addNotice avisa no console e tests/avisos.test.js falha. */
+const NOTICE_SAIDA = {
+  prazo: 'varredura', cobranca: 'varredura', orcamento: 'varredura', conta: 'varredura', wa: 'varredura', aprovacao: 'varredura', horas: 'varredura',
+  pause: 'regra', start: 'regra', activity: 'regra', longo: 'regra', semreg: 'regra', sessao: 'regra', alice: 'regra', nfse: 'regra', reembolso: 'regra',
+  semana: 'regra', bomdia: 'regra', ferias: 'regra', behance: 'regra', vacina: 'regra', exame: 'regra', local: 'regra', salvar: 'regra',
+  reminder: 'info',
+};
+const NOTICE_INFO_DIAS = 2;
 
 /* Cria um aviso pendente. A chave evita duplicar o mesmo aviso (ex.: mesmo prazo no mesmo dia). */
 function addNotice(o, silent) {
+  if (o.kind && !NOTICE_SAIDA[o.kind]) console.warn('Aviso sem regra de saída em NOTICE_SAIDA:', o.kind);
   if (FERIAS_HOJE && ['prazo', 'cobranca', 'orcamento', 'conta'].includes(o.kind)) return null;
   if (o.key && SCAN_SEEN) SCAN_SEEN.add(o.key);
   const old = o.key ? db.all('tempo_notices').find(n => n.key === o.key) : null;
@@ -497,7 +513,7 @@ function scanAlerts() {
   if (waVelhos.length) addNotice({ kind: 'wa', key: `wa-novos:${waVelhos[0].id}`, title: `${waVelhos.length} contato(s) do WhatsApp sem classificar`, body: 'Sem tipo, o tempo com eles conta como pausa. Marque quem é cliente, agência, colega ou fornecedor.', entity: 'wa', data: { n: waVelhos.length } });
   /* avisos automáticos (prazo, cobrança, orçamento, conta) saem sozinhos quando a situação deixa de valer:
      se a varredura não gerou mais a chave do aviso, a condição acabou (paga, entregue, data trocada, apagada...). */
-  const AUTO_KINDS = ['prazo', 'cobranca', 'orcamento', 'conta', 'wa', 'aprovacao', 'horas'];
+  const AUTO_KINDS = Object.keys(NOTICE_SAIDA).filter(k => NOTICE_SAIDA[k] === 'varredura');
   const SRC_TABLE = { expense: 'tempo_expenses', project: 'tempo_projects', quote: 'tempo_quotes', wa: 'tempo_wa_contacts' };
   db.all('tempo_notices').filter(n => !FERIAS_HOJE && AUTO_KINDS.includes(n.kind) && ['pending', 'snoozed'].includes(n.status) && n.key && !SCAN_SEEN.has(n.key)).forEach(n => {
     if (n.kind === 'horas' && !/^(horas|hmin):/.test(n.key)) return;   // fee do mês é conferido em avisoDesatualizado
@@ -558,11 +574,15 @@ function scanDiaSemRegistro(today) {
 
 /* V3.04.94 (Tulio): cada aviso reconfere a própria condição a cada varredura (ao abrir o app, ao voltar para a janela,
    a cada mudança nos dados e a cada 5 min) e sai sozinho quando ela não vale mais. Devolve o motivo, ou '' se o aviso ainda vale.
-   Tipos que já se resolvem em outro lugar: prazo, cobrança, orçamento, conta, WhatsApp, aprovação e horas do projeto (a chave
+   Como cada tipo sai está em NOTICE_SAIDA (topo do arquivo). Tipos que já se resolvem em outro lugar: prazo, cobrança, orçamento, conta, WhatsApp, aprovação e horas do projeto (a chave
    não foi gerada de novo), sessão aberta (scanSessoesAbertas), pausa, começar, cronômetro esquecido, dia sem registro, nota/reembolso e Alice (acima). */
 function avisoDesatualizado(n, d, today, temSessoes) {
   const diaDaChave = (k) => { const m = /(\d{4}-\d{2}-\d{2})/.exec(k || ''); return m ? m[1] : null; };
   const k = n.key || '';
+  /* V3.04.98: aviso que só informa algo já feito (data.info ou tipo 'info') sai sozinho depois de NOTICE_INFO_DIAS */
+  if ((d.info || NOTICE_SAIDA[n.kind] === 'info') && n.created_at && Date.now() - new Date(n.created_at).getTime() > NOTICE_INFO_DIAS * 864e5) return 'era só um aviso do que já foi feito';
+  /* plano da Alice que chegou antes da despesa existir: sai quando a despesa do mês aparece */
+  if (n.kind === 'reembolso' && /^plano-alice:/.test(k) && d.ym && d.despesa && (db.all('tempo_expenses') || []).some(x => x.month === d.ym && x.name === d.despesa)) return 'a despesa do mês já existe';
   /* sugestão de pausa / atividade de uma sessão que já acabou */
   if (n.kind === 'activity' && temSessoes && d.entry_id) {
     const e = db.get('tempo_time_entries', d.entry_id);
@@ -654,6 +674,7 @@ function avisosResolvidosSozinhos() {
         const row = nfseLinha(d.nome, d.ym, false); if (!row) return;
         if (d.tipo === 'comprovante' && typeof rbName === 'function' && rbName('reimb_pay', row.pay_id) === 'Pago') return fecha(n, 'a linha já está como Pago');
         if (d.tipo !== 'comprovante' && n.kind === 'nfse' && typeof nfseIgual === 'function' && nfseIgual(row.amount, d.valor)) return fecha(n, 'a linha já tem o valor da nota');
+        if (d.tipo !== 'comprovante' && n.kind === 'reembolso' && /^nfse-erro:/.test(n.key || '') && Number(row.amount) > 0) return fecha(n, 'a linha já tem valor');
       }
       if (n.kind === 'longo' && temSessoes && d.entry_id) {
         const e = db.get('tempo_time_entries', d.entry_id);

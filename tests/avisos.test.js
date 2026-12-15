@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert');
 const { load } = require('./helpers');
 
 const setup = () => {
-  const m = load(['js/store.js', 'js/domain.js', 'js/notices.js'], ['db', 'avisosResolvidosSozinhos'],
+  const m = load(['js/store.js', 'js/domain.js', 'js/notices.js'], ['db', 'avisosResolvidosSozinhos', 'NOTICE_SAIDA'],
     { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, toast() {}, render() {}, icon: () => '', esc: (s) => String(s), $: () => null, $$: () => [], FERIAS_HOJE: false, SCAN_SEEN: null, SCAN_CHANGED: false, todoAlarmSync() {} });
   m.db.data = m.db.empty();
   return m;
@@ -105,4 +105,37 @@ test('V3.04.97: prazo vencido não vale para projeto em Aprovação, Enviado, Co
   assert.strictEqual(m.prazoAvisoVale(proj(st('Concluído', 'done'))), false);
   assert.strictEqual(m.prazoAvisoVale(proj(st('Iniciado', 'active'))), true);
   assert.strictEqual(m.prazoAvisoVale({ ...proj(st('A fazer', 'todo')), deadline: null }), false);
+});
+
+test('V3.04.98: todo tipo de aviso criado no app tem regra de saída (NOTICE_SAIDA) e os de regra são conferidos', () => {
+  const fs = require('fs'), path = require('path');
+  const raiz = path.join(__dirname, '..', 'js');
+  const fonte = fs.readdirSync(raiz).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(raiz, f), 'utf8')).join('\n');
+  const kinds = new Set();
+  // addNotice({ kind: 'x' ... }), kind: cond ? 'a' : 'b', e os atalhos aviso('nfse', ...) do wa-tempo
+  for (const m of fonte.matchAll(/addNotice\(\{\s*kind:\s*([^,]+),/g)) for (const k of m[1].matchAll(/'([a-z-]+)'/g)) kinds.add(k[1]);
+  for (const m of fonte.matchAll(/aviso\('(nfse|reembolso)'/g)) kinds.add(m[1]);
+  assert.ok(kinds.size >= 20, 'achou os tipos: ' + [...kinds].join(', '));
+  const { NOTICE_SAIDA } = setup();
+  const semRegra = [...kinds].filter(k => !NOTICE_SAIDA[k]);
+  assert.deepStrictEqual(semRegra, [], 'tipo de aviso sem regra de saída em NOTICE_SAIDA (notices.js)');
+  const notices = fs.readFileSync(path.join(raiz, 'notices.js'), 'utf8');
+  const semConferencia = Object.keys(NOTICE_SAIDA).filter(k => NOTICE_SAIDA[k] === 'regra' && !new RegExp(`n\\.kind === '${k}'`).test(notices));
+  assert.deepStrictEqual(semConferencia, [], 'tipo marcado como regra mas sem conferência em avisoDesatualizado/avisosResolvidosSozinhos');
+});
+
+test('V3.04.98: aviso que só informa algo já feito sai sozinho depois de 2 dias', () => {
+  const m = setup();
+  const velho = new Date(Date.now() - 3 * 864e5).toISOString(), novo = new Date().toISOString();
+  const a = aviso(m, { kind: 'reembolso', key: 'proto:1', created_at: velho, data: { info: true } });
+  const b = aviso(m, { kind: 'reembolso', key: 'proto:2', created_at: novo, data: { info: true } });
+  const c = aviso(m, { kind: 'reembolso', key: 'tempo:3', created_at: velho, data: {} });   // pede ação: fica
+  m.db.insert('tempo_expenses', { month: '2026-12', name: 'Plano Saúde Alice' }, true);
+  const pl = aviso(m, { kind: 'reembolso', key: 'plano-alice:9', created_at: novo, data: { ym: '2026-12', despesa: 'Plano Saúde Alice' } });
+  m.avisosResolvidosSozinhos();
+  const st = (n) => m.db.get('tempo_notices', n.id).status;
+  assert.strictEqual(st(a), 'accepted');
+  assert.strictEqual(st(b), 'pending');
+  assert.strictEqual(st(c), 'pending');
+  assert.strictEqual(st(pl), 'accepted');
 });

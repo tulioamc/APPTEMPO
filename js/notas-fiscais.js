@@ -227,7 +227,7 @@ function nfReport(itens, inventario) {
       } else {
         const base = { serie: p.serie, numero: p.numero, ...campos, arquivo: it.arquivo, sha: it.id };
         db.insert('tempo_invoices', { ...base, ...nfPartido(base) }, true);
-        if (p.serie === 'nacional' && typeof addNotice === 'function') addNotice({ kind: 'nfse', key: 'nf-emitida:' + (p.chave || it.id), title: `NF${nfPad(p.numero)} emitida: ${fmtMoney(p.valor) || ''}`, body: `${p.tomador_nome || ''} · ${fmtDate(p.emitida_em)}. Já está em Notas fiscais.`, entity: 'notas', data: {} });
+        if (p.serie === 'nacional' && typeof addNotice === 'function') addNotice({ kind: 'nfse', key: 'nf-emitida:' + (p.chave || it.id), title: `NF${nfPad(p.numero)} emitida: ${fmtMoney(p.valor) || ''}`, body: `${p.tomador_nome || ''} · ${fmtDate(p.emitida_em)}. Já está em Notas fiscais.`, entity: 'notas', data: { info: true } });
       }
       if (p.substituiNumero) { const x = nfTodas().find(n => n.serie === p.serie && n.numero === p.substituiNumero); if (x && x.substituida_por !== p.numero) db.update('tempo_invoices', x.id, { substituida_por: p.numero }, true); }
       ids.push(it.id);
