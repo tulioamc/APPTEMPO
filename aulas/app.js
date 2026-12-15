@@ -368,8 +368,7 @@
     }
     else if (pg.tipo === 'letra') {
       /* completar: figura (ou só o ouvir) e a palavra com a letra vazia; 5 letras para escolher */
-      if (pg.fig) box.appendChild(el('div', 'figura', pg.fig));
-      box.appendChild(ouvirP(pg.palavra));
+      const topo = el('div', 'esc-topo'); if (pg.fig) topo.appendChild(el('div', 'figura', pg.fig)); topo.appendChild(ouvirP(pg.palavra)); box.appendChild(topo);
       box.appendChild(el('div', 'palavra pal-letra', [...pg.palavra].map((ch, k) => k === pg.falta ? `<span class="vaga${A.c ? ' tem' : ''}">${esc(A.c || '')}</span>` : esc(ch)).join('')));
       const r = el('div', 'row letras-op'); pg.op.forEach(v => r.appendChild(card(v, 'c'))); box.appendChild(r);
     } else if (pg.tipo === 'escreve') {

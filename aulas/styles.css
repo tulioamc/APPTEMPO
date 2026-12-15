@@ -993,7 +993,7 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .ans.pal-ans{min-width:560px;font-size:100px;letter-spacing:.06em}
 .pad.letras{display:flex;flex-direction:column;gap:6px;max-width:900px}
 .pad.letras .fila{display:flex;justify-content:center;gap:6px}
-.pad.letras .fila .btn{flex:0 1 72px;min-width:44px}
+.pad.letras .fila .btn{flex:0 1 80px;min-width:48px;min-height:64px;font-size:34px}
 .pad.letras .apaga{align-self:center;min-width:220px}
 .separa{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:700;line-height:1.2;row-gap:10px}
 .separa .sl{display:inline-block}
