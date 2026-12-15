@@ -353,6 +353,22 @@ function vacinaAvisos(today) {
     }
   }
 }
+/* V3.04.94: o aviso de vacina ainda vale? false = a dose já está no cartão; null = não dá para saber (cartão não carregado). */
+function vacinaAvisoVale(key, today) {
+  const dados = vacDados(); if (!dados || !Object.keys(dados).length) return null;
+  const mg = /^vacgripe:(\d{4})$/.exec(key || '');
+  if (mg) {
+    const ano = Number(mg[1]); const gripes = (vacAnalise(dados).grupos.find(g => g.id === 'gripe') || { itens: [] }).itens;
+    return !gripes.some(e => (vacDataDe(e.d) != null) && new Date(vacDataDe(e.d)).getFullYear() === ano);
+  }
+  if (key === 'vacdtpa') {
+    const f = typeof rcFicha === 'function' ? rcFicha() : [];
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(((f.find(x => /nascimento/i.test(x.k) && x.v) || {}).v || '').slice(0, 10)); if (!m) return null;
+    const q14 = new Date(+m[3] + 14, +m[2] - 1, +m[1]).getTime();
+    return !Object.keys(dados).some(k => /^cal\|tet\|/.test(k) && /dtpa|tetano|boostrix|adacel/.test(vacNorm(dados[k].v)) && (vacDataDe(dados[k].d) || 0) >= q14);
+  }
+  return null;
+}
 ACTIONS['vac-aviso-todo'] = (el) => {
   const n = db.get('tempo_notices', el.dataset.id); if (!n) return;
   db.insert('tempo_notices', { kind: 'todo', key: '', status: 'open', title: n.title, body: n.body || '', data: { due: ymd(new Date()) + 'T09:00', end: null, semHora: true, deadline: false }, decision: '', decided_at: null, snooze_until: null }, true);

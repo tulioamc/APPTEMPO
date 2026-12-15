@@ -39,8 +39,9 @@ test('dia útil sem registro: conta só o trabalho do dia (pausas fora) e some q
     { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, toast() {}, render() {}, icon: () => '', esc: (s) => String(s), $: () => null, $$: () => [], FERIAS_HOJE: false, SCAN_SEEN: null, SCAN_CHANGED: false, todoAlarmSync() {} });
   m.db.data = m.db.empty();
   const d = '2026-11-24', t = (h) => new Date(`${d}T${h}:00`).toISOString();
-  m.db.insert('tempo_time_entries', { id: 'a', state: 'done', segments: [{ s: t('09:00'), e: t('09:20') }, { s: t('09:20'), e: t('09:50'), why: 'WhatsApp' }] }, true);
-  assert.equal(m.trabalhoDoDiaMs(d), 20 * 6e4);
+  // o motivo da pausa fica no segmento ANTES da lacuna: 09:00–09:20 trabalho, pausa até 09:50, 09:50–10:00 trabalho
+  m.db.insert('tempo_time_entries', { id: 'a', state: 'done', segments: [{ s: t('09:00'), e: t('09:20'), why: 'WhatsApp' }, { s: t('09:50'), e: t('10:00') }] }, true);
+  assert.equal(m.trabalhoDoDiaMs(d), 30 * 6e4);
   const n = m.db.insert('tempo_notices', { kind: 'semreg', status: 'pending', decision: '', data: { dia: d } }, true);
   m.avisosResolvidosSozinhos(); assert.equal(m.db.get('tempo_notices', n.id).status, 'pending');
   m.db.insert('tempo_time_entries', { id: 'b', state: 'done', segments: [{ s: t('14:00'), e: t('16:00') }] }, true);
@@ -59,4 +60,34 @@ test('"Começar…?" some sozinho quando a sessão já roda há mais de 1h ou a 
   const b = aviso(m2, { kind: 'start', data: { entry_id: 'prov' } });
   m2.avisosResolvidosSozinhos();
   assert.strictEqual(m2.db.get('tempo_notices', b.id).status, 'pending');   // recente e é a provisória: fica
+});
+
+test('V3.04.94: trecho seguido de pausa conta como trabalho (o "31min" com 06:05 no dia)', () => {
+  const m = load(['js/store.js', 'js/domain.js', 'js/notices.js'], ['db', 'trabalhoDoDiaMs', 'avisosResolvidosSozinhos'],
+    { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, toast() {}, render() {}, icon: () => '', esc: (s) => String(s), $: () => null, $$: () => [], FERIAS_HOJE: false, SCAN_SEEN: null, SCAN_CHANGED: false, todoAlarmSync() {} });
+  m.db.data = m.db.empty();
+  const hoje = new Date(); const d = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+  const t = (h) => new Date(`${d}T${h}:00`).toISOString();
+  const n = m.db.insert('tempo_notices', { kind: 'semreg', key: 'semreg:' + d, status: 'pending', decision: '', title: 'Hoje tem só 31min registrado', data: { dia: d } }, true);
+  m.db.insert('tempo_time_entries', { id: 'x', state: 'done', segments: [{ s: t('00:10'), e: t('00:30') }] }, true);
+  m.avisosResolvidosSozinhos();
+  assert.equal(m.db.get('tempo_notices', n.id).status, 'pending');
+  assert.equal(m.db.get('tempo_notices', n.id).title, 'Hoje tem só 20min registrado');   // o título acompanha o valor de agora
+  m.db.insert('tempo_time_entries', { id: 'y', state: 'done', segments: [{ s: t('00:40'), e: t('01:30'), why: 'WhatsApp' }, { s: t('01:40'), e: t('02:00') }] }, true);
+  m.avisosResolvidosSozinhos();
+  assert.equal(m.db.get('tempo_notices', n.id).status, 'accepted');
+});
+
+test('V3.04.94: avisos de outro dia, semana ou mês saem sozinhos', () => {
+  const m = setup();
+  m.db.insert('tempo_time_entries', { id: 'fim', state: 'done', segments: [{ s: '2026-11-25T08:00:00Z', e: '2026-11-25T09:00:00Z' }] }, true);
+  const st = (n) => m.db.get('tempo_notices', n.id).status;
+  const bom = aviso(m, { kind: 'bomdia', key: 'bomdia:2020-01-02' });
+  const sem = aviso(m, { kind: 'semana', key: 'semana:2020-01-03' });
+  const fee = aviso(m, { kind: 'horas', key: 'fee:client:x:2020-01:80' });
+  const act = aviso(m, { kind: 'activity', data: { entry_id: 'fim' } });
+  const pre = aviso(m, { kind: 'ferias', key: 'preferias:2020-01-10', data: { inicio: '2020-01-10', fim: '2020-01-20' } });
+  const sal = aviso(m, { kind: 'salvar', key: 'salvar:PS|x:2020-01-02:1' });
+  m.avisosResolvidosSozinhos();
+  [bom, sem, fee, act, pre, sal].forEach(n => assert.equal(st(n), 'accepted', n.kind));
 });

@@ -489,9 +489,11 @@ function scanAlerts() {
   if (waVelhos.length) addNotice({ kind: 'wa', key: `wa-novos:${waVelhos[0].id}`, title: `${waVelhos.length} contato(s) do WhatsApp sem classificar`, body: 'Sem tipo, o tempo com eles conta como pausa. Marque quem é cliente, agência, colega ou fornecedor.', entity: 'wa', data: { n: waVelhos.length } });
   /* avisos automáticos (prazo, cobrança, orçamento, conta) saem sozinhos quando a situação deixa de valer:
      se a varredura não gerou mais a chave do aviso, a condição acabou (paga, entregue, data trocada, apagada...). */
-  const AUTO_KINDS = ['prazo', 'cobranca', 'orcamento', 'conta', 'wa'];
+  const AUTO_KINDS = ['prazo', 'cobranca', 'orcamento', 'conta', 'wa', 'aprovacao', 'horas'];
   const SRC_TABLE = { expense: 'tempo_expenses', project: 'tempo_projects', quote: 'tempo_quotes', wa: 'tempo_wa_contacts' };
   db.all('tempo_notices').filter(n => !FERIAS_HOJE && AUTO_KINDS.includes(n.kind) && ['pending', 'snoozed'].includes(n.status) && n.key && !SCAN_SEEN.has(n.key)).forEach(n => {
+    if (n.kind === 'horas' && !/^(horas|hmin):/.test(n.key)) return;   // fee do mês é conferido em avisoDesatualizado
+    if (n.kind === 'horas' && !db.all('tempo_time_entries').length) return;   // sem sessões carregadas, as horas dariam zero
     const src = SRC_TABLE[n.entity];
     if (src && !(db.all(src) || []).length) return; // dados ainda não carregados: não resolve nada
     decideNotice(n, 'accepted', 'Resolvido: a situação mudou'); SCAN_CHANGED = true;
@@ -530,7 +532,8 @@ function scanTrechoLongo() {
    registrado, pergunta se trabalhou fora do app (na agência, por exemplo) e oferece lançar as horas. */
 function trabalhoDoDiaMs(dia) {
   const a = new Date(dia + 'T00:00:00').getTime(), b = a + 864e5; const iv = [];
-  db.all('tempo_time_entries').forEach(e => (e.segments || []).forEach(sg => { if (!sg.s || sg.why) return; const x = Math.max(a, new Date(sg.s).getTime()), y = Math.min(b, sg.e ? new Date(sg.e).getTime() : Date.now()); if (y > x) iv.push([x, y]); }));
+  // V3.04.94: o "why" do segmento é o motivo da PAUSA que vem depois dele; o trecho em si é trabalho e conta (antes ficava de fora: "Hoje tem só 31min" com 06:05 no dia)
+  db.all('tempo_time_entries').forEach(e => (e.segments || []).forEach(sg => { if (!sg.s) return; const x = Math.max(a, new Date(sg.s).getTime()), y = Math.min(b, sg.e ? new Date(sg.e).getTime() : Date.now()); if (y > x) iv.push([x, y]); }));
   iv.sort((p, q) => p[0] - q[0]); let tot = 0, fim = 0;
   iv.forEach(([x, y]) => { if (y <= fim) return; tot += y - Math.max(x, fim); fim = y; });
   return tot;
@@ -545,6 +548,70 @@ function scanDiaSemRegistro(today) {
   addNotice({ kind: 'semreg', key: `semreg:${today}`, title: `Hoje tem só ${fmtDur(ms)} registrado`, body: 'Dia útil quase sem registro. Trabalhou fora do app (na agência, por exemplo)? Lance as horas para não ficarem fora da conta.', data: { dia: today, a, b } }, true);
 }
 
+/* V3.04.94 (Tulio): cada aviso reconfere a própria condição a cada varredura (ao abrir o app, ao voltar para a janela,
+   a cada mudança nos dados e a cada 5 min) e sai sozinho quando ela não vale mais. Devolve o motivo, ou '' se o aviso ainda vale.
+   Tipos que já se resolvem em outro lugar: prazo, cobrança, orçamento, conta, WhatsApp, aprovação e horas do projeto (a chave
+   não foi gerada de novo), sessão aberta (scanSessoesAbertas), pausa, começar, cronômetro esquecido, dia sem registro, nota/reembolso e Alice (acima). */
+function avisoDesatualizado(n, d, today, temSessoes) {
+  const diaDaChave = (k) => { const m = /(\d{4}-\d{2}-\d{2})/.exec(k || ''); return m ? m[1] : null; };
+  const k = n.key || '';
+  /* sugestão de pausa / atividade de uma sessão que já acabou */
+  if (n.kind === 'activity' && temSessoes && d.entry_id) {
+    const e = db.get('tempo_time_entries', d.entry_id);
+    if (!e) return 'a sessão não existe mais';
+    if (e.state === 'done') return 'a sessão já foi encerrada';
+  }
+  /* fee do mês: só vale no próprio mês */
+  if (n.kind === 'horas' && /^fee:/.test(k)) { const ym = (/:(\d{4}-\d{2}):/.exec(k) || [])[1]; if (ym && ym < today.slice(0, 7)) return 'o mês do fee acabou'; }
+  /* resumo da semana: vale até a semana seguinte começar */
+  if (n.kind === 'semana') { const dia = diaDaChave(k); if (dia && daysBetween(dia, today) >= 3) return 'a semana já virou'; }
+  /* bom dia: é só do próprio dia; a sugestão sai quando o bloco já está no melhor horário */
+  if (n.kind === 'bomdia') {
+    const dia = diaDaChave(k); if (dia && dia < today) return 'era o resumo de outro dia';
+    const s = d.sug; if (s && typeof planoPins === 'function' && planoPins().some(p => p.dia === s.dia && p.pid === s.pid && Number(p.ini) === Number(s.para))) return 'o bloco já está no melhor horário';
+  }
+  /* férias: a lista de antes some quando as férias começam; a retomada, 3 dias depois da volta */
+  if (n.kind === 'ferias') {
+    if (/^preferias:/.test(k) && d.inicio && today >= d.inicio) return 'as férias já começaram';
+    if (/^retomada:/.test(k) && d.fim && daysBetween(d.fim, today) > 3) return 'a volta das férias já passou';
+  }
+  /* Behance: meta do mês some quando o mês vira ou quando um case foi publicado no mês */
+  if (n.kind === 'behance' && /^bhmeta:/.test(k) && typeof bhCases === 'function') {
+    const mk = k.slice(7);
+    if (mk < today.slice(0, 7)) return 'o mês já acabou';
+    if (bhCases().some(c => (c.publicado_em || '').slice(0, 7) === mk)) return 'um case foi publicado no mês';
+  }
+  if (n.kind === 'behance' && /^bhcand:/.test(k) && typeof bhCases === 'function' && bhCases().some(c => c.origem === d.origem)) return 'o projeto já está na lista de cases';
+  /* vacina: a dose já está no cartão */
+  if (n.kind === 'vacina' && typeof vacinaAvisoVale === 'function' && vacinaAvisoVale(k, today) === false) return 'a dose já está no cartão';
+  /* exame repetido: um dos dois exames foi apagado ou corrigido */
+  if (n.kind === 'exame' && /^exm-dup:/.test(k) && typeof EXM !== 'undefined' && Array.isArray(EXM.lista) && EXM.lista.length) {
+    const a = EXM.lista.find(x => x.id === n.entity_id), b = EXM.lista.find(x => x.id === d.outro);
+    if (!a || !b) return 'um dos exames foi apagado';
+    if ((a.paciente || 'Rafael') !== (b.paciente || 'Rafael') || a.data_exame !== b.data_exame || (typeof exmChave === 'function' && exmChave(a) !== exmChave(b))) return 'os exames já não são iguais';
+  }
+  /* comprovante que liga a uma despesa/entrada: a linha já está paga/recebida e o link já está na Anotação */
+  if (n.kind === 'nfse' && (d.saida || d.entrada) && d.linha) {
+    const r = db.get('tempo_expenses', d.linha);
+    if (r && ['Pago', 'Recebido'].includes(r.status) && (!d.arquivo || String(r.note || '').includes(String(d.arquivo).normalize('NFC')))) return 'a linha já está quitada com o comprovante';
+  }
+  /* localização: chegada vira velha em 6h ou quando já tem sessão começada desde a chegada; saída some se a reunião já foi encerrada */
+  if (n.kind === 'local' && d.em) {
+    const em = new Date(d.em).getTime();
+    if (d.evento === 'saiu' && temSessoes) { const e = d.entry_id && db.get('tempo_time_entries', d.entry_id); if (!e || e.state === 'done') return 'a reunião já foi encerrada'; }
+    if (d.evento === 'chegou') {
+      if (Date.now() - em > 6 * 36e5) return 'a chegada já é antiga';
+      if (temSessoes && db.all('tempo_time_entries').some(e => { const s = entryStart(e); const t = s ? new Date(s).getTime() : 0; return t >= em - 15 * 60e3 && (!d.pid || e.project_id === d.pid); })) return 'a reunião já foi iniciada';
+    }
+  }
+  /* arquivo sem salvar: o aviso é do dia; no mesmo dia some quando o arquivo foi salvo */
+  if (n.kind === 'salvar') {
+    const dia = diaDaChave(k); if (dia && dia < today) return 'era de outro dia';
+    const sk = k.replace(/^salvar:/, '').replace(/:\d{4}-\d{2}-\d{2}:\d+$/, '');
+    if (typeof UNSAVED_STATE !== 'undefined' && !window.TempoMacSalvar && Date.now() - new Date(n.created_at || 0).getTime() > 60e3 && !UNSAVED_STATE[sk]) return 'o arquivo foi salvo';
+  }
+  return '';
+}
 /* Aviso que você já resolveu por outro caminho (antes de ver o aviso) sai sozinho (25/11):
    - pausa sugerida: a sessão foi apagada/encerrada, ou o trecho já não tem tempo trabalhado (você já cortou);
    - "Começar…?" do log: a sessão foi apagada;
@@ -552,6 +619,7 @@ function scanDiaSemRegistro(today) {
    - Alice: o dia já está marcado no calendário. */
 function avisosResolvidosSozinhos() {
   if (!db.loaded && db.loaded !== undefined) return;
+  const today = ymd(new Date());
   const pend = db.all('tempo_notices').filter(n => ['pending', 'snoozed'].includes(n.status));
   const fecha = (n, txt) => { decideNotice(n, 'accepted', 'Resolvido: ' + txt); SCAN_CHANGED = true; };
   pend.filter(n => n.kind === 'wa-alerta').forEach(n => { decideNotice(n, 'ignored', 'Aviso desligado'); SCAN_CHANGED = true; });
@@ -564,7 +632,7 @@ function avisosResolvidosSozinhos() {
         if (!e) return fecha(n, 'a sessão não existe mais');
         if (e.state !== 'running') return fecha(n, 'a sessão já foi encerrada');
         const a = new Date(d.from).getTime(), b = new Date(d.to).getTime();
-        const trabalhado = (e.segments || []).some(sg => !sg.why && Math.min(b, sg.e ? new Date(sg.e).getTime() : Infinity) - Math.max(a, new Date(sg.s).getTime()) > 30e3);
+        const trabalhado = (e.segments || []).some(sg => sg.s && Math.min(b, sg.e ? new Date(sg.e).getTime() : Infinity) - Math.max(a, new Date(sg.s).getTime()) > 30e3);
         if (!trabalhado) return fecha(n, 'a pausa já está na sessão');
       }
       if (n.kind === 'start' && temSessoes && d.entry_id && !db.get('tempo_time_entries', d.entry_id)) return fecha(n, 'a sessão não existe mais');
@@ -584,8 +652,16 @@ function avisosResolvidosSozinhos() {
         if (!e || e.state !== 'running') return fecha(n, 'a sessão foi pausada ou encerrada');
         const L = longoInicio(e); if (!L || new Date(L.ini).toISOString() !== d.cut) return fecha(n, 'o Mac voltou a registrar atividade');
       }
-      if (n.kind === 'semreg' && temSessoes && d.dia && trabalhoDoDiaMs(d.dia) >= 36e5) return fecha(n, 'as horas do dia foram lançadas');
+      if (n.kind === 'semreg' && temSessoes && d.dia) {
+        const ms = trabalhoDoDiaMs(d.dia);
+        if (ms >= 36e5) return fecha(n, 'o dia já tem 1h ou mais registrada');
+        // ainda abaixo de 1h: o título acompanha o número de agora (nunca fica um valor velho na tela)
+        const tit = d.dia === today ? `Hoje tem só ${fmtDur(ms)} registrado` : `${fmtDate(d.dia)} teve só ${fmtDur(ms)} registrado`;
+        if (tit !== n.title) { db.update('tempo_notices', n.id, { title: tit }, true); SCAN_CHANGED = true; }
+      }
       if (n.kind === 'alice' && d.dia && typeof alTem === 'function' && alTem(d.dia, d.tipo)) return fecha(n, 'já está marcado no calendário');
+      const r = avisoDesatualizado(n, d, today, temSessoes);
+      if (r) return fecha(n, r);
     } catch (e) { /* um aviso com dado estranho não pode travar a varredura */ }
   });
 }

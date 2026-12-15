@@ -321,7 +321,8 @@ setTimeout(() => { try { pzReverTudo(); lockCheck(); } catch (e) { console.warn(
 // varredura diária do WhatsApp da Alice (horário configurável; roda assim que abrir se perdeu o horário)
 setInterval(() => { try { if (typeof alTique === 'function') alTique(); } catch (e) { console.warn('alice', e); } }, 60000);
 setTimeout(() => { try { if (typeof alTique === 'function') alTique(); } catch (e) { console.warn('alice', e); } }, 25000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') db.refresh(); });
+// V3.04.94: ao voltar para a janela, os avisos também se reconferem (somem os resolvidos ou desatualizados)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { db.refresh(); setTimeout(() => { try { scanAlerts(); } catch (e) { console.warn('avisos', e); } }, 2500); } });
 /* V3.04.45: itens do menu do Mac (sem atalho de teclado desde a V3.04.46). Pausa ou retoma sem abrir a janela; trocar inicia (sem sessão) ou troca de tarefa.
    Devolve 'janela' quando abriu algo na tela (o Mac traz a janela para a frente) ou o texto para a notificação. */
 window.TempoAtalho = (acao) => {
