@@ -381,9 +381,11 @@
     } else if (pg.tipo === 'separa') {
       /* frase toda junta: toca entre as letras (cursor) e aperta ESPAÇO; tocar num espaço e apertar de novo tira */
       const letras = pg.frase.replace(/ /g, '').split(''), w = el('div', 'separa'), sel = ui ? ui.sel : null;
-      const nL = letras.length; w.style.fontSize = Math.max(54, Math.min(110, Math.floor((retrato ? 560 : 940) / (nL * .72 + (nL - 1) * .3)))) + 'px';
+      const nL = letras.length; const nE = Object.keys(A).filter(k => /^g\d/.test(k) && A[k]).length; w.style.fontSize = Math.max(28, Math.min(110, Math.floor((retrato ? 540 : 920) / (nL * .8 + (nL - 1) * .3 + nE * .45)))) + 'px';
       letras.forEach((ch, k) => { w.appendChild(el('span', 'sl', esc(ch))); if (k < letras.length - 1) { const g = el('button', 'gap' + (A['g' + k] ? ' esp' : '') + (sel === k ? ' cursor' : '')); g.type = 'button'; g.dataset.tip = 'Escolher este lugar'; g.setAttribute('aria-label', 'Entre ' + ch + ' e ' + letras[k + 1]); if (ui) g.onclick = () => { ui.sel = k; ui.muda(); }; w.appendChild(g); } });
       box.appendChild(w);
+      /* a frase fica sempre numa linha só: se não couber (celular, espaços já postos), a letra diminui até caber */
+      requestAnimationFrame(() => { let f = parseFloat(w.style.fontSize) || 80; while (w.scrollWidth > w.clientWidth + 1 && f > 24) { f -= 2; w.style.fontSize = f + 'px'; } });
       const tira = sel != null && A['g' + sel];
       const sp = btn(tira ? 'Tirar espaço' : 'ESPAÇO', () => { if (!ui || ui.sel == null) { const s1 = box.querySelector('.separa'); if (s1) { s1.classList.remove('pisca-gap'); void s1.offsetWidth; s1.classList.add('pisca-gap'); } return; } if (A['g' + ui.sel]) delete A['g' + ui.sel]; else A['g' + ui.sel] = 1; ui.sel = null; ui.muda(); }, 'espaco', tira ? 'Tira o espaço deste lugar' : 'Põe um espaço onde está o cursor');
       box.append(sp, el('div', 'q menor', 'Toque entre as letras e aperte ESPAÇO'));

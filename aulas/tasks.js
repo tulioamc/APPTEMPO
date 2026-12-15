@@ -183,6 +183,11 @@
   /* história em quadrinhos (imagem feita pelo Tulio): cada quadradinho numerado é uma questão de completar a letra */
   const hq = (img, lista) => lista.map(([palavra, falta, op], k) => Object.assign(letra(palavra, falta, op), { t: 'Leia a história e complete', img, quadro: k + 1 }));
   const hqTD1 = hq('hq/td-1.jpg', [['DOCE', 0, ['T', 'D', 'B', 'L', 'N']], ['LADRÃO', 2, ['D', 'T', 'G', 'N', 'R']], ['PATO', 2, ['B', 'D', 'T', 'L', 'C']], ['TUDO', 0, ['D', 'L', 'T', 'P', 'M']]]);
+  /* quadrinhos feitos no Magnific (15/12) com o Rafa, o cachorro policial e o gato */
+  const hqBP1 = hq('hq/bp-1.jpg', [['BOLO', 0, ['P', 'B', 'D', 'M', 'L']], ['PARE', 0, ['B', 'P', 'T', 'M', 'R']], ['PISCINA', 0, ['P', 'B', 'D', 'F', 'M']], ['BAGUNÇA', 0, ['D', 'P', 'B', 'V', 'M']]]);
+  const hqCG1 = hq('hq/cg-1.jpg', [['GATO', 0, ['C', 'G', 'R', 'P', 'M']], ['CARRO', 0, ['G', 'C', 'B', 'T', 'R']], ['GALO', 0, ['R', 'C', 'G', 'P', 'V']], ['CASA', 0, ['G', 'M', 'C', 'P', 'R']]]);
+  const hqFV1 = hq('hq/fv-1.jpg', [['VACA', 0, ['F', 'V', 'B', 'M', 'P']], ['FUGIU', 0, ['V', 'F', 'T', 'P', 'S']], ['VENTO', 0, ['F', 'B', 'V', 'L', 'T']], ['FIM', 0, ['V', 'F', 'S', 'M', 'R']]]);
+  const hqJX1 = hq('hq/jx-1.jpg', [['JOGO', 0, ['X', 'J', 'G', 'C', 'L']], ['JANELA', 0, ['J', 'X', 'C', 'G', 'P']], ['LIXO', 2, ['S', 'J', 'X', 'C', 'R']], ['PEIXE', 3, ['J', 'S', 'X', 'C', 'R']]]);
   /* separar: a frase vem toda junta; ele toca entre as letras e aperta ESPAÇO */
   const sep = ['O GATO PULA', 'EU GOSTO DE BOLO', 'O SONIC CORRE', 'A VACA COME CAPIM', 'RAFA JOGA BOLA', 'O MARIO PEGA MOEDAS', 'O PEIXE NADA', 'O CACHORRO LATE']
     .map(frase => ({ t: 'Separe as palavras', tipo: 'separa', frase }));
@@ -215,6 +220,10 @@
       T('pfv', 'Letras que ele troca', 'F e V', 'Completar a letra e escrever pela figura', ptFV),
       T('pjx', 'Letras que ele troca', 'J e X', 'Completar a letra e escrever pela figura', ptJX),
       T('phq1', 'Letras que ele troca', 'História em quadrinhos · T e D', 'O gato e o cachorro policial: complete os balões', hqTD1),
+      T('phq2', 'Letras que ele troca', 'História em quadrinhos · B e P', 'O bolo da festa: complete os balões', hqBP1),
+      T('phq3', 'Letras que ele troca', 'História em quadrinhos · C e G', 'O gato fugiu: complete os balões', hqCG1),
+      T('phq4', 'Letras que ele troca', 'História em quadrinhos · F e V', 'Confusão na fazenda: complete os balões', hqFV1),
+      T('phq5', 'Letras que ele troca', 'História em quadrinhos · J e X', 'O jogo de bola: complete os balões', hqJX1),
       T('psep', 'Frases', 'Separar as palavras', 'Tocar entre as letras e pôr o espaço', sep)
     ] }
   ];
@@ -226,7 +235,7 @@
       { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1p1', 'm1p2', 'm1p3', 'm1p4', 'm1p5'] }, { nome: 'Subtração', ids: ['s1'] }, { nome: 'Multiplicação', ids: [] }] }
     ],
     por: [
-      { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, B e P, C e G, F e V, J e X', subs: [{ nome: '', ids: ['ptd', 'phq1', 'pbp', 'pcg', 'pfv', 'pjx'] }] },
+      { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, B e P, C e G, F e V, J e X', subs: [{ nome: '', ids: ['ptd', 'phq1', 'pbp', 'phq2', 'pcg', 'phq3', 'pfv', 'phq4', 'pjx', 'phq5'] }] },
       { nome: 'Frases', icone: '✂️', sub: 'Separar as palavras', subs: [{ nome: '', ids: ['psep'] }] }
     ]
   };

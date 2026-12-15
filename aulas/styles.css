@@ -995,7 +995,7 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .pad.letras .fila{display:flex;justify-content:center;gap:6px}
 .pad.letras .fila .btn{flex:0 1 80px;min-width:48px;min-height:64px;font-size:34px}
 .pad.letras .apaga{align-self:center;min-width:220px}
-.separa{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:700;line-height:1.2;row-gap:10px}
+.separa{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;width:100%;max-width:100%;overflow:hidden;font-weight:700;line-height:1.2}
 .separa .sl{display:inline-block}
 .separa .gap{width:.3em;height:1.15em;border:0;background:transparent;padding:0;position:relative;cursor:pointer;font-size:inherit}
 .separa .gap::after{content:'';position:absolute;left:50%;top:18%;bottom:18%;width:3px;border-radius:3px;background:var(--fg-3);opacity:.3;transform:translateX(-50%)}
