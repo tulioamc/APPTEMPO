@@ -1044,8 +1044,8 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .cz-pista .cz-fig{font-size:60px;line-height:1.1}
 .cz-pista.sel{background:#FFF6CC;border-color:#7824FF;box-shadow:0 0 0 3px #7824FF}
 .cz-pista.ruim{border-color:#D0161B;background:#FFDCDC}
-.acha{display:flex;flex-direction:column;gap:14px;align-items:center;width:100%}
-.acha-pal{display:flex;align-items:center;gap:22px;background:#fff;border:3px solid #E4E4E0;border-radius:24px;padding:6px 22px}
+.acha{display:flex;flex-direction:column;gap:14px;align-items:stretch;width:100%;max-width:880px}
+.acha-pal{display:flex;align-items:center;gap:22px;width:100%;box-sizing:border-box;background:#fff;border:3px solid #E4E4E0;border-radius:24px;padding:6px 22px}
 .acha-pal.sel{border-color:#7824FF}
 .acha-pal .figura{font-size:92px}
 .acha.retrato .acha-pal .figura{font-size:72px}
@@ -1053,4 +1053,4 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .al{padding:0;display:flex;align-items:center;justify-content:center;background:#fff;color:#121212;border:3px solid #CFCFCF;border-radius:12px;font-weight:800;line-height:1}
 .al:hover{border-color:#121212;background:#F2F2EE}
 .al.marcada{background:#FFDCDC;color:#D0161B;border-color:#D0161B}
-.al.trocada{background:#D9F5DD;color:#127A2B;border-color:#127A2B}
+.al.trocada{background:#FBE7A6;color:#121212;border-color:#7824FF}

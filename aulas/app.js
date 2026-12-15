@@ -393,7 +393,7 @@
     } else if (pg.tipo === 'cruzada') {
       /* palavras cruzadas: toca numa palavra (ou na pista), o cursor vai para a primeira letra e cada letra digitada passa para a próxima caixinha */
       const { c: cels, num } = celsCruz(pg), sel = ui ? ui.sel : null, pos = ui ? ui.pos : null, ruins = (ui && ui.ruins) || {};
-      const tam = Math.floor(Math.min((560 - (pg.w - 1) * 4) / pg.w, ((retrato ? 560 : 540) - (pg.h - 1) * 4) / pg.h, 100));
+      const tam = Math.floor(Math.min((560 - (pg.w - 1) * 4) / pg.w, ((retrato ? 690 : 540) - (pg.h - 1) * 4) / pg.h, retrato ? 110 : 100));
       const w = el('div', 'cruz' + (retrato ? ' retrato' : '')), g = el('div', 'cz-grade');
       g.style.gridTemplateColumns = `repeat(${pg.w}, ${tam}px)`; g.style.gridTemplateRows = `repeat(${pg.h}, ${tam}px)`; g.style.fontSize = Math.round(tam * .6) + 'px';
       for (let y = 0; y < pg.h; y++) for (let x = 0; x < pg.w; x++) {
@@ -643,6 +643,7 @@
   const brilhoEm = (x, y) => { const a = Date.now(); if (a - ultBrilho < 70) return; ultBrilho = a; estrelinhas(x, y, 1, 30, false); };
   /* aviso grande (X2 do combo, começo das palavras cruzadas): na tela e na voz; toca ou espera para seguir */
   function anuncio(wrap, grande, texto, voz, depois) {
+    wrap.querySelectorAll('.festa').forEach(f => f.remove()); /* a comemoração anterior sai, para o aviso ficar sozinho */
     const o = el('div', 'festa anuncio', `<div class="cena"><div class="x2">${grande}</div><div class="balao"><span>${texto}</span></div></div>`);
     o.dataset.tip = 'Toque para continuar';
     let foi = false, tm; const segue = () => { if (foi) return; foi = true; clearTimeout(tm); o.remove(); if (depois) depois(); };
@@ -1242,7 +1243,7 @@
     desenhaNav();
     const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve icon', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
     wrap.append(...[top, tit, area, pad, tools, nav].filter(Boolean)); tela(wrap);
-    if (!P.h) P.h = Math.round(pg.img ? (retrato ? 1000 : 580) : pg.tipo === 'cruzada' ? (retrato ? 1000 : 620) : pg.tipo === 'achaErro' ? (retrato ? 1000 : 640) : Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : pg.escrito ? 120 * pg.itens[0].length + 140 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
+    if (!P.h) P.h = Math.round(pg.img ? (retrato ? 1000 : 580) : pg.tipo === 'cruzada' ? (retrato ? 940 : 620) : pg.tipo === 'achaErro' ? (retrato ? 1000 : 640) : Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : pg.escrito ? 120 * pg.itens[0].length + 140 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
     H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
     stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }, vigia); usa(ferramenta);
     const primeiro = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (primeiro) marca(primeiro.dataset.k);
