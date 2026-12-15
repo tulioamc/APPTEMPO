@@ -13,7 +13,7 @@ function dump(doc) {
     const cs = W.getComputedStyle(e);
     if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return;
     const r = e.getBoundingClientRect(); const tag = e.tagName.toLowerCase();
-    if (tag === 'svg') { if (r.width && r.height) { const c = e.cloneNode(true); let h = c.outerHTML.replace(/currentColor/g, cs.color); if (!c.getAttribute('width')) h = h.replace('<svg', `<svg width="${R(r.width)}" height="${R(r.height)}"`); L.push(['S', R(r.x), R(r.y), R(r.width), R(r.height), h.replace(/\s+/g, ' ')].join('|')); } return; }
+    if (tag === 'svg') { if (r.width && r.height) { const c = e.cloneNode(true); const os = [e, ...e.querySelectorAll('*')], cl = [c, ...c.querySelectorAll('*')]; os.forEach((o, j) => { const q = W.getComputedStyle(o); ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity'].forEach(p => { const v = q.getPropertyValue(p); if (v && v !== 'normal') cl[j].setAttribute(p, /rgb/.test(v) ? (hex(v) || 'none') : v); }); }); let h = c.outerHTML.replace(/currentColor/g, cs.color); if (!c.getAttribute('width')) h = h.replace('<svg', `<svg width="${R(r.width)}" height="${R(r.height)}"`); L.push(['S', R(r.x), R(r.y), R(r.width), R(r.height), h.replace(/\s+/g, ' ')].join('|')); } return; }
     if (tag === 'img') { if (r.width) L.push(['I', R(r.x), R(r.y), R(r.width), R(r.height), e.getAttribute('src')].join('|')); return; }
     if (tag === 'canvas' || tag === 'script' || tag === 'style') return;
     if (r.width > 0 && r.height > 0) {
