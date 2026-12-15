@@ -499,37 +499,37 @@
  },
  {
   "img": "dogman-danca-1.webp",
-  "nome": "Dog Man dançando",
-  "tema": "Dog Man",
+  "nome": "Homem-Cão dançando",
+  "tema": "Homem-Cão",
   "anim": true,
   "fd": 60
  },
  {
   "img": "dogman-danca-2.webp",
-  "nome": "Dog Man dançando",
-  "tema": "Dog Man",
+  "nome": "Homem-Cão dançando",
+  "tema": "Homem-Cão",
   "caixa": true,
   "anim": true,
   "fd": 60
  },
  {
   "img": "dogman-danca-3.webp",
-  "nome": "Dog Man dançando",
-  "tema": "Dog Man",
+  "nome": "Homem-Cão dançando",
+  "tema": "Homem-Cão",
   "caixa": true,
   "anim": true,
   "fd": 60
  },
  {
   "img": "dogman-1.webp",
-  "nome": "Dog Man",
-  "tema": "Dog Man",
+  "nome": "Homem-Cão",
+  "tema": "Homem-Cão",
   "caixa": true
  },
  {
   "img": "petey-danca.webp",
   "nome": "Petey dançando",
-  "tema": "Dog Man",
+  "tema": "Homem-Cão",
   "anim": true,
   "fd": 60
  },

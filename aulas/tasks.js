@@ -144,7 +144,7 @@
     prob('Bingo tem 6 adesivos e Bluey tem 7. Quantos adesivos elas têm juntas?', [6, 7], ['bingo-e-bluey']),
     prob('Rex comeu 12 folhas de manhã e 7 de tarde. Quantas folhas ele comeu?', [12, 7], ['toy-story-rex-1']),
     prob('Woody guardou 24 brinquedos na caixa azul e Buzz guardou 36 na caixa vermelha. Quantos brinquedos eles guardaram?', [24, 36], ['toy-story-woody-1', 'toy-story-buzz-1']),
-    prob('Dog Man prendeu 45 bandidos num mês e 45 no outro. Quantos bandidos ele prendeu?', [45, 45], ['dogman-1']),
+    prob('Homem-Cão prendeu 45 bandidos num mês e 45 no outro. Quantos bandidos ele prendeu?', [45, 45], ['dogman-1']),
     prob('Na festa da Fenda do Biquíni, Lula tocou 4 músicas, Pérola cantou 5 e Bob dançou 7. Quantas apresentações foram?', [4, 5, 7], ['lula', 'perola']),
     prob('Jessie laçou 6 vacas, Woody laçou 7 e Betty laçou 5. Quantas vacas eles laçaram?', [6, 7, 5], ['toy-story-jessie-1', 'toy-story-woody-1', 'toy-story-betty-1'])
   ]);
@@ -159,7 +159,7 @@
       probM('Bob fez 15 hambúrgueres e Patrick comeu 3. Quantos hambúrgueres sobraram?', [15, 3], ['bob-04', 'patrick-02']),
       probM('Mario tinha 28 moedas e gastou 8. Quantas moedas ele tem agora?', [28, 8], ['mario-2']),
       probM('Gumball tinha 27 figurinhas e deu 6 para o Darwin. Quantas ficaram com ele?', [27, 6], ['gumball-02', 'darwin-02']),
-      probM('Dog Man prendeu 48 bandidos e 18 fugiram. Quantos ficaram presos?', [48, 18], ['dogman-1'])
+      probM('Homem-Cão prendeu 48 bandidos e 18 fugiram. Quantos ficaram presos?', [48, 18], ['dogman-1'])
     ]));
 
   /* Português: letras que ele troca (T/D, B/P, C/G, F/V, J/X), pelos relatórios da fono e da psicopedagoga.
