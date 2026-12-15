@@ -1490,7 +1490,10 @@
       ev.preventDefault();
       if (!nome.value.trim() || !se.value) { m.textContent = 'Preencha o nome e a senha.'; return; }
       vai.disabled = true; m.textContent = 'Entrando...';
-      let r; try { r = await sb.auth.signInWithPassword(credencial(nome.value, se.value)); } catch (e) { r = { error: { message: 'fetch' } }; }
+      const cr = credencial(nome.value, se.value);
+      let r; try { r = await sb.auth.signInWithPassword(cr); } catch (e) { r = { error: { message: 'fetch' } }; }
+      /* com e-mail completo a senha vai como digitada; se errar, tenta em minúsculas (como no login só com o nome) */
+      if (r.error && /Invalid login/i.test(r.error.message) && cr.password !== cr.password.toLowerCase()) { try { r = await sb.auth.signInWithPassword({ email: cr.email, password: cr.password.toLowerCase() }); } catch (e) {} }
       vai.disabled = false;
       if (r.error) { m.textContent = traduz(r.error.message); se.value = ''; return; }
       abre(r.data.session.user);
