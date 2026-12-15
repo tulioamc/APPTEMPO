@@ -1324,6 +1324,28 @@
     };
     carrega(); return sec;
   }
+  /* visitas dos adultos: quem abriu o app, quando e por quanto tempo (só tempo com a tela aberta) */
+  const minutos = s => { const m = Math.round((s || 0) / 60); return (s || 0) < 60 ? 'menos de 1 min' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
+  function painelVisitas() {
+    const corpo = el('div', 'regs visitas', '<div class="leg">Carregando...</div>');
+    const sec = secao('g-visitas', '👥 Visitas dos adultos', 'Quem abriu o Aulinhas, quando e por quanto tempo ficou com o app na tela (tempo em outra aba ou com a tela apagada não conta). Mais de 10 min fora conta como outra visita. Começou a contar em 15/12. Só você vê esta parte.', corpo);
+    const carrega = async () => {
+      const r = await sb.from('aulas_visitas').select('id,autor,inicio,fim,segundos,aparelho').order('inicio', { ascending: false }).limit(500);
+      corpo.innerHTML = '';
+      if (r.error) { corpo.appendChild(el('div', 'leg', 'Não consegui carregar as visitas: ' + esc(r.error.message))); return; }
+      if (!r.data.length) { corpo.appendChild(el('div', 'leg', 'Nenhuma visita ainda.')); return; }
+      const por = {}; r.data.forEach(x => { const k = x.autor || '?'; const p = por[k] || (por[k] = { n: 0, seg: 0, ult: x.inicio }); p.n++; p.seg += x.segundos || 0; });
+      const res = el('div', 'vis-res');
+      Object.entries(por).sort((a, b) => b[1].seg - a[1].seg).forEach(([k, p]) => res.appendChild(el('div', 'vis-p', `<b>${esc(k)}</b><span class="num">${minutos(p.seg)}</span><small>${p.n} ${p.n === 1 ? 'visita' : 'visitas'} · última ${dataH(p.ult)}</small>`)));
+      corpo.appendChild(res);
+      corpo.appendChild(el('div', 'reg cab', '<span>Data</span><span>Hora</span><span class="r">Tempo</span><span>Quem · aparelho</span>'));
+      r.data.forEach(x => {
+        const d = new Date(x.inicio), fim = new Date(x.fim);
+        corpo.appendChild(el('div', 'reg', `<span class="num">${d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })}</span><span class="num">${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}–${fim.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span><span class="r num"><b>${minutos(x.segundos)}</b></span><span class="tags"><span class="tag quem">${esc(x.autor || '?')}</span> <small>${esc(x.aparelho || '')}</small></span>`));
+      });
+    };
+    carrega(); return sec;
+  }
   function painelSugestoes() {
     const corpo = el('div', 'sug-lista', '<div class="leg">Carregando...</div>');
     const sec = secao('g-sug', admin ? '💡 Sugestões de melhoria' : '💡 Minhas sugestões', admin ? 'As de outras pessoas ficam em "Para aprovar" até você publicar no banco. As suas já entram direto no banco.' : 'O que você sugeriu. Quando o Tulio aprovar, entra no banco de sugestões.', corpo);
@@ -1395,8 +1417,8 @@
     const secAtiv = secao('g-tarefas', 'Relatórios por tarefa', 'Toque numa tarefa para ver cada vez que ela foi feita. Nota de 0 a 10 = acertos de primeira sobre as questões respondidas.', porAtiv);
     const login = el('div', 'panel');
     if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
-    if (user) login.lastChild.append(btn('Sair da conta', async () => { persist(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
-    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, painelAnalise(an), painelHorario(lista), secAtiv, sb && user && admin ? painelTestes() : null,
+    if (user) login.lastChild.append(btn('Sair da conta', async () => { persist(); await visTermina(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
+    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, painelAnalise(an), painelHorario(lista), secAtiv, sb && user && admin ? painelTestes() : null, sb && user && admin ? painelVisitas() : null,
       sb && user ? painelAtividades() : null, sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
   /* impressão em preto e branco de uma tarefa inteira */
@@ -1502,8 +1524,43 @@
   async function abre(u) {
     usar(u); await ident;
     if (negado) { try { await sb.auth.signOut(); } catch (e) {} usar(null); return entrar('Esta conta não tem acesso ao Aulinhas. Fale com o Tulio.'); }
-    inicio(); sync().then(() => { if (emInicio) inicio(); });
+    visComeca(); inicio(); sync().then(() => { if (emInicio) inicio(); });
   }
+
+  /* ---------- visitas: cada adulto logado grava início e tempo com a tela aberta (aulas_visitas; só o admin vê todas) ---------- */
+  const PAUSA_VIS = 10 * 60000; // fora do app por mais de 10 min = a próxima vez é outra visita
+  const KEYV = 'aulinhas.visita';
+  let vis = null, visGravando = false;
+  const aparelho = () => { const u = navigator.userAgent; if (/iPhone|iPod|Android.*Mobile/.test(u)) return 'Celular'; if (/iPad|Android/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'Tablet'; return 'Computador'; };
+  function visConta() { if (vis && vis.desde) { const t = Date.now(); vis.seg += (t - vis.desde) / 1000; vis.desde = t; vis.fim = t; } }
+  function visGuarda() { try { localStorage.setItem(KEYV, JSON.stringify(vis ? Object.assign({}, vis, { desde: 0 }) : null)); } catch (e) {} }
+  async function visGrava() {
+    if (!vis || !sb || !user || visGravando) return; visConta(); visGuarda(); visGravando = true;
+    const v = vis, linha = { fim: new Date(v.fim).toISOString(), segundos: Math.round(v.seg) };
+    try {
+      const r = v.novo ? await sb.from('aulas_visitas').insert(Object.assign({ id: v.id, user_id: v.user, autor: nomeUser(), inicio: new Date(v.inicio).toISOString(), aparelho: aparelho() }, linha))
+        : await sb.from('aulas_visitas').update(linha).eq('id', v.id);
+      if (!r.error && v.novo) { v.novo = false; visGuarda(); }
+    } catch (e) {}
+    visGravando = false;
+  }
+  function visComeca() {
+    if (!sb || !user || !membro) { vis = null; return; }
+    let a = null; try { a = JSON.parse(localStorage.getItem(KEYV)); } catch (e) {}
+    const t = Date.now();
+    if (a && a.user === user.id && t - a.fim < PAUSA_VIS) { vis = a; vis.desde = document.hidden ? 0 : t; } // recarregou a página: continua a mesma visita
+    else vis = { id: uid(), user: user.id, inicio: t, fim: t, seg: 0, novo: true, desde: document.hidden ? 0 : t };
+    visGrava();
+  }
+  function visTermina() { visGrava(); vis = null; try { localStorage.removeItem(KEYV); } catch (e) {} }
+  document.addEventListener('visibilitychange', () => {
+    if (!vis) return;
+    if (document.hidden) { visConta(); vis.desde = 0; visGrava(); }
+    else if (Date.now() - vis.fim > PAUSA_VIS) { vis = null; try { localStorage.removeItem(KEYV); } catch (e) {} visComeca(); }
+    else { vis.desde = Date.now(); }
+  });
+  setInterval(() => { if (vis && !document.hidden) visGrava(); }, 30000);
+  addEventListener('pagehide', () => { if (vis) { visConta(); vis.desde = 0; visGuarda(); visGrava(); } });
 
   /* ---------- sugestões de melhoria: botão no canto direito ou Ctrl+Option+G; vai com print da tela ---------- */
   const flut = el('div', 'flut'); document.body.appendChild(flut); /* pílulas roxas no canto superior direito */

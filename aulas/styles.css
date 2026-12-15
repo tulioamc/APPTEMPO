@@ -331,7 +331,7 @@ body.calmo .saco *{transition-duration:.2s!important;transition-delay:0s!importa
 .reg .r{text-align:right}
 .reg .nota{font-weight:700;font-size:15px}
 @media(max-width:600px){.btn.tarefa{grid-template-columns:1fr 44px 44px 28px}.btn.tarefa .mbar{display:none}.reg{grid-template-columns:1fr 44px 44px 40px}.reg .tags{grid-column:1/-1}.reg.cab span:last-child{display:none}}
-.regs.testes{padding-left:0}.testes .reg{grid-template-columns:130px 60px 60px 1fr auto}.testes .reg small{color:var(--fg-3)}
+.regs.testes{padding-left:0}.regs.visitas{padding-left:0}.visitas .reg{grid-template-columns:110px 110px 110px 1fr}.visitas .reg small{color:var(--fg-3)}.vis-res{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.vis-p{display:flex;flex-direction:column;gap:2px;background:var(--surface-2);border-radius:12px;padding:10px 14px;flex:0 1 200px;min-width:130px}.vis-p .num{font-size:20px;font-weight:700}.vis-p small{color:var(--fg-3);font-size:12px}@media(max-width:600px){.vis-p{flex:1 1 40%}.visitas .reg{grid-template-columns:1fr 1fr auto}.visitas .reg .tags{grid-column:1/-1}.visitas .reg.cab span:last-child{display:none}}.testes .reg{grid-template-columns:130px 60px 60px 1fr auto}.testes .reg small{color:var(--fg-3)}
 @media(max-width:600px){.testes .reg{grid-template-columns:1fr 44px 44px auto}.testes .reg .tags{grid-column:1/-1;grid-row:2}.testes .reg.cab span:nth-child(4){display:none}}
 /* tempo por questão */
 .tbar{display:flex;align-items:flex-end;gap:3px;height:140px;padding-top:6px}
