@@ -392,21 +392,23 @@
       if (ui && ui.erro && A.r) { const v = String(A.r).toUpperCase(), falta = Math.max(0, pg.palavra.length - v.length); b.innerHTML = [...v].map((ch, k) => `<span${ch !== pg.palavra[k] ? ' class="ruim"' : ''}>${esc(ch)}</span>`).join('') + '<span class="ruim vazio">_</span>'.repeat(falta); }
     } else if (pg.tipo === 'cruzada') {
       /* palavras cruzadas: toca numa palavra (ou na pista), o cursor vai para a primeira letra e cada letra digitada passa para a próxima caixinha */
-      const { c: cels, num } = celsCruz(pg), sel = ui ? ui.sel : null, pos = ui ? ui.pos : null, erro = ui && ui.erro;
-      const tam = Math.floor(Math.min((retrato ? 560 : 560) / pg.w, (retrato ? 560 : 580) / pg.h, 104));
+      const { c: cels, num } = celsCruz(pg), sel = ui ? ui.sel : null, pos = ui ? ui.pos : null, ruins = (ui && ui.ruins) || {};
+      const tam = Math.floor(Math.min((560 - (pg.w - 1) * 4) / pg.w, ((retrato ? 560 : 540) - (pg.h - 1) * 4) / pg.h, 100));
       const w = el('div', 'cruz' + (retrato ? ' retrato' : '')), g = el('div', 'cz-grade');
       g.style.gridTemplateColumns = `repeat(${pg.w}, ${tam}px)`; g.style.gridTemplateRows = `repeat(${pg.h}, ${tam}px)`; g.style.fontSize = Math.round(tam * .6) + 'px';
       for (let y = 0; y < pg.h; y++) for (let x = 0; x < pg.w; x++) {
         const key = 'c' + x + '_' + y, cc = cels[key];
         if (!cc) { g.appendChild(el('div', 'cz-vazio')); continue; }
         const v = A[key] || '', minha = sel != null && cc.ws.find(o => o.i === sel);
-        const b = el('button', 'cz' + (minha ? ' na-sel' : '') + (minha && minha.k === pos ? ' cursor' : '') + (erro && v && v !== cc.l ? ' ruim' : ''), (cc.num ? `<i>${cc.num}</i>` : '') + esc(v));
+        const b = el('button', 'cz' + (minha ? ' na-sel' : '') + (minha && minha.k === pos ? ' cursor' : '') + (ruins[key] ? ' ruim' : ''), (cc.num ? `<i>${cc.num}</i>` : '') + esc(v));
         b.type = 'button'; b.dataset.tip = 'Escrever nesta palavra';
-        if (ui) b.onclick = () => { const m = cc.ws.find(o => o.i === ui.sel); if (m) ui.pos = m.k; else { const o = cc.ws.find(o2 => o2.k === 0) || cc.ws[0]; ui.sel = o.i; ui.pos = 0; falar(fala(pg.pl[o.i].w)); } ui.muda(); };
+        const vermelha = !!ruins[key];
+        /* tocar numa palavra: o cursor vai para a primeira letra; numa caixinha vermelha, vai direto nela para corrigir */
+        if (ui) b.onclick = () => { const m = cc.ws.find(o => o.i === ui.sel); if (m) ui.pos = m.k; else { const o = cc.ws.find(o2 => o2.k === 0) || cc.ws[0]; ui.sel = o.i; ui.pos = vermelha ? o.k : 0; if (!vermelha) falar(fala(pg.pl[o.i].w)); } ui.muda(); };
         g.appendChild(b);
       }
       const pistas = el('div', 'cz-pistas');
-      pg.pl.forEach((p, i) => { const ok = erro && escritaCruz(p, A) !== p.w; const b = el('button', 'cz-pista' + (sel === i ? ' sel' : '') + (ok ? ' ruim' : ''), `<b>${num[i]}</b><span class="seta">${p.d ? '↓' : '→'}</span><span class="fig">${p.fig}</span>`); b.type = 'button'; b.dataset.tip = 'Escolher esta palavra (' + p.w.length + ' letras) e ouvir'; if (ui) b.onclick = () => { ui.sel = i; ui.pos = 0; falar(fala(p.w)); ui.muda(); }; pistas.appendChild(b); });
+      pg.pl.forEach((p, i) => { const ok = [...p.w].some((_, j) => ruins[casaCruz(p, j)]); const b = el('button', 'cz-pista' + (sel === i ? ' sel' : '') + (ok ? ' ruim' : ''), `<b>${num[i]}</b><span class="seta">${p.d ? '↓' : '→'}</span><span class="cz-fig">${p.fig}</span>`); b.type = 'button'; b.dataset.tip = 'Escolher esta palavra (' + p.w.length + ' letras) e ouvir'; if (ui) b.onclick = () => { ui.sel = i; ui.pos = 0; falar(fala(p.w)); ui.muda(); }; pistas.appendChild(b); });
       w.append(g, pistas); box.appendChild(w);
     } else if (pg.tipo === 'achaErro') {
       /* 3 palavras, uma está errada: ele toca na letra errada e escolhe a certa */
@@ -1079,7 +1081,8 @@
       if (S.dobro && !prova) { S.dobro = 0; const xs = wrap.querySelector('.x2-selo'); if (xs && !pg.dobro) xs.remove(); setTimeout(() => avisoDiscreto('O dobro acabou. Acerte 5 seguidas para ganhar de novo!'), 700); }
       salvar(S);
       if (prova) { P.feito = 1; salvar(S); return ir(i + 1); }
-      if (['escreve', 'cruzada'].includes(pg.tipo)) { ui.erro = true; ui.muda(); }
+      if (pg.tipo === 'cruzada') { ui.ruins = {}; Object.entries(celsCruz(pg).c).forEach(([k, c]) => { if ((P.a[k] || '') !== c.l) ui.ruins[k] = 1; }); ui.muda(); }
+      if (pg.tipo === 'escreve') { ui.erro = true; ui.muda(); }
       balanca(); somErro(); ocupado = true; const marcadas = [...stage.querySelectorAll('.card.pick')]; marcadas.forEach(c => c.classList.add('errada')); setTimeout(() => marcadas.forEach(c => c.classList.remove('errada')), 900);
       setTimeout(() => { ocupado = false; if (escreve && pg.tipo !== 'escreve') { Object.keys(P.a).forEach(k => { if (P.a.montou && (k === 'montou' || /^o\d/.test(k))) return; delete P.a[k]; }); ui.muda(); const pr = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (pr) marca(pr.dataset.k); } desenhaNav(); }, 650);
     };
@@ -1125,8 +1128,8 @@
     const digita = c => {
       ui.erro = false;
       if (pg.tipo === 'cruzada') { /* escreve na palavra escolhida e passa para a próxima caixinha */
-        if (ocupado || ui.sel == null) return; const p = pg.pl[ui.sel];
-        if (c === '⌫') { if (P.a[casaCruz(p, ui.pos)]) delete P.a[casaCruz(p, ui.pos)]; else if (ui.pos > 0) { ui.pos--; delete P.a[casaCruz(p, ui.pos)]; } }
+        if (ocupado || ui.sel == null) return; const p = pg.pl[ui.sel]; ui.ruins = ui.ruins || {}; delete ui.ruins[casaCruz(p, ui.pos)];
+        if (c === '⌫') { if (P.a[casaCruz(p, ui.pos)]) delete P.a[casaCruz(p, ui.pos)]; else if (ui.pos > 0) { ui.pos--; delete P.a[casaCruz(p, ui.pos)]; delete ui.ruins[casaCruz(p, ui.pos)]; } }
         else { P.a[casaCruz(p, ui.pos)] = c; if (ui.pos < p.w.length - 1) ui.pos++; }
         return ui.muda();
       }
