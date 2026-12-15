@@ -100,23 +100,24 @@
   const sq = (lista, ...vazias) => ({ t: 'Complete a sequência', tipo: 'seq', itens: [lista], vazias, ...(lista[1] < lista[0] ? { dir: -1 } : {}) });
   /* escrita: os números prontos aparecem por extenso; ele completa em número (pedido do Tulio: o 5+0, 6+0 dava a resposta) */
   const sqe = (lista, ...vazias) => Object.assign(sq(lista, ...vazias), { t: 'Leia e complete em número', escrito: true });
-  const dez = [
+  const dez = [ /* as por extenso (sqe) ficam intercaladas com as outras, pedido do Tulio */
+    sqe([50, 60, 70], 2),
     sq([10, 20, 30, 40, 50], 4),
     sq([30, 40, 50, 60, 70], 3),
+    sqe([50, 60, 70, 80], 2),
     { t: 'Toque na resposta', tipo: 'choose', itens: [ch('Depois do 60 vem…', 70, 90, 70)], blocos: true },
     sq([50, 60, 70, 80], 2),
-    sq([60, 70, 80, 90], 2),
-    sqe([50, 60, 70, 80], 2),
     sqe([60, 70, 80, 90], 2),
+    sq([60, 70, 80, 90], 2),
     { t: 'Ouça e toque', tipo: 'hear', itens: [{ ok: 80, op: [90, 18, 80, 60] }] },
+    sqe([40, 50, 60, 70, 80], 3, 4),
     sq([50, 60, 70, 80, 90], 2, 3),
     { t: 'Toque na resposta', tipo: 'choose', itens: [ch('O que vem entre 70 e 90?', 80, 80, 90)], blocos: true },
-    sq([40, 50, 60, 70, 80, 90], 1, 3, 4),
-    sqe([40, 50, 60, 70, 80], 3, 4),
     sqe([60, 70, 80, 90], 1, 2),
+    sq([40, 50, 60, 70, 80, 90], 1, 3, 4),
     sq([90, 80, 70, 60, 50], 2),
-    sq([90, 80, 70, 60, 50], 1, 2),
     sqe([90, 80, 70, 60], 2),
+    sq([90, 80, 70, 60, 50], 1, 2),
     sq([41, 51, 61, 71, 81], 3, 4),
     sq([36, 46, 56, 66, 76, 86], 4, 5),
     sq([92, 82, 72, 62, 52], 1, 2),
