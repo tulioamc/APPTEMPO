@@ -91,3 +91,18 @@ test('V3.04.94: avisos de outro dia, semana ou mês saem sozinhos', () => {
   m.avisosResolvidosSozinhos();
   [bom, sem, fee, act, pre, sal].forEach(n => assert.equal(st(n), 'accepted', n.kind));
 });
+
+test('V3.04.97: prazo vencido não vale para projeto em Aprovação, Enviado, Contínuo ou concluído', () => {
+  const m = load(['js/store.js', 'js/domain.js', 'js/notices.js'], ['db', 'prazoAvisoVale'],
+    { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, toast() {}, render() {}, icon: () => '', esc: (s) => String(s), $: () => null, $$: () => [], FERIAS_HOJE: false, SCAN_SEEN: null, SCAN_CHANGED: false, todoAlarmSync() {},
+      statusCat: (id) => m.db.get('tempo_status_options', id)?.category });
+  m.db.data = m.db.empty();
+  const st = (nome, cat) => m.db.insert('tempo_status_options', { kind: 'work', name: nome, category: cat }, true).id;
+  const proj = (sid) => ({ name: 'P', status_id: sid, deadline: '2026-12-14' });
+  assert.strictEqual(m.prazoAvisoVale(proj(st('Aprovação', 'active'))), false);
+  assert.strictEqual(m.prazoAvisoVale(proj(st('Enviado', 'active'))), false);
+  assert.strictEqual(m.prazoAvisoVale(proj(st('Contínuo', 'active'))), false);
+  assert.strictEqual(m.prazoAvisoVale(proj(st('Concluído', 'done'))), false);
+  assert.strictEqual(m.prazoAvisoVale(proj(st('Iniciado', 'active'))), true);
+  assert.strictEqual(m.prazoAvisoVale({ ...proj(st('A fazer', 'todo')), deadline: null }), false);
+});

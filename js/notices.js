@@ -409,6 +409,14 @@ function feriadosDoAnoCalc(y) {
   return fixos.sort((x, z) => x.data.localeCompare(z.data));
 }
 function emFerias(day) { return (db.setting('ferias', []) || []).some(f => f && f.inicio && f.fim && day >= f.inicio && day <= f.fim); }
+/* V3.04.97 (Tulio): projeto já entregue (Enviado, Aprovação), concluído, cancelado ou Contínuo não tem aviso de prazo;
+   o aviso que estava aberto sai na varredura seguinte (a chave não é gerada de novo). */
+function prazoAvisoVale(p) {
+  if (!p || p.archived || !p.deadline) return false;
+  if (['Concluído', 'Cancelado', 'Enviado', 'Aprovação'].includes(statusName(p.status_id))) return false;
+  if (['done', 'cancelled'].includes(statusCat(p.status_id))) return false;
+  return !(typeof projContinuo === 'function' && projContinuo(p));
+}
 function scanAlerts() {
   const today = ymd(new Date());
   FERIAS_HOJE = emFerias(today);
@@ -439,7 +447,7 @@ function scanAlerts() {
     const hh = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
     const linhas = r.lista.slice(0, 6).map(x => `${db.get('tempo_projects', x.pid)?.name || 'Projeto'}: ${hh(x.feito)} de ${hh(x.plan)}`).join(' · ');
     addNotice({ kind: 'semana', key: `semana:${today}`, title: `Semana: ${r.pct}% do plano (${hh(r.feito)} de ${hh(r.plan)})`, body: `${linhas}${r.lista.length > 6 ? ' · …' : ''}. Ficou para a próxima semana o que sobrou do plano; abra o Calendário no modo "Não rolou" para ver dia a dia.${r.total > Number(db.setting('semanaPesadaH', 45)) ? ` Semana pesada: ${hh(r.total)} registradas de segunda a sexta (acima de ${db.setting('semanaPesadaH', 45)}h).` : ''}`, data: { pct: r.pct } }, true); } } } catch (e) { console.warn('resumo da semana', e); }
-  db.all('tempo_projects').filter(p => !p.archived && p.deadline && !['Concluído', 'Cancelado', 'Enviado'].includes(statusName(p.status_id)) && !['done', 'cancelled'].includes(statusCat(p.status_id))).forEach(p => {
+  db.all('tempo_projects').filter(prazoAvisoVale).forEach(p => {
     const d = daysBetween(today, p.deadline); // positivo = faltam dias
     if (d === null || d > 2) return;
     const late = d < 0;
