@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert');
-const { parseFaturaNubank, parseNibo, juntarLinks } = require('../lib/email-links');
+const { parseFaturaNubank, parseNibo, parseHubFenix, juntarLinks } = require('../lib/email-links');
 test('fatura Nubank: mês e vencimento vêm do texto', () => {
   const f = parseFaturaNubank('Sua fatura já está fechada, vence no dia *10 de dezembro* e você', Date.parse('2026-12-03T04:53:41Z'));
   assert.deepEqual(f, { due: '2026-12-10', month: '2026-12' });
@@ -12,6 +12,11 @@ test('Nibo: só o DAS; devolve link e mês do vencimento', () => {
   const t = 'Documento DAS - DOCUMENTO DE ARRECADAÇÃO DO\nSIMPLES NACIONAL <https://go.nibo.com.br/37db12b3fd624e88a985bf6a1c6c0abb>\n10/2026 23/11/2026';
   assert.deepEqual(parseNibo(t), { link: 'https://go.nibo.com.br/37db12b3fd624e88a985bf6a1c6c0abb', due: '2026-11-23', month: '2026-11' });
   assert.equal(parseNibo('Como receber e consultar documentos'), null);
+});
+test('Hub Fênix: DAS com vencimento, valor e link', () => {
+  const t = 'Protocolo PRT 2026/000007\nDocumentos DAS 11/2026 · vence 21/12/2026 · R$ 1.283,64\nOutro\nVer os documentos\n<https://sistema-fenix.onrender.com/pr/UarrnhnjTAtKZMn_Vsfj8GtoOORE5RIs>';
+  assert.deepEqual(parseHubFenix(t), { link: 'https://sistema-fenix.onrender.com/pr/UarrnhnjTAtKZMn_Vsfj8GtoOORE5RIs', due: '2026-12-21', month: '2026-12', valor: 1283.64 });
+  assert.equal(parseHubFenix('Seguem os documentos da folha'), null);
 });
 test('juntar links: acrescenta, não repete e não apaga', () => {
   const u = 'https://mail.google.com/mail/?authuser=a@b.c#all/1';

@@ -4,7 +4,7 @@ const {
   userFromRequest, rest, parseOfx, classify, gmailAccessToken, gmail, collectOfx,
 } = require('../../lib/tempo-server');
 const { lerLinhasPdf, parseFaturaLinhas, semDuplicados } = require('../../lib/fatura-pdf');
-const { parseFaturaNubank, parseNibo, juntarLinks, urlEmail, parsePagamentoNubank, casarFaturaCartao, aplicarPagamentos, COBRANCAS, parseCobranca, escolherDespesa } = require('../../lib/email-links');
+const { parseFaturaNubank, parseNibo, parseHubFenix, juntarLinks, urlEmail, parsePagamentoNubank, casarFaturaCartao, aplicarPagamentos, COBRANCAS, parseCobranca, escolherDespesa } = require('../../lib/email-links');
 
 // ---------- avisos "Você recebeu uma transferência pelo Pix" (chegam na hora, antes do extrato) ----------
 const shiftDay = (ymd, n) => { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -66,14 +66,17 @@ async function lerFaturaPdf(token, userId, msg) {
 
 // ---------- e-mails que viram vínculo nas despesas (fatura do cartão e DAS/Fênix) ----------
 const hdr = (msg, n) => ((msg.payload.headers || []).find(h => h.name.toLowerCase() === n) || {}).value || '';
-async function ligarDespesa(userId, month, nomes, urls, due) {
-  const rows = await rest(`tempo_expenses?user_id=eq.${userId}&month=eq.${month}&name=in.(${nomes.map(n => '"' + n + '"').join(',')})&select=id,note,due_date`);
+async function ligarDespesa(userId, month, nomes, urls, due, valor) {
+  const rows = await rest(`tempo_expenses?user_id=eq.${userId}&month=eq.${month}&name=in.(${nomes.map(n => '"' + n + '"').join(',')})&select=id,note,due_date,amount`);
   let n = 0;
   for (const r of rows || []) {
-    const nova = juntarLinks(r.note, urls);
+    // quando o documento traz o valor de verdade, a nota "Valor estimado pelo Tempo" deixa de valer
+    const base = valor > 0 && r.amount == null ? String(r.note || '').replace(/^Valor estimado pelo Tempo[^·]*(· )?/, '').trim() : (r.note || '');
+    const nova = juntarLinks(base, urls);
     const patch = {};
     if (nova !== (r.note || '')) patch.note = nova;
     if (due && !r.due_date) patch.due_date = due;
+    if (valor > 0 && r.amount == null) { patch.amount = valor; if (due) patch.due_date = due; }
     if (!Object.keys(patch).length) continue;
     await rest(`tempo_expenses?id=eq.${r.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
     n++;
@@ -96,6 +99,13 @@ async function ligarEmails(token, integ) {
     const msg = await gmail(token, 'messages/' + m.id + '?format=full');
     const d = parseNibo(bodyText(msg.payload));
     if (d) ligados += await ligarDespesa(integ.user_id, d.month, ['Imposto Simples', 'Fenix'], [d.link, urlEmail(msg.threadId, conta)], d.due);
+  }
+  // desde 12/2026 o DAS chega pelo sistema próprio da Fênix (Hub Fênix), não mais pelo Nibo; liga só ao imposto e preenche o valor
+  const hub = await gmail(token, 'messages?maxResults=20&q=' + encodeURIComponent('from:fenixconsultoria.adm.br "SIMPLES NACIONAL" newer_than:40d'));
+  for (const m of hub.messages || []) {
+    const msg = await gmail(token, 'messages/' + m.id + '?format=full');
+    const d = parseHubFenix(bodyText(msg.payload));
+    if (d) ligados += await ligarDespesa(integ.user_id, d.month, ['Imposto Simples'], [d.link, urlEmail(msg.threadId, conta)], d.due, d.valor);
   }
   ligados += await ligarPagamentos(token, integ);
   ligados += await ligarCobrancas(token, integ, conta);
