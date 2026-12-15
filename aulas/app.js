@@ -35,8 +35,18 @@
   /* conta da página: soma ou subtração (pg.op = '−') */
   const calc = (ns, op) => op === '−' ? ns.slice(1).reduce((a, b) => a - b, ns[0]) : ns.reduce((a, b) => a + b);
   /* Português (15/12): letra, escreve e separa respondem com a palavra ou a frase */
-  const PT = ['letra', 'escreve', 'separa'];
-  const resposta = pg => pg.tipo === 'sum' || pg.tipo === 'problem' ? calc(pg.itens[0], pg.op) : PT.includes(pg.tipo) ? (pg.palavra || pg.frase) : alvo(pg);
+  const PT = ['letra', 'escreve', 'separa', 'cruzada', 'achaErro'];
+  const resposta = pg => pg.tipo === 'sum' || pg.tipo === 'problem' ? calc(pg.itens[0], pg.op) : pg.tipo === 'cruzada' ? pg.pl.map(p => p.w) : pg.tipo === 'achaErro' ? pg.certa : PT.includes(pg.tipo) ? (pg.palavra || pg.frase) : alvo(pg);
+  /* palavras cruzadas: casas (c + x _ y) com a letra certa, as palavras de cada casa e o número da pista */
+  const CZ = new WeakMap();
+  const celsCruz = pg => { if (CZ.has(pg)) return CZ.get(pg); const c = {}, num = [], ini = {}; let n = 0;
+    pg.pl.map((p, i) => ({ i, x: p.x, y: p.y })).sort((a, b) => a.y - b.y || a.x - b.x).forEach(s => { const k = s.x + '_' + s.y; if (!ini[k]) ini[k] = ++n; num[s.i] = ini[k]; });
+    pg.pl.forEach((p, i) => { for (let k = 0; k < p.w.length; k++) { const key = 'c' + (p.x + (p.d ? 0 : k)) + '_' + (p.y + (p.d ? k : 0)); (c[key] = c[key] || { l: p.w[k], ws: [] }).ws.push({ i, k }); if (!k) c[key].num = num[i]; } });
+    const r = { c, num }; CZ.set(pg, r); return r; };
+  const casaCruz = (p, j) => 'c' + (p.x + (p.d ? 0 : j)) + '_' + (p.y + (p.d ? j : 0));
+  const escritaCruz = (p, A) => [...p.w].map((_, j) => A[casaCruz(p, j)] || '_').join('');
+  /* achar o erro: a palavra como ficou depois da troca */
+  const trocada = (pg, A) => A.w == null ? '' : [...pg.palavras[A.w].w].map((ch, k) => k === A.p ? (A.c || ch) : ch).join('');
   const temLetra = x => typeof x === 'string' && /[A-Za-zÀ-ú]/.test(x);
   const fala = t => String(t).toLowerCase();
   /* quem faz as tarefas é sempre o Rafa: estrelas somam os registros de todas as contas (o teste do adulto nunca entra na lista) */
@@ -378,6 +388,37 @@
       /* vê a figura, pode ouvir, e escreve no teclado de letras (embaixo) */
       const topo = el('div', 'esc-topo'); topo.append(el('div', 'figura', pg.fig), ouvirP(pg.palavra)); box.appendChild(topo);
       const b = campo('r'); b.classList.add('inicio', 'pal-ans'); box.appendChild(b);
+      /* errou no Concluir: a palavra fica e as letras erradas ficam vermelhas, para ele corrigir */
+      if (ui && ui.erro && A.r) { const v = String(A.r).toUpperCase(), falta = Math.max(0, pg.palavra.length - v.length); b.innerHTML = [...v].map((ch, k) => `<span${ch !== pg.palavra[k] ? ' class="ruim"' : ''}>${esc(ch)}</span>`).join('') + '<span class="ruim vazio">_</span>'.repeat(falta); }
+    } else if (pg.tipo === 'cruzada') {
+      /* palavras cruzadas: toca numa palavra (ou na pista), o cursor vai para a primeira letra e cada letra digitada passa para a próxima caixinha */
+      const { c: cels, num } = celsCruz(pg), sel = ui ? ui.sel : null, pos = ui ? ui.pos : null, erro = ui && ui.erro;
+      const tam = Math.floor(Math.min((retrato ? 560 : 560) / pg.w, (retrato ? 560 : 580) / pg.h, 104));
+      const w = el('div', 'cruz' + (retrato ? ' retrato' : '')), g = el('div', 'cz-grade');
+      g.style.gridTemplateColumns = `repeat(${pg.w}, ${tam}px)`; g.style.gridTemplateRows = `repeat(${pg.h}, ${tam}px)`; g.style.fontSize = Math.round(tam * .6) + 'px';
+      for (let y = 0; y < pg.h; y++) for (let x = 0; x < pg.w; x++) {
+        const key = 'c' + x + '_' + y, cc = cels[key];
+        if (!cc) { g.appendChild(el('div', 'cz-vazio')); continue; }
+        const v = A[key] || '', minha = sel != null && cc.ws.find(o => o.i === sel);
+        const b = el('button', 'cz' + (minha ? ' na-sel' : '') + (minha && minha.k === pos ? ' cursor' : '') + (erro && v && v !== cc.l ? ' ruim' : ''), (cc.num ? `<i>${cc.num}</i>` : '') + esc(v));
+        b.type = 'button'; b.dataset.tip = 'Escrever nesta palavra';
+        if (ui) b.onclick = () => { const m = cc.ws.find(o => o.i === ui.sel); if (m) ui.pos = m.k; else { const o = cc.ws.find(o2 => o2.k === 0) || cc.ws[0]; ui.sel = o.i; ui.pos = 0; falar(fala(pg.pl[o.i].w)); } ui.muda(); };
+        g.appendChild(b);
+      }
+      const pistas = el('div', 'cz-pistas');
+      pg.pl.forEach((p, i) => { const ok = erro && escritaCruz(p, A) !== p.w; const b = el('button', 'cz-pista' + (sel === i ? ' sel' : '') + (ok ? ' ruim' : ''), `<b>${num[i]}</b><span class="seta">${p.d ? '↓' : '→'}</span><span class="fig">${p.fig}</span>`); b.type = 'button'; b.dataset.tip = 'Escolher esta palavra (' + p.w.length + ' letras) e ouvir'; if (ui) b.onclick = () => { ui.sel = i; ui.pos = 0; falar(fala(p.w)); ui.muda(); }; pistas.appendChild(b); });
+      w.append(g, pistas); box.appendChild(w);
+    } else if (pg.tipo === 'achaErro') {
+      /* 3 palavras, uma está errada: ele toca na letra errada e escolhe a certa */
+      const maior = Math.max(...pg.palavras.map(p => p.w.length)), tam = Math.min(84, Math.floor(((retrato ? 600 : 1000) - (retrato ? 170 : 240)) / maior) - 8);
+      const w = el('div', 'acha' + (retrato ? ' retrato' : ''));
+      pg.palavras.forEach((p, i) => { const c = el('div', 'acha-pal' + (A.w === i ? ' sel' : '')); c.appendChild(el('div', 'figura', p.fig));
+        const L = el('div', 'acha-letras'); L.style.fontSize = Math.round(tam * .78) + 'px';
+        [...p.w].forEach((ch, k) => { const m = A.w === i && A.p === k; const b = el('button', 'al' + (m ? ' marcada' : '') + (m && A.c ? ' trocada' : ''), esc(m && A.c ? A.c : ch)); b.type = 'button'; b.style.width = tam + 'px'; b.style.height = Math.round(tam * 1.15) + 'px'; b.dataset.tip = 'Esta letra está errada'; if (ui) b.onclick = () => { A.w = i; A.p = k; delete A.c; ui.muda(); }; L.appendChild(b); });
+        c.appendChild(L); w.appendChild(c); });
+      box.appendChild(w);
+      if (A.w != null) { box.appendChild(el('div', 'q menor', 'Qual é a letra certa?')); const r = el('div', 'row letras-op'); pg.op.forEach(v => r.appendChild(card(v, 'c'))); box.appendChild(r); }
+      else box.appendChild(el('div', 'q menor', 'Toque na letra que está errada'));
     } else if (pg.tipo === 'separa') {
       /* frase toda junta: toca entre as letras (cursor) e aperta ESPAÇO; tocar num espaço e apertar de novo tira */
       const letras = pg.frase.replace(/ /g, '').split(''), w = el('div', 'separa'), sel = ui ? ui.sel : null;
@@ -406,6 +447,8 @@
     if (pg.tipo === 'letra') return A.c === pg.palavra[pg.falta];
     if (pg.tipo === 'escreve') return String(A.r || '').trim().toUpperCase() === pg.palavra;
     if (pg.tipo === 'separa') return separada(pg, A) === pg.frase;
+    if (pg.tipo === 'cruzada') return pg.pl.every(p => escritaCruz(p, A) === p.w);
+    if (pg.tipo === 'achaErro') return A.w === pg.erro && trocada(pg, A) === pg.certa;
     if (pg.tipo === 'extenso') return Number(A.r) === pg.itens[0];
     if (pg.tipo === 'du') return pg.itens.every((n, i) => du('d' + i, n));
     if (pg.tipo === 'money') return du('m', pg.itens[0]);
@@ -419,7 +462,7 @@
   }
 
   /* ---------- classificação das questões e dos erros ---------- */
-  const TIPOS = { sum: 'Somas', problem: 'Problemas', du: 'Contar e escrever (D/U)', paint: 'Montar o número (pintar)', choose: 'Escolher o certo', hear: 'Ouvir e tocar', link: 'Ligar', money: 'Dinheiro', dictation: 'Ditado (ouvir e escrever)', seq: 'Completar a sequência', extenso: 'Ler por extenso e escrever', trace: 'Traçado', letra: 'Completar a letra', escreve: 'Escrever pela figura', separa: 'Separar as palavras' };
+  const TIPOS = { sum: 'Somas', problem: 'Problemas', du: 'Contar e escrever (D/U)', paint: 'Montar o número (pintar)', choose: 'Escolher o certo', hear: 'Ouvir e tocar', link: 'Ligar', money: 'Dinheiro', dictation: 'Ditado (ouvir e escrever)', seq: 'Completar a sequência', extenso: 'Ler por extenso e escrever', trace: 'Traçado', letra: 'Completar a letra', escreve: 'Escrever pela figura', separa: 'Separar as palavras', cruzada: 'Palavras cruzadas', achaErro: 'Achar e corrigir o erro' };
   const tipoDe = pg => pg.tipo === 'sum' && pg.op === '−' ? 'Subtração' : pg.porNome ? 'Como se fala o número' : pg.tipo === 'sum' ? 'Somas · ' + pg.t.replace(/^Somar ?/, '').replace(/^./, c => c.toUpperCase()).replace(/^$/, 'Simples') : TIPOS[pg.tipo] || pg.tipo;
   const precisaLapis = pg => pg.tipo === 'trace';
   const precisaAdulto = pg => pg.tipo === 'trace';
@@ -428,6 +471,7 @@
   function padrao(e, v) {
     if (typeof v === 'string' && /\de/.test(v)) return 'Escolheu o número invertido (espelhado)';
     if (e === 'montar a conta') return 'Montou a conta errada (problema)';
+    if (v === 'outra palavra') return 'Não achou a palavra errada';
     if (v === 'invertido') return 'Traçado: fez o número invertido (espelhado)';
     if (v === 'muito diferente') return 'Traçado: ficou muito diferente';
     if (typeof e === 'string' && /^[A-ZÀ-Ú ]+$/.test(e)) { /* Português: diz qual letra ele trocou */
@@ -595,6 +639,16 @@
   const explosaoDe = alvoEl => { if (!alvoEl) return; const r = alvoEl.getBoundingClientRect(); estrelinhas(r.left + r.width / 2, r.top + r.height / 2, 22, 130, true); };
   let ultBrilho = 0;
   const brilhoEm = (x, y) => { const a = Date.now(); if (a - ultBrilho < 70) return; ultBrilho = a; estrelinhas(x, y, 1, 30, false); };
+  /* aviso grande (X2 do combo, começo das palavras cruzadas): na tela e na voz; toca ou espera para seguir */
+  function anuncio(wrap, grande, texto, voz, depois) {
+    const o = el('div', 'festa anuncio', `<div class="cena"><div class="x2">${grande}</div><div class="balao"><span>${texto}</span></div></div>`);
+    o.dataset.tip = 'Toque para continuar';
+    let foi = false, tm; const segue = () => { if (foi) return; foi = true; clearTimeout(tm); o.remove(); if (depois) depois(); };
+    o.onclick = segue; o.appendChild(btn('Continuar →', e => { if (e && e.stopPropagation) e.stopPropagation(); segue(); }, 'pri proximo-festa', 'Fechar o aviso e continuar')); wrap.appendChild(o);
+    if (diverte()) setTimeout(() => explosaoDe(o.querySelector('.x2')), 350);
+    if (cfg.calmo || !window.speechSynthesis) { tm = setTimeout(segue, 6000); return; }
+    falar(voz, () => { clearTimeout(tm); tm = setTimeout(segue, 2500); }); tm = setTimeout(segue, 14000);
+  }
   function avisoDiscreto(txt) { const t = el('div', 'toast-extra', txt); document.body.appendChild(t); setTimeout(() => t.classList.add('sai'), 2300); setTimeout(() => t.remove(), 2800); }
   /* tilintar das especiais: arpejo subindo (holo tem mais notas) */
   function somEspecial(t) { const ns = t === 'holo' ? [72, 76, 79, 84, 88, 91] : t === 'ouro' ? [72, 76, 79, 84] : [74, 79, 83]; ns.forEach((n, k) => tom(n, k * .07, .35, 'triangle', .09)); }
@@ -965,6 +1019,7 @@
         if (!confirm('Tem certeza? O que ele fez nesta tarefa será apagado e não dá para desfazer.')) return;
         if (!S.teste) { S.apagada = 1; salvar(S); } const antes = S; S = null; inicio(); void antes;
       }, 'icon lixo', 'Cancelar a tarefa e apagar o registro'), el('span', 'conta', `${i + 1} de ${N}<small>${N - i - 1 ? 'faltam ' + (N - i - 1) : 'última!'}</small>`), el('div', 'bar', `<i style="width:${(i + 1) / N * 100}%"></i>${marcas}`), el('span', 'modo', (S.teste ? '🧪 Teste · ' : '') + (prova ? '📝 Prova' : '📘 Aula')), relogio);
+    if (!prova && (S.dobro || pg.dobro)) { const x2 = el('span', 'x2-selo', 'X2'); x2.dataset.tip = pg.dobro ? 'Palavras cruzadas: cada uma vale o dobro de estrelas' : 'Estrelas em dobro até errar uma'; top.insertBefore(x2, relogio); }
     const cv = el('canvas');
 
     let campoAtivo = null, ocupado = false;
@@ -1002,19 +1057,31 @@
       if (pg.tipo === 'letra') return A.c != null;
       if (pg.tipo === 'escreve') return cheio('r');
       if (pg.tipo === 'separa') return Object.keys(A).some(k => /^g\d/.test(k) && A[k]);
+      if (pg.tipo === 'cruzada') return Object.keys(celsCruz(pg).c).every(k => cheio(k));
+      if (pg.tipo === 'achaErro') return A.w != null && A.c != null;
       return true;
     };
-    const escrito = () => { const A = P.a; if (pg.tipo === 'letra') return [...pg.palavra].map((c, k) => k === pg.falta ? (A.c || '_') : c).join(''); if (pg.tipo === 'escreve') return String(A.r || '').toUpperCase(); if (pg.tipo === 'separa') return separada(pg, A); if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' && A.montou) return A.s0; if (pg.tipo === 'problem' && !A.r) return pg.itens[0].map((_, j) => A['o' + j] || '?').join(' ' + (A.op || '?') + ' '); if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; if (pg.tipo === 'seq') return lacunas(pg).map(j => (A['q' + j + 'D'] || '') + (A['q' + j + 'U'] || '') || '?').join(' '); const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
+    const escrito = () => { const A = P.a; if (pg.tipo === 'letra') return [...pg.palavra].map((c, k) => k === pg.falta ? (A.c || '_') : c).join(''); if (pg.tipo === 'escreve') return String(A.r || '').toUpperCase(); if (pg.tipo === 'separa') return separada(pg, A); if (pg.tipo === 'cruzada') return pg.pl.map(p => escritaCruz(p, A)).join(' '); if (pg.tipo === 'achaErro') return trocada(pg, A); if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' && A.montou) return A.s0; if (pg.tipo === 'problem' && !A.r) return pg.itens[0].map((_, j) => A['o' + j] || '?').join(' ' + (A.op || '?') + ' '); if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; if (pg.tipo === 'seq') return lacunas(pg).map(j => (A['q' + j + 'D'] || '') + (A['q' + j + 'U'] || '') || '?').join(' '); const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
     const acertou = () => {
       P.ok = 1; P.feito = 1; ocupado = true; stage.querySelectorAll('.card.pick').forEach(c => c.classList.add('certa'));
-      /* 5 acertos de primeira seguidos: 1 estrela extra (só na Aula; o teste do adulto não conta) */
-      if (!prova && !S.teste) { if (!(P.erros || []).length) { S.seq = (S.seq || 0) + 1; if (S.seq >= 5) { S.seq = 0; S.extras = (S.extras || 0) + 1; avisoDiscreto('⭐ +1 estrela extra: 5 acertos seguidos!'); } } else S.seq = 0; }
-      salvar(S); if (prova) return ir(i + 1); festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => abrePacotes(() => ir(i + 1))); };
+      /* combo (Tulio, 15/12): 5 acertos de primeira seguidos liga o X2; daí cada acerto vale 2 estrelas até ele errar.
+         Palavras cruzadas (pg.dobro) valem sempre o dobro. Só na Aula; no teste do adulto aparece, mas não conta estrela. */
+      let combo = false;
+      if (!prova) {
+        if (pg.dobro || S.dobro) { S.extras = (S.extras || 0) + 1; P.x2 = 1; }
+        if (!(P.erros || []).length) { S.seq = (S.seq || 0) + 1; if (S.seq >= 5 && !S.dobro) { S.dobro = 1; combo = true; } } else S.seq = 0;
+      }
+      salvar(S); if (prova) return ir(i + 1);
+      const segue = () => abrePacotes(() => ir(i + 1));
+      festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => combo ? anuncio(wrap, 'X2', '5 seguidas!<br>Agora você ganha o dobro de estrelas', 'Você acertou 5 seguidas! Agora você ganha o dobro de estrelas.', segue) : segue()); };
     const errou = (e, v) => {
-      P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); salvar(S);
+      P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); S.seq = 0;
+      if (S.dobro && !prova) { S.dobro = 0; const xs = wrap.querySelector('.x2-selo'); if (xs && !pg.dobro) xs.remove(); setTimeout(() => avisoDiscreto('O dobro acabou. Acerte 5 seguidas para ganhar de novo!'), 700); }
+      salvar(S);
       if (prova) { P.feito = 1; salvar(S); return ir(i + 1); }
+      if (['escreve', 'cruzada'].includes(pg.tipo)) { ui.erro = true; ui.muda(); }
       balanca(); somErro(); ocupado = true; const marcadas = [...stage.querySelectorAll('.card.pick')]; marcadas.forEach(c => c.classList.add('errada')); setTimeout(() => marcadas.forEach(c => c.classList.remove('errada')), 900);
-      setTimeout(() => { ocupado = false; if (escreve) { Object.keys(P.a).forEach(k => { if (P.a.montou && (k === 'montou' || /^o\d/.test(k))) return; delete P.a[k]; }); ui.muda(); const pr = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (pr) marca(pr.dataset.k); } desenhaNav(); }, 650);
+      setTimeout(() => { ocupado = false; if (escreve && pg.tipo !== 'escreve') { Object.keys(P.a).forEach(k => { if (P.a.montou && (k === 'montou' || /^o\d/.test(k))) return; delete P.a[k]; }); ui.muda(); const pr = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (pr) marca(pr.dataset.k); } desenhaNav(); }, 650);
     };
     /* Concluir: só aqui a resposta é conferida (evita chutar até acertar) */
     const concluir = () => {
@@ -1051,9 +1118,18 @@
       else if (pg.tipo === 'seq') { /* guarda a primeira lacuna errada: o relatório mostra, por ex., 80 → 90 */
         const A = P.a, j = lacunas(pg).find(x => Number(String(A['q' + x + 'D'] || 0) + String(A['q' + x + 'U'] || 0)) !== pg.itens[0][x] || !A['q' + x + 'U']);
         errou(pg.itens[0][j], (A['q' + j + 'D'] || '') + (A['q' + j + 'U'] || ''));
-      } else errou(resposta(pg) != null ? resposta(pg) : pg.t, escrito());
+      } else if (pg.tipo === 'cruzada') { const p = pg.pl.find(q => escritaCruz(q, P.a) !== q.w); errou(p.w, escritaCruz(p, P.a)); }
+      else if (pg.tipo === 'achaErro') errou(pg.certa, P.a.w !== pg.erro ? 'outra palavra' : trocada(pg, P.a));
+      else errou(resposta(pg) != null ? resposta(pg) : pg.t, escrito());
     };
     const digita = c => {
+      ui.erro = false;
+      if (pg.tipo === 'cruzada') { /* escreve na palavra escolhida e passa para a próxima caixinha */
+        if (ocupado || ui.sel == null) return; const p = pg.pl[ui.sel];
+        if (c === '⌫') { if (P.a[casaCruz(p, ui.pos)]) delete P.a[casaCruz(p, ui.pos)]; else if (ui.pos > 0) { ui.pos--; delete P.a[casaCruz(p, ui.pos)]; } }
+        else { P.a[casaCruz(p, ui.pos)] = c; if (ui.pos < p.w.length - 1) ui.pos++; }
+        return ui.muda();
+      }
       if (!campoAtivo || ocupado) return; const du = /[DU]$/.test(campoAtivo); let v = String(P.a[campoAtivo] || '');
       const cm = /^s0c(\d)$/.exec(campoAtivo);
       if (cm) {
@@ -1084,7 +1160,7 @@
       else if (pg.tipo === 'seq' && c !== '⌫' && campoAtivo.endsWith('U')) { const vz = lacunas(pg), j = vz.indexOf(Number(campoAtivo.slice(1, -1))); if (j >= 0 && j + 1 < vz.length) marca('q' + vz[j + 1] + 'D'); }
     };
     const ui = {
-      sel: null, prova,
+      sel: pg.tipo === 'cruzada' ? 0 : null, pos: 0, erro: false, prova,
       muda() { salvar(S); stage.querySelector('.page').replaceWith(conteudo(pg, P.a, retrato, ui)); marca(campoAtivo); },
       teclado(k) { marca(k); }
     };
@@ -1128,7 +1204,7 @@
       return false;
     };
     let pad = null;
-    if (escreve && pg.tipo === 'escreve') { /* teclado reduzido: só as letras da tarefa, na ordem do teclado normal */
+    if (pg.tipo === 'escreve' || pg.tipo === 'cruzada') { /* teclado reduzido: só as letras da tarefa, na ordem do teclado normal */
       pad = el('div', 'pad letras'); ['QWERTYUIOP', 'ASDFGHJKLÇ', 'ZXCVBNMÉ'].forEach(lin => { const fila = lin.split('').filter(c => pg.teclas.includes(c)); if (!fila.length) return; const row = el('div', 'fila'); fila.forEach(c => row.appendChild(btn(c, () => digita(c)))); pad.appendChild(row); });
       pad.appendChild(btn('⌫ Apagar', () => digita('⌫'), 'apaga', 'Apaga a última letra'));
     } else if (escreve) { pad = el('div', 'pad'); '1234567890'.split('').forEach(c => pad.appendChild(btn(c, () => digita(c)))); pad.appendChild(btn('⌫ Apagar', () => digita('⌫'), 'apaga', 'Apaga o último número')); }
@@ -1158,19 +1234,21 @@
       const etapa1 = pg.tipo === 'problem' && !P.a.montou && !(P.a.r != null && P.a.r !== '');
       nav.append(volta, btn(etapa1 ? 'Continuar →' : i + 1 === N ? '✓ Concluir e terminar' : '✓ Concluir', concluir, 'ok', etapa1 ? 'Conferir a conta montada e ir para a próxima parte' : 'Conferir a resposta'), segue);
       /* na aula, depois de 3 tentativas, o adulto pode deixar pular (conta como erro) */
-      if (!prova && !P.feito && (P.erros || []).length >= 3) nav.appendChild(btn('Pular', () => { P.feito = 1; P.pulou = 1; S.seq = 0; salvar(S); ir(i + 1); }, 'ghost', 'Pular esta questão (conta como erro)'));
+      if (!prova && !P.feito && (P.erros || []).length >= 3) nav.appendChild(btn('Pular', () => { P.feito = 1; P.pulou = 1; S.seq = 0; S.dobro = 0; salvar(S); ir(i + 1); }, 'ghost', 'Pular esta questão (conta como erro)'));
     };
     desenhaNav();
     const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve icon', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
     wrap.append(...[top, tit, area, pad, tools, nav].filter(Boolean)); tela(wrap);
-    if (!P.h) P.h = Math.round(pg.img ? (retrato ? 1000 : 580) : Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : pg.escrito ? 120 * pg.itens[0].length + 140 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
+    if (!P.h) P.h = Math.round(pg.img ? (retrato ? 1000 : 580) : pg.tipo === 'cruzada' ? (retrato ? 1000 : 620) : pg.tipo === 'achaErro' ? (retrato ? 1000 : 640) : Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : pg.escrito ? 120 * pg.itens[0].length + 140 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
     H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
     stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }, vigia); usa(ferramenta);
     const primeiro = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (primeiro) marca(primeiro.dataset.k);
+    /* palavras cruzadas: no começo, avisa na tela e na voz que cada uma vale o dobro de estrelas */
+    if (pg.dobro && !prova && !S.avisoDobro) { S.avisoDobro = 1; salvar(S); anuncio(wrap, 'X2', 'Palavras cruzadas!<br>Cada uma vale o dobro de estrelas', 'Nas palavras cruzadas, você vai ganhar o dobro de estrelas por cada questão!'); }
 
     const ajusta = () => { const k = Math.min((area.clientWidth - 8) / W, (area.clientHeight - 4) / H); stage.style.transform = `scale(${k})`; stage.style.left = (area.clientWidth - W * k) / 2 + 'px'; stage.style.top = (area.clientHeight - H * k) / 2 + 'px'; };
     ajusta();
-    const tecla = e => { if (sugAberta) return; if (pg.tipo === 'escreve' && e.key.length === 1 && pg.teclas.includes(e.key.toUpperCase())) digita(e.key.toUpperCase()); else if (pg.tipo !== 'escreve' && /^\d$/.test(e.key)) digita(e.key); else if (e.key === 'Backspace') digita('⌫'); else if (e.key === 'Enter') concluir(); };
+    const tecla = e => { if (sugAberta) return; if (['escreve', 'cruzada'].includes(pg.tipo) && e.key.length === 1 && pg.teclas.includes(e.key.toUpperCase())) digita(e.key.toUpperCase()); else if (!['escreve', 'cruzada', 'achaErro', 'letra', 'separa'].includes(pg.tipo) && /^\d$/.test(e.key)) digita(e.key); else if (e.key === 'Backspace') digita('⌫'); else if (e.key === 'Enter') concluir(); };
     let ult = Date.now(), n = 0;
     const timer = setInterval(() => { const a = Date.now(); if (!document.hidden && !pausado) P.s += (a - ult) / 1000; ult = a; relogio.textContent = tempo(P.s); if (++n % 10 === 0) { S.updated = a; persist(); } }, 1000);
     addEventListener('resize', ajusta); addEventListener('keydown', tecla);
@@ -1187,13 +1265,15 @@
     if (pg.tipo === 'trace') return pg.t + '. ' + pg.itens.map(x => extenso(Number(x))).join(', ');
     if (pg.tipo === 'letra' || pg.tipo === 'escreve') return fala(pg.palavra);
     if (pg.tipo === 'separa') return 'Separe as palavras: ' + fala(pg.frase);
+    if (pg.tipo === 'cruzada') return 'Palavras cruzadas. Toque numa figura ou numa palavra e escreva.';
+    if (pg.tipo === 'achaErro') return 'Uma palavra está errada. Toque na letra errada e escolha a letra certa.';
     if (pg.tipo === 'seq') return (pg.dir < 0 ? 'Conte para trás, de 10 em 10. ' : 'Conte de 10 em 10. ') + pg.itens[0].map((v, j) => lacunas(pg).includes(j) ? 'qual?' : extenso(v)).join(', ');
     return pg.t;
   }
 
   function fim() {
     const s = S, ganhou = s.pg.filter(p => p.ok).length + (s.extras || 0);
-    if (s.teste) { s.terminou = 1; enviaTeste(s); return pagina(el('h1', '', '🧪 Teste terminado'), el('div', 'q menor', `${ganhou} acertos de primeira. Não entrou nos registros do Rafa e nenhuma estrela foi contada.`), btn('Voltar ao começo', inicio, 'big pri')); }
+    if (s.teste) { s.terminou = 1; enviaTeste(s); return pagina(el('h1', '', '🧪 Teste terminado'), el('div', 'q menor', `${s.pg.filter(p => p.ok).length} acertos. Não entrou nos registros do Rafa e nenhuma estrela foi contada.`), btn('Voltar ao começo', inicio, 'big pri')); }
     /* na prova os pacotinhos ficam para o fim; depois vem o convite para colar */
     abrePacotes(() => {
       const pend = paraColar().length;
@@ -1258,13 +1338,15 @@
   /* seção que abre e fecha (lembra o estado) */
   function secao(chave, titulo, leg, ...corpo) {
     cfg.fechadas = cfg.fechadas || {};
-    const p = el('div', 'panel secao' + (cfg.fechadas[chave] ? ' fechada' : ''));
-    const cab = btn(`<span><b>${titulo}</b></span><span class="chev" aria-hidden="true">${CHEV}</span>`, () => { cfg.fechadas[chave] = !cfg.fechadas[chave]; salvaCfg(); p.classList.toggle('fechada', !!cfg.fechadas[chave]); }, 'cab-sec', 'Abrir ou fechar esta parte');
+    /* dentro de Matemática e Português (chaves mat-… e por-…) cada bloco começa fechado, para não amontoar */
+    const fechada = () => chave in cfg.fechadas ? !!cfg.fechadas[chave] : /^(mat|por)-/.test(chave);
+    const p = el('div', 'panel secao' + (fechada() ? ' fechada' : ''));
+    const cab = btn(`<span><b>${titulo}</b></span><span class="chev" aria-hidden="true">${CHEV}</span>`, () => { cfg.fechadas[chave] = !fechada(); salvaCfg(); p.classList.toggle('fechada', !!cfg.fechadas[chave]); }, 'cab-sec', 'Abrir ou fechar esta parte');
     const c = el('div', 'corpo-sec'); if (leg) c.appendChild(el('div', 'leg', leg)); c.append(...corpo.filter(Boolean));
     p.append(cab, c); return p;
   }
   /* em que horas ele vai melhor: acertos e velocidade, por hora de início da atividade */
-  function painelHorario(lista) {
+  function painelHorario(lista, pref) {
     const h = {};
     lista.forEach(s => {
       const t = tarefaS(s), c = conta(s, t), q = c.ok + c.no + c.meio; if (!q) return;
@@ -1281,11 +1363,11 @@
       corpo.push(el('div', 'q menor', `🏆 Mais acertos: <b>${hh(melhor)}</b> (${pct(h[melhor].ok, h[melhor].q)}) · ⚡ Mais rápido: <b>${hh(rapido)}</b> (${Math.round(vel(rapido))} s por questão)` + (valido.length ? '' : '<br><small>Ainda poucos registros: o resultado pode mudar.</small>')));
       corpo.push(el('div', 'tabela', `<table><tr><th>Hora</th><th>Acertos de primeira</th><th>Velocidade</th><th class="r">Questões</th></tr>${horas.map(H => `<tr><td class="n"><b>${hh(H)}</b></td><td>${barra(h[H].ok, h[H].q - h[H].ok)}<small>${pct(h[H].ok, h[H].q)}</small></td><td><div class="mbar" data-tip="${Math.round(vel(H))} s por questão"><i style="width:${Math.max(4, vel(H) / maxT * 100)}%;background:var(--v3-ceu)"></i></div><small>${Math.round(vel(H))} s/questão</small></td><td class="r">${h[H].q}</td></tr>`).join('')}</table>`));
     }
-    return secao('g-hora', 'Melhor hora do dia', 'Mostra em que horário ele acerta mais e responde mais rápido (hora em que a atividade começou). Barra azul menor = mais rápido. Só entram as respostas feitas pelo Rafa.', ...corpo);
+    return secao((pref || 'g-') + 'hora', 'Melhor hora do dia', 'Mostra em que horário ele acerta mais e responde mais rápido (hora em que a atividade começou). Barra azul menor = mais rápido. Só entram as respostas feitas pelo Rafa.', ...corpo);
   }
   let filtroNum = 'todos';
-  function painelAnalise(an, titulo) {
-    const box = el('div', 'analise'), k = titulo ? 'r-' : 'g-';
+  function painelAnalise(an, titulo, pref) {
+    const box = el('div', 'analise'), k = pref || (titulo ? 'r-' : 'g-');
     const tipos = Object.entries(an.tipos).sort((a, b) => (a[1].ok / (a[1].ok + a[1].no)) - (b[1].ok / (b[1].ok + b[1].no)));
     box.appendChild(secao(k + 'tipos', titulo || 'Por tipo de questão', 'Do que ele mais erra para o que mais acerta. Verde = acerto de primeira, vermelho = erro. Tendência = acerto da última vez menos a média das vezes anteriores, em %; até 4% é estável. Toque ou passe o mouse nos números para ver os detalhes.', el('div', 'tabela', tipos.length ? `<table><tr><th>Tipo</th><th>Acertos</th><th></th><th class="r">%</th><th>Tendência</th></tr>${tipos.map(([t, x]) => { const ss = Object.values(x.ses).sort((a, b) => b.d - a.d)[0]; return `<tr><td>${esc(t)}</td><td class="r num" data-tip="${x.ok} certas de primeira em ${x.ok + x.no} questões">${x.ok}/${x.ok + x.no}</td><td>${barra(x.ok, x.no)}</td><td class="r num">${pct(x.ok, x.ok + x.no)}</td><td>${tendencia(x.ses)}${ss ? `<span class="leg" data-tip="Última vez: ${esc(dicaSes(ss))}"> · última ${dataC(ss.d)}</span>` : ''}</td></tr>`; }).join('')}</table>` : '<div class="leg">Sem questões avaliadas ainda.</div>')));
     const pads = Object.entries(an.pads).sort((a, b) => b[1].n - a[1].n);
@@ -1295,7 +1377,7 @@
       const trocasDe = n => Object.values(an.trocas).filter(x => x.e === n).sort((a, b) => b.n - a.n);
       const nums = todos.filter(n => filtroNum === 'todos' || (filtroNum === 'erros' ? an.nums[n].no > 0 : an.nums[n].no === 0));
       const filtro = el('div', 'seg filtro');
-      [['todos', 'Todos'], ['erros', 'Só com erros'], ['acertos', 'Só acertos']].forEach(([v, l]) => filtro.appendChild(btn(l, () => { filtroNum = v; const novo = painelAnalise(an, titulo); box.replaceWith(novo); }, filtroNum === v ? 'on' : '', v === 'erros' ? 'Números em que ele errou alguma vez' : v === 'acertos' ? 'Números em que ele nunca errou' : 'Todos os números')));
+      [['todos', 'Todos'], ['erros', 'Só com erros'], ['acertos', 'Só acertos']].forEach(([v, l]) => filtro.appendChild(btn(l, () => { filtroNum = v; const novo = painelAnalise(an, titulo, pref); box.replaceWith(novo); }, filtroNum === v ? 'on' : '', v === 'erros' ? 'Números em que ele errou alguma vez' : v === 'acertos' ? 'Números em que ele nunca errou' : 'Todos os números')));
       const tab = el('div', 'tabela', nums.length ? `<table><tr><th>Número</th><th class="r">Acertos</th><th>Evolução</th><th>Confunde com</th><th class="r">Tempo</th><th></th></tr>${nums.map(n => { const x = an.nums[n], tr = trocasDe(n); return `<tr class="lin-num" data-n="${n}"><td class="n"><button type="button" class="btn-num" data-n="${n}" data-tip="Ver o ${n} em detalhe">${cor(n)}</button></td><td class="r num" data-tip="${x.ok} certas de primeira em ${x.ok + x.no} questões">${x.ok}/${x.ok + x.no} · ${pct(x.ok, x.ok + x.no)}</td><td>${linhaEvol(x.ses)}</td><td>${tr.length ? '<div class="pilulas">' + tr.slice(0, 3).map(z => `<span class="tag" data-tip="Era ${n}, escreveu ${esc(z.v || 'em branco')} · ${z.n} ${z.n > 1 ? 'vezes' : 'vez'}${z.ult ? ' · última ' + dataH(z.ult) : ''}">${/^\d+$/.test(String(z.v)) ? cor(z.v) : esc(z.v || 'em branco')}${z.n > 1 ? ` <b class="vezes">(x${z.n})</b>` : ''}</span>`).join('') + '</div>' : '<span class="leg">—</span>'}</td><td class="r num" data-tip="Tempo médio por questão com o ${n}">${tempo(x.tempo / (x.ok + x.no))}</td><td class="r"><button type="button" class="btn sm btn-det" data-tip="Ver o ${n} em detalhe: gráfico maior e questões">Detalhes ›</button></td></tr>`; }).join('')}</table>` : '<div class="leg">Nenhum número neste filtro.</div>');
       tab.querySelectorAll('tr.lin-num').forEach(tr => tr.onclick = () => detalheNumero(Number(tr.dataset.n), an, titulo ? null : adulto));
       box.appendChild(secao(k + 'nums', 'Por número', 'Quanto acerta cada número, a evolução registro a registro e com o que ele confunde. Toque na linha ou em "Detalhes" para ver o número em detalhe.', filtro, tab));
@@ -1441,13 +1523,14 @@
     S = null;
     if (user && verTodos && !outrosOk) carregaOutros().then(() => { if (outrosOk && document.body.classList.contains('adt') && document.querySelector('.kpis')) adulto(); });
     const lista = (verTodos ? sessoes.concat(outros) : sessoes).filter(s => !s.apagada && tarefaS(s)).sort((a, b) => b.inicio - a.inicio);
-    const an = analisa(lista);
     const quem = el('div', 'seg quem');
     if (user) quem.append(btn('Geral', async () => { await carregaOutros(); verTodos = true; adulto(); }, verTodos ? 'on' : '', 'Registros de todas as pessoas que usam o Aulinhas'), btn('Meus registros', () => { verTodos = false; adulto(); }, verTodos ? '' : 'on', 'Só o que foi feito com o meu login'));
-    let tot = { ok: 0, no: 0, pend: 0, q: 0, tempo: 0 };
-    lista.forEach(s => { const c = conta(s, tarefaS(s)); tot.ok += c.ok; tot.no += c.no + c.meio; tot.pend += c.pend; tot.q += c.ok + c.no + c.meio; tot.tempo += s.pg.reduce((a, p) => a + p.s, 0); });
-    const resumo = el('div', 'kpis', kpi(lista.length, 'atividades feitas') + kpi(tot.q, 'questões respondidas') + kpi(pct(tot.ok, tot.q), 'acerto de primeira') + kpi(tot.pend, 'aguardando sua avaliação'));
+    const resumoDe = ls => { const tot = { ok: 0, no: 0, pend: 0, q: 0 };
+      ls.forEach(s => { const c = conta(s, tarefaS(s)); tot.ok += c.ok; tot.no += c.no + c.meio; tot.pend += c.pend; tot.q += c.ok + c.no + c.meio; });
+      return el('div', 'kpis', kpi(ls.length, 'atividades feitas') + kpi(tot.q, 'questões respondidas') + kpi(pct(tot.ok, tot.q), 'acerto de primeira') + kpi(tot.pend, 'aguardando sua avaliação')); };
+    const resumo = resumoDe(lista);
     /* relatórios agrupados por tarefa: só as que já foram feitas; tocar abre os registros */
+    const tarefasDe = (lista, pref) => {
     const porAtiv = el('div', 'lista-tarefas');
     const grupos = [];
     lista.forEach(s => { const t = tarefaS(s), nome = (nomes.n || {})[t.id] || (t.grupo ? t.grupo + ' · ' : '') + t.nome; let g = grupos.find(x => x.nome === nome); if (!g) grupos.push(g = { nome, ss: [] }); g.ss.push(s); });
@@ -1466,11 +1549,17 @@
       porAtiv.append(cab, regs);
     });
     if (!grupos.length) porAtiv.appendChild(el('div', 'leg', 'Ainda não há nenhuma tarefa feita.'));
-    const secAtiv = secao('g-tarefas', 'Relatórios por tarefa', 'Toque numa tarefa para ver cada vez que ela foi feita. Nota de 0 a 10 = acertos de primeira sobre as questões respondidas.', porAtiv);
+    return secao(pref + 'tarefas', 'Relatórios por tarefa', 'Toque numa tarefa para ver cada vez que ela foi feita. Nota de 0 a 10 = acertos de primeira sobre as questões respondidas.', porAtiv);
+    };
+    /* Matemática e Português separados (Tulio, 15/12); cada bloco de análise abre no chevron */
+    const ehPor = s => (tarefaS(s).paginas || []).some(pg => PT.includes(pg.tipo));
+    const materiaBloco = (m, titulo) => { const ls = lista.filter(s => (m === 'por') === ehPor(s));
+      if (!ls.length) return secao(m, titulo, 'Ainda não há nenhuma tarefa feita aqui.');
+      return secao(m, titulo, '', resumoDe(ls), tarefasDe(ls, m + '-'), painelAnalise(analisa(ls), null, m + '-'), painelHorario(ls, m + '-')); };
     const login = el('div', 'panel');
     if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
     if (user) login.lastChild.append(btn('Sair da conta', async () => { persist(); await visTermina(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
-    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, painelAnalise(an), painelHorario(lista), secAtiv, sb && user && admin ? painelTestes() : null, sb && user && admin ? painelVisitas() : null,
+    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, materiaBloco('mat', '🔢 Matemática'), materiaBloco('por', '🔤 Português'), sb && user && admin ? painelTestes() : null, sb && user && admin ? painelVisitas() : null,
       sb && user ? painelAtividades() : null, sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
   /* impressão em preto e branco de uma tarefa inteira */

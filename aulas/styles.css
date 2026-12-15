@@ -1020,3 +1020,37 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .hq.retrato .hq-img{height:auto;width:480px}
 .hq.retrato .hq-lado .letras-op{max-width:none;flex-wrap:nowrap;gap:10px}
 .hq.retrato .hq-lado .letras-op .card{min-width:96px;min-height:100px}
+
+/* ---------- 15/12: combo X2, palavras cruzadas, achar o erro, letras erradas em vermelho ---------- */
+.x2-selo{font-weight:900;font-size:15px;background:#7824FF;color:#fff;border-radius:999px;padding:4px 12px;letter-spacing:.04em;animation:pula .5s both}
+.festa.anuncio .cena{flex-direction:column}
+.festa.anuncio .x2{font-size:clamp(130px,32vw,280px);font-weight:900;line-height:1;color:#7824FF;-webkit-text-stroke:6px #121212;paint-order:stroke fill;animation:estrela 1s cubic-bezier(.2,1.6,.4,1) both}
+.pal-ans .ruim{color:#D0161B;text-decoration:underline;text-decoration-thickness:6px;text-underline-offset:10px}
+.pal-ans .ruim.vazio{opacity:.8}
+.cruz{display:flex;align-items:center;justify-content:center;gap:32px;width:100%}
+.cruz.retrato{flex-direction:column;gap:22px}
+.cz-grade{display:grid;gap:4px}
+.cz{position:relative;padding:0;display:flex;align-items:center;justify-content:center;background:#fff;color:#121212;border:3px solid #121212;border-radius:10px;font-weight:800;line-height:1}
+.cz:hover{background:#F2F2EE}
+.cz i{position:absolute;top:3px;left:5px;font-size:.3em;font-style:normal;font-weight:700;color:#555}
+.cz.na-sel{background:#FFF6CC}
+.cz.cursor{background:#FBE7A6;outline:5px solid #7824FF;outline-offset:-1px;z-index:1}
+.cz.ruim{background:#FFDCDC;color:#D0161B;border-color:#D0161B}
+.cz-pistas{display:flex;flex-direction:column;gap:10px}
+.cruz.retrato .cz-pistas{flex-direction:row;flex-wrap:wrap;justify-content:center;max-width:580px}
+.cz-pista{display:flex;align-items:center;gap:10px;background:#fff;color:#121212;border:3px solid #121212;border-radius:999px;padding:4px 20px 4px 16px;font-size:30px;font-weight:800}
+.cz-pista:hover{background:#F2F2EE}
+.cz-pista .seta{font-size:26px;color:#555}
+.cz-pista .fig{font-size:60px;line-height:1.1}
+.cz-pista.sel{background:#FFF6CC;border-color:#7824FF;box-shadow:0 0 0 3px #7824FF}
+.cz-pista.ruim{border-color:#D0161B;background:#FFDCDC}
+.acha{display:flex;flex-direction:column;gap:14px;align-items:center;width:100%}
+.acha-pal{display:flex;align-items:center;gap:22px;background:#fff;border:3px solid #E4E4E0;border-radius:24px;padding:6px 22px}
+.acha-pal.sel{border-color:#7824FF}
+.acha-pal .figura{font-size:92px}
+.acha.retrato .acha-pal .figura{font-size:72px}
+.acha-letras{display:flex;gap:6px}
+.al{padding:0;display:flex;align-items:center;justify-content:center;background:#fff;color:#121212;border:3px solid #CFCFCF;border-radius:12px;font-weight:800;line-height:1}
+.al:hover{border-color:#121212;background:#F2F2EE}
+.al.marcada{background:#FFDCDC;color:#D0161B;border-color:#D0161B}
+.al.trocada{background:#D9F5DD;color:#127A2B;border-color:#127A2B}

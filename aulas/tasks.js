@@ -192,6 +192,38 @@
   const sep = ['O GATO PULA', 'EU GOSTO DE BOLO', 'O SONIC CORRE', 'A VACA COME CAPIM', 'RAFA JOGA BOLA', 'O MARIO PEGA MOEDAS', 'O PEIXE NADA', 'O CACHORRO LATE']
     .map(frase => ({ t: 'Separe as palavras', tipo: 'separa', frase }));
 
+  /* E ou I no fim da palavra (Tulio, 15/12: ele escreve DENTI no lugar de DENTE) */
+  const vog = ['E', 'I', 'A', 'O', 'U'], mist = (k) => vog.slice(k).concat(vog.slice(0, k));
+  const fimEI = [['DENTE', '🦷', 0], ['LEITE', '🥛', 2], ['PEIXE', '🐟', 1], ['TOMATE', '🍅', 3], ['SORVETE', '🍦', 4], ['ABACAXI', '🍍', 1], ['FOGUETE', '🚀', 2], ['CHOCOLATE', '🍫', 0], ['ELEFANTE', '🐘', 3]]
+    .map(([w, fig, k]) => letra(w, w.length - 1, mist(k), fig));
+  const escEI = [['DENTE', '🦷'], ['LEITE', '🥛'], ['PEIXE', '🐟'], ['TOMATE', '🍅'], ['SORVETE', '🍦'], ['FOGUETE', '🚀']];
+  const ptEI = fimEI.concat(escEI.map(([palavra, fig]) => ({ t: 'Veja a figura e escreva', tipo: 'escreve', palavra, fig, teclas: teclado(escEI.map(x => x[0]), 'EI', 'A') })));
+  /* achar o erro: 3 palavras, uma está errada; ele toca na letra errada e escolhe a certa */
+  const erro = (lista, k, certa, op) => ({ t: 'Qual palavra está errada?', tipo: 'achaErro', palavras: lista.map(([w, fig]) => ({ w, fig })), erro: k, certa, op });
+  const perr = [
+    erro([['DENTE', '🦷'], ['TOMATI', '🍅'], ['BOLA', '⚽']], 1, 'TOMATE', ['I', 'E', 'A', 'O', 'U']),
+    erro([['LEITI', '🥛'], ['GATO', '🐱'], ['CASA', '🏠']], 0, 'LEITE', ['A', 'E', 'O', 'I', 'U']),
+    erro([['PATO', '🦆'], ['VACA', '🐄'], ['TOMADE', '🍅']], 2, 'TOMATE', ['D', 'T', 'L', 'N', 'P']),
+    erro([['SAPO', '🐸'], ['PEIXI', '🐟'], ['UVA', '🍇']], 1, 'PEIXE', ['I', 'O', 'E', 'A', 'U']),
+    erro([['BATO', '🦆'], ['BOLO', '🎂'], ['SOL', '☀️']], 0, 'PATO', ['B', 'D', 'P', 'M', 'G']),
+    erro([['DENTE', '🦷'], ['LUA', '🌙'], ['GASA', '🏠']], 2, 'CASA', ['G', 'C', 'P', 'M', 'R']),
+    erro([['FACA', '🔪'], ['FOGUETI', '🚀'], ['MEL', '🍯']], 1, 'FOGUETE', ['E', 'I', 'A', 'O', 'U']),
+    erro([['VOCA', '🦭'], ['RATO', '🐭'], ['OVO', '🥚']], 0, 'FOCA', ['V', 'B', 'F', 'T', 'P']),
+    erro([['JANELA', '🪟'], ['BOLA', '⚽'], ['SORVETI', '🍦']], 2, 'SORVETE', ['A', 'I', 'O', 'E', 'U']),
+    erro([['PEIXE', '🐟'], ['XANELA', '🪟'], ['DADO', '🎲']], 1, 'JANELA', ['X', 'J', 'G', 'C', 'L']),
+    erro([['CHOCOLATI', '🍫'], ['PIPOCA', '🍿'], ['GATO', '🐱']], 0, 'CHOCOLATE', ['I', 'A', 'E', 'O', 'U']),
+    erro([['MALA', '🧳'], ['LUA', '🌙'], ['ELEFANTI', '🐘']], 2, 'ELEFANTE', ['E', 'O', 'I', 'A', 'U'])
+  ];
+  /* palavras cruzadas (desafio): 5 palavras cada, pistas em emoji, cada uma vale o dobro de estrelas. Posições geradas sem letras encostando. */
+  const cruz = (w, h, pl) => ({ t: 'Palavras cruzadas', tipo: 'cruzada', dobro: 1, w, h, pl, teclas: teclado(pl.map(p => p.w), 'EI', 'ADT') });
+  const P_ = (w, fig, x, y, d) => ({ w, fig, x, y, d });
+  const pcz = [
+    cruz(5, 8, [P_('GATO', '🐱', 2, 0, 1), P_('PATO', '🦆', 1, 1, 0), P_('BOLA', '⚽', 1, 3, 0), P_('LEITE', '🥛', 3, 3, 1), P_('DENTE', '🦷', 0, 6, 0)]),
+    cruz(8, 5, [P_('UVA', '🍇', 1, 0, 1), P_('SOL', '☀️', 3, 1, 0), P_('SAPO', '🐸', 3, 1, 1), P_('CASA', '🏠', 0, 2, 0), P_('PEIXE', '🐟', 3, 3, 0)]),
+    cruz(6, 8, [P_('PIPOCA', '🍿', 2, 0, 1), P_('BOLO', '🎂', 1, 3, 0), P_('MALA', '🧳', 1, 5, 0), P_('LUA', '🌙', 3, 5, 1), P_('TOMATE', '🍅', 0, 7, 0)]),
+    cruz(8, 6, [P_('OVO', '🥚', 2, 0, 1), P_('MEL', '🍯', 5, 1, 1), P_('FOGUETE', '🚀', 1, 2, 0), P_('FADA', '🧚', 1, 2, 1), P_('RATO', '🐭', 0, 5, 0)])
+  ];
+
   /* Cada atividade tem no máximo 30 questões. As maiores foram divididas em partes.
      grupo = nome da tarefa na tela; nome = parte. Ids novos: os relatórios antigos usam legado.js. */
   const T = (id, grupo, nome, sub, paginas) => ({ id, grupo, nome, sub, paginas });
@@ -224,7 +256,10 @@
       T('phq3', 'Letras que ele troca', 'História em quadrinhos · C e G', 'O gato fugiu: complete os balões', hqCG1),
       T('phq4', 'Letras que ele troca', 'História em quadrinhos · F e V', 'Confusão na fazenda: complete os balões', hqFV1),
       T('phq5', 'Letras que ele troca', 'História em quadrinhos · J e X', 'O jogo de bola: complete os balões', hqJX1),
-      T('psep', 'Frases', 'Separar as palavras', 'Tocar entre as letras e pôr o espaço', sep)
+      T('psep', 'Frases', 'Separar as palavras', 'Tocar entre as letras e pôr o espaço', sep),
+      T('pei', 'E ou I no fim', 'DENTE, LEITE, PEIXE...', 'Completar a última letra e escrever pela figura', ptEI),
+      T('perr', 'Achar o erro', 'Qual palavra está errada?', 'Tocar na letra errada e trocar pela certa', perr),
+      T('pcz', 'Palavras cruzadas', 'Desafio · estrelas em dobro', '4 cruzadinhas com figuras', pcz)
     ] }
   ];
   /* temas da Matemática: tema > (subtema) > tarefas. Para acrescentar uma tarefa, ponha o id dela em ids. */
@@ -236,7 +271,10 @@
     ],
     por: [
       { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, B e P, C e G, F e V, J e X', subs: [{ nome: '', ids: ['ptd', 'phq1', 'pbp', 'phq2', 'pcg', 'phq3', 'pfv', 'phq4', 'pjx', 'phq5'] }] },
-      { nome: 'Frases', icone: '✂️', sub: 'Separar as palavras', subs: [{ nome: '', ids: ['psep'] }] }
+      { nome: 'Frases', icone: '✂️', sub: 'Separar as palavras', subs: [{ nome: '', ids: ['psep'] }] },
+      { nome: 'E ou I no fim', icone: '🦷', sub: 'DENTE e não DENTI', subs: [{ nome: '', ids: ['pei'] }] },
+      { nome: 'Achar o erro', icone: '🔎', sub: 'Qual palavra está errada?', subs: [{ nome: '', ids: ['perr'] }] },
+      { nome: 'Palavras cruzadas', icone: '🧩', sub: 'Desafio · estrelas em dobro', subs: [{ nome: '', ids: ['pcz'] }] }
     ]
   };
 })();
