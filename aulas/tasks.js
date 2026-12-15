@@ -124,6 +124,66 @@
     sq([28, 38, 48, 58, 68, 78, 88], 0, 4, 5)
   ];
 
+
+  /* ---------- Lote de 15/12 ---------- */
+  /* Depois de acertar o número do problema, ele escolhe como se fala (pedido do Tulio: a confusão é entre o algarismo e o nome falado).
+     As opções são números mostrados por extenso (porNome), para o relatório saber qual ele trocou. */
+  const NOME_OP = { 5: [5, 50, 15], 12: [12, 20, 21], 13: [13, 30, 3], 16: [16, 60, 6], 18: [18, 80, 8], 19: [19, 90, 9], 20: [20, 12, 2], 21: [21, 12, 20], 30: [30, 13, 3], 40: [40, 14, 4], 60: [60, 16, 6], 90: [90, 19, 9] };
+  let giro = 0;
+  const roda = (l, k) => l.slice(k % l.length).concat(l.slice(0, k % l.length));
+  const nome = n => ({ t: 'Como se fala?', tipo: 'choose', porNome: true, num: n, itens: [{ q: 'Como se fala este número?', ok: n, op: roda(NOME_OP[n] || [n], giro++) }] });
+  const conta = (ns, op) => op === '−' ? ns.slice(1).reduce((a, b) => a - b, ns[0]) : ns.reduce((a, b) => a + b);
+  const comNome = lista => lista.flatMap(pg => [pg, nome(conta(pg.itens[0], pg.op))]);
+  const turma = comNome([
+    prob('Bob Esponja fez 5 hambúrgueres de manhã e 7 de tarde. Quantos hambúrgueres ele fez?', [5, 7], ['bob-02']),
+    prob('Patrick achou 8 conchas e Bob achou 4. Quantas conchas eles acharam?', [8, 4], ['patrick-01', 'bob-03']),
+    prob('Gumball tinha 13 figurinhas e ganhou mais 8. Quantas figurinhas ele tem agora?', [13, 8], ['gumball-01']),
+    prob('Darwin nadou 10 voltas e depois mais 10. Quantas voltas ele nadou?', [10, 10], ['darwin-01']),
+    prob('Mario pegou 16 moedas na primeira fase e 14 na segunda. Quantas moedas ele pegou?', [16, 14], ['mario-1']),
+    prob('Luigi pulou em 25 cogumelos e Mario em 15. Quantos cogumelos eles pularam juntos?', [25, 15], ['luigi', 'mario-2']),
+    prob('Bingo tem 6 adesivos e Bluey tem 7. Quantos adesivos elas têm juntas?', [6, 7], ['bingo-e-bluey']),
+    prob('Rex comeu 12 folhas de manhã e 7 de tarde. Quantas folhas ele comeu?', [12, 7], ['toy-story-rex-1']),
+    prob('Woody guardou 24 brinquedos na caixa azul e Buzz guardou 36 na caixa vermelha. Quantos brinquedos eles guardaram?', [24, 36], ['toy-story-woody-1', 'toy-story-buzz-1']),
+    prob('Dog Man prendeu 45 bandidos num mês e 45 no outro. Quantos bandidos ele prendeu?', [45, 45], ['dogman-1']),
+    prob('Na festa da Fenda do Biquíni, Lula tocou 4 músicas, Pérola cantou 5 e Bob dançou 7. Quantas apresentações foram?', [4, 5, 7], ['lula', 'perola']),
+    prob('Jessie laçou 6 vacas, Woody laçou 7 e Betty laçou 5. Quantas vacas eles laçaram?', [6, 7, 5], ['toy-story-jessie-1', 'toy-story-woody-1', 'toy-story-betty-1'])
+  ]);
+  /* Subtração sem "pedir emprestado": op '−' na conta armada e no problema */
+  const menos = (t, list) => list.map(x => ({ t, tipo: 'sum', op: '−', itens: [x.split('-').map(Number)] }));
+  const probM = (q, nums, fig) => Object.assign(prob(q, nums, fig), { op: '−' });
+  const sub1 = [].concat(
+    menos('Subtrair', ['5-2', '7-3', '9-4', '8-5', '6-6', '9-1', '8-2']),
+    menos('Subtrair 2 algarismos', ['15-3', '18-6', '29-7', '25-12', '38-15', '47-23', '59-34', '68-41']),
+    comNome([
+      probM('Sonic tinha 9 anéis e perdeu 4. Quantos anéis sobraram?', [9, 4], ['sonic-1']),
+      probM('Bob fez 15 hambúrgueres e Patrick comeu 3. Quantos hambúrgueres sobraram?', [15, 3], ['bob-04', 'patrick-02']),
+      probM('Mario tinha 28 moedas e gastou 8. Quantas moedas ele tem agora?', [28, 8], ['mario-2']),
+      probM('Gumball tinha 27 figurinhas e deu 6 para o Darwin. Quantas ficaram com ele?', [27, 6], ['gumball-02', 'darwin-02']),
+      probM('Dog Man prendeu 48 bandidos e 18 fugiram. Quantos ficaram presos?', [48, 18], ['dogman-1'])
+    ]));
+
+  /* Português: letras que ele troca (T/D, B/P, C/G, F/V, J/X), pelos relatórios da fono e da psicopedagoga.
+     letra: a palavra com uma letra vazia e 5 opções (a certa, a que ele troca e 3 que fazem sentido); figura ou ouvir para saber qual é a palavra.
+     escreve: vê a figura (emoji bem óbvio), pode ouvir, e escreve num teclado só com as letras que precisa + o par que ele troca + algumas. */
+  const letra = (palavra, falta, op, fig) => ({ t: 'Complete com a letra que falta', tipo: 'letra', palavra, falta, op, ...(fig ? { fig } : {}) });
+  const ORDEM = 'QWERTYUIOPASDFGHJKLÇZXCVBNMÉ';
+  const teclado = (palavras, par, extra) => { const set = new Set((palavras.join('') + par + extra).split('')); return ORDEM.split('').filter(c => set.has(c)).join(''); };
+  const grupoPt = (par, extra, completar, escrever) => { const tec = teclado(escrever.map(x => x[0]), par, extra);
+    return completar.map(x => letra(...x)).concat(escrever.map(([palavra, fig]) => ({ t: 'Veja a figura e escreva', tipo: 'escreve', palavra, fig, teclas: tec }))); };
+  const ptTD = grupoPt('TD', 'LF', [['TIA', 0, ['D', 'T', 'F', 'L', 'V']], ['DADO', 0, ['T', 'L', 'D', 'N', 'M'], '🎲'], ['PATO', 2, ['L', 'R', 'D', 'T', 'C'], '🦆'], ['DENTE', 3, ['S', 'D', 'L', 'R', 'T'], '🦷']],
+    [['TOMATE', '🍅'], ['TREM', '🚆'], ['GATO', '🐱'], ['DADO', '🎲'], ['DENTE', '🦷'], ['CADEIRA', '🪑']]);
+  const ptBP = grupoPt('BP', 'MD', [['BOLA', 0, ['P', 'B', 'G', 'M', 'C'], '⚽'], ['PATO', 0, ['B', 'G', 'P', 'M', 'R'], '🦆'], ['BANANA', 0, ['D', 'M', 'C', 'B', 'P'], '🍌'], ['PEIXE', 0, ['B', 'D', 'F', 'M', 'P'], '🐟']],
+    [['BOLO', '🎂'], ['BOTA', '👢'], ['BANANA', '🍌'], ['PORCO', '🐷'], ['PIPOCA', '🍿'], ['PEIXE', '🐟']]);
+  const ptCG = grupoPt('CG', 'MP', [['GATO', 0, ['C', 'G', 'R', 'P', 'M'], '🐱'], ['CASA', 0, ['G', 'M', 'C', 'P', 'R'], '🏠'], ['GALO', 0, ['R', 'P', 'V', 'G', 'C'], '🐓'], ['FOGO', 2, ['D', 'L', 'T', 'C', 'G'], '🔥']],
+    [['CASA', '🏠'], ['CARRO', '🚗'], ['CAVALO', '🐴'], ['GATO', '🐱'], ['GALO', '🐓'], ['FOGO', '🔥']]);
+  const ptFV = grupoPt('FV', 'BT', [['FACA', 0, ['V', 'F', 'T', 'P', 'M'], '🔪'], ['VACA', 0, ['F', 'M', 'V', 'P', 'B'], '🐄'], ['UVA', 1, ['B', 'N', 'S', 'V', 'F'], '🍇'], ['FOCA', 0, ['T', 'B', 'R', 'F', 'V'], '🦭']],
+    [['FACA', '🔪'], ['FOGO', '🔥'], ['FOCA', '🦭'], ['VACA', '🐄'], ['UVA', '🍇'], ['VELA', '🕯️']]);
+  const ptJX = grupoPt('JX', 'SG', [['JANELA', 0, ['X', 'J', 'C', 'G', 'L'], '🪟'], ['CAIXA', 3, ['J', 'S', 'X', 'C', 'R'], '📦'], ['ABACAXI', 5, ['S', 'C', 'R', 'J', 'X'], '🍍'], ['JACARÉ', 0, ['C', 'G', 'L', 'X', 'J'], '🐊']],
+    [['JANELA', '🪟'], ['JACARÉ', '🐊'], ['CAIXA', '📦'], ['ABACAXI', '🍍'], ['PEIXE', '🐟'], ['LIXO', '🗑️']]);
+  /* separar: a frase vem toda junta; ele toca entre as letras e aperta ESPAÇO */
+  const sep = ['O GATO PULA', 'EU GOSTO DE BOLO', 'O SONIC CORRE', 'A VACA COME CAPIM', 'RAFA JOGA BOLA', 'O MARIO PEGA MOEDAS', 'O PEIXE NADA', 'O CACHORRO LATE']
+    .map(frase => ({ t: 'Separe as palavras', tipo: 'separa', frase }));
+
   /* Cada atividade tem no máximo 30 questões. As maiores foram divididas em partes.
      grupo = nome da tarefa na tela; nome = parte. Ids novos: os relatórios antigos usam legado.js. */
   const T = (id, grupo, nome, sub, paginas) => ({ id, grupo, nome, sub, paginas });
@@ -133,6 +193,8 @@
       T('m1p2', 'Tarefa 1 · Somar', 'Parte 2', 'Somas com reserva (vai um)', soma.slice(25, 45)),
       T('m1p3', 'Tarefa 1 · Somar', 'Parte 3', 'Somar 3 e 4 números', soma.slice(45).filter(pg => pg.tipo !== 'problem')),
       T('m1p4', 'Tarefa 1 · Somar', 'Parte 4', 'Problemas com Sonic e amigos', soma.slice(45).filter(pg => pg.tipo === 'problem')),
+      T('m1p5', 'Tarefa 1 · Somar', 'Parte 5', 'Problemas com a turma do álbum, e como se fala o resultado', turma),
+      T('s1', 'Subtração', 'Parte 1', 'Sem pedir emprestado: contas e problemas', sub1),
       T('m2', 'Tarefa 2 · 12, 20 e 21', 'Atividade completa', 'Contar, pintar, ouvir, ligar, dinheiro e ditado', n),
       T('m3p1', 'Tarefa 3 · 13 e 30 até 19 e 90', 'Parte 1', 'Contar, pintar e escolher', m.slice(0, 16)),
       T('m3p2', 'Tarefa 3 · 13 e 30 até 19 e 90', 'Parte 2', 'Ouvir, ligar, dinheiro e ditado', m.slice(16)),
@@ -143,14 +205,25 @@
       T('mdp1', 'Desafio · cascas de banana', 'Parte 1', 'Ler e escrever: 9, 6, 2, 5, 69, 96, 16, 61, 19, 91', des.slice(0, 14)),
       T('mdp2', 'Desafio · cascas de banana', 'Parte 2', 'Ler e escrever: 13, 31, 25, 52, 12, 21 e mais', des.slice(14))
     ] },
-    { id: 'por', nome: 'PORTUGUÊS', tarefas: [] }
+    { id: 'por', nome: 'PORTUGUÊS', tarefas: [
+      T('ptd', 'Letras que ele troca', 'T e D', 'Completar a letra e escrever pela figura', ptTD),
+      T('pbp', 'Letras que ele troca', 'B e P', 'Completar a letra e escrever pela figura', ptBP),
+      T('pcg', 'Letras que ele troca', 'C e G', 'Completar a letra e escrever pela figura', ptCG),
+      T('pfv', 'Letras que ele troca', 'F e V', 'Completar a letra e escrever pela figura', ptFV),
+      T('pjx', 'Letras que ele troca', 'J e X', 'Completar a letra e escrever pela figura', ptJX),
+      T('psep', 'Frases', 'Separar as palavras', 'Tocar entre as letras e pôr o espaço', sep)
+    ] }
   ];
   /* temas da Matemática: tema > (subtema) > tarefas. Para acrescentar uma tarefa, ponha o id dela em ids. */
   window.TEMAS = {
     mat: [
       { nome: 'Números', icone: '🔢', sub: 'Dezenas, números trocados e leitura', subs: [{ nome: '', ids: ['m2', 'm3p1', 'm3p2', 'm10', 'mdp1', 'mdp2'] }] },
       { nome: 'Caligrafia', icone: '✏️', sub: 'Traçado e escrita dos algarismos', subs: [{ nome: '', ids: ['mtr', 'mq1', 'mq2'] }] },
-      { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1p1', 'm1p2', 'm1p3', 'm1p4'] }, { nome: 'Subtração', ids: [] }, { nome: 'Multiplicação', ids: [] }] }
+      { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1p1', 'm1p2', 'm1p3', 'm1p4', 'm1p5'] }, { nome: 'Subtração', ids: ['s1'] }, { nome: 'Multiplicação', ids: [] }] }
+    ],
+    por: [
+      { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, B e P, C e G, F e V, J e X', subs: [{ nome: '', ids: ['ptd', 'pbp', 'pcg', 'pfv', 'pjx'] }] },
+      { nome: 'Frases', icone: '✂️', sub: 'Separar as palavras', subs: [{ nome: '', ids: ['psep'] }] }
     ]
   };
 })();
