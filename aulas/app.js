@@ -354,7 +354,7 @@
     } else if (pg.tipo === 'choose') {
       const it = pg.itens[0]; box.appendChild(el('div', 'q', it.q)); if (pg.porNome) box.appendChild(el('div', 'num', cor(it.ok)));
       const r = el('div', 'row'); r.style.justifyContent = 'space-around'; r.style.width = '100%'; if (retrato) r.style.flexDirection = 'column';
-      it.op.forEach(v => { const c = card(v, 'c', pg.blocos); if (retrato) { c.style.width = '420px'; c.style.flexWrap = 'wrap'; c.style.minHeight = '240px'; c.style.fontSize = '96px'; c.style.gap = '40px'; } r.appendChild(c); }); box.appendChild(r);
+      it.op.forEach(v => { const c = card(v, 'c', pg.blocos); if (retrato) { c.style.width = '420px'; c.style.flexWrap = 'wrap'; c.style.minHeight = pg.porNome ? '150px' : '240px'; c.style.fontSize = pg.porNome ? '80px' : '96px'; c.style.gap = '40px'; } r.appendChild(c); }); box.appendChild(r);
     } else if (pg.tipo === 'hear') {
       const it = pg.itens[0], r = el('div', 'row'); r.style.justifyContent = 'center'; it.op.forEach(v => r.appendChild(card(v, 'h0'))); box.append(ouvir(it.ok), r);
     } else if (pg.tipo === 'link') {
@@ -1164,7 +1164,7 @@
     };
     const ui = {
       sel: pg.tipo === 'cruzada' ? 0 : null, pos: 0, erro: false, prova,
-      muda() { salvar(S); stage.querySelector('.page').replaceWith(conteudo(pg, P.a, retrato, ui)); marca(campoAtivo); },
+      muda() { salvar(S); stage.querySelector('.page').replaceWith(conteudo(pg, P.a, retrato, ui)); marca(campoAtivo); if (ui.cabe) ui.cabe(); },
       teclado(k) { marca(k); }
     };
     /* traçado: confere direção de cada traço */
@@ -1251,6 +1251,10 @@
 
     const ajusta = () => { const k = Math.min((area.clientWidth - 8) / W, (area.clientHeight - 4) / H); stage.style.transform = `scale(${k})`; stage.style.left = (area.clientWidth - W * k) / 2 + 'px'; stage.style.top = (area.clientHeight - H * k) / 2 + 'px'; };
     ajusta();
+    /* nada pode ficar cortado (pedido do Tulio, 15/12): mede o conteúdo e, se passar da altura, aumenta o quadro; o ajusta() reduz tudo para caber na tela */
+    const cabe = () => { const pe = stage.querySelector('.page'); if (!pe) return; const jc = pe.style.justifyContent; pe.style.justifyContent = 'flex-start'; const nh = pe.scrollHeight; pe.style.justifyContent = jc;
+      if (nh > H + 1) { H = P.h = Math.ceil(nh) + 16; stage.style.height = H + 'px'; cv.height = H; pintar(cv, P.d); ajusta(); } };
+    cabe(); requestAnimationFrame(cabe); ui.cabe = cabe;
     const tecla = e => { if (sugAberta) return; if (['escreve', 'cruzada'].includes(pg.tipo) && e.key.length === 1 && pg.teclas.includes(e.key.toUpperCase())) digita(e.key.toUpperCase()); else if (!['escreve', 'cruzada', 'achaErro', 'letra', 'separa'].includes(pg.tipo) && /^\d$/.test(e.key)) digita(e.key); else if (e.key === 'Backspace') digita('⌫'); else if (e.key === 'Enter') concluir(); };
     let ult = Date.now(), n = 0;
     const timer = setInterval(() => { const a = Date.now(); if (!document.hidden && !pausado) P.s += (a - ult) / 1000; ult = a; relogio.textContent = tempo(P.s); if (++n % 10 === 0) { S.updated = a; persist(); } }, 1000);
