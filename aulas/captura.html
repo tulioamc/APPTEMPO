@@ -13,7 +13,7 @@ function dump(doc) {
     const cs = W.getComputedStyle(e);
     if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return;
     const r = e.getBoundingClientRect(); const tag = e.tagName.toLowerCase();
-    if (tag === 'svg') { if (r.width && r.height) { const c = e.cloneNode(true); const os = [e, ...e.querySelectorAll('*')], cl = [c, ...c.querySelectorAll('*')]; os.forEach((o, j) => { const q = W.getComputedStyle(o); ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity'].forEach(p => { const v = q.getPropertyValue(p); if (v && v !== 'normal') cl[j].setAttribute(p, /rgb/.test(v) ? (hex(v) || 'none') : v); }); }); let h = c.outerHTML.replace(/currentColor/g, cs.color); if (!c.getAttribute('width')) h = h.replace('<svg', `<svg width="${R(r.width)}" height="${R(r.height)}"`); L.push(['S', R(r.x), R(r.y), R(r.width), R(r.height), h.replace(/\s+/g, ' ')].join('|')); } return; }
+    if (tag === 'svg') { if (r.width && r.height) { const c = e.cloneNode(true); const os = [e, ...e.querySelectorAll('*')], cl = [c, ...c.querySelectorAll('*')]; const D0 = { fill: 'rgb(0, 0, 0)', stroke: 'none', 'stroke-width': '1px', 'stroke-linecap': 'butt', 'stroke-linejoin': 'miter', opacity: '1' }; os.forEach((o, j) => { const q = W.getComputedStyle(o), pq = j ? W.getComputedStyle(o.parentNode) : null; ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity'].forEach(p => { const v = q.getPropertyValue(p), pv = pq ? pq.getPropertyValue(p) : D0[p]; cl[j].removeAttribute(p); if (v && v !== pv) cl[j].setAttribute(p, /rgb/.test(v) ? (hex(v) || 'none') : v.replace(/px$/, '')); }); cl[j].removeAttribute('class'); cl[j].removeAttribute('aria-hidden'); }); let h = c.outerHTML.replace(/currentColor/g, cs.color); if (!c.getAttribute('width')) h = h.replace('<svg', `<svg width="${R(r.width)}" height="${R(r.height)}"`); L.push(['S', R(r.x), R(r.y), R(r.width), R(r.height), h.replace(/\s+/g, ' ')].join('|')); } return; }
     if (tag === 'img') { if (r.width) L.push(['I', R(r.x), R(r.y), R(r.width), R(r.height), e.getAttribute('src')].join('|')); return; }
     if (tag === 'canvas' || tag === 'script' || tag === 'style') return;
     if (r.width > 0 && r.height > 0) {
@@ -44,6 +44,8 @@ f.onload = async () => {
   if (q.has('lista')) { out.textContent = lista.map(x => x[0] + ' = ' + x[1]).join('\n'); st.textContent = 'pronto'; return; }
   const txt = [];
   for (const [k, onde, p] of lista) { if (so && !so.split(',').includes(k)) continue; f.contentWindow.__cap(p); await espera(900); txt.push('=== ' + k + ' | ' + onde + '\n' + dump(f.contentDocument)); }
-  out.textContent = txt.join('\n'); st.textContent = 'pronto ' + txt.join('\n').length;
+  const blocos = txt.map(b => b.split('\n')); let comum = null; if (blocos.length > 1) { comum = new Set(blocos[0].slice(1)); blocos.slice(1).forEach(b => { const st = new Set(b.slice(1)); comum.forEach(l => { if (!st.has(l)) comum.delete(l); }); }); }
+  const fim = comum ? ['=== base\n' + [...comum].join('\n'), ...blocos.map(b => [b[0], ...b.slice(1).filter(l => !comum.has(l))].join('\n'))] : txt;
+  out.textContent = fim.join('\n'); txt.length = 0; txt.push(...fim); st.textContent = 'pronto ' + txt.join('\n').length;
 };
 </script></body></html>
