@@ -1,0 +1,1870 @@
+(function () {
+  const $ = s => document.querySelector(s), app = $('#app');
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  /* chevron do APP TEMPO: sempre dentro de um círculo, traço de 2px */
+  const CHEV = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const btn = (label, fn, cls, dica) => { const b = el('button', 'btn ' + (cls || ''), label); b.type = 'button'; if (dica) { b.dataset.tip = dica; b.setAttribute('aria-label', dica); } b.onclick = fn; return b; };
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+  const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tempo = s => { s = Math.round(s || 0); return s < 60 ? s + 's' : Math.floor(s / 60) + 'min ' + String(s % 60).padStart(2, '0') + 's'; };
+  const largo = n => n >= 30 || n % 10 >= 3; // números com muitos blocos/notas precisam de mais espaço
+  const tarefaDe = id => MATERIAS.flatMap(m => m.tarefas).find(t => t.id === id);
+  /* cada sessão guarda as questões que fez (a lista muda com o lápis e com as partes); as antigas usam legado.js */
+  const tarefaS = s => s.paginas ? { id: s.tarefa, nome: s.nome, grupo: s.grupo || '', sub: s.sub || '', paginas: s.paginas } : s.rev ? { id: s.tarefa, nome: 'Revisão', grupo: '', sub: '', paginas: s.rev } : tarefaDe(s.tarefa) || (window.LEGADO || {})[s.tarefa];
+  const CFG = 'aulas.cfg';
+  const cfg = (() => { try { return JSON.parse(localStorage.getItem(CFG)) || {}; } catch (e) { return {}; } })();
+  const salvaCfg = () => { try { localStorage.setItem(CFG, JSON.stringify(cfg)); } catch (e) {} document.body.classList.toggle('calmo', !!cfg.calmo); };
+  document.body.classList.toggle('calmo', !!cfg.calmo);
+  const NOMES = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'catorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+  const DEZ = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
+  const extenso = n => n < 20 ? NOMES[n] : n < 100 ? DEZ[Math.floor(n / 10)] + (n % 10 ? ' e ' + NOMES[n % 10] : '') : String(n);
+  /* número que a página treina (para relatório e evolução) */
+  const alvo = pg => ['du', 'paint', 'money', 'dictation', 'extenso'].includes(pg.tipo) ? pg.itens[0] : ['choose', 'hear'].includes(pg.tipo) ? (pg.glifos ? Number(pg.itens[0].ok) : temLetra(pg.itens[0].ok) ? null : pg.itens[0].ok) : pg.tipo === 'seq' ? pg.itens[0][lacunas(pg)[0]] : null;
+  /* sequência (tipo 'seq'): itens[0] = a sequência completa; pg.vazias = posições das lacunas que ele completa; pg.dir = -1 conta para trás */
+  const lacunas = pg => (pg.vazias || []);
+  const seqResp = pg => lacunas(pg).map(j => pg.itens[0][j]);
+  /* enunciado do problema com personagens no cantinho (pg.fig = ids de aulas/mascotes): metade à esquerda, metade à direita; 1 só fica à direita. Só na tela, não na impressão. */
+  const enun = (pg, cls, ui) => {
+    const q = el('div', cls, esc(pg.q));
+    if (!ui || !pg.fig || !pg.fig.length) return q;
+    const img = id => { const i = el('img', 'pfig'); i.src = 'mascotes/' + id + '.webp'; i.alt = ''; i.draggable = false; return i; };
+    const meio = Math.floor(pg.fig.length / 2), esq = el('div', 'pfigs'), dir = el('div', 'pfigs');
+    pg.fig.slice(0, meio).forEach(id => esq.appendChild(img(id))); pg.fig.slice(meio).forEach(id => dir.appendChild(img(id)));
+    const w = el('div', 'penun'); w.append(esq, q, dir); return w;
+  };
+  /* conta da página: soma ou subtração (pg.op = '−') */
+  const calc = (ns, op) => op === '−' ? ns.slice(1).reduce((a, b) => a - b, ns[0]) : ns.reduce((a, b) => a + b);
+  /* Português (15/12): letra, escreve e separa respondem com a palavra ou a frase */
+  const PT = ['letra', 'escreve', 'separa', 'cruzada', 'achaErro'];
+  const resposta = pg => pg.tipo === 'sum' || pg.tipo === 'problem' ? calc(pg.itens[0], pg.op) : pg.tipo === 'cruzada' ? pg.pl.map(p => p.w) : pg.tipo === 'achaErro' ? pg.certa : PT.includes(pg.tipo) ? (pg.palavra || pg.frase) : alvo(pg);
+  /* palavras cruzadas: casas (c + x _ y) com a letra certa, as palavras de cada casa e o número da pista */
+  const CZ = new WeakMap();
+  const celsCruz = pg => { if (CZ.has(pg)) return CZ.get(pg); const c = {}, num = [], ini = {}; let n = 0;
+    pg.pl.map((p, i) => ({ i, x: p.x, y: p.y })).sort((a, b) => a.y - b.y || a.x - b.x).forEach(s => { const k = s.x + '_' + s.y; if (!ini[k]) ini[k] = ++n; num[s.i] = ini[k]; });
+    pg.pl.forEach((p, i) => { for (let k = 0; k < p.w.length; k++) { const key = 'c' + (p.x + (p.d ? 0 : k)) + '_' + (p.y + (p.d ? k : 0)); (c[key] = c[key] || { l: p.w[k], ws: [] }).ws.push({ i, k }); if (!k) c[key].num = num[i]; } });
+    const r = { c, num }; CZ.set(pg, r); return r; };
+  const casaCruz = (p, j) => 'c' + (p.x + (p.d ? 0 : j)) + '_' + (p.y + (p.d ? j : 0));
+  const escritaCruz = (p, A) => [...p.w].map((_, j) => A[casaCruz(p, j)] || '_').join('');
+  /* achar o erro: a palavra como ficou depois da troca */
+  const trocada = (pg, A) => A.w == null ? '' : [...pg.palavras[A.w].w].map((ch, k) => k === A.p ? (A.c || ch) : ch).join('');
+  const temLetra = x => typeof x === 'string' && /[A-Za-zÀ-ú]/.test(x);
+  const fala = t => String(t).toLowerCase();
+  /* quem faz as tarefas é sempre o Rafa: estrelas somam os registros de todas as contas (o teste do adulto nunca entra na lista) */
+  const estrelas = () => sessoes.concat(outros).filter(s => !s.apagada && !s.teste && s.pg).reduce((a, s) => a + s.pg.filter(p => p.ok).length + (s.extras || 0), 0);
+
+  /* ---------- dados: ficam no aparelho e, com login, sobem para o Supabase ---------- */
+  /* cada conta tem sua própria lista no aparelho; 'aulas.sessoes' (sem conta) é adotada por quem entrar primeiro */
+  const KEY0 = 'aulas.sessoes';
+  let KEY = KEY0;
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  let sessoes = [], sb = null, user = null, pushT = null, status = '';
+  let meuNome = '', membro = false, negado = false, ident = Promise.resolve(), quemFaz = null, pausado = false, sugAberta = false; // quemFaz: 'rafael' | 'adulto' (pergunta a cada login)
+  let outros = [], outrosOk = false, admin = false, verTodos = true; // área do adulto abre no "Geral"; "Meus registros" é opcional // outros = registros das outras contas (só leitura; o administrador pode mudar e apagar)
+  /* álbum de figurinhas: um registro por conta em aulas_sessoes (id = id da conta, dados.tipo = 'album'), fora da lista de sessões */
+  let albPronto = false; /* com login: só mexe no álbum (pacotinhos, colar) depois de baixar o da nuvem */
+  let alb = null, albOutros = []; // albOutros = álbuns gravados pelas outras contas; tudo é juntado num só
+  const KEYA = () => 'aulas.album' + (user ? '.' + user.id : '');
+  const loadAlb = () => { try { return JSON.parse(localStorage.getItem(KEYA())); } catch (e) { return null; } };
+  const salvaAlb = () => { alb.updated = Date.now(); try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {} clearTimeout(pushT); pushT = setTimeout(sync, 1500); };
+  /* quem já tinha amigos antes do álbum: esses entram abertos e colados */
+  /* álbum v2: guarda as figurinhas por id (tem = ganhas, col = coladas), porque o pacotinho sorteia e o álbum é por tema.
+     Registros antigos (abertas/coladas por posição) são lidos com a ordem que a lista tinha até 13/12. */
+  const ANTIGA = 'sonic-1,bingo-danca-1,sonic-2,sonic-3,bob-02,sonic-danca-1,gumball-01,mario-danca-1,patrick-01,tails-1,darwin-03,bingo-danca-2,lula-02,mario-1,darwin-01,dogman-danca-1,gato-espaco-1,shadow-1,bob-03,gumball-02,perola,estrela-1,knuckles-1,darwin-04,bob-04,bluey-e-bingo-danca,darwin-02,patrick-02,amy,luigi,dogman-1,gumball-03,lula-03,sonic-danca-2,bob-05,darwin-05,bingo-1,mario-elefante,patrick-03,tails-2,darwin-06,lula-molusco,gumball-04,mario-gato,shadow-2,petey-danca,bob-06,gumball-e-darwin-01,bingo-e-bluey,patrick-05,knuckles-2,mario-danca-2,gumball-05,gato-espaco-2,lula,gumball-07,sonic-danca-3,bob-07,mario-2,dogman-danca-2,gumball-08,patrick-06,bluey-danca,tails-3,gumball-09,bob-08,estrela-2,sonic-danca-4,gumball-10,patrick-07,gumball-11,bob-09,sonic-danca-5,bingo-danca-3,mario-danca-3,dogman-danca-3,bob,gumball-14'.split(',');
+  const normAlb = a => { if (!a) return null; if (a.v === 2) return a; const tem = [], col = []; for (let i = 0; i < (a.abertas || 0); i++) if (ANTIGA[i]) tem.push(ANTIGA[i]); (a.coladas || []).forEach(i => { if (ANTIGA[i]) { col.push(ANTIGA[i]); if (!tem.includes(ANTIGA[i])) tem.push(ANTIGA[i]); } }); return { tipo: 'album', v: 2, tem, col, updated: a.updated || 0, mig: a.mig }; };
+  const migraAlb = a => { a = normAlb(a); const g = Math.floor(estrelas() / 10); for (let i = 0; i < g && i < ANTIGA.length; i++) { if (!a.tem.includes(ANTIGA[i])) a.tem.push(ANTIGA[i]); if (!a.col.includes(ANTIGA[i])) a.col.push(ANTIGA[i]); } return a; };
+  /* junta o álbum do aparelho com o da nuvem sem nunca perder figurinha */
+  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); const ab = [a.abertos, b.abertos].filter(x => x != null); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, ...(ab.length ? { abertos: Math.max(...ab) } : {}), ...(a.ab2 || b.ab2 ? { ab2: Math.max(a.ab2 || 0, b.ab2 || 0) } : {}), updated: Math.max(a.updated || 0, b.updated || 0) }; };
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(sessoes)); } catch (e) { status = 'Memória do aparelho cheia'; } };
+  /* teste do adulto: não entra nos registros do Rafa, mas vai para aulas_testes (só o admin lê; RLS no banco) */
+  function enviaTeste(s) {
+    if (!s || !s.teste || s.enviado || !sb || !user) return;
+    const t = tarefaS(s); if (!t) return; const c = conta(s, t); if (!(c.ok + c.no + c.meio)) return;
+    s.enviado = 1; const d = Object.assign({}, s, { fimTeste: Date.now(), autor: nomeUser() });
+    sb.from('aulas_testes').insert({ id: s.id, user_id: user.id, autor: nomeUser(), dados: d }).then(r => { if (r.error) { s.enviado = 0; console.warn('teste não enviado', r.error.message); } });
+  }
+  function salvar(s) {
+    s.updated = Date.now();
+    if (s.teste) return; // teste do adulto: não grava nada
+    if (s._dono) { // registro de outra pessoa: só o administrador grava
+      if (admin) { const d = Object.assign({}, s); delete d._dono; sb.from('aulas_sessoes').update({ dados: d, updated_at: new Date(s.updated).toISOString() }).eq('id', s.id).then(r => { if (r.error) status = 'Não consegui salvar: ' + r.error.message; }); }
+      return;
+    }
+    persist(); nuvem = 'pend'; atualizaNuvem(); clearTimeout(pushT); pushT = setTimeout(sync, 1200);
+  }
+  /* nomes das tarefas trocados pelo Tulio (lápis ✏️): um registro só em aulas_sessoes (dados.tipo = 'nomes'), todos leem */
+  const NOMES_ID = '00000000-0000-4000-8000-00000a0a0001';
+  let nomes = (() => { try { return JSON.parse(localStorage.getItem('aulas.nomes')) || { tipo: 'nomes', n: {}, updated: 0 }; } catch (e) { return { tipo: 'nomes', n: {}, updated: 0 }; } })();
+  const pegaNomes = rows => { const r = rows.find(x => x.dados && x.dados.tipo === 'nomes'); if (r && (r.dados.updated || 0) > (nomes.updated || 0)) { nomes = r.dados; try { localStorage.setItem('aulas.nomes', JSON.stringify(nomes)); } catch (e) {} } };
+  const nomeOrig = t => t.nome === 'Atividade completa' ? t.grupo : `${t.grupo} · ${t.nome}`;
+  const nomeT = t => (nomes.n || {})[t.id] || nomeOrig(t);
+  async function renomeia(t, depois) {
+    const v = prompt('Novo nome da tarefa (deixe vazio para voltar ao original):', nomeT(t)); if (v == null) return;
+    const n = Object.assign({}, nomes.n || {}); if (v.trim() && v.trim() !== nomeOrig(t)) n[t.id] = v.trim(); else delete n[t.id];
+    nomes = { tipo: 'nomes', n, updated: Date.now() }; try { localStorage.setItem('aulas.nomes', JSON.stringify(nomes)); } catch (e) {}
+    depois();
+    if (sb && user) { const r = await sb.from('aulas_sessoes').upsert({ id: NOMES_ID, user_id: user.id, dados: nomes, updated_at: new Date().toISOString() }); if (r.error) alert('Não consegui salvar o nome na nuvem: ' + r.error.message); }
+  }
+  async function carregaOutros() {
+    if (!user) return;
+    const { data, error } = await sb.from('aulas_sessoes').select('user_id,dados').neq('user_id', user.id);
+    if (error) { status = 'Não consegui ver os registros gerais: ' + error.message; return; }
+    albOutros = data.filter(r => r.dados && r.dados.tipo === 'album').map(r => r.dados); pegaNomes(data);
+    outros = data.filter(r => r.dados && r.dados.tipo !== 'album' && r.dados.tipo !== 'nomes').map(r => Object.assign(r.dados, { _dono: r.user_id })); outrosOk = true;
+  }
+  /* sincronização automática: ao abrir, ao gravar, ao voltar a internet/aba, a cada minuto; tenta de novo se falhar */
+  let nuvem = 'ok', rodando = false, denovo = false, tentativas = 0, retryT = null;
+  async function sync() {
+    if (!user) return;
+    if (rodando) { denovo = true; return; }
+    rodando = true; let ok = false;
+    try { ok = !!(await syncUma()); } catch (e) { status = 'Sem conexão: ' + (e.message || e); }
+    rodando = false; clearTimeout(retryT);
+    if (ok) { tentativas = 0; nuvem = 'ok'; } else { nuvem = 'erro'; retryT = setTimeout(sync, Math.min(120000, 8000 * Math.pow(2, tentativas++))); }
+    atualizaNuvem();
+    if (denovo) { denovo = false; setTimeout(sync, 300); }
+    return ok;
+  }
+  async function syncUma() {
+    if (!user) return;
+    await ident; if (negado) return;
+    await carregaOutros();
+    let { data, error } = await sb.from('aulas_sessoes').select('id,dados').eq('user_id', user.id);
+    if (error) { status = 'Não consegui sincronizar: ' + error.message; return; }
+    const albR = (data.find(r => r.dados && r.dados.tipo === 'album') || {}).dados;
+    pegaNomes(data); data = data.filter(r => !(r.dados && (r.dados.tipo === 'album' || r.dados.tipo === 'nomes')));
+    const remoto = new Map(data.map(r => [r.id, r.dados]));
+    remoto.forEach((d, id) => { const i = sessoes.findIndex(s => s.id === id); if (i < 0) sessoes.push(d); else if (d.updated > sessoes[i].updated && sessoes[i] !== S) sessoes[i] = d; });
+    const sobe = sessoes.filter(s => !remoto.has(s.id) || s.updated > remoto.get(s.id).updated || !s.autor);
+    sobe.forEach(s => { if (!s.autor) s.autor = nomeUser(); });
+    if (sobe.length) { const r = await sb.from('aulas_sessoes').upsert(sobe.map(s => ({ id: s.id, user_id: user.id, dados: s, updated_at: new Date(s.updated).toISOString() }))); if (r.error) { status = 'Não consegui salvar na nuvem: ' + r.error.message; return; } }
+    if (alb || albR || albOutros.length) {
+      let local = alb || loadAlb();
+      if (local && local.mig && !albR && albOutros.length) local = null; // conta nova: o álbum do Rafa já existe nas outras contas, não recria a partir das estrelas
+      let novo = [local, albR, ...albOutros].filter(Boolean).reduce((a, b) => juntaAlb(a, b), { tipo: 'album', v: 2, tem: [], col: [] });
+      if (local && local.mig && !albR && !albOutros.length) novo.mig = 1;
+      if (!albR && novo.mig) novo = migraAlb(novo); // primeira vez desta conta: o que ele já tinha entra colado
+      delete novo.mig;
+      const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col, albR.raras || [], albR.abertos, albR.ab2]) !== JSON.stringify([novo.tem, novo.col, novo.raras || [], novo.abertos, novo.ab2]);
+      alb = novo; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {}
+      if (mudou) { const r = await sb.from('aulas_sessoes').upsert({ id: user.id, user_id: user.id, dados: alb, updated_at: new Date(alb.updated || Date.now()).toISOString() }); if (r.error) { status = 'Não consegui salvar o álbum: ' + r.error.message; return; } }
+    }
+    if (!albPronto) { albPronto = true; if (window.__albEspera) { const f = window.__albEspera; window.__albEspera = null; f(); } }
+    status = 'Salvo na nuvem'; persist(); return true;
+  }
+  /* troca de conta: carrega a lista dessa pessoa (e adota o que foi feito sem conta neste aparelho) */
+  function usar(u) {
+    user = u || null; KEY = user ? KEY0 + '.' + user.id : KEY0; sessoes = load(); alb = null; albPronto = !u; albOutros = []; outros = []; outrosOk = false; admin = false; verTodos = true;
+    quemFaz = null; meuNome = ''; membro = false; negado = false;
+    ident = user ? sb.from('aulas_pessoas').select('nome,admin').eq('user_id', user.id).maybeSingle().then(r => { if (r.data) { membro = true; admin = !!r.data.admin; meuNome = r.data.nome; } else if (!r.error) negado = true; }, () => {}) : Promise.resolve();
+    if (user) {
+      const soltas = (() => { try { return JSON.parse(localStorage.getItem(KEY0)) || []; } catch (e) { return []; } })();
+      if (soltas.length) { soltas.forEach(s => { if (!sessoes.some(x => x.id === s.id)) sessoes.push(s); }); persist(); localStorage.removeItem(KEY0); }
+    }
+  }
+  const nomeUser = () => user ? (meuNome || (user.user_metadata || {}).nome || user.email.split('@')[0]) : '';
+  const primeiroNome = () => (nomeUser() || 'Adulto').split(' ')[0];
+  try {
+    sb = supabase.createClient('https://bhupkabvbblcrmdlaukb.supabase.co', 'sb_publishable_uSTceFT6P2pGQP2Rgmkpqg_2tzqTKm9');
+  } catch (e) { sb = null; }
+
+  /* ---------- voz ---------- */
+  function falar(t, depois) { if (!window.speechSynthesis) return depois && depois(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t)); u.lang = 'pt-BR'; u.rate = .75; if (depois) { u.onend = depois; u.onerror = depois; } speechSynthesis.speak(u); }
+
+  /* ---------- desenho ---------- */
+  function pintar(cv, strokes) {
+    const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+    for (const s of strokes) {
+      g.globalCompositeOperation = s.e ? 'destination-out' : 'source-over';
+      g.strokeStyle = '#222'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = s.e ? 56 : 9;
+      const p = s.p; g.beginPath(); g.moveTo(p[0], p[1]);
+      for (let i = 0; i < p.length; i += 2) g.lineTo(p[i] + .1, p[i + 1]);
+      g.stroke();
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+  let canetaVista = false;
+  function ligaDesenho(cv, strokes, borracha, mudou, vigia) {
+    let atual = null, id = null, ini = null;
+    const pos = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * cv.width / r.width), Math.round((e.clientY - r.top) * cv.height / r.height)]; };
+    const botaoEm = (x, y) => { cv.style.pointerEvents = 'none'; const a = document.elementFromPoint(x, y); cv.style.pointerEvents = ''; return a && a.closest('button'); };
+    cv.onpointerdown = e => {
+      if (e.pointerType === 'pen') canetaVista = true; else if (e.pointerType === 'touch' && canetaVista) return; // palma da mão na mesa
+      if (atual) return; e.preventDefault(); id = e.pointerId; try { cv.setPointerCapture(id); } catch (x) {}
+      atual = { e: borracha() || e.button === 5 || !!(e.buttons & 32) ? 1 : 0, p: pos(e) }; ini = [e.clientX, e.clientY, false];
+    };
+    cv.onpointermove = e => {
+      if (!atual || e.pointerId !== id) return; e.preventDefault();
+      if (!ini[2]) { if (Math.hypot(e.clientX - ini[0], e.clientY - ini[1]) < 9) return; ini[2] = true; strokes.push(atual); }
+      atual.p.push(...pos(e));
+      if (vigia && !atual.e && vigia(atual) === false) { const k = strokes.indexOf(atual); if (k >= 0) strokes.splice(k, 1); atual = null; try { cv.releasePointerCapture(id); } catch (x) {} }
+      pintar(cv, strokes);
+    };
+    cv.onpointerup = cv.onpointercancel = e => {
+      if (e.pointerId !== id || !atual) return; const t = atual; atual = null;
+      if (!ini[2]) { // foi só um toque: aciona o botão que está embaixo; se não houver, marca um ponto
+        if (e.type !== 'pointerup') return; const b = !t.e && botaoEm(e.clientX, e.clientY); if (b) return b.click(); strokes.push(t); pintar(cv, strokes);
+      }
+      mudou(t);
+    };
+    pintar(cv, strokes);
+  }
+
+  /* ---------- desenhos do conteúdo ---------- */
+  const cor = n => String(n).split('').reverse().map((d, i) => `<i class="p${i}">${d}</i>`).reverse().join('');
+  function blocos(n, h, maxW) {
+    const d = Math.floor(n / 10), u = n % 10, W = d * 52 + u * 46 + 10;
+    if (maxW) h = Math.min(h, maxW * 200 / W);
+    let s = '';
+    for (let i = 0; i < d; i++) for (let k = 0; k < 10; k++) s += `<rect x="${i * 52 + 5}" y="${5 + k * 19}" width="32" height="19" fill="#BFDCFF" stroke="#121212" stroke-width="2.5"/>`;
+    for (let i = 0; i < u; i++) s += `<circle cx="${d * 52 + 25 + i * 46}" cy="175" r="18" fill="#E5484D" stroke="#121212" stroke-width="2.5"/>`;
+    return `<svg viewBox="0 0 ${W} 200" width="${W * h / 200}" height="${h}">${s}</svg>`;
+  }
+  const PATH = {
+    '2': ['M148 190 C152 75 392 75 386 200 C383 270 285 335 142 470 L395 470'],
+    '5': ['M172 100 L157 275 C255 220 372 260 370 355 C368 455 215 470 140 400', 'M172 100 L370 100'],
+    '6': ['M360 96 C250 104 160 210 160 340 C160 440 222 478 278 478 C346 478 388 432 388 370 C388 302 334 262 276 262 C214 262 168 298 162 350'],
+    '1': ['M214 150 L300 80 L300 474', 'M200 474 L400 474'],
+    '7': ['M150 100 L390 100 L255 474', 'M205 295 L345 295'],
+    '3': ['M160 120 C220 60 360 66 360 160 C360 228 300 258 240 264 C320 266 386 302 386 382 C386 472 232 492 150 420'],
+    '9': ['M380 178 C380 116 330 76 270 76 C204 76 160 122 160 182 C160 244 206 284 266 284 C328 284 380 242 380 178 L380 474']
+  };
+  /* número desenhado com o traçado; 'e' depois do algarismo = espelhado (invertido) */
+  const glifo = (v, h) => { const gs = [...String(v).matchAll(/(\d)(e?)/g)], W = 420 * gs.length;
+    return `<svg viewBox="40 40 ${W} 480" height="${h || 150}" width="${(h || 150) * W / 480}">${gs.map((g, k) => `<g transform="translate(${k * 420 + (g[2] ? 540 : 0)} 0)${g[2] ? ' scale(-1 1)' : ''}" fill="none" stroke="#121212" stroke-width="40" stroke-linecap="round" stroke-linejoin="round">${(PATH[g[1]] || []).map(q => `<path d="${q}"/>`).join('')}</g>`).join('')}</svg>`; };
+  /* escrita sem modelo: compara o desenho com o formato do número (e com o espelhado) */
+  const amostra = (strokes, N) => { let tot = 0; strokes.forEach(st => { for (let j = 1; j < st.length; j++) tot += Math.hypot(st[j][0] - st[j - 1][0], st[j][1] - st[j - 1][1]); }); const passo = (tot / N) || 1, out = [];
+    strokes.forEach(st => { out.push(st[0]); let falta = passo; for (let j = 1; j < st.length; j++) { let [x0, y0] = st[j - 1]; const [x1, y1] = st[j]; let seg = Math.hypot(x1 - x0, y1 - y0); while (seg >= falta && seg > 0) { const f = falta / seg; x0 += (x1 - x0) * f; y0 += (y1 - y0) * f; out.push([x0, y0]); seg -= falta; falta = passo; } falta -= seg; } }); return out; };
+  const normaliza = pts => { const xs = pts.map(a => a[0]), ys = pts.map(a => a[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = Math.max(x1 - x0, y1 - y0) || 1; return pts.map(a => [(a[0] - (x0 + x1) / 2) / k, (a[1] - (y0 + y1) / 2) / k]); };
+  const chanfro = (A, B) => { const m = (X, Y) => X.reduce((s, a) => s + Math.min(...Y.map(b => Math.hypot(a[0] - b[0], a[1] - b[1]))), 0) / X.length; return (m(A, B) + m(B, A)) / 2; };
+  const modeloPts = d => { const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('style', 'position:absolute;width:0;height:0;visibility:hidden'); document.body.appendChild(sv);
+    const st = (PATH[d] || []).map(q => { const pa = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pa.setAttribute('d', q); sv.appendChild(pa); const L = pa.getTotalLength(), r = []; for (let k = 0; k <= 60; k++) { const o = pa.getPointAtLength(L * k / 60); r.push([o.x, o.y]); } return r; }); sv.remove(); return st; };
+  /* 'ok' = parecido; 'esp' = parece o número invertido; 'dif' = muito diferente */
+  function parecido(strokes, d, caixa) {
+    const todos = strokes.flat(), xs = todos.map(a => a[0]), ys = todos.map(a => a[1]);
+    if (Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) < Math.min(caixa.width, caixa.height) * .28) return { r: 'dif', d: 9 };
+    const mod = modeloPts(d), M = normaliza(amostra(mod, 120)), E = M.map(a => [-a[0], a[1]]), D = normaliza(amostra(strokes, 120));
+    const dok = chanfro(D, M), des = chanfro(D, E), lim = .08;
+    if (dok <= lim && dok < des * .85) return { r: 'ok', d: dok };
+    if (des <= lim && des < dok * .85) return { r: 'esp', d: des };
+    return { r: 'dif', d: dok };
+  }
+  const inicioDe = p => p.match(/M(\S+) (\S+)/).slice(1).map(Number);
+  /* faixa = largura da área permitida (em unidades do desenho do número) */
+  function traco(itens, modo) {
+    const lista = (Array.isArray(itens) ? itens : [itens]).map(String), d = lista[0];
+    const bola = (x, y, t, r) => `<circle cx="${x}" cy="${y}" r="${r || 19}" fill="#777"/>` + (t ? `<text x="${x}" y="${y + 8}" text-anchor="middle" font-size="24" fill="#fff">${t}</text>` : '');
+    const um = (dig, dx, dy, k, o) => { const paths = PATH[dig] || PATH['2']; return `<g transform="translate(${dx} ${dy}) scale(${k})" fill="none" stroke-linecap="round" stroke-linejoin="round">${paths.map(p => `<path d="${p}" stroke="#e2e2e2" stroke-width="${o.faixa}"/><path class="alvo" data-faixa="${o.faixa}" d="${p}" stroke="#555" stroke-width="${o.linha}" stroke-dasharray="${o.tracos}"/>`).join('')}${paths.map((p, j) => { const [x, y] = inicioDe(p); return bola(x, y, paths.length > 1 && o.num ? j + 1 : '', o.bola); }).join('')}</g>`; };
+    /* bolinha amarela que mostra o caminho, do começo ao fim */
+    const guiaAnim = (dig, dx, dy, k) => { const paths = PATH[dig] || PATH['2']; return paths.map((p, j) => `<g transform="translate(${dx} ${dy}) scale(${k})"><circle r="${22 / k}" fill="#ffd23f" stroke="#161616" stroke-width="${4 / k}" opacity="0"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.05;.9;1" dur="${paths.length * 2.6}s" begin="${j * 2.6}s" repeatCount="indefinite"/><animateMotion dur="${paths.length * 2.6}s" begin="${j * 2.6}s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;${(1 / paths.length).toFixed(3)};1" calcMode="linear" path="${p}"/></circle></g>`).join(''); };
+    let c = '';
+    if (modo === 'guia') c = um(d, 0, 0, 1, { faixa: 60, linha: 3, tracos: '8 10', num: 1 }) + guiaAnim(d, 0, 0, 1);
+    else if (modo === 'pontos') for (let i = 0; i < 4; i++) { const dx = (i % 2) * 270 - 30, dy = Math.floor(i / 2) * 270; c += um(d, dx, dy, .52, { faixa: 70, linha: 9, tracos: '1 26' }) + (i === 0 ? guiaAnim(d, dx, dy, .52) : ''); }
+    else if (modo === 'pequeno') {
+      /* tamanho de letra de caderno: 4 números numa linha */
+      const k = .2, base = 330, alto = 400 * k;
+      c = `<line x1="20" x2="520" y1="${base}" y2="${base}" stroke="#9db5e0" stroke-width="3"/><line x1="20" x2="520" y1="${base - alto - 8}" y2="${base - alto - 8}" stroke="#d6e1f5" stroke-width="2"/>`;
+      const qs = lista.length === 1 ? [d, d, d, d] : lista;
+      qs.forEach((dig, j) => { const x = 40 + j * (480 / qs.length); c += um(dig, x - 140 * k, base - 478 * k, k, { faixa: 120, linha: 12, tracos: '1 40', bola: 42 }); });
+    }
+    else if (modo === 'sem') {
+      /* modelo pequeno em cima e caixas vazias embaixo: ele escreve sozinho, sem faixa */
+      c = `<g transform="translate(135 -14) scale(.5)" fill="none" stroke-linecap="round" stroke-linejoin="round">${(PATH[d] || []).map(q => `<path d="${q}" stroke="#bdbdb8" stroke-width="22"/>`).join('')}</g>`;
+      [30, 280].forEach(x => { c += `<rect class="cxs" x="${x}" y="240" width="230" height="280" rx="20" fill="#fff" stroke="#999" stroke-width="3" stroke-dasharray="10 8"/><line x1="${x + 14}" x2="${x + 216}" y1="470" y2="470" stroke="#9db5e0" stroke-width="3"/>`; });
+    }
+    else { c = `<text x="270" y="150" text-anchor="middle" font-size="150" font-weight="700">${lista.join(' ')}</text>`; for (let i = 0; i < 4; i++) c += `<rect x="${60 + (i % 2) * 230}" y="${180 + Math.floor(i / 2) * 180}" width="190" height="160" rx="16" fill="none" stroke="#999" stroke-width="3"/>`; }
+    return `<svg viewBox="0 0 540 540" width="100%" height="100%">${c}</svg>`;
+  }
+
+  /* monta o conteúdo de uma página. A = respostas; muda() grava e redesenha */
+  function conteudo(pg, A, retrato, ui) {
+    const box = el('div', 'page'), ro = !ui;
+    const campo = k => { const b = el('button', 'ans', esc(A[k])); b.dataset.k = k; if (ui) b.onclick = () => ui.teclado(k, b); return b; };
+    const ouvir = t => btn('🔊 Ouvir', () => falar(t), 'hear', 'Fala o número em voz alta');
+    const ouvirP = t => btn('🔊 Ouvir', () => falar(fala(t)), 'hear', 'Fala a palavra em voz alta');
+    const DU = k => { const d = el('div', 'du'); ['D', 'U'].forEach((l, i) => { const c = el('div', '', `<span>${l}</span>`); c.appendChild(campo(k + l)); d.appendChild(c); }); return d; };
+    const card = (v, k, comBlocos) => { const b = el('button', 'card' + (A[k] === v ? ' pick' : ''), pg.glifos ? glifo(v, retrato ? 200 : 150) : pg.porNome ? `<b class="nome">${esc(extenso(v))}</b>` : temLetra(v) ? `<b>${esc(v)}</b>` : (comBlocos ? blocos(v, 130, 300) : '') + `<b>${cor(v)}</b>`); if (ui) b.onclick = () => { A[k] = v; ui.muda(); }; return b; };
+    const linha = (...x) => { const l = el('div', 'line'); if (retrato) { l.style.justifyContent = 'space-around'; if (largo(pg.itens[0])) l.style.flexDirection = 'column'; } l.append(...x); return l; };
+    if (pg.tipo === 'sum') {
+      /* conta armada: cada casa na sua coluna; um campo por casa, da unidade para a esquerda */
+      const ns = pg.itens[0], L = Math.max(...ns.map(n => String(n).length)) + 1, CASA = ['U', 'D', 'C', 'M', 'DM'];
+      const g = el('div', 'armada'); g.style.gridTemplateColumns = `auto repeat(${L}, var(--col))`;
+      const cel = (cls, html) => g.appendChild(el('div', cls, html));
+      cel('', ''); for (let c = L - 1; c >= 0; c--) cel('casa p' + c, CASA[c]);
+      if (ui && !ui.prova && diverte()) { cel('', ''); for (let c = L - 1; c >= 0; c--) { const v = el('div', 'vaium p' + c, A['v' + c] ? '+' + esc(A['v' + c]) : ''); v.dataset.v = c; g.appendChild(v);
+        /* tocar na reserva: fica vermelha com um X; tocar no X apaga */
+        if (ui) v.onclick = ev => { if (!A['v' + c] || v.classList.contains('apagando')) return; ev.stopPropagation(); v.classList.add('apagando'); const x = btn('✕', e2 => { e2.stopPropagation(); delete A['v' + c]; ui.muda(); }, 'icon sm xvai', 'Apagar a reserva'); v.appendChild(x); const fora = e3 => { if (e3.target.closest && e3.target.closest('.xvai')) return; document.removeEventListener('pointerdown', fora, true); v.classList.remove('apagando'); x.remove(); }; setTimeout(() => document.addEventListener('pointerdown', fora, true), 0); };
+      } }
+      const temCel = Object.keys(A).some(k => /^s0c/.test(k)), antigo = !temCel && A.s0 ? String(A.s0).split('').reverse() : [];
+      ns.forEach((n, j) => { cel('sinal', j === ns.length - 1 ? (pg.op || '+') : ''); const d = String(n).split('').reverse(); for (let c = L - 1; c >= 0; c--) cel('dig p' + c, d[c] || ''); });
+      g.appendChild(el('div', 'traco'));
+      cel('', '');
+      for (let c = L - 1; c >= 0; c--) { const k = 's0c' + c; if (!temCel && antigo[c] != null) A[k] = antigo[c]; const b = campo(k); b.classList.add('cel'); if (c === 0) b.classList.add('inicio'); if (!temCel && antigo.length) delete A[k]; g.appendChild(b); }
+      box.appendChild(g);
+    } else if (pg.tipo === 'extenso') {
+      box.append(el('div', 'palavra', esc(pg.palavra)), campo('r'));
+    } else if (pg.tipo === 'problem' && A.r != null && A.r !== '' && !A.montou && !Object.keys(A).some(k => /^o\d/.test(k))) {
+      /* registro antigo: resposta direta */
+      box.append(el('div', 'q', esc(pg.q)), el('div', 'q', 'Resposta:'), campo('r'));
+    } else if (pg.tipo === 'problem' && !A.montou) {
+      /* 1º passo: montar a conta (um número em cima do outro), conferida só no Concluir */
+      box.append(enun(pg, 'q', ui), el('div', 'q menor', 'Primeiro, monte a conta:'));
+      const g = el('div', 'monta');
+      pg.itens[0].forEach((n, j) => { const l = el('div', 'mlin'), ult = j === pg.itens[0].length - 1;
+        if (ult) { /* caixinha do sinal: ao tocar, abre + − × ÷ para escolher */
+          const sb = el('button', 'sinal-btn' + (A.op ? ' tem' : ''), A.op || '?'); sb.type = 'button'; sb.dataset.tip = 'Escolha a operação'; const menu = el('div', 'sinais'); menu.hidden = true;
+          ['+', '−', '×', '÷'].forEach(x => { const o = el('button', 'sinal-op' + (A.op === x ? ' on' : ''), x); o.type = 'button'; if (ui) o.onclick = ev => { ev.stopPropagation(); A.op = x; ui.muda(); }; menu.appendChild(o); });
+          if (ui) sb.onclick = ev => { ev.stopPropagation(); menu.hidden = !menu.hidden; };
+          const w = el('div', 'sinal-w'); w.append(sb, menu); l.appendChild(w);
+        } else l.append(el('div', 'sinal', '')); const b = campo('o' + j); if (A['o' + j]) b.innerHTML = cor(A['o' + j]); if (j === 0) b.classList.add('inicio'); l.appendChild(b); g.appendChild(l); });
+      g.appendChild(el('div', 'traco')); box.appendChild(g);
+    } else if (pg.tipo === 'problem') {
+      /* 2º passo: resolver na conta armada, com o vai um */
+      box.appendChild(enun(pg, 'q menor', ui));
+      const ns = pg.itens[0].map((_, j) => Number(A['o' + j])), arm = conteudo({ tipo: 'sum', op: pg.op, itens: [ns.length ? ns : pg.itens[0]] }, A, retrato, ui);
+      [...arm.childNodes].forEach(x => box.appendChild(x));
+    } else if (pg.tipo === 'du') box.appendChild(linha(el('div', '', blocos(pg.itens[0], 250, 540)), DU('d0')));
+    else if (pg.tipo === 'paint') {
+      /* dezenas (colunas de 10 quadrados) à esquerda, unidades (bolinhas do tamanho de um quadrado) à direita */
+      const nb = pg.barras || 4, q = retrato ? (nb > 4 ? 30 : 40) : (nb > 6 ? 36 : 42);
+      /* ao pintar: a forma treme e o algarismo certo do número pula (dezena -> algarismo da dezena; unidade -> algarismo da unidade) */
+      const ul = ui && ui.ultimo, dica = !!ui && !ui.prova && diverte(); if (ui) ui.ultimo = null;
+      const numEl = el('div', 'num', cor(pg.itens[0])); box.appendChild(numEl);
+      if (dica && ul && ul.enche) { const dg = numEl.querySelector(ul.k[0] === 'b' ? '.p1' : '.p0'); if (dg) dg.classList.add('pula'); }
+      /* dica: o algarismo da dezena (ou da unidade) fica tremendo até a quantidade pintada ficar certa */
+      if (dica) {
+        const alvoN = pg.itens[0], nbP = Array.from({ length: pg.barras || 4 }, (_, i) => A['b' + i]).filter(Boolean).length, nuP = Array.from({ length: 9 }, (_, i) => A['u' + i]).filter(Boolean).length;
+        const d1 = numEl.querySelector('.p1'), d0 = numEl.querySelector('.p0');
+        if (d1 && nbP !== Math.floor(alvoN / 10)) d1.classList.add('treme-dica');
+        if (d0 && nuP !== alvoN % 10) d0.classList.add('treme-dica');
+      }
+      const w = el('div', 'pinta'), dz = el('div', 'dezenas'), un = el('div', 'unidades');
+      dz.style.gap = q * .45 + 'px'; un.style.gap = q * .6 + 'px'; un.style.gridTemplateColumns = `repeat(3,${q}px)`; w.style.gap = q * 1.6 + 'px';
+      const forma = (k, cls) => {
+        const b = el('button', 'shape ' + cls + (A[k] ? ' fill' : '') + (dica && ul && ul.k === k ? ' tremeu' : ''));
+        if (ui) b.onclick = () => {
+          A[k] = A[k] ? 0 : 1;
+          if (A[k] && dica) { const nn = Object.keys(A).filter(x => A[x] && x[0] === k[0]).length; somPinta(k[0] === 'b', nn); if (!cfg.calmo) falar(extenso(k[0] === 'b' ? nn * 10 : nn)); }
+          ui.ultimo = { k, enche: !!A[k] }; ui.muda();
+        };
+        return b;
+      };
+      for (let i = 0; i < nb; i++) { const b = forma('b' + i, 'bar10'); b.style.width = q + 'px'; b.style.height = q * 10 + 'px'; b.style.backgroundSize = `100% ${q}px`; dz.appendChild(b); }
+      for (let i = 0; i < 9; i++) { const b = forma('u' + i, 'ball'); b.style.width = b.style.height = q + 'px'; un.appendChild(b); }
+      w.append(dz, un); box.appendChild(w);
+    } else if (pg.tipo === 'choose') {
+      const it = pg.itens[0]; box.appendChild(el('div', 'q', it.q)); if (pg.porNome) box.appendChild(el('div', 'num', cor(it.ok)));
+      const r = el('div', 'row'); r.style.justifyContent = 'space-around'; r.style.width = '100%'; if (retrato) r.style.flexDirection = 'column';
+      it.op.forEach(v => { const c = card(v, 'c', pg.blocos); if (retrato) { c.style.width = '420px'; c.style.flexWrap = 'wrap'; c.style.minHeight = pg.porNome ? '150px' : '240px'; c.style.fontSize = pg.porNome ? '80px' : '96px'; c.style.gap = '40px'; } r.appendChild(c); }); box.appendChild(r);
+    } else if (pg.tipo === 'hear') {
+      const it = pg.itens[0], r = el('div', 'row'); r.style.justifyContent = 'center'; it.op.forEach(v => r.appendChild(card(v, 'h0'))); box.append(ouvir(it.ok), r);
+    } else if (pg.tipo === 'link') {
+      const [esq, dir] = pg.itens;
+      const w = el('div', 'link'), a = el('div'), b = el('div'), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'lines');
+      esq.forEach(v => { const x = el('button', ui && ui.sel === v ? 'sel' : '', pg.desenho ? blocos(v, 130, 260) : cor(v)); if (ui) x.onclick = () => { ui.sel = v; ui.muda(); }; a.appendChild(x); });
+      dir.forEach(v => { const x = el('button', '', pg.nomes ? extenso(v) : cor(v)); if (ui) x.onclick = () => { if (ui.sel == null) return; for (const k in A) if (A[k] === v) delete A[k]; A['l' + ui.sel] = v; ui.sel = null; ui.muda(); }; b.appendChild(x); });
+      w.append(svg, a, b); box.appendChild(w);
+      requestAnimationFrame(() => { svg.innerHTML = esq.map((v, i) => { const j = dir.indexOf(A['l' + v]); if (j < 0) return ''; const p = a.children[i], q = b.children[j]; return `<line x1="${p.offsetLeft + p.offsetWidth}" y1="${p.offsetTop + p.offsetHeight / 2}" x2="${q.offsetLeft + b.offsetLeft - a.offsetLeft}" y2="${q.offsetTop + q.offsetHeight / 2}" stroke="#161616" stroke-width="7" stroke-linecap="round"/>`; }).join(''); });
+    } else if (pg.tipo === 'money') {
+      const n = pg.itens[0], m = el('div', 'money' + (largo(n) ? ' larga' : ''), '<div class="note">10</div>'.repeat(Math.floor(n / 10)) + '<div style="flex-basis:100%"></div>' + '<div class="coin">1</div>'.repeat(n % 10));
+      box.appendChild(linha(m, DU('m')));
+    } else if (pg.tipo === 'dictation') box.append(ouvir(pg.itens[0]), DU('t0'));
+    else if (pg.tipo === 'trace') { box.innerHTML = traco(pg.itens, pg.modo); }
+    else if (pg.tipo === 'seq') {
+      /* completar a sequência: números prontos em quadros; cada lacuna tem D (azul) e U (vermelha) */
+      /* pg.escrito: os números prontos vêm por extenso (um embaixo do outro), sem a pista visual 5+0, 6+0... ele escreve as lacunas em número */
+      const w = el('div', 'seq' + (retrato ? ' retrato' : '') + (pg.escrito ? ' escrito' : '')), vz = lacunas(pg);
+      pg.itens[0].forEach((v, j) => { if (vz.includes(j)) { const d = DU('q' + j); d.classList.add('mini'); if (vz[0] === j) d.querySelector('.ans').classList.add('inicio'); w.appendChild(d); } else w.appendChild(pg.escrito ? el('div', 'sqw', extenso(v)) : el('div', 'sqn', cor(v))); });
+      box.append(el('div', 'q menor', pg.dir < 0 ? 'Conte para trás, de 10 em 10' : 'Conte de 10 em 10'), w);
+    }
+    else if (pg.tipo === 'letra') {
+      /* completar: figura (ou só o ouvir) e a palavra com a letra vazia; 5 letras para escolher */
+      /* pg.img: história em quadrinhos (aulas/hq): imagem à esquerda, pergunta e letras à direita */
+      const alvoBox = pg.img ? el('div', 'hq-lado') : box;
+      if (pg.img) { const w = el('div', 'hq' + (retrato ? ' retrato' : '')), im = el('img', 'hq-img'); im.src = pg.img; im.alt = 'História em quadrinhos'; im.draggable = false; w.append(im, alvoBox); box.appendChild(w); alvoBox.appendChild(el('div', 'q', 'Qual letra vai no quadradinho ' + pg.quadro + '?')); }
+      const topo = el('div', 'esc-topo'); if (pg.fig) topo.appendChild(el('div', 'figura', pg.fig)); topo.appendChild(ouvirP(pg.palavra)); alvoBox.appendChild(topo);
+      alvoBox.appendChild(el('div', 'palavra pal-letra', [...pg.palavra].map((ch, k) => k === pg.falta ? `<span class="vaga${A.c ? ' tem' : ''}">${esc(A.c || '')}</span>` : esc(ch)).join('')));
+      const r = el('div', 'row letras-op'); pg.op.forEach(v => r.appendChild(card(v, 'c'))); alvoBox.appendChild(r);
+    } else if (pg.tipo === 'escreve') {
+      /* vê a figura, pode ouvir, e escreve no teclado de letras (embaixo) */
+      const topo = el('div', 'esc-topo'); topo.append(el('div', 'figura', pg.fig), ouvirP(pg.palavra)); box.appendChild(topo);
+      const b = campo('r'); b.classList.add('inicio', 'pal-ans'); box.appendChild(b);
+      /* errou no Concluir: a palavra fica e as letras erradas ficam vermelhas, para ele corrigir */
+      if (ui && ui.erro && A.r) { const v = String(A.r).toUpperCase(), falta = Math.max(0, pg.palavra.length - v.length); b.innerHTML = [...v].map((ch, k) => `<span${ch !== pg.palavra[k] ? ' class="ruim"' : ''}>${esc(ch)}</span>`).join('') + '<span class="ruim vazio">_</span>'.repeat(falta); }
+    } else if (pg.tipo === 'cruzada') {
+      /* palavras cruzadas: toca numa palavra (ou na pista), o cursor vai para a primeira letra e cada letra digitada passa para a próxima caixinha */
+      const { c: cels, num } = celsCruz(pg), sel = ui ? ui.sel : null, pos = ui ? ui.pos : null, ruins = (ui && ui.ruins) || {};
+      const tam = Math.floor(Math.min((560 - (pg.w - 1) * 4) / pg.w, ((retrato ? 690 : 540) - (pg.h - 1) * 4) / pg.h, retrato ? 110 : 100));
+      const w = el('div', 'cruz' + (retrato ? ' retrato' : '')), g = el('div', 'cz-grade');
+      g.style.gridTemplateColumns = `repeat(${pg.w}, ${tam}px)`; g.style.gridTemplateRows = `repeat(${pg.h}, ${tam}px)`; g.style.fontSize = Math.round(tam * .6) + 'px';
+      for (let y = 0; y < pg.h; y++) for (let x = 0; x < pg.w; x++) {
+        const key = 'c' + x + '_' + y, cc = cels[key];
+        if (!cc) { g.appendChild(el('div', 'cz-vazio')); continue; }
+        const v = A[key] || '', minha = sel != null && cc.ws.find(o => o.i === sel);
+        const b = el('button', 'cz' + (minha ? ' na-sel' : '') + (minha && minha.k === pos ? ' cursor' : '') + (ruins[key] ? ' ruim' : ''), (cc.num ? `<i>${cc.num}</i>` : '') + esc(v));
+        b.type = 'button'; b.dataset.tip = 'Escrever nesta palavra';
+        const vermelha = !!ruins[key];
+        /* tocar numa palavra: o cursor vai para a primeira letra; numa caixinha vermelha, vai direto nela para corrigir */
+        if (ui) b.onclick = () => { const m = cc.ws.find(o => o.i === ui.sel); if (m) ui.pos = m.k; else { const o = cc.ws.find(o2 => o2.k === 0) || cc.ws[0]; ui.sel = o.i; ui.pos = vermelha ? o.k : 0; if (!vermelha) falar(fala(pg.pl[o.i].w)); } ui.muda(); };
+        g.appendChild(b);
+      }
+      const pistas = el('div', 'cz-pistas');
+      pg.pl.forEach((p, i) => { const ok = [...p.w].some((_, j) => ruins[casaCruz(p, j)]); const b = el('button', 'cz-pista' + (sel === i ? ' sel' : '') + (ok ? ' ruim' : ''), `<b>${num[i]}</b><span class="seta">${p.d ? '↓' : '→'}</span><span class="cz-fig">${p.fig}</span>`); b.type = 'button'; b.dataset.tip = 'Escolher esta palavra (' + p.w.length + ' letras) e ouvir'; if (ui) b.onclick = () => { ui.sel = i; ui.pos = 0; falar(fala(p.w)); ui.muda(); }; pistas.appendChild(b); });
+      w.append(g, pistas); box.appendChild(w);
+    } else if (pg.tipo === 'achaErro') {
+      /* 3 palavras, uma está errada: ele toca na letra errada e escolhe a certa */
+      const maior = Math.max(...pg.palavras.map(p => p.w.length)), tam = Math.min(84, Math.floor(((retrato ? 600 : 1000) - (retrato ? 170 : 240)) / maior) - 8);
+      const w = el('div', 'acha' + (retrato ? ' retrato' : ''));
+      pg.palavras.forEach((p, i) => { const c = el('div', 'acha-pal' + (A.w === i ? ' sel' : '')); c.appendChild(el('div', 'figura', p.fig));
+        const L = el('div', 'acha-letras'); L.style.fontSize = Math.round(tam * .78) + 'px';
+        [...p.w].forEach((ch, k) => { const m = A.w === i && A.p === k; const b = el('button', 'al' + (m ? ' marcada' : '') + (m && A.c ? ' trocada' : ''), esc(m && A.c ? A.c : ch)); b.type = 'button'; b.style.width = tam + 'px'; b.style.height = Math.round(tam * 1.15) + 'px'; b.dataset.tip = 'Esta letra está errada'; if (ui) b.onclick = () => { A.w = i; A.p = k; delete A.c; ui.muda(); }; L.appendChild(b); });
+        c.appendChild(L); w.appendChild(c); });
+      box.appendChild(w);
+      if (A.w != null) { box.appendChild(el('div', 'q menor', 'Qual é a letra certa?')); const r = el('div', 'row letras-op'); pg.op.forEach(v => r.appendChild(card(v, 'c'))); box.appendChild(r); }
+      else box.appendChild(el('div', 'q menor', 'Toque na letra que está errada'));
+    } else if (pg.tipo === 'separa') {
+      /* frase toda junta: toca entre as letras (cursor) e aperta ESPAÇO; tocar num espaço e apertar de novo tira */
+      const letras = pg.frase.replace(/ /g, '').split(''), w = el('div', 'separa'), sel = ui ? ui.sel : null;
+      const nL = letras.length; const nE = Object.keys(A).filter(k => /^g\d/.test(k) && A[k]).length; w.style.fontSize = Math.max(28, Math.min(110, Math.floor((retrato ? 540 : 920) / (nL * .8 + (nL - 1) * .3 + nE * .45)))) + 'px';
+      letras.forEach((ch, k) => { w.appendChild(el('span', 'sl', esc(ch))); if (k < letras.length - 1) { const g = el('button', 'gap' + (A['g' + k] ? ' esp' : '') + (sel === k ? ' cursor' : '')); g.type = 'button'; g.dataset.tip = 'Escolher este lugar'; g.setAttribute('aria-label', 'Entre ' + ch + ' e ' + letras[k + 1]); if (ui) g.onclick = () => { ui.sel = k; ui.muda(); }; w.appendChild(g); } });
+      box.appendChild(w);
+      /* a frase fica sempre numa linha só: se não couber (celular, espaços já postos), a letra diminui até caber */
+      requestAnimationFrame(() => { let f = parseFloat(w.style.fontSize) || 80; while (w.scrollWidth > w.clientWidth + 1 && f > 24) { f -= 2; w.style.fontSize = f + 'px'; } });
+      const tira = sel != null && A['g' + sel];
+      const sp = btn(tira ? 'Tirar espaço' : 'ESPAÇO', () => { if (!ui || ui.sel == null) { const s1 = box.querySelector('.separa'); if (s1) { s1.classList.remove('pisca-gap'); void s1.offsetWidth; s1.classList.add('pisca-gap'); } return; } if (A['g' + ui.sel]) delete A['g' + ui.sel]; else A['g' + ui.sel] = 1; ui.sel = null; ui.muda(); }, 'espaco', tira ? 'Tira o espaço deste lugar' : 'Põe um espaço onde está o cursor');
+      box.append(sp, el('div', 'q menor', 'Toque entre as letras e aperte ESPAÇO'));
+    }
+    if (ro) box.querySelectorAll('button').forEach(b => b.tabIndex = -1);
+    return box;
+  }
+
+  /* frase como ele separou (g + índice = espaço depois da letra) */
+  const separada = (pg, A) => pg.frase.replace(/ /g, '').split('').map((ch, k) => ch + (A['g' + k] ? ' ' : '')).join('').trim();
+  /* true = acertou, false = errou, null = sem resposta automática (o adulto avalia) */
+  function corrige(pg, A) {
+    const tem = Object.keys(A).some(k => A[k] !== '' && A[k] !== 0);
+    if (!tem || pg.tipo === 'trace') return null;
+    const du = (k, n) => Number(String(A[k + 'D'] || 0) + String(A[k + 'U'] || 0)) === n && A[k + 'U'] != null && A[k + 'U'] !== '';
+    if (pg.tipo === 'sum') return pg.itens.every((ns, i) => Number(A['s' + i]) === calc(ns, pg.op));
+    if (pg.tipo === 'problem') return Number(A.montou ? A.s0 : A.r) === calc(pg.itens[0], pg.op);
+    if (pg.tipo === 'letra') return A.c === pg.palavra[pg.falta];
+    if (pg.tipo === 'escreve') return String(A.r || '').trim().toUpperCase() === pg.palavra;
+    if (pg.tipo === 'separa') return separada(pg, A) === pg.frase;
+    if (pg.tipo === 'cruzada') return pg.pl.every(p => escritaCruz(p, A) === p.w);
+    if (pg.tipo === 'achaErro') return A.w === pg.erro && trocada(pg, A) === pg.certa;
+    if (pg.tipo === 'extenso') return Number(A.r) === pg.itens[0];
+    if (pg.tipo === 'du') return pg.itens.every((n, i) => du('d' + i, n));
+    if (pg.tipo === 'money') return du('m', pg.itens[0]);
+    if (pg.tipo === 'dictation') return pg.itens.every((n, i) => du('t' + i, n));
+    if (pg.tipo === 'seq') return lacunas(pg).every(j => du('q' + j, pg.itens[0][j]));
+    if (pg.tipo === 'choose') return A.c === pg.itens[0].ok;
+    if (pg.tipo === 'hear') return pg.itens.every((it, i) => A['h' + i] === it.ok);
+    if (pg.tipo === 'link') return pg.itens[0].every(v => A['l' + v] === v);
+    if (pg.tipo === 'paint') { let v = 0; for (let i = 0; i < (pg.barras || 4); i++) v += A['b' + i] ? 10 : 0; for (let i = 0; i < 9; i++) v += A['u' + i] ? 1 : 0; return v === pg.itens[0]; }
+    return null;
+  }
+
+  /* ---------- classificação das questões e dos erros ---------- */
+  const TIPOS = { sum: 'Somas', problem: 'Problemas', du: 'Contar e escrever (D/U)', paint: 'Montar o número (pintar)', choose: 'Escolher o certo', hear: 'Ouvir e tocar', link: 'Ligar', money: 'Dinheiro', dictation: 'Ditado (ouvir e escrever)', seq: 'Completar a sequência', extenso: 'Ler por extenso e escrever', trace: 'Traçado', letra: 'Completar a letra', escreve: 'Escrever pela figura', separa: 'Separar as palavras', cruzada: 'Palavras cruzadas', achaErro: 'Achar e corrigir o erro' };
+  const tipoDe = pg => pg.tipo === 'sum' && pg.op === '−' ? 'Subtração' : pg.porNome ? 'Como se fala o número' : pg.tipo === 'sum' ? 'Somas · ' + pg.t.replace(/^Somar ?/, '').replace(/^./, c => c.toUpperCase()).replace(/^$/, 'Simples') : TIPOS[pg.tipo] || pg.tipo;
+  const precisaLapis = pg => pg.tipo === 'trace';
+  const precisaAdulto = pg => pg.tipo === 'trace';
+  const inverte = n => Number(String(n).split('').reverse().join(''));
+  /* o que a troca revela: os nomes vêm dos próprios dados */
+  function padrao(e, v) {
+    if (typeof v === 'string' && /\de/.test(v)) return 'Escolheu o número invertido (espelhado)';
+    if (e === 'montar a conta') return 'Montou a conta errada (problema)';
+    if (v === 'outra palavra') return 'Não achou a palavra errada';
+    if (v === 'invertido') return 'Traçado: fez o número invertido (espelhado)';
+    if (v === 'muito diferente') return 'Traçado: ficou muito diferente';
+    if (typeof e === 'string' && /^[A-ZÀ-Ú ]+$/.test(e)) { /* Português: diz qual letra ele trocou */
+      if (/ /.test(e)) return 'Separou as palavras errado';
+      const w = String(v || '').toUpperCase(); if (!w) return 'Deixou em branco';
+      if (w.length === e.length) { const k = [...e].findIndex((c, j) => c !== w[j]); if (k >= 0) return 'Trocou ' + e[k] + ' por ' + w[k]; }
+      return 'Escreveu a palavra diferente';
+    }
+    if (typeof e !== 'number') return String(e).startsWith('traço') ? (v === 'saiu da linha' ? 'Traçado: saiu da faixa' : 'Traçado: fez ao contrário') : 'Outro';
+    const n = Number(v); if (v === '' || v == null || isNaN(n)) return 'Deixou em branco';
+    if (e >= 10 && e < 100 && e % 11 && n === inverte(e)) return 'Inverteu a ordem (ex.: 12 → 21)';
+    if ([12, 20, 21].includes(e) && [12, 20, 21].includes(n)) return 'Confundiu 12, 20 e 21';
+    if (e > 10 && e < 100 && e % 10 && String(n) === String(e - e % 10) + (e % 10)) return 'Escreveu como se fala (ex.: 19 → 109)';
+    if (e > 12 && e < 20 && n === (e % 10) * 10) return 'Trocou -ze por -enta (ex.: 13 → 30)';
+    if (e >= 30 && e < 100 && e % 10 === 0 && n === 10 + e / 10) return 'Trocou -enta por -ze (ex.: 30 → 13)';
+    if (e >= 10 && n >= 10 && n < 100 && e < 100) { if (e % 10 === n % 10) return 'Errou a dezena'; if (Math.floor(e / 10) === Math.floor(n / 10)) return 'Errou a unidade'; }
+    if (e < 10 && n < 10) { const par = [e, n].sort().join(''); return par === '69' ? 'Trocou 6 e 9 (espelhado)' : par === '25' ? 'Trocou 2 e 5 (espelhado)' : 'Trocou o número'; }
+    if (Math.abs(e - n) === 10) return 'Errou 10 (vai um / dezena)';
+    if (Math.abs(e - n) === 1) return 'Errou por 1';
+    if (e > 10 && e < 100 && n % 10 === 0 && n > e && n - e < 10) return 'Pulou para a dezena seguinte (ex.: 21 → 30)';
+    if (e > 12 && e < 20 && n >= 30 && n < 100 && n % 10 === 0) return 'Trocou -ze por -enta com outro número (ex.: 17 → 30)';
+    return 'Outro';
+  }
+  /* resultado de uma questão numa sessão: ok | no | meio | pend | '' (não feita) */
+  /* Pedido do Tulio (13/12): nas somas feitas antes dos campos por casa, a resposta escrita ao contrário conta como acerto */
+  const CORTE_INV = Date.parse('2026-12-13T18:34:00Z');
+  const invertidaOk = (pg, s, v) => pg.tipo === 'sum' && s && s.inicio < CORTE_INV && String(v || '').length > 1 && inverte(String(v).trim()) === resposta(pg);
+  function resultado(pg, p, s) {
+    if (!pg || !p) return '';
+    if (p.m) return p.m;
+    if (precisaAdulto(pg)) return (p.d && p.d.length) || p.ok ? 'pend' : '';
+    if (s && pg.tipo === 'sum' && s.inicio < CORTE_INV) { const er = (p.erros || []).filter(e => !invertidaOk(pg, s, e.v)); if (er.length) return 'no'; if (p.ok || invertidaOk(pg, s, p.a.s0)) return 'ok'; }
+    if (p.erros && p.erros.length) return 'no';
+    if (p.ok) return 'ok';
+    const r = corrige(pg, p.a); return r === true ? 'ok' : r === false ? 'no' : '';
+  }
+  const ROT = { ok: 'Acertou', no: 'Errou', meio: 'Em parte', pend: 'Aguardando sua avaliação', '': 'Não feita' };
+  const conta = (s, t) => { const c = { ok: 0, no: 0, meio: 0, pend: 0, '': 0 }; s.pg.forEach((p, i) => c[resultado(t.paginas[i], p, s)]++); return c; };
+
+  /* ---------- telas ---------- */
+  let S = null, limpa = () => {};
+  let emInicio = false;
+  function tela(node) { emInicio = false; try { dica.classList.remove('on'); } catch (e) {} document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag').forEach(x => x.remove()); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
+  /* botão voltar fixo no topo (álbum e área do adulto): não precisa rolar até o fim */
+  const topoVolta = fn => btn('‹', fn, 'icon topo-volta', 'Voltar');
+  const paginaAdt = (...x) => { const w = pagina(...x); document.body.classList.add('adt'); return w; };
+  function pagina(...x) { const s = el('div', 'scroll'), w = el('div', 'wrap'); w.append(...x.filter(Boolean)); s.appendChild(w); tela(s); return w; }
+  function segura(label, fn) {
+    const b = btn(label, null, '', 'Segure por 1 segundo para abrir'); let t;
+    b.onpointerdown = () => t = setTimeout(fn, 1000);
+    b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(t);
+    b.oncontextmenu = e => e.preventDefault(); return b;
+  }
+  function inicio() {
+    S = null;
+    const n = estrelas();
+    pagina(el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, ...MATERIAS.map((m, i) => btn(m.nome, () => materia(m), 'big c' + i)),
+      btn(`📒 Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>⭐ ${n} estrelas · ${coladas().length} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas'),
+      segura('Área do adulto (segure)', adulto),
+      btn(cfg.calmo ? '🌙 Modo calmo: ligado' : '🌙 Modo calmo: desligado', () => { cfg.calmo = !cfg.calmo; salvaCfg(); inicio(); }, cfg.calmo ? 'on' : '', 'Menos animação e sem som nas comemorações'));
+    emInicio = true;
+  }
+  /* ---------- figurinhas: 1 pacotinho a cada 10 estrelas; corta o saquinho, comemora e cola no álbum no fim ---------- */
+  const ganhas = () => Math.floor(estrelas() / 10);
+  /* quem já tinha amigos antes do álbum: esses já entram abertos e colados */
+  const figs = () => { if (user && !albPronto && !alb) return normAlb(loadAlb()) || { tipo: 'album', v: 2, tem: [], col: [] }; if (!alb || alb.v !== 2) { alb = normAlb(alb || loadAlb()) || migraAlb({ tipo: 'album', v: 2, mig: 1, tem: [], col: [] }); salvaAlb(); } return alb; };
+  const posicoes = ids => ids.map(id => MASCOTES.idx(id)).filter(i => i >= 0).sort((a, b) => a - b);
+  const temN = () => posicoes(figs().tem).length;
+  const coladas = () => posicoes(figs().col);
+  const doadas = () => (figs().raras || []).filter(r => r.nova).length; /* figurinhas que vieram de brinde junto com uma rara */
+  /* pacotinhos: conta quantos já foram abertos (fica no álbum e, juntando aparelhos, vale o maior). Antes contava pelas figurinhas que ele tem, e os brindes das raras bagunçavam a conta. */
+  const pacAbertos = () => { const a = figs(); return a.abertos != null ? a.abertos : temN(); };
+  /* regra nova (Tulio, 14/12): com 145 estrelas a conta antiga não batia. A partir de 150 estrelas, 1 pacotinho a cada 10, não importa quantas ele já tem.
+     ab2 = pacotinhos abertos desde a regra nova (junta aparelhos pelo maior). O primeiro (150 estrelas) vem holográfico. */
+  const BASE_PAC = 14;
+  const paraAbrir = () => (user && !albPronto) ? 0 : Math.max(0, ganhas() - BASE_PAC - (figs().ab2 || 0));
+  const paraColar = () => { const c = coladas(); return posicoes(figs().tem).filter(i => !c.includes(i)); };
+  /* figurinhas RARAS: a cada 3 figurinhas ganhas vem uma rara (ouro, prata, holográfica) de uma que ele já colou e que tem fundo transparente; cola por cima da normal */
+  const RARAS = ['ouro', 'prata', 'holo'], RNOME = { ouro: 'Rara – Ouro', prata: 'Especial – Prata', holo: 'Ultra rara – Holográfica' };
+  const raras = () => (figs().raras || []).filter(r => MASCOTES.idx(r.id) >= 0);
+  const hashN = n => { let h = (n + 1) * 2654435761 >>> 0; h ^= h >>> 15; return h >>> 0; };
+  function garanteRaras() {
+    const a = figs(); a.raras = a.raras || []; const alvo = Math.floor((posicoes(a.tem).length - doadas()) / 3), alpha = i => !MASCOTES.caixa(i); let novas = 0;
+    while (a.raras.filter(r => !r.h150).length < alvo) {
+      const j = a.raras.filter(r => !r.h150).length, t = RARAS[j % 3], tem = posicoes(a.tem), col = posicoes(a.col);
+      const novos = []; for (let i = 0; i < MASCOTES.total; i++) if (alpha(i) && !tem.includes(i)) novos.push(i);
+      const donos = col.filter(alpha);
+      let i, nova = false;
+      /* a rara pode ser de uma figurinha que ele ainda NÃO tem (vem de brinde, para colar) ou de uma que já colou */
+      if (novos.length && (hashN(j + 99) % 10 < 6 || !donos.length)) { i = novos[hashN(j) % novos.length]; nova = true; } else if (donos.length) { i = donos[hashN(j) % donos.length]; let k = 0; while (a.raras.some(r => r.id === MASCOTES.id(i) && r.t === t) && k++ < donos.length) i = donos[(hashN(j) + k) % donos.length]; } else break;
+      const id = MASCOTES.id(i); a.raras.push(nova ? { id, t, n: j, nova: 1 } : { id, t, n: j }); if (nova && !a.tem.includes(id)) a.tem.push(id); novas++;
+    }
+    if (novas) salvaAlb(); return novas;
+  }
+  /* a figurinha com o efeito: a camada .fx usa a própria imagem como máscara, então só brilha no desenho */
+  const BRI = [[12, 18, 0], [78, 12, .6], [22, 62, 1.2], [84, 58, .3], [50, 8, 1.7], [60, 80, .9], [8, 85, 1.4], [92, 30, 2]];
+  /* ecos: cópias da MESMA animação, atrasadas alguns quadros e tingidas (holo: ciano 2 quadros, magenta 4) */
+  const ECO2 = [['ciano', 2], ['magenta', 4]], ECOS = { holo: ECO2, ouro: ECO2, prata: ECO2 };
+  const comFx = (i, t) => { if (!t) return MASCOTES.html(i);
+    const anim = MASCOTES.anim(i), fd = MASCOTES.fd(i);
+    const ecos = anim ? ECOS[t].slice().reverse().map(([c, q]) => `<img class="eco ${c}" alt="" data-src="${MASCOTES.src(i)}" data-atraso="${q * fd}">`).join('') : '';
+    const brilho = anim ? '' : `<div class="fx2 ${t}" style="-webkit-mask-image:url('${MASCOTES.img(i)}');mask-image:url('${MASCOTES.img(i)}')"></div>`;
+    return `<div class="rwrap"><div class="fx ${t}"></div>${ecos}${MASCOTES.html(i)}${brilho}${BRI.map(([x, y, d], k) => `<i class="bri b${k % 3}" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join('')}</div>`; };
+  /* os ecos começam a tocar depois: o atraso fica constante e a animação sai "arrastando" */
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; (n.matches && n.matches('img.eco[data-src]') ? [n] : [...n.querySelectorAll('img.eco[data-src]')]).forEach(im => { const src = im.dataset.src; delete im.dataset.src; setTimeout(() => { im.src = src; }, Number(im.dataset.atraso) || 150); }); }))).observe(document.documentElement, { childList: true, subtree: true });
+  const rot = id => { const h = hashN(String(id).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); return { r: ((h % 70) - 35) / 10, x: ((h >> 7) % 7) - 3, y: ((h >> 11) % 7) - 3 }; };
+  /* sorteia uma figurinha que ele ainda não tem */
+  const sorteia = () => { const t = posicoes(figs().tem), livres = [], holo150 = !(figs().ab2 || 0); for (let i = 0; i < MASCOTES.total; i++) if (!t.includes(i) && !(holo150 && MASCOTES.caixa(i))) livres.push(i); if (holo150 && !livres.length) for (let i = 0; i < MASCOTES.total; i++) if (!t.includes(i)) livres.push(i); return livres.length ? livres[Math.floor(Math.random() * livres.length)] : -1; };
+
+  /* sons próprios (Web Audio), nunca no modo calmo */
+  let actx = null, master = null;
+  const audio = () => {
+    if (cfg.calmo) return null;
+    try {
+      if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); const comp = actx.createDynamicsCompressor(); master = actx.createGain(); master.gain.value = .9; master.connect(comp); comp.connect(actx.destination); }
+      if (actx.state === 'suspended') actx.resume();
+      return actx;
+    } catch (e) { return null; }
+  };
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  function tom(m, t, d, tipo, vol) {
+    const a = audio(); if (!a) return; const t0 = a.currentTime + .03 + t, o = a.createOscillator(), g = a.createGain();
+    o.type = tipo || 'triangle'; o.frequency.value = hz(m);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol || .16, t0 + .012); g.gain.exponentialRampToValueAtTime(.0008, t0 + d);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + d + .05);
+  }
+  /* erro: um "pêeeem" suave e curtinho (onda senoidal, desce um pouco), para não assustar */
+  function somErro() {
+    const a = audio(); if (!a) return; const t0 = a.currentTime + .02, o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+    o.type = 'sine'; o.frequency.setValueAtTime(330, t0); o.frequency.exponentialRampToValueAtTime(247, t0 + .5);
+    f.type = 'lowpass'; f.frequency.value = 900;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.12, t0 + .06); g.gain.setValueAtTime(.12, t0 + .2); g.gain.exponentialRampToValueAtTime(.0008, t0 + .6);
+    o.connect(f); f.connect(g); g.connect(master); o.start(t0); o.stop(t0 + .65);
+  }
+  /* "tchic" da tesoura: um sopro de ruído curto */
+  function somCorte() {
+    const a = audio(); if (!a) return; const n = Math.floor(a.sampleRate * .16), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = buf; f.type = 'highpass'; f.frequency.value = 2500; g.gain.value = .5;
+    s.connect(f); f.connect(g); g.connect(master); s.start();
+  }
+  /* musiquinha de vitória (composição própria, ~2,5 s): sobe, faz uma curva e termina num acorde brilhante */
+  function somVitoria() {
+    if (!audio()) return;
+    const b = .13;
+    [[67, 0, 1], [72, 1, 1], [76, 2, 1], [79, 3, 2], [76, 5, 1], [77, 6, 1], [81, 7, 2], [79, 9, 1], [84, 10, 7]].forEach(([m, t, d]) => { tom(m, t * b, d * b + .12, 'square', .045); tom(m, t * b, d * b + .15, 'triangle', .15); });
+    [[48, 0, 3], [53, 5, 2], [55, 7, 3], [48, 10, 7]].forEach(([m, t, d]) => tom(m, t * b, d * b + .2, 'triangle', .2));
+    [76, 79].forEach(m => tom(m, 10 * b, 1.1, 'sine', .07));
+    [96, 100, 103, 108].forEach((m, k) => tom(m, 10 * b + .05 + k * .06, .35, 'sine', .035));
+  }
+  function somPinta(dezena, n) { if (dezena) { tom(52 + 3 * n, 0, .22, 'sine', .14); tom(64 + 3 * n, .04, .16, 'sine', .08); } else tom(71 + Math.min(n, 9), 0, .14, 'triangle', .12); }
+  /* modo divertido (botão ✨ no canto): dicas e brincadeiras; também some no modo calmo */
+  const diverte = () => cfg.divertido !== false && !cfg.calmo;
+  const ESTR = '<svg viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z"/></svg>';
+  const CORES_E = ['#FFD84D', '#FBE7A6', '#5B8DEF', '#E5484D', '#77DB89', '#FFFFFF'];
+  function estrelinhas(x, y, n, raio, grande) {
+    for (let i = 0; i < n; i++) {
+      const t = (grande ? 16 : 9) + Math.random() * (grande ? 16 : 8), e = el('div', 'fag', ESTR), ang = Math.random() * Math.PI * 2, d = raio * (.45 + Math.random() * .55), dx = Math.cos(ang) * d, dy = Math.sin(ang) * d, rot = (Math.random() - .5) * 360;
+      e.style.cssText = `left:${x}px;top:${y}px;width:${t}px;height:${t}px;color:${CORES_E[Math.floor(Math.random() * CORES_E.length)]}`;
+      document.body.appendChild(e);
+      const a = e.animate([{ transform: 'translate(-50%,-50%) scale(.2) rotate(0deg)', opacity: 1 }, { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1) rotate(${rot}deg)`, opacity: 1, offset: .55 }, { transform: `translate(calc(-50% + ${dx * 1.15}px),calc(-50% + ${dy * 1.15 + 28}px)) scale(.3) rotate(${rot * 1.5}deg)`, opacity: 0 }], { duration: 650 + Math.random() * 450, easing: 'cubic-bezier(.2,.7,.3,1)' });
+      a.onfinish = () => e.remove();
+    }
+  }
+  const explosaoDe = alvoEl => { if (!alvoEl) return; const r = alvoEl.getBoundingClientRect(); estrelinhas(r.left + r.width / 2, r.top + r.height / 2, 22, 130, true); };
+  let ultBrilho = 0;
+  const brilhoEm = (x, y) => { const a = Date.now(); if (a - ultBrilho < 70) return; ultBrilho = a; estrelinhas(x, y, 1, 30, false); };
+  /* aviso grande (X2 do combo, começo das palavras cruzadas): na tela e na voz; toca ou espera para seguir */
+  function anuncio(wrap, grande, texto, voz, depois) {
+    wrap.querySelectorAll('.festa').forEach(f => f.remove()); /* a comemoração anterior sai, para o aviso ficar sozinho */
+    const o = el('div', 'festa anuncio', `<div class="cena"><div class="x2">${grande}</div><div class="balao"><span>${texto}</span></div></div>`);
+    o.dataset.tip = 'Toque para continuar';
+    let foi = false, tm; const segue = () => { if (foi) return; foi = true; clearTimeout(tm); o.remove(); if (depois) depois(); };
+    o.onclick = segue; o.appendChild(btn('Continuar →', e => { if (e && e.stopPropagation) e.stopPropagation(); segue(); }, 'pri proximo-festa', 'Fechar o aviso e continuar')); wrap.appendChild(o);
+    if (diverte()) setTimeout(() => explosaoDe(o.querySelector('.x2')), 350);
+    if (cfg.calmo || !window.speechSynthesis) { tm = setTimeout(segue, 6000); return; }
+    falar(voz, () => { clearTimeout(tm); tm = setTimeout(segue, 2500); }); tm = setTimeout(segue, 14000);
+  }
+  function avisoDiscreto(txt) { const t = el('div', 'toast-extra', txt); document.body.appendChild(t); setTimeout(() => t.classList.add('sai'), 2300); setTimeout(() => t.remove(), 2800); }
+  /* tilintar das especiais: arpejo subindo (holo tem mais notas) */
+  function somEspecial(t) { const ns = t === 'holo' ? [72, 76, 79, 84, 88, 91] : t === 'ouro' ? [72, 76, 79, 84] : [74, 79, 83]; ns.forEach((n, k) => tom(n, k * .07, .35, 'triangle', .09)); }
+  function somCola() { tom(72, 0, .12, 'sine', .18); tom(79, .07, .22, 'sine', .14); }
+
+  /* confetes caindo (canvas por cima de tudo, não bloqueia o toque) */
+  function confetes(dur, qtd, origem) {
+    const cv = el('canvas', 'confete'), g = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+    const W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; g.scale(dpr, dpr); document.body.appendChild(cv);
+    const cores = ['#E9D4FA', '#D6EEF9', '#CDEFD4', '#FBE7A6', '#FFE2DE', '#77DB89', '#E5484D', '#2a62c9', '#121212'];
+    const calmo = !!cfg.calmo, n = calmo ? Math.round(qtd / 4) : qtd, ps = [];
+    for (let i = 0; i < n; i++) {
+      const o = origem ? { x: origem.x, y: origem.y, vx: (Math.random() - .5) * 9, vy: -Math.random() * 9 - 3 } : { x: Math.random() * W, y: -20 - Math.random() * H * .6, vx: (Math.random() - .5) * 2, vy: Math.random() * 2 + 1.5 };
+      ps.push(Object.assign(o, { r: Math.random() * 6.3, vr: (Math.random() - .5) * .3, w: 7 + Math.random() * 7, h: 10 + Math.random() * 8, c: cores[i % cores.length], bola: Math.random() < .3, os: Math.random() * 6.3 }));
+    }
+    const t0 = performance.now(), lento = calmo ? .5 : 1;
+    const passo = agora => {
+      const t = agora - t0; g.clearRect(0, 0, W, H); g.globalAlpha = Math.max(0, Math.min(1, (dur - t) / 600));
+      for (const p of ps) {
+        p.vy += (origem ? .32 : .05) * lento; p.vy = Math.min(p.vy, 6 * lento); p.x += (p.vx + Math.sin(t / 300 + p.os) * .8) * lento; p.y += p.vy * lento; p.r += p.vr * lento;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.strokeStyle = '#121212'; g.lineWidth = 1;
+        if (p.bola) { g.beginPath(); g.arc(0, 0, p.w / 2, 0, 7); g.fill(); g.stroke(); } else { const sx = Math.abs(Math.cos(t / 200 + p.os)); g.fillRect(-p.w / 2 * sx, -p.h / 2, p.w * sx, p.h); g.strokeRect(-p.w / 2 * sx, -p.h / 2, p.w * sx, p.h); }
+        g.restore();
+      }
+      if (t < dur) requestAnimationFrame(passo); else cv.remove();
+    };
+    requestAnimationFrame(passo);
+  }
+
+  const figHTML = (i, extra, rara) => `<div class="fig${extra ? ' ' + extra : ''}${rara ? ' rara ' + rara : ''}" data-i="${i}"><span class="nro num">${i + 1}</span><div class="fimg">${comFx(i, rara)}</div><b>${esc(MASCOTES.nome(i))}</b></div>`;
+  const SACO = `<svg viewBox="0 0 300 400" class="saco-svg" aria-hidden="true"><defs><pattern id="listra" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="40" height="40" fill="#FBE7A6"/><rect width="18" height="40" fill="#E9D4FA"/></pattern></defs>`;
+  const zigV = y => { let d = ''; for (let x = 300; x >= 0; x -= 15) d += `L${x} ${y + ((x / 15) % 2 ? 8 : 0)} `; return d; };
+  const zig = (y, sobe) => { let d = ''; for (let x = 0; x <= 300; x += 15) d += `L${x} ${y + ((x / 15) % 2 ? (sobe ? -8 : 8) : 0)} `; return d; };
+
+  /* costas da figurinha: ninguém sabe quem é até virar */
+  const VERSO = `<div class="verso-c"><span>?</span><b>AULINHAS</b></div>`;
+  /* rufar de tambor (suspense): batidas cada vez mais rápidas e fortes, com um tom que sobe */
+  function somSuspense(dur) {
+    const a = audio(); if (!a) return;
+    let t = 0, k = 0;
+    while (t < dur) { const p = t / dur; tom(43 + Math.round(p * 5), t, .09, 'triangle', .08 + p * .2); if (k % 2) tom(31, t, .07, 'square', .03 + p * .05); t += .13 - p * .08; k++; }
+    const t0 = a.currentTime + .03, o = a.createOscillator(), g = a.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(220, t0); o.frequency.exponentialRampToValueAtTime(880, t0 + dur);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.05, t0 + dur * .9); g.gain.linearRampToValueAtTime(0, t0 + dur + .05);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + .1);
+  }
+  function somVira() { tom(79, 0, .08, 'sine', .12); tom(86, .05, .12, 'sine', .1); }
+
+  /* saquinho fechado: passa o dedo (ou a caneta) na linha pontilhada para cortar */
+  function pacote(k, depois) {
+    const o = el('div', 'pacote');
+    const saco = el('div', 'saco');
+    saco.innerHTML = `<div class="sai">${VERSO}</div>` +
+      `<div class="aba">${SACO}<path d="M0 8 ${zig(8, true)} L300 72 L0 72Z" fill="url(#listra)" stroke="#121212" stroke-width="5" stroke-linejoin="round"/></svg></div>` +
+      `<div class="corpo">${SACO}<path d="M0 72 L300 72 ${zigV(392)} Z" fill="url(#listra)" stroke="#121212" stroke-width="5" stroke-linejoin="round"/>` +
+      `<rect x="40" y="130" width="220" height="190" rx="28" fill="#fff" stroke="#121212" stroke-width="5"/><text x="150" y="215" text-anchor="middle" font-family="Sora,sans-serif" font-size="74" font-weight="800" fill="#121212">?</text><text x="150" y="280" text-anchor="middle" font-family="Sora,sans-serif" font-size="26" font-weight="700" fill="#121212">FIGURINHA</text><text x="150" y="305" text-anchor="middle" font-family="Sora,sans-serif" font-size="16" font-weight="600" fill="#5D5D5D">AULINHAS</text></svg></div>` +
+      `<div class="linha"><i></i><span class="tesoura">✂️</span></div>`;
+    const ajuda = btn('✂️ Abrir para mim', () => corta(), 'ghost escondido', 'Abre o pacotinho sem precisar cortar');
+    o.append(el('h1', '', 'Você ganhou um pacotinho!'), saco, el('div', 'q menor dica', 'Passe o dedo na linha para cortar ✂️'), ajuda);
+    document.body.appendChild(o);
+    falar('Você ganhou um pacotinho de figurinha! Passe o dedo na linha para cortar.');
+    const linha = saco.querySelector('.linha'), corte = linha.querySelector('i'), tes = linha.querySelector('.tesoura');
+    let ini = null, mn = 0, mx = 0, cortado = false, toques = 0, tRara = null;
+    const ajudaT = setTimeout(() => ajuda.classList.remove('escondido'), 9000);
+    const xRel = e => { const r = saco.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+    saco.onpointerdown = e => { if (cortado) return; saco.setPointerCapture(e.pointerId); ini = xRel(e); mn = mx = ini; tes.style.left = ini * 100 + '%'; linha.classList.add('ativa'); };
+    saco.onpointermove = e => {
+      if (ini == null || cortado) return; const x = xRel(e); mn = Math.min(mn, x); mx = Math.max(mx, x);
+      corte.style.left = mn * 100 + '%'; corte.style.width = (mx - mn) * 100 + '%'; tes.style.left = x * 100 + '%';
+      if (mx - mn >= .55) corta();
+    };
+    saco.onpointerup = saco.onpointercancel = () => {
+      if (cortado || ini == null) return; ini = null; linha.classList.remove('ativa');
+      if (mx - mn < .05 && ++toques >= 2) ajuda.classList.remove('escondido');
+      if (mx - mn < .55) { saco.classList.remove('mexe'); void saco.offsetWidth; saco.classList.add('mexe'); }
+    };
+    function corta() {
+      if (cortado) return; cortado = true; clearTimeout(ajudaT); speechSynthesis && speechSynthesis.cancel();
+      const fa = figs(); fa.abertos = pacAbertos() + 1; fa.ab2 = (fa.ab2 || 0) + 1; if (!fa.tem.includes(MASCOTES.id(k))) fa.tem.push(MASCOTES.id(k));
+      /* a cada 3 figurinhas, a do PRÓPRIO pacotinho já vem especial (antes a rara era criada só ao abrir o álbum e aparecia do nada) */
+      fa.raras = fa.raras || []; if (fa.ab2 === 1 && !fa.raras.some(r => r.h150)) { tRara = 'holo'; fa.raras.push({ id: MASCOTES.id(k), t: tRara, n: fa.raras.length, h150: 1 }); }
+      else if (fa.raras.filter(r => !r.h150).length < Math.floor((posicoes(fa.tem).length - doadas()) / 3)) { const j = fa.raras.filter(r => !r.h150).length; tRara = RARAS[j % 3]; fa.raras.push({ id: MASCOTES.id(k), t: tRara, n: j }); }
+      salvaAlb();
+      corte.style.left = '0'; corte.style.width = '100%'; ajuda.remove(); o.querySelector('.dica').textContent = ' ';
+      somCorte(); if (navigator.vibrate) navigator.vibrate(30);
+      saco.classList.add('aberto');
+      setTimeout(revela, cfg.calmo ? 500 : 1100);
+    }
+    /* revelação em 3 tempos: carta de costas (ele toca para virar) → sombra com rufar de tambor → cor, música e confetes */
+    function revela() {
+      o.innerHTML = ''; o.classList.add('revela');
+      const calmo = !!cfg.calmo, raios = el('div', 'raios'), card = el('div', 'grande misterio sombra'); /* já nasce escura: a cor só aparece na revelação */
+      card.innerHTML = `<div class="virar"><div class="frente">${figHTML(k, 'nova', tRara)}</div><div class="verso">${VERSO}</div></div>`;
+      card.dataset.tip = 'Toque para virar';
+      const tit = el('h1', '', 'Quem será? 🤔'), sub = el('div', 'q menor', 'Toque na figurinha para virar');
+      const cont = btn('Guardar para colar no álbum →', () => { o.remove(); document.querySelectorAll('canvas.confete').forEach(c => c.remove()); depois(); }, 'big pri escondido', 'Guardar a figurinha e continuar');
+      o.append(tit, el('div', 'palco'), sub, cont);
+      o.querySelector('.palco').append(raios, card);
+      falar('Quem será? Toque na figurinha para virar.');
+      let fase = 0;
+      const vira = () => {
+        if (fase) return; fase = 1; clearTimeout(auto); delete card.dataset.tip; speechSynthesis && speechSynthesis.cancel();
+        somVira(); card.classList.add('virado', 'sombra'); tit.textContent = 'Quem é?'; sub.textContent = ' ';
+        const sus = calmo ? 900 : 2200;
+        setTimeout(() => { if (!calmo) { somSuspense(sus / 1000 - .2); card.classList.add('treme'); } }, 700);
+        setTimeout(mostra, 700 + sus);
+      };
+      const mostra = () => {
+        fase = 2; card.classList.remove('treme', 'sombra', 'misterio'); card.classList.add('revelada'); o.classList.add('luz');
+        tit.textContent = tRara ? '✨ ' + RNOME[tRara] + '! ✨' : 'Figurinha nova!'; if (tRara) { o.classList.add('esp', tRara); if (!calmo) setTimeout(() => somEspecial(tRara), 900); } sub.textContent = (MASCOTES.tema(k) ? 'Do álbum ' + MASCOTES.tema(k) + ' · ' : '') + 'você cola no fim da tarefa 📒';
+        cont.classList.remove('escondido');
+        somVitoria(); confetes(4500, 170);
+        if (!calmo) setTimeout(() => falar(MASCOTES.nome(k) + (tRara ? '! ' + RNOME[tRara].replace('–', '') + '!' : '! Figurinha nova!')), 1500);
+      };
+      card.onclick = () => fase === 2 ? falar(MASCOTES.nome(k)) : vira();
+      const auto = setTimeout(vira, 7000);
+    }
+  }
+  /* abre todos os pacotinhos que ainda estão fechados, um por vez */
+  function abrePacotes(depois) { const k = paraAbrir() ? sorteia() : -1; if (k < 0) return depois(); pacote(k, () => abrePacotes(depois)); }
+
+  /* álbum: espaços numerados; arrasta (ou toca) a figurinha até o número dela */
+  /* figurinha colada: um pouco torta, com sombrinha; as raras ficam coladas por cima da normal */
+  const colaHTML = (i, rr) => figHTML(i) + rr.filter(r => MASCOTES.idx(r.id) === i).map((r, k) => `<div class="empilha" style="--rr:${((k % 2 ? -1 : 1) * (2 + k)) }deg;--ox:${k * 3}px">${figHTML(i, '', r.t)}</div>`).join('');
+  const estiloCola = (v, i) => { const t = rot(MASCOTES.id(i)); v.style.setProperty('--rot', t.r + 'deg'); v.style.setProperty('--dx', t.x + 'px'); v.style.setProperty('--dy', t.y + 'px'); };
+  /* visor: a figurinha grande com o nome; as setas passam pelas que ele já tem (normais e raras) */
+  function visor(i0, t0, fonte) {
+    const col = coladas(), rr = raras(), itens = [];
+    /* de cada figurinha: primeiro as especiais, e atrás delas a normal */
+    col.forEach(i => { rr.filter(r => MASCOTES.idx(r.id) === i).forEach(r => itens.push({ i, t: r.t })); itens.push({ i, t: null }); });
+    if (!itens.length) return;
+    let p = Math.max(0, itens.findIndex(x => x.i === i0 && x.t === t0)); const fundo = el('div', 'visor');
+    const N = itens.length, at = k => itens[((p + k) % N + N) % N];
+    const desenha = dir => {
+      const x = itens[p], velho = fundo.querySelector('.v-fig.frente');
+      const ghost = velho && dir ? velho.cloneNode(true) : null; if (ghost) { ghost.classList.add('sai', dir > 0 ? 'p' : 'v'); }
+      const atras = [2, 1].filter(k => k < N).map(k => { const y = at(k * (dir < 0 ? 1 : 1)); return `<div class="v-atras a${k}">${figHTML(y.i, 'vis', y.t)}</div>`; }).join('');
+      fundo.className = 'visor' + (x.t ? ' esp ' + x.t : '');
+      const ceu = x.t ? `<div class="v-raios"></div><div class="v-luz"></div>${Array.from({ length: 34 }, (_, k) => `<i class="v-est e${k % 4}" style="left:${(k * 37 + 11) % 100}%;top:${(k * 53 + 7) % 100}%;animation-delay:${((k * 7) % 23) / 10}s"></i>`).join('')}` : '';
+      fundo.innerHTML = ceu + `<div class="v-cena"><div class="v-fig frente${dir ? (dir > 0 ? ' entra-p' : ' entra-v') : ' abre'}">${atras}<div class="v-topo">${figHTML(x.i, 'vis', x.t)}</div></div><div class="v-nome${x.t ? ' ' + x.t : ''}">${esc(MASCOTES.nome(x.i))}${x.t ? `<span class="tag rtag ${x.t}">✨ ${RNOME[x.t]} ✨</span>` : ''}</div><div class="v-cont num">${p + 1} de ${N}</div></div>`;
+      if (ghost) { const cena = fundo.querySelector('.v-cena'); cena.insertBefore(ghost, cena.firstChild); setTimeout(() => ghost.remove(), 520); }
+      const ant = btn('‹', () => vai(-1), 'icon v-seta ant', 'Figurinha anterior'), prox = btn('›', () => vai(1), 'icon v-seta prox', 'Próxima figurinha'), fe = btn('✕', fecha, 'icon v-fecha', 'Fechar');
+      fundo.append(ant, prox, fe);
+      if (x.t && !cfg.calmo) { somEspecial(x.t); setTimeout(() => { const f = fundo.querySelector('.v-topo'); if (!f) return; const r = f.getBoundingClientRect(); estrelinhas(r.left + r.width / 2, r.top + r.height / 2, x.t === 'holo' ? 34 : 24, r.width * .75, true); }, dir ? 380 : 450); }
+      if (!cfg.calmo) falar(MASCOTES.nome(x.i) + (x.t ? ', ' + RNOME[x.t].replace('–', '') + '!' : '')); };
+    const vai = d => { p = ((p + d) % N + N) % N; desenha(d); };
+    const fecha = () => { fundo.remove(); removeEventListener('keydown', tecla, true); };
+    const tecla = e => { if (e.key === 'ArrowLeft') vai(-1); else if (e.key === 'ArrowRight') vai(1); else if (e.key === 'Escape') fecha(); };
+    addEventListener('keydown', tecla, true);
+    fundo.onclick = e => { if (e.target === fundo || e.target.classList.contains('v-cena')) fecha(); };
+    let x0 = null; fundo.onpointerdown = e => { x0 = e.clientX; }; fundo.onpointerup = e => { if (x0 != null && Math.abs(e.clientX - x0) > 60) vai(e.clientX < x0 ? 1 : -1); x0 = null; };
+    document.body.appendChild(fundo); desenha(0);
+  }
+  /* inclinação 3D e brilho nas raras: mouse por cima ou giro do celular */
+  (() => {
+    const inclina = (el1, nx, ny) => { el1.style.setProperty('--gx', nx.toFixed(3)); el1.style.setProperty('--gy', ny.toFixed(3)); };
+    document.addEventListener('pointermove', e => { if (cfg.calmo || e.pointerType === 'touch') return; const f = e.target.closest && e.target.closest('.fig.rara'); document.querySelectorAll('.fig.rara.mexendo').forEach(x => { if (x !== f) { x.classList.remove('mexendo'); x.style.removeProperty('--gx'); x.style.removeProperty('--gy'); } }); if (!f) return; const r = f.getBoundingClientRect(); f.classList.add('mexendo'); inclina(f, ((e.clientX - r.left) / r.width - .5) * 2, ((e.clientY - r.top) / r.height - .5) * 2); });
+    let pediu = false;
+    document.addEventListener('pointerdown', () => { if (pediu) return; pediu = true; if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {}); });
+    addEventListener('deviceorientation', e => { if (cfg.calmo || e.gamma == null) return; const nx = Math.max(-1, Math.min(1, e.gamma / 30)), ny = Math.max(-1, Math.min(1, ((e.beta || 0) - 40) / 30)); document.documentElement.style.setProperty('--gx', nx.toFixed(3)); document.documentElement.style.setProperty('--gy', ny.toFixed(3)); });
+  })();
+  function album(voltar) {
+    voltar = voltar || inicio;
+    if (user && !albPronto) { window.__albEspera = () => album(voltar); pagina(topoVolta(voltar), el('h1', '', '📒 Meu álbum'), el('div', 'q menor', '☁️ Buscando as figurinhas do Rafa na nuvem…'), el('div', 'sobre', 'Precisa de internet. Assim que chegarem, o álbum abre sozinho.'), btn('← Voltar', () => { window.__albEspera = null; voltar(); }, 'big')); sync(); return; }
+    const novasRaras = garanteRaras(), total = MASCOTES.total, n = estrelas(), pend = paraColar(), col = coladas(), rr = raras();
+    /* uma seção por tema; os números seguem a lista, então ficam em sequência dentro de cada tema */
+    const grade = el('div', 'album-temas');
+    let sec = null, tema = null;
+    for (let i = 0; i < total; i++) {
+      if (!sec || MASCOTES.tema(i) !== tema) {
+        tema = MASCOTES.tema(i); let q = 0, c = 0; for (let j = i; j < total && MASCOTES.tema(j) === tema; j++) { q++; if (col.includes(j)) c++; }
+        const bloco = el('section', 'tema'); bloco.append(el('h2', '', `${esc(tema || 'Figurinhas')} <span class="tag">${c} de ${q}</span>`)); sec = el('div', 'album'); bloco.appendChild(sec); grade.appendChild(bloco);
+      }
+      const tem = col.includes(i), v = el('div', 'vaga' + (tem ? ' cheia' : ''), tem ? colaHTML(i, rr) : `<span class="num">${i + 1}</span>`);
+      v.dataset.i = i; if (tem) { v.onclick = () => { const r0 = rr.find(r => MASCOTES.idx(r.id) === i); visor(i, r0 ? r0.t : null); }; estiloCola(v, i); }
+      sec.appendChild(v);
+    }
+    const falta = temN() < total ? `Faltam ${10 - n % 10} estrelas para o próximo pacotinho.` : 'Você completou o álbum! 🏆';
+    const topo = [el('h1', '', '📒 Meu álbum'), el('div', 'q menor', `⭐ ${n} estrelas · ${col.length} de ${total} figurinhas`), el('div', 'sobre', falta)];
+    if (paraAbrir()) topo.push(btn(`🎁 Abrir pacotinho${paraAbrir() > 1 ? 's (' + paraAbrir() + ')' : ''}`, () => abrePacotes(() => album(voltar)), 'big pri'));
+    let bandeja = null;
+    if (pend.length) {
+      bandeja = el('div', 'bandeja');
+      bandeja.append(el('div', 'leg-b', 'Arraste a figurinha até o número dela, ou toque nela e depois no espaço que pisca'), el('div', 'pilha', pend.map(i => { const r = rr.find(x => MASCOTES.idx(x.id) === i); return figHTML(i, 'solta', r && r.t); }).join('')));
+    }
+    const w = pagina(topoVolta(voltar), ...topo, grade, btn('← Voltar', voltar, 'big'));
+    if (bandeja) { w.parentNode.classList.add('com-bandeja'); w.parentNode.appendChild(bandeja); }
+    const sc = w.parentNode;
+    /* de vez em quando passa um brilho (barras na diagonal) por uma figurinha qualquer */
+    const brilho = setInterval(() => { if (cfg.calmo || document.hidden) return; const fs = grade.querySelectorAll('.vaga.cheia > .fig'); if (!fs.length) return; const f = fs[Math.floor(Math.random() * fs.length)]; f.classList.remove('passa'); void f.offsetWidth; f.classList.add('passa'); setTimeout(() => f.classList.remove('passa'), 1400); }, 2600);
+    limpa = () => clearInterval(brilho);
+    if (novasRaras) setTimeout(() => { somVitoria(); confetes(2500, 90); avisoDiscreto(`✨ ${novasRaras === 1 ? 'Figurinha rara nova!' : novasRaras + ' figurinhas raras novas!'} Toque numa figurinha para ver.`); }, 500);
+    let escolhida = null;
+    const vagaDe = i => grade.querySelector(`.vaga[data-i="${i}"]`);
+    const marca = i => { grade.querySelectorAll('.vaga.alvo').forEach(v => v.classList.remove('alvo')); bandeja.querySelectorAll('.fig.pega').forEach(x => x.classList.remove('pega')); escolhida = i; if (i == null) return; const v = vagaDe(i); v.classList.add('alvo'); bandeja.querySelector(`.fig[data-i="${i}"]`).classList.add('pega'); v.scrollIntoView({ behavior: cfg.calmo ? 'auto' : 'smooth', block: 'center' }); };
+    const cola = i => {
+      const v = vagaDe(i), fa = figs(), id = MASCOTES.id(i); if (!fa.col.includes(id)) fa.col.push(id); salvaAlb();
+      v.className = 'vaga cheia colou'; v.innerHTML = colaHTML(i, raras()); estiloCola(v, i); v.onclick = () => visor(i, null);
+      const r = v.getBoundingClientRect(); somCola(); confetes(1600, 40, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      falar(MASCOTES.nome(i) + '!');
+      const fs = bandeja.querySelector(`.fig[data-i="${i}"]`); if (fs) fs.remove(); escolhida = null;
+      grade.querySelectorAll('.vaga.alvo').forEach(x => x.classList.remove('alvo'));
+      if (!bandeja.querySelector('.fig')) { bandeja.remove(); sc.classList.remove('com-bandeja'); setTimeout(() => { if (!cfg.calmo) falar('Tudo colado! Muito bem!'); }, 900); }
+    };
+    const erra = v => { v.classList.remove('mexe'); void v.offsetWidth; v.classList.add('mexe'); };
+    grade.onclick = e => { const v = e.target.closest('.vaga'); if (!v || v.classList.contains('cheia') || escolhida == null) return; if (Number(v.dataset.i) === escolhida) cola(escolhida); else { erra(v); falar(`Esse é o ${extenso(Number(v.dataset.i) + 1)}. Procure o ${extenso(escolhida + 1)}.`); } };
+    if (!bandeja) return;
+    /* arrastar: um "fantasma" da figurinha segue o dedo; a tela rola sozinha perto das bordas */
+    bandeja.onpointerdown = e => {
+      const fig = e.target.closest('.fig'); if (!fig) return; e.preventDefault();
+      const i = Number(fig.dataset.i), x0 = e.clientX, y0 = e.clientY; let fant = null, rola = 0, ry = y0;
+      marca(i); fig.setPointerCapture(e.pointerId);
+      const loop = () => { if (!fant) return; if (ry < 90) sc.scrollTop -= 12; else if (ry > innerHeight - bandeja.offsetHeight - 40 && ry < innerHeight - bandeja.offsetHeight + 30) sc.scrollTop += 12; rola = requestAnimationFrame(loop); };
+      fig.onpointermove = ev => {
+        ry = ev.clientY;
+        if (!fant && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 12) { fant = el('div', 'fantasma', figHTML(i)); document.body.appendChild(fant); fig.classList.add('vazia'); loop(); }
+        if (fant) fant.style.transform = `translate(${ev.clientX - 55}px,${ev.clientY - 70}px) rotate(-4deg)`;
+      };
+      fig.onpointerup = fig.onpointercancel = ev => {
+        fig.onpointermove = fig.onpointerup = fig.onpointercancel = null; cancelAnimationFrame(rola);
+        if (!fant) return; fant.remove(); fant = null; fig.classList.remove('vazia');
+        const v = document.elementFromPoint(ev.clientX, ev.clientY); const vaga = v && v.closest('.vaga');
+        if (vaga && !vaga.classList.contains('cheia') && Number(vaga.dataset.i) === i) return cola(i);
+        if (vaga && !vaga.classList.contains('cheia')) { erra(vaga); falar(`Esse é o ${extenso(Number(vaga.dataset.i) + 1)}. Procure o ${extenso(i + 1)}.`); }
+      };
+    };
+  }
+  /* páginas que ele errou nas últimas sessões desta matéria */
+  function paraRevisar(m) {
+    const ids = m.tarefas.map(t => t.id), vistos = new Set(), out = [];
+    sessoes.filter(s => !s.apagada && ids.includes(s.tarefa)).sort((a, b) => b.inicio - a.inicio).slice(0, 3).forEach(s => {
+      const t = tarefaS(s); if (!t) return;
+      s.pg.forEach((p, i) => { const pg = t.paginas[i]; if (!pg || precisaAdulto(pg)) return; const k = JSON.stringify(pg); if (resultado(pg, p, s) === 'no' && !vistos.has(k)) { vistos.add(k); out.push(pg); } });
+    });
+    return out.slice(0, 12);
+  }
+  const abertaDe = id => sessoes.filter(s => s.tarefa === id && !s.fim && !s.apagada).sort((a, b) => b.updated - a.updated)[0];
+  function materia(m) {
+    const rev = paraRevisar(m), revAberta = abertaDe('rev-' + m.id);
+    const bRev = revAberta ? btn(`🔁 Revisão<small>continuar da questão ${revAberta.at + 1}</small>`, () => { S = revAberta; aula(); }, 'big rev')
+      : rev.length ? btn(`🔁 Revisão<small>${rev.length} questões para treinar de novo</small>`, () => preparar({ id: 'rev-' + m.id, grupo: 'Revisão', nome: 'Revisão', sub: 'o que precisa treinar', paginas: rev }), 'big rev') : null;
+    const tarefaBtn = t => { const ab = abertaDe(t.id), feitas = sessoes.filter(s => s.tarefa === t.id && s.fim && !s.apagada).length, nm = nomeT(t);
+      const b0 = btn(`<b>${esc(nm)}</b><small>${esc(t.sub)} · ${t.paginas.length} questões${ab ? ' · continuar da questão ' + (ab.at + 1) : feitas ? ' · feita ' + feitas + 'x' : ''}</small>`, () => ab ? (S = ab, aula()) : preparar(t), 'parte');
+      if (!admin) return b0; const w = el('div', 'parte-w'); w.append(b0, btn('✏️', () => renomeia(t, () => materia(m)), 'icon renomear', 'Renomear esta tarefa (só você vê o lápis)')); return w; };
+    const abre = (chave, def) => { cfg.temas = cfg.temas || {}; return cfg.temas[chave] != null ? cfg.temas[chave] : !!def; };
+    /* cabeçalho com chevron: toque abre e fecha, e o aparelho lembra */
+    const cabeca = (chave, txt, leg, corpo, cls) => {
+      const o = abre(chave), cab = btn(`<span class="nm"><b>${txt}</b><small>${leg}</small></span><span class="chev" aria-hidden="true">${CHEV}</span>`, null, cls + (o ? ' aberta' : ''), 'Abrir ou fechar');
+      corpo.hidden = !o;
+      cab.onclick = () => { const v = corpo.hidden; corpo.hidden = !v; cfg.temas[chave] = v; salvaCfg(); cab.classList.toggle('aberta', v); };
+      return cab;
+    };
+    const TEMAS = (window.TEMAS || {})[m.id];
+    const porId = id => m.tarefas.find(t => t.id === id);
+    let blocos;
+    if (TEMAS) blocos = TEMAS.map((tm, ti) => {
+      const box = el('div', 'grupo tema c' + (ti % 4)), cx = el('div', 'tema-corpo'), todas = tm.subs.flatMap(sb2 => sb2.ids.map(porId).filter(Boolean));
+      box.append(cabeca('t-' + tm.nome, `${tm.icone || ''} ${esc(tm.nome)}`, `${todas.length} ${todas.length === 1 ? 'tarefa' : 'tarefas'}${tm.sub ? ' · ' + esc(tm.sub) : ''}`, cx, 'tema-cab'), cx);
+      tm.subs.forEach(sb2 => {
+        const ts = sb2.ids.map(porId).filter(Boolean);
+        if (!sb2.nome) { ts.forEach(t => cx.appendChild(tarefaBtn(t))); return; }
+        const sc = el('div', 'sub-corpo'), sw = el('div', 'subtema');
+        if (ts.length) ts.forEach(t => sc.appendChild(tarefaBtn(t))); else sc.appendChild(el('div', 'leg', 'Em breve'));
+        sw.append(cabeca('s-' + tm.nome + '-' + sb2.nome, esc(sb2.nome), ts.length ? `${ts.length} ${ts.length === 1 ? 'tarefa' : 'tarefas'}` : 'em breve', sc, 'sub-cab'), sc); cx.appendChild(sw);
+      });
+      return box;
+    });
+    else { const grupos = [];
+    m.tarefas.forEach(t => { let g = grupos.find(x => x.nome === t.grupo); if (!g) grupos.push(g = { nome: t.grupo, ts: [] }); g.ts.push(t); });
+    blocos = grupos.map((g, gi) => { const box = el('div', 'grupo c' + (gi % 4)); box.appendChild(el('h2', '', esc(g.nome))); g.ts.forEach(t => box.appendChild(tarefaBtn(t))); return box; }); }
+    pagina(el('h1', '', m.nome), bRev, ...blocos, m.tarefas.length ? null : el('h1', '', 'Em breve'), btn('🧩 Montar tarefa', () => montar(m), 'big montar', 'Juntar questões de vários temas ou do que ele mais erra'), user && membro ? btn('💡 Sugerir atividade', () => abreSugAtividade(m), 'big sugat', 'Mandar uma ideia de atividade, com PDF, imagem ou vídeo') : null, btn('← Voltar', inicio, 'big'));
+  }
+  /* antes de começar: tamanho, aula ou prova, com ou sem lápis, registro ou teste.
+     Desde 14/12 não pergunta mais modo dica (fica no botão ✨ do topo), assistido/sozinho nem ritalina:
+     sessões novas não gravam assist/rit; desde 14/12 o relatório também não mostra (dados antigos ficam no banco). */
+  function preparar(t, opIn) {
+    const op = { ...(opIn || { modo: 'aula', lapis: 'nao', tam: 'normal', quem: 'rafael', traco: 'facil' }) };
+    const corpo = el('div', 'wrap');
+    const redesenha = [];
+    const grupo = (k, titulo, ops) => {
+      const g = el('div', 'opcao'), seg = el('div', 'seg'), exp = el('div', 'expl');
+      g.append(el('h3', '', titulo), seg, exp);
+      const desenha = () => { seg.innerHTML = ''; exp.innerHTML = ''; ops.forEach(([v, l, x]) => { const b = btn(l, () => { op[k] = v; redesenha.forEach(f => f()); resumo(); if (k === 'quem') comeca.textContent = op.quem === 'adulto' ? 'Começar teste →' : 'Começar →'; }, op[k] === v ? 'on' : ''); seg.appendChild(b); exp.appendChild(el('div', op[k] === v ? 'sel' : '', typeof x === 'function' ? x() : x)); }); };
+      desenha(); redesenha.push(desenha); return g;
+    };
+    const FR = { normal: 1, media: .5, curta: .3 }, qtd = (m, tam) => Math.max(1, Math.round(m * (FR[tam] || 1)));
+    const espalha = (l, tam) => { const k = qtd(l.length, tam); if (k >= l.length) return l; const out = []; for (let j = 0; j < k; j++) out.push(l[Math.floor((j + .5) * l.length / k)]); return out; };
+    const base = () => t.paginas.filter(pg => op.lapis === 'sim' || !precisaLapis(pg));
+    const info = el('div', 'box info');
+    const resumo = () => {
+      /* média = 50%, curta = 30%: questões espalhadas pela tarefa inteira, para manter todos os tipos */
+      const pags = espalha(base(), op.tam), n = pags.length, mapa = el('div', 'mapa');
+      for (let i = 0; i < n; i += 10) { if (i) mapa.appendChild(el('span', 'pz', '☕')); mapa.appendChild(el('span', 'grupo-p', '<i></i>'.repeat(Math.min(10, n - i)))); }
+      info.innerHTML = ''; info.append(...[el('div', 'q menor', n ? `Hoje: ${n} questões` + (n > 10 ? ' · pausa ☕ a cada 10' : '') : 'Esta atividade precisa do lápis digital.'), mapa].filter(Boolean));
+      comeca.disabled = !n; return pags;
+    };
+    const inicia = () => {
+      const pags = resumo(); if (!pags.length) return;
+      quemFaz = user ? op.quem : null; const teste = quemFaz === 'adulto';
+      const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, lapis: op.lapis, traco: t.paginas.some(precisaLapis) ? op.traco : undefined, tam: op.tam, quem: quemFaz || 'rafael', inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
+      if (teste) s.teste = 1; else sessoes.push(s);
+      S = s; salvar(s); falar(`Vamos lá! São ${pags.length} questões.`); aula();
+    };
+    const comeca = btn(op.quem === 'adulto' ? 'Começar teste →' : 'Começar →', () => { if (!resumo().length) return; inicia(); }, 'big pri');
+    corpo.append(...[
+      el('h1', '', esc((nomes.n || {})[t.id] || t.grupo || t.nome)), (nomes.n || {})[t.id] ? el('div', 'sobre', esc(t.sub || '')) : t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
+      grupo('tam', 'Qual tamanho?', [['normal', '📚 Completa', () => `Completa: todas as ${base().length} questões.`], ['media', '⏱ Média', () => `Média: metade das questões, total de ${qtd(base().length, 'media')}.`], ['curta', '⚡ Curta', () => `Curta: 30% das questões, total de ${qtd(base().length, 'curta')}. Ideal para dias mais cansados.`]]),
+      grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
+      t.paginas.some(precisaLapis) ? grupo('lapis', 'Tem lápis digital?', [['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.'], ['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.']]) : null,
+      t.paginas.some(precisaLapis) ? grupo('traco', 'Como vai ser o traçado?', [['facil', '🙂 Fácil', 'Fácil: se a linha sair da faixa, some só o último traço.'], ['desafio', '🔥 Desafio', 'Desafio: a faixa fica mais fina e, se sair dela, apaga tudo e recomeça.']]) : null,
+      user ? grupo('quem', 'Quem vai fazer?', [['rafael', '👦 RAFA', 'RAFA: vale como registro. Guarda acertos, erros e estrelas.'], ['adulto', '🧪 TESTE', 'TESTE: para o adulto experimentar. Não grava registro nem conta estrelas.']]) : null,
+      info, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big')].filter(Boolean));
+    resumo();
+    const sc = el('div', 'scroll'); sc.appendChild(corpo); tela(sc);
+  }
+  /* primeira atividade de cada login: quem vai fazer? RAFAEL conta como registro; o adulto conta como teste */
+  function perguntaQuem(depois, voltar) {
+    const NOME = primeiroNome().toUpperCase();
+    const opc = (rotulo, expl, q, cls) => { const w = el('div', 'quem-op'); w.append(btn(rotulo, () => { quemFaz = q; depois(); }, 'big ' + (cls || '')), el('div', 'quem-expl', expl)); return w; };
+    pagina(el('h1', '', 'Quem vai fazer a atividade?'), el('div', 'q menor', `Quem vai fazer a atividade é <b>${esc(NOME)}</b> ou <b>RAFAEL</b>?`),
+      opc('RAFAEL', 'Com a opção <b>RAFAEL</b> conta como registro: guarda os acertos, os erros e as estrelas.', 'rafael', 'pri'),
+      opc(esc(NOME), `<b>${esc(NOME)}</b> &gt; Conta como teste, não registra os acertos/erros.`, 'adulto'),
+      voltar ? btn('← Voltar', voltar, 'ghost') : null);
+  }
+  function pausa(depois) {
+    const ideias = ['Estique os braços para cima', 'Gire os ombros devagar', 'Levante e dê 5 pulinhos', 'Aperte as mãos e solte', 'Beba um pouco de água'];
+    const ideia = ideias[Math.floor(Math.random() * ideias.length)];
+    pagina(el('h1', '', '☕ Pausa'), el('div', 'q', 'Respire com a bolinha'), el('div', 'respira', '<span></span>'), el('div', 'q menor', 'Cresce: puxe o ar · Diminui: solte o ar'), el('div', 'q menor', ideia), btn('Continuar a tarefa →', depois, 'big pri'));
+    falar('Hora da pausa. Respire com a bolinha. ' + ideia);
+  }
+  const FRASES = ['Parabéns!', 'Mandou bem!', 'Isso aí!', 'Muito bem!', 'Show!', 'Arrasou!'];
+  /* acerto: primeiro fala a resposta, depois o parabéns; só então segue */
+  function festa(wrap, numero, depois) {
+    const k0 = cfg.festa || 0; cfg.festa = k0 + 1; salvaCfg();
+    /* só aparecem figurinhas que ele já ganhou, sempre no modo normal (sem efeito de rara: saía quebrado, pedido do Tulio 14/12); sem nenhuma ainda, sorteia qualquer uma */
+    const minhas = posicoes(figs().tem).map(i => ({ i, t: null }));
+    const esc2 = minhas.length ? minhas[Math.floor(Math.random() * minhas.length)] : { i: Math.floor(Math.random() * Math.max(1, MASCOTES.total)), t: null };
+    const k = esc2.i;
+    const frase = FRASES[k0 % FRASES.length];
+    const o = el('div', 'festa', `<div class="cena"><svg class="estrela" viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z" fill="#FBE7A6" stroke="#121212" stroke-width="4" stroke-linejoin="round"/></svg><div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : ''}<span>${frase}</span></div></div>`);
+    o.dataset.tip = 'Toque para continuar';
+    let foi = false, t0 = Date.now(), tm;
+    const segue = () => { if (foi) return; foi = true; clearTimeout(tm); depois(); };
+    const MIN = 6800; /* a comemoração dura uns 5 s a mais; o botão Próximo fecha antes */
+    o.onclick = segue; o.appendChild(btn('Próximo →', e => { if (e && e.stopPropagation) e.stopPropagation(); segue(); }, 'pri proximo-festa', 'Fechar e ir para a próxima')); wrap.appendChild(o);
+    if (diverte()) setTimeout(() => { const b = o.querySelector('.balao b'); if (b) b.classList.add('brilha'); explosaoDe(b || o.querySelector('.estrela')); }, 420);
+    if (cfg.calmo || !window.speechSynthesis) { tm = setTimeout(segue, MIN); return; }
+    const fim = () => { const resto = Math.max(400, MIN - (Date.now() - t0)); clearTimeout(tm); tm = setTimeout(segue, resto); };
+    falar((numero != null ? [].concat(numero).map(x => temLetra(x) ? fala(x) : extenso(x)).join(', ') + '! ' : '') + frase, fim);
+    tm = setTimeout(segue, 12000);
+  }
+
+  let ferramenta = 'seta';
+  function aula() {
+    const t = tarefaS(S), i = S.at, pg = t.paginas[i], P = S.pg[i] || (S.pg[i] = { a: {}, d: [], s: 0 });
+    const prova = S.modo === 'prova';
+    if (!P.o) P.o = innerHeight > innerWidth ? 'r' : 'p';
+    const retrato = P.o === 'r', W = retrato ? 600 : 1000; let H;
+    const escreve = ['sum', 'problem', 'du', 'money', 'dictation', 'extenso', 'seq', 'escreve'].includes(pg.tipo);
+    const desenha = precisaLapis(pg); ferramenta = desenha ? 'lapis' : 'seta';
+
+    const wrap = el('div', 'aula'), top = el('div', 'top'), area = el('div', 'area'), stage = el('div', 'stage'), tools = el('div', 'tools');
+    const relogio = el('b', 'num', tempo(P.s)); relogio.dataset.tip = 'Tempo nesta questão';
+    const N = t.paginas.length, marcas = Array.from({ length: Math.floor((N - 1) / 10) }, (_, j) => `<s style="left:${(j + 1) * 10 / N * 100}%"></s>`).join('');
+    top.append(btn('✕', () => { salvar(S); enviaTeste(S); inicio(); }, 'icon', S.teste ? 'Sair do teste' : 'Sair (o que foi feito fica guardado)'), btn('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>', () => {
+        /* cancelar a tarefa e apagar o registro: pergunta 2 vezes */
+        if (!confirm('Cancelar esta tarefa e APAGAR o registro dela?')) return;
+        if (!confirm('Tem certeza? O que ele fez nesta tarefa será apagado e não dá para desfazer.')) return;
+        if (!S.teste) { S.apagada = 1; salvar(S); } const antes = S; S = null; inicio(); void antes;
+      }, 'icon lixo', 'Cancelar a tarefa e apagar o registro'), el('span', 'conta', `${i + 1} de ${N}<small>${N - i - 1 ? 'faltam ' + (N - i - 1) : 'última!'}</small>`), el('div', 'bar', `<i style="width:${(i + 1) / N * 100}%"></i>${marcas}`), el('span', 'modo', (S.teste ? '🧪 Teste · ' : '') + (prova ? '📝 Prova' : '📘 Aula')), relogio);
+    if (!prova && (S.dobro || pg.dobro)) { const x2 = el('span', 'x2-selo', 'X2'); x2.dataset.tip = pg.dobro ? 'Palavras cruzadas: cada uma vale o dobro de estrelas' : 'Estrelas em dobro até errar uma'; top.insertBefore(x2, relogio); }
+    const cv = el('canvas');
+
+    let campoAtivo = null, ocupado = false;
+    let pendC = -1; const dv = !prova && diverte() && pg.op !== '−' && (pg.tipo === 'sum' || (pg.tipo === 'problem' && P.a.montou));
+    const limpaPend = () => { pendC = -1; stage.querySelectorAll('.cel.dois').forEach(x => x.classList.remove('dois')); };
+    const somaCol = c => { let carry = 0, sm = 0; for (let j = 0; j <= c; j++) { sm = (pg.tipo === 'problem' && P.a.montou ? pg.itens[0].map((_, q) => Number(P.a['o' + q])) : pg.itens[0]).reduce((a, n) => a + (Number(String(n).split('').reverse()[j]) || 0), 0) + carry; carry = Math.floor(sm / 10); } return sm; };
+    /* o 1 do "vai um" vira uma bolinha espacial que viaja até cima da dezena */
+    function voaVaiUm(de, col, dig) {
+      const alvoC = stage.querySelector(`[data-v="${col}"]`); if (!de || !alvoC) return;
+      const r0 = de.getBoundingClientRect(), r1 = alvoC.getBoundingClientRect(), x0 = r0.left + r0.width / 2, y0 = r0.top + r0.height / 2, x1 = r1.left + r1.width / 2, y1 = r1.top + r1.height / 2;
+      const bola = el('div', 'bola-espacial', '+' + esc(dig)); document.body.appendChild(bola); alvoC.textContent = ''; alvoC.classList.add('espera');
+      const an = bola.animate([{ transform: `translate(${x0}px,${y0}px) scale(1.5)`, offset: 0 }, { transform: `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) - 110}px) scale(1.1)`, offset: .5 }, { transform: `translate(${x1}px,${y1}px) scale(.75)`, offset: 1 }], { duration: 1200, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
+      const rastro = setInterval(() => { const r = bola.getBoundingClientRect(); estrelinhas(r.left + r.width / 2, r.top + r.height / 2, 1, 24, false); }, 90);
+      an.onfinish = () => { clearInterval(rastro); bola.remove(); alvoC.textContent = '+' + dig; alvoC.classList.remove('espera'); alvoC.classList.add('chegou'); somCola(); estrelinhas(x1, y1, 6, 40, false); };
+    }
+    const expande = k => { stage.querySelectorAll('.cel.largo').forEach(x => x.classList.remove('largo')); const m = /^s0c(\d)$/.exec(k || ''); if (!dv || !m) return; const c0 = Number(m[1]); if (c0 + 1 < stage.querySelectorAll('.ans.cel').length && somaCol(c0) >= 10) { const e = stage.querySelector(`[data-k="${k}"]`); if (e) e.classList.add('largo'); } };
+    const marca = k => { if (pendC >= 0 && k !== 's0c' + pendC) limpaPend(); expande(k); campoAtivo = k; stage.querySelectorAll('.ans').forEach(x => x.classList.toggle('sel', x.dataset.k === k)); };
+    const ir = n => { salvar(S); if (n >= N) { S.fim = S.fim || Date.now(); salvar(S); return fim(); } S.pausas = S.pausas || {}; if (n > i && n % 10 === 0 && !S.pausas[n]) { S.pausas[n] = 1; S.at = n; salvar(S); limpa(); limpa = () => {}; return pausa(aula); } S.at = n; aula(); };
+    const balanca = () => { const pgEl = stage.querySelector('.page'); pgEl.classList.remove('balanca'); void pgEl.offsetWidth; pgEl.classList.add('balanca'); };
+    const temResposta = () => {
+      const A = P.a, cheio = k => A[k] != null && A[k] !== '';
+      if (pg.tipo === 'sum') return cheio('s0');
+      if (pg.tipo === 'problem' && A.montou) return cheio('s0');
+      if (pg.tipo === 'problem' && !cheio('r')) return cheio('op') && pg.itens[0].every((_, j) => cheio('o' + j));
+      if (pg.tipo === 'problem' || pg.tipo === 'extenso') return cheio('r');
+      if (pg.tipo === 'du') return cheio('d0U') || cheio('d0D');
+      if (pg.tipo === 'money') return cheio('mU') || cheio('mD');
+      if (pg.tipo === 'dictation') return cheio('t0U') || cheio('t0D');
+      if (pg.tipo === 'seq') return lacunas(pg).every(j => cheio('q' + j + 'U') || cheio('q' + j + 'D'));
+      if (pg.tipo === 'choose') return A.c != null;
+      if (pg.tipo === 'hear') return A.h0 != null;
+      if (pg.tipo === 'link') return Object.keys(A).length > 0;
+      if (pg.tipo === 'paint') return Object.keys(A).some(k => A[k]);
+      if (pg.tipo === 'trace') return P.d.length > 0;
+      if (pg.tipo === 'letra') return A.c != null;
+      if (pg.tipo === 'escreve') return cheio('r');
+      if (pg.tipo === 'separa') return Object.keys(A).some(k => /^g\d/.test(k) && A[k]);
+      if (pg.tipo === 'cruzada') return Object.keys(celsCruz(pg).c).every(k => cheio(k));
+      if (pg.tipo === 'achaErro') return A.w != null && A.c != null;
+      return true;
+    };
+    const escrito = () => { const A = P.a; if (pg.tipo === 'letra') return [...pg.palavra].map((c, k) => k === pg.falta ? (A.c || '_') : c).join(''); if (pg.tipo === 'escreve') return String(A.r || '').toUpperCase(); if (pg.tipo === 'separa') return separada(pg, A); if (pg.tipo === 'cruzada') return pg.pl.map(p => escritaCruz(p, A)).join(' '); if (pg.tipo === 'achaErro') return trocada(pg, A); if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' && A.montou) return A.s0; if (pg.tipo === 'problem' && !A.r) return pg.itens[0].map((_, j) => A['o' + j] || '?').join(' ' + (A.op || '?') + ' '); if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; if (pg.tipo === 'seq') return lacunas(pg).map(j => (A['q' + j + 'D'] || '') + (A['q' + j + 'U'] || '') || '?').join(' '); const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
+    const acertou = () => {
+      P.ok = 1; P.feito = 1; ocupado = true; stage.querySelectorAll('.card.pick').forEach(c => c.classList.add('certa'));
+      /* combo (Tulio, 15/12): 5 acertos de primeira seguidos liga o X2; daí cada acerto vale 2 estrelas até ele errar.
+         Palavras cruzadas (pg.dobro) valem sempre o dobro. Só na Aula; no teste do adulto aparece, mas não conta estrela. */
+      let combo = false;
+      if (!prova) {
+        if (pg.dobro || S.dobro) { S.extras = (S.extras || 0) + 1; P.x2 = 1; }
+        if (!(P.erros || []).length) { S.seq = (S.seq || 0) + 1; if (S.seq >= 5 && !S.dobro) { S.dobro = 1; combo = true; } } else S.seq = 0;
+      }
+      salvar(S); if (prova) return ir(i + 1);
+      const segue = () => abrePacotes(() => ir(i + 1));
+      festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => combo ? anuncio(wrap, 'X2', '5 seguidas!<br>Agora você ganha o dobro de estrelas', 'Você acertou 5 seguidas! Agora você ganha o dobro de estrelas.', segue) : segue()); };
+    const errou = (e, v) => {
+      P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); S.seq = 0;
+      if (S.dobro && !prova) { S.dobro = 0; const xs = wrap.querySelector('.x2-selo'); if (xs && !pg.dobro) xs.remove(); setTimeout(() => avisoDiscreto('O dobro acabou. Acerte 5 seguidas para ganhar de novo!'), 700); }
+      salvar(S);
+      if (prova) { P.feito = 1; salvar(S); return ir(i + 1); }
+      if (pg.tipo === 'cruzada') { ui.ruins = {}; Object.entries(celsCruz(pg).c).forEach(([k, c]) => { if ((P.a[k] || '') !== c.l) ui.ruins[k] = 1; }); ui.muda(); }
+      if (pg.tipo === 'escreve') { ui.erro = true; ui.muda(); }
+      balanca(); somErro(); ocupado = true; const marcadas = [...stage.querySelectorAll('.card.pick')]; marcadas.forEach(c => c.classList.add('errada')); setTimeout(() => marcadas.forEach(c => c.classList.remove('errada')), 900);
+      setTimeout(() => { ocupado = false; if (escreve && pg.tipo !== 'escreve') { Object.keys(P.a).forEach(k => { if (P.a.montou && (k === 'montou' || /^o\d/.test(k))) return; delete P.a[k]; }); ui.muda(); const pr = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (pr) marca(pr.dataset.k); } desenhaNav(); }, 650);
+    };
+    /* Concluir: só aqui a resposta é conferida (evita chutar até acertar) */
+    const concluir = () => {
+      if (ocupado) return;
+      if (pg.tipo === 'trace') {
+        if (pg.modo === 'sem') {
+          const caixas = [...stage.querySelectorAll('.cxs')], r = cv.getBoundingClientRect(), por = caixas.map(() => []);
+          P.d.forEach(st => { if (st.e || st.p.length < 4) return; const pts = []; for (let j = 0; j < st.p.length; j += 2) pts.push([r.left + st.p[j] * r.width / cv.width, r.top + st.p[j + 1] * r.height / cv.height]);
+            const cx = pts.reduce((a, q) => a + q[0], 0) / pts.length, cy = pts.reduce((a, q) => a + q[1], 0) / pts.length, k = caixas.findIndex(c => { const b = c.getBoundingClientRect(); return cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom; }); if (k >= 0) por[k].push(pts); });
+          if (por.some(x => !x.length)) return balanca();
+          const res = por.map((sts, k) => parecido(sts, pg.itens[0], caixas[k].getBoundingClientRect()));
+          if (res.every(x => x.r === 'ok')) return acertou();
+          const inv = res.some(x => x.r === 'esp'); P.d.length = 0; P.tr = []; pintar(cv, P.d);
+          return errou('traço do ' + pg.itens[0], inv ? 'invertido' : 'muito diferente');
+        }
+        if (pg.modo === 'livre') { if (!P.d.length) return balanca(); P.feito = 1; salvar(S); return ir(i + 1); }
+        const total = stage.querySelectorAll('.alvo').length;
+        if ((P.tr || []).length >= total) return acertou();
+        if (!P.d.length) return balanca();
+        return errou('traço do ' + pg.itens.join(' '), 'não terminou');
+      }
+      if (pg.tipo === 'problem' && !P.a.montou && !(P.a.r != null && P.a.r !== '') && !P.a.op) { /* esqueceu a operação: só treme e avisa, não conta erro */
+        balanca(); const sbt = stage.querySelector('.sinal-btn'); if (sbt) { sbt.classList.add('pisca-op'); setTimeout(() => sbt.classList.remove('pisca-op'), 1600); avisa(sbt, 'Escolha a operação', 2600, true); } return;
+      }
+      if (!temResposta()) return balanca();
+      if (pg.tipo === 'problem' && !P.a.montou && !(P.a.r != null && P.a.r !== '')) {
+        const ord = pg.op === '−' ? x => x : x => x.sort((a, b) => a - b); /* na subtração a ordem importa: o maior em cima */
+        const certo = ord(pg.itens[0].map(Number)).join(','), feito = ord(pg.itens[0].map((_, j) => Number(P.a['o' + j]))).join(',');
+        if (certo !== feito || P.a.op !== (pg.op || '+')) return errou('montar a conta', escrito());
+        P.a.montou = 1; P.montou = (P.erros || []).filter(e => e.e === 'montar a conta').length ? 'depois' : 'de primeira'; delete P.h; salvar(S); somCola(); avisoDiscreto('✅ Conta montada! Agora resolva.'); return ir(i);
+      }
+      const r = corrige(pg, P.a);
+      if (r === true) acertou();
+      else if (pg.tipo === 'seq') { /* guarda a primeira lacuna errada: o relatório mostra, por ex., 80 → 90 */
+        const A = P.a, j = lacunas(pg).find(x => Number(String(A['q' + x + 'D'] || 0) + String(A['q' + x + 'U'] || 0)) !== pg.itens[0][x] || !A['q' + x + 'U']);
+        errou(pg.itens[0][j], (A['q' + j + 'D'] || '') + (A['q' + j + 'U'] || ''));
+      } else if (pg.tipo === 'cruzada') { const p = pg.pl.find(q => escritaCruz(q, P.a) !== q.w); errou(p.w, escritaCruz(p, P.a)); }
+      else if (pg.tipo === 'achaErro') errou(pg.certa, P.a.w !== pg.erro ? 'outra palavra' : trocada(pg, P.a));
+      else errou(resposta(pg) != null ? resposta(pg) : pg.t, escrito());
+    };
+    const digita = c => {
+      ui.erro = false;
+      if (pg.tipo === 'cruzada') { /* escreve na palavra escolhida e passa para a próxima caixinha */
+        if (ocupado || ui.sel == null) return; const p = pg.pl[ui.sel]; ui.ruins = ui.ruins || {}; delete ui.ruins[casaCruz(p, ui.pos)];
+        if (c === '⌫') { if (P.a[casaCruz(p, ui.pos)]) delete P.a[casaCruz(p, ui.pos)]; else if (ui.pos > 0) { ui.pos--; delete P.a[casaCruz(p, ui.pos)]; delete ui.ruins[casaCruz(p, ui.pos)]; } }
+        else { P.a[casaCruz(p, ui.pos)] = c; if (ui.pos < p.w.length - 1) ui.pos++; }
+        return ui.muda();
+      }
+      if (!campoAtivo || ocupado) return; const du = /[DU]$/.test(campoAtivo); let v = String(P.a[campoAtivo] || '');
+      const cm = /^s0c(\d)$/.exec(campoAtivo);
+      if (cm) {
+        const i0 = Number(cm[1]), L = stage.querySelectorAll('.ans.cel').length, put = (k, x) => { P.a[k] = x; const b = stage.querySelector(`[data-k="${k}"]`); if (b) b.textContent = x; };
+        if (c === '⌫') { if (v) put(campoAtivo, ''); else if (i0 > 0) { marca('s0c' + (i0 - 1)); put(campoAtivo, ''); } }
+        else if (dv && pendC === i0 && c !== '⌫') { // segundo algarismo: o primeiro vira "vai um" e sobe
+          const primeiro = P.a[campoAtivo], celEl = stage.querySelector(`[data-k="${campoAtivo}"]`); put(campoAtivo, c); limpaPend(); const kk = campoAtivo;
+          if (!pg.itens[0].some(n => String(n).length > i0 + 1)) { /* nenhum número tem algarismo na próxima casa: não precisa "subir um", vai direto no resultado */
+            put('s0c' + (i0 + 1), primeiro); if (i0 + 2 < L) marca('s0c' + (i0 + 2)); else marca('s0c' + i0);
+            let t2 = ''; for (let j = L - 1; j >= 0; j--) { const x = P.a['s0c' + j] || ''; if (x || t2) t2 += x || ' '; }
+            P.a.s0 = t2; salvar(S); return;
+          }
+          P.a['v' + (i0 + 1)] = primeiro; if (celEl) { celEl.classList.add('largo'); celEl.textContent = primeiro + c; }
+          setTimeout(() => { if (celEl) { celEl.textContent = c; celEl.classList.remove('largo'); } voaVaiUm(celEl, i0 + 1, primeiro); }, 550); if (i0 + 1 < L) marca('s0c' + (i0 + 1));
+        } else {
+          put(campoAtivo, c); const sz = somaCol(i0);
+          if (dv && sz >= 10 && c === String(Math.floor(sz / 10)) && i0 + 1 < L) { pendC = i0; const ce = stage.querySelector(`[data-k="${campoAtivo}"]`); if (ce) ce.classList.add('dois'); }
+          else if (i0 + 1 < L) marca('s0c' + (i0 + 1));
+        }
+        /* junta as casas no número (casas vazias à esquerda não contam) */
+        let txt = ''; for (let j = L - 1; j >= 0; j--) { const x = P.a['s0c' + j] || ''; if (x || txt) txt += x || ' '; }
+        P.a.s0 = txt; salvar(S); return;
+      }
+      if (c === '⌫' && du && campoAtivo.endsWith('U') && !v) { const d = campoAtivo.slice(0, -1) + 'D'; marca(d); P.a[d] = ''; const b = stage.querySelector(`[data-k="${d}"]`); if (b) b.textContent = ''; salvar(S); return; }
+      v = c === '⌫' ? v.slice(0, -1) : du ? c : (v + c).slice(0, pg.tipo === 'escreve' ? 14 : 4);
+      P.a[campoAtivo] = v; const b = stage.querySelector(`[data-k="${campoAtivo}"]`); if (b) b.textContent = v; salvar(S);
+      if (du && c !== '⌫' && campoAtivo.endsWith('D')) marca(campoAtivo.slice(0, -1) + 'U');
+      else if (pg.tipo === 'seq' && c !== '⌫' && campoAtivo.endsWith('U')) { const vz = lacunas(pg), j = vz.indexOf(Number(campoAtivo.slice(1, -1))); if (j >= 0 && j + 1 < vz.length) marca('q' + vz[j + 1] + 'D'); }
+    };
+    const ui = {
+      sel: pg.tipo === 'cruzada' ? 0 : null, pos: 0, erro: false, prova,
+      muda() { salvar(S); stage.querySelector('.page').replaceWith(conteudo(pg, P.a, retrato, ui)); marca(campoAtivo); if (ui.cabe) ui.cabe(); },
+      teclado(k) { marca(k); }
+    };
+    /* traçado: confere direção de cada traço */
+    const avaliaTraco = st => {
+      if (pg.tipo !== 'trace' || ['livre', 'sem'].includes(pg.modo) || ocupado || st.e) return;
+      const alvos = [...stage.querySelectorAll('.alvo')]; if (!alvos.length) return;
+      const r = cv.getBoundingClientRect(), pts = [];
+      for (let j = 0; j < st.p.length; j += 2) pts.push([r.left + st.p[j] * r.width / cv.width, r.top + st.p[j + 1] * r.height / cv.height]);
+      if (pts.length < 4) return;
+      let melhor = null;
+      alvos.forEach((path, idx) => {
+        const m = path.getScreenCTM(), L = path.getTotalLength(), am = [];
+        for (let k = 0; k <= 80; k++) { const q = path.getPointAtLength(L * k / 80), sp = new DOMPoint(q.x, q.y).matrixTransform(m); am.push([sp.x, sp.y, k / 80]); }
+        const xs = am.map(a => a[0]), ys = am.map(a => a[1]), diag = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 1;
+        let soma = 0; const ts = pts.map(p => { let b = 1e9, tt = 0; for (const a of am) { const d = Math.hypot(a[0] - p[0], a[1] - p[1]); if (d < b) { b = d; tt = a[2]; } } soma += b; return tt; });
+        const media = soma / pts.length / diag;
+        if (!melhor || media < melhor.media) melhor = { idx, media, ts };
+      });
+      if (melhor.media > .2) return;
+      const ts = melhor.ts, cob = Math.max(...ts) - Math.min(...ts); if (cob < .3) return;
+      let sobe = 0, desce = 0; for (let j = 1; j < ts.length; j++) { const d = ts[j] - ts[j - 1]; if (Math.abs(d) > .5) continue; if (d > 0) sobe += d; else desce -= d; }
+      if (desce > sobe * 1.3) { P.erros = P.erros || []; P.erros.push({ e: 'traço do ' + pg.itens.join(' '), v: 'ao contrário', t: Date.now() }); balanca(); setTimeout(() => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, 650); return; }
+      if (cob < .55) return;
+      P.tr = P.tr || []; const nova = !P.tr.includes(melhor.idx); if (nova) P.tr.push(melhor.idx); salvar(S);
+      if (nova && diverte()) { const fim = pts[pts.length - 1]; estrelinhas(fim[0], fim[1], P.tr.length >= alvos.length ? 26 : 10, P.tr.length >= alvos.length ? 140 : 70, true); }
+    };
+    /* área obrigatória: se a linha sair da faixa cinza, treme e volta ao começo */
+    let cache = null;
+    const vigia = st => {
+      if (pg.tipo !== 'trace' || ['livre', 'sem'].includes(pg.modo) || ocupado) return true;
+      if (!cache || cache.st !== st) {
+        cache = { st, alvos: [...stage.querySelectorAll('.alvo')].map(path => { const m = path.getScreenCTM(), L = path.getTotalLength(), sc = Math.hypot(m.a, m.b), pts = []; for (let k = 0; k <= 160; k++) { const q = path.getPointAtLength(L * k / 160), sp = new DOMPoint(q.x, q.y).matrixTransform(m); pts.push([sp.x, sp.y]); } return { pts, tol: Number(path.dataset.faixa) / 2 * sc * (S.traco === 'desafio' ? .55 : .85) + 2 }; }) };
+        if (!cache.alvos.length) return true;
+      }
+      const r = cv.getBoundingClientRect(), n = st.p.length, x = r.left + st.p[n - 2] * r.width / cv.width, y = r.top + st.p[n - 1] * r.height / cv.height;
+      if (cache.alvos.some(a => a.pts.some(p => Math.hypot(p[0] - x, p[1] - y) <= a.tol))) { if (diverte()) brilhoEm(x, y); return true; }
+      P.erros = P.erros || []; P.erros.push({ e: 'traço do ' + pg.itens.join(' '), v: 'saiu da linha', t: Date.now() }); balanca();
+      /* Fácil: some só o último traço (ligaDesenho já tira). Desafio: apaga tudo e recomeça. */
+      if (S.traco === 'desafio') setTimeout(() => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, 0); else setTimeout(() => { salvar(S); }, 0);
+      return false;
+    };
+    let pad = null;
+    if (pg.tipo === 'escreve' || pg.tipo === 'cruzada') { /* teclado reduzido: só as letras da tarefa, na ordem do teclado normal */
+      pad = el('div', 'pad letras'); ['QWERTYUIOP', 'ASDFGHJKLÇ', 'ZXCVBNMÉ'].forEach(lin => { const fila = lin.split('').filter(c => pg.teclas.includes(c)); if (!fila.length) return; const row = el('div', 'fila'); fila.forEach(c => row.appendChild(btn(c, () => digita(c)))); pad.appendChild(row); });
+      pad.appendChild(btn('⌫ Apagar', () => digita('⌫'), 'apaga', 'Apaga a última letra'));
+    } else if (escreve) { pad = el('div', 'pad'); '1234567890'.split('').forEach(c => pad.appendChild(btn(c, () => digita(c)))); pad.appendChild(btn('⌫ Apagar', () => digita('⌫'), 'apaga', 'Apaga o último número')); }
+    area.appendChild(stage);
+    const ico = { seta: '<svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg>', lapis: '<svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>', borracha: '<svg viewBox="0 0 24 24"><path d="M3 15l10-10 8 8-7 7H8zM8 10l8 8M14 20h7"/></svg>' };
+    const fs = {};
+    const usa = f => { ferramenta = f; stage.classList.toggle('seta', f === 'seta'); for (const k in fs) fs[k].classList.toggle('on', k === f); };
+    if (desenha) {
+    [['seta', 'Seta', 'Seta: tocar e escolher'], ['lapis', 'Lápis', 'Lápis: escrever e desenhar'], ['borracha', 'Borracha', 'Borracha: apagar um pedaço']].forEach(([f, l, d]) => { fs[f] = btn(ico[f] + `<small>${l}</small>`, () => usa(f), '', d); tools.appendChild(fs[f]); });
+    tools.appendChild(btn('<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg><small>Limpar</small>', () => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, '', 'Apagar todo o desenho desta questão'));
+    }
+    /* material dourado: mostra os números da conta em barras e bolinhas */
+    const nums = pg.tipo === 'sum' || pg.tipo === 'problem' ? pg.itens[0] : null;
+    if (nums && nums.every(x => x < 100)) {
+      let painel = null;
+      tools.appendChild(btn('<svg viewBox="0 0 24 24"><rect x="4" y="3" width="5" height="18"/><circle cx="16.5" cy="16.5" r="3.5"/></svg><small>Blocos</small>', () => {
+        if (painel) { painel.remove(); painel = null; return; }
+        painel = el('div', 'blocos', nums.map(x => `<div><b>${cor(x)}</b>${blocos(x, retrato ? 100 : 150)}</div>`).join('') + '<small>Barra azul = 10 · bolinha vermelha = 1 · toque para fechar</small>');
+        painel.onclick = () => { painel.remove(); painel = null; }; area.appendChild(painel);
+      }, '', 'Mostrar a conta com barras (dezenas) e bolinhas (unidades)'));
+    }
+    const nav = el('div', 'tools nav');
+    const desenhaNav = () => {
+      nav.innerHTML = '';
+      const volta = btn('←', () => ir(i - 1), 'icon', 'Questão anterior'); volta.disabled = !i;
+      const segue = btn('→', () => ir(i + 1), 'icon', 'Próxima (só depois de concluir esta)'); segue.disabled = !P.feito;
+      const etapa1 = pg.tipo === 'problem' && !P.a.montou && !(P.a.r != null && P.a.r !== '');
+      nav.append(volta, btn(etapa1 ? 'Continuar →' : i + 1 === N ? '✓ Concluir e terminar' : '✓ Concluir', concluir, 'ok', etapa1 ? 'Conferir a conta montada e ir para a próxima parte' : 'Conferir a resposta'), segue);
+      /* na aula, depois de 3 tentativas, o adulto pode deixar pular (conta como erro) */
+      if (!prova && !P.feito && (P.erros || []).length >= 3) nav.appendChild(btn('Pular', () => { P.feito = 1; P.pulou = 1; S.seq = 0; S.dobro = 0; salvar(S); ir(i + 1); }, 'ghost', 'Pular esta questão (conta como erro)'));
+    };
+    desenhaNav();
+    const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve icon', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
+    wrap.append(...[top, tit, area, pad, tools, nav].filter(Boolean)); tela(wrap);
+    if (!P.h) P.h = Math.round(pg.img ? (retrato ? 1000 : 580) : pg.tipo === 'cruzada' ? (retrato ? 940 : 620) : pg.tipo === 'achaErro' ? (retrato ? 1000 : 640) : Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : pg.escrito ? 120 * pg.itens[0].length + 140 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
+    H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
+    stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }, vigia); usa(ferramenta);
+    const primeiro = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (primeiro) marca(primeiro.dataset.k);
+    /* palavras cruzadas: no começo, avisa na tela e na voz que cada uma vale o dobro de estrelas */
+    if (pg.dobro && !prova && !S.avisoDobro) { S.avisoDobro = 1; salvar(S); anuncio(wrap, 'X2', 'Palavras cruzadas!<br>Cada uma vale o dobro de estrelas', 'Nas palavras cruzadas, você vai ganhar o dobro de estrelas por cada questão!'); }
+
+    const ajusta = () => { const k = Math.min((area.clientWidth - 8) / W, (area.clientHeight - 4) / H); stage.style.transform = `scale(${k})`; stage.style.left = (area.clientWidth - W * k) / 2 + 'px'; stage.style.top = (area.clientHeight - H * k) / 2 + 'px'; };
+    ajusta();
+    /* nada pode ficar cortado (pedido do Tulio, 15/12): mede o conteúdo e, se passar da altura, aumenta o quadro; o ajusta() reduz tudo para caber na tela */
+    const cabe = () => { const pe = stage.querySelector('.page'); if (!pe) return; const jc = pe.style.justifyContent; pe.style.justifyContent = 'flex-start'; const nh = pe.scrollHeight; pe.style.justifyContent = jc;
+      if (nh > H + 1) { H = P.h = Math.ceil(nh) + 16; stage.style.height = H + 'px'; cv.height = H; pintar(cv, P.d); ajusta(); } };
+    cabe(); requestAnimationFrame(cabe); ui.cabe = cabe;
+    const tecla = e => { if (sugAberta) return; if (['escreve', 'cruzada'].includes(pg.tipo) && e.key.length === 1 && pg.teclas.includes(e.key.toUpperCase())) digita(e.key.toUpperCase()); else if (!['escreve', 'cruzada', 'achaErro', 'letra', 'separa'].includes(pg.tipo) && /^\d$/.test(e.key)) digita(e.key); else if (e.key === 'Backspace') digita('⌫'); else if (e.key === 'Enter') concluir(); };
+    let ult = Date.now(), n = 0;
+    const timer = setInterval(() => { const a = Date.now(); if (!document.hidden && !pausado) P.s += (a - ult) / 1000; ult = a; relogio.textContent = tempo(P.s); if (++n % 10 === 0) { S.updated = a; persist(); } }, 1000);
+    addEventListener('resize', ajusta); addEventListener('keydown', tecla);
+    limpa = () => { clearInterval(timer); if (!document.hidden && !pausado) P.s += (Date.now() - ult) / 1000; removeEventListener('resize', ajusta); removeEventListener('keydown', tecla); persist(); };
+  }
+  /* o que o botão 🔊 lê: a pergunta, nunca a resposta */
+  function leitura(pg) {
+    if (pg.tipo === 'sum') return pg.itens[0].map(extenso).join(pg.op === '−' ? ' menos ' : ' mais ');
+    if (pg.tipo === 'problem') return pg.q;
+    if (pg.tipo === 'extenso') return pg.palavra;
+    if (pg.tipo === 'choose') return pg.itens[0].q;
+    if (pg.tipo === 'hear' || pg.tipo === 'dictation') return extenso(pg.tipo === 'hear' ? pg.itens[0].ok : pg.itens[0]);
+    if (pg.tipo === 'paint') return pg.t + '. O número é ' + extenso(pg.itens[0]);
+    if (pg.tipo === 'trace') return pg.t + '. ' + pg.itens.map(x => extenso(Number(x))).join(', ');
+    if (pg.tipo === 'letra' || pg.tipo === 'escreve') return fala(pg.palavra);
+    if (pg.tipo === 'separa') return 'Separe as palavras: ' + fala(pg.frase);
+    if (pg.tipo === 'cruzada') return 'Palavras cruzadas. Toque numa figura ou numa palavra e escreva.';
+    if (pg.tipo === 'achaErro') return 'Uma palavra está errada. Toque na letra errada e escolha a letra certa.';
+    if (pg.tipo === 'seq') return (pg.dir < 0 ? 'Conte para trás, de 10 em 10. ' : 'Conte de 10 em 10. ') + pg.itens[0].map((v, j) => lacunas(pg).includes(j) ? 'qual?' : extenso(v)).join(', ');
+    return pg.t;
+  }
+
+  function fim() {
+    const s = S, ganhou = s.pg.filter(p => p.ok).length + (s.extras || 0);
+    if (s.teste) { s.terminou = 1; enviaTeste(s); return pagina(el('h1', '', '🧪 Teste terminado'), el('div', 'q menor', `${s.pg.filter(p => p.ok).length} acertos. Não entrou nos registros do Rafa e nenhuma estrela foi contada.`), btn('Voltar ao começo', inicio, 'big pri')); }
+    /* na prova os pacotinhos ficam para o fim; depois vem o convite para colar */
+    abrePacotes(() => {
+      const pend = paraColar().length;
+      pagina(el('h1', '', '⭐'), el('div', 'q', `Parabéns!<br>Você terminou!<br>Ganhou ${ganhou} estrelas`),
+        pend ? btn(`📒 Colar no álbum<small>${pend === 1 ? 'Você tem 1 figurinha nova' : `Você tem ${pend} figurinhas novas`}</small>`, () => album(), 'big pri') : btn('📒 Ver meu álbum', () => album(), 'big estrelas'),
+        btn('Voltar ao começo', inicio, 'big'), segura('Relatório (adulto, segure)', () => relatorio(s)));
+      if (!cfg.calmo) falar(`Parabéns! Você terminou! Ganhou ${ganhou} estrelas.` + (pend ? ' Agora cole sua figurinha nova no álbum!' : ''));
+    });
+  }
+
+  /* ---------- área do adulto ---------- */
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+  const dataC = d => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const barra = (ok, no, outro) => { const t = ok + no + (outro || 0) || 1; return `<div class="mbar" data-tip="${ok} acertos · ${no} erros"><i class="ok" style="width:${ok / t * 100}%"></i><i class="no" style="width:${no / t * 100}%"></i></div>`; };
+  const kpi = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+  const rotModo = s => [s.modo ? (s.modo === 'prova' ? '📝 Prova' : '📘 Aula') : '', s.lapis ? (s.lapis === 'sim' ? '✏️ Com lápis' : '👆 Sem lápis') : '', s.tam === 'curta' ? '⚡ Curta' : s.tam === 'media' ? '⏱ Média' : '', s.traco === 'desafio' ? '🔥 Desafio' : ''].filter(Boolean).map(x => `<span class="tag">${x}</span>`).join('');
+  /* junta tudo: por tipo de questão, por número, padrões de erro */
+  function analisa(lista) {
+    const tipos = {}, nums = {}, pads = {}, trocas = {};
+    lista.forEach((s, si) => {
+      const t = tarefaS(s); if (!t) return;
+      s.pg.forEach((p, i) => {
+        const pg = t.paginas[i], r = resultado(pg, p, s); if (!pg || !r || r === 'pend') return;
+        const ty = tipoDe(pg), x = tipos[ty] = tipos[ty] || { ok: 0, no: 0, ses: {} }, xs = x.ses[si] = x.ses[si] || { ok: 0, q: 0, d: s.inicio, s };
+        x[r === 'ok' ? 'ok' : 'no']++; xs.q++; if (r === 'ok') xs.ok++;
+        const n = alvo(pg); if (n != null) { const y = nums[n] = nums[n] || { ok: 0, no: 0, tempo: 0, ses: {}, qs: [] }, ys = y.ses[si] = y.ses[si] || { ok: 0, q: 0, d: s.inicio, tempo: 0, s }; y[r === 'ok' ? 'ok' : 'no']++; y.tempo += p.s; ys.tempo += p.s; ys.q++; if (r === 'ok') ys.ok++; y.qs.push({ s, i, r, pg, p }); }
+        (p.erros || []).forEach(e => {
+          const k = invertidaOk(pg, s, e.v) ? 'Soma escrita ao contrário (contada como certa)' : padrao(e.e, e.v), z = pads[k] = pads[k] || { n: 0, ex: {} }; z.n++; const ek = `${e.e} → ${e.v}`, ex = z.ex[ek] = z.ex[ek] || { n: 0, ult: 0, onde: {} }; ex.n++; ex.ult = Math.max(ex.ult, e.t || s.inicio); ex.onde[t.nome] = 1; z.ult = Math.max(z.ult || 0, ex.ult);
+          if (typeof e.e === 'number') { const tk = e.e + '→' + e.v; trocas[tk] = trocas[tk] || { e: e.e, v: e.v, n: 0, ult: 0 }; trocas[tk].n++; trocas[tk].ult = Math.max(trocas[tk].ult, e.t || 0); }
+        });
+      });
+    });
+    return { tipos, nums, pads, trocas };
+  }
+  /* tendência: compara a última sessão com a média das anteriores */
+  /* tendência: acerto da última vez menos a média do acerto das vezes anteriores (cada vez = um registro), em %; até 4% = estável */
+  const tendencia = ses => {
+    const ss = Object.values(ses).sort((a, b) => a.d - b.d); if (ss.length < 2) return '<span class="leg" data-tip="Só aparece quando há 2 ou mais registros deste tipo">–</span>';
+    const v = ss.map(x => x.ok / x.q), ult = v[v.length - 1], ant = v.slice(0, -1).reduce((a, b) => a + b, 0) / (v.length - 1), d = Math.round((ult - ant) * 100);
+    const tip = `Última vez (${dataC(ss[ss.length - 1].d)}): ${Math.round(ult * 100)}% de acerto. Média das ${v.length - 1} ${v.length - 1 > 1 ? 'vezes anteriores' : 'vez anterior'}: ${Math.round(ant * 100)}%. Diferença: ${d > 0 ? '+' : ''}${d}%. Estável = diferença de até 4%.`;
+    return d > 4 ? `<span class="sobe" data-tip="${tip}">▲ +${d}%</span>` : d < -4 ? `<span class="desce" data-tip="${tip}">▼ ${d}%</span>` : `<span class="igual" data-tip="${tip}">= estável</span>`;
+  };
+  const dataH = d => new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const dicaSes = x => `${dataH(x.d)} · ${x.ok}/${x.q} certas (${Math.round(x.ok / x.q * 100)}%)` + (x.s ? ` · ${(tarefaS(x.s) || {}).nome || ''}` : '');
+  const linhaEvolVelha = ses => { const ss = Object.values(ses).sort((a, b) => a.d - b.d), pc = ss.map(x => x.ok / x.q), w = 160, h = 36, dx = ss.length > 1 ? (w - 12) / (ss.length - 1) : 0, pts = pc.map((v, j) => [6 + j * dx, h - 5 - v * (h - 10)]); return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><line x1="0" x2="${w}" y1="${h - 5}" y2="${h - 5}" stroke="#E9E9E5"/>${pts.length > 1 ? `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#121212" stroke-width="2"/>` : ''}${pts.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#121212"><title>${dataC(ss[j].d)}: ${Math.round(pc[j] * 100)}%</title></circle>`).join('')}</svg>`; };
+  /* gráfico de evolução: cada ponto é um registro; passar o mouse (ou tocar) mostra data, hora e acertos */
+  function grafico(ses, w, h, grande) {
+    const ss = Object.values(ses).sort((a, b) => a.d - b.d), pad = grande ? 36 : 6, top = grande ? 14 : 5, base = h - (grande ? 28 : 5);
+    const dx = ss.length > 1 ? (w - pad - (grande ? 16 : 6)) / (ss.length - 1) : 0, pts = ss.map((x, j) => [pad + j * dx, base - x.ok / x.q * (base - top)]);
+    let g = `<svg class="spark${grande ? ' grande' : ''}" viewBox="0 0 ${w} ${h}"${grande ? ` style="aspect-ratio:${w}/${h}"` : ` width="${w}" height="${h}"`}>`;
+    if (grande) [0, .5, 1].forEach(v => { const y = base - v * (base - top); g += `<line x1="${pad}" x2="${w - 6}" y1="${y}" y2="${y}" stroke="#E9E9E5"/><text x="${pad - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="#8A8A86">${v * 100}%</text>`; });
+    else g += `<line x1="0" x2="${w}" y1="${base}" y2="${base}" stroke="#E9E9E5"/>`;
+    if (pts.length > 1) g += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#121212" stroke-width="2"/>`;
+    pts.forEach((p, j) => {
+      const x = ss[j], cls = x.ok === x.q ? 'ok' : x.ok ? 'meio' : 'no';
+      g += `<g class="pt ${cls}" data-dica="${esc(dicaSes(x))}"><circle cx="${p[0]}" cy="${p[1]}" r="${grande ? 14 : 9}" fill="transparent"/><circle class="v" cx="${p[0]}" cy="${p[1]}" r="${grande ? 5 : 3}"/></g>`;
+      if (grande && (ss.length <= 8 || j % Math.ceil(ss.length / 8) === 0 || j === ss.length - 1)) g += `<text x="${p[0]}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#8A8A86">${dataC(x.d)}</text>`;
+    });
+    return g + '</svg>';
+  }
+  const linhaEvol = ses => grafico(ses, 160, 36);
+  /* seção que abre e fecha (lembra o estado) */
+  function secao(chave, titulo, leg, ...corpo) {
+    cfg.fechadas = cfg.fechadas || {};
+    /* dentro de Matemática e Português (chaves mat-… e por-…) cada bloco começa fechado, para não amontoar */
+    const fechada = () => chave in cfg.fechadas ? !!cfg.fechadas[chave] : /^(mat|por)-/.test(chave);
+    const p = el('div', 'panel secao' + (fechada() ? ' fechada' : ''));
+    const cab = btn(`<span><b>${titulo}</b></span><span class="chev" aria-hidden="true">${CHEV}</span>`, () => { cfg.fechadas[chave] = !fechada(); salvaCfg(); p.classList.toggle('fechada', !!cfg.fechadas[chave]); }, 'cab-sec', 'Abrir ou fechar esta parte');
+    const c = el('div', 'corpo-sec'); if (leg) c.appendChild(el('div', 'leg', leg)); c.append(...corpo.filter(Boolean));
+    p.append(cab, c); return p;
+  }
+  /* em que horas ele vai melhor: acertos e velocidade, por hora de início da atividade */
+  function painelHorario(lista, pref) {
+    const h = {};
+    lista.forEach(s => {
+      const t = tarefaS(s), c = conta(s, t), q = c.ok + c.no + c.meio; if (!q) return;
+      const seg = s.pg.reduce((a, p, i) => a + (resultado(t.paginas[i], p, s) ? p.s || 0 : 0), 0), H = new Date(s.inicio).getHours();
+      const x = h[H] = h[H] || { ok: 0, q: 0, t: 0, n: 0 }; x.ok += c.ok; x.q += q; x.t += seg; x.n++;
+    });
+    const horas = Object.keys(h).map(Number).sort((a, b) => a - b);
+    const corpo = [];
+    if (!horas.length) corpo.push(el('div', 'leg', 'Ainda não há registros para comparar.'));
+    else {
+      const ok = H => h[H].ok / h[H].q, vel = H => h[H].t / h[H].q, valido = horas.filter(H => h[H].q >= 5), base = valido.length ? valido : horas;
+      const melhor = base.reduce((a, b) => ok(b) > ok(a) ? b : a), rapido = base.reduce((a, b) => vel(b) < vel(a) ? b : a), maxT = Math.max(...horas.map(vel)) || 1;
+      const hh = H => String(H).padStart(2, '0') + 'h';
+      corpo.push(el('div', 'q menor', `🏆 Mais acertos: <b>${hh(melhor)}</b> (${pct(h[melhor].ok, h[melhor].q)}) · ⚡ Mais rápido: <b>${hh(rapido)}</b> (${Math.round(vel(rapido))} s por questão)` + (valido.length ? '' : '<br><small>Ainda poucos registros: o resultado pode mudar.</small>')));
+      corpo.push(el('div', 'tabela', `<table><tr><th>Hora</th><th>Acertos de primeira</th><th>Velocidade</th><th class="r">Questões</th></tr>${horas.map(H => `<tr><td class="n"><b>${hh(H)}</b></td><td>${barra(h[H].ok, h[H].q - h[H].ok)}<small>${pct(h[H].ok, h[H].q)}</small></td><td><div class="mbar" data-tip="${Math.round(vel(H))} s por questão"><i style="width:${Math.max(4, vel(H) / maxT * 100)}%;background:var(--v3-ceu)"></i></div><small>${Math.round(vel(H))} s/questão</small></td><td class="r">${h[H].q}</td></tr>`).join('')}</table>`));
+    }
+    return secao((pref || 'g-') + 'hora', 'Melhor hora do dia', 'Mostra em que horário ele acerta mais e responde mais rápido (hora em que a atividade começou). Barra azul menor = mais rápido. Só entram as respostas feitas pelo Rafa.', ...corpo);
+  }
+  let filtroNum = 'todos';
+  function painelAnalise(an, titulo, pref) {
+    const box = el('div', 'analise'), k = pref || (titulo ? 'r-' : 'g-');
+    const tipos = Object.entries(an.tipos).sort((a, b) => (a[1].ok / (a[1].ok + a[1].no)) - (b[1].ok / (b[1].ok + b[1].no)));
+    box.appendChild(secao(k + 'tipos', titulo || 'Por tipo de questão', 'Do que ele mais erra para o que mais acerta. Verde = acerto de primeira, vermelho = erro. Tendência = acerto da última vez menos a média das vezes anteriores, em %; até 4% é estável. Toque ou passe o mouse nos números para ver os detalhes.', el('div', 'tabela', tipos.length ? `<table><tr><th>Tipo</th><th>Acertos</th><th></th><th class="r">%</th><th>Tendência</th></tr>${tipos.map(([t, x]) => { const ss = Object.values(x.ses).sort((a, b) => b.d - a.d)[0]; return `<tr><td>${esc(t)}</td><td class="r num" data-tip="${x.ok} certas de primeira em ${x.ok + x.no} questões">${x.ok}/${x.ok + x.no}</td><td>${barra(x.ok, x.no)}</td><td class="r num">${pct(x.ok, x.ok + x.no)}</td><td>${tendencia(x.ses)}${ss ? `<span class="leg" data-tip="Última vez: ${esc(dicaSes(ss))}"> · última ${dataC(ss.d)}</span>` : ''}</td></tr>`; }).join('')}</table>` : '<div class="leg">Sem questões avaliadas ainda.</div>')));
+    const pads = Object.entries(an.pads).sort((a, b) => b[1].n - a[1].n);
+    box.appendChild(secao(k + 'pads', 'Onde está errando', 'Cada erro foi classificado pelo tipo de troca. Os exemplos mostram o que era → o que ele respondeu.', el('div', 'tabela', pads.length ? `<table><tr><th>Padrão</th><th class="r">Vezes</th><th>Exemplos</th></tr>${pads.map(([t, z]) => `<tr><td><b>${esc(t)}</b></td><td class="r num" data-tip="${z.n} ${z.n > 1 ? 'erros' : 'erro'} deste tipo · último ${dataH(z.ult)}">${z.n}</td><td><div class="pilulas">${Object.entries(z.ex).sort((a, b) => b[1].n - a[1].n).slice(0, 6).map(([e, c]) => `<span class="tag" data-tip="Era ${esc(e.split(' → ')[0])}, respondeu ${esc(e.split(' → ')[1] || 'em branco')} · ${c.n} ${c.n > 1 ? 'vezes' : 'vez'} · última ${dataH(c.ult)} · ${esc(Object.keys(c.onde).join(', '))}">${esc(e)}${c.n > 1 ? ` <b class="vezes">(x${c.n})</b>` : ''}</span>`).join('')}${Object.keys(z.ex).length > 6 ? `<span class="leg" data-tip="${esc(Object.keys(z.ex).slice(6).join(' · '))}">+${Object.keys(z.ex).length - 6}</span>` : ''}</div></td></tr>`).join('')}</table>` : '<div class="leg">Nenhum erro registrado.</div>')));
+    const todos = Object.keys(an.nums).map(Number).sort((a, b) => a - b);
+    if (todos.length) {
+      const trocasDe = n => Object.values(an.trocas).filter(x => x.e === n).sort((a, b) => b.n - a.n);
+      const nums = todos.filter(n => filtroNum === 'todos' || (filtroNum === 'erros' ? an.nums[n].no > 0 : an.nums[n].no === 0));
+      const filtro = el('div', 'seg filtro');
+      [['todos', 'Todos'], ['erros', 'Só com erros'], ['acertos', 'Só acertos']].forEach(([v, l]) => filtro.appendChild(btn(l, () => { filtroNum = v; const novo = painelAnalise(an, titulo, pref); box.replaceWith(novo); }, filtroNum === v ? 'on' : '', v === 'erros' ? 'Números em que ele errou alguma vez' : v === 'acertos' ? 'Números em que ele nunca errou' : 'Todos os números')));
+      const tab = el('div', 'tabela', nums.length ? `<table><tr><th>Número</th><th class="r">Acertos</th><th>Evolução</th><th>Confunde com</th><th class="r">Tempo</th><th></th></tr>${nums.map(n => { const x = an.nums[n], tr = trocasDe(n); return `<tr class="lin-num" data-n="${n}"><td class="n"><button type="button" class="btn-num" data-n="${n}" data-tip="Ver o ${n} em detalhe">${cor(n)}</button></td><td class="r num" data-tip="${x.ok} certas de primeira em ${x.ok + x.no} questões">${x.ok}/${x.ok + x.no} · ${pct(x.ok, x.ok + x.no)}</td><td>${linhaEvol(x.ses)}</td><td>${tr.length ? '<div class="pilulas">' + tr.slice(0, 3).map(z => `<span class="tag" data-tip="Era ${n}, escreveu ${esc(z.v || 'em branco')} · ${z.n} ${z.n > 1 ? 'vezes' : 'vez'}${z.ult ? ' · última ' + dataH(z.ult) : ''}">${/^\d+$/.test(String(z.v)) ? cor(z.v) : esc(z.v || 'em branco')}${z.n > 1 ? ` <b class="vezes">(x${z.n})</b>` : ''}</span>`).join('') + '</div>' : '<span class="leg">—</span>'}</td><td class="r num" data-tip="Tempo médio por questão com o ${n}">${tempo(x.tempo / (x.ok + x.no))}</td><td class="r"><button type="button" class="btn sm btn-det" data-tip="Ver o ${n} em detalhe: gráfico maior e questões">Detalhes ›</button></td></tr>`; }).join('')}</table>` : '<div class="leg">Nenhum número neste filtro.</div>');
+      tab.querySelectorAll('tr.lin-num').forEach(tr => tr.onclick = () => detalheNumero(Number(tr.dataset.n), an, titulo ? null : adulto));
+      box.appendChild(secao(k + 'nums', 'Por número', 'Quanto acerta cada número, a evolução registro a registro e com o que ele confunde. Toque na linha ou em "Detalhes" para ver o número em detalhe.', filtro, tab));
+    }
+    return box;
+  }
+  /* um número em detalhe: gráfico grande, cada registro e as questões (todas ou só as erradas) */
+  function detalheNumero(n, an, voltar, filtro) {
+    filtro = filtro || 'erros';
+    const GW = Math.max(300, Math.min(640, innerWidth - 90));
+    const x = an.nums[n], volta = voltar || (sessaoAberta ? () => relatorio(sessaoAberta) : adulto);
+    const regs = Object.values(x.ses).sort((a, b) => b.d - a.d);
+    const tab = el('div', 'tabela', `<table><tr><th>Data e hora</th><th>Tarefa</th><th class="r">Acertos</th><th class="r">Erros</th><th class="r">Tempo</th></tr>${regs.map(r => `<tr><td class="num">${dataH(r.d)}</td><td>${esc((tarefaS(r.s) || {}).nome || '')}</td><td class="r ok num">✓ ${r.ok}</td><td class="r no num">✗ ${r.q - r.ok}</td><td class="r num">${tempo(r.tempo / r.q)}</td></tr>`).join('')}</table>`);
+    const qs = x.qs.filter(q => filtro === 'todas' || q.r !== 'ok').sort((a, b) => b.s.inicio - a.s.inicio);
+    const seg = el('div', 'seg filtro');
+    [['erros', `Só onde errou (${x.qs.filter(q => q.r !== 'ok').length})`], ['todas', `Todas (${x.qs.length})`]].forEach(([v, l]) => seg.appendChild(btn(l, () => detalheNumero(n, an, voltar, v), filtro === v ? 'on' : '')));
+    const lista = el('div', 'qlista');
+    qs.forEach(q => {
+      const er = (q.p.erros || []).map(e => e.v), rot = q.r === 'ok' ? '✓ Acertou de primeira' : q.p.pulou ? '⤼ Pulou' : q.r === 'meio' ? '◐ Em parte' : q.p.ok ? '✓ Acertou depois de errar' : '✗ Errou';
+      const b = el('button', 'qitem r-' + q.r);
+      b.type = 'button'; b.dataset.tip = 'Abrir esta questão no registro completo';
+      b.innerHTML = `<span class="num">${dataH(q.s.inicio)}</span><span>${esc((tarefaS(q.s) || {}).nome || '')} · questão ${q.i + 1}<small>${esc(q.pg.t || tipoDe(q.pg))}</small></span><span class="res">${rot}</span><span class="tags">${er.length ? er.map(v => `<span class="tag" data-tip="Resposta errada">${/^\d+$/.test(String(v)) ? cor(v) : esc(v || 'em branco')}</span>`).join(' ') : ''}</span>`;
+      b.onclick = () => registro(q.s, Math.floor(q.i / 4), 'todas');
+      lista.appendChild(b);
+    });
+    if (!qs.length) lista.appendChild(el('div', 'leg', 'Nenhuma questão errada com este número. 🎉'));
+    const tr = Object.values(an.trocas).filter(z => z.e === n).sort((a, b) => b.n - a.n);
+    paginaAdt(btn('← Voltar', volta), el('div', 'panel', `<div class="sobre">Por número</div><h2 class="n-grande">${cor(n)}</h2><div class="kpis">${kpi(x.ok + '/' + (x.ok + x.no), 'certas de primeira')}${kpi(pct(x.ok, x.ok + x.no), 'aproveitamento')}${kpi(regs.length, regs.length > 1 ? 'registros' : 'registro')}${kpi(tempo(x.tempo / (x.ok + x.no)), 'tempo por questão')}</div>${tr.length ? '<div class="leg pilulas">Confunde com: ' + tr.map(z => `<span class="tag" data-tip="${z.n} ${z.n > 1 ? 'vezes' : 'vez'}${z.ult ? ' · última ' + dataH(z.ult) : ''}">${/^\d+$/.test(String(z.v)) ? cor(z.v) : esc(z.v || 'em branco')}${z.n > 1 ? ` <b class="vezes">(x${z.n})</b>` : ''}</span>`).join('') + '</div>' : ''}`),
+      el('div', 'panel', '<h3>Evolução</h3><div class="leg">Cada ponto é um registro. Verde = acertou tudo, amarelo = parte, vermelho = errou tudo. Passe o mouse ou toque no ponto para ver data, hora e acertos.</div>' + grafico(x.ses, GW, Math.round(GW * (GW < 500 ? .75 : .36)), true)),
+      secao('det-regs', 'Cada registro', '', tab),
+      el('div', 'panel', '<h3>Questões</h3>'), seg, lista, btn('← Voltar', volta));
+    const p = document.querySelectorAll('.panel'); p[p.length - 1].append(seg, lista);
+  }
+  function painelAtividades() {
+    const corpo = el('div', 'sug-lista', '<div class="leg">Carregando...</div>');
+    const sec = secao('g-atv', admin ? '📚 Sugestões de atividade' : '📚 Minhas ideias de atividade', admin ? 'Ideias que as pessoas mandaram, com os arquivos. Marque "Já virou atividade" quando transformar em tarefa.' : 'O que você sugeriu. O Tulio vê e transforma em atividade.', corpo);
+    const abre = async a => { const u = await sb.storage.from('aulas-anexos').createSignedUrl(a.path, 3600); if (u.error) return alert('Não consegui abrir: ' + u.error.message); window.open(u.data.signedUrl, '_blank'); };
+    const item = x => {
+      const c = el('div', 'sug-item' + (x.status === 'feita' ? ' feita' : ''));
+      c.innerHTML = `<div class="cab"><b>${esc(x.autor)}</b><span class="num">${dataH(x.criada_em)}</span><span class="tag">${x.status === 'feita' ? '✓ Já virou atividade' : 'Nova ideia'}</span></div><div class="txt">${esc(x.texto)}</div>${(x.contexto || {}).tarefa ? `<div class="leg">Matéria: ${esc(x.contexto.tarefa)}</div>` : ''}`;
+      const an = el('div', 'anexos'); (x.anexos || []).forEach(a => { const l = el('div', 'anexo', `<span>${/^video/.test(a.tipo) ? '🎬' : /^image/.test(a.tipo) ? '🖼' : '📄'}</span><b>${esc(a.nome)}</b><small>${tamTxt(a.tam || 0)}</small>`); l.appendChild(btn('Abrir', () => abre(a), 'sm', 'Abrir em outra aba')); an.appendChild(l); });
+      const ac = el('div', 'linha'), meu = x.user_id === user.id;
+      if (meu) ac.append(btn('✏️ Editar texto', async () => { const n = prompt('Editar a sugestão:', x.texto); if (n == null || !n.trim()) return; await sb.from('aulas_sugestoes').update({ texto: n.trim() }).eq('id', x.id); carrega(); }, 'sm'));
+      if (meu && !admin) ac.append(btn('Excluir', async () => { if (!confirm('Excluir esta sugestão e os arquivos?')) return; if ((x.anexos || []).length) await sb.storage.from('aulas-anexos').remove(x.anexos.map(a => a.path)); await sb.from('aulas_sugestoes').delete().eq('id', x.id); carrega(); }, 'sm danger'));
+      if (admin) {
+        if (x.status !== 'feita') ac.append(btn('✓ Já virou atividade', async () => { await sb.from('aulas_sugestoes').update({ status: 'feita', decidida_em: new Date().toISOString() }).eq('id', x.id); carrega(); }, 'sm pri'));
+        ac.append(btn('Apagar', async () => { if (!confirm('Apagar esta ideia e os arquivos?')) return; if ((x.anexos || []).length) await sb.storage.from('aulas-anexos').remove(x.anexos.map(a => a.path)); await sb.from('aulas_sugestoes').delete().eq('id', x.id); carrega(); }, 'sm danger'));
+      }
+      c.append(an, ac); return c;
+    };
+    const carrega = async () => {
+      const r = await sb.from('aulas_sugestoes').select('id,user_id,autor,texto,contexto,status,criada_em,anexos').eq('tipo', 'atividade').order('criada_em', { ascending: false }).limit(300);
+      corpo.innerHTML = '';
+      if (r.error) { corpo.appendChild(el('div', 'leg', 'Não consegui carregar: ' + r.error.message)); return; }
+      const novas = r.data.filter(x => x.status !== 'feita').length, t = sec.querySelector('.cab-sec b'); if (t) t.textContent = (admin ? '📚 Sugestões de atividade' : '📚 Minhas ideias de atividade') + (admin && novas ? ` (${novas} novas)` : '');
+      if (!r.data.length) corpo.appendChild(el('div', 'leg', 'Ainda não há ideias. Use "Sugerir atividade" dentro de cada matéria.'));
+      r.data.forEach(x => corpo.appendChild(item(x)));
+    };
+    carrega(); return sec;
+  }
+  /* testes dos adultos: só o administrador (Tulio) vê; o banco também só deixa o admin ler */
+  function painelTestes() {
+    const corpo = el('div', 'regs testes', '<div class="leg">Carregando...</div>');
+    const sec = secao('g-testes', '🧪 Testes dos adultos', 'Quem testou as tarefas no modo TESTE. Não entra nos relatórios do Rafa nem conta estrelas. Só você vê esta parte.', corpo);
+    const carrega = async () => {
+      const r = await sb.from('aulas_testes').select('id,autor,dados,criado_em').order('criado_em', { ascending: false }).limit(300);
+      corpo.innerHTML = '';
+      if (r.error) { corpo.appendChild(el('div', 'leg', 'Não consegui carregar os testes: ' + esc(r.error.message))); return; }
+      if (!r.data.length) { corpo.appendChild(el('div', 'leg', 'Nenhum teste ainda.')); return; }
+      corpo.innerHTML = '<div class="reg cab"><span>Data e hora</span><span class="r">Acertos</span><span class="r">Erros</span><span>Quem · tarefa</span><span></span></div>';
+      r.data.forEach(x => {
+        const s = x.dados || {}, t = tarefaS(s), c = t && s.pg ? conta(s, t) : { ok: 0, no: 0, meio: 0 }, resp = c.ok + c.no + c.meio, nm = t ? (t.grupo ? t.grupo + ' · ' : '') + t.nome : (s.nome || 'Tarefa');
+        const linha = el('div', 'reg');
+        linha.innerHTML = `<span class="num">${new Date(s.inicio || x.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span><span class="r ok num">✓ ${c.ok}</span><span class="r no num">✗ ${c.no + c.meio}</span><span class="tags"><span class="tag quem">${esc(x.autor || s.autor || '?')}</span> ${esc(nm)} <small>${resp} de ${(s.pg || []).length} respondidas${s.terminou ? '' : ' · parou no meio'}</small></span>`;
+        const ap = btn('Apagar', async () => { if (!confirm('Apagar este teste?')) return; await sb.from('aulas_testes').delete().eq('id', x.id); carrega(); }, 'sm danger');
+        linha.appendChild(ap); corpo.appendChild(linha);
+      });
+    };
+    carrega(); return sec;
+  }
+  /* visitas dos adultos: quem abriu o app, quando e por quanto tempo (só tempo com a tela aberta) */
+  const minutos = s => { const m = Math.round((s || 0) / 60); return (s || 0) < 60 ? 'menos de 1 min' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
+  function painelVisitas() {
+    const corpo = el('div', 'regs visitas', '<div class="leg">Carregando...</div>');
+    const sec = secao('g-visitas', '👥 Visitas dos adultos', 'Quem abriu o Aulinhas, quando e por quanto tempo ficou com o app na tela (tempo em outra aba ou com a tela apagada não conta). Mais de 10 min fora conta como outra visita. Começou a contar em 15/12. Só você vê esta parte.', corpo);
+    const carrega = async () => {
+      const r = await sb.from('aulas_visitas').select('id,autor,inicio,fim,segundos,aparelho').order('inicio', { ascending: false }).limit(500);
+      corpo.innerHTML = '';
+      if (r.error) { corpo.appendChild(el('div', 'leg', 'Não consegui carregar as visitas: ' + esc(r.error.message))); return; }
+      if (!r.data.length) { corpo.appendChild(el('div', 'leg', 'Nenhuma visita ainda.')); return; }
+      const por = {}; r.data.forEach(x => { const k = x.autor || '?'; const p = por[k] || (por[k] = { n: 0, seg: 0, ult: x.inicio }); p.n++; p.seg += x.segundos || 0; });
+      const res = el('div', 'vis-res');
+      Object.entries(por).sort((a, b) => b[1].seg - a[1].seg).forEach(([k, p]) => res.appendChild(el('div', 'vis-p', `<b>${esc(k)}</b><span class="num">${minutos(p.seg)}</span><small>${p.n} ${p.n === 1 ? 'visita' : 'visitas'} · última ${dataH(p.ult)}</small>`)));
+      corpo.appendChild(res);
+      corpo.appendChild(el('div', 'reg cab', '<span>Data</span><span>Hora</span><span class="r">Tempo</span><span>Quem · aparelho</span>'));
+      r.data.forEach(x => {
+        const d = new Date(x.inicio), fim = new Date(x.fim);
+        corpo.appendChild(el('div', 'reg', `<span class="num">${d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })}</span><span class="num">${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}–${fim.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span><span class="r num"><b>${minutos(x.segundos)}</b></span><span class="tags"><span class="tag quem">${esc(x.autor || '?')}</span> <small>${esc(x.aparelho || '')}</small></span>`));
+      });
+    };
+    carrega(); return sec;
+  }
+  function painelSugestoes() {
+    const corpo = el('div', 'sug-lista', '<div class="leg">Carregando...</div>');
+    const sec = secao('g-sug', admin ? '💡 Sugestões de melhoria' : '💡 Minhas sugestões', admin ? 'As de outras pessoas ficam em "Para aprovar" até você publicar no banco. As suas já entram direto no banco.' : 'O que você sugeriu. Quando o Tulio aprovar, entra no banco de sugestões.', corpo);
+    const rot = { pendente: 'Esperando aprovação', publicada: 'No banco de sugestões', recusada: 'Recusada' };
+    const decide = async (id, st) => { await sb.from('aulas_sugestoes').update({ status: st, decidida_em: new Date().toISOString() }).eq('id', id); carrega(); };
+    const item = x => {
+      const c = el('div', 'sug-item'), cx = x.contexto || {};
+      const onde = cx.tarefa ? esc(cx.tarefa) + (cx.questao ? ' · questão ' + cx.questao : '') : esc(cx.tela || '');
+      c.innerHTML = `<div class="cab"><b>${esc(x.autor)}</b><span class="num">${dataH(x.criada_em)}</span><span class="tag">${rot[x.status]}</span></div><div class="txt">${esc(x.texto)}</div>${onde ? `<div class="leg">${onde}${cx.quem ? ' · feito por ' + (cx.quem === 'rafael' ? 'Rafael' : 'adulto (teste)') : ''}</div>` : ''}`;
+      const acoes = el('div', 'linha'), img = el('div', 'sug-img');
+      acoes.append(btn('🖼 Ver o print', async () => {
+        if (img.firstChild) { img.innerHTML = ''; return; }
+        img.textContent = 'Carregando o print...';
+        const p = await sb.from('aulas_sugestoes').select('print').eq('id', x.id).single();
+        img.innerHTML = '';
+        if (p.data && typeof p.data.print === 'string' && p.data.print.startsWith('data:image/jpeg;base64,')) { const im = new Image(); im.src = p.data.print; im.alt = 'Print da tela'; img.appendChild(im); } else img.appendChild(el('span', 'leg', 'Sem print.'));
+      }, 'sm'));
+      if (admin) {
+        if (x.status !== 'publicada') acoes.append(btn('✓ Publicar no banco', () => decide(x.id, 'publicada'), 'sm pri'));
+        if (x.status === 'pendente') acoes.append(btn('✗ Recusar', () => decide(x.id, 'recusada'), 'sm'));
+        acoes.append(btn('Apagar', async () => { if (confirm('Apagar esta sugestão?')) { await sb.from('aulas_sugestoes').delete().eq('id', x.id); carrega(); } }, 'sm danger'));
+      }
+      c.append(acoes, img); return c;
+    };
+    const carrega = async () => {
+      const r = await sb.from('aulas_sugestoes').select('id,autor,texto,contexto,status,criada_em').eq('tipo', 'melhoria').order('criada_em', { ascending: false }).limit(300);
+      if (r.error) { corpo.innerHTML = '<div class="leg">Não consegui carregar as sugestões: ' + esc(r.error.message) + '</div>'; return; }
+      corpo.innerHTML = '';
+      const pend = r.data.filter(x => x.status === 'pendente').length, t = sec.querySelector('.cab-sec b');
+      if (t) t.textContent = (admin ? '💡 Sugestões de melhoria' : '💡 Minhas sugestões') + (admin && pend ? ` (${pend} para aprovar)` : '');
+      if (!r.data.length) corpo.appendChild(el('div', 'leg', 'Ainda não há sugestões. Toque no 💡 no canto da tela ou use Ctrl + Option + G.'));
+      [['pendente', admin ? 'Para aprovar' : 'Esperando aprovação'], ['publicada', 'Banco de sugestões'], ['recusada', 'Recusadas']].forEach(([st, titulo]) => {
+        const lista = r.data.filter(x => x.status === st); if (!lista.length) return;
+        corpo.appendChild(el('h4', '', `${titulo} (${lista.length})`)); lista.forEach(x => corpo.appendChild(item(x)));
+      });
+    };
+    carrega(); return sec;
+  }
+  const abertos = {};
+  function adulto() {
+    S = null;
+    if (user && verTodos && !outrosOk) carregaOutros().then(() => { if (outrosOk && document.body.classList.contains('adt') && document.querySelector('.kpis')) adulto(); });
+    const lista = (verTodos ? sessoes.concat(outros) : sessoes).filter(s => !s.apagada && tarefaS(s)).sort((a, b) => b.inicio - a.inicio);
+    const quem = el('div', 'seg quem');
+    if (user) quem.append(btn('Geral', async () => { await carregaOutros(); verTodos = true; adulto(); }, verTodos ? 'on' : '', 'Registros de todas as pessoas que usam o Aulinhas'), btn('Meus registros', () => { verTodos = false; adulto(); }, verTodos ? '' : 'on', 'Só o que foi feito com o meu login'));
+    const resumoDe = ls => { const tot = { ok: 0, no: 0, pend: 0, q: 0 };
+      ls.forEach(s => { const c = conta(s, tarefaS(s)); tot.ok += c.ok; tot.no += c.no + c.meio; tot.pend += c.pend; tot.q += c.ok + c.no + c.meio; });
+      return el('div', 'kpis', kpi(ls.length, 'atividades feitas') + kpi(tot.q, 'questões respondidas') + kpi(pct(tot.ok, tot.q), 'acerto de primeira') + kpi(tot.pend, 'aguardando sua avaliação')); };
+    const resumo = resumoDe(lista);
+    /* relatórios agrupados por tarefa: só as que já foram feitas; tocar abre os registros */
+    const tarefasDe = (lista, pref) => {
+    const porAtiv = el('div', 'lista-tarefas');
+    const grupos = [];
+    lista.forEach(s => { const t = tarefaS(s), nome = (nomes.n || {})[t.id] || (t.grupo ? t.grupo + ' · ' : '') + t.nome; let g = grupos.find(x => x.nome === nome); if (!g) grupos.push(g = { nome, ss: [] }); g.ss.push(s); });
+    const nota = c => { const q = c.ok + c.no + c.meio; return q ? (Math.round((c.ok + c.meio / 2) / q * 100) / 10).toLocaleString('pt-BR') : '–'; };
+    grupos.forEach(g => {
+      const cs = g.ss.map(s => conta(s, tarefaS(s))), sok = cs.reduce((a, c) => a + c.ok, 0), sno = cs.reduce((a, c) => a + c.no + c.meio, 0);
+      const cab = btn(`<span class="nm"><b>${esc(g.nome)}</b><small>${g.ss.length} ${g.ss.length > 1 ? 'registros' : 'registro'} · última ${dataC(g.ss[0].inicio)}</small></span><span class="ok num">✓ ${sok}</span><span class="no num">✗ ${sno}</span>${barra(sok, sno)}<span class="chev">${CHEV}</span>`, null, 'tarefa' + (abertos[g.nome] ? ' aberta' : ''), 'Ver os registros desta tarefa');
+      const regs = el('div', 'regs'); regs.hidden = !abertos[g.nome];
+      cab.onclick = () => { abertos[g.nome] = !abertos[g.nome]; regs.hidden = !abertos[g.nome]; cab.classList.toggle('aberta', !!abertos[g.nome]); };
+      regs.innerHTML = '<div class="reg cab"><span>Data e hora</span><span class="r">Acertos</span><span class="r">Erros</span><span class="r">Nota</span><span>Como foi</span></div>';
+      g.ss.forEach((s, j) => {
+        const c = cs[j], r = el('button', 'reg');
+        r.innerHTML = `<span class="num">${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span><span class="r ok num">✓ ${c.ok}</span><span class="r no num">✗ ${c.no + c.meio}</span><span class="r nota num">${nota(c)}</span><span class="tags">${verTodos ? `<span class="tag quem">${esc(s._dono ? s.autor || 'Outra pessoa' : 'Eu')}</span>` : ''}${rotModo(s)}${s.fim ? '' : '<span class="tag aviso">não terminou</span>'}${c.pend ? `<span class="tag">✏️ ${c.pend} para avaliar</span>` : ''}</span>`;
+        r.onclick = () => relatorio(s); regs.appendChild(r);
+      });
+      porAtiv.append(cab, regs);
+    });
+    if (!grupos.length) porAtiv.appendChild(el('div', 'leg', 'Ainda não há nenhuma tarefa feita.'));
+    return secao(pref + 'tarefas', 'Relatórios por tarefa', 'Toque numa tarefa para ver cada vez que ela foi feita. Nota de 0 a 10 = acertos de primeira sobre as questões respondidas.', porAtiv);
+    };
+    /* Matemática e Português separados (Tulio, 15/12); cada bloco de análise abre no chevron */
+    const ehPor = s => (tarefaS(s).paginas || []).some(pg => PT.includes(pg.tipo));
+    const materiaBloco = (m, titulo) => { const ls = lista.filter(s => (m === 'por') === ehPor(s));
+      if (!ls.length) return secao(m, titulo, 'Ainda não há nenhuma tarefa feita aqui.');
+      return secao(m, titulo, '', resumoDe(ls), tarefasDe(ls, m + '-'), painelAnalise(analisa(ls), null, m + '-'), painelHorario(ls, m + '-')); };
+    const login = el('div', 'panel');
+    if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
+    if (user) login.lastChild.append(btn('Sair da conta', async () => { persist(); await visTermina(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
+    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, materiaBloco('mat', '🔢 Matemática'), materiaBloco('por', '🔤 Português'), sb && user && admin ? painelTestes() : null, sb && user && admin ? painelVisitas() : null,
+      sb && user ? painelAtividades() : null, sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
+  }
+  /* impressão em preto e branco de uma tarefa inteira */
+  function imprimir(t) {
+    let pr = document.getElementById('print'); if (pr) pr.remove();
+    pr = el('div'); pr.id = 'print';
+    t.paginas.forEach((pg, i) => {
+      const escreve = ['sum', 'problem', 'du', 'money', 'dictation', 'extenso', 'seq'].includes(pg.tipo), W = 1000, H = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? 660 : escreve ? 540 : 560, 660));
+      const folha = el('div', 'folha', `<div class="ftit">${esc(t.grupo || '')} ${esc(t.nome)} · ${i + 1}/${t.paginas.length} · ${esc(pg.t)}</div>`);
+      const st = el('div', 'stage'); st.style.width = W + 'px'; st.style.height = H + 'px'; st.style.transform = `scale(${680 / W})`;
+      st.appendChild(conteudo(pg, {}, false, null)); const box = el('div', 'fbox'); box.style.height = H * 680 / W + 'px'; box.appendChild(st); folha.appendChild(box); pr.appendChild(folha);
+    });
+    document.body.appendChild(pr);
+    setTimeout(() => { print(); }, 300);
+    addEventListener('afterprint', () => pr.remove(), { once: true });
+  }
+  function escolheImpressao() {
+    pagina(el('h2', '', 'Imprimir tarefa (preto e branco)'), ...MATERIAS.flatMap(m => m.tarefas).map(t => btn(`${esc(t.grupo)} · ${esc(t.nome)} (${t.paginas.length} questões)`, () => imprimir(t))), btn('← Área do adulto', adulto));
+  }
+  function campoNota(obj, k, kd, rotulo, compacto) {
+    const b = el('div', 'notas'), tx = el('textarea'), cv = el('canvas', 'draw'); tx.placeholder = rotulo; tx.value = obj[k] || ''; cv.width = 900; cv.height = 450;
+    obj[kd] = obj[kd] || []; let apaga = false; const s = sessaoAberta;
+    tx.oninput = () => { obj[k] = tx.value; salvar(s); };
+    ligaDesenho(cv, obj[kd], () => apaga, () => salvar(s));
+    if (compacto && !obj[kd].length) cv.hidden = true;
+    const bl = btn('✏️ Lápis', () => { cv.hidden = false; apaga = false; bl.classList.add('on'); bb.classList.remove('on'); }, 'sm' + (cv.hidden ? '' : ' on'), 'Desenhar uma anotação');
+    const bb = btn('Borracha', () => { apaga = true; bb.classList.add('on'); bl.classList.remove('on'); }, 'sm', 'Apagar o desenho');
+    const r = el('div', 'row'); r.append(bl, bb); b.append(tx, r, cv); return b;
+  }
+  let sessaoAberta = null;
+  /* resumo de um registro: números, tempo por questão e tipos; o registro completo fica num botão */
+  function relatorio(s) {
+    sessaoAberta = s; S = null;
+    const t = tarefaS(s), c = conta(s, t), total = s.pg.reduce((a, p) => a + p.s, 0), feitas = c.ok + c.no + c.meio;
+    const cab = el('div', 'panel', `<div class="sobre">${esc(t.grupo || '')}</div><h2>${esc(t.nome)}</h2><div class="leg">${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · tempo total ${tempo(total)}${s.fim ? '' : ' · não terminou'}</div><div class="tags">${s._dono ? `<span class="tag quem">${esc(s.autor || 'Outra pessoa')}</span>` : ''}${rotModo(s)}</div>`);
+    const kp = el('div', 'kpis', kpi(c.ok, 'acertos de primeira') + kpi(c.no + c.meio, 'erros') + kpi(pct(c.ok, feitas), 'aproveitamento') + kpi(c.pend, 'aguardando sua avaliação') + kpi(tempo(feitas ? total / feitas : 0), 'tempo por questão'));
+    const W = Math.max(...s.pg.map(p => p.s), 1);
+    const tempos = el('div', 'tempos');
+    const g = el('div', 'tbar');
+    s.pg.forEach((p, i) => { const r = resultado(t.paginas[i], p, s), b = el('button', 'tb r-' + (r || 'vazio'), `<i style="height:${Math.max(3, p.s / W * 100)}%"></i><span class="num">${i + 1}</span>`); b.dataset.tip = `${i + 1}. ${tipoDe(t.paginas[i])} · ${tempo(p.s)} · ${ROT[r]}`; b.onclick = () => registro(s, Math.floor(i / 4), 'todas'); g.appendChild(b); });
+    const lentas = s.pg.map((p, i) => [i, p.s]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    tempos.append(g, el('div', 'leg', lentas.length ? 'Mais demoradas: ' + lentas.map(([i, x]) => `<span class="tag">${i + 1}. ${esc(tipoDe(t.paginas[i]))} · ${tempo(x)}</span>`).join(' ') : ''));
+    const secTempo = secao('r-tempo', 'Tempo por questão', 'Cada barra é uma questão. Altura = tempo; cor = resultado (verde acertou, vermelho errou, lilás aguardando você, cinza não feita). Passe o mouse para ver detalhes.', tempos);
+    paginaAdt(btn('← Área do adulto', adulto), cab, kp, secTempo, painelAnalise(analisa([s]), 'Resumo por tipo de questão'),
+      btn('📋 Registro completo: cada questão e como ele respondeu', () => registro(s, 0, 'todas'), 'big pri'),
+      el('h2', '', 'Observação geral'), campoNota(s, 'nota', 'notaD', 'Como foi a atividade?'),
+      !s._dono || admin ? btn('Apagar este registro', () => { if (confirm('Apagar este registro?')) { s.apagada = 1; salvar(s); adulto(); } }, 'danger') : null, btn('← Área do adulto', adulto));
+  }
+  /* registro completo: questão a questão, 4 por vez */
+  function registro(s, pag, filtro) {
+    sessaoAberta = s; S = null; pag = pag || 0; filtro = filtro || 'todas';
+    const t = tarefaS(s), c = conta(s, t);
+    /* questão a questão, 4 por vez */
+    const idx = s.pg.map((p, i) => i).filter(i => { const r = resultado(t.paginas[i], s.pg[i], s); return filtro === 'todas' || (filtro === 'erros' && (r === 'no' || r === 'meio')) || (filtro === 'pend' && r === 'pend'); });
+    const POR = 4, paginas = Math.max(1, Math.ceil(idx.length / POR)); if (pag >= paginas) pag = paginas - 1;
+    const filtros = el('div', 'seg');
+    [['todas', `Todas (${s.pg.length})`], ['erros', `Erros (${c.no + c.meio})`], ['pend', `Para avaliar (${c.pend})`]].forEach(([k, l]) => filtros.appendChild(btn(l, () => registro(s, 0, k), filtro === k ? 'on' : '')));
+    const grade = el('div', 'grade');
+    idx.slice(pag * POR, pag * POR + POR).forEach(i => {
+      const p = s.pg[i], pg = t.paginas[i], r = resultado(pg, p, s), cd = el('div', 'qcard r-' + (r || 'vazio')), ret = p.o === 'r', W = p.w || (ret ? 600 : 1000), H = p.h || (ret ? 850 : 660);
+      const th = el('div', 'thumb'), larg = 300, k = Math.min(larg / W, 220 / H); th.style.width = W * k + 'px'; th.style.height = H * k + 'px';
+      const st = el('div', 'stage'); st.style.width = W + 'px'; st.style.height = H + 'px'; st.style.transform = `scale(${k})`;
+      const cv = el('canvas'); cv.width = W; cv.height = H; pintar(cv, p.d); st.append(conteudo(pg, p.a, ret, null), cv); th.appendChild(st);
+      const tent = (p.erros || []).length ? `<div class="leg">Respostas erradas antes: ${p.erros.map(e => `<span class="tag">${esc(e.v)}</span>`).join(' ')}${p.ok ? ' · depois acertou' : ''}${p.pulou ? ' · pulou' : ''}</div>` : '';
+      cd.innerHTML = `<div class="qh"><b class="num">${i + 1}</b><span>${esc(tipoDe(pg))}</span><span class="tag st">${ROT[r]}</span><span class="leg num">${p.o ? tempo(p.s) : ''}</span></div>`;
+      cd.appendChild(th); if (tent) cd.insertAdjacentHTML('beforeend', tent);
+      const marcas = el('div', 'seg sm'), bs = {};
+      [['ok', 'Acertou'], ['meio', 'Em parte'], ['no', 'Errou']].forEach(([m, l]) => { bs[m] = btn(l, () => { p.m = p.m === m ? undefined : m; salvar(s); registro(s, pag, filtro); }, p.m === m ? 'on' : '', precisaAdulto(pg) ? 'Sua avaliação deste desenho' : 'Corrigir a avaliação automática'); marcas.appendChild(bs[m]); });
+      cd.append(el('div', 'leg', precisaAdulto(pg) ? 'Desenho: precisa da sua aprovação' : 'Avaliação automática (pode corrigir):'), marcas, campoNota(p, 'n', 'nd', 'Anotação desta questão', true));
+      grade.appendChild(cd);
+    });
+    const pager = el('div', 'pager');
+    const ant = btn('‹', () => registro(s, pag - 1, filtro), 'icon', 'Anteriores'), prox = btn('›', () => registro(s, pag + 1, filtro), 'icon', 'Próximas'); ant.disabled = !pag; prox.disabled = pag >= paginas - 1;
+    pager.append(ant, el('span', 'num', idx.length ? `${pag * POR + 1}–${Math.min(idx.length, pag * POR + POR)} de ${idx.length}` : 'Nenhuma'), prox);
+    paginaAdt(btn('← Resumo do registro', () => relatorio(s)), el('div', 'panel', `<div class="sobre">${esc(t.grupo || '')}</div><h2>${esc(t.nome)} · registro completo</h2><div class="leg">${new Date(s.inicio).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</div>`), filtros, pager, grade, pager.cloneNode(false), btn('← Resumo do registro', () => relatorio(s)));
+    const p2 = document.querySelectorAll('.pager')[1]; if (p2) { const a2 = btn('‹', () => registro(s, pag - 1, filtro), 'icon', 'Anteriores'), b2 = btn('›', () => registro(s, pag + 1, filtro), 'icon', 'Próximas'); a2.disabled = ant.disabled; b2.disabled = prox.disabled; p2.append(a2, el('span', 'num', pager.children[1].textContent), b2); }
+  }
+
+  /* ---------- entrar / criar conta (antes de tudo) ---------- */
+  const slug = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  /* o nome vira o e-mail interno (nome@aulinhas.app); nome e senha não diferenciam maiúsculas de minúsculas */
+  const credencial = (nome, senha) => { const n = nome.trim(); return n.includes('@') ? { email: n.toLowerCase(), password: senha } : { email: slug(n) + '@aulinhas.app', password: senha.toLowerCase() }; };
+  const traduz = t => /Invalid login/i.test(t) ? 'Nome ou senha errados.' : /rate limit/i.test(t) ? 'Muitas tentativas. Espere um pouco e tente de novo.' : /fetch|network/i.test(t) ? 'Sem internet. Tente de novo.' : 'Não deu certo: ' + t;
+  function entrar(aviso) {
+    const m = el('div', 'leg msg', esc(aviso || ''));
+    const campo = (ph, tipo, auto) => { const i = el('input', 'input'); i.type = tipo; i.placeholder = ph; i.autocomplete = auto; i.setAttribute('autocapitalize', 'none'); i.setAttribute('autocorrect', 'off'); i.spellcheck = false; return i; };
+    const nome = campo('Nome', 'text', 'username'), se = campo('Senha', 'password', 'current-password');
+    const vai = btn('Entrar', null, 'big pri'); vai.type = 'submit';
+    const f = el('form', 'panel entrar');
+    f.onsubmit = async ev => {
+      ev.preventDefault();
+      if (!nome.value.trim() || !se.value) { m.textContent = 'Preencha o nome e a senha.'; return; }
+      vai.disabled = true; m.textContent = 'Entrando...';
+      const cr = credencial(nome.value, se.value);
+      let r; try { r = await sb.auth.signInWithPassword(cr); } catch (e) { r = { error: { message: 'fetch' } }; }
+      /* com e-mail completo a senha vai como digitada; se errar, tenta em minúsculas (como no login só com o nome) */
+      if (r.error && /Invalid login/i.test(r.error.message) && cr.password !== cr.password.toLowerCase()) { try { r = await sb.auth.signInWithPassword({ email: cr.email, password: cr.password.toLowerCase() }); } catch (e) {} }
+      vai.disabled = false;
+      if (r.error) { m.textContent = traduz(r.error.message); se.value = ''; return; }
+      abre(r.data.session.user);
+    };
+    f.append(nome, se, m, vai);
+    pagina(el('h1', '', 'Aulinhas'), el('div', 'q menor', 'Quem está entrando?'), f);
+  }
+  /* depois de entrar: só segue quem está na lista de pessoas do Aulinhas */
+  async function abre(u) {
+    usar(u); await ident;
+    if (negado) { try { await sb.auth.signOut(); } catch (e) {} usar(null); return entrar('Esta conta não tem acesso ao Aulinhas. Fale com o Tulio.'); }
+    visComeca(); inicio(); sync().then(() => { if (emInicio) inicio(); });
+  }
+
+  /* ---------- visitas: cada adulto logado grava início e tempo com a tela aberta (aulas_visitas; só o admin vê todas) ---------- */
+  const PAUSA_VIS = 10 * 60000; // fora do app por mais de 10 min = a próxima vez é outra visita
+  const KEYV = 'aulinhas.visita';
+  let vis = null, visGravando = false;
+  const aparelho = () => { const u = navigator.userAgent; if (/iPhone|iPod|Android.*Mobile/.test(u)) return 'Celular'; if (/iPad|Android/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'Tablet'; return 'Computador'; };
+  function visConta() { if (vis && vis.desde) { const t = Date.now(); vis.seg += (t - vis.desde) / 1000; vis.desde = t; vis.fim = t; } }
+  function visGuarda() { try { localStorage.setItem(KEYV, JSON.stringify(vis ? Object.assign({}, vis, { desde: 0 }) : null)); } catch (e) {} }
+  async function visGrava() {
+    if (!vis || !sb || !user || visGravando) return; visConta(); visGuarda(); visGravando = true;
+    const v = vis, linha = { fim: new Date(v.fim).toISOString(), segundos: Math.round(v.seg) };
+    try {
+      const r = v.novo ? await sb.from('aulas_visitas').insert(Object.assign({ id: v.id, user_id: v.user, autor: nomeUser(), inicio: new Date(v.inicio).toISOString(), aparelho: aparelho() }, linha))
+        : await sb.from('aulas_visitas').update(linha).eq('id', v.id);
+      if (!r.error && v.novo) { v.novo = false; visGuarda(); }
+    } catch (e) {}
+    visGravando = false;
+  }
+  function visComeca() {
+    if (!sb || !user || !membro) { vis = null; return; }
+    let a = null; try { a = JSON.parse(localStorage.getItem(KEYV)); } catch (e) {}
+    const t = Date.now();
+    if (a && a.user === user.id && t - a.fim < PAUSA_VIS) { vis = a; vis.desde = document.hidden ? 0 : t; } // recarregou a página: continua a mesma visita
+    else vis = { id: uid(), user: user.id, inicio: t, fim: t, seg: 0, novo: true, desde: document.hidden ? 0 : t };
+    visGrava();
+  }
+  function visTermina() { visGrava(); vis = null; try { localStorage.removeItem(KEYV); } catch (e) {} }
+  document.addEventListener('visibilitychange', () => {
+    if (!vis) return;
+    if (document.hidden) { visConta(); vis.desde = 0; visGrava(); }
+    else if (Date.now() - vis.fim > PAUSA_VIS) { vis = null; try { localStorage.removeItem(KEYV); } catch (e) {} visComeca(); }
+    else { vis.desde = Date.now(); }
+  });
+  setInterval(() => { if (vis && !document.hidden) visGrava(); }, 30000);
+  addEventListener('pagehide', () => { if (vis) { visConta(); vis.desde = 0; visGuarda(); visGrava(); } });
+
+  /* ---------- sugestões de melhoria: botão no canto direito ou Ctrl+Option+G; vai com print da tela ---------- */
+  const flut = el('div', 'flut'); document.body.appendChild(flut); /* pílulas roxas no canto superior direito */
+  const sugBtn = btn('<span class="ic">💡</span><span class="rot">Fazer Sugestões</span>', () => abreSugestao(), 'sug-btn', 'Fazer uma sugestão de melhoria (Ctrl + Option + G)');
+  flut.appendChild(sugBtn); sugBtn.hidden = true;
+  let divToque = '';
+  const divBtn = btn('<span class="ic">✨</span><span class="rot">Modo Dicas/Divertido</span><span class="sw"><i></i></span>', () => {
+    cfg.divertido = cfg.divertido === false; salvaCfg(); atualizaDiv(); if (S && !S.fim && document.querySelector('.stage .page')) aula();
+    /* no celular não tem passar o mouse: ao tocar, um aviso curto diz o que o modo faz e se ficou ligado ou desligado */
+    if (divToque !== 'mouse') setTimeout(() => avisa(divBtn, cfg.divertido !== false ? '✨ Modo divertido LIGADO: dicas, contagem em voz alta e estrelinhas.' : '🔕 Modo divertido DESLIGADO: sem dicas nem brincadeiras, só a questão.', 3500, true), 30);
+  }, 'div-btn', '');
+  divBtn.addEventListener('pointerdown', e => { divToque = e.pointerType; });
+  function atualizaDiv() { const on = cfg.divertido !== false; divBtn.classList.toggle('off', !on); divBtn.setAttribute('aria-pressed', on); divBtn.dataset.tip = on ? 'Modo divertido ligado: dicas e brincadeiras. Toque para desligar' : 'Modo divertido desligado. Toque para ligar'; divBtn.setAttribute('aria-label', divBtn.dataset.tip); }
+  flut.insertBefore(divBtn, sugBtn); atualizaDiv();
+  const nuvemEl = el('div', 'nuvem'); nuvemEl.setAttribute('role', 'status'); document.body.appendChild(nuvemEl);
+  function atualizaNuvem() {
+    const n = !navigator.onLine && user ? 'off' : nuvem;
+    nuvemEl.hidden = !user; nuvemEl.dataset.e = n;
+    nuvemEl.textContent = n === 'ok' ? '☁️ Sincronizado' : n === 'pend' ? '⏳ Salvando…' : n === 'off' ? '📴 Sem internet: guardado no aparelho' : '⚠️ Pendente: tentando de novo';
+    nuvemEl.dataset.tip = status || '';
+  }
+  addEventListener('online', () => { atualizaNuvem(); sync(); });
+  addEventListener('offline', atualizaNuvem);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  setInterval(() => { if (user && !document.hidden) sync(); }, 60000);
+  function mostraSug() { try { atualizaNuvem(); } catch (e) {} sugBtn.hidden = !(user && membro) || sugAberta; divBtn.hidden = !!(sb && !user) || sugAberta; }
+  let h2cP = null;
+  const carregaH2C = () => h2cP || (h2cP = new Promise((ok, no) => { if (window.html2canvas) return ok(); const sc = document.createElement('script'); sc.src = 'vendor/html2canvas.min.js'; sc.onload = ok; sc.onerror = () => { h2cP = null; no(); }; document.head.appendChild(sc); }));
+  async function tiraPrint() {
+    try {
+      await carregaH2C();
+      const c = await html2canvas(document.body, { x: 0, y: 0, width: innerWidth, height: innerHeight, windowWidth: innerWidth, windowHeight: innerHeight, scale: Math.min(1, 900 / innerWidth), backgroundColor: '#EFEFEC', logging: false, ignoreElements: n => n.classList && (n.classList.contains('sug-fundo') || n.classList.contains('sug-btn') || n.classList.contains('dica')) });
+      let d = c.toDataURL('image/jpeg', .6); if (d.length > 450000) d = c.toDataURL('image/jpeg', .4);
+      return d;
+    } catch (e) { return null; }
+  }
+  const contextoSug = () => ({ tela: (document.querySelector('h1') || {}).textContent || '', tarefa: S ? ((S.grupo ? S.grupo + ' · ' : '') + S.nome) : null, questao: S ? (S.at || 0) + 1 : null, modo: S ? S.modo : null, quem: quemFaz, tamanho: innerWidth + 'x' + innerHeight, quando: new Date().toISOString() });
+  async function abreSugestao() {
+    if (!user || !membro || sugAberta) return;
+    sugAberta = true; pausado = true; sugBtn.hidden = true; document.body.classList.add('sug-aberta');
+    const ctx = contextoSug(); let print = null;
+    const pp = tiraPrint().then(d => { print = d; const pv = fundo.querySelector('.sug-print'); if (pv) { pv.innerHTML = ''; if (d) { const im = new Image(); im.src = d; im.alt = 'Print da tela'; pv.appendChild(im); } else pv.innerHTML = '<span class="leg">Não consegui tirar o print. A sugestão vai só com o texto.</span>'; } });
+    const fundo = el('div', 'sug-fundo'), f = el('form', 'panel sug');
+    const tx = el('textarea', 'input'); tx.rows = 5; tx.maxLength = 2000; tx.placeholder = 'O que pode melhorar? Escreva do seu jeito.';
+    const m = el('div', 'leg msg'), enviar = btn('Enviar sugestão', null, 'pri'); enviar.type = 'submit';
+    const fecha = () => { fundo.remove(); removeEventListener('keydown', tEsc, true); sugAberta = false; pausado = false; document.body.classList.remove('sug-aberta'); mostraSug(); };
+    const tEsc = e => { if (e.key === 'Escape') { e.stopPropagation(); fecha(); } };
+    addEventListener('keydown', tEsc, true);
+    f.append(el('h2', '', '💡 Sugestão de melhoria'), el('div', 'leg', 'Escreva o que pode melhorar. O print desta tela vai junto.'), el('div', 'sug-print', '<span class="leg">Tirando o print da tela...</span>'), tx,
+      el('div', 'leg', admin ? 'Vai direto para o banco de sugestões.' : 'Vai para o Tulio aprovar e publicar no banco de sugestões.'), m,
+      (() => { const l = el('div', 'linha'); l.append(btn('Cancelar', fecha, ''), enviar); return l; })());
+    f.onsubmit = async ev => {
+      ev.preventDefault(); const texto = tx.value.trim();
+      if (!texto) { m.textContent = 'Escreva a sugestão.'; return tx.focus(); }
+      enviar.disabled = true; m.textContent = 'Enviando...'; await pp;
+      const r = await sb.from('aulas_sugestoes').insert({ user_id: user.id, autor: nomeUser(), texto, print, contexto: ctx, status: admin ? 'publicada' : 'pendente' });
+      if (r.error) { m.textContent = 'Não consegui enviar: ' + r.error.message; enviar.disabled = false; return; }
+      m.textContent = admin ? '✓ Guardada no banco de sugestões.' : '✓ Enviada! O Tulio vai ver e aprovar.'; setTimeout(fecha, 1600);
+    };
+    fundo.appendChild(f); document.body.appendChild(fundo); tx.focus();
+  }
+  /* ---------- montar tarefa: junta X questões de temas escolhidos, do que ele mais erra, dos tipos ou números que mais erra ---------- */
+  function montar(m) {
+    const op = JSON.parse(JSON.stringify(cfg.montar || { n: 15, fonte: 'temas', ids: null })); if (!op.ids) op.ids = m.tarefas.map(t => t.id);
+    const lista = sessoes.concat(outros).filter(s => !s.apagada && !s.teste && s.pg && tarefaS(s)), an = analisa(lista);
+    /* erros por questão (mesma questão = mesmo conteúdo) */
+    const errosDe = {}; lista.forEach(s => { const t = tarefaS(s); s.pg.forEach((p, i) => { const pg = t.paginas[i]; if (pg && resultado(pg, p, s) === 'no') { const k = JSON.stringify(pg); errosDe[k] = (errosDe[k] || 0) + 1; } }); });
+    const taxa = x => (x.ok + x.no) >= 3 ? x.no / (x.ok + x.no) : 0;
+    const tiposPior = Object.entries(an.tipos).filter(([, x]) => x.no > 0).sort((a, b) => taxa(b[1]) - taxa(a[1])).slice(0, 3).map(x => x[0]);
+    const numsPior = Object.entries(an.nums).filter(([, x]) => x.no > 0).sort((a, b) => taxa(b[1]) - taxa(a[1])).slice(0, 4).map(x => Number(x[0]));
+    const embaralha = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+    const monta = () => {
+      const base = m.tarefas.filter(t => op.ids.includes(t.id)).flatMap(t => t.paginas), vistos = new Set(), pool = base.filter(pg => { const k = JSON.stringify(pg); if (vistos.has(k)) return false; vistos.add(k); return true; });
+      let esc2 = pool;
+      if (op.fonte === 'erros') { const com = pool.filter(pg => errosDe[JSON.stringify(pg)]).sort((a, b) => errosDe[JSON.stringify(b)] - errosDe[JSON.stringify(a)]); const resto = embaralha(pool.filter(pg => !errosDe[JSON.stringify(pg)] && tiposPior.includes(tipoDe(pg)))); esc2 = com.concat(resto); }
+      else if (op.fonte === 'tipos') esc2 = embaralha(pool.filter(pg => tiposPior.includes(tipoDe(pg))));
+      else if (op.fonte === 'numeros') esc2 = embaralha(pool.filter(pg => numsPior.includes(alvo(pg))));
+      else esc2 = embaralha(pool);
+      const n = Math.min(op.n, 30); let sel = esc2.slice(0, n);
+      if (op.fonte === 'erros' || op.fonte === 'tipos' || op.fonte === 'numeros') sel = embaralha(sel);
+      return sel;
+    };
+    const corpo = el('div', 'wrap'), info = el('div', 'box info'), comeca = btn('Montar e começar →', () => { const pags = monta(); if (!pags.length) return; cfg.montar = op; salvaCfg(); const nome = { temas: 'Temas escolhidos', erros: 'O que mais erra', tipos: 'Tipos que mais erra', numeros: 'Números que mais erra' }[op.fonte]; preparar({ id: 'mont-' + m.id, grupo: 'Tarefa montada', nome: nome, sub: nome + ' · ' + pags.length + ' questões', paginas: pags }); }, 'big pri');
+    const atualiza = () => { const pags = monta(), falta = { erros: 'Ainda não há erros registrados para montar a partir deles.', tipos: 'Ainda não há tipo de questão com erros.', numeros: 'Ainda não há números com erros.' }[op.fonte];
+      info.innerHTML = ''; info.append(...[el('div', 'q menor', pags.length ? `Vão ser ${pags.length} questões` : (falta && op.fonte !== 'temas' ? falta : 'Escolha pelo menos um tema.')), op.fonte === 'tipos' && tiposPior.length ? el('div', 'leg', 'Tipos que mais erra: ' + tiposPior.map(esc).join(' · ')) : null, op.fonte === 'numeros' && numsPior.length ? el('div', 'leg', 'Números que mais erra: ' + numsPior.join(', ')) : null].filter(Boolean));
+      comeca.disabled = !pags.length; };
+    const grupo = (titulo, ops, k, ext) => { const g = el('div', 'opcao'), seg = el('div', 'seg' + (ops.some(o => String(o[1]).length > 14) ? ' seg-grade' : '')); g.append(el('h3', '', titulo), seg); const d = () => { seg.innerHTML = ''; ops.forEach(([v, l]) => seg.appendChild(btn(l, () => { op[k] = v; d(); atualiza(); }, op[k] === v ? 'on' : ''))); }; d(); return g; };
+    const temas = el('div', 'opcao'); temas.appendChild(el('h3', '', 'De quais tarefas?'));
+    const lt = el('div', 'checks'); const dtem = () => { lt.innerHTML = ''; m.tarefas.forEach(t => { const on = op.ids.includes(t.id), b = btn(`<span class="ck${on ? ' on' : ''}" aria-hidden="true"></span><span>${esc(t.grupo)}${t.nome === 'Atividade completa' ? '' : ' · ' + esc(t.nome)}</span>`, () => { op.ids = on ? op.ids.filter(x => x !== t.id) : op.ids.concat(t.id); dtem(); atualiza(); }, 'chk' + (on ? ' on' : '')); lt.appendChild(b); }); };
+    dtem(); temas.append(lt, el('div', 'sel-todos', ''));
+    temas.lastChild.append(btn('Marcar todas', () => { op.ids = m.tarefas.map(t => t.id); dtem(); atualiza(); }, 'sm'), btn('Limpar', () => { op.ids = []; dtem(); atualiza(); }, 'sm'));
+    corpo.append(el('h1', '', '🧩 Montar tarefa'), el('div', 'sobre', 'Junta questões das tarefas que você escolher, ou só do que ele mais erra.'),
+      grupo('Quantas questões?', [[10, '10'], [15, '15'], [20, '20'], [30, '30']], 'n'),
+      grupo('Como escolher?', [['temas', '🎲 Das tarefas'], ['erros', '❌ O que mais erra'], ['tipos', '📊 Tipos que mais erra'], ['numeros', '🔢 Números que mais erra']], 'fonte'),
+      temas, info, comeca, btn('← Voltar', () => materia(m), 'big'));
+    const sc = el('div', 'scroll'); sc.appendChild(corpo); tela(sc); atualiza();
+  }
+  /* sugerir atividade: texto + PDF, imagens e vídeos (guardados no armazenamento privado aulas-anexos) */
+  const tamTxt = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const ehOk = f => /^(application\/pdf|image\/|video\/)/.test(f.type) || /\.(pdf|jpe?g|png|webp|gif|heic|mp4|mov|webm)$/i.test(f.name);
+  const MAX_ANEXO = 50 * 1048576;
+  function abreSugAtividade(m) {
+    if (!user || !membro || sugAberta) return;
+    sugAberta = true; pausado = true; sugBtn.hidden = true;
+    const fundo = el('div', 'sug-fundo'), f = el('form', 'panel sug'), arqs = [];
+    const tx = el('textarea', 'input'); tx.rows = 5; tx.maxLength = 3000; tx.placeholder = 'Que atividade você imagina? Conte do seu jeito (assunto, número de questões, o que ele precisa treinar...).';
+    const inp = el('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'application/pdf,image/*,video/*'; inp.hidden = true;
+    const lista = el('div', 'anexos'), m1 = el('div', 'leg msg'), enviar = btn('Enviar sugestão', null, 'pri'); enviar.type = 'submit';
+    const desenha = () => { lista.innerHTML = ''; arqs.forEach((a, i) => { const l = el('div', 'anexo', `<span>${/^video/.test(a.type) ? '🎬' : /^image/.test(a.type) ? '🖼' : '📄'}</span><b>${esc(a.name)}</b><small>${tamTxt(a.size)}</small>`); l.appendChild(btn('✕', () => { arqs.splice(i, 1); desenha(); }, 'icon sm', 'Tirar este arquivo')); lista.appendChild(l); }); };
+    inp.onchange = () => { const ruins = []; [...inp.files].forEach(a => { if (!ehOk(a)) ruins.push(a.name + ' (só PDF, imagem ou vídeo)'); else if (a.size > MAX_ANEXO) ruins.push(a.name + ' (passa de 50 MB)'); else arqs.push(a); }); inp.value = ''; m1.textContent = ruins.length ? 'Não entraram: ' + ruins.join('; ') : ''; desenha(); };
+    const fecha = () => { fundo.remove(); removeEventListener('keydown', tEsc, true); sugAberta = false; pausado = false; mostraSug(); };
+    const tEsc = e => { if (e.key === 'Escape') { e.stopPropagation(); fecha(); } };
+    addEventListener('keydown', tEsc, true);
+    f.append(el('h2', '', '💡 Sugerir atividade'), el('div', 'leg', `Matéria: ${esc(m.nome)}. A ideia fica guardada para o Tulio ver e transformar em atividade.`), tx,
+      btn('📎 Anexar PDF, imagem ou vídeo', () => inp.click(), '', 'Escolher arquivos (até 50 MB cada)'), inp, lista, m1,
+      (() => { const l = el('div', 'linha'); l.append(btn('Cancelar', fecha, ''), enviar); return l; })());
+    f.onsubmit = async ev => {
+      ev.preventDefault(); const texto = tx.value.trim();
+      if (!texto && !arqs.length) { m1.textContent = 'Escreva a ideia ou anexe um arquivo.'; return tx.focus(); }
+      enviar.disabled = true; const anexos = [];
+      for (let i = 0; i < arqs.length; i++) {
+        const a = arqs[i]; m1.textContent = `Enviando arquivo ${i + 1} de ${arqs.length}...`;
+        const path = `${user.id}/${Date.now()}-${i}-${a.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\-]+/g, '_')}`;
+        const up = await sb.storage.from('aulas-anexos').upload(path, a, { contentType: a.type || undefined });
+        if (up.error) { m1.textContent = `Não consegui enviar "${a.name}": ${up.error.message}`; enviar.disabled = false; return; }
+        anexos.push({ path, nome: a.name, tipo: a.type, tam: a.size });
+      }
+      m1.textContent = 'Guardando...';
+      const r = await sb.from('aulas_sugestoes').insert({ user_id: user.id, autor: nomeUser(), texto: texto || '(só anexos)', contexto: { tela: 'Sugerir atividade', tarefa: m.nome }, status: 'publicada', tipo: 'atividade', anexos });
+      if (r.error) { m1.textContent = 'Não consegui enviar: ' + r.error.message; enviar.disabled = false; return; }
+      m1.textContent = '✓ Enviada! O Tulio vai ver.'; setTimeout(fecha, 1500);
+    };
+    fundo.appendChild(f); document.body.appendChild(fundo); tx.focus();
+  }
+  addEventListener('keydown', e => { if (e.ctrlKey && e.altKey && !e.metaKey && e.code === 'KeyG') { e.preventDefault(); abreSugestao(); } });
+
+  /* dica flutuante: mouse em [data-dica] (gráficos) e toque em qualquer dica no celular */
+  const dica = el('div', 'dica'); document.body.appendChild(dica); let dicaT = null;
+  const mostraDica = (alvoD, txt) => { dica.textContent = txt; dica.style.left = '0px'; dica.style.top = '0px'; dica.classList.add('on'); const r = alvoD.getBoundingClientRect(), w = dica.offsetWidth; dica.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; const baixo = alvoD.closest && alvoD.closest('.sinal-w'); dica.style.top = (baixo || r.top - dica.offsetHeight - 8 < 8 ? r.bottom + 8 : r.top - dica.offsetHeight - 8) + 'px'; };
+  document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const a = e.target.closest && e.target.closest('[data-dica]'); if (a) mostraDica(a, a.dataset.dica); else dica.classList.remove('on'); });
+  /* aviso curto (celular): mostra a dica perto do botão por alguns segundos */
+  function avisa(alvoD, txt, ms, forte) { clearTimeout(dicaT); dica.classList.toggle('forte', !!forte); mostraDica(alvoD, txt); dicaT = setTimeout(() => dica.classList.remove('on'), ms || 2500); }
+  /* toque: gráficos, dicas da área do adulto e todo botão só com ícone (sem palavra escrita) mostram o que fazem */
+  const soIcone = b => b.matches('button,[role=button],.btn') && !/[A-Za-zÀ-ÿ]{2}/.test(b.textContent);
+  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const a = e.target.closest && (e.target.closest('[data-dica],body.adt [data-tip]') || [e.target.closest('[data-tip]')].find(b => b && b.dataset.tip && soIcone(b))); if (!a) { if (!dica.classList.contains('forte')) { clearTimeout(dicaT); dica.classList.remove('on'); } return; } avisa(a, a.dataset.dica || a.dataset.tip, 2500); });
+  addEventListener('scroll', () => dica.classList.remove('on'), true);
+  addEventListener('pagehide', persist);
+  /* captura para o Figma (só nesta branch): abre uma questão direto */
+  window.__cap = pg => { try { limpa(); } catch (e) {} S = { id: uid(), tarefa: 'cap', nome: 'Captura', grupo: '', sub: '', paginas: [pg], modo: 'aula', quem: 'rafael', inicio: Date.now(), at: 0, pg: [{ a: {}, d: [], s: 0 }], nota: '', notaD: [], avisoDobro: 1 }; aula(); };
+  if (!sb) { usar(null); inicio(); } // sem internet: funciona só no aparelho
+  else {
+    sb.auth.getSession().then(r => { const u = r.data.session && r.data.session.user; if (u) abre(u); else entrar(); }, () => { usar(null); inicio(); });
+    app.innerHTML = '<div class="q menor" style="text-align:center;margin-top:40vh">Carregando...</div>';
+  }
+})();

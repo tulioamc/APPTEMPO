@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Captura</title>
+<style>body{margin:0;font:12px monospace;background:#ddd}iframe{width:390px;height:844px;border:0;background:#fff;display:block}#out{white-space:pre-wrap;word-break:break-all;padding:8px}</style></head>
+<body><iframe id="f" src="cap-app.html"></iframe><div id="st">carregando</div><pre id="out"></pre>
+<script>
+const f = document.getElementById('f'), out = document.getElementById('out'), st = document.getElementById('st');
+const hex = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return ''; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); const a = p.length > 3 ? p[3] : 1; if (a === 0) return ''; return '#' + p.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('') + (a < 1 ? Math.round(a * 255).toString(16).padStart(2, '0') : ''); };
+const R = v => Math.round(v * 10) / 10;
+function dump(doc) {
+  const W = doc.defaultView, L = [];
+  const scaleOf = e => { const r = e.getBoundingClientRect(); return e.offsetWidth ? r.width / e.offsetWidth : 1; };
+  const walk = e => {
+    const cs = W.getComputedStyle(e);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return;
+    const r = e.getBoundingClientRect(); const tag = e.tagName.toLowerCase();
+    if (tag === 'svg') { if (r.width && r.height) { const c = e.cloneNode(true); let h = c.outerHTML.replace(/currentColor/g, cs.color); if (!c.getAttribute('width')) h = h.replace('<svg', `<svg width="${R(r.width)}" height="${R(r.height)}"`); L.push(['S', R(r.x), R(r.y), R(r.width), R(r.height), h.replace(/\s+/g, ' ')].join('|')); } return; }
+    if (tag === 'img') { if (r.width) L.push(['I', R(r.x), R(r.y), R(r.width), R(r.height), e.getAttribute('src')].join('|')); return; }
+    if (tag === 'canvas' || tag === 'script' || tag === 'style') return;
+    if (r.width > 0 && r.height > 0) {
+      const k = scaleOf(e), bg = hex(cs.backgroundColor), gi = cs.backgroundImage !== 'none' ? cs.backgroundImage : '';
+      let bw = parseFloat(cs.borderTopWidth) || 0, bc = bw ? hex(cs.borderTopColor) : '', bs = bw ? cs.borderTopStyle : '';
+      const sh = cs.boxShadow; let ring = '';
+      if (sh && sh !== 'none') { const m = sh.match(/(rgba?\([^)]+\))\s+0px\s+0px\s+0px\s+([\d.]+)px\s+inset/) || sh.match(/inset\s+0px\s+0px\s+0px\s+([\d.]+)px\s+(rgba?\([^)]+\))/); if (m) { const col = m[1].startsWith('rgb') ? m[1] : m[2], w = m[1].startsWith('rgb') ? m[2] : m[1]; if (!bw) { bw = parseFloat(w); bc = hex(col); bs = 'inset'; } } else ring = sh.replace(/\s+/g, ' '); }
+      let rad = cs.borderTopLeftRadius; rad = rad.endsWith('%') ? Math.min(r.width, r.height) / 2 : parseFloat(rad) * k;
+      if (bg || gi || (bw && bc) || ring) L.push(['B', R(r.x), R(r.y), R(r.width), R(r.height), bg, R(rad), R(bw * k), bc, bs, gi.replace(/\s+/g, ' '), ring, cs.opacity !== '1' ? cs.opacity : '', e.className && e.className.baseVal === undefined ? e.className : ''].join('|'));
+    }
+    for (const n of e.childNodes) {
+      if (n.nodeType === 3) { const t = n.textContent.replace(/\s+/g, ' ').trim(); if (!t) continue; const rg = doc.createRange(); rg.selectNodeContents(n); const b = rg.getBoundingClientRect(); if (!b.width) continue; const k = scaleOf(e);
+        L.push(['T', R(b.x), R(b.y), R(b.width), R(b.height), R(parseFloat(cs.fontSize) * k), cs.fontWeight, hex(cs.color), cs.textAlign, R((parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.25) * k), R((parseFloat(cs.letterSpacing) || 0) * k), cs.textTransform !== 'none' ? cs.textTransform : '', t.replace(/\|/g, '/')].join('|')); }
+      else if (n.nodeType === 1) walk(n);
+    }
+  };
+  walk(doc.body); return L.join('\n');
+}
+function amostras() {
+  const P = f.contentWindow.MATERIAS.flatMap(m => m.tarefas.map(t => t.paginas.map(p => [m.id, t, p]))).flat();
+  const vistos = {}, res = [];
+  for (const [mid, t, p] of P) { const k = p.tipo + (p.op === '−' ? '-sub' : '') + (p.porNome ? '-nome' : '') + (p.img ? '-img' : '') + (p.tipo === 'letra' && /E ou I|fim/i.test(t.grupo + t.nome + t.sub) ? '-fim' : ''); if (!vistos[k]) { vistos[k] = 1; res.push([k, mid + ' · ' + t.grupo + ' · ' + t.nome, p]); } }
+  return res;
+}
+const espera = ms => new Promise(r => setTimeout(r, ms));
+f.onload = async () => {
+  await espera(800); const lista = amostras(), q = new URLSearchParams(location.search), so = q.get('k');
+  if (q.has('lista')) { out.textContent = lista.map(x => x[0] + ' = ' + x[1]).join('\n'); st.textContent = 'pronto'; return; }
+  const txt = [];
+  for (const [k, onde, p] of lista) { if (so && !so.split(',').includes(k)) continue; f.contentWindow.__cap(p); await espera(900); txt.push('=== ' + k + ' | ' + onde + '\n' + dump(f.contentDocument)); }
+  out.textContent = txt.join('\n'); st.textContent = 'pronto ' + txt.join('\n').length;
+};
+</script></body></html>
