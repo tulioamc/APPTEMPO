@@ -368,9 +368,12 @@
     }
     else if (pg.tipo === 'letra') {
       /* completar: figura (ou só o ouvir) e a palavra com a letra vazia; 5 letras para escolher */
-      const topo = el('div', 'esc-topo'); if (pg.fig) topo.appendChild(el('div', 'figura', pg.fig)); topo.appendChild(ouvirP(pg.palavra)); box.appendChild(topo);
-      box.appendChild(el('div', 'palavra pal-letra', [...pg.palavra].map((ch, k) => k === pg.falta ? `<span class="vaga${A.c ? ' tem' : ''}">${esc(A.c || '')}</span>` : esc(ch)).join('')));
-      const r = el('div', 'row letras-op'); pg.op.forEach(v => r.appendChild(card(v, 'c'))); box.appendChild(r);
+      /* pg.img: história em quadrinhos (aulas/hq): imagem à esquerda, pergunta e letras à direita */
+      const alvoBox = pg.img ? el('div', 'hq-lado') : box;
+      if (pg.img) { const w = el('div', 'hq' + (retrato ? ' retrato' : '')), im = el('img', 'hq-img'); im.src = pg.img; im.alt = 'História em quadrinhos'; im.draggable = false; w.append(im, alvoBox); box.appendChild(w); alvoBox.appendChild(el('div', 'q', 'Qual letra vai no quadradinho ' + pg.quadro + '?')); }
+      const topo = el('div', 'esc-topo'); if (pg.fig) topo.appendChild(el('div', 'figura', pg.fig)); topo.appendChild(ouvirP(pg.palavra)); alvoBox.appendChild(topo);
+      alvoBox.appendChild(el('div', 'palavra pal-letra', [...pg.palavra].map((ch, k) => k === pg.falta ? `<span class="vaga${A.c ? ' tem' : ''}">${esc(A.c || '')}</span>` : esc(ch)).join('')));
+      const r = el('div', 'row letras-op'); pg.op.forEach(v => r.appendChild(card(v, 'c'))); alvoBox.appendChild(r);
     } else if (pg.tipo === 'escreve') {
       /* vê a figura, pode ouvir, e escreve no teclado de letras (embaixo) */
       const topo = el('div', 'esc-topo'); topo.append(el('div', 'figura', pg.fig), ouvirP(pg.palavra)); box.appendChild(topo);
@@ -1158,7 +1161,7 @@
     desenhaNav();
     const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve icon', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
     wrap.append(...[top, tit, area, pad, tools, nav].filter(Boolean)); tela(wrap);
-    if (!P.h) P.h = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : pg.escrito ? 120 * pg.itens[0].length + 140 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
+    if (!P.h) P.h = Math.round(pg.img ? (retrato ? 1000 : 580) : Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : pg.escrito ? 120 * pg.itens[0].length + 140 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
     H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
     stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }, vigia); usa(ferramenta);
     const primeiro = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (primeiro) marca(primeiro.dataset.k);

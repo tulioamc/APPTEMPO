@@ -180,6 +180,9 @@
     [['FACA', '🔪'], ['FOGO', '🔥'], ['FOCA', '🦭'], ['VACA', '🐄'], ['UVA', '🍇'], ['VELA', '🕯️']]);
   const ptJX = grupoPt('JX', 'SG', [['JANELA', 0, ['X', 'J', 'C', 'G', 'L'], '🪟'], ['CAIXA', 3, ['J', 'S', 'X', 'C', 'R'], '📦'], ['ABACAXI', 5, ['S', 'C', 'R', 'J', 'X'], '🍍'], ['JACARÉ', 0, ['C', 'G', 'L', 'X', 'J'], '🐊']],
     [['JANELA', '🪟'], ['JACARÉ', '🐊'], ['CAIXA', '📦'], ['ABACAXI', '🍍'], ['PEIXE', '🐟'], ['LIXO', '🗑️']]);
+  /* história em quadrinhos (imagem feita pelo Tulio): cada quadradinho numerado é uma questão de completar a letra */
+  const hq = (img, lista) => lista.map(([palavra, falta, op], k) => Object.assign(letra(palavra, falta, op), { t: 'Leia a história e complete', img, quadro: k + 1 }));
+  const hqTD1 = hq('hq/td-1.jpg', [['DOCE', 0, ['T', 'D', 'B', 'L', 'N']], ['LADRÃO', 2, ['D', 'T', 'G', 'N', 'R']], ['PATO', 2, ['B', 'D', 'T', 'L', 'C']], ['TUDO', 0, ['D', 'L', 'T', 'P', 'M']]]);
   /* separar: a frase vem toda junta; ele toca entre as letras e aperta ESPAÇO */
   const sep = ['O GATO PULA', 'EU GOSTO DE BOLO', 'O SONIC CORRE', 'A VACA COME CAPIM', 'RAFA JOGA BOLA', 'O MARIO PEGA MOEDAS', 'O PEIXE NADA', 'O CACHORRO LATE']
     .map(frase => ({ t: 'Separe as palavras', tipo: 'separa', frase }));
@@ -211,6 +214,7 @@
       T('pcg', 'Letras que ele troca', 'C e G', 'Completar a letra e escrever pela figura', ptCG),
       T('pfv', 'Letras que ele troca', 'F e V', 'Completar a letra e escrever pela figura', ptFV),
       T('pjx', 'Letras que ele troca', 'J e X', 'Completar a letra e escrever pela figura', ptJX),
+      T('phq1', 'Letras que ele troca', 'História em quadrinhos · T e D', 'O gato e o cachorro policial: complete os balões', hqTD1),
       T('psep', 'Frases', 'Separar as palavras', 'Tocar entre as letras e pôr o espaço', sep)
     ] }
   ];
@@ -222,7 +226,7 @@
       { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1p1', 'm1p2', 'm1p3', 'm1p4', 'm1p5'] }, { nome: 'Subtração', ids: ['s1'] }, { nome: 'Multiplicação', ids: [] }] }
     ],
     por: [
-      { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, B e P, C e G, F e V, J e X', subs: [{ nome: '', ids: ['ptd', 'pbp', 'pcg', 'pfv', 'pjx'] }] },
+      { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, B e P, C e G, F e V, J e X', subs: [{ nome: '', ids: ['ptd', 'phq1', 'pbp', 'pcg', 'pfv', 'pjx'] }] },
       { nome: 'Frases', icone: '✂️', sub: 'Separar as palavras', subs: [{ nome: '', ids: ['psep'] }] }
     ]
   };

@@ -1008,3 +1008,13 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 @keyframes cursorPisca{50%{opacity:.15}}
 .btn.espaco{font-size:40px;font-weight:700;padding:18px 110px;min-height:0;border-radius:999px;background:var(--v3-manteiga);color:var(--fg)}
 .btn.espaco:hover{background:var(--fg);color:#fff}
+.hq{display:flex;align-items:center;gap:28px;width:100%;justify-content:center}
+.hq-img{height:500px;width:auto;border-radius:20px;border:3px solid var(--fg)}
+.hq-lado{display:flex;flex-direction:column;align-items:center;gap:18px}
+.hq-lado .q{font-size:36px}
+.hq-lado .btn.hear{font-size:32px;padding:14px 36px}
+.hq-lado .palavra{font-size:84px}
+.hq-lado .letras-op{max-width:440px}
+.hq-lado .letras-op .card{min-width:120px;min-height:120px;font-size:70px}
+.hq.retrato{flex-direction:column;gap:14px}
+.hq.retrato .hq-img{height:auto;width:540px}
