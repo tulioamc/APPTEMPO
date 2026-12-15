@@ -19,7 +19,7 @@
   const DEZ = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'];
   const extenso = n => n < 20 ? NOMES[n] : n < 100 ? DEZ[Math.floor(n / 10)] + (n % 10 ? ' e ' + NOMES[n % 10] : '') : String(n);
   /* número que a página treina (para relatório e evolução) */
-  const alvo = pg => ['du', 'paint', 'money', 'dictation', 'extenso'].includes(pg.tipo) ? pg.itens[0] : ['choose', 'hear'].includes(pg.tipo) ? (pg.glifos ? Number(pg.itens[0].ok) : pg.itens[0].ok) : pg.tipo === 'seq' ? pg.itens[0][lacunas(pg)[0]] : null;
+  const alvo = pg => ['du', 'paint', 'money', 'dictation', 'extenso'].includes(pg.tipo) ? pg.itens[0] : ['choose', 'hear'].includes(pg.tipo) ? (pg.glifos ? Number(pg.itens[0].ok) : temLetra(pg.itens[0].ok) ? null : pg.itens[0].ok) : pg.tipo === 'seq' ? pg.itens[0][lacunas(pg)[0]] : null;
   /* sequência (tipo 'seq'): itens[0] = a sequência completa; pg.vazias = posições das lacunas que ele completa; pg.dir = -1 conta para trás */
   const lacunas = pg => (pg.vazias || []);
   const seqResp = pg => lacunas(pg).map(j => pg.itens[0][j]);
@@ -32,7 +32,13 @@
     pg.fig.slice(0, meio).forEach(id => esq.appendChild(img(id))); pg.fig.slice(meio).forEach(id => dir.appendChild(img(id)));
     const w = el('div', 'penun'); w.append(esq, q, dir); return w;
   };
-  const resposta = pg => pg.tipo === 'sum' || pg.tipo === 'problem' ? pg.itens[0].reduce((a, b) => a + b) : alvo(pg);
+  /* conta da página: soma ou subtração (pg.op = '−') */
+  const calc = (ns, op) => op === '−' ? ns.slice(1).reduce((a, b) => a - b, ns[0]) : ns.reduce((a, b) => a + b);
+  /* Português (15/12): letra, escreve e separa respondem com a palavra ou a frase */
+  const PT = ['letra', 'escreve', 'separa'];
+  const resposta = pg => pg.tipo === 'sum' || pg.tipo === 'problem' ? calc(pg.itens[0], pg.op) : PT.includes(pg.tipo) ? (pg.palavra || pg.frase) : alvo(pg);
+  const temLetra = x => typeof x === 'string' && /[A-Za-zÀ-ú]/.test(x);
+  const fala = t => String(t).toLowerCase();
   /* quem faz as tarefas é sempre o Rafa: estrelas somam os registros de todas as contas (o teste do adulto nunca entra na lista) */
   const estrelas = () => sessoes.concat(outros).filter(s => !s.apagada && !s.teste && s.pg).reduce((a, s) => a + s.pg.filter(p => p.ok).length + (s.extras || 0), 0);
 
@@ -264,8 +270,9 @@
     const box = el('div', 'page'), ro = !ui;
     const campo = k => { const b = el('button', 'ans', esc(A[k])); b.dataset.k = k; if (ui) b.onclick = () => ui.teclado(k, b); return b; };
     const ouvir = t => btn('🔊 Ouvir', () => falar(t), 'hear', 'Fala o número em voz alta');
+    const ouvirP = t => btn('🔊 Ouvir', () => falar(fala(t)), 'hear', 'Fala a palavra em voz alta');
     const DU = k => { const d = el('div', 'du'); ['D', 'U'].forEach((l, i) => { const c = el('div', '', `<span>${l}</span>`); c.appendChild(campo(k + l)); d.appendChild(c); }); return d; };
-    const card = (v, k, comBlocos) => { const b = el('button', 'card' + (A[k] === v ? ' pick' : ''), pg.glifos ? glifo(v, retrato ? 200 : 150) : (comBlocos ? blocos(v, 130, 300) : '') + `<b>${cor(v)}</b>`); if (ui) b.onclick = () => { A[k] = v; ui.muda(); }; return b; };
+    const card = (v, k, comBlocos) => { const b = el('button', 'card' + (A[k] === v ? ' pick' : ''), pg.glifos ? glifo(v, retrato ? 200 : 150) : pg.porNome ? `<b class="nome">${esc(extenso(v))}</b>` : temLetra(v) ? `<b>${esc(v)}</b>` : (comBlocos ? blocos(v, 130, 300) : '') + `<b>${cor(v)}</b>`); if (ui) b.onclick = () => { A[k] = v; ui.muda(); }; return b; };
     const linha = (...x) => { const l = el('div', 'line'); if (retrato) { l.style.justifyContent = 'space-around'; if (largo(pg.itens[0])) l.style.flexDirection = 'column'; } l.append(...x); return l; };
     if (pg.tipo === 'sum') {
       /* conta armada: cada casa na sua coluna; um campo por casa, da unidade para a esquerda */
@@ -278,7 +285,7 @@
         if (ui) v.onclick = ev => { if (!A['v' + c] || v.classList.contains('apagando')) return; ev.stopPropagation(); v.classList.add('apagando'); const x = btn('✕', e2 => { e2.stopPropagation(); delete A['v' + c]; ui.muda(); }, 'icon sm xvai', 'Apagar a reserva'); v.appendChild(x); const fora = e3 => { if (e3.target.closest && e3.target.closest('.xvai')) return; document.removeEventListener('pointerdown', fora, true); v.classList.remove('apagando'); x.remove(); }; setTimeout(() => document.addEventListener('pointerdown', fora, true), 0); };
       } }
       const temCel = Object.keys(A).some(k => /^s0c/.test(k)), antigo = !temCel && A.s0 ? String(A.s0).split('').reverse() : [];
-      ns.forEach((n, j) => { cel('sinal', j === ns.length - 1 ? '+' : ''); const d = String(n).split('').reverse(); for (let c = L - 1; c >= 0; c--) cel('dig p' + c, d[c] || ''); });
+      ns.forEach((n, j) => { cel('sinal', j === ns.length - 1 ? (pg.op || '+') : ''); const d = String(n).split('').reverse(); for (let c = L - 1; c >= 0; c--) cel('dig p' + c, d[c] || ''); });
       g.appendChild(el('div', 'traco'));
       cel('', '');
       for (let c = L - 1; c >= 0; c--) { const k = 's0c' + c; if (!temCel && antigo[c] != null) A[k] = antigo[c]; const b = campo(k); b.classList.add('cel'); if (c === 0) b.classList.add('inicio'); if (!temCel && antigo.length) delete A[k]; g.appendChild(b); }
@@ -303,7 +310,7 @@
     } else if (pg.tipo === 'problem') {
       /* 2º passo: resolver na conta armada, com o vai um */
       box.appendChild(enun(pg, 'q menor', ui));
-      const ns = pg.itens[0].map((_, j) => Number(A['o' + j])), arm = conteudo({ tipo: 'sum', itens: [ns.length ? ns : pg.itens[0]] }, A, retrato, ui);
+      const ns = pg.itens[0].map((_, j) => Number(A['o' + j])), arm = conteudo({ tipo: 'sum', op: pg.op, itens: [ns.length ? ns : pg.itens[0]] }, A, retrato, ui);
       [...arm.childNodes].forEach(x => box.appendChild(x));
     } else if (pg.tipo === 'du') box.appendChild(linha(el('div', '', blocos(pg.itens[0], 250, 540)), DU('d0')));
     else if (pg.tipo === 'paint') {
@@ -335,7 +342,7 @@
       for (let i = 0; i < 9; i++) { const b = forma('u' + i, 'ball'); b.style.width = b.style.height = q + 'px'; un.appendChild(b); }
       w.append(dz, un); box.appendChild(w);
     } else if (pg.tipo === 'choose') {
-      const it = pg.itens[0]; box.appendChild(el('div', 'q', it.q));
+      const it = pg.itens[0]; box.appendChild(el('div', 'q', it.q)); if (pg.porNome) box.appendChild(el('div', 'num', cor(it.ok)));
       const r = el('div', 'row'); r.style.justifyContent = 'space-around'; r.style.width = '100%'; if (retrato) r.style.flexDirection = 'column';
       it.op.forEach(v => { const c = card(v, 'c', pg.blocos); if (retrato) { c.style.width = '420px'; c.style.flexWrap = 'wrap'; c.style.minHeight = '240px'; c.style.fontSize = '96px'; c.style.gap = '40px'; } r.appendChild(c); }); box.appendChild(r);
     } else if (pg.tipo === 'hear') {
@@ -359,17 +366,44 @@
       pg.itens[0].forEach((v, j) => { if (vz.includes(j)) { const d = DU('q' + j); d.classList.add('mini'); if (vz[0] === j) d.querySelector('.ans').classList.add('inicio'); w.appendChild(d); } else w.appendChild(pg.escrito ? el('div', 'sqw', extenso(v)) : el('div', 'sqn', cor(v))); });
       box.append(el('div', 'q menor', pg.dir < 0 ? 'Conte para trás, de 10 em 10' : 'Conte de 10 em 10'), w);
     }
+    else if (pg.tipo === 'letra') {
+      /* completar: figura (ou só o ouvir) e a palavra com a letra vazia; 5 letras para escolher */
+      /* pg.img: história em quadrinhos (aulas/hq): imagem à esquerda, pergunta e letras à direita */
+      const alvoBox = pg.img ? el('div', 'hq-lado') : box;
+      if (pg.img) { const w = el('div', 'hq' + (retrato ? ' retrato' : '')), im = el('img', 'hq-img'); im.src = pg.img; im.alt = 'História em quadrinhos'; im.draggable = false; w.append(im, alvoBox); box.appendChild(w); alvoBox.appendChild(el('div', 'q', 'Qual letra vai no quadradinho ' + pg.quadro + '?')); }
+      const topo = el('div', 'esc-topo'); if (pg.fig) topo.appendChild(el('div', 'figura', pg.fig)); topo.appendChild(ouvirP(pg.palavra)); alvoBox.appendChild(topo);
+      alvoBox.appendChild(el('div', 'palavra pal-letra', [...pg.palavra].map((ch, k) => k === pg.falta ? `<span class="vaga${A.c ? ' tem' : ''}">${esc(A.c || '')}</span>` : esc(ch)).join('')));
+      const r = el('div', 'row letras-op'); pg.op.forEach(v => r.appendChild(card(v, 'c'))); alvoBox.appendChild(r);
+    } else if (pg.tipo === 'escreve') {
+      /* vê a figura, pode ouvir, e escreve no teclado de letras (embaixo) */
+      const topo = el('div', 'esc-topo'); topo.append(el('div', 'figura', pg.fig), ouvirP(pg.palavra)); box.appendChild(topo);
+      const b = campo('r'); b.classList.add('inicio', 'pal-ans'); box.appendChild(b);
+    } else if (pg.tipo === 'separa') {
+      /* frase toda junta: toca entre as letras (cursor) e aperta ESPAÇO; tocar num espaço e apertar de novo tira */
+      const letras = pg.frase.replace(/ /g, '').split(''), w = el('div', 'separa'), sel = ui ? ui.sel : null;
+      const nL = letras.length; w.style.fontSize = Math.max(54, Math.min(110, Math.floor((retrato ? 560 : 940) / (nL * .72 + (nL - 1) * .3)))) + 'px';
+      letras.forEach((ch, k) => { w.appendChild(el('span', 'sl', esc(ch))); if (k < letras.length - 1) { const g = el('button', 'gap' + (A['g' + k] ? ' esp' : '') + (sel === k ? ' cursor' : '')); g.type = 'button'; g.dataset.tip = 'Escolher este lugar'; g.setAttribute('aria-label', 'Entre ' + ch + ' e ' + letras[k + 1]); if (ui) g.onclick = () => { ui.sel = k; ui.muda(); }; w.appendChild(g); } });
+      box.appendChild(w);
+      const tira = sel != null && A['g' + sel];
+      const sp = btn(tira ? 'Tirar espaço' : 'ESPAÇO', () => { if (!ui || ui.sel == null) { const s1 = box.querySelector('.separa'); if (s1) { s1.classList.remove('pisca-gap'); void s1.offsetWidth; s1.classList.add('pisca-gap'); } return; } if (A['g' + ui.sel]) delete A['g' + ui.sel]; else A['g' + ui.sel] = 1; ui.sel = null; ui.muda(); }, 'espaco', tira ? 'Tira o espaço deste lugar' : 'Põe um espaço onde está o cursor');
+      box.append(sp, el('div', 'q menor', 'Toque entre as letras e aperte ESPAÇO'));
+    }
     if (ro) box.querySelectorAll('button').forEach(b => b.tabIndex = -1);
     return box;
   }
 
+  /* frase como ele separou (g + índice = espaço depois da letra) */
+  const separada = (pg, A) => pg.frase.replace(/ /g, '').split('').map((ch, k) => ch + (A['g' + k] ? ' ' : '')).join('').trim();
   /* true = acertou, false = errou, null = sem resposta automática (o adulto avalia) */
   function corrige(pg, A) {
     const tem = Object.keys(A).some(k => A[k] !== '' && A[k] !== 0);
     if (!tem || pg.tipo === 'trace') return null;
     const du = (k, n) => Number(String(A[k + 'D'] || 0) + String(A[k + 'U'] || 0)) === n && A[k + 'U'] != null && A[k + 'U'] !== '';
-    if (pg.tipo === 'sum') return pg.itens.every((ns, i) => Number(A['s' + i]) === ns.reduce((a, b) => a + b));
-    if (pg.tipo === 'problem') return Number(A.montou ? A.s0 : A.r) === pg.itens[0].reduce((a, b) => a + b);
+    if (pg.tipo === 'sum') return pg.itens.every((ns, i) => Number(A['s' + i]) === calc(ns, pg.op));
+    if (pg.tipo === 'problem') return Number(A.montou ? A.s0 : A.r) === calc(pg.itens[0], pg.op);
+    if (pg.tipo === 'letra') return A.c === pg.palavra[pg.falta];
+    if (pg.tipo === 'escreve') return String(A.r || '').trim().toUpperCase() === pg.palavra;
+    if (pg.tipo === 'separa') return separada(pg, A) === pg.frase;
     if (pg.tipo === 'extenso') return Number(A.r) === pg.itens[0];
     if (pg.tipo === 'du') return pg.itens.every((n, i) => du('d' + i, n));
     if (pg.tipo === 'money') return du('m', pg.itens[0]);
@@ -383,8 +417,8 @@
   }
 
   /* ---------- classificação das questões e dos erros ---------- */
-  const TIPOS = { sum: 'Somas', problem: 'Problemas', du: 'Contar e escrever (D/U)', paint: 'Montar o número (pintar)', choose: 'Escolher o certo', hear: 'Ouvir e tocar', link: 'Ligar', money: 'Dinheiro', dictation: 'Ditado (ouvir e escrever)', seq: 'Completar a sequência', extenso: 'Ler por extenso e escrever', trace: 'Traçado' };
-  const tipoDe = pg => pg.tipo === 'sum' ? 'Somas · ' + pg.t.replace(/^Somar ?/, '').replace(/^./, c => c.toUpperCase()).replace(/^$/, 'Simples') : TIPOS[pg.tipo] || pg.tipo;
+  const TIPOS = { sum: 'Somas', problem: 'Problemas', du: 'Contar e escrever (D/U)', paint: 'Montar o número (pintar)', choose: 'Escolher o certo', hear: 'Ouvir e tocar', link: 'Ligar', money: 'Dinheiro', dictation: 'Ditado (ouvir e escrever)', seq: 'Completar a sequência', extenso: 'Ler por extenso e escrever', trace: 'Traçado', letra: 'Completar a letra', escreve: 'Escrever pela figura', separa: 'Separar as palavras' };
+  const tipoDe = pg => pg.tipo === 'sum' && pg.op === '−' ? 'Subtração' : pg.porNome ? 'Como se fala o número' : pg.tipo === 'sum' ? 'Somas · ' + pg.t.replace(/^Somar ?/, '').replace(/^./, c => c.toUpperCase()).replace(/^$/, 'Simples') : TIPOS[pg.tipo] || pg.tipo;
   const precisaLapis = pg => pg.tipo === 'trace';
   const precisaAdulto = pg => pg.tipo === 'trace';
   const inverte = n => Number(String(n).split('').reverse().join(''));
@@ -394,6 +428,12 @@
     if (e === 'montar a conta') return 'Montou a conta errada (problema)';
     if (v === 'invertido') return 'Traçado: fez o número invertido (espelhado)';
     if (v === 'muito diferente') return 'Traçado: ficou muito diferente';
+    if (typeof e === 'string' && /^[A-ZÀ-Ú ]+$/.test(e)) { /* Português: diz qual letra ele trocou */
+      if (/ /.test(e)) return 'Separou as palavras errado';
+      const w = String(v || '').toUpperCase(); if (!w) return 'Deixou em branco';
+      if (w.length === e.length) { const k = [...e].findIndex((c, j) => c !== w[j]); if (k >= 0) return 'Trocou ' + e[k] + ' por ' + w[k]; }
+      return 'Escreveu a palavra diferente';
+    }
     if (typeof e !== 'number') return String(e).startsWith('traço') ? (v === 'saiu da linha' ? 'Traçado: saiu da faixa' : 'Traçado: fez ao contrário') : 'Outro';
     const n = Number(v); if (v === '' || v == null || isNaN(n)) return 'Deixou em branco';
     if (e >= 10 && e < 100 && e % 11 && n === inverte(e)) return 'Inverteu a ordem (ex.: 12 → 21)';
@@ -892,7 +932,7 @@
     const esc2 = minhas.length ? minhas[Math.floor(Math.random() * minhas.length)] : { i: Math.floor(Math.random() * Math.max(1, MASCOTES.total)), t: null };
     const k = esc2.i;
     const frase = FRASES[k0 % FRASES.length];
-    const o = el('div', 'festa', `<div class="cena"><svg class="estrela" viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z" fill="#FBE7A6" stroke="#121212" stroke-width="4" stroke-linejoin="round"/></svg><div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(cor).join(' · ')}</b>` : ''}<span>${frase}</span></div></div>`);
+    const o = el('div', 'festa', `<div class="cena"><svg class="estrela" viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z" fill="#FBE7A6" stroke="#121212" stroke-width="4" stroke-linejoin="round"/></svg><div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : ''}<span>${frase}</span></div></div>`);
     o.dataset.tip = 'Toque para continuar';
     let foi = false, t0 = Date.now(), tm;
     const segue = () => { if (foi) return; foi = true; clearTimeout(tm); depois(); };
@@ -901,7 +941,7 @@
     if (diverte()) setTimeout(() => { const b = o.querySelector('.balao b'); if (b) b.classList.add('brilha'); explosaoDe(b || o.querySelector('.estrela')); }, 420);
     if (cfg.calmo || !window.speechSynthesis) { tm = setTimeout(segue, MIN); return; }
     const fim = () => { const resto = Math.max(400, MIN - (Date.now() - t0)); clearTimeout(tm); tm = setTimeout(segue, resto); };
-    falar((numero != null ? [].concat(numero).map(extenso).join(', ') + '! ' : '') + frase, fim);
+    falar((numero != null ? [].concat(numero).map(x => temLetra(x) ? fala(x) : extenso(x)).join(', ') + '! ' : '') + frase, fim);
     tm = setTimeout(segue, 12000);
   }
 
@@ -911,7 +951,7 @@
     const prova = S.modo === 'prova';
     if (!P.o) P.o = innerHeight > innerWidth ? 'r' : 'p';
     const retrato = P.o === 'r', W = retrato ? 600 : 1000; let H;
-    const escreve = ['sum', 'problem', 'du', 'money', 'dictation', 'extenso', 'seq'].includes(pg.tipo);
+    const escreve = ['sum', 'problem', 'du', 'money', 'dictation', 'extenso', 'seq', 'escreve'].includes(pg.tipo);
     const desenha = precisaLapis(pg); ferramenta = desenha ? 'lapis' : 'seta';
 
     const wrap = el('div', 'aula'), top = el('div', 'top'), area = el('div', 'area'), stage = el('div', 'stage'), tools = el('div', 'tools');
@@ -926,7 +966,7 @@
     const cv = el('canvas');
 
     let campoAtivo = null, ocupado = false;
-    let pendC = -1; const dv = !prova && diverte() && (pg.tipo === 'sum' || (pg.tipo === 'problem' && P.a.montou));
+    let pendC = -1; const dv = !prova && diverte() && pg.op !== '−' && (pg.tipo === 'sum' || (pg.tipo === 'problem' && P.a.montou));
     const limpaPend = () => { pendC = -1; stage.querySelectorAll('.cel.dois').forEach(x => x.classList.remove('dois')); };
     const somaCol = c => { let carry = 0, sm = 0; for (let j = 0; j <= c; j++) { sm = (pg.tipo === 'problem' && P.a.montou ? pg.itens[0].map((_, q) => Number(P.a['o' + q])) : pg.itens[0]).reduce((a, n) => a + (Number(String(n).split('').reverse()[j]) || 0), 0) + carry; carry = Math.floor(sm / 10); } return sm; };
     /* o 1 do "vai um" vira uma bolinha espacial que viaja até cima da dezena */
@@ -957,9 +997,12 @@
       if (pg.tipo === 'link') return Object.keys(A).length > 0;
       if (pg.tipo === 'paint') return Object.keys(A).some(k => A[k]);
       if (pg.tipo === 'trace') return P.d.length > 0;
+      if (pg.tipo === 'letra') return A.c != null;
+      if (pg.tipo === 'escreve') return cheio('r');
+      if (pg.tipo === 'separa') return Object.keys(A).some(k => /^g\d/.test(k) && A[k]);
       return true;
     };
-    const escrito = () => { const A = P.a; if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' && A.montou) return A.s0; if (pg.tipo === 'problem' && !A.r) return pg.itens[0].map((_, j) => A['o' + j] || '?').join(' ' + (A.op || '?') + ' '); if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; if (pg.tipo === 'seq') return lacunas(pg).map(j => (A['q' + j + 'D'] || '') + (A['q' + j + 'U'] || '') || '?').join(' '); const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
+    const escrito = () => { const A = P.a; if (pg.tipo === 'letra') return [...pg.palavra].map((c, k) => k === pg.falta ? (A.c || '_') : c).join(''); if (pg.tipo === 'escreve') return String(A.r || '').toUpperCase(); if (pg.tipo === 'separa') return separada(pg, A); if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' && A.montou) return A.s0; if (pg.tipo === 'problem' && !A.r) return pg.itens[0].map((_, j) => A['o' + j] || '?').join(' ' + (A.op || '?') + ' '); if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; if (pg.tipo === 'seq') return lacunas(pg).map(j => (A['q' + j + 'D'] || '') + (A['q' + j + 'U'] || '') || '?').join(' '); const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
     const acertou = () => {
       P.ok = 1; P.feito = 1; ocupado = true; stage.querySelectorAll('.card.pick').forEach(c => c.classList.add('certa'));
       /* 5 acertos de primeira seguidos: 1 estrela extra (só na Aula; o teste do adulto não conta) */
@@ -996,8 +1039,9 @@
       }
       if (!temResposta()) return balanca();
       if (pg.tipo === 'problem' && !P.a.montou && !(P.a.r != null && P.a.r !== '')) {
-        const certo = pg.itens[0].map(Number).sort((a, b) => a - b).join(','), feito = pg.itens[0].map((_, j) => Number(P.a['o' + j])).sort((a, b) => a - b).join(',');
-        if (certo !== feito || P.a.op !== '+') return errou('montar a conta', escrito());
+        const ord = pg.op === '−' ? x => x : x => x.sort((a, b) => a - b); /* na subtração a ordem importa: o maior em cima */
+        const certo = ord(pg.itens[0].map(Number)).join(','), feito = ord(pg.itens[0].map((_, j) => Number(P.a['o' + j]))).join(',');
+        if (certo !== feito || P.a.op !== (pg.op || '+')) return errou('montar a conta', escrito());
         P.a.montou = 1; P.montou = (P.erros || []).filter(e => e.e === 'montar a conta').length ? 'depois' : 'de primeira'; delete P.h; salvar(S); somCola(); avisoDiscreto('✅ Conta montada! Agora resolva.'); return ir(i);
       }
       const r = corrige(pg, P.a);
@@ -1032,7 +1076,7 @@
         P.a.s0 = txt; salvar(S); return;
       }
       if (c === '⌫' && du && campoAtivo.endsWith('U') && !v) { const d = campoAtivo.slice(0, -1) + 'D'; marca(d); P.a[d] = ''; const b = stage.querySelector(`[data-k="${d}"]`); if (b) b.textContent = ''; salvar(S); return; }
-      v = c === '⌫' ? v.slice(0, -1) : du ? c : (v + c).slice(0, 4);
+      v = c === '⌫' ? v.slice(0, -1) : du ? c : (v + c).slice(0, pg.tipo === 'escreve' ? 14 : 4);
       P.a[campoAtivo] = v; const b = stage.querySelector(`[data-k="${campoAtivo}"]`); if (b) b.textContent = v; salvar(S);
       if (du && c !== '⌫' && campoAtivo.endsWith('D')) marca(campoAtivo.slice(0, -1) + 'U');
       else if (pg.tipo === 'seq' && c !== '⌫' && campoAtivo.endsWith('U')) { const vz = lacunas(pg), j = vz.indexOf(Number(campoAtivo.slice(1, -1))); if (j >= 0 && j + 1 < vz.length) marca('q' + vz[j + 1] + 'D'); }
@@ -1082,7 +1126,10 @@
       return false;
     };
     let pad = null;
-    if (escreve) { pad = el('div', 'pad'); '1234567890'.split('').forEach(c => pad.appendChild(btn(c, () => digita(c)))); pad.appendChild(btn('⌫ Apagar', () => digita('⌫'), 'apaga', 'Apaga o último número')); }
+    if (escreve && pg.tipo === 'escreve') { /* teclado reduzido: só as letras da tarefa, na ordem do teclado normal */
+      pad = el('div', 'pad letras'); ['QWERTYUIOP', 'ASDFGHJKLÇ', 'ZXCVBNMÉ'].forEach(lin => { const fila = lin.split('').filter(c => pg.teclas.includes(c)); if (!fila.length) return; const row = el('div', 'fila'); fila.forEach(c => row.appendChild(btn(c, () => digita(c)))); pad.appendChild(row); });
+      pad.appendChild(btn('⌫ Apagar', () => digita('⌫'), 'apaga', 'Apaga a última letra'));
+    } else if (escreve) { pad = el('div', 'pad'); '1234567890'.split('').forEach(c => pad.appendChild(btn(c, () => digita(c)))); pad.appendChild(btn('⌫ Apagar', () => digita('⌫'), 'apaga', 'Apaga o último número')); }
     area.appendChild(stage);
     const ico = { seta: '<svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg>', lapis: '<svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>', borracha: '<svg viewBox="0 0 24 24"><path d="M3 15l10-10 8 8-7 7H8zM8 10l8 8M14 20h7"/></svg>' };
     const fs = {};
@@ -1114,14 +1161,14 @@
     desenhaNav();
     const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve icon', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
     wrap.append(...[top, tit, area, pad, tools, nav].filter(Boolean)); tela(wrap);
-    if (!P.h) P.h = Math.round(Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : pg.escrito ? 120 * pg.itens[0].length + 140 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
+    if (!P.h) P.h = Math.round(pg.img ? (retrato ? 1000 : 580) : Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : pg.escrito ? 120 * pg.itens[0].length + 140 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
     H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
     stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }, vigia); usa(ferramenta);
     const primeiro = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (primeiro) marca(primeiro.dataset.k);
 
     const ajusta = () => { const k = Math.min((area.clientWidth - 8) / W, (area.clientHeight - 4) / H); stage.style.transform = `scale(${k})`; stage.style.left = (area.clientWidth - W * k) / 2 + 'px'; stage.style.top = (area.clientHeight - H * k) / 2 + 'px'; };
     ajusta();
-    const tecla = e => { if (sugAberta) return; if (/^\d$/.test(e.key)) digita(e.key); else if (e.key === 'Backspace') digita('⌫'); else if (e.key === 'Enter') concluir(); };
+    const tecla = e => { if (sugAberta) return; if (pg.tipo === 'escreve' && e.key.length === 1 && pg.teclas.includes(e.key.toUpperCase())) digita(e.key.toUpperCase()); else if (pg.tipo !== 'escreve' && /^\d$/.test(e.key)) digita(e.key); else if (e.key === 'Backspace') digita('⌫'); else if (e.key === 'Enter') concluir(); };
     let ult = Date.now(), n = 0;
     const timer = setInterval(() => { const a = Date.now(); if (!document.hidden && !pausado) P.s += (a - ult) / 1000; ult = a; relogio.textContent = tempo(P.s); if (++n % 10 === 0) { S.updated = a; persist(); } }, 1000);
     addEventListener('resize', ajusta); addEventListener('keydown', tecla);
@@ -1129,13 +1176,15 @@
   }
   /* o que o botão 🔊 lê: a pergunta, nunca a resposta */
   function leitura(pg) {
-    if (pg.tipo === 'sum') return pg.itens[0].map(extenso).join(' mais ');
+    if (pg.tipo === 'sum') return pg.itens[0].map(extenso).join(pg.op === '−' ? ' menos ' : ' mais ');
     if (pg.tipo === 'problem') return pg.q;
     if (pg.tipo === 'extenso') return pg.palavra;
     if (pg.tipo === 'choose') return pg.itens[0].q;
     if (pg.tipo === 'hear' || pg.tipo === 'dictation') return extenso(pg.tipo === 'hear' ? pg.itens[0].ok : pg.itens[0]);
     if (pg.tipo === 'paint') return pg.t + '. O número é ' + extenso(pg.itens[0]);
     if (pg.tipo === 'trace') return pg.t + '. ' + pg.itens.map(x => extenso(Number(x))).join(', ');
+    if (pg.tipo === 'letra' || pg.tipo === 'escreve') return fala(pg.palavra);
+    if (pg.tipo === 'separa') return 'Separe as palavras: ' + fala(pg.frase);
     if (pg.tipo === 'seq') return (pg.dir < 0 ? 'Conte para trás, de 10 em 10. ' : 'Conte de 10 em 10. ') + pg.itens[0].map((v, j) => lacunas(pg).includes(j) ? 'qual?' : extenso(v)).join(', ');
     return pg.t;
   }

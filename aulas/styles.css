@@ -980,3 +980,43 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .seq.escrito{flex-direction:column;align-items:center;flex-wrap:nowrap;gap:12px}
 .seq.escrito .sqw{min-width:360px;text-align:center;font-size:56px;font-weight:700;line-height:1.15;padding:6px 28px;border:3px solid var(--fg);border-radius:20px;background:#fff}
 .seq.escrito .du.mini .ans{height:96px;font-size:72px}
+
+/* ---------- Lote 15/12: nome do número, subtração e Português ---------- */
+.card b.nome{font-size:56px;white-space:nowrap}
+.figura{font-size:150px;line-height:1}
+.pal-letra{letter-spacing:.06em}
+.pal-letra .vaga{display:inline-block;min-width:.8em;height:1.05em;vertical-align:bottom;border:4px dashed var(--fg);border-radius:16px;margin:0 .06em;text-align:center}
+.pal-letra .vaga.tem{background:var(--v3-manteiga);border-style:solid}
+.letras-op{gap:14px;justify-content:center;flex-wrap:wrap}
+.letras-op .card{min-width:130px;min-height:150px;font-size:84px}
+.esc-topo{display:flex;align-items:center;justify-content:center;gap:40px}
+.ans.pal-ans{min-width:560px;font-size:100px;letter-spacing:.06em}
+.pad.letras{display:flex;flex-direction:column;gap:6px;max-width:900px}
+.pad.letras .fila{display:flex;justify-content:center;gap:6px}
+.pad.letras .fila .btn{flex:0 1 80px;min-width:48px;min-height:64px;font-size:34px}
+.pad.letras .apaga{align-self:center;min-width:220px}
+.separa{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:700;line-height:1.2;row-gap:10px}
+.separa .sl{display:inline-block}
+.separa .gap{width:.3em;height:1.15em;border:0;background:transparent;padding:0;position:relative;cursor:pointer;font-size:inherit}
+.separa .gap::after{content:'';position:absolute;left:50%;top:18%;bottom:18%;width:3px;border-radius:3px;background:var(--fg-3);opacity:.3;transform:translateX(-50%)}
+.separa .gap:hover::after{opacity:.8}
+.separa .gap.esp{width:.75em}
+.separa .gap.esp::after{opacity:0}
+.separa .gap.cursor::after{width:7px;opacity:1;background:#7824FF;animation:cursorPisca 1s steps(2) infinite}
+.separa .gap.esp.cursor{background:#EFE5FF;border-radius:12px}
+.separa.pisca-gap .gap::after{opacity:1;background:#7824FF}
+@keyframes cursorPisca{50%{opacity:.15}}
+.btn.espaco{font-size:40px;font-weight:700;padding:18px 110px;min-height:0;border-radius:999px;background:var(--v3-manteiga);color:var(--fg)}
+.btn.espaco:hover{background:var(--fg);color:#fff}
+.hq{display:flex;align-items:center;gap:28px;width:100%;justify-content:center}
+.hq-img{height:500px;width:auto;border-radius:20px;border:3px solid var(--fg)}
+.hq-lado{display:flex;flex-direction:column;align-items:center;gap:12px}
+.hq-lado .q{font-size:32px}
+.hq-lado .btn.hear{font-size:32px;padding:14px 36px}
+.hq-lado .palavra{font-size:72px}
+.hq-lado .letras-op{max-width:440px}
+.hq-lado .letras-op .card{min-width:104px;min-height:104px;font-size:60px;padding:8px}
+.hq.retrato{flex-direction:column;gap:14px}
+.hq.retrato .hq-img{height:auto;width:480px}
+.hq.retrato .hq-lado .letras-op{max-width:none;flex-wrap:nowrap;gap:10px}
+.hq.retrato .hq-lado .letras-op .card{min-width:96px;min-height:100px}
