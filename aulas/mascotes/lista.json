@@ -544,5 +544,64 @@
   "nome": "Princesa e robô",
   "tema": "O primeiro gato no espaço",
   "caixa": true
+ },
+ {
+  "img": "toy-story-woody-1.webp",
+  "nome": "Woody",
+  "tema": "Toy Story",
+  "caixa": true
+ },
+ {
+  "img": "toy-story-buzz-1.webp",
+  "nome": "Buzz Lightyear",
+  "tema": "Toy Story",
+  "caixa": true
+ },
+ {
+  "img": "toy-story-jessie-1.webp",
+  "nome": "Jessie",
+  "tema": "Toy Story",
+  "caixa": true
+ },
+ {
+  "img": "toy-story-betty-1.webp",
+  "nome": "Betty (Bo Peep)",
+  "tema": "Toy Story",
+  "caixa": true
+ },
+ {
+  "img": "toy-story-rex-1.webp",
+  "nome": "Rex",
+  "tema": "Toy Story",
+  "caixa": true
+ },
+ {
+  "img": "toy-story-slinky-1.webp",
+  "nome": "Slinky",
+  "tema": "Toy Story",
+  "caixa": true
+ },
+ {
+  "img": "toy-story-hamm-1.webp",
+  "nome": "Hamm",
+  "tema": "Toy Story",
+  "caixa": true
+ },
+ {
+  "img": "toy-story-potato-head-1.webp",
+  "nome": "Sr. Cabeça de Batata",
+  "tema": "Toy Story",
+  "caixa": true
+ },
+ {
+  "img": "toy-story-alien-1.webp",
+  "nome": "Alien",
+  "tema": "Toy Story",
+  "caixa": true
+ },
+ {
+  "img": "toy-story-garfinho-1.webp",
+  "nome": "Garfinho",
+  "tema": "Toy Story"
  }
 ]
