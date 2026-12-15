@@ -186,7 +186,7 @@
   /* quadrinhos feitos no Magnific (15/12) com o Rafa, o cachorro policial e o gato */
   const hqBP1 = hq('hq/bp-1.jpg', [['BOLO', 0, ['P', 'B', 'D', 'M', 'L']], ['PARE', 0, ['B', 'P', 'T', 'M', 'R']], ['PISCINA', 0, ['P', 'B', 'D', 'F', 'M']], ['BAGUNÇA', 0, ['D', 'P', 'B', 'V', 'M']]]);
   const hqCG1 = hq('hq/cg-1.jpg', [['GATO', 0, ['C', 'G', 'R', 'P', 'M']], ['CARRO', 0, ['G', 'C', 'B', 'T', 'R']], ['GALO', 0, ['R', 'C', 'G', 'P', 'V']], ['CASA', 0, ['G', 'M', 'C', 'P', 'R']]]);
-  const hqFV1 = hq('hq/fv-1.jpg', [['VACA', 0, ['F', 'V', 'B', 'M', 'P']], ['FUGIU', 0, ['V', 'F', 'T', 'P', 'S']], ['VENTO', 0, ['F', 'B', 'V', 'L', 'T']], ['FIM', 0, ['V', 'F', 'S', 'M', 'R']]]);
+  const hqFV1 = hq('hq/fv-2.jpg', [['VACA', 0, ['F', 'V', 'B', 'M', 'P']], ['FUGIU', 0, ['V', 'F', 'T', 'P', 'S']], ['VOANDO', 0, ['F', 'B', 'V', 'L', 'T']], ['FIM', 0, ['V', 'F', 'S', 'M', 'R']]]);
   const hqJX1 = hq('hq/jx-1.jpg', [['JOGO', 0, ['X', 'J', 'G', 'C', 'L']], ['JANELA', 0, ['J', 'X', 'C', 'G', 'P']], ['LIXO', 2, ['S', 'J', 'X', 'C', 'R']], ['PEIXE', 3, ['J', 'S', 'X', 'C', 'R']]]);
   /* separar: a frase vem toda junta; ele toca entre as letras e aperta ESPAÇO */
   const sep = ['O GATO PULA', 'EU GOSTO DE BOLO', 'O SONIC CORRE', 'A VACA COME CAPIM', 'RAFA JOGA BOLA', 'O MARIO PEGA MOEDAS', 'O PEIXE NADA', 'O CACHORRO LATE']
