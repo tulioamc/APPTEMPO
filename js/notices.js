@@ -38,6 +38,8 @@ const noticeButtons = (n) => {
   // "Resolver": leva até onde o aviso se resolve (projeto, orçamento, despesa ou a sessão da pausa)
   const temDestino = (n.entity === 'project' && n.entity_id) || n.entity === 'quote' || n.entity === 'expense' || n.entity === 'reimb';
   if (base && temDestino && !base.includes('data-act="notice-open"')) base = base.replace('<div class="row gap-s">', `<div class="row gap-s"><button class="btn sm primary" data-act="notice-open" data-id="${n.id}" data-tip="Ir até o item para resolver">Resolver</button>`);
+  // V3.04.93 (Tulio): todo aviso tem um "Ok" que só tira o aviso da lista, salvo os que já têm Ok ou Ignorar
+  if (base && !NOTICE_SEM_OK.includes(n.kind) && !/>Ok(, visto)?<\/button>/.test(base) && !base.includes('data-act="notice-ignore"')) base = base.replace('</button>', `</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}" data-tip="Só tira o aviso da lista, sem fazer nada">Ok</button>`);
   // V3.04.43: a IA explica o aviso e sugere o que fazer (faísca ao lado do texto, regra do Tulio)
   if (base && typeof iaPerguntarAviso === 'function' && n.kind !== 'activity') base = base.replace(/<\/div>$/, `<button class="btn sm ghost ia-aviso-btn" data-act="notice-ia" data-id="${n.id}" data-tip="A IA explica este aviso e sugere o que fazer">Perguntar ${icon('faisca')}</button></div>`);
   if (!base || !n.data?.project_id) return base;
@@ -49,6 +51,8 @@ ACTIONS['notice-play'] = (el) => {
   const c = clientOf(p);
   openStartModal({ agency_id: c?.agency_id || '__none', client_id: p.client_id, project_id: p.id });
 };
+/* Avisos que precisam de uma resposta de verdade (o Ok deixaria a sessão provisória sem decisão). */
+const NOTICE_SEM_OK = ['pause', 'activity', 'start'];
 const noticeBtnsBase = (n) => {
   if (n.status !== 'pending') return '';
   if (n.kind === 'pause') return `<div class="row gap-s"><button class="btn sm primary" data-act="notice-accept" data-id="${n.id}">Aceitar</button><button class="btn sm" data-act="notice-ignore" data-id="${n.id}">Ignorar</button></div>`;
@@ -65,7 +69,7 @@ const noticeBtnsBase = (n) => {
   if (n.kind === 'ferias' && (n.data?.prazos || []).length) return `<div class="row gap-s"><button class="btn sm primary" data-act="ferias-prazo" data-id="${n.id}" data-tip="Cria um to-do por projeto que vence nas férias, para pedir mais prazo ao cliente">Pedir mais prazo</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}">Ok, visto</button></div>`;
   if (n.kind === 'vacina') return `<div class="row gap-s"><button class="btn sm primary" data-act="vac-aviso-todo" data-id="${n.id}" data-tip="Cria um to-do para hoje e tira o aviso da lista">Criar to-do</button><button class="btn sm ghost" data-act="notice-snooze" data-id="${n.id}" data-tip="Escolher em quantos dias ou em que data o aviso volta">Adiar</button><button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}" data-tip="Tira o aviso da lista">Ignorar</button></div>`;
   if (n.kind === 'local' && typeof localBtns === 'function') return localBtns(n);
-  if (n.kind === 'bomdia' && n.data?.sug && n.status === 'pending') return `<div class="row gap-s"><button class="btn sm primary" data-act="pl-sug-melhor" data-id="${n.id}" data-tip="Fixa o bloco no seu melhor horário hoje; o resto do plano se reorganiza">Mover para o melhor horário</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}" data-tip="Deixa o plano como está">Deixar como está</button></div>`;
+  if (n.kind === 'bomdia' && n.data?.sug && n.status === 'pending') return `<div class="row gap-s"><button class="btn sm primary" data-act="pl-sug-melhor" data-id="${n.id}" data-tip="Fixa o bloco no seu melhor horário hoje; o resto do plano se reorganiza">Mover para o melhor horário</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}" data-tip="Deixa o plano como está">Ok</button></div>`;
   if (n.kind === 'alice') return `<div class="row gap-s"><button class="btn sm primary" data-act="alice-sim" data-id="${n.id}">Sim</button><button class="btn sm" data-act="alice-nao" data-id="${n.id}">Não</button></div>`;
   if (n.kind === 'wa') return `<div class="row gap-s"><button class="btn sm primary" data-act="wa-abrir">Classificar agora</button><button class="btn sm ghost" data-act="notice-snooze" data-id="${n.id}" data-tip="Escolher em quantos dias ou em que data o aviso volta">Adiar…</button></div>`;
   if (n.kind === 'sessao') return `<div class="row gap-s"><button class="btn sm primary" data-act="notice-cut" data-id="${n.id}">Cortar às ${fmtTime(n.data?.cut)}</button><button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}">Manter aberta</button></div>`;
