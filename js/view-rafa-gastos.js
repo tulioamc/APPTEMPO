@@ -8,9 +8,10 @@
    - lançamentos manuais desta tela (pago em dinheiro, por outra conta…).
    Quanto a Amanda pagou: transferências dela no extrato (mais lançamentos "Amanda…" Recebido em Despesas sem extrato e manuais).
    Conta: Amanda deveria = metade dos gastos marcados "Dividido". Plano de saúde entra cheio (o dele, o dela e o do Rafa) e é
-   dividido 50/50. Pagou a mais = pagou − deveria; o saldo soma mês a mês desde GR_DESDE.
+   dividido 50/50. Pagou a mais = pagou − deveria; o saldo soma mês a mês desde GR_SALDO_DESDE (antes fica 0).
    Tudo o que o Tulio muda (categoria, chave, mês, tirar, incluir, manuais) fica no ajuste "gastosRafa". */
 const GR_DESDE = '2026-01';
+const GR_SALDO_DESDE = '2026-11';   // Tulio 15/12: zeraram as contas em novembro; antes disso o saldo fica R$ 0,00
 const GR_CATS = ['Escola', 'Matrícula', 'Plano de saúde', 'Remédios', 'Material escolar', 'Dentista', 'Outros'];
 const GR_DIV_PADRAO = { 'Escola': true, 'Matrícula': true, 'Plano de saúde': true, 'Remédios': true, 'Dentista': true };
 const GR_ESCOLA = /isaac/i;
@@ -111,7 +112,7 @@ function grResumo(cfg = grCfg()) {
     const g = itens.filter(x => x.ym === ym), p = pg.filter(x => x.ym === ym && !x.fora);
     const total = g.reduce((t, x) => t + x.valor, 0), dividido = g.filter(x => x.div).reduce((t, x) => t + x.valor, 0);
     const deve = Math.round(dividido * 50) / 100, pagou = p.reduce((t, x) => t + x.valor, 0), dif = Math.round((pagou - deve) * 100) / 100;
-    saldo = Math.round((saldo + dif) * 100) / 100;
+    saldo = ym < GR_SALDO_DESDE ? 0 : Math.round((saldo + dif) * 100) / 100;
     meses[ym] = { ym, itens: g, sug: sug.filter(x => x.ym === ym), pagamentos: pg.filter(x => x.ym === ym), total, dividido, soEu: total - dividido, deve, pagou, dif, saldo };
   });
   return { meses, saldo };
@@ -144,7 +145,7 @@ VIEWS.shared = () => {
     <div class="kpi"><span class="k">Gastos do Rafa</span><span class="v mono">${fmtMoney(m.total)}</span><span class="s">dividido ${fmtMoney(m.dividido)} · só eu ${fmtMoney(m.soEu)}</span></div>
     <div class="kpi"><span class="k">Amanda deveria pagar</span><span class="v mono">${fmtMoney(m.deve)}</span><span class="s">metade do dividido</span></div>
     <div class="kpi"><span class="k">Amanda pagou</span><span class="v mono">${fmtMoney(m.pagou)}</span><span class="s">${m.pagamentos.filter(p => !p.fora).length} pagamento(s)</span></div>
-    <div class="kpi"><span class="k">Pagou a mais</span><span class="v mono" style="${grDifCor(m.dif)}">${fmtMoney(m.dif)}</span><span class="s" data-tip="Soma das diferenças desde ${grNomeMes(GR_DESDE).toLowerCase()}: positivo = ela pagou a mais; negativo = ficou faltando">saldo acumulado <b class="mono" style="${grDifCor(r.saldo)}">${fmtMoney(m.saldo)}</b></span></div>
+    <div class="kpi"><span class="k">Pagou a mais</span><span class="v mono" style="${grDifCor(m.dif)}">${fmtMoney(m.dif)}</span><span class="s" data-tip="Soma das diferenças desde ${grNomeMes(GR_SALDO_DESDE).toLowerCase()}: positivo = ela pagou a mais; negativo = ficou faltando">saldo acumulado <b class="mono" style="${grDifCor(r.saldo)}">${fmtMoney(m.saldo)}</b></span></div>
   </div>`;
   const tab = `<div class="panel"><div class="panel-h"><h3>Gastos de ${grNomeMes(ym).toLowerCase()}</h3><span class="grow"></span><button class="btn sm" data-act="gr-novo" data-tip="Gasto que não aparece no extrato (dinheiro, outra conta…)">+ Gasto</button></div><div class="panel-b tight">
     <table class="grid gr-tbl"><thead><tr><th>Pago em</th><th>Gasto</th><th>Categoria</th><th class="gr-num">Valor</th><th>Divisão</th><th class="gr-num">Parte da Amanda</th><th></th></tr></thead>
