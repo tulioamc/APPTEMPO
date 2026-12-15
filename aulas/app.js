@@ -58,7 +58,7 @@
   let KEY = KEY0;
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
   let sessoes = [], sb = null, user = null, pushT = null, status = '';
-  let meuNome = '', membro = false, negado = false, ident = Promise.resolve(), quemFaz = null, pausado = false, sugAberta = false; // quemFaz: 'rafael' | 'adulto' (pergunta a cada login)
+  let meuNome = '', membro = false, negado = false, soTeste = false, ident = Promise.resolve(), quemFaz = null, pausado = false, sugAberta = false; // quemFaz: 'rafael' | 'adulto' (pergunta a cada login)
   let outros = [], outrosOk = false, admin = false, verTodos = true; // área do adulto abre no "Geral"; "Meus registros" é opcional // outros = registros das outras contas (só leitura; o administrador pode mudar e apagar)
   /* álbum de figurinhas: um registro por conta em aulas_sessoes (id = id da conta, dados.tipo = 'album'), fora da lista de sessões */
   let albPronto = false; /* com login: só mexe no álbum (pacotinhos, colar) depois de baixar o da nuvem */
@@ -136,6 +136,8 @@
     remoto.forEach((d, id) => { const i = sessoes.findIndex(s => s.id === id); if (i < 0) sessoes.push(d); else if (d.updated > sessoes[i].updated && sessoes[i] !== S) sessoes[i] = d; });
     const sobe = sessoes.filter(s => !remoto.has(s.id) || s.updated > remoto.get(s.id).updated || !s.autor);
     sobe.forEach(s => { if (!s.autor) s.autor = nomeUser(); });
+    /* conta só de teste (ex.: Roger, 15/12): não grava registro nem mexe no álbum do Rafa; o banco também bloqueia */
+    if (soTeste) { status = 'Conta de teste: nada é gravado'; persist(); if (!albPronto) { albPronto = true; if (window.__albEspera) { const f = window.__albEspera; window.__albEspera = null; f(); } } return true; }
     if (sobe.length) { const r = await sb.from('aulas_sessoes').upsert(sobe.map(s => ({ id: s.id, user_id: user.id, dados: s, updated_at: new Date(s.updated).toISOString() }))); if (r.error) { status = 'Não consegui salvar na nuvem: ' + r.error.message; return; } }
     if (alb || albR || albOutros.length) {
       let local = alb || loadAlb();
@@ -154,8 +156,8 @@
   /* troca de conta: carrega a lista dessa pessoa (e adota o que foi feito sem conta neste aparelho) */
   function usar(u) {
     user = u || null; KEY = user ? KEY0 + '.' + user.id : KEY0; sessoes = load(); alb = null; albPronto = !u; albOutros = []; outros = []; outrosOk = false; admin = false; verTodos = true;
-    quemFaz = null; meuNome = ''; membro = false; negado = false;
-    ident = user ? sb.from('aulas_pessoas').select('nome,admin').eq('user_id', user.id).maybeSingle().then(r => { if (r.data) { membro = true; admin = !!r.data.admin; meuNome = r.data.nome; } else if (!r.error) negado = true; }, () => {}) : Promise.resolve();
+    quemFaz = null; meuNome = ''; membro = false; negado = false; soTeste = false;
+    ident = user ? sb.from('aulas_pessoas').select('nome,admin,so_teste').eq('user_id', user.id).maybeSingle().then(r => { if (r.data) { membro = true; admin = !!r.data.admin; soTeste = !!r.data.so_teste && !admin; meuNome = r.data.nome; } else if (!r.error) negado = true; }, () => {}) : Promise.resolve();
     if (user) {
       const soltas = (() => { try { return JSON.parse(localStorage.getItem(KEY0)) || []; } catch (e) { return []; } })();
       if (soltas.length) { soltas.forEach(s => { if (!sessoes.some(x => x.id === s.id)) sessoes.push(s); }); persist(); localStorage.removeItem(KEY0); }
@@ -549,8 +551,8 @@
   /* regra nova (Tulio, 14/12): com 145 estrelas a conta antiga não batia. A partir de 150 estrelas, 1 pacotinho a cada 10, não importa quantas ele já tem.
      ab2 = pacotinhos abertos desde a regra nova (junta aparelhos pelo maior). O primeiro (150 estrelas) vem holográfico. */
   const BASE_PAC = 14;
-  const paraAbrir = () => (user && !albPronto) ? 0 : Math.max(0, ganhas() - BASE_PAC - (figs().ab2 || 0));
-  const paraColar = () => { const c = coladas(); return posicoes(figs().tem).filter(i => !c.includes(i)); };
+  const paraAbrir = () => (user && !albPronto) || soTeste ? 0 : Math.max(0, ganhas() - BASE_PAC - (figs().ab2 || 0));
+  const paraColar = () => { if (soTeste) return []; const c = coladas(); return posicoes(figs().tem).filter(i => !c.includes(i)); };
   /* figurinhas RARAS: a cada 3 figurinhas ganhas vem uma rara (ouro, prata, holográfica) de uma que ele já colou e que tem fundo transparente; cola por cima da normal */
   const RARAS = ['ouro', 'prata', 'holo'], RNOME = { ouro: 'Rara – Ouro', prata: 'Especial – Prata', holo: 'Ultra rara – Holográfica' };
   const raras = () => (figs().raras || []).filter(r => MASCOTES.idx(r.id) >= 0);
@@ -929,6 +931,7 @@
      sessões novas não gravam assist/rit; desde 14/12 o relatório também não mostra (dados antigos ficam no banco). */
   function preparar(t, opIn) {
     const op = { ...(opIn || { modo: 'aula', lapis: 'nao', tam: 'normal', quem: 'rafael', traco: 'facil' }) };
+    if (soTeste) op.quem = 'adulto'; // conta só de teste: a opção RAFA não aparece
     const corpo = el('div', 'wrap');
     const redesenha = [];
     const grupo = (k, titulo, ops) => {
@@ -962,13 +965,14 @@
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
       t.paginas.some(precisaLapis) ? grupo('lapis', 'Tem lápis digital?', [['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.'], ['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.']]) : null,
       t.paginas.some(precisaLapis) ? grupo('traco', 'Como vai ser o traçado?', [['facil', '🙂 Fácil', 'Fácil: se a linha sair da faixa, some só o último traço.'], ['desafio', '🔥 Desafio', 'Desafio: a faixa fica mais fina e, se sair dela, apaga tudo e recomeça.']]) : null,
-      user ? grupo('quem', 'Quem vai fazer?', [['rafael', '👦 RAFA', 'RAFA: vale como registro. Guarda acertos, erros e estrelas.'], ['adulto', '🧪 TESTE', 'TESTE: para o adulto experimentar. Não grava registro nem conta estrelas.']]) : null,
+      user ? grupo('quem', 'Quem vai fazer?', [soTeste ? null : ['rafael', '👦 RAFA', 'RAFA: vale como registro. Guarda acertos, erros e estrelas.'], ['adulto', '🧪 TESTE', soTeste ? 'TESTE: esta conta só faz teste. Não grava registro nem conta estrelas.' : 'TESTE: para o adulto experimentar. Não grava registro nem conta estrelas.']].filter(Boolean)) : null,
       info, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big')].filter(Boolean));
     resumo();
     const sc = el('div', 'scroll'); sc.appendChild(corpo); tela(sc);
   }
   /* primeira atividade de cada login: quem vai fazer? RAFAEL conta como registro; o adulto conta como teste */
   function perguntaQuem(depois, voltar) {
+    if (soTeste) { quemFaz = 'adulto'; return depois(); }
     const NOME = primeiroNome().toUpperCase();
     const opc = (rotulo, expl, q, cls) => { const w = el('div', 'quem-op'); w.append(btn(rotulo, () => { quemFaz = q; depois(); }, 'big ' + (cls || '')), el('div', 'quem-expl', expl)); return w; };
     pagina(el('h1', '', 'Quem vai fazer a atividade?'), el('div', 'q menor', `Quem vai fazer a atividade é <b>${esc(NOME)}</b> ou <b>RAFAEL</b>?`),
