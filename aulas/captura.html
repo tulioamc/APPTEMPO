@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Captura</title>
 <style>body{margin:0;font:12px monospace;background:#ddd}iframe{width:390px;height:844px;border:0;background:#fff;display:block}#out{white-space:pre-wrap;word-break:break-all;padding:8px}</style></head>
-<body><iframe id="f" src="cap-app.html"></iframe><div id="st">carregando</div><pre id="out"></pre>
+<body><iframe id="f" src="cap-app"></iframe><div id="st">carregando</div><pre id="out"></pre>
 <script>
 const f = document.getElementById('f'), out = document.getElementById('out'), st = document.getElementById('st');
 const hex = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return ''; const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); const a = p.length > 3 ? p[3] : 1; if (a === 0) return ''; return '#' + p.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('') + (a < 1 ? Math.round(a * 255).toString(16).padStart(2, '0') : ''); };
