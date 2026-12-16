@@ -1,0 +1,73 @@
+/* ===== figurinha nova (modelo do Figma, 16/12): cartão branco, moldura do tema, fundo do tema,
+   personagem recortado saindo pelo topo, logo do tema embaixo, número no canto e nome na pílula.
+   Tudo medido em "pixels do Figma" (cartão de 180 x 250): 1em = 1px do Figma.
+   No app a .fg mede a largura da .fig.fn em volta (container); na prévia, --w dá o tamanho. */
+.fg{--w:180px;position:relative;width:var(--w);height:calc(var(--w) * 250 / 180);font-size:calc(var(--w) / 180);flex-shrink:0;text-align:left;
+  --painel:#FFD23F;--num:#E5484D;--nome-bg:#FFD23F;--nome-cor:#E5484D;--nome-sombra:none;--fundo:none;
+  --lw:106;--lh:78;--lt:162;--x:90;--y:-8;--h:260;--ar:.8;--pl:-60;--pr:240;--pt:-60}
+.fg-card{position:absolute;left:3em;top:-1em;width:174em;height:249em;border-radius:18em;background:#fff;box-shadow:0 4em 10em rgba(0,0,0,.28)}
+.fg-painel{position:absolute;left:16em;top:12em;width:148em;height:223em;border-radius:9em;background:var(--painel)}
+.fg-fundo{position:absolute;left:21em;top:17em;width:138em;height:213em;border-radius:5em;background:var(--fundo) center/cover no-repeat}
+/* o personagem pode sair pelo topo e pelos lados, mas é cortado embaixo, na linha da moldura.
+   Recorte que já veio cortado num lado (a imagem original acabava ali): esse lado fica rente ao fundo (--pt 17, --pl 21, --pr 159). */
+.fg-pers{position:absolute;left:calc(var(--pl) * 1em);top:calc(var(--pt) * 1em);width:calc((var(--pr) - var(--pl)) * 1em);height:calc((235 - var(--pt)) * 1em);overflow:hidden;pointer-events:none}
+.fg-p{position:absolute;height:calc(var(--h) * 1em);width:calc(var(--h) * var(--ar) * 1em);left:calc((var(--x) - var(--pl) - var(--h) * var(--ar) / 2) * 1em);top:calc((var(--y) - var(--pt)) * 1em)}
+.fg-p>img,.fg-p>svg,.fg-p .rwrap>img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2em 3em rgba(0,0,0,.25))}
+.fg-p .rwrap{width:100%;height:100%}
+/* prévia: img solta dentro de .fg-pers */
+.fg-pers>img{position:absolute;height:calc(var(--h) * 1em);width:auto;max-width:none;left:calc((var(--x) - var(--pl)) * 1em);top:calc((var(--y) - var(--pt)) * 1em);transform:translateX(-50%);filter:drop-shadow(0 2em 3em rgba(0,0,0,.25))}
+.fg-logo{position:absolute;left:90em;top:calc(var(--lt) * 1em);width:calc(var(--lw) * 1em);height:calc(var(--lh) * 1em);transform:translateX(-50%);object-fit:contain;object-position:center bottom;pointer-events:none}
+.fg-num{position:absolute;left:8em;top:5em;width:27em;height:27em;border-radius:50%;background:var(--num);display:grid;place-items:center;box-shadow:0 0 0 2em #fff}
+.fg-num .fg-n{font-size:16.76em;font-weight:800;color:#fff;line-height:1}
+.fg-nome{position:absolute;left:50%;top:94%;font-size:10em;transform:translateX(-50%);padding:.4em 1em;border-radius:2em;background:var(--nome-bg);color:var(--nome-cor);font-weight:800;line-height:1.3;white-space:nowrap;text-transform:uppercase;box-shadow:var(--nome-sombra)}
+/* temas: moldura, número, pílula do nome, fundo e caixa do logo */
+.fg.t-sonic{--painel:linear-gradient(153deg,#97C4FA 9%,#fff 29%,#BFDCFF 43%,#fff 65%,#97C4FA 100%);--num:#6F2DF5;--nome-bg:#fff;--nome-cor:#2A62C9;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/sonic.svg);--lw:200;--lh:60;--lt:178}
+.fg.t-toy{--painel:#FFD23F;--num:#E5484D;--nome-bg:#FFD23F;--nome-cor:#E5484D;--fundo:url(fundos/toy-story.svg);--lw:106;--lh:78;--lt:162}
+.fg.t-mario{--painel:#E5484D;--num:#2A62C9;--nome-bg:#fff;--nome-cor:#E5484D;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/mario.svg);--lw:130;--lh:62;--lt:174}
+.fg.t-bob{--painel:#FFE14D;--num:#2F3E9E;--nome-bg:#2F3E9E;--nome-cor:#FFE14D;--fundo:url(fundos/bob-esponja.svg);--lw:92;--lh:62;--lt:176}
+.fg.t-gumball{--painel:#FF8FC7;--num:#2A62C9;--nome-bg:#fff;--nome-cor:#E0469A;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/gumball.svg);--lw:100;--lh:52;--lt:184}
+.fg.t-bluey{--painel:#8EC3F0;--num:#2F6FB5;--nome-bg:#fff;--nome-cor:#2F6FB5;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/bluey.svg);--lw:116;--lh:62;--lt:174}
+.fg.t-dogman{--painel:#F2A33A;--num:#121212;--nome-bg:#121212;--nome-cor:#FFD23F;--fundo:url(fundos/homem-cao.svg);--lw:138;--lh:58;--lt:178}
+.fg.t-gato{--painel:#6F2DF5;--num:#121212;--nome-bg:#121212;--nome-cor:#FFE23F;--fundo:url(fundos/gato-no-espaco.svg);--lw:126;--lh:62;--lt:174}
+
+/* ===== no app: a .fig.fn é só a caixa; o visual todo vem da .fg. :not(#_) ganha das regras antigas da .fig (moldura, raras, visor) ===== */
+.fig.fn:not(#_){container-type:inline-size;aspect-ratio:180/250;height:auto;padding:0!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;overflow:visible!important;display:block!important;gap:0}
+.fig.fn .fg{--w:100cqw;width:100%;height:auto;aspect-ratio:180/250}
+.fig.fn.rara:not(#_){animation:none!important}
+.fig.fn::before{left:1.7%;right:1.7%;top:-.4%;bottom:.8%;border-radius:10cqw;z-index:6}
+.fig.fn::after{display:none}
+.grande.sombra .fig.fn .fg-p img{filter:brightness(0)}
+.grande.sombra .fig.fn .fg-nome{color:transparent;background:#E6E6E3;box-shadow:none}
+.grande .fig.fn .fg-nome,.grande .fig.fn .fg-num{transition:color .6s,background .6s,opacity .6s}
+.grande.sombra .fig.fn .fg-num{opacity:0}
+.bandeja .fig.fn.pega .fg-card{box-shadow:0 0 0 4em #121212}
+.visor.esp .v-topo .fig.fn .fg-card{box-shadow:0 0 0 2em #fff,0 0 40em rgba(255,220,120,.85),0 12em 30em rgba(0,0,0,.45)}
+.visor.esp.prata .v-topo .fig.fn .fg-card{box-shadow:0 0 0 2em #fff,0 0 40em rgba(225,235,250,.85),0 12em 30em rgba(0,0,0,.45)}
+.visor.esp.holo .v-topo .fig.fn .fg-card{box-shadow:0 0 0 2em #fff,0 0 44em rgba(200,150,255,.9),0 12em 30em rgba(0,0,0,.45)}
+.v-topo:has(.fig.fn)::after{left:1.7%;right:1.7%;top:-.4%;bottom:.8%;border-radius:10cqw}
+/* raras no modelo novo: a moldura vira ouro, prata ou holográfica (degradê do Figma) e o fundo do tema sai */
+.fig.fn.rara .fg-fundo{opacity:0}
+.fig.fn.rara .fg{--num:#121212}
+.fig.fn.rara.ouro .fg-painel{background:radial-gradient(circle at 30% 20%,#fffbe0,transparent 45%),linear-gradient(135deg,#f9d65c,#e6a817 45%,#ffe58a 70%,#d9961a)}
+.fig.fn.rara.prata .fg-painel{background:radial-gradient(circle at 30% 20%,#fff,transparent 45%),linear-gradient(135deg,#eef1f5,#a9b1bc 40%,#f8fafc 62%,#8d97a4)}
+.fig.fn.rara.holo .fg-painel{background:linear-gradient(146deg,#FF64D9 3.5%,#fff 21%,#5BC2F2 35%,#fff 38%,#5AF97B 50.5%,#FFD95D 74%,#C57CFF 97.5%);background-size:200% 200%;animation:fundoHolo 6s linear infinite}
+body.calmo .fig.fn.rara.holo .fg-painel{animation:none}
+
+/* ===== paralaxe (Tulio, 16/12): três camadas, o logo solto mexe mais, depois o personagem, e o fundo quase nada.
+   --gx/--gy (de -1 a 1) vêm do mouse por cima da figurinha ou do giro do celular. Modo calmo: parado. */
+.fg{--px:var(--gx,0);--py:var(--gy,0)}
+body.calmo .fg{--px:0;--py:0}
+.fg-fundo{background-size:116% 116%;background-position:calc(50% - var(--px) * 8%) calc(50% - var(--py) * 8%)}
+.fg-p{transform:translate(calc(var(--px) * 5em),calc(var(--py) * 4em));transition:transform .15s ease-out}
+.fg-logo{transform:translateX(-50%) translate(calc(var(--px) * 12em),calc(var(--py) * 9em)) scale(1.04);filter:drop-shadow(0 5em 6em rgba(0,0,0,.35));transition:transform .15s ease-out;z-index:3}
+.fg-num,.fg-nome{z-index:4}
+.fig.fn.mexendo .fg,.fig.fn.vis .fg{transform:perspective(600px) rotateY(calc(var(--px) * 12deg)) rotateX(calc(var(--py) * -12deg));transition:transform .15s ease-out}
+.fig.fn.rara.mexendo:not(#_),.vis.fig.fn.rara:not(#_){transform:none}
+/* cena: a imagem original (com o fundo dela) dentro da moldura, quando o recorte não fica bom */
+.fg-fundo.cena{background-size:cover;background-position:calc(50% - var(--px) * 10%) calc(50% - var(--py) * 10%)}
+.grande.sombra .fig.fn .fg-fundo.cena{filter:blur(8em) brightness(.45)}
+/* nome legível no álbum (cartão pequeno): nunca menor que 9px; nome comprido quebra em duas linhas dentro do cartão */
+.fig.fn .fg-nome{font-size:max(10em,9px);white-space:normal;width:max-content;max-width:88cqw;text-align:center;top:auto;bottom:-2.4%;left:50%}
+/* o personagem e a pílula saem do cartão: espaço na bandeja (que rola) e nada de rolagem de lado no álbum */
+.bandeja .pilha:has(.fig.fn){padding-top:26px;padding-bottom:14px}
+.album-temas .tema:has(.fig.fn){overflow-x:clip;overflow-clip-margin:14px}

@@ -602,11 +602,12 @@
   const BRI = [[12, 18, 0], [78, 12, .6], [22, 62, 1.2], [84, 58, .3], [50, 8, 1.7], [60, 80, .9], [8, 85, 1.4], [92, 30, 2]];
   /* ecos: cópias da MESMA animação, atrasadas alguns quadros e tingidas (holo: ciano 2 quadros, magenta 4) */
   const ECO2 = [['ciano', 2], ['magenta', 4]], ECOS = { holo: ECO2, ouro: ECO2, prata: ECO2 };
-  const comFx = (i, t) => { if (!t) return MASCOTES.html(i);
-    const anim = MASCOTES.anim(i), fd = MASCOTES.fd(i);
-    const ecos = anim ? ECOS[t].slice().reverse().map(([c, q]) => `<img class="eco ${c}" alt="" data-src="${MASCOTES.src(i)}" data-atraso="${q * fd}">`).join('') : '';
-    const brilho = anim ? '' : `<div class="fx2 ${t}" style="-webkit-mask-image:url('${MASCOTES.img(i)}');mask-image:url('${MASCOTES.img(i)}')"></div>`;
-    return `<div class="rwrap"><div class="fx ${t}"></div>${ecos}${MASCOTES.html(i)}${brilho}${BRI.map(([x, y, d], k) => `<i class="bri b${k % 3}" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join('')}</div>`; };
+  /* rec = usa o personagem recortado (figurinha nova) */
+  const comFx = (i, t, rec) => { const html = rec ? MASCOTES.recHTML(i) : MASCOTES.html(i); if (!t) return html;
+    const anim = MASCOTES.anim(i), fd = MASCOTES.fd(i), src = rec ? MASCOTES.rec(i) : MASCOTES.src(i), msk = rec ? MASCOTES.rec(i, true) : MASCOTES.img(i);
+    const ecos = anim ? ECOS[t].slice().reverse().map(([c, q]) => `<img class="eco ${c}" alt="" data-src="${src}" data-atraso="${q * fd}">`).join('') : '';
+    const brilho = anim ? '' : `<div class="fx2 ${t}" style="-webkit-mask-image:url('${msk}');mask-image:url('${msk}')"></div>`;
+    return `<div class="rwrap"><div class="fx ${t}"></div>${ecos}${html}${brilho}${BRI.map(([x, y, d], k) => `<i class="bri b${k % 3}" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join('')}</div>`; };
   /* os ecos começam a tocar depois: o atraso fica constante e a animação sai "arrastando" */
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; (n.matches && n.matches('img.eco[data-src]') ? [n] : [...n.querySelectorAll('img.eco[data-src]')]).forEach(im => { const src = im.dataset.src; delete im.dataset.src; setTimeout(() => { im.src = src; }, Number(im.dataset.atraso) || 150); }); }))).observe(document.documentElement, { childList: true, subtree: true });
   const rot = id => { const h = hashN(String(id).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); return { r: ((h % 70) - 35) / 10, x: ((h >> 7) % 7) - 3, y: ((h >> 11) % 7) - 3 }; };
@@ -750,7 +751,14 @@
     requestAnimationFrame(passo);
   }
 
-  const figHTML = (i, extra, rara) => `<div class="fig${extra ? ' ' + extra : ''}${rara ? ' rara ' + rara : ''}" data-i="${i}"><span class="nro num">${i + 1}</span><div class="fimg">${comFx(i, rara)}</div><b>${esc(MASCOTES.nome(i))}</b></div>`;
+  /* figurinha nova (modelo do Figma, 16/12): cartão branco, moldura e fundo do tema, personagem recortado saindo pelo topo, logo do tema, número e nome.
+     Medidas em pixels do cartão de 180 x 250 (estilos .fg em styles.css). Tema sem cadastro cai no visual de Toy Story. */
+  const TEMAS_FIG = { 'Sonic': ['sonic', 'sonic'], 'Mario': ['mario', 'mario'], 'Bluey': ['bluey', 'bluey'], 'Bob Esponja': ['bob', 'bob-esponja'], 'Gumball': ['gumball', 'gumball'], 'Homem-Cão': ['dogman', 'homem-cao'], 'O primeiro gato no espaço': ['gato', 'gato-no-espaco'], 'Toy Story': ['toy', 'toy-story'] };
+  const figHTML = (i, extra, rara) => {
+    const [h, x, y, ar, pt, pl, pr] = MASCOTES.pos(i) || [220, 90, 0, .8], tm = TEMAS_FIG[MASCOTES.tema(i)] || TEMAS_FIG['Toy Story'];
+    const st = `--h:${h};--x:${x};--y:${y};--ar:${ar}` + (pt != null ? `;--pt:${pt}` : '') + (pl != null ? `;--pl:${pl}` : '') + (pr != null ? `;--pr:${pr}` : '');
+    return `<div class="fig fn${extra ? ' ' + extra : ''}${rara ? ' rara ' + rara : ''}" data-i="${i}"><div class="fg t-${tm[0]}" style="${st}"><div class="fg-card"></div><div class="fg-painel"></div>${MASCOTES.cena(i) ? `<div class="fg-fundo cena" role="img" aria-label="${esc(MASCOTES.nome(i))}" style="background-image:url('${MASCOTES.src(i)}')"></div>` : `<div class="fg-fundo"></div><div class="fg-pers"><div class="fg-p">${comFx(i, rara, true)}</div></div>`}<img class="fg-logo" src="figurinhas/logos/${tm[1]}.webp" alt=""><span class="fg-num"><span class="fg-n">${i + 1}</span></span><span class="fg-nome">${esc(MASCOTES.nome(i))}</span></div></div>`;
+  };
   const SACO = `<svg viewBox="0 0 300 400" class="saco-svg" aria-hidden="true"><defs><pattern id="listra" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="40" height="40" fill="#FBE7A6"/><rect width="18" height="40" fill="#E9D4FA"/></pattern></defs>`;
   const zigV = y => { let d = ''; for (let x = 300; x >= 0; x -= 15) d += `L${x} ${y + ((x / 15) % 2 ? 8 : 0)} `; return d; };
   const zig = (y, sobe) => { let d = ''; for (let x = 0; x <= 300; x += 15) d += `L${x} ${y + ((x / 15) % 2 ? (sobe ? -8 : 8) : 0)} `; return d; };
@@ -874,10 +882,10 @@
     let x0 = null; fundo.onpointerdown = e => { x0 = e.clientX; }; fundo.onpointerup = e => { if (x0 != null && Math.abs(e.clientX - x0) > 60) vai(e.clientX < x0 ? 1 : -1); x0 = null; };
     document.body.appendChild(fundo); desenha(0);
   }
-  /* inclinação 3D e brilho nas raras: mouse por cima ou giro do celular */
+  /* inclinação 3D e brilho nas raras, e paralaxe nas figurinhas novas (logo > personagem > fundo): mouse por cima ou giro do celular */
   (() => {
     const inclina = (el1, nx, ny) => { el1.style.setProperty('--gx', nx.toFixed(3)); el1.style.setProperty('--gy', ny.toFixed(3)); };
-    document.addEventListener('pointermove', e => { if (cfg.calmo || e.pointerType === 'touch') return; const f = e.target.closest && e.target.closest('.fig.rara'); document.querySelectorAll('.fig.rara.mexendo').forEach(x => { if (x !== f) { x.classList.remove('mexendo'); x.style.removeProperty('--gx'); x.style.removeProperty('--gy'); } }); if (!f) return; const r = f.getBoundingClientRect(); f.classList.add('mexendo'); inclina(f, ((e.clientX - r.left) / r.width - .5) * 2, ((e.clientY - r.top) / r.height - .5) * 2); });
+    document.addEventListener('pointermove', e => { if (cfg.calmo || e.pointerType === 'touch') return; const f = e.target.closest && e.target.closest('.fig.rara, .fig.fn'); document.querySelectorAll('.fig.mexendo').forEach(x => { if (x !== f) { x.classList.remove('mexendo'); x.style.removeProperty('--gx'); x.style.removeProperty('--gy'); } }); if (!f) return; const r = f.getBoundingClientRect(); f.classList.add('mexendo'); inclina(f, ((e.clientX - r.left) / r.width - .5) * 2, ((e.clientY - r.top) / r.height - .5) * 2); });
     let pediu = false;
     document.addEventListener('pointerdown', () => { if (pediu) return; pediu = true; if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {}); });
     addEventListener('deviceorientation', e => { if (cfg.calmo || e.gamma == null) return; const nx = Math.max(-1, Math.min(1, e.gamma / 30)), ny = Math.max(-1, Math.min(1, ((e.beta || 0) - 40) / 30)); document.documentElement.style.setProperty('--gx', nx.toFixed(3)); document.documentElement.style.setProperty('--gy', ny.toFixed(3)); });
