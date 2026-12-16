@@ -67,7 +67,7 @@ body.calmo .fg{--px:0;--py:0}
 .fg-fundo.cena{background-size:cover;background-position:calc(50% - var(--px) * 10%) calc(50% - var(--py) * 10%)}
 .grande.sombra .fig.fn .fg-fundo.cena{filter:blur(8em) brightness(.45)}
 /* nome legível no álbum (cartão pequeno): nunca menor que 9px; nome comprido quebra em duas linhas dentro do cartão */
-.fig.fn .fg-nome{font-size:max(10em,9px);white-space:normal;width:max-content;max-width:88cqw;text-align:center;top:auto;bottom:-2.4%;left:50%}
+.fig.fn .fg-nome{font-size:max(calc(var(--nf,10) * 1em),7.5px);white-space:nowrap;top:94%;left:50%}
 /* o personagem e a pílula saem do cartão: espaço na bandeja (que rola) e nada de rolagem de lado no álbum */
 .bandeja .pilha:has(.fig.fn){padding-top:26px;padding-bottom:14px}
 .album-temas .tema:has(.fig.fn){overflow-x:clip;overflow-clip-margin:14px}
@@ -75,3 +75,7 @@ body.calmo .fg{--px:0;--py:0}
 .vaga.cheia .fig.fn .fg-logo{display:none}
 .tema h2.com-logo{gap:12px}
 .tema h2 .logo-tema{height:52px;width:auto;max-width:65%;object-fit:contain;object-position:left center;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+/* nome numa linha só, que diminui nos nomes compridos e nunca sobe por cima do logo (Tulio, 16/12) */
+.fg-nome{font-size:calc(var(--nf,10) * 1em)}
+/* visor grande: o nome já está no cartão; embaixo fica só o selo da rara */
+.v-nome.so-selo{background:none;box-shadow:none;padding:0}
