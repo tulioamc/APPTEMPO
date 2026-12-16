@@ -555,6 +555,8 @@
   const paraColar = () => { if (soTeste) return []; const c = coladas(); return posicoes(figs().tem).filter(i => !c.includes(i)); };
   /* figurinhas RARAS: a cada 3 figurinhas ganhas vem uma rara (ouro, prata, holográfica) de uma que ele já colou e que tem fundo transparente; cola por cima da normal */
   const RARAS = ['ouro', 'prata', 'holo'], RNOME = { ouro: 'Rara – Ouro', prata: 'Especial – Prata', holo: 'Ultra rara – Holográfica' };
+  /* só as especiais/raras falam o nome (Tulio, 16/12), com pausas: "Sonic dançando. Ultra rara. Holográfica." */
+  const falaRara = (nome, t) => nome + '. ' + RNOME[t].split('–').map(x => x.trim()).join('. ') + '.';
   const raras = () => (figs().raras || []).filter(r => MASCOTES.idx(r.id) >= 0);
   const hashN = n => { let h = (n + 1) * 2654435761 >>> 0; h ^= h >>> 15; return h >>> 0; };
   function garanteRaras() {
@@ -805,9 +807,9 @@
         tit.textContent = tRara ? '✨ ' + RNOME[tRara] + '! ✨' : 'Figurinha nova!'; if (tRara) { o.classList.add('esp', tRara); if (!calmo) setTimeout(() => somEspecial(tRara), 900); } sub.textContent = (MASCOTES.tema(k) ? 'Do álbum ' + MASCOTES.tema(k) + ' · ' : '') + 'você cola no fim da tarefa 📒';
         cont.classList.remove('escondido');
         somVitoria(); confetes(4500, 170);
-        if (!calmo) setTimeout(() => falar(MASCOTES.nome(k) + (tRara ? '! ' + RNOME[tRara].replace('–', '') + '!' : '! Figurinha nova!')), 1500);
+        if (!calmo) setTimeout(() => falar(tRara ? falaRara(MASCOTES.nome(k), tRara) : 'Figurinha nova!'), 1500);
       };
-      card.onclick = () => fase === 2 ? falar(MASCOTES.nome(k)) : vira();
+      card.onclick = () => fase === 2 ? (tRara && falar(falaRara(MASCOTES.nome(k), tRara))) : vira();
       const auto = setTimeout(vira, 7000);
     }
   }
@@ -837,7 +839,7 @@
       const ant = btn('‹', () => vai(-1), 'icon v-seta ant', 'Figurinha anterior'), prox = btn('›', () => vai(1), 'icon v-seta prox', 'Próxima figurinha'), fe = btn('✕', fecha, 'icon v-fecha', 'Fechar');
       fundo.append(ant, prox, fe);
       if (x.t && !cfg.calmo) { somEspecial(x.t); setTimeout(() => { const f = fundo.querySelector('.v-topo'); if (!f) return; const r = f.getBoundingClientRect(); estrelinhas(r.left + r.width / 2, r.top + r.height / 2, x.t === 'holo' ? 34 : 24, r.width * .75, true); }, dir ? 380 : 450); }
-      if (!cfg.calmo) falar(MASCOTES.nome(x.i) + (x.t ? ', ' + RNOME[x.t].replace('–', '') + '!' : '')); };
+      if (!cfg.calmo && x.t) falar(falaRara(MASCOTES.nome(x.i), x.t)); };
     const vai = d => { p = ((p + d) % N + N) % N; desenha(d); };
     const fecha = () => { fundo.remove(); removeEventListener('keydown', tecla, true); };
     const tecla = e => { if (e.key === 'ArrowLeft') vai(-1); else if (e.key === 'ArrowRight') vai(1); else if (e.key === 'Escape') fecha(); };
@@ -892,7 +894,6 @@
       const v = vagaDe(i), fa = figs(), id = MASCOTES.id(i); if (!fa.col.includes(id)) fa.col.push(id); salvaAlb();
       v.className = 'vaga cheia colou'; v.innerHTML = colaHTML(i, raras()); estiloCola(v, i); v.onclick = () => visor(i, null);
       const r = v.getBoundingClientRect(); somCola(); confetes(1600, 40, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
-      falar(MASCOTES.nome(i) + '!');
       const fs = bandeja.querySelector(`.fig[data-i="${i}"]`); if (fs) fs.remove(); escolhida = null;
       grade.querySelectorAll('.vaga.alvo').forEach(x => x.classList.remove('alvo'));
       if (!bandeja.querySelector('.fig')) { bandeja.remove(); sc.classList.remove('com-bandeja'); setTimeout(() => { if (!cfg.calmo) falar('Tudo colado! Muito bem!'); }, 900); }
