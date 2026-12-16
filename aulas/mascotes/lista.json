@@ -2,24 +2,49 @@
  {
   "img": "sonic-1.webp",
   "nome": "Sonic",
-  "tema": "Sonic"
+  "tema": "Sonic",
+  "pos": [
+   290,
+   90,
+   -6,
+   0.621
+  ]
  },
  {
   "img": "sonic-2.webp",
   "nome": "Sonic",
-  "tema": "Sonic"
+  "tema": "Sonic",
+  "pos": [
+   256,
+   90,
+   -14,
+   0.64
+  ]
  },
  {
   "img": "sonic-3.webp",
   "nome": "Sonic",
-  "tema": "Sonic"
+  "tema": "Sonic",
+  "pos": [
+   257,
+   90,
+   -17,
+   0.638
+  ]
  },
  {
   "img": "sonic-danca-1.webp",
   "nome": "Sonic dançando",
   "tema": "Sonic",
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   234,
+   90,
+   17,
+   0.767,
+   17
+  ]
  },
  {
   "img": "sonic-danca-2.webp",
@@ -27,14 +52,26 @@
   "tema": "Sonic",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   244,
+   90,
+   -14,
+   0.705
+  ]
  },
  {
   "img": "sonic-danca-3.webp",
   "nome": "Sonic dançando",
   "tema": "Sonic",
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   184,
+   90,
+   24,
+   1.085
+  ]
  },
  {
   "img": "sonic-danca-4.webp",
@@ -42,7 +79,13 @@
   "tema": "Sonic",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   193,
+   90,
+   24,
+   1.037
+  ]
  },
  {
   "img": "sonic-danca-5.webp",
@@ -50,47 +93,101 @@
   "tema": "Sonic",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   242,
+   90,
+   -14,
+   0.719
+  ]
  },
  {
   "img": "tails-1.webp",
   "nome": "Tails",
-  "tema": "Sonic"
+  "tema": "Sonic",
+  "pos": [
+   238,
+   90,
+   -12,
+   0.744
+  ]
  },
  {
   "img": "tails-2.webp",
   "nome": "Tails",
-  "tema": "Sonic"
+  "tema": "Sonic",
+  "pos": [
+   172,
+   90,
+   24,
+   1.165
+  ]
  },
  {
   "img": "tails-3.webp",
   "nome": "Tails",
-  "tema": "Sonic"
+  "tema": "Sonic",
+  "pos": [
+   150,
+   90,
+   24,
+   1.355
+  ]
  },
  {
   "img": "shadow-1.webp",
   "nome": "Shadow",
-  "tema": "Sonic"
+  "tema": "Sonic",
+  "pos": [
+   268,
+   90,
+   -14,
+   0.586
+  ]
  },
  {
   "img": "shadow-2.webp",
   "nome": "Shadow",
-  "tema": "Sonic"
+  "tema": "Sonic",
+  "pos": [
+   253,
+   90,
+   -14,
+   0.656
+  ]
  },
  {
   "img": "knuckles-1.webp",
   "nome": "Knuckles",
-  "tema": "Sonic"
+  "tema": "Sonic",
+  "pos": [
+   202,
+   90,
+   24,
+   0.99
+  ]
  },
  {
   "img": "knuckles-2.webp",
   "nome": "Knuckles",
-  "tema": "Sonic"
+  "tema": "Sonic",
+  "pos": [
+   236,
+   90,
+   4,
+   0.756
+  ]
  },
  {
   "img": "amy.webp",
   "nome": "Amy",
-  "tema": "Sonic"
+  "tema": "Sonic",
+  "pos": [
+   269,
+   90,
+   -14,
+   0.581
+  ]
  },
  {
   "img": "mario-danca-1.webp",
@@ -98,7 +195,13 @@
   "tema": "Mario",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   241,
+   90,
+   -14,
+   0.725
+  ]
  },
  {
   "img": "mario-danca-2.webp",
@@ -106,7 +209,13 @@
   "tema": "Mario",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   259,
+   90,
+   -14,
+   0.628
+  ]
  },
  {
   "img": "mario-danca-3.webp",
@@ -114,43 +223,91 @@
   "tema": "Mario",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   230,
+   90,
+   -4,
+   0.795
+  ]
  },
  {
   "img": "mario-1.webp",
   "nome": "Mario",
-  "tema": "Mario"
+  "tema": "Mario",
+  "pos": [
+   280,
+   90,
+   -14,
+   0.467
+  ]
  },
  {
   "img": "mario-2.webp",
   "nome": "Mario",
-  "tema": "Mario"
+  "tema": "Mario",
+  "pos": [
+   186,
+   90,
+   24,
+   1.077
+  ]
  },
  {
   "img": "estrela-1.webp",
   "nome": "Estrela",
-  "tema": "Mario"
+  "tema": "Mario",
+  "pos": [
+   197,
+   90,
+   24,
+   1.017
+  ]
  },
  {
   "img": "estrela-2.webp",
   "nome": "Estrela",
   "tema": "Mario",
-  "caixa": true
+  "caixa": true,
+  "pos": [
+   191,
+   90,
+   24,
+   1.048
+  ]
  },
  {
   "img": "luigi.webp",
   "nome": "Luigi",
-  "tema": "Mario"
+  "tema": "Mario",
+  "pos": [
+   278,
+   90,
+   -14,
+   0.544
+  ]
  },
  {
   "img": "mario-elefante.webp",
   "nome": "Mario elefante",
-  "tema": "Mario"
+  "tema": "Mario",
+  "pos": [
+   247,
+   90,
+   -14,
+   0.688
+  ]
  },
  {
   "img": "mario-gato.webp",
   "nome": "Mario gato",
-  "tema": "Mario"
+  "tema": "Mario",
+  "pos": [
+   225,
+   90,
+   1,
+   0.832
+  ]
  },
  {
   "img": "bingo-danca-1.webp",
@@ -158,7 +315,13 @@
   "tema": "Bluey",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   223,
+   90,
+   3,
+   0.843
+  ]
  },
  {
   "img": "bingo-danca-2.webp",
@@ -166,31 +329,61 @@
   "tema": "Bluey",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   219,
+   90,
+   7,
+   0.872
+  ]
  },
  {
   "img": "bingo-danca-3.webp",
   "nome": "Bingo dançando",
   "tema": "Bluey",
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   211,
+   90,
+   15,
+   0.94
+  ]
  },
  {
   "img": "bluey-e-bingo-danca.webp",
   "nome": "Bluey e Bingo dançando",
   "tema": "Bluey",
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   129,
+   90,
+   24,
+   1.585
+  ]
  },
  {
   "img": "bingo-1.webp",
   "nome": "Bingo",
-  "tema": "Bluey"
+  "tema": "Bluey",
+  "pos": [
+   241,
+   90,
+   -14,
+   0.721
+  ]
  },
  {
   "img": "bingo-e-bluey.webp",
   "nome": "Bingo e Bluey",
-  "tema": "Bluey"
+  "tema": "Bluey",
+  "pos": [
+   255,
+   92,
+   -6,
+   0.692
+  ]
  },
  {
   "img": "bluey-danca.webp",
@@ -198,7 +391,13 @@
   "tema": "Bluey",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   213,
+   90,
+   13,
+   0.923
+  ]
  },
  {
   "img": "bob-02.webp",
@@ -206,13 +405,25 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   218,
+   90,
+   8,
+   0.883
+  ]
  },
  {
   "img": "bob-04.webp",
   "nome": "Bob Esponja",
   "tema": "Bob Esponja",
-  "caixa": true
+  "caixa": true,
+  "pos": [
+   205,
+   90,
+   14,
+   0.708
+  ]
  },
  {
   "img": "bob-05.webp",
@@ -220,7 +431,15 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   165,
+   117,
+   24,
+   1.209,
+   null,
+   21
+  ]
  },
  {
   "img": "bob-06.webp",
@@ -228,14 +447,26 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   234,
+   90,
+   6,
+   0.766
+  ]
  },
  {
   "img": "bob-07.webp",
   "nome": "Bob Esponja",
   "tema": "Bob Esponja",
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   127,
+   90,
+   24,
+   1.617
+  ]
  },
  {
   "img": "bob-08.webp",
@@ -243,7 +474,13 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   207,
+   90,
+   19,
+   0.964
+  ]
  },
  {
   "img": "bob-09.webp",
@@ -251,7 +488,14 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   205,
+   90,
+   17,
+   1.408,
+   17
+  ]
  },
  {
   "img": "bob.webp",
@@ -259,7 +503,13 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   159,
+   90,
+   24,
+   1.258
+  ]
  },
  {
   "img": "patrick-01.webp",
@@ -267,7 +517,13 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   188,
+   90,
+   24,
+   1.062
+  ]
  },
  {
   "img": "patrick-02.webp",
@@ -275,7 +531,13 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   167,
+   90,
+   73,
+   1.2
+  ]
  },
  {
   "img": "patrick-03.webp",
@@ -283,7 +545,13 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   249,
+   90,
+   -9,
+   0.677
+  ]
  },
  {
   "img": "patrick-05.webp",
@@ -291,7 +559,13 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   235,
+   90,
+   -9,
+   0.761
+  ]
  },
  {
   "img": "patrick-06.webp",
@@ -299,7 +573,16 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   234,
+   90,
+   17,
+   0.642,
+   17,
+   21,
+   159
+  ]
  },
  {
   "img": "patrick-07.webp",
@@ -307,7 +590,13 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   139,
+   90,
+   24,
+   1.478
+  ]
  },
  {
   "img": "lula-02.webp",
@@ -315,7 +604,13 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   176,
+   90,
+   64,
+   1.135
+  ]
  },
  {
   "img": "lula-03.webp",
@@ -323,7 +618,13 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   172,
+   90,
+   68,
+   1.164
+  ]
  },
  {
   "img": "lula-molusco.webp",
@@ -331,14 +632,29 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   265,
+   90,
+   -25,
+   0.599
+  ]
  },
  {
   "img": "lula.webp",
   "nome": "Lula Molusco",
   "tema": "Bob Esponja",
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   150,
+   90,
+   90,
+   1.0,
+   null,
+   21,
+   159
+  ]
  },
  {
   "img": "bob-03.webp",
@@ -346,7 +662,13 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   155,
+   90,
+   24,
+   1.294
+  ]
  },
  {
   "img": "perola.webp",
@@ -354,7 +676,13 @@
   "tema": "Bob Esponja",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   118,
+   90,
+   24,
+   1.73
+  ]
  },
  {
   "img": "gumball-01.webp",
@@ -362,7 +690,14 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   150,
+   96,
+   17,
+   1.767,
+   17
+  ]
  },
  {
   "img": "gumball-02.webp",
@@ -370,7 +705,16 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   138,
+   90,
+   24,
+   1.084,
+   null,
+   21,
+   159
+  ]
  },
  {
   "img": "gumball-03.webp",
@@ -378,7 +722,15 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   130,
+   120,
+   110,
+   1.582,
+   null,
+   21
+  ]
  },
  {
   "img": "gumball-04.webp",
@@ -386,7 +738,13 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   201,
+   90,
+   39,
+   0.993
+  ]
  },
  {
   "img": "gumball-05.webp",
@@ -394,7 +752,13 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   171,
+   90,
+   69,
+   1.168
+  ]
  },
  {
   "img": "gumball-07.webp",
@@ -402,7 +766,13 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   279,
+   90,
+   -14,
+   0.54
+  ]
  },
  {
   "img": "gumball-08.webp",
@@ -410,21 +780,39 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   213,
+   90,
+   13,
+   0.93
+  ]
  },
  {
   "img": "gumball-09.webp",
   "nome": "Gumball",
   "tema": "Gumball",
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   130,
+   90,
+   24,
+   1.579
+  ]
  },
  {
   "img": "gumball-10.webp",
   "nome": "Gumball",
   "tema": "Gumball",
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   218,
+   90,
+   8,
+   0.884
+  ]
  },
  {
   "img": "gumball-11.webp",
@@ -432,7 +820,13 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   167,
+   90,
+   24,
+   1.195
+  ]
  },
  {
   "img": "gumball-14.webp",
@@ -440,7 +834,13 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   220,
+   90,
+   6,
+   0.869
+  ]
  },
  {
   "img": "darwin-03.webp",
@@ -448,7 +848,13 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   110,
+   90,
+   24,
+   1.859
+  ]
  },
  {
   "img": "darwin-04.webp",
@@ -456,7 +862,13 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   118,
+   90,
+   24,
+   1.739
+  ]
  },
  {
   "img": "darwin-05.webp",
@@ -464,7 +876,15 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   205,
+   120,
+   17,
+   1.709,
+   17,
+   21
+  ]
  },
  {
   "img": "gumball-e-darwin-01.webp",
@@ -472,7 +892,16 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   120,
+   60,
+   24,
+   1.714,
+   null,
+   null,
+   159
+  ]
  },
  {
   "img": "darwin-01.webp",
@@ -480,7 +909,14 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   214,
+   90,
+   17,
+   0.914,
+   17
+  ]
  },
  {
   "img": "darwin-02.webp",
@@ -488,21 +924,39 @@
   "tema": "Gumball",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   180,
+   90,
+   24,
+   1.111
+  ]
  },
  {
   "img": "darwin-06.webp",
   "nome": "Darwin",
   "tema": "Gumball",
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   162,
+   90,
+   78,
+   1.237
+  ]
  },
  {
   "img": "dogman-danca-1.webp",
   "nome": "Homem-Cão dançando",
   "tema": "Homem-Cão",
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   178,
+   90,
+   24,
+   1.123
+  ]
  },
  {
   "img": "dogman-danca-2.webp",
@@ -510,7 +964,13 @@
   "tema": "Homem-Cão",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   268,
+   90,
+   -28,
+   0.586
+  ]
  },
  {
   "img": "dogman-danca-3.webp",
@@ -518,90 +978,189 @@
   "tema": "Homem-Cão",
   "caixa": true,
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   223,
+   90,
+   3,
+   0.841
+  ]
  },
  {
   "img": "dogman-1.webp",
   "nome": "Homem-Cão",
   "tema": "Homem-Cão",
-  "caixa": true
+  "caixa": true,
+  "pos": [
+   215,
+   90,
+   -4,
+   0.811
+  ]
  },
  {
   "img": "petey-danca.webp",
   "nome": "Petey dançando",
   "tema": "Homem-Cão",
   "anim": true,
-  "fd": 60
+  "fd": 60,
+  "pos": [
+   201,
+   63,
+   39,
+   0.995,
+   null,
+   null,
+   159
+  ]
  },
  {
   "img": "gato-espaco-1.webp",
   "nome": "Gato no espaço",
   "tema": "O primeiro gato no espaço",
-  "caixa": true
+  "caixa": true,
+  "pos": [
+   205,
+   84,
+   2,
+   0.886,
+   null,
+   null,
+   159
+  ]
  },
  {
   "img": "gato-espaco-2.webp",
   "nome": "Princesa e robô",
   "tema": "O primeiro gato no espaço",
-  "caixa": true
+  "caixa": true,
+  "pos": [
+   221,
+   112,
+   5,
+   0.863,
+   null,
+   21
+  ]
  },
  {
   "img": "toy-story-woody-1.webp",
   "nome": "Woody",
   "tema": "Toy Story",
-  "caixa": true
+  "caixa": true,
+  "pos": [
+   380,
+   92,
+   -8,
+   0.38
+  ]
  },
  {
   "img": "toy-story-buzz-1.webp",
   "nome": "Buzz Lightyear",
   "tema": "Toy Story",
-  "caixa": true
+  "caixa": true,
+  "pos": [
+   250,
+   90,
+   -14,
+   0.671
+  ]
  },
  {
   "img": "toy-story-jessie-1.webp",
   "nome": "Jessie",
   "tema": "Toy Story",
-  "caixa": true
+  "caixa": true,
+  "pos": [
+   302,
+   90,
+   17,
+   0.462,
+   17
+  ]
  },
  {
   "img": "toy-story-betty-1.webp",
   "nome": "Betty (Bo Peep)",
   "tema": "Toy Story",
-  "caixa": true
+  "caixa": true,
+  "pos": [
+   266,
+   90,
+   -14,
+   0.594
+  ]
  },
  {
   "img": "toy-story-rex-1.webp",
   "nome": "Rex",
   "tema": "Toy Story",
-  "caixa": true
+  "caixa": true,
+  "pos": [
+   216,
+   90,
+   10,
+   0.901
+  ]
  },
  {
   "img": "toy-story-slinky-1.webp",
   "nome": "Slinky",
   "tema": "Toy Story",
-  "caixa": true
+  "caixa": true,
+  "pos": [
+   148,
+   90,
+   24,
+   1.383
+  ]
  },
  {
   "img": "toy-story-hamm-1.webp",
   "nome": "Hamm",
   "tema": "Toy Story",
-  "caixa": true
+  "caixa": true,
+  "pos": [
+   176,
+   90,
+   24,
+   1.134
+  ]
  },
  {
   "img": "toy-story-potato-head-1.webp",
   "nome": "Sr. Cabeça de Batata",
   "tema": "Toy Story",
-  "caixa": true
+  "caixa": true,
+  "pos": [
+   212,
+   90,
+   14,
+   0.937
+  ]
  },
  {
   "img": "toy-story-alien-1.webp",
   "nome": "Alien",
   "tema": "Toy Story",
-  "caixa": true
+  "caixa": true,
+  "pos": [
+   216,
+   90,
+   10,
+   0.899
+  ]
  },
  {
   "img": "toy-story-garfinho-1.webp",
   "nome": "Garfinho",
-  "tema": "Toy Story"
+  "tema": "Toy Story",
+  "pos": [
+   216,
+   90,
+   10,
+   0.899
+  ]
  }
 ]

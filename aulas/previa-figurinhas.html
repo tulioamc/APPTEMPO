@@ -1,13 +1,23 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figurinhas novas · prévia</title>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figurinhas novas · folha de conferência</title>
 <link rel="stylesheet" href="figurinhas/figurinha.css">
-<style>@font-face{font-family:"Sora";src:url("fonts/Sora-Variable.ttf") format("truetype");font-weight:100 800}body{margin:0;background:#EFEFEC;font-family:Sora,sans-serif;color:#121212}h1{font-size:26px;margin:28px 40px 4px}p{margin:0 40px 8px;color:#555}.grade{display:grid;grid-template-columns:repeat(auto-fill,220px);gap:64px 44px;padding:56px 60px 60px;justify-content:center}</style></head><body>
-<h1>Figurinhas novas: uma de cada tema</h1><p>Prévia para aprovação. Ainda não está no app.</p><div class="grade">
-<div class="fg t-sonic" style="--w:220px;--h:290;--x:90;--y:-6"><div class="fg-card"></div><div class="fg-painel"></div><div class="fg-fundo"></div><div class="fg-pers"><img src="mascotes/recorte/sonic-1.webp" alt=""></div><img class="fg-logo" src="figurinhas/logos/sonic.webp" alt=""><span class="fg-num"><b>1</b></span><span class="fg-nome">Sonic</span></div>
-<div class="fg t-mario" style="--w:220px;--h:280;--x:90;--y:-14"><div class="fg-card"></div><div class="fg-painel"></div><div class="fg-fundo"></div><div class="fg-pers"><img src="mascotes/recorte/mario-1.webp" alt=""></div><img class="fg-logo" src="figurinhas/logos/mario.webp" alt=""><span class="fg-num"><b>20</b></span><span class="fg-nome">Mario</span></div>
-<div class="fg t-bluey" style="--w:220px;--h:255;--x:92;--y:-6"><div class="fg-card"></div><div class="fg-painel"></div><div class="fg-fundo"></div><div class="fg-pers"><img src="mascotes/recorte/bingo-e-bluey.webp" alt=""></div><img class="fg-logo" src="figurinhas/logos/bluey.webp" alt=""><span class="fg-num"><b>32</b></span><span class="fg-nome">Bingo e Bluey</span></div>
-<div class="fg t-bob" style="--w:220px;--h:205;--x:90;--y:14"><div class="fg-card"></div><div class="fg-painel"></div><div class="fg-fundo"></div><div class="fg-pers"><img src="mascotes/recorte/bob-04.webp" alt=""></div><img class="fg-logo" src="figurinhas/logos/bob-esponja.webp" alt=""><span class="fg-num"><b>35</b></span><span class="fg-nome">Bob Esponja</span></div>
-<div class="fg t-gumball" style="--w:220px;--h:150;--x:96;--y:17;--pt:17"><div class="fg-card"></div><div class="fg-painel"></div><div class="fg-fundo"></div><div class="fg-pers"><img src="mascotes/recorte/gumball-01.webp" alt=""></div><img class="fg-logo" src="figurinhas/logos/gumball.webp" alt=""><span class="fg-num"><b>54</b></span><span class="fg-nome">Gumball</span></div>
-<div class="fg t-dogman" style="--w:220px;--h:215;--x:90;--y:-4"><div class="fg-card"></div><div class="fg-painel"></div><div class="fg-fundo"></div><div class="fg-pers"><img src="mascotes/recorte/dogman-1.webp" alt=""></div><img class="fg-logo" src="figurinhas/logos/homem-cao.webp" alt=""><span class="fg-num"><b>75</b></span><span class="fg-nome">Homem-Cão</span></div>
-<div class="fg t-gato" style="--w:220px;--h:205;--x:84;--y:2;--pr:159"><div class="fg-card"></div><div class="fg-painel"></div><div class="fg-fundo"></div><div class="fg-pers"><img src="mascotes/recorte/gato-espaco-1.webp" alt=""></div><img class="fg-logo" src="figurinhas/logos/gato-no-espaco.webp" alt=""><span class="fg-num"><b>77</b></span><span class="fg-nome">Gato no espaço</span></div>
-<div class="fg t-toy" style="--w:220px;--h:380;--x:92;--y:-8"><div class="fg-card"></div><div class="fg-painel"></div><div class="fg-fundo"></div><div class="fg-pers"><img src="mascotes/recorte/toy-story-woody-1.webp" alt=""></div><img class="fg-logo" src="figurinhas/logos/toy-story.webp" alt=""><span class="fg-num"><b>79</b></span><span class="fg-nome">Woody</span></div>
-</div></body></html>
+<style>@font-face{font-family:"Sora";src:url("fonts/Sora-Variable.ttf") format("truetype");font-weight:100 800}
+body{margin:0;background:#EFEFEC;font-family:Sora,sans-serif;color:#121212}h1{font-size:26px;margin:28px 40px 4px}h2{font-size:20px;margin:36px 40px 0}p{margin:0 40px 8px;color:#555}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,170px);gap:40px 30px;padding:34px 50px 10px}
+.fig.fn{width:160px}</style></head><body>
+<h1>Figurinhas novas: folha de conferência</h1><p>As figurinhas no modelo novo, por tema. Passe o mouse por cima para ver a paralaxe. Ainda não está no app.</p>
+<div id="folha"></div>
+<script>
+/* mesma montagem do figHTML do app.js */
+const TEMAS_FIG = { 'Sonic': ['sonic', 'sonic'], 'Mario': ['mario', 'mario'], 'Bluey': ['bluey', 'bluey'], 'Bob Esponja': ['bob', 'bob-esponja'], 'Gumball': ['gumball', 'gumball'], 'Homem-Cão': ['dogman', 'homem-cao'], 'O primeiro gato no espaço': ['gato', 'gato-no-espaco'], 'Toy Story': ['toy', 'toy-story'] };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const card = (m, i, rara) => { const id = m.img.replace(/\.[a-z]+$/i, ''); const [h, x, y, ar, pt, pl, pr] = m.pos || [220, 90, 0, .8], tm = TEMAS_FIG[m.tema] || TEMAS_FIG['Toy Story'];
+  const st = `--h:${h};--x:${x};--y:${y};--ar:${ar}` + (pt != null ? `;--pt:${pt}` : '') + (pl != null ? `;--pl:${pl}` : '') + (pr != null ? `;--pr:${pr}` : '');
+  return `<div class="fig fn${rara ? ' rara ' + rara : ''}"><div class="fg t-${tm[0]}" style="${st}"><div class="fg-card"></div><div class="fg-painel"></div><div class="fg-fundo"></div><div class="fg-pers"><div class="fg-p"><img src="mascotes/recorte/${id}.webp" alt=""></div></div><img class="fg-logo" src="figurinhas/logos/${tm[1]}.webp" alt=""><span class="fg-num"><b>${i + 1}</b></span><span class="fg-nome">${esc(m.nome)}</span></div></div>`; };
+fetch('mascotes/lista.json', { cache: 'no-cache' }).then(r => r.json()).then(L => {
+  const por = {}; L.forEach((m, i) => (por[m.tema] = por[m.tema] || []).push([m, i]));
+  let h = Object.entries(por).map(([t, v]) => `<h2>${esc(t)} · ${v.length}</h2><div class="grade">${v.map(([m, i]) => card(m, i)).join('')}</div>`).join('');
+  h += `<h2>Raras no modelo novo</h2><div class="grade">${['ouro', 'prata', 'holo'].map((t, k) => card(L[[0, 19, 78][k]], [0, 19, 78][k], t)).join('')}</div>`;
+  document.getElementById('folha').innerHTML = h;
+});
+document.addEventListener('pointermove', e => { document.querySelectorAll('.fig.mexendo').forEach(x => { x.classList.remove('mexendo'); x.style.removeProperty('--gx'); x.style.removeProperty('--gy'); }); const f = e.target.closest('.fig.fn'); if (!f) return; const r = f.getBoundingClientRect(); f.classList.add('mexendo'); f.style.setProperty('--gx', (((e.clientX - r.left) / r.width - .5) * 2).toFixed(3)); f.style.setProperty('--gy', (((e.clientY - r.top) / r.height - .5) * 2).toFixed(3)); });
+</script></body></html>

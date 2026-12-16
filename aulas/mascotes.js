@@ -53,7 +53,7 @@
   let lista = SVG;
   fetch('mascotes/lista.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(l => {
     /* cada item: "nome.png" ou { img: "x.webp", nome: "Sonic", caixa: true } (caixa = imagem sem transparência, vai num quadro de cantos redondos) */
-    if (Array.isArray(l) && l.length) { lista = l.map(f => { const o = typeof f === 'string' ? { img: f } : f; return { nome: o.nome || String(o.img).replace(/\.[a-z]+$/i, '').replace(/[-_]/g, ' '), img: 'mascotes/' + o.img, caixa: !!o.caixa, anim: !!o.anim, fd: o.fd || 70, est: o.anim ? 'mascotes/est/' + String(o.img).replace(/\.[a-z]+$/i, '') + '.webp' : '', tema: o.tema || '', id: String(o.img).replace(/\.[a-z]+$/i, '') }; }); new Image().src = lista[0].img; }
+    if (Array.isArray(l) && l.length) { lista = l.map(f => { const o = typeof f === 'string' ? { img: f } : f; return { nome: o.nome || String(o.img).replace(/\.[a-z]+$/i, '').replace(/[-_]/g, ' '), img: 'mascotes/' + o.img, caixa: !!o.caixa, anim: !!o.anim, fd: o.fd || 70, est: o.anim ? 'mascotes/est/' + String(o.img).replace(/\.[a-z]+$/i, '') + '.webp' : '', tema: o.tema || '', id: String(o.img).replace(/\.[a-z]+$/i, ''), pos: o.pos || null }; }); new Image().src = lista[0].img; }
   }).catch(() => {});
   window.MASCOTES = {
     get total() { return lista.length; },
@@ -68,6 +68,11 @@
     id(i) { const m = lista[i]; return m ? m.id || m.nome : ''; },
     idx(id) { return lista.findIndex(m => (m.id || m.nome) === id); },
     tema(i) { return (lista[i] || {}).tema || ''; },
+    /* figurinha nova (modelo do Figma, 16/12): personagem recortado em mascotes/recorte/<id>.webp (+ recorte/est/ parado)
+       pos = [altura, centro x, topo y, largura/altura, corte em cima, corte à esquerda, corte à direita], em pixels do cartão de 180 x 250 */
+    pos(i) { return (lista[i] || {}).pos || null; },
+    rec(i, parada) { const m = lista[i] || {}; return m.id ? 'mascotes/recorte/' + (parada && m.anim ? 'est/' : '') + m.id + '.webp' : ''; },
+    recHTML(i, parada) { const m = lista[((i % lista.length) + lista.length) % lista.length]; return m.img ? `<img src="${this.rec(lista.indexOf(m), parada)}" alt="${m.nome}">` : `<svg viewBox="0 0 200 200" role="img" aria-label="${m.nome}">${m.svg()}</svg>`; },
     get pronto() { return lista !== SVG; }
   };
 })();
