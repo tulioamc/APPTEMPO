@@ -1583,17 +1583,52 @@
     };
     carrega(); return sec;
   }
-  /* só o admin: quem tem acesso ao Aulinhas e "Definir senha" (a senha vai direto para o Supabase, função aulas_definir_senha) */
+  /* só o admin: quem tem acesso ao Aulinhas, "Criar nova conta", "Definir senha" e teste x liberado para o Rafa
+     (tudo vai direto para o Supabase pelas funções aulas_criar_conta, aulas_definir_senha e aulas_definir_teste, que só aceitam o admin) */
   function painelPessoas() {
     const corpo = el('div', 'pessoas', '<div class="leg">Carregando...</div>');
-    const sec = secao('g-pessoas', '🔑 Pessoas com acesso', 'Cada pessoa entra com o nome e a senha. Ninguém além de você pode apagar registros. Só você vê esta parte.', corpo);
+    const sec = secao('g-pessoas', '🔑 Pessoas com acesso', 'Cada pessoa entra com o nome e a senha. Teste: só experimenta, nada é gravado nem conta estrelas. Liberado para o Rafa: faz as tarefas com o Rafa e grava os registros. A mudança vale quando a pessoa abrir o app de novo.', corpo);
+    /* escolha teste x liberado (duas pílulas, a marcada fica preta) */
+    const escolheTipo = (teste, muda) => {
+      const g = el('div', 'seg tipo-conta');
+      const bT = btn('🧪 Teste', () => muda(true), teste ? 'sm on' : 'sm', 'Conta de teste: só experimenta as tarefas, não grava registro nem conta estrelas');
+      const bL = btn('👦 Liberado para o Rafa', () => muda(false), teste ? 'sm' : 'sm on', 'Liberada para o Rafa: faz as tarefas com ele e grava acertos, erros e estrelas');
+      g.marca = t => { bT.classList.toggle('on', t); bL.classList.toggle('on', !t); };
+      g.append(bT, bL); return g;
+    };
+    /* criar nova conta: nome (vira o login), senha e o tipo */
+    const nova = el('form', 'nova-conta'); nova.hidden = true;
+    const nNome = el('input', 'input'); nNome.placeholder = 'Nome (é com ele que a pessoa entra)'; nNome.autocomplete = 'off'; nNome.setAttribute('aria-label', 'Nome da pessoa');
+    const nSenha = el('input', 'input'); nSenha.type = 'password'; nSenha.placeholder = 'Senha'; nSenha.autocomplete = 'new-password'; nSenha.setAttribute('aria-label', 'Senha da conta nova');
+    let nTeste = true;
+    const nTipo = escolheTipo(true, t => { nTeste = t; nTipo.marca(t); });
+    const nOk = btn('Criar conta', null, 'sm pri', 'Criar a conta com este nome, senha e tipo'); nOk.type = 'submit';
+    const nCancela = btn('Cancelar', () => { nova.hidden = true; nNome.value = nSenha.value = ''; nMsg.textContent = ''; }, 'sm', 'Fechar sem criar a conta');
+    const nMsg = el('div', 'leg msg', '');
+    const nLogin = el('div', 'leg', '');
+    nNome.oninput = () => { const l = slug(nNome.value); nLogin.innerHTML = l ? `Vai entrar com o nome <b>${esc(nNome.value.trim())}</b>.` : ''; };
+    nova.onsubmit = async ev => {
+      ev.preventDefault();
+      const nome = nNome.value.trim(), login = slug(nome);
+      if (login.length < 2) { nMsg.textContent = 'Escreva o nome da pessoa.'; return; }
+      if (nSenha.value.length < 4) { nMsg.textContent = 'Use pelo menos 4 letras ou números na senha.'; return; }
+      nOk.disabled = true; nMsg.textContent = 'Criando...';
+      const rr = await sb.rpc('aulas_criar_conta', { p_nome: nome, p_login: login, p_senha: nSenha.value, p_so_teste: nTeste });
+      nOk.disabled = false; nSenha.value = '';
+      if (rr.error) { nMsg.textContent = 'Não deu certo: ' + rr.error.message; return; }
+      nNome.value = ''; nLogin.textContent = ''; nova.hidden = true;
+      await carrega();
+      corpo.prepend(el('div', 'leg msg', `✓ Conta criada. ${esc(nome)} já pode entrar com o nome e a senha.`));
+    };
+    nova.append(el('div', 'linha', ''), nLogin, el('div', 'linha', ''), nMsg);
+    nova.children[0].append(nNome, nSenha); nova.children[2].append(nTipo, nOk, nCancela);
+    const abreNova = btn('＋ Criar nova conta', () => { nova.hidden = !nova.hidden; nMsg.textContent = ''; if (!nova.hidden) nNome.focus(); }, 'sm', 'Criar uma conta nova para outra pessoa entrar no Aulinhas');
     const carrega = async () => {
       const r = await sb.from('aulas_pessoas').select('user_id,nome,admin,so_teste').order('nome');
       corpo.innerHTML = '';
       if (r.error) { corpo.appendChild(el('div', 'leg', 'Não consegui carregar: ' + esc(r.error.message))); return; }
       r.data.forEach(x => {
-        const tipo = x.admin ? 'administrador' : x.so_teste ? 'só teste' : 'acompanha o Rafa';
-        const lin = el('div', 'pessoa', `<span class="tag quem">${esc(x.nome)}</span><small>entra com o nome <b>${esc(x.nome)}</b> · ${tipo}</small>`);
+        const lin = el('div', 'pessoa', `<span class="tag quem">${esc(x.nome)}</span><small>entra com o nome <b>${esc(x.nome)}</b>${x.admin ? ' · administrador' : ''}</small>`);
         const form = el('form', 'linha senha-form'); form.hidden = true;
         const se = el('input', 'input'); se.type = 'password'; se.placeholder = 'Nova senha'; se.autocomplete = 'new-password'; se.setAttribute('aria-label', 'Nova senha de ' + x.nome);
         const ok = btn('Salvar senha', null, 'sm pri', 'Gravar a nova senha desta pessoa'); ok.type = 'submit';
@@ -1607,12 +1642,29 @@
           m.textContent = rr.error ? 'Não deu certo: ' + rr.error.message : 'Senha salva. ' + x.nome + ' já pode entrar com ela.';
         };
         form.append(se, ok);
+        if (!x.admin) {
+          const tipo = escolheTipo(!!x.so_teste, async t => {
+            if (t === !!x.so_teste) return;
+            tipo.marca(t); m.textContent = 'Salvando...';
+            const rr = await sb.rpc('aulas_definir_teste', { p_user: x.user_id, p_so_teste: t });
+            if (rr.error) { tipo.marca(!!x.so_teste); m.textContent = 'Não deu certo: ' + rr.error.message; return; }
+            x.so_teste = t; m.textContent = t ? x.nome + ' agora só faz teste.' : x.nome + ' agora está liberado para fazer as tarefas com o Rafa.';
+          });
+          lin.appendChild(tipo);
+        }
         const abre = btn('Definir senha', () => { form.hidden = !form.hidden; m.textContent = ''; if (!form.hidden) se.focus(); }, 'sm', 'Escolher uma senha nova para ' + x.nome);
         lin.appendChild(abre);
         corpo.append(lin, form, m);
       });
     };
+    sec.querySelector('.corpo-sec').insertBefore(el('div', 'linha', ''), corpo).append(abreNova);
+    sec.querySelector('.corpo-sec').insertBefore(nova, corpo);
     carrega(); return sec;
+  }
+  /* Área administrativa: só aparece para o Tulio (admin); ninguém mais vê nem o botão de entrada */
+  function areaAdmin() {
+    if (!(sb && user && admin)) return adulto();
+    paginaAdt(topoVolta(adulto), el('h1', 'adt', 'Área administrativa'), el('div', 'leg', 'Só você vê esta área.'), painelPessoas(), painelTestes(), painelVisitas(), btn('← Área do adulto', adulto));
   }
   function painelSugestoes() {
     const corpo = el('div', 'sug-lista', '<div class="leg">Carregando...</div>');
@@ -1693,7 +1745,7 @@
     const login = el('div', 'panel');
     if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
     if (user) login.lastChild.append(btn('Sair da conta', async () => { persist(); await visTermina(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
-    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, materiaBloco('mat', '🔢 Matemática'), materiaBloco('por', '🔤 Português'), sb && user && admin ? painelTestes() : null, sb && user && admin ? painelVisitas() : null, sb && user && admin ? painelPessoas() : null,
+    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), sb && user && admin ? btn('🛡 Área administrativa', areaAdmin, 'btn-admin', 'Contas, senhas, testes e visitas: só você vê') : null, quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, materiaBloco('mat', '🔢 Matemática'), materiaBloco('por', '🔤 Português'),
       sb && user ? painelAtividades() : null, sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
   /* impressão em preto e branco de uma tarefa inteira */

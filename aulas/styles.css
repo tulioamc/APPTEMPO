@@ -1111,3 +1111,14 @@ body.calmo .trilho .rafa-anda{transition:none}
 @media print{.du span{color:#000!important;background:#fff!important;border-color:#000!important}.du .ans{border-color:#000!important}}
 
 .pessoa{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0}.pessoa small{color:var(--fg-3);flex:1 1 200px}.senha-form{margin:2px 0 4px}.senha-form .input{flex:1 1 180px;width:auto}.pessoas .msg{min-height:0}
+/* Área administrativa (só o Tulio): criar conta e teste x liberado para o Rafa */
+.tipo-conta{display:inline-flex;flex:0 0 auto;flex-wrap:nowrap;gap:2px;padding:3px}
+.tipo-conta .btn.sm{min-height:28px;white-space:nowrap}
+.nova-conta{display:flex;flex-direction:column;gap:8px;margin:8px 0 12px;padding:14px;border-radius:20px;background:var(--surface-2)}
+.nova-conta .input{flex:1 1 200px;width:auto;background:var(--surface)}
+.nova-conta .tipo-conta{background:var(--surface)}
+.nova-conta .tipo-conta .btn:not(.on):hover{background:var(--surface-2)}
+.nova-conta .btn.sm:not(.pri):not(.on){background:var(--surface)}
+.nova-conta .linha{align-items:center}
+.corpo-sec > .linha + .nova-conta{margin-top:8px}
+.nova-conta .btn.sm:not(.pri):not(.on):hover{background:var(--surface-3)}
