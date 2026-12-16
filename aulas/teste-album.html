@@ -1,0 +1,25 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teste das figurinhas nos lugares do app</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="figurinhas/figurinha.css">
+<style>body{padding:16px;overflow:auto!important}h2{margin:24px 0 10px}.pacote,.bandeja,.visor{position:static!important;inset:auto!important}.pacote{min-height:0}.grande{width:min(78vw,300px)}.visor{background:#1b1640;padding:40px;border-radius:20px}</style></head><body>
+<h1 style="font-size:28px">📒 Meu álbum (teste)</h1><div class="album-temas" id="temas"></div>
+<div id="folha" hidden></div>
+<script>
+/* mesma montagem do figHTML do app.js */
+const TEMAS_FIG = { 'Sonic': ['sonic', 'sonic'], 'Mario': ['mario', 'mario'], 'Bluey': ['bluey', 'bluey'], 'Bob Esponja': ['bob', 'bob-esponja'], 'Gumball': ['gumball', 'gumball'], 'Homem-Cão': ['dogman', 'homem-cao'], 'O primeiro gato no espaço': ['gato', 'gato-no-espaco'], 'Toy Story': ['toy', 'toy-story'] };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const card = (m, i, rara) => { const id = m.img.replace(/\.[a-z]+$/i, ''); const [h, x, y, ar, pt, pl, pr] = m.pos || [220, 90, 0, .8], tm = TEMAS_FIG[m.tema] || TEMAS_FIG['Toy Story'];
+  const st = `--h:${h};--x:${x};--y:${y};--ar:${ar}` + (pt != null ? `;--pt:${pt}` : '') + (pl != null ? `;--pl:${pl}` : '') + (pr != null ? `;--pr:${pr}` : '');
+  return `<div class="fig fn${rara ? ' rara ' + rara : ''}"><div class="fg t-${tm[0]}" style="${st}"><div class="fg-card"></div><div class="fg-painel"></div>${m.cena ? `<div class="fg-fundo cena" style="background-image:url('mascotes/${m.img}')"></div>` : `<div class="fg-fundo"></div><div class="fg-pers"><div class="fg-p"><img src="mascotes/recorte/${id}.webp" alt=""></div></div>`}<img class="fg-logo" src="figurinhas/logos/${tm[1]}.webp" alt=""><span class="fg-num"><span class="fg-n">${i + 1}</span></span><span class="fg-nome">${m.cena ? '▢ ' : ''}${esc(m.nome)}</span></div></div>`; };
+fetch('mascotes/lista.json', { cache: 'no-cache' }).then(r => r.json()).then(L => {
+  const por = {}; L.forEach((m, i) => (por[m.tema] = por[m.tema] || []).push([m, i]));
+  let h = Object.entries(por).map(([t, v]) => `<h2>${esc(t)} · ${v.length}</h2><div class="grade">${v.map(([m, i]) => card(m, i)).join('')}</div>`).join('');
+  h += `<h2>Raras no modelo novo</h2><div class="grade">${['ouro', 'prata', 'holo'].map((t, k) => card(L[[0, 19, 78][k]], [0, 19, 78][k], t)).join('')}</div>`;
+  document.getElementById('folha').innerHTML = h;
+  const F = (k, extra, rara) => card(L[k], k, rara).replace('class="fig fn', 'class="fig fn' + (extra ? ' ' + extra : ''));
+  const LOGO = { 'Sonic': 'sonic', 'Mario': 'mario', 'Bob Esponja': 'bob-esponja', 'Toy Story': 'toy-story', 'O primeiro gato no espaço': 'gato-no-espaco', 'Homem-Cão': 'homem-cao', 'Gumball': 'gumball', 'Bluey': 'bluey' };
+  const tem = { 'Sonic': [0, 1, 2, 3, 5], 'Mario': [19, 21, 23], 'O primeiro gato no espaço': [76], 'Homem-Cão': [74], 'Bluey': [31], 'Gumball': [53, 56], 'Bob Esponja': [34, 35], 'Toy Story': [78, 80] };
+  document.getElementById('temas').innerHTML = Object.entries(tem).map(([t, ks]) => { const todos = L.map((m, i) => [m, i]).filter(([m]) => m.tema === t);
+    return `<section class="tema"><h2 class="com-logo"><img class="logo-tema" src="figurinhas/logos/${LOGO[t]}.webp" alt="${t}"> <span class="tag">${ks.length} de ${todos.length}</span></h2><div class="album">${todos.slice(0, 8).map(([m, i]) => ks.includes(i) ? `<div class="vaga cheia" style="--rot:${(i % 5) - 2}deg">${F(i)}${i === 3 ? `<div class="empilha" style="--rr:4deg;--ox:0px">${F(i, '', 'holo')}</div>` : ''}</div>` : `<div class="vaga"><span>${i + 1}</span></div>`).join('')}</div></section>`; }).join('');
+});
+document.addEventListener('pointermove', e => { document.querySelectorAll('.fig.mexendo').forEach(x => { x.classList.remove('mexendo'); x.style.removeProperty('--gx'); x.style.removeProperty('--gy'); }); const f = e.target.closest('.fig.fn'); if (!f) return; const r = f.getBoundingClientRect(); f.classList.add('mexendo'); f.style.setProperty('--gx', (((e.clientX - r.left) / r.width - .5) * 2).toFixed(3)); f.style.setProperty('--gy', (((e.clientY - r.top) / r.height - .5) * 2).toFixed(3)); });
+</script></body></html>
