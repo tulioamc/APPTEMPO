@@ -236,7 +236,7 @@
       T('m1p5', 'Tarefa 1 · Somar', 'Parte 5', 'Problemas com a turma do álbum, e como se fala o resultado', turma),
       T('s1', 'Subtração', 'Parte 1', 'Sem pedir emprestado: contas e problemas', sub1),
       T('m2', 'Tarefa 2 · 12, 20 e 21', 'Atividade completa', 'Contar, pintar, ouvir, ligar, dinheiro e ditado', n),
-      T('m3p1', 'Tarefa 3 · 13 e 30 até 19 e 90', 'Parte 1', 'Contar, pintar e escolher', m.slice(0, 16)),
+      T('m3p1', 'Tarefa 3 · 13 e 30 até 19 e 90', 'Parte 1', 'Contar, pintar e escolher', [nome(21), nome(19)].concat(m.slice(0, 16))),
       T('m3p2', 'Tarefa 3 · 13 e 30 até 19 e 90', 'Parte 2', 'Ouvir, ligar, dinheiro e ditado', m.slice(16)),
       T('mtr', 'Traçado · 2, 5, 6 e 9', 'Atividade completa', 'Sem sair da faixa · precisa de lápis', tr),
       T('mq1', 'Qual número é…? · invertidos', 'Parte 1', '2 e 5: contas e leitura, escolher o certo e escrever', qi1),
