@@ -68,3 +68,6 @@ body.calmo .fg{--px:0;--py:0}
 .grande.sombra .fig.fn .fg-fundo.cena{filter:blur(8em) brightness(.45)}
 /* nome legível no álbum (cartão pequeno): nunca menor que 9px; nome comprido quebra em duas linhas dentro do cartão */
 .fig.fn .fg-nome{font-size:max(10em,9px);white-space:normal;width:max-content;max-width:88cqw;text-align:center;top:auto;bottom:-2.4%;left:50%}
+/* o personagem e a pílula saem do cartão: espaço na bandeja (que rola) e nada de rolagem de lado no álbum */
+.bandeja .pilha:has(.fig.fn){padding-top:26px;padding-bottom:14px}
+.album-temas .tema:has(.fig.fn){overflow-x:clip;overflow-clip-margin:14px}
