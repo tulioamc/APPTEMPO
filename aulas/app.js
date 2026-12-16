@@ -900,7 +900,8 @@
     for (let i = 0; i < total; i++) {
       if (!sec || MASCOTES.tema(i) !== tema) {
         tema = MASCOTES.tema(i); let q = 0, c = 0; for (let j = i; j < total && MASCOTES.tema(j) === tema; j++) { q++; if (col.includes(j)) c++; }
-        const bloco = el('section', 'tema'); bloco.append(el('h2', '', `${esc(tema || 'Figurinhas')} <span class="tag">${c} de ${q}</span>`)); sec = el('div', 'album'); bloco.appendChild(sec); grade.appendChild(bloco);
+        const bloco = el('section', 'tema'); /* topo do tema: o logo do tema no lugar do nome (Tulio, 16/12); as miniaturas do álbum ficam sem logo */
+        const tmL = TEMAS_FIG[tema]; bloco.append(el('h2', tmL ? 'com-logo' : '', `${tmL ? `<img class="logo-tema" src="figurinhas/logos/${tmL[1]}.webp" alt="${esc(tema)}">` : esc(tema || 'Figurinhas')} <span class="tag">${c} de ${q}</span>`)); sec = el('div', 'album'); bloco.appendChild(sec); grade.appendChild(bloco);
       }
       const tem = col.includes(i), v = el('div', 'vaga' + (tem ? ' cheia' : ''), tem ? colaHTML(i, rr) : `<span class="num">${i + 1}</span>`);
       v.dataset.i = i; if (tem) { v.onclick = () => { const r0 = rr.find(r => MASCOTES.idx(r.id) === i); visor(i, r0 ? r0.t : null); }; estiloCola(v, i); }
