@@ -3,13 +3,14 @@
    Tudo medido em "pixels do Figma" (cartão de 180 x 250): 1em = 1px do Figma. Tamanho real: --w. */
 .fg{--w:180px;position:relative;width:var(--w);height:calc(var(--w) * 250 / 180);font-size:calc(var(--w) / 180);flex-shrink:0;
   --painel:#FFD23F;--num:#E5484D;--nome-bg:#FFD23F;--nome-cor:#E5484D;--nome-sombra:none;--fundo:none;
-  --lw:106;--lh:78;--lt:162;--x:90;--y:-8;--h:260}
+  --lw:106;--lh:78;--lt:162;--x:90;--y:-8;--h:260;--pl:-60;--pr:240;--pt:-60}
 .fg-card{position:absolute;left:3em;top:-1em;width:174em;height:249em;border-radius:18em;background:#fff;box-shadow:0 4em 10em rgba(0,0,0,.28)}
 .fg-painel{position:absolute;left:16em;top:12em;width:148em;height:223em;border-radius:9em;background:var(--painel)}
 .fg-fundo{position:absolute;left:21em;top:17em;width:138em;height:213em;border-radius:5em;background:var(--fundo) center/cover no-repeat}
-/* o personagem pode sair pelo topo e pelos lados, mas é cortado embaixo, na linha da moldura */
-.fg-pers{position:absolute;left:-60em;top:-60em;width:300em;height:295em;overflow:hidden;pointer-events:none}
-.fg-pers img{position:absolute;height:calc(var(--h) * 1em);width:auto;max-width:none;left:calc((var(--x) + 60) * 1em);top:calc((var(--y) + 60) * 1em);transform:translateX(-50%);filter:drop-shadow(0 2em 3em rgba(0,0,0,.25))}
+/* o personagem pode sair pelo topo e pelos lados, mas é cortado embaixo, na linha da moldura.
+   Recorte que já veio cortado num lado (a imagem original acabava ali): esse lado fica rente ao fundo (--pl, --pr, --pt = 21, 159, 17). */
+.fg-pers{position:absolute;left:calc(var(--pl) * 1em);top:calc(var(--pt) * 1em);width:calc((var(--pr) - var(--pl)) * 1em);height:calc((235 - var(--pt)) * 1em);overflow:hidden;pointer-events:none}
+.fg-pers img{position:absolute;height:calc(var(--h) * 1em);width:auto;max-width:none;left:calc((var(--x) - var(--pl)) * 1em);top:calc((var(--y) - var(--pt)) * 1em);transform:translateX(-50%);filter:drop-shadow(0 2em 3em rgba(0,0,0,.25))}
 .fg-logo{position:absolute;left:90em;top:calc(var(--lt) * 1em);width:calc(var(--lw) * 1em);height:calc(var(--lh) * 1em);transform:translateX(-50%);object-fit:contain;object-position:center bottom;pointer-events:none}
 .fg-num{position:absolute;left:8em;top:5em;width:27em;height:27em;border-radius:50%;background:var(--num);display:grid;place-items:center;box-shadow:0 0 0 2em #fff}
 .fg-num b{font-size:16.76em;font-weight:800;color:#fff;line-height:1}
