@@ -185,7 +185,8 @@
   const falaSistema = (t, depois) => { if (!window.speechSynthesis) return depois && depois(); const u = new SpeechSynthesisUtterance(String(t)); u.lang = 'pt-BR'; u.rate = .75; let foi = false; const fim = () => { if (!foi) { foi = true; if (depois) depois(); } }; u.onend = fim; u.onerror = fim; speechSynthesis.speak(u); };
   function falar(t, depois) {
     const vez = ++vozVez; try { speechSynthesis.cancel(); } catch (e) {} if (vozFonte) { try { vozFonte.stop(); } catch (e) {} vozFonte = null; }
-    const todo = FALAS[chaveFala(t)], partes = todo ? [{ arq: todo }] : pedacosFala(t).map(p => ({ txt: p, arq: FALAS[chaveFala(p)] }));
+    const umaFala = v => Array.isArray(v) ? v[Math.floor(Math.random() * v.length)] : v;
+    const todo = umaFala(FALAS[chaveFala(t)]), partes = todo ? [{ arq: todo }] : pedacosFala(t).map(p => ({ txt: p, arq: umaFala(FALAS[chaveFala(p)]) }));
     if (!partes.some(p => p.arq)) return falaSistema(t, depois);
     let i = 0;
     const proxima = () => {
