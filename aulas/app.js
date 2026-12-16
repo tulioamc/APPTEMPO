@@ -1583,6 +1583,37 @@
     };
     carrega(); return sec;
   }
+  /* só o admin: quem tem acesso ao Aulinhas e "Definir senha" (a senha vai direto para o Supabase, função aulas_definir_senha) */
+  function painelPessoas() {
+    const corpo = el('div', 'pessoas', '<div class="leg">Carregando...</div>');
+    const sec = secao('g-pessoas', '🔑 Pessoas com acesso', 'Cada pessoa entra com o nome e a senha. Ninguém além de você pode apagar registros. Só você vê esta parte.', corpo);
+    const carrega = async () => {
+      const r = await sb.from('aulas_pessoas').select('user_id,nome,admin,so_teste').order('nome');
+      corpo.innerHTML = '';
+      if (r.error) { corpo.appendChild(el('div', 'leg', 'Não consegui carregar: ' + esc(r.error.message))); return; }
+      r.data.forEach(x => {
+        const tipo = x.admin ? 'administrador' : x.so_teste ? 'só teste' : 'acompanha o Rafa';
+        const lin = el('div', 'pessoa', `<span class="tag quem">${esc(x.nome)}</span><small>entra com o nome <b>${esc(x.nome)}</b> · ${tipo}</small>`);
+        const form = el('form', 'linha senha-form'); form.hidden = true;
+        const se = el('input', 'input'); se.type = 'password'; se.placeholder = 'Nova senha'; se.autocomplete = 'new-password'; se.setAttribute('aria-label', 'Nova senha de ' + x.nome);
+        const ok = btn('Salvar senha', null, 'sm pri', 'Gravar a nova senha desta pessoa'); ok.type = 'submit';
+        const m = el('div', 'leg msg', '');
+        form.onsubmit = async ev => {
+          ev.preventDefault();
+          if (se.value.length < 4) { m.textContent = 'Use pelo menos 4 letras ou números.'; return; }
+          ok.disabled = true; m.textContent = 'Salvando...';
+          const rr = await sb.rpc('aulas_definir_senha', { p_user: x.user_id, p_senha: se.value });
+          ok.disabled = false; se.value = '';
+          m.textContent = rr.error ? 'Não deu certo: ' + rr.error.message : 'Senha salva. ' + x.nome + ' já pode entrar com ela.';
+        };
+        form.append(se, ok);
+        const abre = btn('Definir senha', () => { form.hidden = !form.hidden; m.textContent = ''; if (!form.hidden) se.focus(); }, 'sm', 'Escolher uma senha nova para ' + x.nome);
+        lin.appendChild(abre);
+        corpo.append(lin, form, m);
+      });
+    };
+    carrega(); return sec;
+  }
   function painelSugestoes() {
     const corpo = el('div', 'sug-lista', '<div class="leg">Carregando...</div>');
     const sec = secao('g-sug', admin ? '💡 Sugestões de melhoria' : '💡 Minhas sugestões', admin ? 'As de outras pessoas ficam em "Para aprovar" até você publicar no banco. As suas já entram direto no banco.' : 'O que você sugeriu. Quando o Tulio aprovar, entra no banco de sugestões.', corpo);
@@ -1662,7 +1693,7 @@
     const login = el('div', 'panel');
     if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
     if (user) login.lastChild.append(btn('Sair da conta', async () => { persist(); await visTermina(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
-    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, materiaBloco('mat', '🔢 Matemática'), materiaBloco('por', '🔤 Português'), sb && user && admin ? painelTestes() : null, sb && user && admin ? painelVisitas() : null,
+    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, materiaBloco('mat', '🔢 Matemática'), materiaBloco('por', '🔤 Português'), sb && user && admin ? painelTestes() : null, sb && user && admin ? painelVisitas() : null, sb && user && admin ? painelPessoas() : null,
       sb && user ? painelAtividades() : null, sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
   /* impressão em preto e branco de uma tarefa inteira */

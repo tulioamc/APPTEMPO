@@ -1109,3 +1109,5 @@ body.calmo .trilho .rafa-anda{transition:none}
 .pad .apaga,.pad.letras .apaga{color:var(--danger);font-weight:700;border-radius:12px}
 .pad .btn:hover{background:var(--surface-3)}
 @media print{.du span{color:#000!important;background:#fff!important;border-color:#000!important}.du .ans{border-color:#000!important}}
+
+.pessoa{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0}.pessoa small{color:var(--fg-3);flex:1 1 200px}.senha-form{margin:2px 0 4px}.senha-form .input{flex:1 1 180px;width:auto}.pessoas .msg{min-height:0}
