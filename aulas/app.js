@@ -1098,7 +1098,7 @@
       an.onfinish = () => { clearInterval(rastro); bola.remove(); alvoC.textContent = '+' + dig; alvoC.classList.remove('espera'); alvoC.classList.add('chegou'); somCola(); estrelinhas(x1, y1, 6, 40, false); };
     }
     const expande = k => { stage.querySelectorAll('.cel.largo').forEach(x => x.classList.remove('largo')); const m = /^s0c(\d)$/.exec(k || ''); if (!dv || !m) return; const c0 = Number(m[1]); if (c0 + 1 < stage.querySelectorAll('.ans.cel').length && somaCol(c0) >= 10) { const e = stage.querySelector(`[data-k="${k}"]`); if (e) e.classList.add('largo'); } };
-    const marca = k => { if (pendC >= 0 && k !== 's0c' + pendC) limpaPend(); expande(k); campoAtivo = k; stage.querySelectorAll('.ans').forEach(x => x.classList.toggle('sel', x.dataset.k === k)); };
+    const marca = k => { if (pendC >= 0 && k !== 's0c' + pendC) limpaPend(); expande(k); campoAtivo = k; stage.querySelectorAll('.ans').forEach(x => x.classList.toggle('sel', x.dataset.k === k)); stage.querySelectorAll('.du>div').forEach(c => c.classList.toggle('ativa', !!c.querySelector('.ans.sel'))); };
     const ir = n => { salvar(S); if (n >= N) { S.fim = S.fim || Date.now(); salvar(S); return fim(); } S.pausas = S.pausas || {}; if (n > i && n % 10 === 0 && !S.pausas[n]) { S.pausas[n] = 1; S.at = n; salvar(S); limpa(); limpa = () => {}; return pausa(aula); } S.at = n; aula(); };
     const balanca = () => { const pgEl = stage.querySelector('.page'); pgEl.classList.remove('balanca'); void pgEl.offsetWidth; pgEl.classList.add('balanca'); };
     const temResposta = () => {

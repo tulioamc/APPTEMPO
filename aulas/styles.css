@@ -1078,3 +1078,34 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .festa-x2 .proximo-festa{background:#fff;color:var(--fg)}
 .festa-x2 .proximo-festa:hover{background:var(--v3-manteiga);color:var(--fg)}
 body.calmo .trilho .rafa-anda{transition:none}
+
+/* ---------- componentes do Figma (16/12): números, D e U, Ouvir e teclado ---------- */
+:root{--dez-escuro:#1C3B73;--uni-escuro:#A11F1F;--ativo:#BFDCFF;--ouvir:#FFD23F;--tecla:#6F2DF5}
+/* campo ativo: azul-claro com contorno preto (não é mais amarelo) */
+.ans.sel{border:3px solid var(--fg);background:var(--ativo)}
+/* D e U: cabeçalho cheio (azul/vermelho, letra branca), campo branco com contorno escuro da cor; a coluna ativa fica azul-clara, contorno preto e sombra */
+.du{align-items:flex-start}
+.du>div{position:relative}
+.du span{display:flex;align-items:center;justify-content:center;height:56px;color:#fff!important;border:3px solid;border-radius:16px 16px 0 0;font-weight:700}
+.du>div:first-child span{background:var(--dez);border-color:var(--dez-escuro)}
+.du>div:last-child span{background:var(--uni);border-color:var(--uni-escuro)}
+.du .ans,.du .ans.sel{display:flex;margin-top:-3px;background:#fff;border:3px solid}
+.du>div:first-child .ans{border-color:var(--dez-escuro);border-radius:0 0 0 16px}
+.du>div:last-child .ans{border-color:var(--uni-escuro);border-radius:0 0 16px 0}
+.du>div.ativa{z-index:2;filter:drop-shadow(3px 3px 10px rgba(0,0,0,.5))}
+.du>div.ativa span{border-color:var(--fg)}
+.du>div.ativa .ans{background:var(--ativo);border-color:var(--fg)}
+.du.mini span{height:30px;border-radius:8px 8px 0 0}
+.du.mini>div:first-child span,.du.mini>div:last-child span{border-radius:8px 8px 0 0}
+.du.mini>div:first-child .ans{border-radius:0 0 0 12px}.du.mini>div:last-child .ans{border-radius:0 0 12px 0}
+/* cartões de número e de nome: algarismos em ExtraBold (dezena azul, unidade vermelha); nome em roxo, maiúsculo */
+.card b{font-weight:800}
+.card b.nome{color:var(--tecla);text-transform:uppercase}
+.card.pick.errada b.nome{color:#fff}
+/* Ouvir: amarelo forte */
+.btn.hear,.tit .btn.icon{background:var(--ouvir)}
+/* teclado: teclas brancas, cantos 12, números e letras em roxo; Apagar branco com texto vermelho */
+.pad .btn{background:#fff;color:var(--tecla);border-radius:12px}
+.pad .apaga,.pad.letras .apaga{color:var(--danger);font-weight:700;border-radius:12px}
+.pad .btn:hover{background:var(--surface-3)}
+@media print{.du span{color:#000!important;background:#fff!important;border-color:#000!important}.du .ans{border-color:#000!important}}
