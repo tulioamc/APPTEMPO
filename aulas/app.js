@@ -654,6 +654,45 @@
     if (cfg.calmo || !window.speechSynthesis) { tm = setTimeout(segue, 6000); return; }
     falar(voz, () => { clearTimeout(tm); tm = setTimeout(segue, 2500); }); tm = setTimeout(segue, 14000);
   }
+  /* festa das 5 seguidas (Tulio, 16/12): vídeos dele, "Detona Rafa" e "Rafa Super Sonic", um de cada vez (alterna).
+     Vertical quando a tela está em pé (celular), horizontal quando está deitada (computador).
+     Barras pretas descem de cima e sobem de baixo; o vídeo aparece em meio segundo e some em meio segundo no fim.
+     Som feliz e voz durante o vídeo. Aparece também no teste do adulto (lá não conta estrela).
+     Modo calmo: o vídeo passa sem som. Se o vídeo não carregar, fica o aviso X2 de antes. */
+  const VIDEOS_X2 = [
+    { id: 'detona', voz: 'Você detonou, Rafa! Acertou 5 seguidas! Vai ganhar duas vezes mais estrelas!', alt: 'Detona Rafa: acertou 5 seguidas e vai ganhar 2 vezes mais estrelas' },
+    { id: 'super', voz: 'Você acertou 5 questões seguidas e virou o Rafa Super Sonic! Vai ganhar duas vezes mais estrelas!', alt: 'Rafa Super Sonic: acertou 5 seguidas e vai ganhar 2 vezes mais estrelas' }
+  ];
+  const videoX2 = () => VIDEOS_X2[(cfg.x2vid || 0) % VIDEOS_X2.length];
+  const arqX2 = v => `rafa/${v.id}-${innerHeight > innerWidth ? 'v' : 'h'}.mp4`;
+  const blobsX2 = {};
+  /* baixa antes o vídeo da próxima festa, no formato da tela de agora, para tocar sem esperar */
+  function preparaFestaX2() { const a = arqX2(videoX2()); if (blobsX2[a]) return; blobsX2[a] = 'baixando'; fetch(a).then(r => r.ok ? r.blob() : null).then(b => { blobsX2[a] = b || null; }).catch(() => { blobsX2[a] = null; }); }
+  function festaX2(wrap, depois) {
+    const v = videoX2(), a = arqX2(v), avisoVelho = () => anuncio(wrap, 'X2', '5 seguidas!<br>Agora você ganha o dobro de estrelas', v.voz, depois);
+    cfg.x2vid = (cfg.x2vid || 0) + 1; salvaCfg();
+    wrap.querySelectorAll('.festa').forEach(f => f.remove());
+    const b = blobsX2[a], url = b instanceof Blob ? URL.createObjectURL(b) : a;
+    const o = el('div', 'festa festa-x2' + (innerHeight > innerWidth ? ' em-pe' : ''), `<i class="faixa cima"></i><i class="faixa baixo"></i><video class="video-x2" src="${url}" muted playsinline preload="auto" aria-label="${v.alt}"></video>`);
+    o.dataset.tip = 'Toque para continuar';
+    const vid = o.querySelector('video'), tms = []; let foi = false, saindo = false;
+    const segue = () => { if (foi) return; foi = true; tms.forEach(clearTimeout); if (url !== a) URL.revokeObjectURL(url); o.remove(); if (depois) depois(); };
+    const sai = () => { if (saindo) return; saindo = true; o.classList.add('sai'); tms.push(setTimeout(segue, 900)); };
+    const pula = () => { try { speechSynthesis.cancel(); } catch (e) {} sai(); };
+    o.onclick = pula; o.appendChild(btn('Continuar →', e => { if (e && e.stopPropagation) e.stopPropagation(); pula(); }, 'pri proximo-festa', 'Fechar a festa e continuar')); wrap.appendChild(o);
+    vid.onerror = () => { if (!foi && !vid.currentTime) { foi = true; o.remove(); avisoVelho(); } };
+    /* no fim: meio segundo antes de acabar, o vídeo some; depois as barras saem */
+    vid.ontimeupdate = () => { if (vid.duration && vid.currentTime >= vid.duration - .55) sai(); };
+    vid.onended = sai;
+    requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('entra')));
+    const toca = vid.play(); if (toca && toca.catch) toca.catch(() => { if (!foi) { foi = true; o.remove(); avisoVelho(); } });
+    if (!cfg.calmo) {
+      tms.push(setTimeout(somVitoria, 200), setTimeout(() => somEspecial('holo'), 5600));
+      if (window.speechSynthesis) tms.push(setTimeout(() => falar(v.voz), 600));
+    }
+    tms.push(setTimeout(sai, 16000)); /* segurança: se o vídeo travar, a festa fecha sozinha */
+  }
+
   function avisoDiscreto(txt) { const t = el('div', 'toast-extra', txt); document.body.appendChild(t); setTimeout(() => t.classList.add('sai'), 2300); setTimeout(() => t.remove(), 2800); }
   /* tilintar das especiais: arpejo subindo (holo tem mais notas) */
   function somEspecial(t) { const ns = t === 'holo' ? [72, 76, 79, 84, 88, 91] : t === 'ouro' ? [72, 76, 79, 84] : [74, 79, 83]; ns.forEach((n, k) => tom(n, k * .07, .35, 'triangle', .09)); }
@@ -1008,7 +1047,7 @@
     tm = setTimeout(segue, 12000);
   }
 
-  let ferramenta = 'seta';
+  let ferramenta = 'seta', rafaPos = null; /* rafaPos: onde o Rafa da barra estava (sessão e questão) */
   function aula() {
     const t = tarefaS(S), i = S.at, pg = t.paginas[i], P = S.pg[i] || (S.pg[i] = { a: {}, d: [], s: 0 });
     const prova = S.modo === 'prova';
@@ -1020,12 +1059,27 @@
     const wrap = el('div', 'aula'), top = el('div', 'top'), area = el('div', 'area'), stage = el('div', 'stage'), tools = el('div', 'tools');
     const relogio = el('b', 'num', tempo(P.s)); relogio.dataset.tip = 'Tempo nesta questão';
     const N = t.paginas.length, marcas = Array.from({ length: Math.floor((N - 1) / 10) }, (_, j) => `<s style="left:${(j + 1) * 10 / N * 100}%"></s>`).join('');
+    /* barra de progresso com o Rafa em pixel art (Tulio, 16/12): ele fica parado no fim da parte preta
+       e, ao passar de questão, anda até a posição nova (de costas para a esquerda quando volta). */
+    const pctDe = n => (n + 1) / N * 100;
+    const trilho = el('div', 'trilho'), barra = el('div', 'bar', `<i style="width:${pctDe(i)}%"></i>${marcas}`), boneco = el('img', 'rafa-anda');
+    boneco.alt = ''; boneco.draggable = false; boneco.src = 'rafa/parado.png'; boneco.style.left = pctDe(i) + '%';
+    trilho.dataset.tip = `Questão ${i + 1} de ${N}`; trilho.append(barra, boneco);
+    const de = rafaPos && rafaPos.id === S.id && rafaPos.i !== i ? rafaPos.i : null; rafaPos = { id: S.id, i };
+    if (de != null && !cfg.calmo && boneco.animate) {
+      const dur = Math.min(1800, 750 + Math.abs(i - de) * 120), op = { duration: dur, easing: 'linear' }, fill = barra.querySelector('i');
+      boneco.src = 'rafa/andando.gif'; boneco.classList.toggle('volta', i < de);
+      boneco.animate([{ left: pctDe(de) + '%' }, { left: pctDe(i) + '%' }], op);
+      fill.animate([{ width: pctDe(de) + '%' }, { width: pctDe(i) + '%' }], op);
+      setTimeout(() => { boneco.src = 'rafa/parado.png'; }, dur); /* depois de voltar, fica parado virado para a esquerda */
+    }
+    if (!prova) preparaFestaX2();
     top.append(btn('✕', () => { salvar(S); enviaTeste(S); inicio(); }, 'icon', S.teste ? 'Sair do teste' : 'Sair (o que foi feito fica guardado)'), btn('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>', () => {
         /* cancelar a tarefa e apagar o registro: pergunta 2 vezes */
         if (!confirm('Cancelar esta tarefa e APAGAR o registro dela?')) return;
         if (!confirm('Tem certeza? O que ele fez nesta tarefa será apagado e não dá para desfazer.')) return;
         if (!S.teste) { S.apagada = 1; salvar(S); } const antes = S; S = null; inicio(); void antes;
-      }, 'icon lixo', 'Cancelar a tarefa e apagar o registro'), el('span', 'conta', `${i + 1} de ${N}<small>${N - i - 1 ? 'faltam ' + (N - i - 1) : 'última!'}</small>`), el('div', 'bar', `<i style="width:${(i + 1) / N * 100}%"></i>${marcas}`), el('span', 'modo', (S.teste ? '🧪 Teste · ' : '') + (prova ? '📝 Prova' : '📘 Aula')), relogio);
+      }, 'icon lixo', 'Cancelar a tarefa e apagar o registro'), el('span', 'conta', `${i + 1} de ${N}<small>${N - i - 1 ? 'faltam ' + (N - i - 1) : 'última!'}</small>`), trilho, el('span', 'modo', (S.teste ? '🧪 Teste · ' : '') + (prova ? '📝 Prova' : '📘 Aula')), relogio);
     if (!prova && (S.dobro || pg.dobro)) { const x2 = el('span', 'x2-selo', 'X2'); x2.dataset.tip = pg.dobro ? 'Palavras cruzadas: cada uma vale o dobro de estrelas' : 'Estrelas em dobro até errar uma'; top.insertBefore(x2, relogio); }
     const cv = el('canvas');
 
@@ -1080,7 +1134,7 @@
       }
       salvar(S); if (prova) return ir(i + 1);
       const segue = () => abrePacotes(() => ir(i + 1));
-      festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => combo ? anuncio(wrap, 'X2', '5 seguidas!<br>Agora você ganha o dobro de estrelas', 'Você acertou 5 seguidas! Agora você ganha o dobro de estrelas.', segue) : segue()); };
+      festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => combo ? festaX2(wrap, segue) : segue()); };
     const errou = (e, v) => {
       P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); S.seq = 0;
       if (S.dobro && !prova) { S.dobro = 0; const xs = wrap.querySelector('.x2-selo'); if (xs && !pg.dobro) xs.remove(); setTimeout(() => avisoDiscreto('O dobro acabou. Acerte 5 seguidas para ganhar de novo!'), 700); }

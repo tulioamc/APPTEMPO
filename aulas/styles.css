@@ -942,7 +942,8 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
   body.adt .scroll,.scroll:has(.topo-volta),.scroll:has(.album-temas){padding-top:64px}
   /* questão: barra de progresso numa linha própria, larga */
   .aula .top{flex-wrap:wrap;row-gap:6px}
-  .aula .top .bar{order:10;flex:1 0 100%;margin-right:-120px;height:10px}
+  .aula .top .trilho{order:10;flex:1 0 100%;margin-right:-120px;margin-top:24px}
+  .aula .top .bar{height:10px}
   .tit{font-size:17px;padding:0 8px;text-align:center}
   /* relatório: tabelas com largura mínima (rolam para o lado) e destaques menores */
   .tabela table{min-width:520px}
@@ -1054,3 +1055,23 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .al:hover{border-color:#121212;background:#F2F2EE}
 .al.marcada{background:#FFDCDC;color:#D0161B;border-color:#D0161B}
 .al.trocada{background:#FBE7A6;color:#121212;border-color:#7824FF}
+
+/* barra de progresso com o Rafa em pixel art andando (16/12): ele fica no fim da parte preta, pisando na barra */
+.trilho{flex:1;min-width:0;position:relative;display:flex;align-items:center}
+.trilho .bar{flex:1}
+.trilho .rafa-anda{position:absolute;bottom:50%;margin-bottom:-6px;height:30px;width:30px;max-width:none;transform:translateX(-50%);pointer-events:none;z-index:2;user-select:none;-webkit-user-select:none}
+.trilho .rafa-anda.volta{transform:translateX(-50%) scaleX(-1)}
+/* festa das 5 seguidas: vídeo do Rafa (Detona ou Super Sonic). Barras pretas descem e sobem, o vídeo aparece e some em meio segundo */
+.festa.festa-x2{background:transparent;overflow:hidden}
+.festa-x2 .faixa{position:absolute;left:0;right:0;height:51%;background:#000;transition:transform .5s cubic-bezier(.3,.7,.3,1)}
+.festa-x2 .faixa.cima{top:0;transform:translateY(-100%)}
+.festa-x2 .faixa.baixo{bottom:0;transform:translateY(100%)}
+.festa-x2.entra .faixa{transform:none}
+.festa-x2.sai .faixa.cima{transform:translateY(-100%);transition-delay:.4s}
+.festa-x2.sai .faixa.baixo{transform:translateY(100%);transition-delay:.4s}
+.festa-x2 .video-x2{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .5s linear;pointer-events:none}
+.festa-x2.entra .video-x2{opacity:1}
+.festa-x2.sai .video-x2{opacity:0}
+.festa-x2 .proximo-festa{background:#fff;color:var(--fg)}
+.festa-x2 .proximo-festa:hover{background:var(--v3-manteiga);color:var(--fg)}
+body.calmo .trilho .rafa-anda{transition:none}
