@@ -1058,8 +1058,8 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 /* barra de progresso com o Rafa em pixel art andando (16/12): ele fica no fim da parte preta, pisando na barra */
 /* o Rafa tem 60 px (Tulio, 16/12): a barra fica numa linha própria, com espaço em cima para ele */
 .aula .top{flex-wrap:wrap;row-gap:6px}
-.aula .top .trilho{order:10;flex:1 0 100%;margin-right:-428px;margin-top:52px}
-@media(max-width:700px){.aula .top .trilho{margin-right:-120px}}
+.aula .top .trilho{order:10;flex:1 0 calc(100% + 428px);margin-right:-428px;margin-top:52px}
+@media(max-width:700px){.aula .top .trilho{flex-basis:calc(100% + 120px);margin-right:-120px}}
 .trilho{flex:1;min-width:0;position:relative;display:flex;align-items:center}
 .trilho .bar{flex:1}
 .trilho .rafa-anda{position:absolute;bottom:50%;margin-bottom:-8px;height:60px;width:60px;max-width:none;transform:translateX(-50%);pointer-events:none;z-index:2;user-select:none;-webkit-user-select:none}
