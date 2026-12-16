@@ -170,7 +170,33 @@
   } catch (e) { sb = null; }
 
   /* ---------- voz ---------- */
-  function falar(t, depois) { if (!window.speechSynthesis) return depois && depois(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t)); u.lang = 'pt-BR'; u.rate = .75; if (depois) { u.onend = depois; u.onerror = depois; } speechSynthesis.speak(u); }
+  /* falas gravadas (Tulio, 16/12): voz do João (Magnific), em falas/*.mp3, listadas em falas/lista.json (chave -> arquivo).
+     O texto é cortado na pontuação (e "doze mais quinze" vira doze / mais / quinze); cada pedaço gravado toca a gravação,
+     o que não tiver gravação usa a voz do sistema. A chave é o pedaço em minúsculas, sem pontuação (igual ao script que gravou). */
+  let FALAS = {}; const vozBuf = {}; let vozCtx = null, vozVez = 0, vozFonte = null;
+  fetch('falas/lista.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(l => { FALAS = l || {}; }).catch(() => {});
+  const ctxVoz = () => { try { if (!vozCtx) vozCtx = new (window.AudioContext || window.webkitAudioContext)(); if (vozCtx.state === 'suspended') vozCtx.resume(); } catch (e) { vozCtx = null; } return vozCtx; };
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, ctxVoz, { passive: true }));
+  const chaveFala = t => String(t).toLowerCase().normalize('NFC').replace(/[.!?,:;"“”]/g, '').replace(/\s+/g, ' ').trim();
+  const NUMS_FALA = new Set(Array.from({ length: 100 }, (_, n) => extenso(n)));
+  const ehNumFala = x => NUMS_FALA.has(x.toLowerCase()) || /^\d+$/.test(x);
+  const pedacosFala = t => String(t).split(/(?<=[.!?,:])(?<!\bSr\.)\s+/).map(x => x.trim()).filter(Boolean).flatMap(p => { const q = p.replace(/[.!?,:]$/, '').split(/ (mais|menos) /); return q.length > 1 && q.every((x, j) => j % 2 ? true : ehNumFala(x)) ? q : [p]; });
+  const bufFala = arq => vozBuf[arq] || (vozBuf[arq] = fetch('falas/' + arq).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ctxVoz().decodeAudioData(b, ok, no))).catch(e => { delete vozBuf[arq]; throw e; }));
+  const falaSistema = (t, depois) => { if (!window.speechSynthesis) return depois && depois(); const u = new SpeechSynthesisUtterance(String(t)); u.lang = 'pt-BR'; u.rate = .75; let foi = false; const fim = () => { if (!foi) { foi = true; if (depois) depois(); } }; u.onend = fim; u.onerror = fim; speechSynthesis.speak(u); };
+  function falar(t, depois) {
+    const vez = ++vozVez; try { speechSynthesis.cancel(); } catch (e) {} if (vozFonte) { try { vozFonte.stop(); } catch (e) {} vozFonte = null; }
+    const todo = FALAS[chaveFala(t)], partes = todo ? [{ arq: todo }] : pedacosFala(t).map(p => ({ txt: p, arq: FALAS[chaveFala(p)] }));
+    if (!partes.some(p => p.arq)) return falaSistema(t, depois);
+    let i = 0;
+    const proxima = () => {
+      if (vez !== vozVez) return; if (i >= partes.length) return depois && depois();
+      const p = partes[i++], c = ctxVoz();
+      if (!p.arq || !c) return falaSistema(p.txt || t, () => setTimeout(proxima, 120));
+      bufFala(p.arq).then(b => { if (vez !== vozVez) return; const f = c.createBufferSource(); f.buffer = b; f.connect(c.destination); f.onended = () => { if (vozFonte === f) vozFonte = null; setTimeout(proxima, 180); }; vozFonte = f; f.start(); })
+        .catch(() => falaSistema(p.txt || t, () => setTimeout(proxima, 120)));
+    };
+    proxima();
+  }
 
   /* ---------- desenho ---------- */
   function pintar(cv, strokes) {
