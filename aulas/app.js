@@ -1276,10 +1276,19 @@
     tm = setTimeout(segue, 12000);
   }
 
+  /* termômetro contínuo (Tulio, 17/12): os acertos seguidos e o 2x passam de uma tarefa para a outra.
+     Cada sessão guarda quando a sequência mudou (seqT); ao entrar numa tarefa, vale a sequência mais recente do Rafa
+     (de qualquer conta). Prova e teste do adulto ficam de fora. */
+  function herdaSeq() {
+    if (!S || S.teste || S.modo === 'prova') return;
+    const ult = sessoes.concat(outros).filter(x => x !== S && x.id !== S.id && !x.apagada && !x.teste && x.modo !== 'prova' && x.seqT).sort((a, b) => b.seqT - a.seqT)[0];
+    if (ult && ult.seqT > (S.seqT || 0)) { S.seq = ult.seq || 0; S.dobro = ult.dobro ? 1 : 0; S.seqT = ult.seqT; }
+  }
   let ferramenta = 'seta', rafaPos = null; /* rafaPos: onde o Rafa da barra estava (sessão e questão) */
   function aula() {
     const t = tarefaS(S), i = S.at, pg = t.paginas[i], P = S.pg[i] || (S.pg[i] = { a: {}, d: [], s: 0 });
     const prova = S.modo === 'prova';
+    herdaSeq();
     if (!P.o) P.o = innerHeight > innerWidth ? 'r' : 'p';
     const retrato = P.o === 'r', W = retrato ? 600 : 1000; let H;
     const escreve = ['sum', 'problem', 'du', 'money', 'dictation', 'extenso', 'seq', 'escreve'].includes(pg.tipo);
@@ -1363,6 +1372,7 @@
       if (!prova) {
         if (pg.dobro || S.dobro) { S.extras = (S.extras || 0) + 1; P.x2 = 1; vale = 2; }
         if (!(P.erros || []).length) { S.seq = (S.seq || 0) + 1; if (S.seq >= 5 && !S.dobro) { S.dobro = 1; combo = true; } } else S.seq = 0;
+        S.seqT = Date.now();
       }
       salvar(S); if (prova) return ir(i + 1);
       /* acerto (Tulio, 16/12): o Concluir fica amarelo e a estrela-moeda voa até o saldo no topo; o termômetro sobe */
@@ -1373,7 +1383,7 @@
       festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => { if (!combo) return segue(); wrap.querySelectorAll('.festa').forEach(f => f.remove()); termoCentro(termo, () => festaX2(wrap, segue)); }); };
     const errou = (e, v) => {
       const tinha = S.seq || 0, quente = !!S.dobro && !prova;
-      P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); S.seq = 0;
+      P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); S.seq = 0; if (!prova) S.seqT = Date.now();
       if (termo) { if (quente) quebraTermo(termo); else if (tinha) poeTermo(termo, 0, false); }
       if (S.dobro && !prova) { S.dobro = 0; const xs = wrap.querySelector('.x2-selo'); if (xs && !pg.dobro) xs.remove(); setTimeout(() => avisoDiscreto('O dobro acabou. Acerte 5 seguidas para ganhar de novo!'), 700); }
       salvar(S);
@@ -1534,7 +1544,7 @@
       const etapa1 = pg.tipo === 'problem' && !P.a.montou && !(P.a.r != null && P.a.r !== '');
       nav.append(volta, btn(etapa1 ? 'Continuar →' : i + 1 === N ? '✓ Concluir e terminar' : '✓ Concluir', concluir, 'ok', etapa1 ? 'Conferir a conta montada e ir para a próxima parte' : 'Conferir a resposta'), segue);
       /* na aula, depois de 3 tentativas, o adulto pode deixar pular (conta como erro) */
-      if (!prova && !P.feito && (P.erros || []).length >= 3) nav.appendChild(btn('Pular', () => { P.feito = 1; P.pulou = 1; S.seq = 0; S.dobro = 0; salvar(S); ir(i + 1); }, 'ghost', 'Pular esta questão (conta como erro)'));
+      if (!prova && !P.feito && (P.erros || []).length >= 3) nav.appendChild(btn('Pular', () => { P.feito = 1; P.pulou = 1; S.seq = 0; S.dobro = 0; S.seqT = Date.now(); salvar(S); ir(i + 1); }, 'ghost', 'Pular esta questão (conta como erro)'));
     };
     desenhaNav();
     const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve icon', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
@@ -2241,7 +2251,6 @@
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const a = e.target.closest && (e.target.closest('[data-dica],body.adt [data-tip]') || [e.target.closest('[data-tip]')].find(b => b && b.dataset.tip && soIcone(b))); if (!a) { if (!dica.classList.contains('forte')) { clearTimeout(dicaT); dica.classList.remove('on'); } return; } avisa(a, a.dataset.dica || a.dataset.tip, 2500); });
   addEventListener('scroll', () => dica.classList.remove('on'), true);
   addEventListener('pagehide', persist);
-  if (/demo=(\d+)/.test(location.search) && !localStorage.getItem('demoFeito')) { const n = +RegExp.$1, t = MATERIAS[0].tarefas[0]; localStorage.setItem('demoFeito', '1'); localStorage.setItem('aulas.sessoes', JSON.stringify([{ id: 'demo1', tarefa: t.id, nome: 'demo', paginas: Array.from({ length: n }, () => t.paginas[0]), pg: Array.from({ length: n }, () => ({ ok: 1, feito: 1, a: {}, d: [] })), updated: Date.now(), fim: Date.now() }])); } // PREVIEW
   if (!sb) { usar(null); inicio(); } // sem internet: funciona só no aparelho
   else {
     sb.auth.getSession().then(r => { const u = r.data.session && r.data.session.user; if (u) abre(u); else entrar(); }, () => { usar(null); inicio(); });
