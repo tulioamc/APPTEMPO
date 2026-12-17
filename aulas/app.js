@@ -633,9 +633,9 @@
   /* rec = usa o personagem recortado (figurinha nova) */
   const comFx = (i, t, rec) => { const html = rec ? MASCOTES.recHTML(i) : MASCOTES.html(i); if (!t) return html;
     const anim = MASCOTES.anim(i), fd = MASCOTES.fd(i), src = rec ? MASCOTES.rec(i) : MASCOTES.src(i), msk = rec ? MASCOTES.rec(i, true) : MASCOTES.img(i);
-    const ecos = anim ? ECOS[t].slice().reverse().map(([c, q]) => `<img class="eco ${c}" alt="" data-src="${src}" data-atraso="${q * fd}">`).join('') : '';
-    /* na figurinha nova o brilho usa o próprio recorte como máscara (o animado também), então fica só dentro do personagem */
-    const mk = rec ? MASCOTES.rec(i) : msk, brilho = anim && !rec ? '' : `<div class="fx2 ${t}" style="-webkit-mask-image:url('${mk}');mask-image:url('${mk}')"></div>`;
+    const ecos = anim && !rec ? ECOS[t].slice().reverse().map(([c, q]) => `<img class="eco ${c}" alt="" data-src="${src}" data-atraso="${q * fd}">`).join('') : '';
+    /* na figurinha nova o brilho usa o próprio recorte como máscara, então fica só dentro do personagem; na animada a faixa sai (a máscara não acompanha os quadros no iPhone) e o reflexo fica na moldura */
+    const mk = rec ? MASCOTES.rec(i) : msk, brilho = anim ? '' : `<div class="fx2 ${t}" style="-webkit-mask-image:url('${mk}');mask-image:url('${mk}')"></div>`;
     return `<div class="rwrap"><div class="fx ${t}"></div>${ecos}${html}${brilho}${BRI.map(([x, y, d], k) => `<i class="bri b${k % 3}" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join('')}</div>`; };
   /* os ecos começam a tocar depois: o atraso fica constante e a animação sai "arrastando" */
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; (n.matches && n.matches('img.eco[data-src]') ? [n] : [...n.querySelectorAll('img.eco[data-src]')]).forEach(im => { const src = im.dataset.src; delete im.dataset.src; setTimeout(() => { im.src = src; }, Number(im.dataset.atraso) || 150); }); }))).observe(document.documentElement, { childList: true, subtree: true });
@@ -1041,7 +1041,7 @@
   const figHTML = (i, extra, rara) => {
     const [h, x, y, ar, pt, pl, pr] = MASCOTES.pos(i) || [220, 90, 0, .8], tm = TEMAS_FIG[MASCOTES.tema(i)] || TEMAS_FIG['Toy Story'];
     const st = `--h:${h};--x:${x};--y:${y};--ar:${ar}` + (pt != null ? `;--pt:${pt}` : '') + (pl != null ? `;--pl:${pl}` : '') + (pr != null ? `;--pr:${pr}` : '');
-    return `<div class="fig fn${extra ? ' ' + extra : ''}${rara ? ' rara ' + rara : ''}" data-i="${i}"><div class="fg t-${tm[0]}" style="${st}"><div class="fg-card"></div><div class="fg-painel"></div>${MASCOTES.cena(i) ? `<div class="fg-fundo cena" role="img" aria-label="${esc(MASCOTES.nome(i))}" style="background-image:url('${MASCOTES.src(i)}')"></div>` : `<div class="fg-fundo"></div>${rara ? `<div class="fg-foil ${rara}"></div>` : ''}<div class="fg-pers"><div class="fg-p">${comFx(i, rara, true)}</div></div>`}<img class="fg-logo" src="figurinhas/logos/${tm[1]}.webp" alt=""><span class="fg-num"><span class="fg-n">${i + 1}</span></span><span class="fg-nome" style="--nf:${Math.max(6.5, Math.min(10, 140 / MASCOTES.nome(i).length))}">${esc(MASCOTES.nome(i))}</span></div></div>`;
+    return `<div class="fig fn${extra ? ' ' + extra : ''}${rara ? ' rara ' + rara : ''}" data-i="${i}"><div class="fg t-${tm[0]}" style="${st}"><div class="fg-card"></div><div class="fg-painel"></div>${MASCOTES.cena(i) ? `<div class="fg-fundo cena" role="img" aria-label="${esc(MASCOTES.nome(i))}" style="background-image:url('${MASCOTES.src(i)}')"></div>` : `<div class="fg-fundo"></div>${rara ? `<div class="fg-foil ${rara}"></div>` : ''}<div class="fg-pers"><div class="fg-p">${comFx(i, rara, true)}${MASCOTES.anim(i) ? `<img class="fg-est" src="${MASCOTES.rec(i, true)}" alt="">` : ''}</div></div>`}<img class="fg-logo" src="figurinhas/logos/${tm[1]}.webp" alt=""><span class="fg-num"><span class="fg-n">${i + 1}</span></span><span class="fg-nome" style="--nf:${Math.max(6.5, Math.min(10, 140 / MASCOTES.nome(i).length))}">${esc(MASCOTES.nome(i))}</span></div></div>`;
   };
 
   /* costas da figurinha: ninguém sabe quem é até virar */
