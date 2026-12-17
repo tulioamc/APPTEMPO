@@ -910,7 +910,7 @@
   /* estrelinhas flutuando devagar no fundo da lojinha (Tulio, 17/12): leves, atrás do robô */
   const CEU_LOJA = '<div class="lj-ceu" aria-hidden="true">' + [[8, 52, 0], [18, 30, 2.1], [30, 64, 4.3], [44, 40, 1.2], [58, 70, 3.4], [70, 34, .6], [82, 58, 2.8], [92, 44, 5.1], [24, 48, 6], [64, 54, 7.2]].map(([x, y, d], k) => `<i style="left:${x}%;top:${y}%;animation-delay:${d}s;animation-duration:${7 + (k % 3) * 1.5}s">${ESTR}</i>`).join('') + '</div>';
   /* na compra, as luzes piscam mais forte junto com a comemoração */
-  const festaLuzes = cena => { if (!cena) return; cena.classList.add('festa'); setTimeout(() => cena.classList.remove('festa'), 4500); };
+  const festaLuzes = cena => { if (!cena) return; cena.classList.add('lj-festa'); setTimeout(() => cena.classList.remove('lj-festa'), 4500); };
   const lojaDeitada = () => innerWidth > innerHeight && innerWidth >= 760;
   let lojaAberta = null; /* para redesenhar se a tela girar */
   addEventListener('resize', () => { if (!lojaAberta || !document.body.contains(lojaAberta.el)) return; if (lojaAberta.deitada !== lojaDeitada()) { clearTimeout(lojaAberta.t); lojaAberta.t = setTimeout(() => { if (lojaAberta && document.body.contains(lojaAberta.el) && !document.querySelector('.pacote')) loja(lojaAberta.voltar, true); }, 250); } });

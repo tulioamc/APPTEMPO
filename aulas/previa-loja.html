@@ -60,15 +60,18 @@
     const lado = el('div', 'lj-lado'); lado.append(bts);
     const l = el('div', 'loja'); l.append(palco, lado); document.getElementById('w').appendChild(l); l.dataset.deitada = deitada ? 1 : 0;
   }
+  let ocupado = false;
   function compra() {
-    somMoeda(); somMoeda(.25); pose('animado'); cena.classList.add('festa'); setTimeout(() => cena.classList.remove('festa'), 4500);
+    if (ocupado) return; ocupado = true; setTimeout(() => ocupado = false, 4600);
+    somMoeda(); somMoeda(.25); pose('animado'); cena.classList.add('lj-festa'); setTimeout(() => cena.classList.remove('lj-festa'), 4500);
     const r = robo.getBoundingClientRect(), x0 = r.left + r.width * .78, y0 = r.top + r.height * .55, tam = Math.min(innerWidth * .34, innerHeight * .3, 220), cx = innerWidth / 2, cy = innerHeight / 2;
     const o = el('div', 'lj-ganhou', '<div class="lj-raios"></div>'); document.body.appendChild(o);
     const im = el('img', 'lj-pac-voa'); im.src = 'loja/pacote-reto.webp'; im.style.width = tam + 'px'; o.appendChild(im);
     im.animate([{ transform: `translate(${x0}px,${y0}px) translate(-50%,-50%) scale(.15) rotate(-20deg)`, opacity: 0 }, { transform: `translate(${(x0 + cx) / 2}px,${Math.min(y0, cy) - 80}px) translate(-50%,-50%) scale(.7) rotate(-25deg)`, opacity: 1, offset: .45 }, { transform: `translate(${cx}px,${cy}px) translate(-50%,-50%) scale(1.12) rotate(6deg)`, opacity: 1, offset: .8 }, { transform: `translate(${cx}px,${cy}px) translate(-50%,-50%) scale(1)`, opacity: 1 }], { duration: 1000, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' });
     setTimeout(() => { o.classList.add('brilha'); somBrilho(); }, 1000);
-    setTimeout(() => diz('Oba! Aqui está! Boa sorte com as figurinhas!', () => setTimeout(() => o.remove(), 600), 'animado'), 400);
-    setTimeout(() => { if (o.isConnected) o.remove(); }, 9000);
+    /* na prévia o pacote some depois de brilhar, para dar para ver o robô comemorando */
+    setTimeout(() => { o.style.transition = 'opacity .5s'; o.style.opacity = 0; setTimeout(() => o.remove(), 550); diz('Oba! Aqui está! Boa sorte com as figurinhas!', null, 'animado'); }, 2600);
+    setTimeout(() => { robo.classList.remove('mexe'); void robo.offsetWidth; robo.classList.add('mexe'); }, 3200);
   }
   monta();
   let ultima = null; addEventListener('resize', () => { const d = innerWidth > innerHeight && innerWidth >= 760; if (d !== ultima) { ultima = d; clearTimeout(window.__t); window.__t = setTimeout(monta, 250); } });
