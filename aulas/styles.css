@@ -1333,3 +1333,16 @@ body.calmo .lj-ceu{display:none}
 .menu-baixo.px .btn:hover{background:none}
 .menu-baixo.px .btn:active{transform:translate(3px,3px)}
 @media(max-width:480px){.menu-baixo.px .btn{margin-right:6px}}
+/* grade do menu: no celular, lista; no computador (Tulio, 17/12), 2x2 de quadrados com o ícone em cima e o texto embaixo */
+.menu-grade{display:flex;flex-direction:column;gap:12px}
+@media(min-width:760px){
+  .menu-grade{display:grid;grid-template-columns:1fr 1fr;gap:22px 24px;width:100%;max-width:620px;margin:0 auto}
+  .menu-baixo.px{width:100%;max-width:620px;margin:6px auto 0}
+  .menu-grade .big.px{aspect-ratio:1/1;height:auto;min-height:0;justify-content:flex-end;align-items:center;text-align:center;
+    padding:14px 14px 22px;font-size:30px;line-height:1.1}
+  .menu-grade .big.px::after{background:linear-gradient(to bottom,rgba(255,255,255,.24) 0 calc(56% - 4px),#121212 calc(56% - 4px) 56%,transparent 56%),
+    linear-gradient(to bottom,rgba(255,255,255,.34) 0 6px,transparent 6px calc(100% - 6px),rgba(0,0,0,.2) calc(100% - 6px)),var(--px-cor)}
+  .menu-grade .big.px .ic-loja{left:50%;top:29%;transform:translate(-50%,-50%);width:44%;height:44%}
+  .menu-grade .big.px small{font-size:16px;margin-top:4px}
+  .menu-grade .big.px:active{transform:translate(4px,4px)}
+}
