@@ -1681,7 +1681,7 @@
     abrePacotes(() => {
       const pend = paraColar().length;
       pagina(el('div', 'fim-moeda', MOEDA), el('div', 'q', `Parabéns!<br>Você terminou!<br>Ganhou ${ganhou} estrelas`),
-        pend ? btn(`📒 Colar no álbum<small>${pend === 1 ? 'Você tem 1 figurinha nova' : `Você tem ${pend} figurinhas novas`}</small>`, () => album(), 'big pri') : btn('📒 Ver meu álbum', () => album(), 'big estrelas com-ic'),
+        pend ? btn(`📒 Colar no álbum<small>${pend === 1 ? 'Você tem 1 figurinha nova' : `Você tem ${pend} figurinhas novas`}</small>`, () => album(), 'big pri') : btn(`${icMenu('album')}Ver meu álbum`, () => album(), 'big estrelas com-ic'),
         btn(`${IC_LOJA}Mercadinho<small>${saldo() >= PRECO1 ? 'Dá para comprar um pacotinho!' : `${faltamE(PRECO1 - saldo())} para um pacotinho`}</small>`, () => loja(), 'big loja-btn', 'Comprar pacotinhos de figurinha com as estrelas'),
         btn('Voltar ao começo', inicio, 'big'), segura('Relatório (adulto, segure)', () => relatorio(s)));
       poeSaldo();

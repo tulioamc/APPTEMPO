@@ -1298,3 +1298,31 @@ body.calmo .lj-ceu{display:none}
 .menu-baixo .btn{flex:1;min-height:56px;font-size:15px;border-radius:20px;gap:10px;padding:8px 14px}
 .menu-baixo .ic-pq{height:36px;width:auto;flex:none;pointer-events:none}
 @media(max-width:480px){.menu-baixo{flex-direction:column}}
+
+/* ---------- botões do menu em pixel art retrô (Tulio, 17/12) ----------
+   Contorno preto em degrau (sombras de 4px só nos lados, os cantos ficam vazados), sombra dura embaixo/direita,
+   brilho claro no topo e o ícone numa caixinha à esquerda. Cores: azul royal, vermelho, amarelo, roxo; texto continua HTML. */
+.big.px{--px-cor:#2A62C9;--px-txt:#fff;background:var(--px-cor);color:var(--px-txt);border-radius:0;margin:4px 12px 12px 4px;width:calc(100% - 16px);
+  padding:18px 20px 20px 116px;min-height:88px;align-items:flex-start;text-align:left;text-transform:uppercase;font-weight:800;letter-spacing:.02em;
+  text-shadow:3px 3px 0 rgba(0,0,0,.28);transition:transform .06s,box-shadow .06s;
+  box-shadow:inset 0 6px 0 rgba(255,255,255,.32),inset 0 -6px 0 rgba(0,0,0,.18),
+    0 -4px 0 #121212,0 4px 0 #121212,-4px 0 0 #121212,4px 0 0 #121212,
+    4px 10px 0 #121212,10px 4px 0 #121212,8px 8px 0 #121212}
+.big.px small{text-transform:none;letter-spacing:0;font-weight:600;color:var(--px-txt);opacity:.9;text-shadow:none;font-size:15px}
+.big.px:hover{filter:none;background:var(--px-cor)}
+.big.px:active{transform:translate(4px,4px);box-shadow:inset 0 6px 0 rgba(255,255,255,.32),inset 0 -6px 0 rgba(0,0,0,.18),0 -4px 0 #121212,0 4px 0 #121212,-4px 0 0 #121212,4px 0 0 #121212,4px 4px 0 #121212}
+/* caixinha do ícone, à esquerda */
+.big.px::before{content:"";position:absolute;left:0;top:0;bottom:0;width:96px;background:rgba(255,255,255,.22);box-shadow:4px 0 0 #121212}
+.big.px .ic-loja{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:64px;height:64px;object-fit:contain;z-index:1;pointer-events:none}
+.big.px .selo{border-radius:0;top:10px;right:12px;background:#121212;color:#fff;text-shadow:none;box-shadow:0 0 0 2px #fff}
+.big.px.c0{--px-cor:#2A62C9}
+.big.px.c1{--px-cor:#E5484D}
+.big.px.estrelas{--px-cor:#FFD23F;--px-txt:#121212;text-shadow:2px 2px 0 rgba(255,255,255,.55)}
+.big.px.loja-btn{--px-cor:#6F2DF5}
+@media(max-width:480px){.big.px{padding-left:96px;font-size:24px;min-height:80px}.big.px::before{width:80px}.big.px .ic-loja{width:54px;height:54px;left:13px}}
+/* os dois de baixo: brancos, mesmo contorno em degrau, menores */
+.menu-baixo.px{border-top:0;padding-top:8px}
+.menu-baixo.px .btn{border-radius:0;background:#fff;color:#121212;font-weight:800;margin:4px 8px 10px 4px;
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.1),0 -3px 0 #121212,0 3px 0 #121212,-3px 0 0 #121212,3px 0 0 #121212,3px 7px 0 #121212,7px 3px 0 #121212,6px 6px 0 #121212}
+.menu-baixo.px .btn.on{background:#121212;color:#fff;box-shadow:inset 0 4px 0 rgba(255,255,255,.18),0 -3px 0 #121212,0 3px 0 #121212,-3px 0 0 #121212,3px 0 0 #121212,3px 7px 0 #121212,7px 3px 0 #121212,6px 6px 0 #121212}
+.menu-baixo.px .btn:active{transform:translate(3px,3px)}
