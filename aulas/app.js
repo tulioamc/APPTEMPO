@@ -563,11 +563,12 @@
   function inicio() {
     S = null;
     garanteLoja(); const n = saldo();
-    pagina(el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, ...MATERIAS.map((m, i) => { const ic = icMateria(m); return btn((ic ? icMenu(ic) : '') + m.nome, () => materia(m), 'big c' + i + (ic ? ' com-ic' : '')); }),
-      btn(`${icMenu('album')}Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>${coladas().length} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas com-ic'),
-      btn(`${IC_LOJA}Mercadinho<small>${n >= PRECO1 ? 'Dá para comprar um pacotinho!' : `${faltamE(PRECO1 - n)} para um pacotinho`}</small>`, () => loja(), 'big loja-btn', 'Comprar pacotinhos de figurinha com as estrelas'),
+    /* botões do menu em pixel retrô (Tulio, 17/12): grade (lista no celular, 2x2 no computador) */
+    pagina(el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, junta(el('div', 'menu-grade'), ...MATERIAS.map((m, i) => { const ic = icMateria(m); return btn((ic ? icMenu(ic) : '') + m.nome, () => materia(m), 'big c' + i + (ic ? ' com-ic px' : '')); }),
+      btn(`${icMenu('album')}Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>${coladas().length} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas com-ic px'),
+      btn(`${IC_LOJA}Mercadinho<small>${n >= PRECO1 ? 'Dá para comprar um pacotinho!' : `${faltamE(PRECO1 - n)} para um pacotinho`}</small>`, () => loja(), 'big loja-btn com-ic px', 'Comprar pacotinhos de figurinha com as estrelas')),
       /* Área do adulto e Modo calmo ficam embaixo, separados do resto (Tulio, 17/12) */
-      junta(el('div', 'menu-baixo'), segura(icMenu('adulto', 'ic-pq') + 'Área do adulto (segure)', adulto),
+      junta(el('div', 'menu-baixo px'), segura(icMenu('adulto', 'ic-pq') + 'Área do adulto (segure)', adulto),
         btn(icMenu('calmo', 'ic-pq') + (cfg.calmo ? 'Modo calmo: ligado' : 'Modo calmo: desligado'), () => { cfg.calmo = !cfg.calmo; salvaCfg(); inicio(); }, cfg.calmo ? 'on' : '', 'Menos animação e sem som nas comemorações')));
     poeSaldo(); emInicio = true;
   }
