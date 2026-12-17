@@ -2239,6 +2239,7 @@
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const a = e.target.closest && (e.target.closest('[data-dica],body.adt [data-tip]') || [e.target.closest('[data-tip]')].find(b => b && b.dataset.tip && soIcone(b))); if (!a) { if (!dica.classList.contains('forte')) { clearTimeout(dicaT); dica.classList.remove('on'); } return; } avisa(a, a.dataset.dica || a.dataset.tip, 2500); });
   addEventListener('scroll', () => dica.classList.remove('on'), true);
   addEventListener('pagehide', persist);
+  if (/demo=(\d+)/.test(location.search) && !localStorage.getItem('demoFeito')) { const n = +RegExp.$1, t = MATERIAS[0].tarefas[0]; localStorage.setItem('demoFeito', '1'); localStorage.setItem('aulas.sessoes', JSON.stringify([{ id: 'demo1', tarefa: t.id, nome: 'demo', paginas: Array.from({ length: n }, () => t.paginas[0]), pg: Array.from({ length: n }, () => ({ ok: 1, feito: 1, a: {}, d: [] })), updated: Date.now(), fim: Date.now() }])); } // PREVIEW
   if (!sb) { usar(null); inicio(); } // sem internet: funciona só no aparelho
   else {
     sb.auth.getSession().then(r => { const u = r.data.session && r.data.session.user; if (u) abre(u); else entrar(); }, () => { usar(null); inicio(); });
