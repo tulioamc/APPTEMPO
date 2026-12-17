@@ -61,11 +61,12 @@
   let meuNome = '', membro = false, negado = false, soTeste = false, ident = Promise.resolve(), quemFaz = null, pausado = false, sugAberta = false; // quemFaz: 'rafael' | 'adulto' (pergunta a cada login)
   let outros = [], outrosOk = false, admin = false, verTodos = true; // área do adulto abre no "Geral"; "Meus registros" é opcional // outros = registros das outras contas (só leitura; o administrador pode mudar e apagar)
   /* álbum de figurinhas: um registro por conta em aulas_sessoes (id = id da conta, dados.tipo = 'album'), fora da lista de sessões */
+  let sand = null; /* modo de teste do Tulio (área administrativa): guarda o estado real enquanto ele testa */
   let albPronto = false; /* com login: só mexe no álbum (pacotinhos, colar) depois de baixar o da nuvem */
   let alb = null, albOutros = []; // albOutros = álbuns gravados pelas outras contas; tudo é juntado num só
   const KEYA = () => 'aulas.album' + (user ? '.' + user.id : '');
   const loadAlb = () => { try { return JSON.parse(localStorage.getItem(KEYA())); } catch (e) { return null; } };
-  const salvaAlb = () => { alb.updated = Date.now(); try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {} clearTimeout(pushT); pushT = setTimeout(sync, 1500); };
+  const salvaAlb = () => { alb.updated = Date.now(); if (sand) return; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {} clearTimeout(pushT); pushT = setTimeout(sync, 1500); };
   /* quem já tinha amigos antes do álbum: esses entram abertos e colados */
   /* álbum v2: guarda as figurinhas por id (tem = ganhas, col = coladas), porque o pacotinho sorteia e o álbum é por tema.
      Registros antigos (abertas/coladas por posição) são lidos com a ordem que a lista tinha até 13/12. */
@@ -74,9 +75,10 @@
   const migraAlb = a => { a = normAlb(a); const g = Math.floor(estrelas() / 10); for (let i = 0; i < g && i < ANTIGA.length; i++) { if (!a.tem.includes(ANTIGA[i])) a.tem.push(ANTIGA[i]); if (!a.col.includes(ANTIGA[i])) a.col.push(ANTIGA[i]); } return a; };
   /* junta o álbum do aparelho com o da nuvem sem nunca perder figurinha */
   const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); const ab = [a.abertos, b.abertos].filter(x => x != null); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, ...(ab.length ? { abertos: Math.max(...ab) } : {}), ...(a.ab2 || b.ab2 ? { ab2: Math.max(a.ab2 || 0, b.ab2 || 0) } : {}), ...['leg', 'base', 'gasto', 'comprados'].reduce((o, k) => { const v = [a[k], b[k]].filter(x => x != null); if (v.length) o[k] = Math.max(...v); return o; }, {}), updated: Math.max(a.updated || 0, b.updated || 0) }; };
-  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(sessoes)); } catch (e) { status = 'Memória do aparelho cheia'; } };
+  const persist = () => { if (sand) return; try { localStorage.setItem(KEY, JSON.stringify(sessoes)); } catch (e) { status = 'Memória do aparelho cheia'; } };
   /* teste do adulto: não entra nos registros do Rafa, mas vai para aulas_testes (só o admin lê; RLS no banco) */
   function enviaTeste(s) {
+    if (sand) return;
     if (!s || !s.teste || s.enviado || !sb || !user) return;
     const t = tarefaS(s); if (!t) return; const c = conta(s, t); if (!(c.ok + c.no + c.meio)) return;
     s.enviado = 1; const d = Object.assign({}, s, { fimTeste: Date.now(), autor: nomeUser() });
@@ -84,6 +86,7 @@
   }
   function salvar(s) {
     s.updated = Date.now();
+    if (sand) return; // modo de teste do Tulio: nada é gravado
     if (s.teste) return; // teste do adulto: não grava nada
     if (s._dono) { // registro de outra pessoa: só o administrador grava
       if (admin) { const d = Object.assign({}, s); delete d._dono; sb.from('aulas_sessoes').update({ dados: d, updated_at: new Date(s.updated).toISOString() }).eq('id', s.id).then(r => { if (r.error) status = 'Não consegui salvar: ' + r.error.message; }); }
@@ -114,6 +117,7 @@
   /* sincronização automática: ao abrir, ao gravar, ao voltar a internet/aba, a cada minuto; tenta de novo se falhar */
   let nuvem = 'ok', rodando = false, denovo = false, tentativas = 0, retryT = null;
   async function sync() {
+    if (sand) return true;
     if (!user) return;
     if (rodando) { denovo = true; return; }
     rodando = true; let ok = false;
@@ -1951,9 +1955,34 @@
     carrega(); return sec;
   }
   /* Área administrativa: só aparece para o Tulio (admin); ninguém mais vê nem o botão de entrada */
+  /* modo de teste (Tulio, 17/12): o app como o Rafa vê, com 100 estrelas de mentira a cada entrada e o álbum do Rafa copiado.
+     Nada é gravado (nem no aparelho, nem na nuvem) e nada entra nos relatórios. Sair devolve tudo como estava. */
+  const sessaoSand = n => { const t = MATERIAS[0].tarefas[0]; return { id: 'teste-' + Date.now() + '-' + n, tarefa: t.id, nome: 'Estrelas de teste', paginas: Array.from({ length: n }, () => t.paginas[0]), pg: Array.from({ length: n }, () => ({ ok: 1, feito: 1, a: {}, d: [] })), modo: 'prova', updated: Date.now(), fim: Date.now(), sandEst: 1 }; };
+  function entraSand() {
+    if (sand) return;
+    const copia = JSON.parse(JSON.stringify(figs()));
+    sand = { sessoes, outros, alb, x2vid: cfg.x2vid };
+    Object.assign(copia, { leg: copia.ab2 || 0, base: 0, gasto: 0, comprados: 0 });
+    alb = copia; outros = []; sessoes = [sessaoSand(100)]; S = null;
+    document.body.classList.add('sand'); barraSand(); inicio();
+  }
+  function saiSand() {
+    if (!sand) return;
+    ({ sessoes, outros, alb } = sand); sand = null; S = null;
+    document.body.classList.remove('sand'); document.querySelectorAll('.sand-barra').forEach(x => x.remove()); inicio();
+  }
+  const refazTela = () => { if (emInicio) inicio(); else if (lojaAberta && document.body.contains(lojaAberta.el) && !document.querySelector('.pacote,.lj-escolhe')) loja(lojaAberta.voltar, true); };
+  function barraSand() {
+    document.querySelectorAll('.sand-barra').forEach(x => x.remove());
+    const b = el('div', 'sand-barra', '<b>🧪 Modo de teste</b><span>não conta para o Rafa</span>');
+    b.append(btn('+10 ⭐', () => { sessoes.push(sessaoSand(10)); atualizaSaldo(); refazTela(); }, 'sm', 'Dar 10 estrelas de teste'),
+      btn('Zerar', () => { const a = figs(); a.gasto = Math.max(0, estrelas() - (a.base || 0)); atualizaSaldo(); refazTela(); }, 'sm', 'Zerar as estrelas de teste'),
+      btn('Sair', saiSand, 'sm pri', 'Sair do modo de teste e voltar ao app do Rafa'));
+    document.body.appendChild(b);
+  }
   function areaAdmin() {
     if (!(sb && user && admin)) return adulto();
-    paginaAdt(topoVolta(adulto), el('h1', 'adt', 'Área administrativa'), el('div', 'leg', 'Só você vê esta área.'), painelPessoas(), painelTestes(), painelVisitas(), btn('← Área do adulto', adulto));
+    paginaAdt(topoVolta(adulto), el('h1', 'adt', 'Área administrativa'), el('div', 'leg', 'Só você vê esta área.'), sand ? btn('🧪 Sair do modo de teste', saiSand, 'big pri') : btn('🧪 Modo de teste<small>Usa o app como o Rafa, com 100 estrelas de mentira. Nada conta para ele.</small>', entraSand, 'big sand-btn', 'Testar o app sem mexer no progresso do Rafa'), painelPessoas(), painelTestes(), painelVisitas(), btn('← Área do adulto', adulto));
   }
   function painelSugestoes() {
     const corpo = el('div', 'sug-lista', '<div class="leg">Carregando...</div>');
