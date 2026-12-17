@@ -545,7 +545,7 @@
   /* ---------- telas ---------- */
   let S = null, limpa = () => {};
   let emInicio = false;
-  function tela(node) { emInicio = false; try { dica.classList.remove('on'); } catch (e) {} document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag,.saldo.fixo,.moeda-voa,.termo-box,.termo-fundo,.lj-ganhou').forEach(x => x.remove()); document.body.classList.remove('com-saldo'); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
+  function tela(node) { emInicio = false; try { dica.classList.remove('on'); } catch (e) {} document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag,.saldo.fixo,.moeda-voa,.termo-box,.termo-fundo,.lj-ganhou,.lj-escolhe').forEach(x => x.remove()); document.body.classList.remove('com-saldo'); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
   /* botão voltar fixo no topo (álbum e área do adulto): não precisa rolar até o fim */
   const topoVolta = fn => btn('‹', fn, 'icon topo-volta', 'Voltar');
   const paginaAdt = (...x) => { const w = pagina(...x); document.body.classList.add('adt'); return w; };
@@ -590,7 +590,11 @@
   /* na prova, as estrelas da prova só entram no fim (o número subindo contaria se ele acertou) */
   const saldoVer = () => !S || !S.pg ? saldo() : S.teste ? saldo() + (S.modo === 'prova' ? 0 : estrelasDe(S)) : S.modo === 'prova' && !S.fim ? Math.max(0, saldo() - estrelasDe(S)) : saldo();
   const paraAbrir = () => { if ((user && !albPronto) || soTeste) return 0; const a = figs(); return a.leg == null ? 0 : Math.max(0, (a.comprados || 0) - ((a.ab2 || 0) - a.leg)); };
-  const PRECO1 = 10, PRECO3 = 20;
+  const PRECO1 = 10, PRECO3 = 20, PRECO_ESP = 35;
+  /* figurinha especial comprada (Tulio, 17/12): ele escolhe uma figurinha colada (com fundo transparente) e ela ganha o efeito que ainda não tem */
+  const ORDEM_ESP = ['holo', 'ouro', 'prata'];
+  const tipoEsp = i => ORDEM_ESP.find(t => !raras().some(r => MASCOTES.idx(r.id) === i && r.t === t));
+  const elegiveisEsp = () => coladas().filter(i => !MASCOTES.caixa(i) && tipoEsp(i));
   const faltamE = n => n === 1 ? 'Falta 1 estrela' : `Faltam ${n} estrelas`;
   const IC_LOJA = '<img class="ic-loja" src="loja/icone-loja.webp" alt="" draggable="false">';
   const paraColar = () => { if (soTeste) return []; const c = coladas(); return posicoes(figs().tem).filter(i => !c.includes(i)); };
@@ -602,8 +606,8 @@
   const hashN = n => { let h = (n + 1) * 2654435761 >>> 0; h ^= h >>> 15; return h >>> 0; };
   function garanteRaras() {
     const a = figs(); a.raras = a.raras || []; const alvo = Math.floor((posicoes(a.tem).length - doadas()) / 3), alpha = i => !MASCOTES.caixa(i); let novas = 0;
-    while (a.raras.filter(r => !r.h150).length < alvo) {
-      const j = a.raras.filter(r => !r.h150).length, t = RARAS[j % 3], tem = posicoes(a.tem), col = posicoes(a.col);
+    while (a.raras.filter(r => !r.h150 && !r.comprada).length < alvo) {
+      const j = a.raras.filter(r => !r.h150 && !r.comprada).length, t = RARAS[j % 3], tem = posicoes(a.tem), col = posicoes(a.col);
       const novos = []; for (let i = 0; i < MASCOTES.total; i++) if (alpha(i) && !tem.includes(i)) novos.push(i);
       const donos = col.filter(alpha);
       let i, nova = false;
@@ -856,6 +860,31 @@
       luzes: [[12, 4, 3.6], [21, 6, 3.6], [30, 6.5, 3.6], [39.5, 5.5, 3.6], [50, 4, 3.6], [60, 4, 3.6], [70, 6, 3.6], [79, 6.5, 3.6], [88, 4, 3.6], ...[32, 36.5, 41, 45.5, 50, 54.5, 59, 63.5, 68].map(x => [x, 31, 2.6])],
       neon: [37, 12, 26, 10] }
   };
+  /* escolher qual figurinha vira especial: só as coladas, com fundo transparente, que ainda não têm todos os efeitos */
+  function escolheEsp(escolheu) {
+    const o = el('div', 'lj-escolhe'), w = el('div', 'wrap'), grade = el('div', 'lj-esc-grade');
+    elegiveisEsp().forEach(i => { const b = btn(figHTML(i), () => { o.remove(); escolheu(i); }, 'lj-esc-fig', 'Escolher ' + MASCOTES.nome(i)); grade.appendChild(b); });
+    w.append(el('h1', '', 'Qual vai virar especial?'), el('div', 'q menor', 'Toque na figurinha que você quer transformar'), grade, btn('← Voltar', () => o.remove(), 'big', 'Voltar sem comprar'));
+    o.appendChild(w); document.body.appendChild(o);
+  }
+  /* transformação: a figurinha normal treme e vira especial, com luz, raios, música e confete */
+  function transforma(i, t, depois) {
+    const o = el('div', 'pacote revela lj-transforma'), raios = el('div', 'raios'), card = el('div', 'grande');
+    card.innerHTML = figHTML(i, 'nova');
+    const tit = el('h1', '', 'Transformando…'), sub = el('div', 'q menor', MASCOTES.nome(i));
+    const bts = el('div', 'lj-bts escondido'); bts.append(btn('📒 Ver no álbum', () => { fecha(); depois(true); }, 'big estrelas', 'Abrir o álbum'), btn('Voltar ao mercadinho', () => { fecha(); depois(false); }, 'big pri', 'Voltar ao mercadinho'));
+    const fecha = () => { o.remove(); document.querySelectorAll('canvas.confete').forEach(c => c.remove()); };
+    o.append(tit, el('div', 'palco'), sub, bts); o.querySelector('.palco').append(raios, card); document.body.appendChild(o);
+    const calmo = !!cfg.calmo;
+    falar('Transformando!');
+    setTimeout(() => { if (!calmo) { somSuspense(1.6); card.classList.add('treme'); } }, 500);
+    setTimeout(() => {
+      card.classList.remove('treme'); card.innerHTML = figHTML(i, 'nova', t); card.classList.add('revelada'); o.classList.add('luz', 'esp', t);
+      tit.textContent = '✨ ' + RNOME[t] + '! ✨'; bts.classList.remove('escondido');
+      somVitoria(); confetes(4500, 170); if (!calmo) setTimeout(() => somEspecial(t), 900);
+      setTimeout(() => falar('Uau! ' + falaRara(MASCOTES.nome(i), t)), 1200);
+    }, calmo ? 900 : 2300);
+  }
   /* o pacotinho comprado sai da mão do robô, vai para o meio da tela, cresce e brilha (3 em leque na promoção) */
   function pacoteSurge(robo, qtd, depois) {
     if (cfg.calmo || !document.body.animate || !robo) return setTimeout(depois, 600);
@@ -911,6 +940,31 @@
       return c;
     };
     itens.append(item(1, PRECO1), item(3, PRECO3, PRECO1 * 3));
+    /* figurinha especial: 35 estrelas, ele escolhe qual das dele vira especial */
+    const itemEsp = () => {
+      const s = saldo(), falta = Math.max(0, PRECO_ESP - s), el1 = elegiveisEsp(), pode = !falta && el1.length && lojaPronta();
+      const c = el('div', 'lj-item lj-item-esp' + (pode ? ' pode' : ''));
+      const txt = !el1.length ? 'Cole figurinhas no álbum primeiro' : falta ? faltamE(falta) : 'Dá para comprar!';
+      const amostra = el1.length ? `<div class="lj-esp-fig mascote rara holo">${comFx(el1[0], 'holo')}</div>` : '<div class="lj-esp-fig">✨</div>';
+      c.innerHTML = `<span class="lj-etq esp">ESPECIAL</span><div class="lj-esp-l">${amostra}</div><div class="lj-esp-r"><b class="lj-nome">Figurinha especial</b><span class="lj-sub">Você escolhe qual</span><div class="lj-preco">${MOEDA}<b>${PRECO_ESP}</b></div><div class="lj-falta" data-tip="${esc(txt)}"><i style="width:${Math.min(100, s / PRECO_ESP * 100)}%"></i></div><span class="lj-ftxt">${txt}</span></div>`;
+      c.querySelector('.lj-esp-r').appendChild(btn('Comprar', () => compraEsp(c), pode ? 'pri lj-compra' : 'lj-compra nao', 'Comprar: escolha uma figurinha sua para virar especial, por 35 estrelas'));
+      return c;
+    };
+    itens.append(itemEsp());
+    function compraEsp(card) {
+      if (comprando) return;
+      if (!lojaPronta()) return diz(soTeste ? 'Esta conta é só de teste. Aqui não dá para comprar.' : 'Espere um pouquinho, estou contando suas estrelas.');
+      if (!elegiveisEsp().length) return diz('Primeiro cole figurinhas no seu álbum. Depois volte aqui para deixar uma especial!');
+      if (saldo() < PRECO_ESP) { card.classList.remove('balanca'); void card.offsetWidth; card.classList.add('balanca'); return diz(FALA_ROBO.faltam); }
+      diz('Escolha a figurinha que vai virar especial!', null, 'animado');
+      escolheEsp(i => {
+        if (saldo() < PRECO_ESP) return diz(FALA_ROBO.faltam);
+        comprando = true;
+        const a = figs(), t = tipoEsp(i); a.gasto = (a.gasto || 0) + PRECO_ESP; a.raras = a.raras || []; a.raras.push({ id: MASCOTES.id(i), t, n: a.raras.length, comprada: 1 }); salvaAlb();
+        somMoeda(); atualizaSaldo(document.querySelector('.saldo.fixo')); pose('animado');
+        transforma(i, t, irAlbum => { lojaAberta = null; if (irAlbum) album(() => loja(voltar, true)); else loja(voltar, true); });
+      });
+    }
     function compra(qtd, preco, card) {
       if (comprando) return;
       const livres = MASCOTES.total - temN();
@@ -924,7 +978,7 @@
          e o pacotinho sai da mão dele, cresce e brilha no meio da tela; depois ele abre o pacotinho */
       voaMoedas(sF, card.querySelector('.lj-preco'), qtd > 1 ? 6 : 4); somMoeda(); atualizaSaldo(sF);
       card.classList.add('comprou'); pose('animado'); if (diverte()) explosaoDe(card.querySelector('.lj-pacs'));
-      let foi = false, falou = false, mostrou = false; const abre = () => { if (foi) return; foi = true; document.querySelectorAll('.lj-ganhou').forEach(x => x.remove()); abrePacotes(() => loja(voltar)); };
+      let foi = false, falou = false, mostrou = false; const abre = () => { if (foi) return; foi = true; document.querySelectorAll('.lj-ganhou').forEach(x => x.remove()); abrePacotes(() => loja(voltar, true)); };
       const talvez = () => { if (falou && mostrou) setTimeout(abre, 400); };
       setTimeout(() => { diz(qtd > 1 ? 'Boa! Você economizou!' : FALA_ROBO.compra, () => { falou = true; talvez(); }, 'animado'); pacoteSurge(robo, qtd, () => { mostrou = true; talvez(); }); }, 700);
       setTimeout(abre, 9000); /* segurança, se a voz não terminar */
@@ -1024,7 +1078,7 @@
       const fa = figs(); fa.abertos = pacAbertos() + 1; fa.ab2 = (fa.ab2 || 0) + 1; if (!fa.tem.includes(MASCOTES.id(k))) fa.tem.push(MASCOTES.id(k));
       /* a cada 3 figurinhas, a do PRÓPRIO pacotinho já vem especial (antes a rara era criada só ao abrir o álbum e aparecia do nada) */
       fa.raras = fa.raras || []; if (fa.ab2 === 1 && !fa.raras.some(r => r.h150)) { tRara = 'holo'; fa.raras.push({ id: MASCOTES.id(k), t: tRara, n: fa.raras.length, h150: 1 }); }
-      else if (fa.raras.filter(r => !r.h150).length < Math.floor((posicoes(fa.tem).length - doadas()) / 3)) { const j = fa.raras.filter(r => !r.h150).length; tRara = RARAS[j % 3]; fa.raras.push({ id: MASCOTES.id(k), t: tRara, n: j }); }
+      else if (fa.raras.filter(r => !r.h150 && !r.comprada).length < Math.floor((posicoes(fa.tem).length - doadas()) / 3)) { const j = fa.raras.filter(r => !r.h150 && !r.comprada).length; tRara = RARAS[j % 3]; fa.raras.push({ id: MASCOTES.id(k), t: tRara, n: j }); }
       salvaAlb();
       corte.style.left = '0'; corte.style.width = '100%'; ajuda.remove(); o.querySelector('.dica').textContent = ' ';
       somCorte(); if (navigator.vibrate) navigator.vibrate(30);

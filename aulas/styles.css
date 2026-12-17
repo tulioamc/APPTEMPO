@@ -1250,3 +1250,20 @@ body:has(.pacote) .saldo.fixo{display:none}
 .lj-ganhou.brilha .lj-raios{opacity:1;transform:translate(-50%,-50%) scale(1);animation:ljGira 8s linear infinite}
 @keyframes ljGira{to{rotate:360deg}}
 body.calmo .lj-ganhou *{animation:none!important}
+/* figurinha especial comprada (17/12) */
+.lj-item.lj-item-esp{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;text-align:left;padding:20px 14px 14px}
+.lj-esp-l{flex:0 0 36%;display:flex;justify-content:center}
+.lj-esp-fig{width:100%;max-width:130px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:56px}
+.lj-esp-fig img{width:100%;height:100%;object-fit:contain}
+.lj-esp-r{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.lj-esp-r .lj-falta{width:100%}
+.lj-sub{font-size:15px;font-weight:600;color:var(--fg-2)}
+.lj-etq.esp{background:#7824FF}
+.lj-escolhe{position:fixed;inset:0;z-index:75;background:var(--bg);overflow:auto;padding:24px 16px 40px}
+.lj-escolhe .wrap{gap:16px}
+.lj-esc-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px}
+.btn.lj-esc-fig{padding:0;background:transparent;border-radius:20px;min-height:0;display:block;width:100%;box-shadow:none}
+.btn.lj-esc-fig:hover{background:transparent;transform:translateY(-3px)}
+.btn.lj-esc-fig .fig{width:100%}
+.lj-bts{display:flex;flex-direction:column;gap:10px;width:min(520px,100%)}
+@media(orientation:landscape) and (min-width:760px){.lj-item.lj-item-esp .lj-esp-l{flex-basis:32%}}
