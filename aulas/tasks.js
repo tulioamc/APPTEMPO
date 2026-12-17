@@ -15,14 +15,14 @@
     sums('4 números com reserva', ['4+5+3+2','6+4+2+3','7+3+5+1','5+5+4+2']),
     [
       prob('Amy pegou 3 maçãs e 4 laranjas. Quantas frutas ela pegou?', [3, 4], ['amy']),
-      prob('Sonic tinha 23 anéis. Pegou mais 14. Quantos anéis ele tem agora?', [23, 14], ['sonic-1']),
-      prob('Robotnik fez 142 robôs grandes e 135 robôs pequenos. Quantos robôs ele fez?', [142, 135]),
-      prob('Knuckles quebrou 8 pedras. Depois quebrou mais 5. Quantas pedras ele quebrou?', [8, 5], ['knuckles-1']),
-      prob('Sonic deu 27 voltas na pista. Metal Sonic deu 18. Quantas voltas eles deram juntos?', [27, 18], ['sonic-2']),
-      prob('Na oficina do Tails há 2 aviões, 3 carros e 4 robôs. Quantos brinquedos são?', [2, 3, 4], ['tails-1']),
-      prob('Shadow pegou 7 anéis, depois 5 e depois 4. Quantos anéis ele pegou?', [7, 5, 4], ['shadow-1']),
+      prob('Sonic tinha 23 anéis. Ganhou mais 14. Quantos anéis ele tem agora?', [23, 14], ['sonic-1']),
+      prob('Robotnik juntou 142 robôs grandes e 135 robôs pequenos. Quantos robôs ele juntou?', [142, 135]),
+      prob('Knuckles achou 8 esmeraldas. Depois achou mais 5. Quantas esmeraldas ele achou?', [8, 5], ['knuckles-1']),
+      prob('Sonic encontrou 27 molas. Metal Sonic encontrou 18. Quantas molas eles encontraram juntos?', [27, 18], ['sonic-2']),
+      prob('Tails comprou 2 aviões, 3 carros e 4 robôs. Quantos brinquedos ele comprou?', [2, 3, 4], ['tails-1']),
+      prob('Shadow recebeu 7 anéis, depois 5 e depois 4. Quantos anéis ele recebeu?', [7, 5, 4], ['shadow-1']),
       prob('Sonic e Tails acharam 3 esmeraldas, 2 escudos, 1 mola e 2 anéis. Quantas coisas eles acharam?', [3, 2, 1, 2], ['sonic-3', 'tails-1']),
-      prob('Sonic pegou 6 anéis, Tails 5, Knuckles 3 e Amy 4. Quantos anéis eles pegaram juntos?', [6, 5, 3, 4], ['sonic-1', 'knuckles-2', 'amy', 'tails-2'])
+      prob('Sonic juntou 6 anéis, Tails 5, Knuckles 3 e Amy 4. Quantos anéis eles juntaram?', [6, 5, 3, 4], ['sonic-1', 'knuckles-2', 'amy', 'tails-2'])
     ]);
   const n = [];
   const P = (t, tipo, itens, extra) => n.push(Object.assign({ t, tipo, itens }, extra));
@@ -135,18 +135,18 @@
   const conta = (ns, op) => op === '−' ? ns.slice(1).reduce((a, b) => a - b, ns[0]) : ns.reduce((a, b) => a + b);
   const comNome = lista => lista.flatMap(pg => [pg, nome(conta(pg.itens[0], pg.op))]);
   const turma = comNome([
-    prob('Bob Esponja fez 5 hambúrgueres de manhã e 7 de tarde. Quantos hambúrgueres ele fez?', [5, 7], ['bob-02']),
+    prob('Bob Esponja ganhou 5 hambúrgueres de manhã e 7 de tarde. Quantos hambúrgueres ele ganhou?', [5, 7], ['bob-02']),
     prob('Patrick achou 8 conchas e Bob achou 4. Quantas conchas eles acharam?', [8, 4], ['patrick-01', 'bob-03']),
     prob('Gumball tinha 13 figurinhas e ganhou mais 8. Quantas figurinhas ele tem agora?', [13, 8], ['gumball-01']),
-    prob('Darwin nadou 10 voltas e depois mais 10. Quantas voltas ele nadou?', [10, 10], ['darwin-01']),
+    prob('Darwin encontrou 10 peixinhos e depois mais 10. Quantos peixinhos ele encontrou?', [10, 10], ['darwin-01']),
     prob('Mario pegou 16 moedas na primeira fase e 14 na segunda. Quantas moedas ele pegou?', [16, 14], ['mario-1']),
-    prob('Luigi pulou em 25 cogumelos e Mario em 15. Quantos cogumelos eles pularam juntos?', [25, 15], ['luigi', 'mario-2']),
-    prob('Bingo tem 6 adesivos e Bluey tem 7. Quantos adesivos elas têm juntas?', [6, 7], ['bingo-e-bluey']),
-    prob('Rex comeu 12 folhas de manhã e 7 de tarde. Quantas folhas ele comeu?', [12, 7], ['toy-story-rex-1']),
-    prob('Woody guardou 24 brinquedos na caixa azul e Buzz guardou 36 na caixa vermelha. Quantos brinquedos eles guardaram?', [24, 36], ['toy-story-woody-1', 'toy-story-buzz-1']),
-    prob('Homem-Cão prendeu 45 bandidos num mês e 45 no outro. Quantos bandidos ele prendeu?', [45, 45], ['dogman-1']),
-    prob('Na festa da Fenda do Biquíni, Lula tocou 4 músicas, Pérola cantou 5 e Bob dançou 7. Quantas apresentações foram?', [4, 5, 7], ['lula', 'perola']),
-    prob('Jessie laçou 6 vacas, Woody laçou 7 e Betty laçou 5. Quantas vacas eles laçaram?', [6, 7, 5], ['toy-story-jessie-1', 'toy-story-woody-1', 'toy-story-betty-1'])
+    prob('Luigi comprou 25 cogumelos e Mario comprou 15. Quantos cogumelos eles compraram juntos?', [25, 15], ['luigi', 'mario-2']),
+    prob('Bingo recebeu 6 adesivos e Bluey recebeu 7. Quantos adesivos elas receberam juntas?', [6, 7], ['bingo-e-bluey']),
+    prob('Rex juntou 12 folhas de manhã e 7 de tarde. Quantas folhas ele juntou?', [12, 7], ['toy-story-rex-1']),
+    prob('Woody tinha 24 brinquedos na caixa. Buzz acrescentou mais 36. Quantos brinquedos tem na caixa agora?', [24, 36], ['toy-story-woody-1', 'toy-story-buzz-1']),
+    prob('Homem-Cão pegou 45 bandidos num mês e 45 no outro. Quantos bandidos ele pegou?', [45, 45], ['dogman-1']),
+    prob('Na festa da Fenda do Biquíni, Lula ganhou 4 presentes, Pérola ganhou 5 e Bob ganhou 7. Quantos presentes eles ganharam?', [4, 5, 7], ['lula', 'perola']),
+    prob('Jessie achou 6 ferraduras, Woody achou 7 e Betty achou 5. Quantas ferraduras eles acharam?', [6, 7, 5], ['toy-story-jessie-1', 'toy-story-woody-1', 'toy-story-betty-1'])
   ]);
   /* Subtração sem "pedir emprestado": op '−' na conta armada e no problema */
   const menos = (t, list) => list.map(x => ({ t, tipo: 'sum', op: '−', itens: [x.split('-').map(Number)] }));
@@ -156,10 +156,10 @@
     menos('Subtrair 2 algarismos', ['15-3', '18-6', '29-7', '25-12', '38-15', '47-23', '59-34', '68-41']),
     comNome([
       probM('Sonic tinha 9 anéis e perdeu 4. Quantos anéis sobraram?', [9, 4], ['sonic-1']),
-      probM('Bob fez 15 hambúrgueres e Patrick comeu 3. Quantos hambúrgueres sobraram?', [15, 3], ['bob-04', 'patrick-02']),
-      probM('Mario tinha 28 moedas e gastou 8. Quantas moedas ele tem agora?', [28, 8], ['mario-2']),
-      probM('Gumball tinha 27 figurinhas e deu 6 para o Darwin. Quantas ficaram com ele?', [27, 6], ['gumball-02', 'darwin-02']),
-      probM('Homem-Cão prendeu 48 bandidos e 18 fugiram. Quantos ficaram presos?', [48, 18], ['dogman-1'])
+      probM('Bob tinha 15 hambúrgueres e deu 3 para o Patrick. Quantos hambúrgueres sobraram?', [15, 3], ['bob-04', 'patrick-02']),
+      probM('Mario tem 28 moedas e Luigi tem 8. Qual a diferença entre as moedas deles?', [28, 8], ['mario-2', 'luigi']),
+      probM('Gumball tinha 27 figurinhas e emprestou 6 para o Darwin. Quantas ficaram com ele?', [27, 6], ['gumball-02', 'darwin-02']),
+      probM('Homem-Cão quer pegar 48 bandidos e já pegou 18. Quanto falta para chegar a 48?', [48, 18], ['dogman-1'])
     ]));
 
   /* Português: letras que ele troca (T/D, B/P, C/G, F/V, J/X), pelos relatórios da fono e da psicopedagoga.
