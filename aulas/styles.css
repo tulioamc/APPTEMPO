@@ -1280,11 +1280,11 @@ body.sand #app{height:calc(100% - 52px)}
 
 /* cenário vivo (17/12): estrelinhas flutuando atrás do robô e luzes mais fortes na compra */
 .lj-ceu{position:absolute;inset:0;pointer-events:none}
-.lj-ceu i{position:absolute;width:2.6%;aspect-ratio:1;color:#FFF3B8;opacity:0;animation:ljFlutua 8s ease-in-out infinite}
+.lj-ceu i{position:absolute;width:3.2%;aspect-ratio:1;color:#FFF3B8;opacity:0;animation:ljFlutua 8s ease-in-out infinite}
 .lj-ceu i svg{display:block;width:100%;height:100%;fill:currentColor;filter:drop-shadow(0 0 3px rgba(255,243,184,.9))}
 @keyframes ljFlutua{0%{opacity:0;transform:translateY(0) scale(.6) rotate(0)}25%{opacity:.85}60%{opacity:.6}100%{opacity:0;transform:translateY(-45cqw) scale(1) rotate(90deg)}}
-.lj-cena.festa .lj-luz{animation:ljLuzForte .3s steps(1) infinite}
+.lj-cena.lj-festa .lj-luz{animation:ljLuzForte .3s steps(1) infinite}
 @keyframes ljLuzForte{0%{background:radial-gradient(circle,#fff 0 30%,rgba(255,248,200,.8) 50%,rgba(255,240,150,0) 75%);box-shadow:0 0 22px 10px rgba(255,236,150,.8)}50%{background:radial-gradient(circle,rgba(255,255,255,.6) 0 20%,rgba(255,240,150,0) 60%);box-shadow:0 0 8px 3px rgba(255,236,150,.4)}}
-.lj-cena.festa .lj-neon span{animation:neon .6s infinite}
-.lj-cena.festa .lj-ceu i{animation-duration:2.2s}
+.lj-cena.lj-festa .lj-neon span{animation:neon .6s infinite}
+.lj-cena.lj-festa .lj-ceu i{animation-duration:2.2s}
 body.calmo .lj-ceu{display:none}
