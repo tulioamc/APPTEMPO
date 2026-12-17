@@ -545,7 +545,7 @@
   /* ---------- telas ---------- */
   let S = null, limpa = () => {};
   let emInicio = false;
-  function tela(node) { emInicio = false; try { dica.classList.remove('on'); } catch (e) {} document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag,.saldo.fixo,.moeda-voa,.termo-box,.termo.quebrado').forEach(x => x.remove()); document.body.classList.remove('com-saldo'); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
+  function tela(node) { emInicio = false; try { dica.classList.remove('on'); } catch (e) {} document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag,.saldo.fixo,.moeda-voa,.termo-box,.termo-fundo').forEach(x => x.remove()); document.body.classList.remove('com-saldo'); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
   /* botão voltar fixo no topo (álbum e área do adulto): não precisa rolar até o fim */
   const topoVolta = fn => btn('‹', fn, 'icon topo-volta', 'Voltar');
   const paginaAdt = (...x) => { const w = pagina(...x); document.body.classList.add('adt'); return w; };
@@ -815,10 +815,11 @@
   /* 5º acerto: o termômetro, cheio e tremendo, sai do lugar e vai para o centro da tela */
   function termoCentro(t, depois) {
     if (!t || cfg.calmo || !t.animate || !t.offsetWidth) return depois();
+    const fundo = el('div', 'termo-fundo'); document.body.appendChild(fundo);
     const { box, c, r } = termoSolto(t, 'termo n5 treme-forte'); t.style.visibility = 'hidden';
     const dx = innerWidth / 2 - (r.left + r.width / 2), dy = innerHeight / 2 - (r.top + r.height / 2), zoom = Math.max(2, Math.min(5, innerHeight * .42 / r.height));
     somSuspense(1.7); let foi = false;
-    const fim = () => { if (foi) return; foi = true; const rr = c.getBoundingClientRect(); estrelinhas(rr.left + rr.width / 2, rr.top + rr.height / 2, 34, 220, true); box.remove(); t.style.visibility = ''; depois(); };
+    const fim = () => { if (foi) return; foi = true; const rr = c.getBoundingClientRect(); estrelinhas(rr.left + rr.width / 2, rr.top + rr.height / 2, 34, 220, true); box.remove(); fundo.remove(); t.style.visibility = ''; depois(); };
     box.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(${zoom})` }], { duration: 750, easing: 'cubic-bezier(.3,.7,.3,1.15)', fill: 'forwards' }).onfinish = () => { c.classList.add('brilha'); setTimeout(fim, 1100); };
     setTimeout(fim, 3500); /* segurança */
   }
@@ -1261,7 +1262,7 @@
     const esc2 = minhas.length ? minhas[Math.floor(Math.random() * minhas.length)] : { i: Math.floor(Math.random() * Math.max(1, MASCOTES.total)), t: null };
     const k = esc2.i;
     const frase = FRASES[k0 % FRASES.length];
-    const o = el('div', 'festa', `<div class="cena"><svg class="estrela" viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z" fill="#FBE7A6" stroke="#121212" stroke-width="4" stroke-linejoin="round"/></svg><div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : ''}<span>${frase}</span></div></div>`);
+    const o = el('div', 'festa', `<div class="cena">${MOEDA.replace('class="moeda"', 'class="estrela moeda-festa"')}<div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : ''}<span>${frase}</span></div></div>`);
     o.dataset.tip = 'Toque para continuar';
     let foi = false, t0 = Date.now(), tm;
     const segue = () => { if (foi) return; foi = true; clearTimeout(tm); depois(); };
@@ -1365,7 +1366,7 @@
       salvar(S); if (prova) return ir(i + 1);
       /* acerto (Tulio, 16/12): o Concluir fica amarelo e a estrela-moeda voa até o saldo no topo; o termômetro sobe */
       const okB = nav.querySelector('.btn.ok'); if (okB) okB.classList.add('amarelo');
-      saldoA.classList.add('recebe'); voaMoedas(okB, saldoA, vale, () => atualizaSaldo(saldoA));
+      saldoA.classList.add('recebe'); voaMoedas(okB, saldoA, vale, () => { atualizaSaldo(saldoA); setTimeout(() => saldoA.classList.remove('recebe'), 500); });
       poeTermo(termo, S.seq, !!S.dobro && !combo);
       const segue = () => abrePacotes(() => ir(i + 1));
       festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => { if (!combo) return segue(); wrap.querySelectorAll('.festa').forEach(f => f.remove()); termoCentro(termo, () => festaX2(wrap, segue)); }); };

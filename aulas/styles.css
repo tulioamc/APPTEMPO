@@ -1175,6 +1175,8 @@ body.com-saldo .scroll{padding-top:68px}
 .termo.quente .t2x .moeda{width:15px;height:15px}
 @keyframes brasa{from{filter:drop-shadow(0 0 3px #FF8A00) brightness(1);transform:scale(1)}to{filter:drop-shadow(0 0 10px #FFD23F) brightness(1.18);transform:scale(1.07)}}
 .termo .racha{position:absolute;left:0;top:0;width:100%;height:100%;z-index:4}
+.termo-fundo{position:fixed;inset:0;z-index:94;background:rgba(239,239,236,.88);animation:surgeFundo .4s both;pointer-events:none}
+@keyframes surgeFundo{from{opacity:0}to{opacity:1}}
 .termo-box{position:fixed;z-index:95;pointer-events:none;transform-origin:50% 50%}
 .termo-box .termo{width:100%;height:100%}
 body.calmo .termo{animation:none!important}
