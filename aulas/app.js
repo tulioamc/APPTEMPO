@@ -73,7 +73,7 @@
   const normAlb = a => { if (!a) return null; if (a.v === 2) return a; const tem = [], col = []; for (let i = 0; i < (a.abertas || 0); i++) if (ANTIGA[i]) tem.push(ANTIGA[i]); (a.coladas || []).forEach(i => { if (ANTIGA[i]) { col.push(ANTIGA[i]); if (!tem.includes(ANTIGA[i])) tem.push(ANTIGA[i]); } }); return { tipo: 'album', v: 2, tem, col, updated: a.updated || 0, mig: a.mig }; };
   const migraAlb = a => { a = normAlb(a); const g = Math.floor(estrelas() / 10); for (let i = 0; i < g && i < ANTIGA.length; i++) { if (!a.tem.includes(ANTIGA[i])) a.tem.push(ANTIGA[i]); if (!a.col.includes(ANTIGA[i])) a.col.push(ANTIGA[i]); } return a; };
   /* junta o álbum do aparelho com o da nuvem sem nunca perder figurinha */
-  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); const ab = [a.abertos, b.abertos].filter(x => x != null); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, ...(ab.length ? { abertos: Math.max(...ab) } : {}), ...(a.ab2 || b.ab2 ? { ab2: Math.max(a.ab2 || 0, b.ab2 || 0) } : {}), updated: Math.max(a.updated || 0, b.updated || 0) }; };
+  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); const ab = [a.abertos, b.abertos].filter(x => x != null); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, ...(ab.length ? { abertos: Math.max(...ab) } : {}), ...(a.ab2 || b.ab2 ? { ab2: Math.max(a.ab2 || 0, b.ab2 || 0) } : {}), ...['leg', 'base', 'gasto', 'comprados'].reduce((o, k) => { const v = [a[k], b[k]].filter(x => x != null); if (v.length) o[k] = Math.max(...v); return o; }, {}), updated: Math.max(a.updated || 0, b.updated || 0) }; };
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(sessoes)); } catch (e) { status = 'Memória do aparelho cheia'; } };
   /* teste do adulto: não entra nos registros do Rafa, mas vai para aulas_testes (só o admin lê; RLS no banco) */
   function enviaTeste(s) {
@@ -146,7 +146,7 @@
       if (local && local.mig && !albR && !albOutros.length) novo.mig = 1;
       if (!albR && novo.mig) novo = migraAlb(novo); // primeira vez desta conta: o que ele já tinha entra colado
       delete novo.mig;
-      const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col, albR.raras || [], albR.abertos, albR.ab2]) !== JSON.stringify([novo.tem, novo.col, novo.raras || [], novo.abertos, novo.ab2]);
+      const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col, albR.raras || [], albR.abertos, albR.ab2, albR.leg, albR.base, albR.gasto, albR.comprados]) !== JSON.stringify([novo.tem, novo.col, novo.raras || [], novo.abertos, novo.ab2, novo.leg, novo.base, novo.gasto, novo.comprados]);
       alb = novo; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {}
       if (mudou) { const r = await sb.from('aulas_sessoes').upsert({ id: user.id, user_id: user.id, dados: alb, updated_at: new Date(alb.updated || Date.now()).toISOString() }); if (r.error) { status = 'Não consegui salvar o álbum: ' + r.error.message; return; } }
     }
@@ -545,7 +545,7 @@
   /* ---------- telas ---------- */
   let S = null, limpa = () => {};
   let emInicio = false;
-  function tela(node) { emInicio = false; try { dica.classList.remove('on'); } catch (e) {} document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag').forEach(x => x.remove()); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
+  function tela(node) { emInicio = false; try { dica.classList.remove('on'); } catch (e) {} document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag,.saldo.fixo,.moeda-voa,.termo-box,.termo-fundo').forEach(x => x.remove()); document.body.classList.remove('com-saldo'); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
   /* botão voltar fixo no topo (álbum e área do adulto): não precisa rolar até o fim */
   const topoVolta = fn => btn('‹', fn, 'icon topo-volta', 'Voltar');
   const paginaAdt = (...x) => { const w = pagina(...x); document.body.classList.add('adt'); return w; };
@@ -558,12 +558,13 @@
   }
   function inicio() {
     S = null;
-    const n = estrelas();
+    garanteLoja(); const n = saldo();
     pagina(el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, ...MATERIAS.map((m, i) => btn(m.nome, () => materia(m), 'big c' + i)),
-      btn(`📒 Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>⭐ ${n} estrelas · ${coladas().length} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas'),
+      btn(`📒 Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>${coladas().length} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas'),
+      btn(`${IC_LOJA}Mercadinho<small>${n >= PRECO1 ? 'Dá para comprar um pacotinho!' : `${faltamE(PRECO1 - n)} para um pacotinho`}</small>`, () => loja(), 'big loja-btn', 'Comprar pacotinhos de figurinha com as estrelas'),
       segura('Área do adulto (segure)', adulto),
       btn(cfg.calmo ? '🌙 Modo calmo: ligado' : '🌙 Modo calmo: desligado', () => { cfg.calmo = !cfg.calmo; salvaCfg(); inicio(); }, cfg.calmo ? 'on' : '', 'Menos animação e sem som nas comemorações'));
-    emInicio = true;
+    poeSaldo(); emInicio = true;
   }
   /* ---------- figurinhas: 1 pacotinho a cada 10 estrelas; corta o saquinho, comemora e cola no álbum no fim ---------- */
   const ganhas = () => Math.floor(estrelas() / 10);
@@ -578,7 +579,20 @@
   /* regra nova (Tulio, 14/12): com 145 estrelas a conta antiga não batia. A partir de 150 estrelas, 1 pacotinho a cada 10, não importa quantas ele já tem.
      ab2 = pacotinhos abertos desde a regra nova (junta aparelhos pelo maior). O primeiro (150 estrelas) vem holográfico. */
   const BASE_PAC = 14;
-  const paraAbrir = () => (user && !albPronto) || soTeste ? 0 : Math.max(0, ganhas() - BASE_PAC - (figs().ab2 || 0));
+  /* mercadinho (Tulio, 16/12): a figurinha não vem mais sozinha a cada 10 estrelas; as estrelas viram saldo e ele compra o pacotinho.
+     Na virada (leg = pacotinhos abertos até ali), as estrelas que já tinham virado pacotinho saem da conta (base) e o resto vira saldo.
+     gasto = estrelas gastas no mercadinho; comprados = pacotinhos comprados. Juntando aparelhos, vale o maior de cada. */
+  const lojaPronta = () => !(user && !albPronto) && !soTeste;
+  function garanteLoja() { if (!lojaPronta()) return; const a = figs(); if (a.leg == null) { a.leg = a.ab2 || 0; a.base = Math.min(estrelas(), 10 * (BASE_PAC + a.leg)); salvaAlb(); } }
+  const saldo = () => { const a = figs(); return Math.max(0, estrelas() - (a.leg == null ? 10 * (BASE_PAC + (a.ab2 || 0)) : (a.base || 0) + (a.gasto || 0))); };
+  const estrelasDe = s => s.pg.filter(p => p.ok).length + (s.extras || 0);
+  /* no teste do adulto as estrelas aparecem, mas não contam */
+  /* na prova, as estrelas da prova só entram no fim (o número subindo contaria se ele acertou) */
+  const saldoVer = () => !S || !S.pg ? saldo() : S.teste ? saldo() + (S.modo === 'prova' ? 0 : estrelasDe(S)) : S.modo === 'prova' && !S.fim ? Math.max(0, saldo() - estrelasDe(S)) : saldo();
+  const paraAbrir = () => { if ((user && !albPronto) || soTeste) return 0; const a = figs(); return a.leg == null ? 0 : Math.max(0, (a.comprados || 0) - ((a.ab2 || 0) - a.leg)); };
+  const PRECO1 = 10, PRECO3 = 20;
+  const faltamE = n => n === 1 ? 'Falta 1 estrela' : `Faltam ${n} estrelas`;
+  const IC_LOJA = '<img class="ic-loja" src="loja/icone-loja.webp" alt="" draggable="false">';
   const paraColar = () => { if (soTeste) return []; const c = coladas(); return posicoes(figs().tem).filter(i => !c.includes(i)); };
   /* figurinhas RARAS: a cada 3 figurinhas ganhas vem uma rara (ouro, prata, holográfica) de uma que ele já colou e que tem fundo transparente; cola por cima da normal */
   const RARAS = ['ouro', 'prata', 'holo'], RNOME = { ouro: 'Rara – Ouro', prata: 'Especial – Prata', holo: 'Ultra rara – Holográfica' };
@@ -724,6 +738,186 @@
   }
 
   function avisoDiscreto(txt) { const t = el('div', 'toast-extra', txt); document.body.appendChild(t); setTimeout(() => t.classList.add('sai'), 2300); setTimeout(() => t.remove(), 2800); }
+
+  /* ---------- estrelas-moeda (Tulio, 16/12): continua se chamando "estrela", com cara de moeda; o saldo fica sempre no topo ---------- */
+  const MOEDA = '<svg class="moeda" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#FFD23F" stroke="#121212" stroke-width="4"/><circle cx="32" cy="32" r="21.5" fill="none" stroke="#E0A400" stroke-width="3"/><path d="M32 15.5 L36.6 26.8 L48.6 27.4 L39.3 35 L42.4 46.8 L32 40.2 L21.6 46.8 L24.7 35 L15.4 27.4 L27.4 26.8Z" fill="#FFF3B8" stroke="#121212" stroke-width="2.6" stroke-linejoin="round"/></svg>';
+  const dicaSaldo = () => S && S.teste ? 'Teste: as estrelas desta tarefa aparecem, mas não contam' : S && S.modo === 'prova' && !S.fim ? 'Suas estrelas. As da prova entram no fim' : 'Suas estrelas para gastar no mercadinho';
+  const saldoEl = cls => { const s = el('div', 'saldo' + (cls ? ' ' + cls : ''), `${MOEDA}<b>${saldoVer()}</b>`); s.dataset.tip = dicaSaldo(); s.setAttribute('aria-label', saldoVer() + ' estrelas'); return s; };
+  /* saldo fixo no topo (começo, álbum, mercadinho) */
+  function poeSaldo() { document.querySelectorAll('.saldo.fixo').forEach(x => x.remove()); document.body.appendChild(saldoEl('fixo')); document.body.classList.add('com-saldo'); }
+  function atualizaSaldo(alvoS, pula) {
+    (alvoS ? [alvoS] : [...document.querySelectorAll('.saldo')]).forEach(x => {
+      x.querySelector('b').textContent = saldoVer(); x.setAttribute('aria-label', saldoVer() + ' estrelas');
+      if (pula !== false) { x.classList.remove('pula'); void x.offsetWidth; x.classList.add('pula'); }
+    });
+  }
+  /* som de moeda de videogame antigo (composição própria): dois bipes quadrados subindo */
+  function somMoeda(t) { tom(83, t || 0, .09, 'square', .07); tom(88, (t || 0) + .08, .42, 'square', .07); }
+  /* a estrela-moeda sai de um ponto e voa até outro (girando); cada uma que chega faz "plim" */
+  function voaMoedas(de, para, n, chegou) {
+    if (!de || !para || cfg.calmo || !document.body.animate) { if (chegou) chegou(); return; }
+    const r0 = de.getBoundingClientRect(), r1 = para.getBoundingClientRect(), x0 = r0.left + r0.width / 2, y0 = r0.top + r0.height / 2;
+    const mo = para.querySelector('.moeda'), r2 = mo ? mo.getBoundingClientRect() : r1, x1 = r2.left + r2.width / 2, y1 = r2.top + r2.height / 2;
+    let vieram = 0;
+    for (let k = 0; k < n; k++) {
+      const m = el('div', 'moeda-voa', MOEDA); document.body.appendChild(m);
+      const mx = (x0 + x1) / 2 + (k % 2 ? 50 : -50), my = Math.min(y0, y1) + Math.abs(y1 - y0) * .25 - 40 * (k % 3);
+      const an = m.animate([
+        { transform: `translate(${x0}px,${y0}px) translate(-50%,-50%) scale(.5) rotateY(0deg)`, opacity: 0 },
+        { transform: `translate(${x0}px,${y0 - 30}px) translate(-50%,-50%) scale(1.3) rotateY(180deg)`, opacity: 1, offset: .15 },
+        { transform: `translate(${mx}px,${my}px) translate(-50%,-50%) scale(1.4) rotateY(540deg)`, opacity: 1, offset: .55 },
+        { transform: `translate(${x1}px,${y1}px) translate(-50%,-50%) scale(.7) rotateY(900deg)`, opacity: 1 }
+      ], { duration: 1000, delay: k * 200, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'both' });
+      an.onfinish = () => { m.remove(); somMoeda(); estrelinhas(x1, y1, 6, 34, false); if (++vieram === n && chegou) chegou(); };
+    }
+  }
+
+  /* ---------- termômetro de acertos (Tulio, 16/12) ----------
+     Sobe a cada acerto de primeira seguido e enche no 5º. Parado no começo; treme cada vez mais perto do 5º.
+     No 5º: cheio e tremendo, vai para o centro da tela, e entra o vídeo do Rafa (Detona ou Super Sonic, revezando).
+     Depois fica pegando fogo, com "2x" e a estrela em cima: cada acerto vale 2 estrelas.
+     Se errar: perde o 2x, o termômetro quebra (som de vidro) e entra um novo, vazio. Errar antes de encher só esvazia. */
+  const termoHTML = () => `<div class="tubo"><i class="enche"></i>${[1, 2, 3, 4].map(k => `<s style="bottom:${k * 20}%"></s>`).join('')}</div><div class="bulbo"></div><div class="chamas"><i></i><i></i><i></i></div><div class="t2x"><b>2x</b>${MOEDA}</div>`;
+  function termoEl(seq, quente) { const t = el('div', 'termo', termoHTML()); poeTermo(t, seq, quente); return t; }
+  function poeTermo(t, seq, quente) {
+    if (!t) return; const n = quente ? 5 : Math.max(0, Math.min(5, seq || 0));
+    t.className = 'termo n' + n + (quente ? ' quente' : '');
+    t.style.setProperty('--nivel', n / 5);
+    t.dataset.tip = quente ? 'Pegando fogo! Cada acerto vale 2 estrelas, até errar uma' : `Acertos seguidos: ${n} de 5. No 5º, as estrelas valem o dobro`;
+    t.setAttribute('role', 'img'); t.setAttribute('aria-label', t.dataset.tip);
+  }
+  /* som de vidro quebrando ("tring"), composição própria: notas agudas soltas e um chiado curto */
+  function somVidro() {
+    const a = audio(); if (!a) return;
+    [96, 101, 99, 104, 98, 103].forEach((m, k) => tom(m, k * .035 + Math.random() * .02, .5 - k * .05, 'sine', .07));
+    const n = Math.floor(a.sampleRate * .3), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = buf; f.type = 'highpass'; f.frequency.value = 4000; g.gain.value = .35;
+    s.connect(f); f.connect(g); g.connect(master); s.start();
+  }
+  /* cópia do termômetro presa na tela, para animar por cima de tudo */
+  function termoSolto(t, cls) {
+    const r = t.getBoundingClientRect(), box = el('div', 'termo-box'), c = t.cloneNode(true);
+    c.removeAttribute('data-tip'); c.className = cls; box.appendChild(c);
+    box.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    document.body.appendChild(box); return { box, c, r };
+  }
+  /* quebra: rachaduras, os cacos caem e entra um termômetro novo, vazio */
+  function quebraTermo(t) {
+    if (!t) return; somVidro();
+    if (cfg.calmo || !t.animate) return poeTermo(t, 0, false);
+    const { box, c, r } = termoSolto(t, 'termo n5 quebrado');
+    c.insertAdjacentHTML('beforeend', '<svg class="racha" viewBox="0 0 40 100" aria-hidden="true"><path d="M20 6 L14 24 L25 36 L12 52 L22 64 L15 80 M25 36 L33 44 M12 52 L5 57" fill="none" stroke="#121212" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    poeTermo(t, 0, false); t.style.opacity = '0';
+    box.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-3px) rotate(-5deg)', opacity: 1, offset: .15 }, { transform: 'translateX(3px) rotate(5deg)', opacity: 1, offset: .3 }, { transform: 'translate(14px,70px) rotate(35deg)', opacity: 0 }], { duration: 950, easing: 'ease-in', fill: 'forwards' }).onfinish = () => box.remove();
+    estrelinhas(r.left + r.width / 2, r.top + r.height / 3, 10, 44, false);
+    setTimeout(() => { t.style.opacity = ''; t.animate([{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.2,1.4,.4,1)' }); }, 800);
+  }
+  /* 5º acerto: o termômetro, cheio e tremendo, sai do lugar e vai para o centro da tela */
+  function termoCentro(t, depois) {
+    if (!t || cfg.calmo || !t.animate || !t.offsetWidth) return depois();
+    const fundo = el('div', 'termo-fundo'); document.body.appendChild(fundo);
+    const { box, c, r } = termoSolto(t, 'termo n5 treme-forte'); t.style.visibility = 'hidden';
+    const dx = innerWidth / 2 - (r.left + r.width / 2), dy = innerHeight / 2 - (r.top + r.height / 2), zoom = Math.max(2, Math.min(5, innerHeight * .42 / r.height));
+    somSuspense(1.7); let foi = false;
+    const fim = () => { if (foi) return; foi = true; const rr = c.getBoundingClientRect(); estrelinhas(rr.left + rr.width / 2, rr.top + rr.height / 2, 34, 220, true); box.remove(); fundo.remove(); t.style.visibility = ''; depois(); };
+    box.animate([{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px) scale(${zoom})` }], { duration: 750, easing: 'cubic-bezier(.3,.7,.3,1.15)', fill: 'forwards' }).onfinish = () => { c.classList.add('brilha'); setTimeout(fim, 1100); };
+    setTimeout(fim, 3500); /* segurança */
+  }
+
+  /* ---------- mercadinho de figurinhas (Tulio, 16/12) ----------
+     Lojinha de fliperama com luzinhas piscando e o robô vendedor. Por ora só o pacotinho: 1 por 10 estrelas ou a promoção de 3 por 20.
+     Embaixo de cada pacote, uma barrinha com quanto falta. Som de moeda de jogo antigo na compra.
+     O robô tem poses (ROBO) e pode ter voz gravada (loja/voz/lista.json, frase -> arquivo); sem gravação, usa a voz do app. */
+  const ROBO = { feliz: 'loja/robo-feliz.webp', animado: 'loja/robo-animado.webp', falando: 'loja/robo-falando.webp', calado: 'loja/robo-calado.webp' };
+  Object.values(ROBO).forEach(src => { const im = new Image(); im.src = src; }); /* já baixa as poses, para trocar sem piscar */
+  /* falas gravadas do robô (Magnific, 17/12): ficam em loja/voz/; enquanto o arquivo não existir, usa a voz do app */
+  const FALA_ROBO = { ola: 'Olá! O que você vai querer hoje?', preco: 'Um pacotinho custa dez estrelas. Mas, juntando mais um pouquinho, você leva três pacotinhos por vinte estrelas!', compra: 'Oba! Aqui está! Boa sorte com as figurinhas!', faltam: 'Ainda faltam algumas estrelas. Faz mais umas tarefas e volta aqui!', tchau: 'Volte sempre, Rafa!' };
+  const VOZ_ROBO = Object.fromEntries(Object.entries(FALA_ROBO).map(([k, t]) => [chaveFala(t), 'voz-' + k + '.mp3']));
+  let vozRoboEl = null;
+  function falaRobo(txt, depois) {
+    if (vozRoboEl) { try { vozRoboEl.pause(); } catch (e) {} vozRoboEl = null; }
+    const arq = VOZ_ROBO[chaveFala(txt)];
+    if (!arq) return falar(txt, depois);
+    try { speechSynthesis.cancel(); } catch (e) {}
+    const a = new Audio('loja/voz/' + arq); vozRoboEl = a; let foi = false;
+    const fim = () => { if (foi) return; foi = true; if (vozRoboEl === a) vozRoboEl = null; if (depois) depois(); };
+    const semGravacao = () => { if (foi) return; foi = true; if (vozRoboEl === a) vozRoboEl = null; falar(txt, depois); };
+    a.onended = fim; a.onerror = semGravacao;
+    const p = a.play(); if (p && p.catch) p.catch(semGravacao);
+  }
+  /* lojinha em pé (celular) e deitada (computador, tablet deitado): posições em % da imagem de cada uma */
+  const CENA_LOJA = {
+    v: { img: 'loja/cenario-v.webp', ar: '904/1250', balcao: 88.3, robo: [26, 52, 48],
+      luzes: [[8, 6.4, 7.5], [21, 9.6, 7.5], [35, 10.9, 7.5], [50, 10.9, 7.5], [65, 10.9, 7.5], [79, 9.6, 7.5], [92, 6.4, 7.5], ...[21, 28, 35.5, 42.5, 50, 57, 64, 71, 78].map(x => [x, 38.4, 5])],
+      neon: [30, 21.1, 40, 10.9] },
+    h: { img: 'loja/cenario-h.webp', ar: '1024/579', balcao: 71, robo: [37, 27, 26],
+      luzes: [[12, 4, 3.6], [21, 6, 3.6], [30, 6.5, 3.6], [39.5, 5.5, 3.6], [50, 4, 3.6], [60, 4, 3.6], [70, 6, 3.6], [79, 6.5, 3.6], [88, 4, 3.6], ...[32, 36.5, 41, 45.5, 50, 54.5, 59, 63.5, 68].map(x => [x, 31, 2.6])],
+      neon: [37, 12, 26, 10] }
+  };
+  const lojaDeitada = () => innerWidth > innerHeight && innerWidth >= 760;
+  let lojaAberta = null; /* para redesenhar se a tela girar */
+  addEventListener('resize', () => { if (!lojaAberta || !document.body.contains(lojaAberta.el)) return; if (lojaAberta.deitada !== lojaDeitada()) { clearTimeout(lojaAberta.t); lojaAberta.t = setTimeout(() => { if (lojaAberta && document.body.contains(lojaAberta.el) && !document.querySelector('.pacote')) loja(lojaAberta.voltar, true); }, 250); } });
+  function loja(voltar, girou) {
+    voltar = voltar || inicio;
+    if (user && !albPronto) { window.__albEspera = () => loja(voltar); pagina(topoVolta(voltar), el('h1', '', '🛒 Mercadinho'), el('div', 'q menor', '☁️ Buscando as estrelas do Rafa na nuvem…'), el('div', 'sobre', 'Precisa de internet. Assim que chegarem, o mercadinho abre sozinho.'), btn('← Voltar', () => { window.__albEspera = null; voltar(); }, 'big')); sync(); return; }
+    garanteLoja();
+    const deitada = lojaDeitada(), C = CENA_LOJA[deitada ? 'h' : 'v'], [rx, ry, rw] = C.robo, [nx, ny, nw, nh] = C.neon;
+    const cena = el('div', 'lj-cena ' + (deitada ? 'deitada' : 'em-pe'), `${C.luzes.map(([x, y, d], k) => `<i class="lj-luz" style="left:${x}%;top:${y}%;width:${d}%;animation-delay:${(k % 2) * .55}s"></i>`).join('')}<div class="lj-neon" style="left:${nx}%;top:${ny}%;width:${nw}%;height:${nh}%"><span>MERCADINHO</span></div><img class="lj-robo" src="${ROBO.feliz}" alt="Robô vendedor da lojinha" draggable="false" style="left:${rx}%;top:${ry}%;width:${rw}%"><div class="lj-balcao" style="clip-path:inset(${C.balcao}% 0 0 0)"></div>`);
+    cena.style.backgroundImage = `url(${C.img})`; cena.style.aspectRatio = C.ar;
+    cena.setAttribute('role', 'img'); cena.setAttribute('aria-label', 'Mercadinho de figurinhas');
+    /* fala do robô numa caixa de texto de videogame, embaixo da lojinha */
+    const balaoB = el('div', 'lj-balao', `<span>${FALA_ROBO.ola}</span>`), balao = balaoB.querySelector('span'), robo = cena.querySelector('.lj-robo');
+    const palco = el('div', 'lj-palco'); palco.append(cena, balaoB);
+    let vez = 0, boca = null;
+    const pose = p => { robo.src = ROBO[p] || ROBO.feliz; robo.dataset.pose = p; };
+    /* falando: a boca abre e fecha (falando / calado) enquanto a voz toca */
+    const fecha = (v, p) => { clearInterval(boca); boca = null; if (v === vez) pose(p || 'feliz'); };
+    const diz = (txt, depois, depoisPose) => {
+      const v = ++vez; balao.textContent = txt; balaoB.classList.remove('novo'); void balaoB.offsetWidth; balaoB.classList.add('novo');
+      clearInterval(boca); let aberta = true; pose('falando'); boca = setInterval(() => { if (!robo.isConnected) return clearInterval(boca); aberta = !aberta; pose(aberta ? 'falando' : 'calado'); }, 190);
+      robo.classList.remove('mexe'); void robo.offsetWidth; robo.classList.add('mexe');
+      falaRobo(txt, () => { fecha(v, depoisPose); if (depois) depois(); });
+      setTimeout(() => { if (v === vez && boca) fecha(v, depoisPose); }, 12000); /* segurança */
+    };
+    let comprando = false;
+    const itens = el('div', 'lj-itens');
+    const item = (qtd, preco, cheio) => {
+      const s = saldo(), falta = Math.max(0, preco - s), livres = MASCOTES.total - temN(), pode = !falta && livres >= qtd && lojaPronta();
+      const c = el('div', 'lj-item' + (qtd > 1 ? ' promo' : '') + (pode ? ' pode' : ''));
+      const txt = livres < qtd ? (livres ? 'Faltam poucas figurinhas' : 'Álbum completo!') : falta ? faltamE(falta) : 'Dá para comprar!';
+      c.innerHTML = `${qtd > 1 ? '<span class="lj-etq">PROMOÇÃO</span>' : ''}<div class="lj-pacs"><img src="loja/pacote-${qtd}.webp" alt="" draggable="false"></div><b class="lj-nome">${qtd === 1 ? '1 pacotinho' : '3 pacotinhos'}</b><div class="lj-preco">${cheio ? `<s>${cheio}</s>` : ''}${MOEDA}<b>${preco}</b></div><div class="lj-falta" data-tip="${esc(txt)}"><i style="width:${Math.min(100, s / preco * 100)}%"></i></div><span class="lj-ftxt">${txt}</span>`;
+      c.appendChild(btn('Comprar', () => compra(qtd, preco, c), pode ? 'pri lj-compra' : 'lj-compra nao', qtd === 1 ? 'Comprar 1 pacotinho por 10 estrelas' : 'Comprar 3 pacotinhos por 20 estrelas (promoção)'));
+      return c;
+    };
+    itens.append(item(1, PRECO1), item(3, PRECO3, PRECO1 * 3));
+    function compra(qtd, preco, card) {
+      if (comprando) return;
+      const livres = MASCOTES.total - temN();
+      if (!lojaPronta()) return diz(soTeste ? 'Esta conta é só de teste. Aqui não dá para comprar.' : 'Espere um pouquinho, estou contando suas estrelas.');
+      if (livres < qtd) return diz(livres ? 'Faltam poucas figurinhas no seu álbum. Leve o pacotinho de um!' : 'Você já tem todas as figurinhas! Parabéns!', null, 'animado');
+      if (saldo() < preco) { card.classList.remove('balanca'); void card.offsetWidth; card.classList.add('balanca'); return diz(FALA_ROBO.faltam); }
+      comprando = true;
+      const a = figs(); a.gasto = (a.gasto || 0) + preco; a.comprados = (a.comprados || 0) + qtd; salvaAlb();
+      const sF = document.querySelector('.saldo.fixo');
+      voaMoedas(sF, card.querySelector('.lj-preco'), qtd > 1 ? 3 : 1); somMoeda(); atualizaSaldo(sF);
+      card.classList.add('comprou'); pose('animado'); if (diverte()) explosaoDe(card.querySelector('.lj-pacs'));
+      let foi = false; const abre = () => { if (foi) return; foi = true; abrePacotes(() => loja(voltar)); };
+      /* promoção: o robô comemora a economia */
+      setTimeout(() => diz(qtd > 1 ? 'Boa! Você economizou!' : FALA_ROBO.compra, () => setTimeout(abre, 500), 'animado'), 350);
+      setTimeout(abre, 8000); /* segurança, se a voz não terminar */
+    }
+    const sai = () => { lojaAberta = null; clearInterval(boca); falaRobo(FALA_ROBO.tchau); voltar(); };
+    const pend = paraAbrir();
+    const lado = el('div', 'lj-lado'); lado.append(...[pend ? btn(`🎁 Abrir pacotinho${pend > 1 ? 's (' + pend + ')' : ''}`, () => abrePacotes(() => loja(voltar)), 'big pri') : null, itens, btn('← Voltar', sai, 'big')].filter(Boolean));
+    const l = el('div', 'loja'); l.append(palco, lado);
+    const w = pagina(topoVolta(sai), l);
+    w.classList.add('wrap-loja'); poeSaldo();
+    lojaAberta = { el: l, deitada, voltar };
+    if (girou) return; /* só girou a tela: não cumprimenta de novo */
+    const s0 = saldo(), livres = MASCOTES.total - temN();
+    setTimeout(() => { if (!robo.isConnected) return; diz(FALA_ROBO.ola, () => { if (robo.isConnected && lojaPronta() && livres >= 3 && s0 < PRECO3) setTimeout(() => { if (robo.isConnected && vez === 1) diz(FALA_ROBO.preco); }, 400); }); }, 450);
+  }
   /* tilintar das especiais: arpejo subindo (holo tem mais notas) */
   function somEspecial(t) { const ns = t === 'holo' ? [72, 76, 79, 84, 88, 91] : t === 'ouro' ? [72, 76, 79, 84] : [74, 79, 83]; ns.forEach((n, k) => tom(n, k * .07, .35, 'triangle', .09)); }
   function somCola() { tom(72, 0, .12, 'sine', .18); tom(79, .07, .22, 'sine', .14); }
@@ -760,9 +954,6 @@
     const st = `--h:${h};--x:${x};--y:${y};--ar:${ar}` + (pt != null ? `;--pt:${pt}` : '') + (pl != null ? `;--pl:${pl}` : '') + (pr != null ? `;--pr:${pr}` : '');
     return `<div class="fig fn${extra ? ' ' + extra : ''}${rara ? ' rara ' + rara : ''}" data-i="${i}"><div class="fg t-${tm[0]}" style="${st}"><div class="fg-card"></div><div class="fg-painel"></div>${MASCOTES.cena(i) ? `<div class="fg-fundo cena" role="img" aria-label="${esc(MASCOTES.nome(i))}" style="background-image:url('${MASCOTES.src(i)}')"></div>` : `<div class="fg-fundo"></div><div class="fg-pers"><div class="fg-p">${comFx(i, rara, true)}</div></div>`}<img class="fg-logo" src="figurinhas/logos/${tm[1]}.webp" alt=""><span class="fg-num"><span class="fg-n">${i + 1}</span></span><span class="fg-nome" style="--nf:${Math.max(6.5, Math.min(10, 140 / MASCOTES.nome(i).length))}">${esc(MASCOTES.nome(i))}</span></div></div>`;
   };
-  const SACO = `<svg viewBox="0 0 300 400" class="saco-svg" aria-hidden="true"><defs><pattern id="listra" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="40" height="40" fill="#FBE7A6"/><rect width="18" height="40" fill="#E9D4FA"/></pattern></defs>`;
-  const zigV = y => { let d = ''; for (let x = 300; x >= 0; x -= 15) d += `L${x} ${y + ((x / 15) % 2 ? 8 : 0)} `; return d; };
-  const zig = (y, sobe) => { let d = ''; for (let x = 0; x <= 300; x += 15) d += `L${x} ${y + ((x / 15) % 2 ? (sobe ? -8 : 8) : 0)} `; return d; };
 
   /* costas da figurinha: ninguém sabe quem é até virar */
   const VERSO = `<div class="verso-c"><span>?</span><b>AULINHAS</b></div>`;
@@ -783,14 +974,14 @@
     const o = el('div', 'pacote');
     const saco = el('div', 'saco');
     saco.innerHTML = `<div class="sai">${VERSO}</div>` +
-      `<div class="aba">${SACO}<path d="M0 8 ${zig(8, true)} L300 72 L0 72Z" fill="url(#listra)" stroke="#121212" stroke-width="5" stroke-linejoin="round"/></svg></div>` +
-      `<div class="corpo">${SACO}<path d="M0 72 L300 72 ${zigV(392)} Z" fill="url(#listra)" stroke="#121212" stroke-width="5" stroke-linejoin="round"/>` +
-      `<rect x="40" y="130" width="220" height="190" rx="28" fill="#fff" stroke="#121212" stroke-width="5"/><text x="150" y="215" text-anchor="middle" font-family="Sora,sans-serif" font-size="74" font-weight="800" fill="#121212">?</text><text x="150" y="280" text-anchor="middle" font-family="Sora,sans-serif" font-size="26" font-weight="700" fill="#121212">FIGURINHA</text><text x="150" y="305" text-anchor="middle" font-family="Sora,sans-serif" font-size="16" font-weight="600" fill="#5D5D5D">AULINHAS</text></svg></div>` +
+      /* pacotinho novo (arte do Tulio, 16/12): a mesma imagem, cortada na faixa de cima (aba) e no resto (corpo) */
+      `<div class="aba"><div class="pimg"></div></div>` +
+      `<div class="corpo"><div class="pimg"></div></div>` +
       `<div class="linha"><i></i><span class="tesoura">✂️</span></div>`;
     const ajuda = btn('✂️ Abrir para mim', () => corta(), 'ghost escondido', 'Abre o pacotinho sem precisar cortar');
-    o.append(el('h1', '', 'Você ganhou um pacotinho!'), saco, el('div', 'q menor dica', 'Passe o dedo na linha para cortar ✂️'), ajuda);
+    o.append(el('h1', '', 'Hora de abrir o pacotinho!'), saco, el('div', 'q menor dica', 'Passe o dedo na linha para cortar ✂️'), ajuda);
     document.body.appendChild(o);
-    falar('Você ganhou um pacotinho de figurinha! Passe o dedo na linha para cortar.');
+    falar('Hora de abrir o pacotinho! Passe o dedo na linha para cortar.');
     const linha = saco.querySelector('.linha'), corte = linha.querySelector('i'), tes = linha.querySelector('.tesoura');
     let ini = null, mn = 0, mx = 0, cortado = false, toques = 0, tRara = null;
     const ajudaT = setTimeout(() => ajuda.classList.remove('escondido'), 9000);
@@ -894,7 +1085,7 @@
   function album(voltar) {
     voltar = voltar || inicio;
     if (user && !albPronto) { window.__albEspera = () => album(voltar); pagina(topoVolta(voltar), el('h1', '', '📒 Meu álbum'), el('div', 'q menor', '☁️ Buscando as figurinhas do Rafa na nuvem…'), el('div', 'sobre', 'Precisa de internet. Assim que chegarem, o álbum abre sozinho.'), btn('← Voltar', () => { window.__albEspera = null; voltar(); }, 'big')); sync(); return; }
-    const novasRaras = garanteRaras(), total = MASCOTES.total, n = estrelas(), pend = paraColar(), col = coladas(), rr = raras();
+    garanteLoja(); const novasRaras = garanteRaras(), total = MASCOTES.total, pend = paraColar(), col = coladas(), rr = raras();
     /* uma seção por tema; os números seguem a lista, então ficam em sequência dentro de cada tema */
     const grade = el('div', 'album-temas');
     let sec = null, tema = null;
@@ -908,15 +1099,16 @@
       v.dataset.i = i; if (tem) { v.onclick = () => { const r0 = rr.find(r => MASCOTES.idx(r.id) === i); visor(i, r0 ? r0.t : null); }; estiloCola(v, i); }
       sec.appendChild(v);
     }
-    const falta = temN() < total ? `Faltam ${10 - n % 10} estrelas para o próximo pacotinho.` : 'Você completou o álbum! 🏆';
-    const topo = [el('h1', '', '📒 Meu álbum'), el('div', 'q menor', `⭐ ${n} estrelas · ${col.length} de ${total} figurinhas`), el('div', 'sobre', falta)];
+    const falta = temN() < total ? 'Junte estrelas e compre pacotinhos no mercadinho.' : 'Você completou o álbum! 🏆';
+    const topo = [el('h1', '', '📒 Meu álbum'), el('div', 'q menor', `${col.length} de ${total} figurinhas`), el('div', 'sobre', falta)];
+    if (temN() < total && !paraAbrir()) topo.push(btn(`${IC_LOJA}Mercadinho`, () => loja(() => album(voltar)), 'big loja-btn', 'Comprar pacotinhos de figurinha com as estrelas'));
     if (paraAbrir()) topo.push(btn(`🎁 Abrir pacotinho${paraAbrir() > 1 ? 's (' + paraAbrir() + ')' : ''}`, () => abrePacotes(() => album(voltar)), 'big pri'));
     let bandeja = null;
     if (pend.length) {
       bandeja = el('div', 'bandeja');
       bandeja.append(el('div', 'leg-b', 'Arraste a figurinha até o número dela, ou toque nela e depois no espaço que pisca'), el('div', 'pilha', pend.map(i => { const r = rr.find(x => MASCOTES.idx(x.id) === i); return figHTML(i, 'solta', r && r.t); }).join('')));
     }
-    const w = pagina(topoVolta(voltar), ...topo, grade, btn('← Voltar', voltar, 'big'));
+    const w = pagina(topoVolta(voltar), ...topo, grade, btn('← Voltar', voltar, 'big')); poeSaldo();
     if (bandeja) { w.parentNode.classList.add('com-bandeja'); w.parentNode.appendChild(bandeja); }
     const sc = w.parentNode;
     /* de vez em quando passa um brilho (barras na diagonal) por uma figurinha qualquer */
@@ -1071,7 +1263,7 @@
     const esc2 = minhas.length ? minhas[Math.floor(Math.random() * minhas.length)] : { i: Math.floor(Math.random() * Math.max(1, MASCOTES.total)), t: null };
     const k = esc2.i;
     const frase = FRASES[k0 % FRASES.length];
-    const o = el('div', 'festa', `<div class="cena"><svg class="estrela" viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z" fill="#FBE7A6" stroke="#121212" stroke-width="4" stroke-linejoin="round"/></svg><div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : ''}<span>${frase}</span></div></div>`);
+    const o = el('div', 'festa', `<div class="cena">${MOEDA.replace('class="moeda"', 'class="estrela moeda-festa"')}<div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : ''}<span>${frase}</span></div></div>`);
     o.dataset.tip = 'Toque para continuar';
     let foi = false, t0 = Date.now(), tm;
     const segue = () => { if (foi) return; foi = true; clearTimeout(tm); depois(); };
@@ -1116,8 +1308,11 @@
         if (!confirm('Cancelar esta tarefa e APAGAR o registro dela?')) return;
         if (!confirm('Tem certeza? O que ele fez nesta tarefa será apagado e não dá para desfazer.')) return;
         if (!S.teste) { S.apagada = 1; salvar(S); } const antes = S; S = null; inicio(); void antes;
-      }, 'icon lixo', 'Cancelar a tarefa e apagar o registro'), el('span', 'conta', `${i + 1} de ${N}<small>${N - i - 1 ? 'faltam ' + (N - i - 1) : 'última!'}</small>`), trilho, el('span', 'modo', (S.teste ? '🧪 Teste · ' : '') + (prova ? '📝 Prova' : '📘 Aula')), relogio);
-    if (!prova && (S.dobro || pg.dobro)) { const x2 = el('span', 'x2-selo', 'X2'); x2.dataset.tip = pg.dobro ? 'Palavras cruzadas: cada uma vale o dobro de estrelas' : 'Estrelas em dobro até errar uma'; top.insertBefore(x2, relogio); }
+      }, 'icon lixo', 'Cancelar a tarefa e apagar o registro'), el('span', 'conta', `${i + 1} de ${N}<small>${N - i - 1 ? 'faltam ' + (N - i - 1) : 'última!'}</small>`), el('span', 'modo', (S.teste ? '🧪 Teste · ' : '') + (prova ? '📝 Prova' : '📘 Aula')), relogio);
+    if (!prova && pg.dobro) { const x2 = el('span', 'x2-selo', 'X2'); x2.dataset.tip = 'Palavras cruzadas: cada uma vale o dobro de estrelas'; top.insertBefore(x2, relogio); }
+    /* segunda linha: o Rafa andando na barra, o termômetro de acertos (só na Aula) e o saldo de estrelas */
+    const termo = prova ? null : termoEl(S.seq || 0, !!S.dobro), saldoA = saldoEl('na-aula'), top2 = el('div', 'top2');
+    top2.append(...[trilho, termo, saldoA].filter(Boolean));
     const cv = el('canvas');
 
     let campoAtivo = null, ocupado = false;
@@ -1164,16 +1359,22 @@
       P.ok = 1; P.feito = 1; ocupado = true; stage.querySelectorAll('.card.pick').forEach(c => c.classList.add('certa'));
       /* combo (Tulio, 15/12): 5 acertos de primeira seguidos liga o X2; daí cada acerto vale 2 estrelas até ele errar.
          Palavras cruzadas (pg.dobro) valem sempre o dobro. Só na Aula; no teste do adulto aparece, mas não conta estrela. */
-      let combo = false;
+      let combo = false, vale = 1;
       if (!prova) {
-        if (pg.dobro || S.dobro) { S.extras = (S.extras || 0) + 1; P.x2 = 1; }
+        if (pg.dobro || S.dobro) { S.extras = (S.extras || 0) + 1; P.x2 = 1; vale = 2; }
         if (!(P.erros || []).length) { S.seq = (S.seq || 0) + 1; if (S.seq >= 5 && !S.dobro) { S.dobro = 1; combo = true; } } else S.seq = 0;
       }
       salvar(S); if (prova) return ir(i + 1);
+      /* acerto (Tulio, 16/12): o Concluir fica amarelo e a estrela-moeda voa até o saldo no topo; o termômetro sobe */
+      const okB = nav.querySelector('.btn.ok'); if (okB) okB.classList.add('amarelo');
+      saldoA.classList.add('recebe'); voaMoedas(okB, saldoA, vale, () => { atualizaSaldo(saldoA); setTimeout(() => saldoA.classList.remove('recebe'), 500); });
+      poeTermo(termo, S.seq, !!S.dobro && !combo);
       const segue = () => abrePacotes(() => ir(i + 1));
-      festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => combo ? festaX2(wrap, segue) : segue()); };
+      festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => { if (!combo) return segue(); wrap.querySelectorAll('.festa').forEach(f => f.remove()); termoCentro(termo, () => festaX2(wrap, segue)); }); };
     const errou = (e, v) => {
+      const tinha = S.seq || 0, quente = !!S.dobro && !prova;
       P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); S.seq = 0;
+      if (termo) { if (quente) quebraTermo(termo); else if (tinha) poeTermo(termo, 0, false); }
       if (S.dobro && !prova) { S.dobro = 0; const xs = wrap.querySelector('.x2-selo'); if (xs && !pg.dobro) xs.remove(); setTimeout(() => avisoDiscreto('O dobro acabou. Acerte 5 seguidas para ganhar de novo!'), 700); }
       salvar(S);
       if (prova) { P.feito = 1; salvar(S); return ir(i + 1); }
@@ -1337,7 +1538,7 @@
     };
     desenhaNav();
     const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve icon', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
-    wrap.append(...[top, tit, area, pad, tools, nav].filter(Boolean)); tela(wrap);
+    wrap.append(...[top, top2, tit, area, pad, tools, nav].filter(Boolean)); tela(wrap);
     if (!P.h) P.h = Math.round(pg.img ? (retrato ? 1000 : 580) : pg.tipo === 'cruzada' ? (retrato ? 940 : 620) : pg.tipo === 'achaErro' ? (retrato ? 1000 : 640) : Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : pg.escrito ? 120 * pg.itens[0].length + 140 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
     H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
     stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }, vigia); usa(ferramenta);
@@ -1380,10 +1581,12 @@
     /* na prova os pacotinhos ficam para o fim; depois vem o convite para colar */
     abrePacotes(() => {
       const pend = paraColar().length;
-      pagina(el('h1', '', '⭐'), el('div', 'q', `Parabéns!<br>Você terminou!<br>Ganhou ${ganhou} estrelas`),
+      pagina(el('div', 'fim-moeda', MOEDA), el('div', 'q', `Parabéns!<br>Você terminou!<br>Ganhou ${ganhou} estrelas`),
         pend ? btn(`📒 Colar no álbum<small>${pend === 1 ? 'Você tem 1 figurinha nova' : `Você tem ${pend} figurinhas novas`}</small>`, () => album(), 'big pri') : btn('📒 Ver meu álbum', () => album(), 'big estrelas'),
+        btn(`${IC_LOJA}Mercadinho<small>${saldo() >= PRECO1 ? 'Dá para comprar um pacotinho!' : `${faltamE(PRECO1 - saldo())} para um pacotinho`}</small>`, () => loja(), 'big loja-btn', 'Comprar pacotinhos de figurinha com as estrelas'),
         btn('Voltar ao começo', inicio, 'big'), segura('Relatório (adulto, segure)', () => relatorio(s)));
-      if (!cfg.calmo) falar(`Parabéns! Você terminou! Ganhou ${ganhou} estrelas.` + (pend ? ' Agora cole sua figurinha nova no álbum!' : ''));
+      poeSaldo();
+      if (!cfg.calmo) falar(`Parabéns! Você terminou! Ganhou ${ganhou} estrelas.` + (pend ? ' Agora cole sua figurinha nova no álbum!' : saldo() >= PRECO1 ? ` Agora você tem ${saldo()} estrelas. Que tal passar no mercadinho?` : ''));
     });
   }
 
