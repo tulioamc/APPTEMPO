@@ -1,0 +1,26 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conferência: recortes, escuro e ouro/prata</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="figurinhas/figurinha.css">
+<style>html,body{overflow:auto!important;height:auto!important}body{padding:16px;background:#f4f4f2}.linha{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;padding:14px 4px}.linha>div{width:190px}.grande{width:190px}.pacote{position:static!important;inset:auto!important;min-height:0;background:none!important}h2{margin:22px 0 0;font-size:20px}p.leg{margin:6px 0 0;font-size:14px;text-align:center}</style></head><body>
+<h1 style="font-size:24px">Conferência antes de publicar</h1>
+<h2>1. Ouro, prata e holográfica (passe o dedo ou o mouse)</h2><div class="linha" id="l1"></div>
+<h2>2. Pacotinho: escura antes de revelar</h2><div class="pacote"><div class="linha" id="l2"></div></div>
+<h2>3. Recortes refeitos</h2><div class="linha" id="l3"></div>
+<script>
+const TEMAS_FIG = { 'Sonic': ['sonic', 'sonic'], 'Mario': ['mario', 'mario'], 'Bluey': ['bluey', 'bluey'], 'Bob Esponja': ['bob', 'bob-esponja'], 'Gumball': ['gumball', 'gumball'], 'Homem-Cão': ['dogman', 'homem-cao'], 'O primeiro gato no espaço': ['gato', 'gato-no-espaco'], 'Toy Story': ['toy', 'toy-story'] };
+const BRI = [[12, 18, 0], [78, 12, .6], [22, 62, 1.2], [84, 58, .3], [50, 8, 1.7], [60, 80, .9], [8, 85, 1.4], [92, 30, 2]];
+const card = (L, i, t) => { const m = L[i], id = m.img.replace(/\.[a-z]+$/i, ''), src = 'mascotes/recorte/' + id + '.webp', est = 'mascotes/recorte/est/' + id + '.webp'; const [h, x, y, ar, pt, pl, pr] = m.pos, tm = TEMAS_FIG[m.tema];
+  const st = `--h:${h};--x:${x};--y:${y};--ar:${ar}` + (pt != null ? `;--pt:${pt}` : '') + (pl != null ? `;--pl:${pl}` : '') + (pr != null ? `;--pr:${pr}` : '');
+  const img = `<img src="${src}" alt="">`;
+  const fx = t ? `<div class="rwrap"><div class="fx ${t}"></div>${img}${m.anim ? '' : `<div class="fx2 ${t}" style="-webkit-mask-image:url('${src}');mask-image:url('${src}')"></div>`}${BRI.map(([a, b, d], k) => `<i class="bri b${k % 3}" style="left:${a}%;top:${b}%;animation-delay:${d}s"></i>`).join('')}</div>` : img;
+  const meio = m.cena ? `<div class="fg-fundo cena" style="background-image:url('mascotes/${m.img}')"></div>` : `<div class="fg-fundo"></div>${t ? `<div class="fg-foil ${t}"></div>` : ''}<div class="fg-pers"><div class="fg-p">${fx}${m.anim ? `<img class="fg-est" src="${est}" alt="">` : ''}</div></div>`;
+  return `<div class="fig fn${t ? ' rara ' + t : ''}"><div class="fg t-${tm[0]}" style="${st}"><div class="fg-card"></div><div class="fg-painel"></div>${meio}<img class="fg-logo" src="figurinhas/logos/${tm[1]}.webp" alt=""><span class="fg-num"><span class="fg-n">${i + 1}</span></span><span class="fg-nome" style="--nf:${Math.max(6.5, Math.min(10, 140 / m.nome.length))}">${m.nome}</span></div></div>`; };
+const leg = (h, t) => `<div>${h}<p class="leg">${t}</p></div>`;
+fetch('mascotes/lista.json').then(r => r.json()).then(L => {
+  const n = id => L.findIndex(m => m.img.startsWith(id + '.'));
+  document.getElementById('l1').innerHTML = [['mario-1', 'ouro', 'Ouro'], ['patrick-01', 'ouro', 'Ouro animada'], ['toy-story-woody-1', 'prata', 'Prata'], ['darwin-02', 'prata', 'Prata animada'], ['sonic-1', 'holo', 'Holográfica'], ['sonic-danca-1', 'holo', 'Holográfica animada']].map(([id, t, s]) => leg(card(L, n(id), t), s)).join('');
+  document.getElementById('l2').innerHTML = [['patrick-01', 'ouro'], ['bluey-danca', ''], ['bob-09', ''], ['mario-1', 'ouro']].map(([id, t]) => leg(`<div class="grande sombra">${card(L, n(id), t)}</div>`, 'Escura') + leg(`<div class="grande">${card(L, n(id), t)}</div>`, 'Revelada')).join('');
+  document.getElementById('l3').innerHTML = ['bluey-danca', 'bob-02', 'toy-story-potato-head-1', 'bob-09', 'patrick-02', 'lula-molusco', 'gumball-08', 'gumball-05', 'gumball-14', 'bob-08', 'patrick-06', 'toy-story-slinky-1'].map(id => leg(card(L, n(id), ''), L[n(id)].nome)).join('');
+});
+const mexe = (f, gx, gy) => { f.classList.add('mexendo'); f.style.setProperty('--gx', gx.toFixed(3)); f.style.setProperty('--gy', gy.toFixed(3)); };
+document.addEventListener('pointermove', e => { const f = e.target.closest('.fig.fn'); if (!f) return; const r = f.getBoundingClientRect(); mexe(f, ((e.clientX - r.left) / r.width - .5) * 2, ((e.clientY - r.top) / r.height - .5) * 2); });
+</script></body></html>
