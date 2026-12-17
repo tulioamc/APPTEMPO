@@ -846,10 +846,10 @@
   }
   /* lojinha em pé (celular) e deitada (computador, tablet deitado): posições em % da imagem de cada uma */
   const CENA_LOJA = {
-    v: { img: 'loja/cenario-v.webp', ar: '904/1250', balcao: 88.3, robo: [29, 58, 42],
+    v: { img: 'loja/cenario-v.webp', ar: '904/1250', balcao: 88.3, robo: [26, 52, 48],
       luzes: [[8, 6.4, 7.5], [21, 9.6, 7.5], [35, 10.9, 7.5], [50, 10.9, 7.5], [65, 10.9, 7.5], [79, 9.6, 7.5], [92, 6.4, 7.5], ...[21, 28, 35.5, 42.5, 50, 57, 64, 71, 78].map(x => [x, 38.4, 5])],
       neon: [30, 21.1, 40, 10.9] },
-    h: { img: 'loja/cenario-h.webp', ar: '1024/579', balcao: 71, robo: [39.25, 36, 21.5],
+    h: { img: 'loja/cenario-h.webp', ar: '1024/579', balcao: 71, robo: [37, 27, 26],
       luzes: [[12, 4, 3.6], [21, 6, 3.6], [30, 6.5, 3.6], [39.5, 5.5, 3.6], [50, 4, 3.6], [60, 4, 3.6], [70, 6, 3.6], [79, 6.5, 3.6], [88, 4, 3.6], ...[32, 36.5, 41, 45.5, 50, 54.5, 59, 63.5, 68].map(x => [x, 31, 2.6])],
       neon: [37, 12, 26, 10] }
   };
@@ -865,7 +865,7 @@
     cena.style.backgroundImage = `url(${C.img})`; cena.style.aspectRatio = C.ar;
     cena.setAttribute('role', 'img'); cena.setAttribute('aria-label', 'Mercadinho de figurinhas');
     /* fala do robô numa caixa de texto de videogame, embaixo da lojinha */
-    const balaoB = el('div', 'lj-balao', '<span>&nbsp;</span>'), balao = balaoB.querySelector('span'), robo = cena.querySelector('.lj-robo');
+    const balaoB = el('div', 'lj-balao', `<span>${FALA_ROBO.ola}</span>`), balao = balaoB.querySelector('span'), robo = cena.querySelector('.lj-robo');
     const palco = el('div', 'lj-palco'); palco.append(cena, balaoB);
     let vez = 0, boca = null;
     const pose = p => { robo.src = ROBO[p] || ROBO.feliz; robo.dataset.pose = p; };

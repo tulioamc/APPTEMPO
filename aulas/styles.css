@@ -1227,7 +1227,7 @@ body.calmo .termo{animation:none!important}
 /* tela deitada: lojinha à esquerda, pacotes à direita */
 @media(orientation:landscape) and (min-width:760px){
   .loja{flex-direction:row;align-items:flex-start;justify-content:center;gap:28px}
-  .lj-palco{width:clamp(320px,calc((100dvh - 250px) * 1.77),560px);flex-shrink:1;min-width:320px}
+  .lj-palco{width:clamp(320px,calc((100dvh - 250px) * 1.77),640px);flex-shrink:1;min-width:320px}
   .lj-lado{max-width:460px;flex:1;padding-top:6px}
 }
 body.calmo .lj-luz{animation:none;background:radial-gradient(circle,rgba(255,255,255,.9) 0 22%,rgba(255,248,200,.55) 45%,rgba(255,240,150,0) 72%)}
