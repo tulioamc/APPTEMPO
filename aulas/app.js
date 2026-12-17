@@ -849,7 +849,7 @@
     const arq = VOZ_ROBO[chaveFala(txt)];
     if (!arq) return falar(txt, depois);
     try { speechSynthesis.cancel(); } catch (e) {}
-    const a = new Audio('loja/voz/' + arq); vozRoboEl = a; let foi = false;
+    const a = new Audio('loja/voz/' + arq + '?v=2'); vozRoboEl = a; let foi = false;
     const fim = () => { if (foi) return; foi = true; if (vozRoboEl === a) vozRoboEl = null; if (depois) depois(); };
     const semGravacao = () => { if (foi) return; foi = true; if (vozRoboEl === a) vozRoboEl = null; falar(txt, depois); };
     a.onended = fim; a.onerror = semGravacao;
