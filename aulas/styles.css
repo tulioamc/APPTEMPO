@@ -1201,8 +1201,8 @@ body.calmo .termo{animation:none!important}
 .lj-balao::before{content:"";position:absolute;left:50%;top:-16px;margin-left:-12px;border:12px solid transparent;border-bottom:13px solid #121212;border-top:0}
 .lj-balao::after{content:"";position:absolute;left:50%;top:-11px;margin-left:-9px;border:9px solid transparent;border-bottom:10px solid #fff;border-top:0}
 .lj-balao span{display:block}
-.lj-balao.novo span{animation:ljSurge .3s ease-out}
-@keyframes ljSurge{from{transform:translateY(6px) scale(.97)}to{transform:none}}
+.lj-balao.novo span{animation:ljSurge .3s ease-out both}
+@keyframes ljSurge{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .lj-lado{display:flex;flex-direction:column;gap:14px;width:100%;max-width:520px}
 .lj-itens{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;padding-top:8px}
 .lj-item{position:relative;background:#fff;border:3px solid #121212;border-radius:28px;padding:16px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}

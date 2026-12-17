@@ -166,7 +166,7 @@
   const nomeUser = () => user ? (meuNome || (user.user_metadata || {}).nome || user.email.split('@')[0]) : '';
   const primeiroNome = () => (nomeUser() || 'Adulto').split(' ')[0];
   try {
-    sb = supabase.createClient('https://bhupkabvbblcrmdlaukb.supabase.co', 'sb_publishable_uSTceFT6P2pGQP2Rgmkpqg_2tzqTKm9');
+    sb = null; // PREVIEW: sem nuvem (nunca na main)
   } catch (e) { sb = null; }
 
   /* ---------- voz ---------- */
@@ -561,7 +561,7 @@
     garanteLoja(); const n = saldo();
     pagina(el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, ...MATERIAS.map((m, i) => btn(m.nome, () => materia(m), 'big c' + i)),
       btn(`📒 Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>${coladas().length} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas'),
-      btn(`${IC_LOJA}Mercadinho<small>${n >= PRECO1 ? 'Dá para comprar um pacotinho!' : `${faltamE(PRECO1 - n)} para um pacotinho`}</small>`, () => loja(), 'big loja-btn', 'Comprar pacotinhos de figurinha com as estrelas'),
+      btn(`${IC_LOJA}Mercadinho<small>${n >= PRECO1 ? 'Dá para comprar um pacotinho!' : `Faltam ${PRECO1 - n} estrelas para um pacotinho`}</small>`, () => loja(), 'big loja-btn', 'Comprar pacotinhos de figurinha com as estrelas'),
       segura('Área do adulto (segure)', adulto),
       btn(cfg.calmo ? '🌙 Modo calmo: ligado' : '🌙 Modo calmo: desligado', () => { cfg.calmo = !cfg.calmo; salvaCfg(); inicio(); }, cfg.calmo ? 'on' : '', 'Menos animação e sem som nas comemorações'));
     poeSaldo(); emInicio = true;
@@ -591,7 +591,6 @@
   const saldoVer = () => !S || !S.pg ? saldo() : S.teste ? saldo() + (S.modo === 'prova' ? 0 : estrelasDe(S)) : S.modo === 'prova' && !S.fim ? Math.max(0, saldo() - estrelasDe(S)) : saldo();
   const paraAbrir = () => { if ((user && !albPronto) || soTeste) return 0; const a = figs(); return a.leg == null ? 0 : Math.max(0, (a.comprados || 0) - ((a.ab2 || 0) - a.leg)); };
   const PRECO1 = 10, PRECO3 = 20;
-  const faltamE = n => n === 1 ? 'Falta 1 estrela' : `Faltam ${n} estrelas`;
   const IC_LOJA = '<img class="ic-loja" src="loja/icone-loja.webp" alt="" draggable="false">';
   const paraColar = () => { if (soTeste) return []; const c = coladas(); return posicoes(figs().tem).filter(i => !c.includes(i)); };
   /* figurinhas RARAS: a cada 3 figurinhas ganhas vem uma rara (ouro, prata, holográfica) de uma que ele já colou e que tem fundo transparente; cola por cima da normal */
@@ -885,7 +884,7 @@
     const item = (qtd, preco, cheio) => {
       const s = saldo(), falta = Math.max(0, preco - s), livres = MASCOTES.total - temN(), pode = !falta && livres >= qtd && lojaPronta();
       const c = el('div', 'lj-item' + (qtd > 1 ? ' promo' : '') + (pode ? ' pode' : ''));
-      const txt = livres < qtd ? (livres ? 'Faltam poucas figurinhas' : 'Álbum completo!') : falta ? faltamE(falta) : 'Dá para comprar!';
+      const txt = livres < qtd ? (livres ? 'Faltam poucas figurinhas' : 'Álbum completo!') : falta ? `Faltam ${falta} estrela${falta > 1 ? 's' : ''}` : 'Dá para comprar!';
       c.innerHTML = `${qtd > 1 ? '<span class="lj-etq">PROMOÇÃO</span>' : ''}<div class="lj-pacs"><img src="loja/pacote-${qtd}.webp" alt="" draggable="false"></div><b class="lj-nome">${qtd === 1 ? '1 pacotinho' : '3 pacotinhos'}</b><div class="lj-preco">${cheio ? `<s>${cheio}</s>` : ''}${MOEDA}<b>${preco}</b></div><div class="lj-falta" data-tip="${esc(txt)}"><i style="width:${Math.min(100, s / preco * 100)}%"></i></div><span class="lj-ftxt">${txt}</span>`;
       c.appendChild(btn('Comprar', () => compra(qtd, preco, c), pode ? 'pri lj-compra' : 'lj-compra nao', qtd === 1 ? 'Comprar 1 pacotinho por 10 estrelas' : 'Comprar 3 pacotinhos por 20 estrelas (promoção)'));
       return c;
@@ -1583,7 +1582,7 @@
       const pend = paraColar().length;
       pagina(el('div', 'fim-moeda', MOEDA), el('div', 'q', `Parabéns!<br>Você terminou!<br>Ganhou ${ganhou} estrelas`),
         pend ? btn(`📒 Colar no álbum<small>${pend === 1 ? 'Você tem 1 figurinha nova' : `Você tem ${pend} figurinhas novas`}</small>`, () => album(), 'big pri') : btn('📒 Ver meu álbum', () => album(), 'big estrelas'),
-        btn(`${IC_LOJA}Mercadinho<small>${saldo() >= PRECO1 ? 'Dá para comprar um pacotinho!' : `${faltamE(PRECO1 - saldo())} para um pacotinho`}</small>`, () => loja(), 'big loja-btn', 'Comprar pacotinhos de figurinha com as estrelas'),
+        btn(`${IC_LOJA}Mercadinho<small>${saldo() >= PRECO1 ? 'Dá para comprar um pacotinho!' : `Faltam ${PRECO1 - saldo()} estrelas para um pacotinho`}</small>`, () => loja(), 'big loja-btn', 'Comprar pacotinhos de figurinha com as estrelas'),
         btn('Voltar ao começo', inicio, 'big'), segura('Relatório (adulto, segure)', () => relatorio(s)));
       poeSaldo();
       if (!cfg.calmo) falar(`Parabéns! Você terminou! Ganhou ${ganhou} estrelas.` + (pend ? ' Agora cole sua figurinha nova no álbum!' : saldo() >= PRECO1 ? ` Agora você tem ${saldo()} estrelas. Que tal passar no mercadinho?` : ''));
@@ -2241,6 +2240,7 @@
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const a = e.target.closest && (e.target.closest('[data-dica],body.adt [data-tip]') || [e.target.closest('[data-tip]')].find(b => b && b.dataset.tip && soIcone(b))); if (!a) { if (!dica.classList.contains('forte')) { clearTimeout(dicaT); dica.classList.remove('on'); } return; } avisa(a, a.dataset.dica || a.dataset.tip, 2500); });
   addEventListener('scroll', () => dica.classList.remove('on'), true);
   addEventListener('pagehide', persist);
+  if (/demo=(\d+)/.test(location.search) && !localStorage.getItem('demoFeito')) { const n = +RegExp.$1, t = MATERIAS[0].tarefas[0]; localStorage.setItem('demoFeito', '1'); localStorage.setItem('aulas.sessoes', JSON.stringify([{ id: 'demo1', tarefa: t.id, nome: 'demo', paginas: Array.from({ length: n }, () => t.paginas[0]), pg: Array.from({ length: n }, () => ({ ok: 1, feito: 1, a: {}, d: [] })), updated: Date.now(), fim: Date.now() }])); } // PREVIEW
   if (!sb) { usar(null); inicio(); } // sem internet: funciona só no aparelho
   else {
     sb.auth.getSession().then(r => { const u = r.data.session && r.data.session.user; if (u) abre(u); else entrar(); }, () => { usar(null); inicio(); });
