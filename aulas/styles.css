@@ -1312,12 +1312,12 @@ body.calmo .lj-ceu{display:none}
 .big.px::after{content:"";position:absolute;z-index:-1;left:4px;top:4px;right:4px;bottom:4px;clip-path:polygon(0 12px,4px 12px,4px 4px,12px 4px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 12px,100% 12px,100% calc(100% - 12px),calc(100% - 4px) calc(100% - 12px),calc(100% - 4px) calc(100% - 4px),calc(100% - 12px) calc(100% - 4px),calc(100% - 12px) 100%,12px 100%,12px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 12px),0 calc(100% - 12px));
   background:linear-gradient(to right,rgba(255,255,255,.24) 0 calc(var(--px-cx) - 4px),#121212 calc(var(--px-cx) - 4px) var(--px-cx),transparent var(--px-cx)),
     linear-gradient(to bottom,rgba(255,255,255,.34) 0 6px,transparent 6px calc(100% - 6px),rgba(0,0,0,.2) calc(100% - 6px)),var(--px-cor)}
-.big.px small{font-family:"Pixelify",var(--font-ui);font-weight:500;text-transform:none;letter-spacing:.02em;color:var(--px-txt);opacity:.95;text-shadow:none;font-size:18px}
+.big.px small{font-family:var(--font-ui);font-weight:700;text-transform:none;letter-spacing:0;color:var(--px-txt);opacity:.95;text-shadow:none;font-size:18px}
 .big.px:hover{filter:none;background:none}
 .big.px:active{transform:translate(4px,4px)}
 .big.px:active::before{right:-3px;bottom:-3px}
 .big.px .ic-loja{position:absolute;left:calc((var(--px-cx) - 64px) / 2 + 2px);top:50%;transform:translateY(-50%);width:64px;height:64px;object-fit:contain;z-index:1;pointer-events:none}
-.big.px .selo{font-family:"Pixelify",var(--font-ui);font-weight:700;border-radius:0;top:12px;right:14px;background:#121212;color:#fff;text-shadow:none;letter-spacing:.04em;font-size:15px;clip-path:polygon(0 9px,3px 9px,3px 3px,9px 3px,9px 0,calc(100% - 9px) 0,calc(100% - 9px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 9px,100% 9px,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 9px),calc(100% - 3px) calc(100% - 3px),calc(100% - 9px) calc(100% - 3px),calc(100% - 9px) 100%,9px 100%,9px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 9px),0 calc(100% - 9px))}
+.big.px .selo{font-family:var(--font-ui);font-weight:800;border-radius:0;top:12px;right:14px;background:#121212;color:#fff;text-shadow:none;letter-spacing:.04em;font-size:15px;clip-path:polygon(0 9px,3px 9px,3px 3px,9px 3px,9px 0,calc(100% - 9px) 0,calc(100% - 9px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 9px,100% 9px,100% calc(100% - 9px),calc(100% - 3px) calc(100% - 9px),calc(100% - 3px) calc(100% - 3px),calc(100% - 9px) calc(100% - 3px),calc(100% - 9px) 100%,9px 100%,9px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 9px),0 calc(100% - 9px))}
 .big.px.c0{--px-cor:#2A62C9}
 .big.px.c1{--px-cor:#E5484D}
 .big.px.estrelas{--px-cor:#FFD23F;--px-txt:#121212;text-shadow:2px 2px 0 rgba(255,255,255,.6)}
