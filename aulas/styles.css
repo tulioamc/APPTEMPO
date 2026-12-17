@@ -1240,3 +1240,13 @@ body.calmo .lj-neon span,body.calmo .lj-robo,body.calmo .lj-item img{animation:n
 .saco .aba .pimg{clip-path:inset(0 0 82% 0)}
 .saco .corpo .pimg{clip-path:inset(18% 0 0 0)}
 body:has(.pacote) .saldo.fixo{display:none}
+/* compra: o pacotinho aparece no meio da tela, cresce e brilha (17/12) */
+.lj-ganhou{position:fixed;inset:0;z-index:65;pointer-events:none;background:rgba(239,239,236,0);transition:background .5s}
+.lj-ganhou.brilha{background:rgba(239,239,236,.7)}
+.lj-pac-voa{position:fixed;left:0;top:0;height:auto;filter:drop-shadow(0 6px 0 rgba(0,0,0,.18));will-change:transform}
+.lj-ganhou.brilha .lj-pac-voa{animation:ljPacBrilha .7s ease-in-out infinite alternate}
+@keyframes ljPacBrilha{from{filter:drop-shadow(0 6px 0 rgba(0,0,0,.18)) brightness(1)}to{filter:drop-shadow(0 0 18px #FFD23F) drop-shadow(0 6px 0 rgba(0,0,0,.18)) brightness(1.15)}}
+.lj-raios{position:absolute;left:50%;top:50%;width:min(150vw,150vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(.3);opacity:0;border-radius:50%;background:repeating-conic-gradient(#FBE7A6 0 12deg,transparent 12deg 24deg);-webkit-mask:radial-gradient(circle,#000 25%,transparent 68%);mask:radial-gradient(circle,#000 25%,transparent 68%);transition:transform .7s cubic-bezier(.2,1.3,.4,1),opacity .5s}
+.lj-ganhou.brilha .lj-raios{opacity:1;transform:translate(-50%,-50%) scale(1);animation:ljGira 8s linear infinite}
+@keyframes ljGira{to{rotate:360deg}}
+body.calmo .lj-ganhou *{animation:none!important}

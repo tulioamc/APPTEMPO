@@ -545,7 +545,7 @@
   /* ---------- telas ---------- */
   let S = null, limpa = () => {};
   let emInicio = false;
-  function tela(node) { emInicio = false; try { dica.classList.remove('on'); } catch (e) {} document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag,.saldo.fixo,.moeda-voa,.termo-box,.termo-fundo').forEach(x => x.remove()); document.body.classList.remove('com-saldo'); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
+  function tela(node) { emInicio = false; try { dica.classList.remove('on'); } catch (e) {} document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag,.saldo.fixo,.moeda-voa,.termo-box,.termo-fundo,.lj-ganhou').forEach(x => x.remove()); document.body.classList.remove('com-saldo'); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
   /* botão voltar fixo no topo (álbum e área do adulto): não precisa rolar até o fim */
   const topoVolta = fn => btn('‹', fn, 'icon topo-volta', 'Voltar');
   const paginaAdt = (...x) => { const w = pagina(...x); document.body.classList.add('adt'); return w; };
@@ -855,6 +855,25 @@
       luzes: [[12, 4, 3.6], [21, 6, 3.6], [30, 6.5, 3.6], [39.5, 5.5, 3.6], [50, 4, 3.6], [60, 4, 3.6], [70, 6, 3.6], [79, 6.5, 3.6], [88, 4, 3.6], ...[32, 36.5, 41, 45.5, 50, 54.5, 59, 63.5, 68].map(x => [x, 31, 2.6])],
       neon: [37, 12, 26, 10] }
   };
+  /* o pacotinho comprado sai da mão do robô, vai para o meio da tela, cresce e brilha (3 em leque na promoção) */
+  function pacoteSurge(robo, qtd, depois) {
+    if (cfg.calmo || !document.body.animate || !robo) return setTimeout(depois, 600);
+    const r = robo.getBoundingClientRect(), x0 = r.left + r.width * .78, y0 = r.top + r.height * .55;
+    const o = el('div', 'lj-ganhou', '<div class="lj-raios"></div>'); document.body.appendChild(o);
+    const tam = Math.min(innerWidth * .34, innerHeight * .3, 220), cx = innerWidth / 2, cy = innerHeight / 2;
+    for (let k = 0; k < qtd; k++) {
+      const off = qtd > 1 ? (k - 1) : 0, im = el('img', 'lj-pac-voa'); im.src = 'loja/pacote-reto.webp'; im.alt = ''; im.style.width = tam + 'px'; o.appendChild(im);
+      const xf = cx + off * tam * .62, yf = cy + Math.abs(off) * tam * .12, rf = off * 14;
+      im.animate([
+        { transform: `translate(${x0}px,${y0}px) translate(-50%,-50%) scale(.15) rotate(-20deg)`, opacity: 0 },
+        { transform: `translate(${(x0 + xf) / 2}px,${Math.min(y0, yf) - 80}px) translate(-50%,-50%) scale(.7) rotate(${rf - 25}deg)`, opacity: 1, offset: .45 },
+        { transform: `translate(${xf}px,${yf}px) translate(-50%,-50%) scale(1.12) rotate(${rf + 6}deg)`, opacity: 1, offset: .8 },
+        { transform: `translate(${xf}px,${yf}px) translate(-50%,-50%) scale(1) rotate(${rf}deg)`, opacity: 1 }
+      ], { duration: 1000, delay: k * 180, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' });
+    }
+    setTimeout(() => { o.classList.add('brilha'); somEspecial('holo'); estrelinhas(cx, cy, 30, Math.min(innerWidth, innerHeight) * .4, true); }, 1000 + (qtd - 1) * 180);
+    setTimeout(depois, 2200 + (qtd - 1) * 180);
+  }
   const lojaDeitada = () => innerWidth > innerHeight && innerWidth >= 760;
   let lojaAberta = null; /* para redesenhar se a tela girar */
   addEventListener('resize', () => { if (!lojaAberta || !document.body.contains(lojaAberta.el)) return; if (lojaAberta.deitada !== lojaDeitada()) { clearTimeout(lojaAberta.t); lojaAberta.t = setTimeout(() => { if (lojaAberta && document.body.contains(lojaAberta.el) && !document.querySelector('.pacote')) loja(lojaAberta.voltar, true); }, 250); } });
@@ -900,12 +919,14 @@
       comprando = true;
       const a = figs(); a.gasto = (a.gasto || 0) + preco; a.comprados = (a.comprados || 0) + qtd; salvaAlb();
       const sF = document.querySelector('.saldo.fixo');
-      voaMoedas(sF, card.querySelector('.lj-preco'), qtd > 1 ? 3 : 1); somMoeda(); atualizaSaldo(sF);
+      /* compra (Tulio, 17/12): as estrelas-moeda saem do saldo e vão para o preço, o robô comemora
+         e o pacotinho sai da mão dele, cresce e brilha no meio da tela; depois ele abre o pacotinho */
+      voaMoedas(sF, card.querySelector('.lj-preco'), qtd > 1 ? 6 : 4); somMoeda(); atualizaSaldo(sF);
       card.classList.add('comprou'); pose('animado'); if (diverte()) explosaoDe(card.querySelector('.lj-pacs'));
-      let foi = false; const abre = () => { if (foi) return; foi = true; abrePacotes(() => loja(voltar)); };
-      /* promoção: o robô comemora a economia */
-      setTimeout(() => diz(qtd > 1 ? 'Boa! Você economizou!' : FALA_ROBO.compra, () => setTimeout(abre, 500), 'animado'), 350);
-      setTimeout(abre, 8000); /* segurança, se a voz não terminar */
+      let foi = false, falou = false, mostrou = false; const abre = () => { if (foi) return; foi = true; document.querySelectorAll('.lj-ganhou').forEach(x => x.remove()); abrePacotes(() => loja(voltar)); };
+      const talvez = () => { if (falou && mostrou) setTimeout(abre, 400); };
+      setTimeout(() => { diz(qtd > 1 ? 'Boa! Você economizou!' : FALA_ROBO.compra, () => { falou = true; talvez(); }, 'animado'); pacoteSurge(robo, qtd, () => { mostrou = true; talvez(); }); }, 700);
+      setTimeout(abre, 9000); /* segurança, se a voz não terminar */
     }
     const sai = () => { lojaAberta = null; clearInterval(boca); falaRobo(FALA_ROBO.tchau); voltar(); };
     const pend = paraAbrir();
