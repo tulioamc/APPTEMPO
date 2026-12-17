@@ -1267,3 +1267,12 @@ body.calmo .lj-ganhou *{animation:none!important}
 .btn.lj-esc-fig .fig{width:100%}
 .lj-bts{display:flex;flex-direction:column;gap:10px;width:min(520px,100%)}
 @media(orientation:landscape) and (min-width:760px){.lj-item.lj-item-esp .lj-esp-l{flex-basis:32%}}
+/* modo de teste do Tulio (17/12) */
+body.sand #app{height:calc(100% - 52px)}
+.sand-barra{position:fixed;left:0;right:0;bottom:0;z-index:140;height:52px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px max(0px,env(safe-area-inset-bottom));background:#7824FF;color:#fff;font-size:15px;white-space:nowrap}
+.sand-barra span{font-size:12px;opacity:.85}
+.sand-barra .btn.sm{min-height:36px;padding:0 12px;font-size:14px;background:#fff;color:#121212}
+.sand-barra .btn.sm.pri{background:#121212;color:#fff}
+@media(max-width:480px){.sand-barra span{display:none}}
+.big.sand-btn{background:#E9D4FA}
+@media print{.sand-barra{display:none!important}}
