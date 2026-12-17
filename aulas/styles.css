@@ -1288,3 +1288,13 @@ body.sand #app{height:calc(100% - 52px)}
 .lj-cena.lj-festa .lj-neon span{animation:neon .6s infinite}
 .lj-cena.lj-festa .lj-ceu i{animation-duration:2.2s}
 body.calmo .lj-ceu{display:none}
+
+/* ícones em pixel art do menu (17/12): mesmo lugar do ícone da loja */
+.big.com-ic{padding-left:92px;padding-right:92px}
+.big.com-ic .ic-loja{position:absolute;left:16px;top:50%;transform:translateY(-50%);height:64px;width:auto;pointer-events:none}
+@media(max-width:400px){.big.com-ic{padding-left:78px;padding-right:20px}.big.com-ic .ic-loja{height:54px;left:12px}}
+/* Área do adulto e Modo calmo: embaixo, separados do resto */
+.menu-baixo{display:flex;gap:12px;margin-top:16px;padding-top:20px;border-top:1.5px solid var(--line-strong)}
+.menu-baixo .btn{flex:1;min-height:56px;font-size:15px;border-radius:20px;gap:10px;padding:8px 14px}
+.menu-baixo .ic-pq{height:36px;width:auto;flex:none;pointer-events:none}
+@media(max-width:480px){.menu-baixo{flex-direction:column}}

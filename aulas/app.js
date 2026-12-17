@@ -563,11 +563,12 @@
   function inicio() {
     S = null;
     garanteLoja(); const n = saldo();
-    pagina(el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, ...MATERIAS.map((m, i) => btn(m.nome, () => materia(m), 'big c' + i)),
-      btn(`📒 Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>${coladas().length} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas'),
+    pagina(el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, ...MATERIAS.map((m, i) => { const ic = icMateria(m); return btn((ic ? icMenu(ic) : '') + m.nome, () => materia(m), 'big c' + i + (ic ? ' com-ic' : '')); }),
+      btn(`${icMenu('album')}Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>${coladas().length} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas com-ic'),
       btn(`${IC_LOJA}Mercadinho<small>${n >= PRECO1 ? 'Dá para comprar um pacotinho!' : `${faltamE(PRECO1 - n)} para um pacotinho`}</small>`, () => loja(), 'big loja-btn', 'Comprar pacotinhos de figurinha com as estrelas'),
-      segura('Área do adulto (segure)', adulto),
-      btn(cfg.calmo ? '🌙 Modo calmo: ligado' : '🌙 Modo calmo: desligado', () => { cfg.calmo = !cfg.calmo; salvaCfg(); inicio(); }, cfg.calmo ? 'on' : '', 'Menos animação e sem som nas comemorações'));
+      /* Área do adulto e Modo calmo ficam embaixo, separados do resto (Tulio, 17/12) */
+      junta(el('div', 'menu-baixo'), segura(icMenu('adulto', 'ic-pq') + 'Área do adulto (segure)', adulto),
+        btn(icMenu('calmo', 'ic-pq') + (cfg.calmo ? 'Modo calmo: ligado' : 'Modo calmo: desligado'), () => { cfg.calmo = !cfg.calmo; salvaCfg(); inicio(); }, cfg.calmo ? 'on' : '', 'Menos animação e sem som nas comemorações')));
     poeSaldo(); emInicio = true;
   }
   /* ---------- figurinhas: 1 pacotinho a cada 10 estrelas; corta o saquinho, comemora e cola no álbum no fim ---------- */
@@ -601,6 +602,10 @@
   const elegiveisEsp = () => coladas().filter(i => !MASCOTES.caixa(i) && tipoEsp(i));
   const faltamE = n => n === 1 ? 'Falta 1 estrela' : `Faltam ${n} estrelas`;
   const IC_LOJA = '<img class="ic-loja" src="loja/icone-loja.webp" alt="" draggable="false">';
+  /* ícones em pixel art do menu (Tulio, 17/12), no mesmo estilo do ícone da loja */
+  const icMenu = (n, cls) => `<img class="${cls || 'ic-loja'}" src="loja/icone-${n}.webp" alt="" draggable="false">`;
+  const junta = (pai, ...filhos) => { pai.append(...filhos); return pai; };
+  const icMateria = m => /MATEM/i.test(m.nome) ? 'matematica' : /PORTUG/i.test(m.nome) ? 'portugues' : '';
   const paraColar = () => { if (soTeste) return []; const c = coladas(); return posicoes(figs().tem).filter(i => !c.includes(i)); };
   /* figurinhas RARAS: a cada 3 figurinhas ganhas vem uma rara (ouro, prata, holográfica) de uma que ele já colou e que tem fundo transparente; cola por cima da normal */
   const RARAS = ['ouro', 'prata', 'holo'], RNOME = { ouro: 'Rara – Ouro', prata: 'Especial – Prata', holo: 'Ultra rara – Holográfica' };
@@ -1676,7 +1681,7 @@
     abrePacotes(() => {
       const pend = paraColar().length;
       pagina(el('div', 'fim-moeda', MOEDA), el('div', 'q', `Parabéns!<br>Você terminou!<br>Ganhou ${ganhou} estrelas`),
-        pend ? btn(`📒 Colar no álbum<small>${pend === 1 ? 'Você tem 1 figurinha nova' : `Você tem ${pend} figurinhas novas`}</small>`, () => album(), 'big pri') : btn('📒 Ver meu álbum', () => album(), 'big estrelas'),
+        pend ? btn(`📒 Colar no álbum<small>${pend === 1 ? 'Você tem 1 figurinha nova' : `Você tem ${pend} figurinhas novas`}</small>`, () => album(), 'big pri') : btn('📒 Ver meu álbum', () => album(), 'big estrelas com-ic'),
         btn(`${IC_LOJA}Mercadinho<small>${saldo() >= PRECO1 ? 'Dá para comprar um pacotinho!' : `${faltamE(PRECO1 - saldo())} para um pacotinho`}</small>`, () => loja(), 'big loja-btn', 'Comprar pacotinhos de figurinha com as estrelas'),
         btn('Voltar ao começo', inicio, 'big'), segura('Relatório (adulto, segure)', () => relatorio(s)));
       poeSaldo();
