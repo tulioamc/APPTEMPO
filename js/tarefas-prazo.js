@@ -83,11 +83,17 @@ function tkTempoHTML(t, liqMs, fila) {
   const estourou = prev > 0 && feito > prev + 0.5;
   const ok = !['done', 'cancelled'].includes(statusCat(t.status_id));
   const aviso1 = estourou && ok ? `<button class="tk-alerta" data-x="tk-alerta" data-k="estourou" data-id="${t.id}" data-tip="${esc(`Passou ${tkHHMM(feito - prev)} do previsto (${tkHHMM(prev)}).\nClique para ajustar.`)}">${TK_TRI('#fff', '#E5484D')}</button>` : '';
-  const aviso2 = r?.aviso && ok ? `<button class="tk-alerta" data-x="tk-alerta" data-k="prazo" data-id="${t.id}" data-tip="${esc(`Não dá tempo para ${r.marco ? `a ${r.marco.nome || 'entrega'}` : 'a entrega'} (${tkQuando(r.entrega)}).\n${r.antes ? `Começa depois de “${r.antes.name}”, ~${tkQuando(r.ini)}` : `Começando agora`}; com ${tkHHMM(r.resto)} que faltam, fica pronta ~${tkQuando(r.fim)} (${tkHHMM(r.aviso.atraso)} depois).\nClique para ver as opções.`)}">${TK_TRI('#fff', '#E5484D')}</button>` : '';
+  const aviso2 = r?.aviso && ok ? `<button class="tk-alerta" data-x="tk-alerta" data-k="prazo" data-id="${t.id}" data-tip="${esc(`Não dá tempo para ${r.marco ? `a ${r.marco.nome || 'entrega'}` : 'a entrega'} (${tkQuando(r.entrega)}).\n${r.antes ? `Começa depois de “${r.antes.name}”, ~${tkQuando(r.ini)}` : `Começando agora`}; com ${tkHHMM(r.resto)} que faltam, fica pronta ~${tkQuando(tkFimVisto(r))} (${tkHHMM((tkFimVisto(r) - r.entrega) / 60e3)} depois).\nClique para ver as opções.`)}">${TK_TRI('#fff', '#E5484D')}</button>` : '';
   return `<div class="tk-tempo${estourou ? ' estourou' : ''}${r?.aviso && ok ? ' aviso' : ''}">
     <span class="tk-t1">${aviso1}<b>${tkHHMM(feito)}</b><i>Trabalhado</i></span>
     <label class="tk-t2">${aviso2}<input class="tk-prev${pv.manual ? '' : ' sug'}${pv.chute ? ' chute' : ''}" value="${pv.manual ? tkHHMM(prev) : ''}" placeholder="${pv.manual ? '--:--' : tkHHMM(prev)}" data-pd="tprev" data-id="${t.id}" aria-label="Tempo previsto (ex.: 200 vira 02:00)" data-tip="${esc(tipPrev)}"><i>Previsto</i></label>
   </div>`;
+}
+/* V3.05.01 (Tulio, 17/12): o plano de hoje é montado do começo do dia, então o fim previsto pode ser um horário que já
+   passou ("hoje 10h30" às 20h). Para mostrar ao Tulio, nunca no passado: refaz a conta a partir de agora com o que falta. */
+function tkFimVisto(r, agora = new Date()) {
+  if (!r?.fim || r.fim >= agora) return r?.fim;
+  return tkAndar(tkArred15(agora), Number(r.resto) || 15);
 }
 /* Clique no ⚠: opções para resolver. */
 async function tkAlerta(t, k) {
@@ -101,12 +107,14 @@ async function tkAlerta(t, k) {
     return;
   }
   const r = tkFila(t.project_id)[t.id]; if (!r?.aviso) return toast('Agora dá tempo.');
-  const fimTxt = `${ymd(r.fim)} ${planoHora(r.fim.getHours() + r.fim.getMinutes() / 60)}`;
-  const opts = [['resolver', 'Resolver: propor novas entregas para o projeto todo'], ['entrega', `Mudar só esta entrega para ${tkQuando(r.fim)}`]];
+  const fim = tkArred15(tkFimVisto(r)); const fimTxt = `${ymd(fim)} ${planoHora(fim.getHours() + fim.getMinutes() / 60)}`;
+  // a entrega que vale é a do deadline da lista (r.marco); sem deadline, a da própria tarefa
+  const opts = [['resolver', 'Resolver: propor novas entregas para o projeto todo'], ['entrega', r.marco ? `Mudar o deadline “${r.marco.nome || 'Entrega'}” para ${tkQuando(fim)}` : `Mudar só esta entrega para ${tkQuando(fim)}`]];
   if (r.aviso.cabe > 0 && r.aviso.cabe < prev) opts.push(['cabe', `Prever só ${tkHHMM(r.aviso.cabe)} (o que cabe até a entrega)`]);
   if (r.antes) opts.push(['antes', `Rever “${r.antes.name}” (é ela que segura)`]);
-  const v = await choiceBox({ title: 'Não dá tempo', body: `<b>${esc(t.name)}</b> fica pronta ~<b>${tkQuando(r.fim)}</b>, mas a entrega é ${tkQuando(r.entrega)}.${r.antes ? `<br><span class="small muted">Ela começa depois de “${esc(r.antes.name)}”, que termina ~${tkQuando(r.ini)}.</span>` : ''}`, opts });
+  const v = await choiceBox({ title: 'Não dá tempo', body: `<b>${esc(t.name)}</b> fica pronta ~<b>${tkQuando(fim)}</b>, mas ${r.marco ? `o deadline “${esc(r.marco.nome || 'Entrega')}” é` : 'a entrega é'} ${tkQuando(r.entrega)}.${r.antes ? `<br><span class="small muted">Ela começa depois de “${esc(r.antes.name)}”, que termina ~${tkQuando(r.ini)}.</span>` : ''}`, opts });
   if (v === 'resolver') return tkResolver(t.project_id);
+  if (v === 'entrega' && r.marco) { const [dia, hora] = fimTxt.split(' '); projEntregasSalvar(t.project_id, projEntregas(t.project_id).map(e => e.id === r.marco.id ? { ...e, dia, hora } : e)); if (typeof projPrazoSincronizar === 'function') projPrazoSincronizar(t.project_id); db.emit(); return; }
   if (v === 'entrega') { const [dia, hora] = fimTxt.split(' '); if (dia !== t.deadline) { if (!await taskDeadlineFlow(t, dia)) return; } db.update('tempo_tasks', t.id, { deadline_time: hora }); }
   if (v === 'cabe') { db.update('tempo_tasks', t.id, { est_min: r.aviso.cabe }); tkPinsAcompanharPrevisto(t.id); }
   if (v === 'antes') { TK_ABERTAS.clear(); TK_ABERTAS.add(r.antes.id); render(); setTimeout(() => document.querySelector(`[data-pd="tprev"][data-id="${r.antes.id}"]`)?.focus(), 80); }
@@ -132,11 +140,15 @@ async function tkResolver(pid) {
     // Nunca propor entrega no passado: vale o próximo quarto de hora, ou o começo do próximo dia útil se o expediente já acabou.
     const agora = tkArred15(new Date());
     if (n < agora) { const cfg = planoCfg(); const h = agora.getHours() + agora.getMinutes() / 60;
-      if (h >= cfg.fim) { const d = planoProximoUtil(ymd(new Date())); n = new Date(new Date(d + 'T00:00:00').getTime() + (cfg.inicio + (Number(r.resto || 0) / 60 || 0.25)) * 36e5); n = tkArred15(n); } else n = agora; } return { t, dia: ymd(n), hora: planoHora(n.getHours() + n.getMinutes() / 60), antes: r.entrega, depois: n }; });
-  const linhas = prop.map(x => `<tr><td><b>${esc(x.t.name)}</b></td><td class="muted">${tkQuando(x.antes)}</td><td>→</td><td><b>${tkQuando(x.depois)}</b></td></tr>`).join('');
+      if (h >= cfg.fim) { const d = planoProximoUtil(ymd(new Date())); n = new Date(new Date(d + 'T00:00:00').getTime() + (cfg.inicio + (Number(r.resto || 0) / 60 || 0.25)) * 36e5); n = tkArred15(n); } else n = agora; } return { t, marco: r.marco || null, dia: ymd(n), hora: planoHora(n.getHours() + n.getMinutes() / 60), antes: r.entrega, depois: n }; });
+  // V3.05.01 (Tulio, 17/12): tarefa dentro de um deadline da lista → muda o deadline (vale o mais tarde das tarefas dele)
+  const porMarco = {}; prop.forEach(x => { if (x.marco && (!porMarco[x.marco.id] || x.depois > porMarco[x.marco.id].depois)) porMarco[x.marco.id] = x; });
+  const linhas = prop.map(x => `<tr><td><b>${esc(x.t.name)}</b>${x.marco ? `<div class="small muted">deadline “${esc(x.marco.nome || 'Entrega')}”</div>` : ''}</td><td class="muted">${tkQuando(x.antes)}</td><td>→</td><td><b>${tkQuando(x.depois)}</b></td></tr>`).join('');
   const ok = await confirmBox({ title: 'Novas entregas', body: `Com o tempo previsto e as horas livres do Calendário, estas tarefas ficam prontas depois da entrega. Proposta:<table class="grid static compact" style="margin-top:10px"><thead><tr><th>Tarefa</th><th>Hoje</th><th></th><th>Nova entrega</th></tr></thead><tbody>${linhas}</tbody></table><div class="small muted" style="margin-top:8px">As outras tarefas ficam como estão. Cada mudança vai para o histórico de prazo.</div>`, ok: `Aplicar ${prop.length} mudança${prop.length > 1 ? 's' : ''}` });
   if (!ok) return;
-  prop.forEach(x => { if (x.dia !== x.t.deadline) changeTaskDeadline(x.t, x.dia, 'Reorganizado (não cabia no tempo previsto)'); db.update('tempo_tasks', x.t.id, { deadline_time: x.hora }, true); });
+  const ms = Object.values(porMarco);
+  if (ms.length) { projEntregasSalvar(pid, projEntregas(pid).map(e => { const x = porMarco[e.id]; return x ? { ...e, dia: x.dia, hora: x.hora } : e; })); if (typeof projPrazoSincronizar === 'function') projPrazoSincronizar(pid); }
+  prop.filter(x => !x.marco).forEach(x => { if (x.dia !== x.t.deadline) changeTaskDeadline(x.t, x.dia, 'Reorganizado (não cabia no tempo previsto)'); db.update('tempo_tasks', x.t.id, { deadline_time: x.hora }, true); });
   db.emit(); toast('Entregas reorganizadas');
 }
 /* Aviso no topo da lista de tarefas quando alguma não cabe. */
@@ -257,7 +269,7 @@ function tkMotor(agora = new Date(), dias = 120, opts = null) {
       // V3.04.68 (Tulio): uma fonte só. O Calendário e a Time Sheet usam o Previsto da tarefa como está (antes multiplicava pelo seu "otimismo" e virava 00:45 de 00:30)
       const prevSim = pv.min;
       itens.push({ id: t.id, t, p, pid: p.id, nome: t.name, eu: souEu(t.owner), deps: (Array.isArray(t?.depends_on) ? t.depends_on : []).filter(d => abertas.some(x => x.id === d)),
-        resto: Math.ceil(Math.max(0, (Number.isFinite(prevSim) ? prevSim : 60) - feito) / 15 - 1e-6) * 15, feitoMin: feito, prev: pv.min, entrega: (() => { if (tkForaDoDeadline(t.id)) return tkEntrega(t); const a = tkEntrega(t), b = tkDataOk(entregaData(entDe[t.id])); return a && b ? (a < b ? a : b) : a || b || (p.deadline ? tkDataOk((p.deadline_time ? diaDe(p.deadline, Number(p.deadline_time.slice(0, 2)) + Number(p.deadline_time.slice(3, 5)) / 60) : fimExp(p.deadline))) : null); })(), marco: entDe[t.id] || null, chave: tkChave(t, p, agora) });
+        resto: Math.ceil(Math.max(0, (Number.isFinite(prevSim) ? prevSim : 60) - feito) / 15 - 1e-6) * 15, feitoMin: feito, prev: pv.min, entrega: (() => { if (tkForaDoDeadline(t.id)) return tkEntrega(t); const a = tkEntrega(t), b = tkDataOk(entregaData(entDe[t.id])); if (b) return b; /* V3.05.01 (Tulio, 17/12): o prazo que vale é o do deadline da lista abaixo da tarefa, não a data da própria tarefa */ return a || (p.deadline ? tkDataOk((p.deadline_time ? diaDe(p.deadline, Number(p.deadline_time.slice(0, 2)) + Number(p.deadline_time.slice(3, 5)) / 60) : fimExp(p.deadline))) : null); })(), marco: entDe[t.id] || null, chave: tkChave(t, p, agora) });
     });
     else if (Number(p.estimated_hours) > 0) {
       const falta = Number(p.estimated_hours) * 60 - Math.max(0, projectMs(p.id) - (hojeMs.p[p.id] || 0)) / 60e3;

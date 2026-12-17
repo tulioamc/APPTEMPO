@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert');
 const { load } = require('./helpers');
 const setup = () => {
   const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/notices.js', 'js/plano-seguro.js', 'js/planejamento.js', 'js/plano-extras.js', 'js/view-rafa.js', 'js/tarefas-prazo.js'],
-    ['db', 'planejar', 'tkMotor', 'tkSugestao', 'tkPrev', 'tkLerMin', 'tkFila'], { statusCat: (id) => String(id || '').replace(/^s-/, '') || undefined, VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
+    ['db', 'planejar', 'tkMotor', 'tkSugestao', 'tkPrev', 'tkLerMin', 'tkFila', 'tkFimVisto'], { statusCat: (id) => String(id || '').replace(/^s-/, '') || undefined, VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true;
   const st = (cat) => ({ id: 's-' + cat, kind: 'work', category: cat, name: cat });
   m.db.data.tempo_status_options = [st('todo'), st('active'), st('done')];
@@ -116,4 +116,32 @@ test('dois blocos da mesma tarefa: o que sobra solto encosta no bloco que você 
   const bl = mo.itens.t.blocos.map(b => [b.dia, b.ini, b.fim]);
   assert.deepEqual(bl[0], ['2026-12-02', 15, 16]);
   assert.equal(bl[1][0], '2026-12-02'); assert.equal(bl[1][1], 16, 'o resto encosta às 16h');
+});
+test('V3.05.01: o prazo que vale é o do deadline da lista abaixo da tarefa, não a data da tarefa', () => {
+  const m = setup();
+  m.db.data.tempo_projects = [proj('a')];
+  m.db.data.tempo_tasks = [
+    tarefa('cad', 'a', { est_min: 90, deadline: '2026-12-18', deadline_time: '12:30' }),
+    tarefa('solta', 'a', { est_min: 30, deadline: '2026-12-18', deadline_time: '12:30', order: 1 }),
+  ];
+  m.db.setSetting('projEntregas', { a: [{ id: 'd2', nome: 'Entrega Ajustes 02', dia: '2026-12-21', hora: '17:00', depois: 'cad' }] });
+  const agora = new Date(2026, 11, 17, 9, 0);
+  const mo = m.tkMotor(agora, 10);
+  assert.equal(mo.itens.cad.entrega.getTime(), new Date(2026, 11, 21, 17, 0).getTime(), 'vale o deadline da lista (21/12), mesmo a tarefa dizendo 18/12');
+  assert.equal(mo.itens.cad.marco.id, 'd2');
+  assert.equal(mo.itens.solta.entrega.getTime(), new Date(2026, 11, 18, 12, 30).getTime(), 'tarefa depois do último deadline usa a própria data');
+  // deadline com data velha (03/12): aviso aparece e aponta o deadline
+  m.db.setSetting('projEntregas', { a: [{ id: 'd2', nome: 'Entrega Ajustes 02', dia: '2026-12-03', hora: '12:30', depois: 'cad' }] });
+  const mo2 = m.tkMotor(agora, 10);
+  assert.ok(mo2.itens.cad.aviso); assert.equal(mo2.itens.cad.marco.nome, 'Entrega Ajustes 02');
+});
+test('V3.05.01: previsão de término mostrada nunca fica no passado ("hoje 10h30" às 20h)', () => {
+  const m = setup();
+  const agora = new Date(2026, 11, 17, 20, 5);   // quinta 20h05, depois do expediente
+  const r = { fim: new Date(2026, 11, 17, 10, 30), resto: 90 };
+  const f = m.tkFimVisto(r, agora);
+  assert.ok(f > agora, 'vai para depois de agora');
+  assert.equal(f.getDate(), 18, 'cai no próximo dia útil');
+  const futuro = { fim: new Date(2026, 11, 18, 11, 0), resto: 90 };
+  assert.equal(m.tkFimVisto(futuro, agora), futuro.fim, 'se ainda não passou, fica igual');
 });
