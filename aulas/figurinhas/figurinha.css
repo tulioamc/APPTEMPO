@@ -93,11 +93,11 @@ body.calmo .fg{--px:0;--py:0}
 .fg-foil.holo{background-image:linear-gradient(115deg,#ff5fa2,#ffd45f,#5fffa8,#5fd0ff,#9a7bff,#ff5fa2,#ffd45f);mix-blend-mode:color-dodge;opacity:.55}
 @keyframes fgFoil{from{background-position:calc(20% + var(--px) * 70%) calc(30% + var(--py) * 70%)}to{background-position:calc(80% + var(--px) * 70%) calc(70% + var(--py) * 70%)}}
 .fig.fn .fx2:not(#_){inset:0;z-index:2;opacity:.85!important;background-size:280% 280%;mix-blend-mode:overlay;animation:fgFx2 3.6s ease-in-out infinite alternate}
-.fig.fn .fx2.holo:not(#_){mix-blend-mode:color-dodge;opacity:.7!important;background-image:linear-gradient(115deg,transparent 18%,rgba(255,110,200,.85) 30%,rgba(255,230,110,.85) 40%,rgba(110,255,180,.85) 50%,rgba(110,210,255,.85) 60%,rgba(170,130,255,.85) 70%,transparent 82%)!important}
+.fig.fn .fx2.holo:not(#_){mix-blend-mode:color-dodge;opacity:.55!important;background-image:linear-gradient(115deg,transparent 18%,rgba(255,110,200,.85) 30%,rgba(255,230,110,.85) 40%,rgba(110,255,180,.85) 50%,rgba(110,210,255,.85) 60%,rgba(170,130,255,.85) 70%,transparent 82%)!important}
 .fig.fn .fx2.ouro:not(#_){background-image:linear-gradient(115deg,transparent 30%,rgba(255,236,150,.9) 42%,rgba(255,255,255,1) 50%,rgba(255,200,60,.85) 58%,transparent 70%)!important}
 .fig.fn .fx2.prata:not(#_){background-image:linear-gradient(115deg,transparent 30%,rgba(225,235,250,.9) 42%,rgba(255,255,255,1) 50%,rgba(200,215,235,.85) 58%,transparent 70%)!important}
 @keyframes fgFx2{from{background-position:calc(0% + var(--px,0) * 80%) calc(50% + var(--py,0) * 40%)}to{background-position:calc(100% + var(--px,0) * 80%) calc(50% + var(--py,0) * 40%)}}
-.fg-p .fx2{--px:var(--gx,0);--py:var(--gy,0)}
+
 body.calmo .fg-foil,body.calmo .fig.fn .fx2{animation:none!important}
 /* ===== surpresa no pacotinho: antes de revelar, a especial parece uma comum, escura; o efeito só aparece na revelação ===== */
 .grande.sombra .fig.fn .fg-painel,.grande.sombra .fig.fn .fg-fundo,.grande.sombra .fig.fn .fg-logo{filter:brightness(.28) saturate(.4)}
