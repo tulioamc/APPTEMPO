@@ -135,7 +135,11 @@ function pzRever(e, at = Date.now()) {
   const fim = Math.max(...e.segments.map(s => s.e ? ms(s.e) : at));
   if (fim < PZ_DESDE) return 0;
   const marcas = db.setting('pausasAte', {}) || {};
-  const p0 = Math.max(PZ_DESDE, marcas[e.id] || -Infinity);
+  // V3.04.99 (17/12): tempo lançado para trás ("esqueci de iniciar", sessão manual) é palavra sua: a revisão só olha
+  // o que veio depois de a sessão ser criada. Em 17/12 o registro do Mac estava parado e a revisão apagou 9h–12h07
+  // de um cronômetro iniciado às 11h com começo às 9h.
+  const criada = e.created_at ? new Date(e.created_at).getTime() : NaN;
+  const p0 = Math.max(PZ_DESDE, marcas[e.id] || -Infinity, Number.isFinite(criada) ? criada : -Infinity);
   const recs = pzRegistros(ini - 60e3, fim);
   if (!recs.length) return 0;   // sessão sem registro do computador (manual, celular): não mexe
   // sessão rodando: só até o fim do último registro (o app em uso agora ainda não entrou no registro)

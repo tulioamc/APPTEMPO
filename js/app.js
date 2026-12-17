@@ -335,6 +335,12 @@ window.TempoAtalho = (acao) => {
   if (acao === 'trocar') { if (a && a.state === 'running') ACTIONS['ts-switch'](); else openStartModal(); return 'janela'; }
   return '';
 };
+/* V3.04.99 (17/12): busca do banco com prazo. Em 17/12 a conexão com o banco travou depois do Mac dormir e cada
+   evento do app do Mac ficava esperando a busca para sempre: a manhã inteira de atividade se perdeu sem ir para o log.
+   Agora espera no máximo alguns segundos e grava no log do aparelho mesmo assim (a fila envia quando voltar). */
+function refreshAte(ms = 4000) {
+  return Promise.race([Promise.resolve().then(() => db.refresh()), new Promise(r => setTimeout(r, ms))]);
+}
 /* Ponte do app de Mac. O app guarda os eventos numa fila e só tira da fila quando esta função roda. */
 window.TempoBridge = {
   reportNfse: (itens) => nfseReport(itens),
@@ -343,7 +349,7 @@ window.TempoBridge = {
   // o app do Mac avisa que há versão nova dele mesmo: mostra o botão "Atualizar app do Mac"
   macUpdate: (v) => { if (window.TEMPO_MAC_UPDATE !== v) { window.TEMPO_MAC_UPDATE = v; render(); } },
   reportIdle: async (fromISO, toISO, app) => {
-    try { await db.refresh(); suggestPause(new Date(fromISO).getTime(), new Date(toISO).getTime(), 'mac', app); }
+    try { await refreshAte(); suggestPause(new Date(fromISO).getTime(), new Date(toISO).getTime(), 'mac', app); }
     catch (e) { console.warn('reportIdle', e); }
   },
   reportActivity: (seg) => suggestActivity(seg),
@@ -416,7 +422,7 @@ async function suggestActivity(seg) {
   // o macOS às vezes manda o nome com marcas invisíveis (ex.: "‎WhatsApp"); sem limpar, a lista de pausa não reconhece
   seg = { ...seg, app: String(seg.app).replace(/[‎‏‪-‮⁦-⁩]/g, '').trim() };
   // dados atuais antes de gravar: com uma cópia antiga, a gravação apagaria registros feitos pelo outro lado
-  try { await db.refresh(); } catch (e) { console.warn('refresh', e); }
+  try { await refreshAte(); } catch (e) { console.warn('refresh', e); }
   if (!_pruned) { _pruned = true; pruneOldActivity(); }
   const fromMs = new Date(seg.from).getTime(), toMs = new Date(seg.to).getTime();
   // troca de app com menos de 10 s é ignorada; a partir disso entra no log e no gráfico

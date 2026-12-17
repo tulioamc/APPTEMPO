@@ -11,13 +11,16 @@ const SUPA_JSON_TABLES = { tempo_reminders: true }; // guardadas em uma coluna "
 const SUPA_META = ['id', 'created_at', 'updated_at', 'user_id'];
 
 const OUTBOX_KEY = 'tempo-outbox-v1';
+// último uso de teclado/mouse nesta página (para só recarregar uma conexão travada quando ninguém estiver mexendo)
+window.__tempoUltimoUso = Date.now();
+['pointerdown', 'keydown', 'wheel'].forEach(ev => window.addEventListener(ev, () => { window.__tempoUltimoUso = Date.now(); }, { passive: true, capture: true }));
 
 class SupabaseAdapter {
   constructor(client) {
     this.client = client; this.name = 'supabase'; this.label = 'Banco online (Supabase)'; this.persistent = true;
     this.dropped = new Set();
     // fila de gravações: fica guardada no aparelho até o banco confirmar (sobrevive a queda de internet e a recarregar)
-    this.outbox = this.loadOutbox(); this.pumping = null; this.waitT = null; this.attempt = 0; this.waiting = false;
+    this.outbox = this.loadOutbox(); this.pumping = null; this.waitT = null; this.attempt = 0; this.waiting = false; this.travadas = 0;
     window.addEventListener('online', () => this.pump());
   }
   loadOutbox() {
@@ -54,9 +57,11 @@ class SupabaseAdapter {
       while (this.outbox.length) {
         const item = this.outbox[0];
         let res;
-        try { res = await this.exec(item.op); } catch (e) { res = { status: 0, error: { message: String((e && e.message) || e) } }; }
+        try { res = await this.execComPrazo(item.op); } catch (e) { res = { status: 0, error: { message: String((e && e.message) || e) } }; }
+        if (res && res.timedOut) this.travadas++; else this.travadas = 0;
         if (res && res.error && this.retryable(res)) {
           this.attempt++; this.setWaiting(true);
+          this.destravar();
           this.waitT = setTimeout(() => this.pump(), Math.min(60000, 3000 * 2 ** Math.min(this.attempt - 1, 5)));
           return;
         }
@@ -74,6 +79,28 @@ class SupabaseAdapter {
       if (hard && !this.outbox.length) setTimeout(() => { try { db.sig = null; db.refresh(); } catch (e) {} }, 300);
     });
     return this.pumping;
+  }
+  /* V3.04.99 (17/12): gravação com prazo. Depois do Mac dormir, a conexão com o banco pode travar sem dar erro
+     (nem chega ao servidor): a fila parava para sempre e tudo que esperava por ela também. Agora, sem resposta em
+     45 s, conta como falha de rede e tenta de novo; a gravação continua guardada na fila do aparelho. Se repetir uma
+     que já tinha chegado, o banco reconhece (chave já existe) e trata como certo. */
+  execComPrazo(op, ms = 45000) {
+    let t; const prazo = new Promise(r => { t = setTimeout(() => r({ status: 0, timedOut: true, error: { message: 'timeout: o banco não respondeu' } }), ms); });
+    return Promise.race([this.exec(op), prazo]).finally(() => clearTimeout(t));
+  }
+  /* Três gravações seguidas sem resposta (conexão travada): no app do Mac, recarrega a página quando você não estiver
+     mexendo nela (1 min sem teclado/mouse ou janela escondida). A fila fica guardada no aparelho e é enviada ao abrir. */
+  destravar() {
+    if ((this.travadas || 0) < 3 || this.recarregando) return;
+    if (!(typeof isMacApp === 'function' && isMacApp())) return;
+    if (!(typeof navigator === 'undefined' || navigator.onLine !== false)) return;   // sem internet de verdade: só espera
+    const parado = document.hidden || (Date.now() - (window.__tempoUltimoUso || 0) > 60e3);
+    if (!parado) return;
+    // no máximo uma vez a cada 30 min (se o problema for outro, não fica recarregando sem parar)
+    try { const ult = Number(localStorage.getItem('tempo-destravou-em') || 0); if (Date.now() - ult < 30 * 60e3) return; localStorage.setItem('tempo-destravou-em', String(Date.now())); } catch (e) { return; }
+    this.recarregando = true; this.saveOutbox();
+    console.warn('[Tempo] conexão com o banco travada: recarregando');
+    setTimeout(() => { try { location.reload(); } catch (e) {} }, 300);
   }
   explain(res, op) {
     const msg = (res.error && res.error.message) || 'erro';
