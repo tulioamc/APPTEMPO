@@ -166,7 +166,7 @@
   const nomeUser = () => user ? (meuNome || (user.user_metadata || {}).nome || user.email.split('@')[0]) : '';
   const primeiroNome = () => (nomeUser() || 'Adulto').split(' ')[0];
   try {
-    sb = supabase.createClient('https://bhupkabvbblcrmdlaukb.supabase.co', 'sb_publishable_uSTceFT6P2pGQP2Rgmkpqg_2tzqTKm9');
+    sb = null; // PREVIEW: sem nuvem (nunca na main)
   } catch (e) { sb = null; }
 
   /* ---------- voz ---------- */
