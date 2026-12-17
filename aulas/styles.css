@@ -1300,13 +1300,14 @@ body.calmo .lj-ceu{display:none}
 @media(max-width:480px){.menu-baixo{flex-direction:column}}
 
 /* ---------- botões do menu em pixel art retrô (Tulio, 17/12) ----------
-   Fonte de pixel (Pixelify Sans, OFL), cantos arredondados em degraus de pixel (clip-path), contorno preto e sombra dura
+   Fonte de pixel: Silkscreen nos títulos, Pixelify Sans nos dois de baixo, Sora no texto pequeno (escolha do Tulio, 17/12; ambas OFL), cantos arredondados em degraus de pixel (clip-path), contorno preto e sombra dura
    embaixo/direita (::before preto maior), cor com brilho no topo e caixinha do ícone (::after). O texto continua HTML. */
 @font-face{font-family:"Pixelify";src:url("fonts/PixelifySans-700.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Silkscreen";src:url("fonts/Silkscreen-700.woff2") format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"Pixelify";src:url("fonts/PixelifySans-500.woff2") format("woff2");font-weight:500;font-display:swap}
 .big.px{--px-cor:#2A62C9;--px-txt:#fff;--px-sombra:7px;--px-cx:92px;position:relative;isolation:isolate;background:none;color:var(--px-txt);border-radius:0;box-shadow:none;
   width:calc(100% - var(--px-sombra));margin:0 var(--px-sombra) var(--px-sombra) 0;padding:20px 24px 22px calc(var(--px-cx) + 26px);min-height:92px;
-  align-items:flex-start;text-align:left;font-family:"Pixelify",var(--font-ui);font-weight:700;font-size:32px;letter-spacing:.03em;text-transform:uppercase;
+  align-items:flex-start;text-align:left;font-family:"Silkscreen",var(--font-ui);font-weight:700;font-size:28px;letter-spacing:0;line-height:1.15;text-transform:uppercase;
   text-shadow:3px 3px 0 rgba(0,0,0,.3);transition:transform .06s}
 .big.px::before{content:"";position:absolute;z-index:-2;left:0;top:0;right:calc(-1 * var(--px-sombra));bottom:calc(-1 * var(--px-sombra));background:#121212;clip-path:polygon(0 12px,4px 12px,4px 4px,12px 4px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 12px,100% 12px,100% calc(100% - 12px),calc(100% - 4px) calc(100% - 12px),calc(100% - 4px) calc(100% - 4px),calc(100% - 12px) calc(100% - 4px),calc(100% - 12px) 100%,12px 100%,12px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 12px),0 calc(100% - 12px))}
 .big.px::after{content:"";position:absolute;z-index:-1;left:4px;top:4px;right:4px;bottom:4px;clip-path:polygon(0 12px,4px 12px,4px 4px,12px 4px,12px 0,calc(100% - 12px) 0,calc(100% - 12px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 12px,100% 12px,100% calc(100% - 12px),calc(100% - 4px) calc(100% - 12px),calc(100% - 4px) calc(100% - 4px),calc(100% - 12px) calc(100% - 4px),calc(100% - 12px) 100%,12px 100%,12px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 12px),0 calc(100% - 12px));
@@ -1322,7 +1323,7 @@ body.calmo .lj-ceu{display:none}
 .big.px.c1{--px-cor:#E5484D}
 .big.px.estrelas{--px-cor:#FFD23F;--px-txt:#121212;text-shadow:2px 2px 0 rgba(255,255,255,.6)}
 .big.px.loja-btn{--px-cor:#6F2DF5}
-@media(max-width:480px){.big.px{--px-cx:80px;--px-sombra:6px;font-size:26px;min-height:84px;padding-left:calc(var(--px-cx) + 18px)}.big.px .ic-loja{width:54px;height:54px;left:15px}.big.px small{font-size:16px}}
+@media(max-width:480px){.big.px{--px-cx:80px;--px-sombra:6px;font-size:23px;min-height:84px;padding-left:calc(var(--px-cx) + 18px)}.big.px .ic-loja{width:54px;height:54px;left:15px}.big.px small{font-size:16px}}
 /* os dois de baixo: brancos, mesmo contorno em degrau, menores */
 .menu-baixo.px{border-top:0;padding-top:12px}
 .menu-baixo.px .btn{position:relative;isolation:isolate;background:none;border-radius:0;color:#121212;font-family:"Pixelify",var(--font-ui);font-weight:700;font-size:18px;letter-spacing:.02em;margin:0 7px 5px 0;min-height:60px;transition:transform .06s}
@@ -1339,7 +1340,7 @@ body.calmo .lj-ceu{display:none}
   .menu-grade{display:grid;grid-template-columns:1fr 1fr;gap:20px 22px;width:100%;max-width:560px;margin:0 auto}
   .menu-baixo.px{width:100%;max-width:560px;margin:4px auto 0}.menu-baixo.px .btn{font-size:16px;min-height:54px}
   .menu-grade .big.px{aspect-ratio:1/1;height:auto;min-height:0;justify-content:flex-end;align-items:center;text-align:center;
-    padding:12px 10px 18px;font-size:28px;line-height:1.1}
+    padding:12px 10px 18px;font-size:24px;line-height:1.1}
   .menu-grade .big.px::after{background:linear-gradient(to bottom,rgba(255,255,255,.24) 0 calc(56% - 4px),#121212 calc(56% - 4px) 56%,transparent 56%),
     linear-gradient(to bottom,rgba(255,255,255,.34) 0 6px,transparent 6px calc(100% - 6px),rgba(0,0,0,.2) calc(100% - 6px)),var(--px-cor)}
   .menu-grade .big.px .ic-loja{left:50%;top:29%;transform:translate(-50%,-50%);width:44%;height:44%}
