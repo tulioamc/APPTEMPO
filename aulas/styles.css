@@ -1189,7 +1189,8 @@ body.calmo .termo{animation:none!important}
 .lj-luz{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;animation:ljLuz 1.1s steps(1) infinite}
 @keyframes ljLuz{0%{background:radial-gradient(circle,rgba(255,255,255,.9) 0 22%,rgba(255,248,200,.55) 45%,rgba(255,240,150,0) 72%);box-shadow:0 0 12px 5px rgba(255,236,150,.5)}50%{background:rgba(25,10,35,.5);box-shadow:none}}
 .lj-neon{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:none}
-.lj-neon span{font-weight:800;font-size:5.2cqw;letter-spacing:.03em;color:#FFE3F4;text-shadow:0 0 2px #fff,0 0 6px #FF4FB0,0 0 12px #FF4FB0,0 0 22px #C026D3;animation:neon 3s infinite;white-space:nowrap}
+.lj-neon span{font-weight:800;font-size:5.2cqw;letter-spacing:.03em;color:#FFE3F4;text-shadow:0 0 2px #fff,0 0 6px #FF4FB0,0 0 12px #FF4FB0,0 0 22px #C026D3;animation:neonDevagar 3.4s ease-in-out infinite;white-space:nowrap}
+@keyframes neonDevagar{0%,100%{opacity:1;text-shadow:0 0 2px #fff,0 0 6px #FF4FB0,0 0 12px #FF4FB0,0 0 22px #C026D3}45%{opacity:.82;text-shadow:0 0 1px #fff,0 0 3px #FF4FB0,0 0 6px #FF4FB0}50%{opacity:.55}53%{opacity:.85}}
 @keyframes neon{0%,17%,23%,58%,64%,100%{opacity:1}20%{opacity:.35}61%{opacity:.7}}
 .lj-robo{position:absolute;height:auto;pointer-events:none;transform-origin:50% 100%;animation:ljRespira 2.4s ease-in-out infinite}
 .lj-robo.mexe{animation:ljFala .45s ease-in-out 4}
@@ -1276,3 +1277,14 @@ body.sand #app{height:calc(100% - 52px)}
 @media(max-width:480px){.sand-barra span{display:none}}
 .big.sand-btn{background:#E9D4FA}
 @media print{.sand-barra{display:none!important}}
+
+/* cenário vivo (17/12): estrelinhas flutuando atrás do robô e luzes mais fortes na compra */
+.lj-ceu{position:absolute;inset:0;pointer-events:none}
+.lj-ceu i{position:absolute;width:2.6%;aspect-ratio:1;color:#FFF3B8;opacity:0;animation:ljFlutua 8s ease-in-out infinite}
+.lj-ceu i svg{display:block;width:100%;height:100%;fill:currentColor;filter:drop-shadow(0 0 3px rgba(255,243,184,.9))}
+@keyframes ljFlutua{0%{opacity:0;transform:translateY(0) scale(.6) rotate(0)}25%{opacity:.85}60%{opacity:.6}100%{opacity:0;transform:translateY(-45cqw) scale(1) rotate(90deg)}}
+.lj-cena.festa .lj-luz{animation:ljLuzForte .3s steps(1) infinite}
+@keyframes ljLuzForte{0%{background:radial-gradient(circle,#fff 0 30%,rgba(255,248,200,.8) 50%,rgba(255,240,150,0) 75%);box-shadow:0 0 22px 10px rgba(255,236,150,.8)}50%{background:radial-gradient(circle,rgba(255,255,255,.6) 0 20%,rgba(255,240,150,0) 60%);box-shadow:0 0 8px 3px rgba(255,236,150,.4)}}
+.lj-cena.festa .lj-neon span{animation:neon .6s infinite}
+.lj-cena.festa .lj-ceu i{animation-duration:2.2s}
+body.calmo .lj-ceu{display:none}

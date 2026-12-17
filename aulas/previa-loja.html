@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Aulinhas · prévia do mercadinho</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .pv-bts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%;max-width:520px}
+  .pv-bts .btn{flex:1 1 180px;min-height:56px;font-size:18px}
+  .pv-aviso{font-size:13px;color:var(--fg-2);text-align:center}
+</style>
+</head>
+<body>
+<div class="scroll"><div class="wrap wrap-loja" id="w">
+  <h1>Prévia do mercadinho</h1>
+  <div class="pv-aviso">Só a animação da lojinha. Nada aqui mexe no app do Rafa.</div>
+</div></div>
+<script>
+/* prévia (Tulio, 17/12): cenário animado do mercadinho, robô falando e comemorando, e um botão para simular a compra.
+   Usa as mesmas imagens e estilos do app (loja/ e styles.css). */
+(function () {
+  const ROBO = { feliz: 'loja/robo-feliz.webp', animado: 'loja/robo-animado.webp', falando: 'loja/robo-falando.webp', calado: 'loja/robo-calado.webp' };
+  Object.values(ROBO).forEach(s => { const i = new Image(); i.src = s; });
+  const ESTR = '<svg viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z"/></svg>';
+  const CENA = {
+    v: { img: 'loja/cenario-v.webp', ar: '904/1250', balcao: 88.3, robo: [26, 52, 48], neon: [30, 21.1, 40, 10.9],
+      luzes: [[8, 6.4, 7.5], [21, 9.6, 7.5], [35, 10.9, 7.5], [50, 10.9, 7.5], [65, 10.9, 7.5], [79, 9.6, 7.5], [92, 6.4, 7.5], ...[21, 28, 35.5, 42.5, 50, 57, 64, 71, 78].map(x => [x, 38.4, 5])] },
+    h: { img: 'loja/cenario-h.webp', ar: '1024/579', balcao: 71, robo: [37, 27, 26], neon: [37, 12, 26, 10],
+      luzes: [[12, 4, 3.6], [21, 6, 3.6], [30, 6.5, 3.6], [39.5, 5.5, 3.6], [50, 4, 3.6], [60, 4, 3.6], [70, 6, 3.6], [79, 6.5, 3.6], [88, 4, 3.6], ...[32, 36.5, 41, 45.5, 50, 54.5, 59, 63.5, 68].map(x => [x, 31, 2.6])] }
+  };
+  const CEU = '<div class="lj-ceu" aria-hidden="true">' + [[8, 52, 0], [18, 30, 2.1], [30, 64, 4.3], [44, 40, 1.2], [58, 70, 3.4], [70, 34, .6], [82, 58, 2.8], [92, 44, 5.1], [24, 48, 6], [64, 54, 7.2]].map(([x, y, d], k) => `<i style="left:${x}%;top:${y}%;animation-delay:${d}s;animation-duration:${7 + (k % 3) * 1.5}s">${ESTR}</i>`).join('') + '</div>';
+  const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+  const btn = (l, fn, c) => { const b = el('button', 'btn ' + (c || ''), l); b.type = 'button'; b.onclick = fn; return b; };
+  let actx = null;
+  const tom = (m, t, d, tipo, vol) => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); const t0 = actx.currentTime + .03 + t, o = actx.createOscillator(), g = actx.createGain(); o.type = tipo; o.frequency.value = 440 * Math.pow(2, (m - 69) / 12); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .012); g.gain.exponentialRampToValueAtTime(.0008, t0 + d); o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + d + .05); } catch (e) {} };
+  const somMoeda = t => { tom(83, t || 0, .09, 'square', .07); tom(88, (t || 0) + .08, .42, 'square', .07); };
+  const somBrilho = () => [72, 76, 79, 84, 88, 91].forEach((n, k) => tom(n, k * .07, .35, 'triangle', .09));
+  let boca = null, vez = 0, cena, robo, balao;
+  const pose = p => { robo.src = ROBO[p]; };
+  function diz(txt, depois, fimPose) {
+    const v = ++vez; balao.firstChild.textContent = txt; balao.classList.remove('novo'); void balao.offsetWidth; balao.classList.add('novo');
+    clearInterval(boca); let ab = true; pose('falando'); boca = setInterval(() => { ab = !ab; pose(ab ? 'falando' : 'calado'); }, 190);
+    robo.classList.remove('mexe'); void robo.offsetWidth; robo.classList.add('mexe');
+    let foi = false; const fim = () => { if (foi) return; foi = true; clearInterval(boca); if (v === vez) pose(fimPose || 'feliz'); if (depois) depois(); };
+    if (!window.speechSynthesis) return setTimeout(fim, 1800);
+    try { speechSynthesis.cancel(); } catch (e) {}
+    const u = new SpeechSynthesisUtterance(txt); u.lang = 'pt-BR'; u.rate = .9; u.onend = fim; u.onerror = fim; speechSynthesis.speak(u);
+    setTimeout(fim, 9000);
+  }
+  function monta() {
+    const deitada = innerWidth > innerHeight && innerWidth >= 760, C = CENA[deitada ? 'h' : 'v'], [rx, ry, rw] = C.robo, [nx, ny, nw, nh] = C.neon;
+    document.querySelectorAll('.loja').forEach(x => x.remove());
+    cena = el('div', 'lj-cena ' + (deitada ? 'deitada' : 'em-pe'), C.luzes.map(([x, y, d], k) => `<i class="lj-luz" style="left:${x}%;top:${y}%;width:${d}%;animation-delay:${(k % 2) * .55}s"></i>`).join('') + `<div class="lj-neon" style="left:${nx}%;top:${ny}%;width:${nw}%;height:${nh}%"><span>MERCADINHO</span></div>${CEU}<img class="lj-robo" src="${ROBO.feliz}" alt="Robô vendedor" style="left:${rx}%;top:${ry}%;width:${rw}%"><div class="lj-balcao" style="clip-path:inset(${C.balcao}% 0 0 0)"></div>`);
+    cena.style.backgroundImage = `url(${C.img})`; cena.style.aspectRatio = C.ar;
+    robo = cena.querySelector('.lj-robo'); balao = el('div', 'lj-balao', '<span>Olá! O que você vai querer hoje?</span>');
+    const palco = el('div', 'lj-palco'); palco.append(cena, balao);
+    const bts = el('div', 'pv-bts'); bts.append(btn('🗣 Robô falando', () => diz('Olá! O que você vai querer hoje?')), btn('🛒 Simular compra', compra, 'pri'));
+    const lado = el('div', 'lj-lado'); lado.append(bts);
+    const l = el('div', 'loja'); l.append(palco, lado); document.getElementById('w').appendChild(l); l.dataset.deitada = deitada ? 1 : 0;
+  }
+  function compra() {
+    somMoeda(); somMoeda(.25); pose('animado'); cena.classList.add('festa'); setTimeout(() => cena.classList.remove('festa'), 4500);
+    const r = robo.getBoundingClientRect(), x0 = r.left + r.width * .78, y0 = r.top + r.height * .55, tam = Math.min(innerWidth * .34, innerHeight * .3, 220), cx = innerWidth / 2, cy = innerHeight / 2;
+    const o = el('div', 'lj-ganhou', '<div class="lj-raios"></div>'); document.body.appendChild(o);
+    const im = el('img', 'lj-pac-voa'); im.src = 'loja/pacote-reto.webp'; im.style.width = tam + 'px'; o.appendChild(im);
+    im.animate([{ transform: `translate(${x0}px,${y0}px) translate(-50%,-50%) scale(.15) rotate(-20deg)`, opacity: 0 }, { transform: `translate(${(x0 + cx) / 2}px,${Math.min(y0, cy) - 80}px) translate(-50%,-50%) scale(.7) rotate(-25deg)`, opacity: 1, offset: .45 }, { transform: `translate(${cx}px,${cy}px) translate(-50%,-50%) scale(1.12) rotate(6deg)`, opacity: 1, offset: .8 }, { transform: `translate(${cx}px,${cy}px) translate(-50%,-50%) scale(1)`, opacity: 1 }], { duration: 1000, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' });
+    setTimeout(() => { o.classList.add('brilha'); somBrilho(); }, 1000);
+    setTimeout(() => diz('Oba! Aqui está! Boa sorte com as figurinhas!', () => setTimeout(() => o.remove(), 600), 'animado'), 400);
+    setTimeout(() => { if (o.isConnected) o.remove(); }, 9000);
+  }
+  monta();
+  let ultima = null; addEventListener('resize', () => { const d = innerWidth > innerHeight && innerWidth >= 760; if (d !== ultima) { ultima = d; clearTimeout(window.__t); window.__t = setTimeout(monta, 250); } });
+  ultima = innerWidth > innerHeight && innerWidth >= 760;
+})();
+</script>
+</body>
+</html>
