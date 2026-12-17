@@ -111,14 +111,14 @@ body.calmo .fg-foil,body.calmo .fig.fn .fx2{animation:none!important}
    - animada no pacotinho: no iPhone o escurecido não pegava os quadros do GIF; no escuro mostra um quadro parado (fg-est) em silhueta
    - especiais: sem as cópias coloridas (magenta/ciano) deslocadas atrás do personagem, que vazavam para fora do recorte
      e deixavam ouro e prata com cara de holográfica */
-.fg-est{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.grande.sombra .fig.fn .fg-est{display:block;filter:brightness(0)}
+.fig.fn .fg-est:not(#_){display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.grande.sombra .fig.fn .fg-est:not(#_){display:block;filter:brightness(0)}
 .grande.sombra .fig.fn .fg-p:has(>.fg-est)>:not(.fg-est){visibility:hidden}
 .grande.sombra .fig.fn .fg-fundo.cena:not(#_){background-image:none!important;background-color:#1c1c1c;filter:none}
 .fig.fn .eco{display:none!important}
 /* ouro: reflexo quente e metálico; prata: reflexo frio; sem arco-íris (o arco-íris fica só na holográfica) */
-.fig.fn.rara.ouro .fg-p .rwrap>img:not(#_){filter:sepia(.35) saturate(1.25) brightness(1.04) drop-shadow(0 0 2em #ffd44d) drop-shadow(0 0 .5em #9a6500)}
-.fig.fn.rara.prata .fg-p .rwrap>img:not(#_){filter:saturate(.75) brightness(1.06) contrast(1.05) drop-shadow(0 0 2em #ffffff) drop-shadow(0 0 .5em #6f7886)}
+.fig.fn.rara.ouro .fg-p .rwrap>img:not(#_){filter:saturate(1.1) drop-shadow(0 0 .6em #fff2a8) drop-shadow(0 0 1em #ffc21a) drop-shadow(0 0 3em rgba(255,190,40,.7))}
+.fig.fn.rara.prata .fg-p .rwrap>img:not(#_){filter:drop-shadow(0 0 .6em #ffffff) drop-shadow(0 0 1em #cfdcec) drop-shadow(0 0 3em rgba(200,215,235,.8))}
 .fig.fn .fx2.ouro:not(#_){mix-blend-mode:overlay;opacity:.95!important;background-size:250% 250%;background-image:linear-gradient(115deg,rgba(160,105,0,.35) 0%,transparent 28%,rgba(255,226,120,.9) 40%,#fff8d8 48%,rgba(255,196,40,.85) 56%,transparent 68%,rgba(160,105,0,.35) 100%)!important}
 .fig.fn .fx2.prata:not(#_){mix-blend-mode:overlay;opacity:.95!important;background-size:250% 250%;background-image:linear-gradient(115deg,rgba(90,100,115,.35) 0%,transparent 28%,rgba(220,232,250,.9) 40%,#ffffff 48%,rgba(190,205,225,.85) 56%,transparent 68%,rgba(90,100,115,.35) 100%)!important}
 .fig.fn.rara.ouro .fg-foil.ouro{mix-blend-mode:soft-light;opacity:1}
