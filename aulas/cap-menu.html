@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>cap</title>
+<style>body{margin:0;font:12px monospace;background:#ddd}iframe{border:0;background:#fff;display:block;margin:8px}#out{white-space:pre-wrap;word-break:break-all}</style></head>
+<body><iframe id="f1" src="previa.html?c=1" width="390" height="844"></iframe><iframe id="f2" src="previa.html?c=2" width="1280" height="800"></iframe><pre id="out">esperando</pre>
+<script>
+function med(fr){const d=fr.contentDocument,w=fr.contentWindow,res=[];const all=d.querySelectorAll('body *');
+for(const e of all){const r=e.getBoundingClientRect();if(!r.width||!r.height)continue;const cs=w.getComputedStyle(e);if(cs.visibility==='hidden'||cs.display==='none')continue;
+ const own=[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent.trim()).join(' ').trim();
+ const bg=cs.backgroundColor;const hasBg=bg&&bg!=='rgba(0, 0, 0, 0)';const sh=cs.boxShadow!=='none'?cs.boxShadow:'';const bd=cs.borderTopWidth!=='0px'?cs.borderTopWidth+' '+cs.borderTopColor:'';
+ if(!own&&!hasBg&&e.tagName!=='IMG'&&!sh&&!bd)continue;
+ res.push([e.tagName,e.className&&e.className.baseVal===undefined?e.className:'',Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),own,hasBg?bg:'',cs.color,cs.fontSize,cs.fontWeight,cs.borderRadius,bd,sh,e.tagName==='IMG'?e.getAttribute('src'):'',cs.textAlign,cs.lineHeight].join(' | '));}
+ return res.join('\n');}
+setTimeout(()=>{document.getElementById('out').textContent='=== 390 ===\n'+med(document.getElementById('f1'))+'\n=== 1280 ===\n'+med(document.getElementById('f2'));},6000);
+</script></body></html>
