@@ -1321,7 +1321,7 @@ body.calmo .lj-ceu{display:none}
 .big.px.loja-btn{--px-cor:#6F2DF5}
 @media(max-width:480px){.big.px{padding-left:96px;font-size:24px;min-height:80px}.big.px::before{width:80px}.big.px .ic-loja{width:54px;height:54px;left:13px}}
 /* os dois de baixo: brancos, mesmo contorno em degrau, menores */
-.menu-baixo.px{border-top:0;padding-top:8px}
+.menu-baixo.px{border-top:0;padding-top:8px;padding-right:4px}
 .menu-baixo.px .btn{border-radius:0;background:#fff;color:#121212;font-weight:800;margin:4px 8px 10px 4px;
   box-shadow:inset 0 -4px 0 rgba(0,0,0,.1),0 -3px 0 #121212,0 3px 0 #121212,-3px 0 0 #121212,3px 0 0 #121212,3px 7px 0 #121212,7px 3px 0 #121212,6px 6px 0 #121212}
 .menu-baixo.px .btn.on{background:#121212;color:#fff;box-shadow:inset 0 4px 0 rgba(255,255,255,.18),0 -3px 0 #121212,0 3px 0 #121212,-3px 0 0 #121212,3px 0 0 #121212,3px 7px 0 #121212,7px 3px 0 #121212,6px 6px 0 #121212}
