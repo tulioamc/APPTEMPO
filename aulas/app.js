@@ -20,6 +20,8 @@
   const extenso = n => n < 20 ? NOMES[n] : n < 100 ? DEZ[Math.floor(n / 10)] + (n % 10 ? ' e ' + NOMES[n % 10] : '') : String(n);
   /* número que a página treina (para relatório e evolução) */
   const alvo = pg => ['du', 'paint', 'money', 'dictation', 'extenso'].includes(pg.tipo) ? pg.itens[0] : ['choose', 'hear'].includes(pg.tipo) ? (pg.glifos ? Number(pg.itens[0].ok) : temLetra(pg.itens[0].ok) ? null : pg.itens[0].ok) : pg.tipo === 'seq' ? pg.itens[0][lacunas(pg)[0]] : null;
+  /* de quanto em quanto a sequência anda (Tarefinhas de dezembro têm de 1 em 1) */
+  const seqFala = pg => { const l = pg.itens[0], p = Math.abs(l[1] - l[0]) || 10; return (pg.dir < 0 ? 'Conte para trás, de ' : 'Conte de ') + p + ' em ' + p; };
   /* sequência (tipo 'seq'): itens[0] = a sequência completa; pg.vazias = posições das lacunas que ele completa; pg.dir = -1 conta para trás */
   const lacunas = pg => (pg.vazias || []);
   const seqResp = pg => lacunas(pg).map(j => pg.itens[0][j]);
@@ -334,7 +336,9 @@
       for (let c = L - 1; c >= 0; c--) { const k = 's0c' + c; if (!temCel && antigo[c] != null) A[k] = antigo[c]; const b = campo(k); b.classList.add('cel'); if (c === 0) b.classList.add('inicio'); if (!temCel && antigo.length) delete A[k]; g.appendChild(b); }
       box.appendChild(g);
     } else if (pg.tipo === 'extenso') {
-      box.append(el('div', 'palavra', esc(pg.palavra)), campo('r'));
+      /* nome comprido ("Sessenta e nove") diminui a letra em vez de quebrar em duas linhas no iPhone (Tulio, 19/12) */
+      const pe = el('div', 'palavra pal-ext', esc(pg.palavra)); if (pg.palavra.length > 9) pe.style.setProperty('--k', (9 / pg.palavra.length).toFixed(3));
+      box.append(pe, campo('r'));
     } else if (pg.tipo === 'problem' && A.r != null && A.r !== '' && !A.montou && !Object.keys(A).some(k => /^o\d/.test(k))) {
       /* registro antigo: resposta direta */
       box.append(el('div', 'q', esc(pg.q)), el('div', 'q', 'Resposta:'), campo('r'));
@@ -407,7 +411,7 @@
       /* pg.escrito: os números prontos vêm por extenso (um embaixo do outro), sem a pista visual 5+0, 6+0... ele escreve as lacunas em número */
       const w = el('div', 'seq' + (retrato ? ' retrato' : '') + (pg.escrito ? ' escrito' : '')), vz = lacunas(pg);
       pg.itens[0].forEach((v, j) => { if (vz.includes(j)) { const d = DU('q' + j); d.classList.add('mini'); if (vz[0] === j) d.querySelector('.ans').classList.add('inicio'); w.appendChild(d); } else w.appendChild(pg.escrito ? el('div', 'sqw', extenso(v)) : el('div', 'sqn', cor(v))); });
-      box.append(el('div', 'q menor', pg.dir < 0 ? 'Conte para trás, de 10 em 10' : 'Conte de 10 em 10'), w);
+      box.append(el('div', 'q menor', seqFala(pg)), w);
     }
     else if (pg.tipo === 'letra') {
       /* completar: figura (ou só o ouvir) e a palavra com a letra vazia; 5 letras para escolher */
@@ -415,7 +419,10 @@
       const alvoBox = pg.img ? el('div', 'hq-lado') : box;
       if (pg.img) { const w = el('div', 'hq' + (retrato ? ' retrato' : '')), im = el('img', 'hq-img'); im.src = pg.img; im.alt = 'História em quadrinhos'; im.draggable = false; w.append(im, alvoBox); box.appendChild(w); alvoBox.appendChild(el('div', 'q', 'Qual letra vai no quadradinho ' + pg.quadro + '?')); }
       const topo = el('div', 'esc-topo'); if (pg.fig) topo.appendChild(el('div', 'figura', pg.fig)); topo.appendChild(ouvirP(pg.palavra)); alvoBox.appendChild(topo);
-      alvoBox.appendChild(el('div', 'palavra pal-letra', [...pg.palavra].map((ch, k) => k === pg.falta ? `<span class="vaga${A.c ? ' tem' : ''}">${esc(A.c || '')}</span>` : esc(ch)).join('')));
+      /* palavra comprida (7+ letras) diminui a letra para não quebrar em duas linhas no iPhone (Tulio, 19/12) */
+      const plL = el('div', 'palavra pal-letra', [...pg.palavra].map((ch, k) => k === pg.falta ? `<span class="vaga${A.c ? ' tem' : ''}">${esc(A.c || '')}</span>` : esc(ch)).join(''));
+      if (pg.palavra.length >= 7) plL.style.setProperty('--k', (6.4 / pg.palavra.length).toFixed(3));
+      alvoBox.appendChild(plL);
       const r = el('div', 'row letras-op'); pg.op.forEach(v => r.appendChild(card(v, 'c'))); alvoBox.appendChild(r);
     } else if (pg.tipo === 'escreve') {
       /* vê a figura, pode ouvir, e escreve no teclado de letras (embaixo) */
@@ -1675,7 +1682,7 @@
     if (pg.tipo === 'separa') return 'Separe as palavras: ' + fala(pg.frase);
     if (pg.tipo === 'cruzada') return 'Palavras cruzadas. Toque numa figura ou numa palavra e escreva.';
     if (pg.tipo === 'achaErro') return 'Uma palavra está errada. Toque na letra errada e escolha a letra certa.';
-    if (pg.tipo === 'seq') return (pg.dir < 0 ? 'Conte para trás, de 10 em 10. ' : 'Conte de 10 em 10. ') + pg.itens[0].map((v, j) => lacunas(pg).includes(j) ? 'qual?' : extenso(v)).join(', ');
+    if (pg.tipo === 'seq') return seqFala(pg) + '. ' + pg.itens[0].map((v, j) => lacunas(pg).includes(j) ? 'qual?' : extenso(v)).join(', ');
     return pg.t;
   }
 

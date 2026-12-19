@@ -985,7 +985,8 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 /* ---------- Lote 15/12: nome do número, subtração e Português ---------- */
 .card b.nome{font-size:56px;white-space:nowrap}
 .figura{font-size:150px;line-height:1}
-.pal-letra{letter-spacing:.06em}
+.pal-ext{white-space:nowrap;font-size:calc(96px * var(--k, 1))}
+.pal-letra{letter-spacing:.06em;white-space:nowrap;font-size:calc(96px * var(--k, 1))}
 .pal-letra .vaga{display:inline-block;min-width:.8em;height:1.05em;vertical-align:bottom;border:4px dashed var(--fg);border-radius:16px;margin:0 .06em;text-align:center}
 .pal-letra .vaga.tem{background:var(--v3-manteiga);border-style:solid}
 .letras-op{gap:14px;justify-content:center;flex-wrap:wrap}
@@ -1015,6 +1016,7 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .hq-lado .q{font-size:32px}
 .hq-lado .btn.hear{font-size:32px;padding:14px 36px}
 .hq-lado .palavra{font-size:72px}
+.hq-lado .pal-letra{font-size:calc(72px * var(--k, 1))}
 .hq-lado .letras-op{max-width:440px}
 .hq-lado .letras-op .card{min-width:104px;min-height:104px;font-size:60px;padding:8px}
 .hq.retrato{flex-direction:column;gap:14px}
