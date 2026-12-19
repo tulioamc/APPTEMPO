@@ -54,7 +54,7 @@ function rmMetasFiltradas(d) {
 function rmPeriodos(m) {
   const regs = (m.registros || []).map((r, i) => ({ ...r, i }));
   const pers = [];
-  regs.forEach(r => { const a = rmAntiga(r); if (a) pers.push({ data: r.data, antiga: a, regs: [] }); });
+  regs.forEach(r => { const a = rmAntiga(r); if (a) pers.push({ data: r.data, antiga: { ...a, i: r.i }, regs: [] }); });
   rmNotasOrd(m).forEach(n => pers.push({ data: n.data, nota: n, regs: [] }));
   pers.sort((a, b) => String(a.data).localeCompare(String(b.data)));
   const antes = { data: '', antes: true, regs: [] };
@@ -64,14 +64,14 @@ function rmPeriodos(m) {
   return (antes.regs.length || !pers.length ? [antes] : []).concat(pers);
 }
 
-function rmPeriodoHTML(m, p) {
+function rmPeriodoHTML(m, p, k) {
   let esq;
   if (p.antes) esq = `${rmPill('na')}<span class="small muted">${(m.notas || []).length || (m.registros || []).some(rmAntiga) ? 'Antes da primeira nota' : 'Sem nota ainda'}</span>`;
   else if (p.antiga) esq = `<span class="tag pill tg rm-nota" style="${cssTb('#E6E6E3')}" data-tip="Nota da escala antiga do doc, de 0 a 3">Nota antiga ${esc(p.antiga.n)} de 3</span><span class="small muted">Nota de ${esc(rmMes(p.data))}</span>${p.antiga.extra ? `<span class="small faint">${esc(p.antiga.extra)}</span>` : ''}`;
   else esq = `${rmPill(p.nota.nota, `data-tip="${esc(rmNota(p.nota.nota).tip)}"`)}<span class="small muted" data-tip="${p.nota.mes ? 'Nota do mês no doc de Rafa' : 'Dia em que a nota foi dada'}">Nota de ${esc(p.nota.mes ? rmMes(p.data) : fmtDate(p.data))}</span>`;
   const anots = p.regs.length ? p.regs.map(r => `<div class="rm-anot"><b class="mono rm-anot-d" data-tip="Data da anotação">${esc(fmtDate(r.data))}</b>${rmParas(r.texto)}</div>`).join('')
     : `<div class="muted">Nenhuma anotação ainda neste período.</div>`;
-  const acoes = p.nota ? `<div class="rm-per-ac"><button type="button" class="btn sm icon" data-act="rm-nota-ed" data-id="${esc(m.id)}" data-i="${p.nota.i}" data-tip="Mudar esta nota ou a data dela" aria-label="Editar nota">${icon('edit')}</button><button type="button" class="btn sm icon" data-act="rm-nota-del" data-id="${esc(m.id)}" data-i="${p.nota.i}" data-tip="Apagar esta nota (as anotações ficam)" aria-label="Apagar nota">${icon('x')}</button></div>` : '<div class="rm-per-ac"></div>';
+  const acoes = `<div class="rm-per-ac"><button type="button" class="btn sm icon" data-act="rm-nota-ed" data-id="${esc(m.id)}" data-k="${k}" data-tip="${p.antes ? 'Editar as anotações deste período' : 'Mudar a nota, a data ou as anotações deste período'}" aria-label="Editar">${icon('edit')}</button>${p.antes ? '' : `<button type="button" class="btn sm icon" data-act="rm-nota-del" data-id="${esc(m.id)}" data-k="${k}" data-tip="Apagar esta nota (pede confirmação; as anotações ficam)" aria-label="Apagar nota">${icon('x')}</button>`}</div>`;
   return `<div class="rm-per"><div class="rm-per-n">${esq}</div><div class="rm-per-a">${anots}</div>${acoes}</div>`;
 }
 
@@ -80,9 +80,9 @@ function rmMetaHTML(m, d) {
   const ult = reg[reg.length - 1]; const p = rmProf(d, m.profissional);
   const det = ab ? `<div class="rm-det">
     ${m.descricao ? `<div class="rm-desc">${esc(m.descricao)}</div>` : ''}
-    <div class="rm-per rm-per-h small"><span>Nota</span><span>Anotações desse período</span><span></span></div>
-    ${rmPeriodos(m).map(x => rmPeriodoHTML(m, x)).join('')}
-    <div class="row rm-acoes"><button type="button" class="btn sm primary" data-act="rm-nota-add" data-id="${esc(m.id)}" data-tip="Dar uma nota nova a esta meta (fica no histórico)">${icon('plus')} Adicionar nota</button><button type="button" class="btn sm primary" data-act="rm-anotar" data-id="${esc(m.id)}" data-tip="Escrever uma observação de hoje sobre esta meta">${icon('edit')} Anotar</button></div>
+    <div class="rm-per rm-per-h small"><span>Nota</span><span>Anotações desse período (texto completo do doc)</span><span></span></div>
+    ${rmPeriodos(m).map((x, k) => rmPeriodoHTML(m, x, k)).join('')}
+    <div class="row rm-acoes"><button type="button" class="btn primary" data-act="rm-nota-add" data-id="${esc(m.id)}" data-tip="Dar uma nota nova a esta meta, com anotação (fica no histórico)">Adicionar Nota</button><button type="button" class="btn primary" data-act="rm-nota-ed" data-id="${esc(m.id)}" data-tip="Mudar a nota mais recente e as anotações dela">Editar Nota</button><button type="button" class="btn" data-act="rm-anotar" data-id="${esc(m.id)}" data-tip="Escrever uma observação de hoje, sem mudar a nota">${icon('edit')} Anotar</button></div>
   </div>` : '';
   return `<div class="rm-meta ${ab ? 'aberta' : ''}"><button type="button" class="rm-linha" data-act="rm-abre" data-id="${esc(m.id)}" data-tip="${ab ? 'Fechar' : 'Abrir'} notas e anotações" aria-expanded="${ab}">
     ${rmChev(ab)}
@@ -199,31 +199,55 @@ async function rmMuda(id, fn) {
   const d = rmDados(); if (!d) return; const novo = JSON.parse(JSON.stringify(d)); const m = (novo.metas || []).find(x => x.id === id); if (!m) return;
   fn(m); db.setSetting('rafaMetas', novo); db.emit();
 }
-/* Janela de nota: escolhe a nota (as 6) e a data. Serve para adicionar e para editar. */
-function rmNotaBox(m, atual) {
-  let v = atual ? atual.nota : rmNotaAtual(m); const data0 = atual ? atual.data : ymd(new Date());
-  const l = openLayer({ html: `<div class="dh"><h2>${atual ? 'Editar nota' : 'Adicionar nota'}: ${esc(m.titulo)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar sem salvar">${icon('x')}</button></div>
-    <div class="db stack" style="gap:14px"><div class="row rm-cont">${RM_NOTAS.map(n => `<button type="button" class="btn sm rm-nb ${v === n.id ? 'on' : ''}" style="${rmCor(n.id)}" data-rm-v="${n.id}" data-tip="${esc(n.tip)}">${esc(n.nome)}</button>`).join('')}</div>
-      <div class="field"><label for="rm-dt">Data da nota</label><input id="rm-dt" class="input rm-dt" type="date" value="${esc(data0)}"></div></div>
-    <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-rm-ok data-tip="Salva a nota no histórico da meta">Salvar</button></div>` });
+/* Janela de nota (lista suspensa com as 6 notas). Modos:
+   - nova: nota + data + anotação opcional;
+   - editar um período: muda a nota/data e as anotações daquele período (anotação apagada = campo vazio).
+   O período "nota antiga X de 3" pode virar uma nota nova ou ficar como está. */
+const rmSelNota = (v, antiga) => `<select id="rm-sel" class="input rm-sel">${antiga ? `<option value="">Nota antiga ${esc(antiga.n)} de 3 (manter)</option>` : ''}${RM_NOTAS.map(n => `<option value="${n.id}" ${v === n.id ? 'selected' : ''}>${esc(n.nome)}</option>`).join('')}</select>`;
+function rmNotaBox(m, p) {
+  const nova = !p; const regs = p ? p.regs : [];
+  const titulo = nova ? 'Adicionar nota' : p.antes ? 'Editar anotações' : 'Editar nota';
+  const data0 = nova ? ymd(new Date()) : p.nota ? p.nota.data : p.data;
+  const l = openLayer({ html: `<div class="dh"><h2>${titulo}: ${esc(m.titulo)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar sem salvar">${icon('x')}</button></div>
+    <div class="db stack" style="gap:14px">
+      ${p && p.antes ? '' : `<div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap"><div class="field"><label for="rm-sel">Nota</label>${rmSelNota(nova ? rmNotaAtual(m) : p.nota ? p.nota.nota : '', p && p.antiga)}</div>
+        <div class="field"><label for="rm-dt">Data da nota</label><input id="rm-dt" class="input rm-dt" type="date" value="${esc(data0)}" ${p && p.antiga ? 'disabled' : ''}></div></div>`}
+      ${regs.map((r, k) => `<div class="field"><label for="rm-r${k}">Anotação de ${esc(fmtDate(r.data))}</label><textarea id="rm-r${k}" class="input" rows="${Math.min(10, Math.max(3, Math.ceil(String(r.texto).length / 90)))}" data-rm-reg="${r.i}">${esc(r.texto)}</textarea></div>`).join('')}
+      ${regs.length ? '<span class="small muted">Para apagar uma anotação, deixe o campo vazio.</span>' : ''}
+      ${nova ? `<div class="field"><label for="rm-txt">Anotação (opcional)</label><textarea id="rm-txt" class="input" rows="4" placeholder="O que você viu, com detalhes"></textarea></div>` : ''}
+    </div>
+    <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-rm-ok data-tip="Salva no histórico da meta">Salvar</button></div>` });
   l.box.addEventListener('click', (e) => {
-    const o = e.target.closest('[data-rm-v]'); if (o) { v = o.dataset.rmV; l.box.querySelectorAll('[data-rm-v]').forEach(b => b.classList.toggle('on', b === o)); return; }
-    if (!e.target.closest('[data-rm-ok]')) return; const dt = l.box.querySelector('#rm-dt').value || ymd(new Date());
+    if (!e.target.closest('[data-rm-ok]')) return;
+    const q = (s) => l.box.querySelector(s); const v = q('#rm-sel') ? q('#rm-sel').value : ''; const dt = (q('#rm-dt') && q('#rm-dt').value) || data0;
+    const txt = q('#rm-txt') ? q('#rm-txt').value.trim() : '';
+    const edits = [...l.box.querySelectorAll('[data-rm-reg]')].map(t => { const r = regs.find(x => String(x.i) === t.dataset.rmReg); return { i: r.i, orig: r.texto, novo: t.value.trim() }; });
     rmMuda(m.id, (mm) => {
-      mm.notas = mm.notas || [];
-      if (atual) { const n = mm.notas[atual.i]; if (n) { n.nota = v; if (dt !== n.data) { n.data = dt; delete n.mes; } } }
-      else { mm.notas = mm.notas.filter(n => !(n.data === dt && !n.mes)); mm.notas.push({ data: dt, nota: v }); }
+      mm.notas = mm.notas || []; mm.registros = mm.registros || [];
+      edits.forEach(x => { const r = mm.registros[x.i]; if (r && r.texto === x.orig && x.novo !== x.orig) { if (x.novo) r.texto = x.novo; else r._apagar = true; } });
+      if (nova) { mm.notas = mm.notas.filter(n => !(n.data === dt && !n.mes)); mm.notas.push({ data: dt, nota: v }); if (txt) mm.registros.push({ data: dt, texto: txt }); }
+      else if (p.nota) { const n = mm.notas[p.nota.i]; if (n && n.data === p.nota.data) { n.nota = v; if (dt !== n.data) { n.data = dt; delete n.mes; } } }
+      else if (p.antiga && v) { const r = mm.registros[p.antiga.i]; if (r && rmAntiga(r)) { if (p.antiga.extra) r.texto = p.antiga.extra; else r._apagar = true; mm.notas.push({ data: p.data, nota: v }); } }
+      mm.registros = mm.registros.filter(r => !r._apagar);
     });
-    l.close(); toast(`Nota ${rmNota(v).nome} salva`);
+    l.close(); toast(nova ? `Nota ${rmNota(v).nome} salva` : 'Alterações salvas');
   });
 }
 const rmMeta = (id) => ((rmDados() || {}).metas || []).find(x => x.id === id);
+const rmPer = (m, k) => rmPeriodos(m)[Number(k)];
 ACTIONS['rm-nota-add'] = (el) => { const m = rmMeta(el.dataset.id); if (m) rmNotaBox(m, null); };
-ACTIONS['rm-nota-ed'] = (el) => { const m = rmMeta(el.dataset.id); const i = Number(el.dataset.i); if (m && m.notas && m.notas[i]) rmNotaBox(m, { ...m.notas[i], i }); };
+/* Editar Nota (botão de baixo) = o último período; o lápis de cada período edita aquele período. */
+ACTIONS['rm-nota-ed'] = (el) => { const m = rmMeta(el.dataset.id); if (!m) return; const ps = rmPeriodos(m); const p = el.dataset.k != null ? ps[Number(el.dataset.k)] : ps[ps.length - 1]; if (p) rmNotaBox(m, p); };
 ACTIONS['rm-nota-del'] = async (el) => {
-  const m = rmMeta(el.dataset.id); const i = Number(el.dataset.i); const n = m && m.notas && m.notas[i]; if (!n) return;
-  const ok = await confirmBox({ title: 'Apagar esta nota?', body: `${esc(rmNota(n.nota).nome)} de ${esc(n.mes ? rmMes(n.data) : fmtDate(n.data))} sai do histórico de “${esc(m.titulo)}”. As anotações continuam.`, ok: 'Apagar', danger: true });
-  if (!ok) return; rmMuda(m.id, (mm) => { const x = mm.notas[i]; if (x && x.data === n.data && x.nota === n.nota) mm.notas.splice(i, 1); }); toast('Nota apagada');
+  const m = rmMeta(el.dataset.id); const p = m && rmPer(m, el.dataset.k); if (!p || p.antes) return;
+  const nome = p.nota ? `${rmNota(p.nota.nota).nome} de ${p.nota.mes ? rmMes(p.data) : fmtDate(p.data)}` : `Nota antiga ${p.antiga.n} de 3 (${rmMes(p.data)})`;
+  const ok = await confirmBox({ title: 'Apagar esta nota?', body: `${esc(nome)} sai do histórico de “${esc(m.titulo)}”. As anotações continuam, no período anterior.`, ok: 'Apagar', danger: true });
+  if (!ok) return;
+  rmMuda(m.id, (mm) => {
+    if (p.nota) { const x = (mm.notas || [])[p.nota.i]; if (x && x.data === p.nota.data && x.nota === p.nota.nota) mm.notas.splice(p.nota.i, 1); }
+    else { const r = (mm.registros || [])[p.antiga.i]; if (r && rmAntiga(r)) { if (p.antiga.extra) r.texto = p.antiga.extra; else mm.registros.splice(p.antiga.i, 1); } }
+  });
+  toast('Nota apagada');
 };
 ACTIONS['rm-anotar'] = (el) => {
   const id = el.dataset.id; const m = rmMeta(id); if (!m) return;
