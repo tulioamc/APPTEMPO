@@ -6567,3 +6567,11 @@ html.v3 .rm-rels-n { padding: 0 4px; }
 @media (max-width: 700px) { html.v3 .rm-relbox .rm-area-h { flex-wrap: wrap; } html.v3 .rm-relbox .rm-pro { display: none; } }
 html.v3 .rm-relbox .rm-det { padding: 0 0 4px 42px; }
 @media (max-width: 700px) { html.v3 .rm-relbox .rm-det { padding-left: 0; } }
+
+/* V3.05.20 — Avaliação do mês: colunas fixas, alinhadas em todas as linhas (a pílula não empurra mais os números) */
+html.v3 .rm-av-l.rm-av-f { grid-template-columns: minmax(0, 1fr) 6em 4em 10.5em; }
+html.v3 .rm-av-l.rm-av-q { grid-template-columns: minmax(0, 1fr) 6em 4em; }
+html.v3 .rm-av-l.rm-av-p { grid-template-columns: minmax(0, 1fr) 7.5em 4em 6em; }
+html.v3 .rm-av-l > .small.mono, html.v3 .rm-av-l > .mono { text-align: right; }
+html.v3 .rm-av-l.rm-av-f > .tag { justify-self: start; }
+html.v3 .rm-av-l.rm-av-f .rm-av-sem { grid-column: auto; justify-self: start; text-align: left; }
