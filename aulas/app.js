@@ -1706,7 +1706,14 @@
   const ELOGIO_SEG = 30; /* Tulio, 19/12: mediana do Rafa ~14 s; acima de 30 s ~1 em cada 6 acertos */
   /* Tulio, 19/12: o elogio só vem quando ele demora o dobro da média (mediana ~14 s nos acertos de primeira), sempre com o nome dele */
   const FRASES = ['Parabéns, Rafa! Muito bem!', 'Muito bem, Rafa! Mandou bem!', 'Isso aí, Rafa! Caprichou!', 'Arrasou, Rafa! Muito bem!', 'Parabéns, Rafa! Você conseguiu!', 'Muito bem, Rafa! Pensou direitinho!', 'Show de bola, Rafa! Parabéns!', 'Que capricho, Rafa! Muito bem!'];
-  function somVitoria() { if (cfg.calmo) return; [[67, 0, .09], [72, .09, .09], [76, .18, .09], [79, .27, .34]].forEach(([n, t, d]) => tom(n, t, d, 'square', .05)); }
+  const RAFA_POSES = ['punhos', 'pulando', 'comemorando', 'doisinho', 'joinha'];
+  /* "eita, errei" (Tulio, 19/12): só no primeiro erro de cada questão, pequeno no canto, sobe do círculo, balança e some. Sem som, sem festa */
+  function eitaRafa() {
+    document.querySelectorAll('.eita-rafa').forEach(x => x.remove());
+    const w = el('div', 'eita-rafa' + (cfg.calmo ? ' calmo' : ''), '<span class="er-circ"></span><img src="rafa/eita.webp" alt="" draggable="false">');
+    w.setAttribute('aria-hidden', 'true'); document.body.appendChild(w); setTimeout(() => w.remove(), 2400);
+  }
+  function somTada() { if (cfg.calmo) return; [[67, 0, .09], [72, .09, .09], [76, .18, .09], [79, .27, .34]].forEach(([n, t, d]) => tom(n, t, d, 'square', .05)); }
   /* acerto: primeiro fala a resposta, depois o tadã ou o parabéns; só então segue */
   const FRASES_SUPER = ['Parabéns!', 'Mandou bem!', 'Isso aí!', 'Muito bem!', 'Show!', 'Arrasou!']; /* modo Super Rafa: fica como era (Tulio, 19/12) */
   function festa(wrap, numero, depois, demorou, superRafa) {
@@ -1714,18 +1721,26 @@
     let frase = 'Tadã!';
     if (superRafa) { frase = FRASES_SUPER[k0 % FRASES_SUPER.length]; demorou = true; }
     else if (demorou) { let j = Math.floor(Math.random() * FRASES.length); if (FRASES[j] === cfg.ultFrase) j = (j + 1) % FRASES.length; frase = FRASES[j]; cfg.ultFrase = frase; }
-    salvaCfg(); if (!demorou && !superRafa) somVitoria();
+    salvaCfg(); if (!demorou && !superRafa) somTada();
     /* só aparecem figurinhas que ele já ganhou, sempre no modo normal (sem efeito de rara: saía quebrado, pedido do Tulio 14/12); sem nenhuma ainda, sorteia qualquer uma */
     const minhas = posicoes(figs().tem).map(i => ({ i, t: null }));
     const esc2 = minhas.length ? minhas[Math.floor(Math.random() * minhas.length)] : { i: Math.floor(Math.random() * Math.max(1, MASCOTES.total)), t: null };
     const k = esc2.i;
-    const o = el('div', 'festa', `<div class="cena">${MOEDA.replace('class="moeda"', 'class="estrela moeda-festa"')}<div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : ''}<span>${frase}</span></div></div>`);
+    /* tela de acerto com o Rafa (Tulio, 19/12): fundo preto 50%, "resposta, você acertou!" em cima e o Rafa subindo da borda de baixo com um pulinho.
+       As poses se revezam; quando ele demorou (mais de ELOGIO_SEG), aparece o Rafa surpreso. No modo Super Rafa fica como era (figurinha). */
+    const numHtml = numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : '';
+    let o;
+    if (!superRafa) {
+      const pose = demorou ? 'surpreso' : RAFA_POSES[(cfg.rafaPose = ((cfg.rafaPose || 0) + 1) % RAFA_POSES.length)];
+      o = el('div', 'festa rafa-acertou' + (cfg.calmo ? ' calmo' : ''), `<div class="ra-txt">${numHtml ? numHtml + '<span>, você acertou!</span>' : '<span>Você acertou!</span>'}${demorou ? `<em>${esc(frase)}</em>` : ''}</div><img class="ra-rafa" src="rafa/acertou/${pose}.webp" alt="Rafa comemorando" draggable="false">`);
+      salvaCfg();
+    } else o = el('div', 'festa', `<div class="cena">${MOEDA.replace('class="moeda"', 'class="estrela moeda-festa"')}<div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : ''}<span>${frase}</span></div></div>`);
     o.dataset.tip = 'Toque para continuar';
     let foi = false, t0 = Date.now(), tm;
     const segue = () => { if (foi) return; foi = true; clearTimeout(tm); depois(); };
     const MIN = 6800; /* a comemoração dura uns 5 s a mais; o botão Próximo fecha antes */
     o.onclick = segue; o.appendChild(btn('Próximo →', e => { if (e && e.stopPropagation) e.stopPropagation(); segue(); }, 'pri proximo-festa', 'Fechar e ir para a próxima')); wrap.appendChild(o);
-    if (diverte()) setTimeout(() => { const b = o.querySelector('.balao b'); if (b) b.classList.add('brilha'); explosaoDe(b || o.querySelector('.estrela')); }, 420);
+    if (diverte()) setTimeout(() => { const b = o.querySelector('.balao b, .ra-txt b'); if (b) b.classList.add('brilha'); explosaoDe(b || o.querySelector('.estrela, .ra-rafa')); }, 420);
     if (cfg.calmo || !window.speechSynthesis) { tm = setTimeout(segue, MIN); return; }
     const fim = () => { const resto = Math.max(400, MIN - (Date.now() - t0)); clearTimeout(tm); tm = setTimeout(segue, resto); };
     falar((numero != null ? [].concat(numero).map(x => temLetra(x) ? fala(x) : extenso(x)).join(', ') + (demorou ? '! ' : ', ') : '') + frase, fim);
@@ -1843,6 +1858,7 @@
     const errou = (e, v) => {
       const tinha = S.seq || 0, quente = !!S.dobro && !prova;
       P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); S.seq = 0; if (!prova) S.seqT = Date.now();
+      if (!prova && P.erros.length === 1) eitaRafa();
       if (termo) { if (quente) quebraTermo(termo); else if (tinha) poeTermo(termo, 0, false); }
       if (S.dobro && !prova) { S.dobro = 0; const xs = wrap.querySelector('.x2-selo'); if (xs && !pg.dobro) xs.remove(); setTimeout(() => avisoDiscreto('O dobro acabou. Acerte 5 seguidas para ganhar de novo!'), 700); }
       salvar(S);

@@ -1580,3 +1580,22 @@ button.missao-sem{cursor:pointer;font:inherit;color:inherit}
 .promo-tag{color:#E5484D}
 .dica-val{text-decoration:underline dotted;cursor:help}
 .tag.on{background:#FFD23F;color:#161616}
+/* tela de acerto com o Rafa (Tulio, 19/12) */
+.festa.rafa-acertou{background:rgba(0,0,0,.5);flex-direction:column;justify-content:flex-start;overflow:hidden}
+.rafa-acertou .ra-txt{position:relative;z-index:2;margin-top:max(56px,8vh);background:#fff;border:3px solid #161616;border-radius:28px;padding:10px 28px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;column-gap:4px;max-width:92vw;font-size:clamp(30px,6vw,56px);font-weight:800;text-align:center;animation:pula .5s .1s both}
+.rafa-acertou .ra-txt b{font-size:1.25em}
+.rafa-acertou .ra-txt b.varios{font-size:.8em}
+.rafa-acertou .ra-txt em{flex-basis:100%;font-style:normal;font-size:.6em;color:#6F2DF5}
+.rafa-acertou .ra-rafa{position:absolute;left:50%;bottom:0;height:min(62vh,560px);width:auto;max-width:96vw;object-fit:contain;object-position:bottom;transform:translateX(-50%);animation:raSobe .9s .15s cubic-bezier(.2,1,.3,1) both}
+@keyframes raSobe{0%{transform:translate(-50%,100%)}55%{transform:translate(-50%,-6%)}72%{transform:translate(-50%,2%)}86%{transform:translate(-50%,-2%)}100%{transform:translate(-50%,0)}}
+.rafa-acertou.calmo .ra-rafa,.rafa-acertou.calmo .ra-txt{animation:none}
+.rafa-acertou .proximo-festa{z-index:5}
+@media(prefers-reduced-motion:reduce){.rafa-acertou .ra-rafa{animation:none}}
+/* "eita, errei" (Tulio, 19/12): discreto, no canto de baixo à esquerda */
+.eita-rafa{position:fixed;left:18px;bottom:18px;width:104px;height:104px;z-index:45;pointer-events:none;animation:eiSome 2.3s ease forwards}
+.eita-rafa .er-circ{position:absolute;inset:0;border-radius:50%;background:#E9F2FF;border:6px solid #161616;box-shadow:0 4px 0 rgba(0,0,0,.18);image-rendering:pixelated}
+.eita-rafa img{position:absolute;left:50%;bottom:16px;width:80%;height:auto;transform:translateX(-50%);animation:eiSobe 1.1s ease-out both}
+@keyframes eiSobe{0%{transform:translate(-50%,30%);opacity:0}45%{transform:translate(-50%,-14%);opacity:1}62%{transform:translate(-50%,-14%) rotate(-5deg)}78%{transform:translate(-50%,-14%) rotate(5deg)}100%{transform:translate(-50%,-14%) rotate(0)}}
+@keyframes eiSome{0%{opacity:0}10%{opacity:1}72%{opacity:1}100%{opacity:0}}
+.eita-rafa.calmo img{animation:none;transform:translate(-50%,-14%)}
+@media(prefers-reduced-motion:reduce){.eita-rafa img{animation:none;transform:translate(-50%,-14%)}}
