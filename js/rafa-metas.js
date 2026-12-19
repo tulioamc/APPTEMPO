@@ -301,23 +301,22 @@ function rmRelHTML(r, d) {
   const ab = RM.relAbertos.has(r.id); const p = rmProf(d, r.profissional); const link = rmLinkDoc(r);
   const lista = (t, xs) => xs && xs.length ? `<div class="rm-bl"><span class="small muted">${t}</span><ul>${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
   const temListas = ['pontos_positivos', 'pontos_de_atencao', 'metas', 'proximos_passos'].some(k => (r[k] || []).length);
-  return `<div class="rm-rel ${ab ? 'aberta' : ''}"><button type="button" class="rm-linha" data-act="rm-rel" data-id="${esc(r.id)}" aria-expanded="${ab}" data-tip="${ab ? 'Fechar' : 'Abrir'} o resumo">
-    ${rmChev(ab)}
-    <span class="small muted mono rm-rd" data-tip="Data do registro">${esc(fmtDate(r.data))}</span>
-    <span class="rm-t"><b>${esc(r.titulo)}</b><span class="small muted">${esc(RM_TIPOS[r.tipo] || r.tipo)}</span></span>
+  /* V3.05.17: cada relatório no seu box, no mesmo formato das áreas das Metas (chevron, título, dado curto ao lado) */
+  return `<div class="panel rm-area rm-relbox ${ab ? 'aberta' : ''}"><button type="button" class="rm-area-h" data-act="rm-rel" data-id="${esc(r.id)}" aria-expanded="${ab}" data-tip="${ab ? 'Fechar' : 'Abrir'} o resumo">
+    ${rmChev(ab)}<h3>${esc(r.titulo)}</h3><span class="muted rm-area-q" data-tip="Data e tipo do registro">${esc(fmtDate(r.data))} · ${esc(RM_TIPOS[r.tipo] || r.tipo)}</span><span class="grow"></span>
     <span class="rm-pro">${rmProfPill(p)}</span></button>
-    ${ab ? `<div class="rm-det"><div class="rm-desc">${esc(r.resumo)}</div>
+    ${ab ? `<div class="rm-lista"><div class="rm-det"><div class="rm-desc">${esc(r.resumo)}</div>
       ${temListas ? `<div class="grid2 rm-cols">${lista('Pontos positivos', r.pontos_positivos)}${lista('Pontos de atenção', r.pontos_de_atencao)}${lista('Metas', r.metas)}${r.proximos_passos && r.proximos_passos.length ? `<div class="rm-bl"><span class="small muted">Próximos passos</span><ul>${r.proximos_passos.map(x => `<li><b>${esc(x.responsavel)}:</b> ${esc(x.texto)}</li>`).join('')}</ul></div>` : ''}</div>` : ''}
       ${(r.palavras_chave || []).length ? `<div class="row rm-kws">${r.palavras_chave.map(k => `<button type="button" class="btn sm ${rmSemAcento(RM.rq) === rmSemAcento(k) ? 'on' : ''}" data-act="rm-kw" data-v="${esc(k)}" data-tip="${rmSemAcento(RM.rq) === rmSemAcento(k) ? 'Tirar a busca' : `Buscar “${esc(k)}” nos relatórios`}">${esc(k)}</button>`).join('')}</div>` : ''}
       <div class="row rm-acoes">${rmAba(r.id) ? `<button type="button" class="btn sm primary" data-act="rm-doc" data-id="${esc(r.id)}" data-tip="Abre o texto inteiro, com busca e destaque de pontos positivos e negativos">Ver relatório completo</button>` : ''}${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener" data-tip="Abre a aba deste relatório no doc de Rafa">Abrir no doc de Rafa</a>` : ''}</div>
-    </div>` : ''}
+    </div></div>` : ''}
   </div>`;
 }
 function rmRelsHTML(d) {
   const q = rmSemAcento(RM.rq.trim());
   const l = (d.relatorios || []).filter(r => !q || rmTextoRel(r, d).includes(q)).sort((a, b) => b.data.localeCompare(a.data));
-  return `<div class="panel rm-area aberta"><div class="rm-area-h rm-rels-h"><h3>Relatórios, reuniões e consultas</h3><span class="muted rm-area-q" data-tip="Relatórios que aparecem com a busca, do total">${l.length} de ${(d.relatorios || []).length}</span></div>
-    <div class="rm-lista">${l.map(r => rmRelHTML(r, d)).join('') || '<div class="muted rm-vazio">Nenhum relatório com essa busca.</div>'}</div></div>`;
+  return `<div class="small muted rm-rels-n" data-tip="Relatórios que aparecem com a busca, do total">${l.length} de ${(d.relatorios || []).length} relatórios, reuniões e consultas</div>
+    <div class="stack" style="gap:14px">${l.map(r => rmRelHTML(r, d)).join('') || '<div class="panel"><div class="panel-b muted">Nenhum relatório com essa busca.</div></div>'}</div>`;
 }
 /* A− / A+: o mesmo tamanho de letra nas duas páginas e no relatório completo. */
 function rmFonteHTML() {
