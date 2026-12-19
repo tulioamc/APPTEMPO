@@ -13,7 +13,7 @@ const EXEMPLO = {
   relatorios: [{ id: 'r1', data: '2026-12-16', profissional: 'p1', tipo: 'reuniao', titulo: 'Reunião de teste', palavras_chave: ['soma', 'leitura'], resumo: 'Resumo.' }],
 };
 const setup = (dados) => {
-  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmSecoes', 'rmPoeNota', 'rmResponsaveis', 'rmPodeMudar', 'rmEnvolvidosHTML', 'rmProfPill', 'rmDocErroCurto'],
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmJuntaPeriodos', 'rmSecoes', 'rmPoeNota', 'rmResponsaveis', 'rmPodeMudar', 'rmEnvolvidosHTML', 'rmProfPill', 'rmDocErroCurto'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true;
   if (dados) m.db.setSetting('rafaMetas', JSON.parse(JSON.stringify(dados)));
@@ -52,8 +52,10 @@ test('períodos: nota antiga do doc vira período; anotações ficam com a últi
   const meta = { id: 'x', notas: [{ data: '2026-11-30', mes: true, nota: 'medio' }, { data: '2026-12-19', nota: 'bom' }],
     registros: [{ data: '2026-09-20', texto: 'antes' }, { data: '2026-09-29', texto: 'Nota 2 de 3.' }, { data: '2026-10-02', texto: 'outubro' }, { data: '2026-12-01', texto: 'dezembro' }, { data: '2026-12-19', texto: 'hoje' }] };
   const p = m.rmPeriodos(meta);
-  assert.deepEqual(p.map(x => x.antes ? 'antes' : x.antiga ? 'antiga' + x.antiga.n : x.nota.nota), ['antes', 'antiga2', 'medio', 'bom']);
-  assert.deepEqual(p.map(x => x.regs.map(r => r.texto)), [['antes'], ['outubro'], ['dezembro'], ['hoje']]);
+  // a nota antiga (com 1 anotação) junta com a nota de nov, que não tinha anotação em nov (V3.05.12)
+  assert.deepEqual(p.map(x => x.antes ? 'antes' : x.antiga ? 'antiga' + x.antiga.n : x.nota.nota), ['antes', 'medio', 'bom']);
+  assert.deepEqual(p.map(x => x.regs.map(r => r.texto)), [['antes'], ['outubro', 'dezembro'], ['hoje']]);
+  assert.equal(p[1].juntou.n, '2');
 });
 test('relatório: o índice do doc some e as seções começam no texto', () => {
   const m = setup(EXEMPLO);
@@ -111,4 +113,17 @@ test('filtro por quem está envolvido', () => {
   m.RM.quem = 'p1'; assert.deepEqual(m.rmMetasFiltradas(d).map(x => x.id), ['b', 'c']);
   m.RM.quem = 'familia'; assert.deepEqual(m.rmMetasFiltradas(d).map(x => x.id), ['a']); m.RM.quem = '';
   assert.match(m.rmResumoHTML(d), /data-act="rm-fquem" data-v="p1"/);
+});
+
+test('junta período sem nota (1 anotação) com a nota seguinte sem anotação no mês; nada some', () => {
+  const m = setup(EXEMPLO);
+  const meta = { notas: [{ data: '2026-11-30', mes: true, nota: 'precisa' }], registros: [{ data: '2026-09-29', texto: 'Nota 1 de 3.' }, { data: '2026-10-03', texto: 'cortar com a faca' }] };
+  const p = m.rmPeriodos(meta);
+  assert.equal(p.length, 1); assert.equal(p[0].nota.nota, 'precisa'); assert.deepEqual(p[0].regs.map(r => r.texto), ['cortar com a faca']); assert.equal(p[0].juntou.n, '1');
+  const dois = { notas: [{ data: '2026-11-30', mes: true, nota: 'precisa' }], registros: [{ data: '2026-10-02', texto: 'a' }, { data: '2026-10-10', texto: 'b' }] };
+  assert.equal(m.rmPeriodos(dois).length, 2);
+  const depois = { notas: [{ data: '2026-11-30', mes: true, nota: 'medio' }], registros: [{ data: '2026-10-10', texto: 'a' }, { data: '2026-12-06', texto: 'b' }] };
+  const pd = m.rmPeriodos(depois); assert.equal(pd.length, 1); assert.deepEqual(pd[0].regs.map(r => r.texto), ['a', 'b']);
+  const longe = { notas: [{ data: '2026-11-30', mes: true, nota: 'medio' }], registros: [{ data: '2026-06-01', texto: 'a' }] };
+  assert.equal(m.rmPeriodos(longe).length, 2);
 });

@@ -114,14 +114,28 @@ function rmPeriodos(m) {
   regs.filter(r => !rmAntiga(r)).sort((a, b) => String(a.data).localeCompare(String(b.data)) || a.i - b.i).forEach(r => {
     let p = antes; pers.forEach(x => { if (String(x.data) <= String(r.data)) p = x; }); p.regs.push(r);
   });
-  return (antes.regs.length || !pers.length ? [antes] : []).concat(pers);
+  return rmJuntaPeriodos((antes.regs.length || !pers.length ? [antes] : []).concat(pers));
+}
+/* Junta na tela (V3.05.12, pedido do Tulio): período sem nota da escala nova (antes da primeira nota ou "nota antiga X de 3") com UMA anotação,
+   seguido de uma nota sem anotação no mês dela (até 90 dias depois), vira um período só: a nota + a anotação.
+   Só muda o desenho: nada é apagado nem mudado no banco; a "nota antiga" continua escrita embaixo da nota. */
+function rmJuntaPeriodos(ps) {
+  const dias = (a, b) => (Date.parse(String(b).slice(0, 10)) - Date.parse(String(a).slice(0, 10))) / 864e5;
+  for (let k = 0; k < ps.length - 1; k++) {
+    const a = ps[k], b = ps[k + 1];
+    if (a.nota || !b.nota || a.regs.length !== 1) continue;
+    if (b.regs.some(r => rmMesDe(r.data) <= rmMesDe(b.data))) continue;
+    if (dias(a.regs[0].data, b.data) > 90) continue;
+    ps.splice(k, 2, { ...b, regs: a.regs.concat(b.regs), juntou: a.antiga ? { ...a.antiga, data: a.data } : null });
+  }
+  return ps;
 }
 
 function rmPeriodoHTML(m, p, k, ultima) {
   let esq;
   if (p.antes) esq = `${rmPill('na')}<span class="small muted">${(m.notas || []).length || (m.registros || []).some(rmAntiga) ? 'Antes da primeira nota' : 'Sem nota ainda'}</span>`;
   else if (p.antiga) esq = `<span class="tag pill tg rm-nota" style="${cssTb('#E6E6E3')}" data-tip="Nota da escala antiga do doc, de 0 a 3">Nota antiga ${esc(p.antiga.n)} de 3</span><span class="small muted">Nota de ${esc(rmMes(p.data))}</span>${p.antiga.extra ? `<span class="small faint">${esc(p.antiga.extra)}</span>` : ''}`;
-  else esq = `${rmNotaBt(m, p.nota.nota, k, ultima)}<span class="small muted" data-tip="${p.nota.mes ? 'Nota do mês no doc de Rafa' : 'Dia em que a nota foi dada'}">Nota de ${esc(p.nota.mes ? rmMes(p.data) : fmtDate(p.data))}</span>`;
+  else esq = `${rmNotaBt(m, p.nota.nota, k, ultima)}<span class="small muted" data-tip="${p.nota.mes ? 'Nota do mês no doc de Rafa' : 'Dia em que a nota foi dada'}">Nota de ${esc(p.nota.mes ? rmMes(p.data) : fmtDate(p.data))}</span>${p.juntou ? `<span class="small faint" data-tip="Nota da escala antiga do doc, de 0 a 3; a anotação dela está junto desta nota">Antes: nota antiga ${esc(p.juntou.n)} de 3 (${esc(rmMes(p.juntou.data))})${p.juntou.extra ? ' · ' + esc(p.juntou.extra) : ''}</span>` : ''}`;
   const anots = p.regs.length ? p.regs.map(r => `<div class="rm-anot"><b class="mono rm-anot-d" data-tip="Data da anotação">${esc(fmtDate(r.data))}</b>${rmParas(r.texto)}</div>`).join('')
     : `<div class="muted">Nenhuma anotação ainda neste período.</div>`;
   const acoes = `<div class="rm-per-ac"><button type="button" class="btn sm icon" data-act="rm-nota-ed" data-id="${esc(m.id)}" data-k="${k}" data-tip="${p.antes ? 'Editar as anotações deste período' : 'Mudar a nota, a data ou as anotações deste período'}" aria-label="Editar">${icon('edit')}</button>${p.antes ? '' : `<button type="button" class="btn sm icon" data-act="rm-nota-del" data-id="${esc(m.id)}" data-k="${k}" data-tip="Apagar esta nota (pede confirmação; as anotações ficam)" aria-label="Apagar nota">${icon('x')}</button>`}</div>`;
