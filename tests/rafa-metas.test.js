@@ -13,7 +13,7 @@ const EXEMPLO = {
   relatorios: [{ id: 'r1', data: '2026-12-16', profissional: 'p1', tipo: 'reuniao', titulo: 'Reunião de teste', palavras_chave: ['soma', 'leitura'], resumo: 'Resumo.' }],
 };
 const setup = (dados) => {
-  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmSecoes'],
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmSecoes', 'rmPoeNota'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true;
   if (dados) m.db.setSetting('rafaMetas', JSON.parse(JSON.stringify(dados)));
@@ -59,4 +59,15 @@ test('relatório: o índice do doc some e as seções começam no texto', () => 
   const m = setup(EXEMPLO);
   const s = m.rmSecoes([['p', 'Nome \n01.01.2026'], ['h', 'RESUMO'], ['p', 'r'], ['h', 'ÍNDICE'], ['li', 'A'], ['h', 'A'], ['h', 'B'], ['p', 'texto a'], ['h', 'C'], ['p', 'texto c']]);
   assert.deepEqual(s.map(x => x.titulo), ['RESUMO', 'B', 'C']);
+});
+
+test('nota pela lista: a da linha troca com a data de hoje; nota antiga do histórico é marcada para pedir confirmação', () => {
+  const m = setup(EXEMPLO);
+  m.RM.areas.add('AVDs'); m.RM.abertas.add('a'); const v = m.VIEWS.rafametas().html;
+  assert.match(v, /data-act="rm-nsel" data-id="a" aria-haspopup/);
+  assert.match(v, /data-act="rm-nsel" data-id="a" data-k="0"[^>]*pede confirmação/);
+  assert.match(v, /data-act="rm-nsel" data-id="a" data-k="1"[^>]*Clique para (trocar a nota|dar a nota deste mês)/);
+  const mm = { notas: [{ data: '2026-12-19', nota: 'bom', doc: true }] };
+  m.rmPoeNota(mm, '2026-12-19', 'otimo'); assert.equal(mm.notas.length, 1); assert.equal(mm.notas[0].nota, 'otimo'); assert.deepEqual(mm.notas[0].docAntes, { data: '2026-12-19', nota: 'bom' });
+  m.rmPoeNota(mm, '2026-12-20', 'medio'); assert.equal(mm.notas.length, 2);
 });

@@ -6,6 +6,7 @@ function comboItems(kind) {
   if (['work', 'payment', 'quote'].includes(kind)) return statuses(kind).map(s => ({ id: s.id, name: s.name, color: s.color, html: tag(s.name, s.color, { pill: kind !== 'payment' }) }));
   if (kind === 'wa_tipo') return statuses(kind).map(s => ({ id: s.id, name: s.name, color: s.color, html: tag(s.name, s.color, { pill: true }) }));
   if (kind.startsWith('reimb_')) return statuses(kind).map(s => ({ id: s.id, name: s.name, color: s.color, html: tag(s.name, s.color, { pill: true }) }));
+  if (kind === 'rm_nota') return typeof RM_NOTAS !== 'undefined' ? RM_NOTAS.map(n => ({ id: n.id, name: n.nome, html: rmPill(n.id) })) : [];
   if (kind === 'wt') return workTypes().map(w => ({ id: w.id, name: w.name, color: w.color, html: tag(w.name, w.color) }));
   if (kind === 'agency') return agencies().map(a => ({ id: a.id, name: a.name, color: a.color, html: tag(a.name, a.color, { upper: true }) }));
   /* agência ou cliente numa lista só (contatos do WhatsApp): id 'a:…' ou 'c:…' */
@@ -24,7 +25,7 @@ function openCombo(anchor, { kind, value, onPick, allowEmpty = false, emptyLabel
     const rows = [...(allowEmpty && !q ? [{ id: '', html: `<span class="faint">${esc(emptyLabel)}</span>` }] : []), ...items];
     if (canCreate && q.trim() && !exact) rows.push({ create: true, id: '__new', html: `${icon('plus')} Criar <b>${esc(q.trim())}</b>` });
     hi = Math.min(hi, rows.length - 1);
-    pop.innerHTML = `<input class="input sm combo-q" placeholder="Buscar ou criar…" value="${esc(q)}" aria-label="Buscar">
+    pop.innerHTML = `<input class="input sm combo-q" placeholder="${canCreate ? 'Buscar ou criar…' : 'Buscar…'}" value="${esc(q)}" aria-label="Buscar">
       <div class="combo-list">${rows.map((r, i) => `<button type="button" class="combo-opt ${i === hi ? 'hi' : ''} ${r.id === value ? 'cur' : ''}" data-i="${i}">${r.html}${r.id === value ? `<span class="grow"></span><span class="combo-ck" aria-label="atual"></span>` : ''}</button>`).join('') || '<div class="faint small" style="padding:8px">Nada encontrado.</div>'}</div>`;
     pop._rows = rows;
     const inp = $('.combo-q', pop); inp.focus({ preventScroll: true }); inp.setSelectionRange(q.length, q.length);
