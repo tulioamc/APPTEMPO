@@ -56,7 +56,8 @@
   const temLetra = x => typeof x === 'string' && /[A-Za-zÀ-ú]/.test(x);
   const fala = t => String(t).toLowerCase();
   /* quem faz as tarefas é sempre o Rafa: estrelas somam os registros de todas as contas (o teste do adulto nunca entra na lista) */
-  const estrelas = () => sessoes.concat(outros).filter(s => !s.apagada && !s.teste && s.pg).reduce((a, s) => a + s.pg.filter(p => p.ok).length + (s.extras || 0), 0);
+  /* estrelas ganhas: cada registro conta uma vez só (19/12: o mesmo registro no aparelho e nas outras contas não pode somar duas vezes) */
+  const estrelas = () => { const vistos = new Set(); return sessoes.concat(outros).filter(s => { if (!s || !s.id || vistos.has(s.id)) return false; vistos.add(s.id); return !s.apagada && !s.teste && s.pg; }).reduce((a, s) => a + s.pg.filter(p => p.ok).length + (s.extras || 0), 0); };
 
   /* ---------- dados: ficam no aparelho e, com login, sobem para o Supabase ---------- */
   /* cada conta tem sua própria lista no aparelho; 'aulas.sessoes' (sem conta) é adotada por quem entrar primeiro */
@@ -117,6 +118,7 @@
     if (!user) return;
     const { data, error } = await sb.from('aulas_sessoes').select('user_id,dados').neq('user_id', user.id);
     if (error) { status = 'Não consegui ver os registros gerais: ' + error.message; return; }
+    if (sand) return; // modo de teste: os registros reais não entram nas estrelas de mentira
     albOutros = data.filter(r => r.dados && r.dados.tipo === 'album').map(r => r.dados); pegaNomes(data);
     outros = data.filter(r => r.dados && r.dados.tipo !== 'album' && r.dados.tipo !== 'nomes').map(r => Object.assign(r.dados, { _dono: r.user_id })); outrosOk = true;
   }
@@ -139,6 +141,7 @@
     await ident; if (negado) return;
     await carregaOutros();
     let { data, error } = await sb.from('aulas_sessoes').select('id,dados').eq('user_id', user.id);
+    if (sand) return true; // entrou no modo de teste no meio da sincronização: não mistura o progresso real com as estrelas de mentira
     if (error) { status = 'Não consegui sincronizar: ' + error.message; return; }
     const albR = (data.find(r => r.dados && r.dados.tipo === 'album') || {}).dados;
     pegaNomes(data); data = data.filter(r => !(r.dados && (r.dados.tipo === 'album' || r.dados.tipo === 'nomes')));
