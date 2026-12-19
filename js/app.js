@@ -686,7 +686,9 @@ async function boot() {
   db.onCache = null;
   if (db.syncError) {
     // não semeia nem mostra nada por cima: evita duplicar dados se a leitura falhou
-    document.querySelector('.content').innerHTML = `<div class="banner warn">${icon('alert', 'ico')}<span class="grow"><b>Não consegui ler seus dados.</b> ${esc(db.syncError)}</span><button class="btn sm" onclick="location.reload()">Tentar de novo</button></div>`;
+    document.querySelector('.content').innerHTML = `<div class="banner warn">${icon('alert', 'ico')}<span class="grow"><b>Não consegui ler seus dados.</b> ${esc(db.syncError)}</span><button class="btn sm" onclick="location.reload()" data-tip="Lê os dados do banco de novo">Tentar de novo</button></div>`;
+    // V3.05.11: no app do Mac ninguém está olhando a tela; tenta de novo sozinho em 30 s
+    if (typeof isMacApp === 'function' && isMacApp()) setTimeout(() => { try { location.reload(); } catch (e) {} }, 30e3);
     return;
   }
   if (!db.all('tempo_work_types').length) seedConfig();

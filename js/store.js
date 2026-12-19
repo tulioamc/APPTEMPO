@@ -84,6 +84,16 @@ const db = {
       if (this.adapter.flush) await this.adapter.flush();
       const sig = this.adapter.syncState ? await this.adapter.syncState() : null;
       const snap = await this.adapter.loadAll();
+      // V3.05.11: tabela que não veio na leitura (falha, conexão travada) é pedida de novo; sem ela e sem cópia do
+      // aparelho, o app não abre "vazio" (abrir sem as configurações fez o Mac gravar o log do dia por cima, em 19/12)
+      if (snap && this.adapter.fetchTables) {
+        for (let i = 0; i < 2; i++) {
+          const faltam = TABLES.filter(t => !snap[t]); if (!faltam.length) break;
+          try { Object.assign(snap, await this.adapter.fetchTables(faltam)); } catch (e) { /* tenta mais uma vez */ }
+        }
+        const faltam = TABLES.filter(t => !snap[t]);
+        if (faltam.length && !cached) throw new Error('Não consegui ler ' + faltam.map(t => t.replace('tempo_', '')).join(', ') + '. Tente de novo.');
+      }
       if (snap) {
         // ainda há alterações sem enviar: o retrato deste aparelho é o mais novo, fica com ele
         if (!(cached && this.unsent())) { TABLES.forEach(t => { if (snap[t]) this.data[t] = snap[t]; }); this.sig = sigLidas(sig, snap); this.saveCache(); }
@@ -240,6 +250,7 @@ const db = {
   setSetting(key, value) {
     this.setRev = (this.setRev || 0) + 1;   // a lista única de atividade (activity.js) se refaz quando muda
     const s = this._acha('tempo_settings', 'key', key);
-    if (s) this.update('tempo_settings', s.id, { value }); else this.insert('tempo_settings', { key, value });
+    // a chave vai junto: se a linha do banco tiver outro id, a gravação acha pela chave e junta (auth.js)
+    if (s) this.update('tempo_settings', s.id, { key, value }); else this.insert('tempo_settings', { key, value });
   }
 };

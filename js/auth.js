@@ -15,6 +15,32 @@ const OUTBOX_KEY = 'tempo-outbox-v1';
 window.__tempoUltimoUso = Date.now();
 ['pointerdown', 'keydown', 'wheel'].forEach(ev => window.addEventListener(ev, () => { window.__tempoUltimoUso = Date.now(); }, { passive: true, capture: true }));
 
+/* V3.05.11 (19/12): configuração que já existe no banco nunca é trocada às cegas.
+   Em 19/12 o app do Mac reabriu (versão nova) sem as configurações carregadas, achou que o log do dia não existia,
+   criou um novo e o banco, ao avisar que a chave já existia, recebeu o valor do aparelho por cima: a manhã inteira de
+   registros sumiu. Agora o valor do banco e o do aparelho se juntam: listas viram a união (pelo rid/id), objetos
+   juntam as chaves (a lixeira junta os registros), e só um valor simples (texto, número, sim/não) fica com o do aparelho.
+   Nada do banco é apagado por uma gravação que não sabia que ele existia. */
+function settingMerge(key, server, local) {
+  if (local === undefined || local === null) return server === undefined ? null : server;
+  if (server === undefined || server === null) return local;
+  const idOf = (x) => (x && typeof x === 'object' && (x.rid || x.id)) || JSON.stringify(x);
+  const union = (a, b) => {
+    const m = new Map(); a.forEach(x => m.set(idOf(x), x)); b.forEach(x => m.set(idOf(x), x));
+    const out = [...m.values()];
+    if (out.length && out.every(x => x && typeof x === 'object' && x.from)) out.sort((p, q) => new Date(p.from) - new Date(q.from));
+    return out;
+  };
+  if (Array.isArray(server) && Array.isArray(local)) return union(server, local);
+  if (Array.isArray(server) || Array.isArray(local)) return local;
+  if (typeof server === 'object' && typeof local === 'object') {
+    const o = { ...server, ...local };
+    if (Array.isArray(server.records) && Array.isArray(local.records)) o.records = union(server.records, local.records);
+    return o;
+  }
+  return local;
+}
+
 class SupabaseAdapter {
   constructor(client) {
     this.client = client; this.name = 'supabase'; this.label = 'Banco online (Supabase)'; this.persistent = true;
@@ -123,15 +149,7 @@ class SupabaseAdapter {
       // Se a configuração já existe no banco, mas ainda não entrou no cache deste aparelho,
       // transformar a tentativa de inserção em atualização. Ignorar a chave duplicada fazia
       // a tela parecer salva e depois voltar ao valor anterior no próximo carregamento.
-      if (res.error && res.error.code === '23505' && t === 'tempo_settings' && op.body && op.body.key) {
-        const cur = await c.from(t).select('id').eq('key', op.body.key).maybeSingle();
-        if (cur.error) return cur;
-        if (!cur.data || !cur.data.id) return { status: 409, error: { message: 'A configuração já existe, mas não foi possível localizar sua linha para atualizar.' } };
-        const body = this.payload(t, op.body);
-        const saved = await c.from(t).update(body).eq('id', cur.data.id).select('id').maybeSingle();
-        if (saved.error) return saved;
-        return saved.data ? saved : { status: 404, error: { message: 'A configuração não foi atualizada no banco.' } };
-      }
+      if (res.error && res.error.code === '23505' && t === 'tempo_settings' && op.body && op.body.key) return this.salvarSettingPorChave(op);
       // avisos repetidos continuam idempotentes.
       if (res.error && res.error.code === '23505' && t === 'tempo_notices') return { status: 200 };
       return res;
@@ -146,10 +164,39 @@ class SupabaseAdapter {
       }
       const body = this.payload(t, op.body);
       if (!Object.keys(body).length) return { status: 204 };
+      // V3.05.11: configuração cuja linha não existe mais com esse id (o banco responde "ok" sem gravar nada):
+      // procura pela chave e junta, em vez de a gravação sumir em silêncio
+      if (t === 'tempo_settings' && op.body && op.body.key) {
+        const res = await c.from(t).update(body).eq('id', id).select('id');
+        if (res.error || (Array.isArray(res.data) && res.data.length)) return res;
+        return this.salvarSettingPorChave(op);
+      }
       return c.from(t).update(body).eq('id', id);
     }
     if (k === 'remove') return c.from(t).delete().eq('id', id);
     return { status: 400, error: { message: 'operação desconhecida: ' + k } };
+  }
+  /* Grava uma configuração pela chave, juntando com o que o banco já tem (settingMerge). Se a chave não existe, insere.
+     A linha do banco passa a usar o id do aparelho (como antes), para as próximas gravações acharem a linha. */
+  async salvarSettingPorChave(op) {
+    const c = this.client, t = 'tempo_settings', key = op.body.key;
+    const cur = await c.from(t).select('id,value').eq('key', key).maybeSingle();
+    if (cur.error) return cur;
+    const body = this.payload(t, op.body); delete body.created_at;
+    if (!cur.data || !cur.data.id) {
+      if (op.k !== 'update') return { status: 409, error: { message: 'A configuração já existe, mas não foi possível localizar sua linha para atualizar.' } };
+      const ins = await c.from(t).insert({ id: op.id, ...body });
+      return ins.error && ins.error.code === '23505' ? this.salvarSettingPorChave({ ...op, k: 'insert' }) : ins;
+    }
+    const valor = settingMerge(key, cur.data.value, op.body.value);
+    body.value = valor;
+    if (op.k === 'update') body.id = op.id;
+    const saved = await c.from(t).update(body).eq('id', cur.data.id).select('id').maybeSingle();
+    if (saved.error) return saved;
+    if (!saved.data) return { status: 404, error: { message: 'A configuração não foi atualizada no banco.' } };
+    // o aparelho fica com o valor juntado (sem isso, a próxima gravação mandaria só o pedaço que ele tinha)
+    try { const r = typeof db !== 'undefined' && db.get && db.get(t, op.id); if (r && JSON.stringify(r.value) !== JSON.stringify(valor)) { r.value = valor; db.setRev = (db.setRev || 0) + 1; db.saveCacheSoon && db.saveCacheSoon(); db.emit && db.emit(); } } catch (e) { /* tela ainda não montada */ }
+    return saved;
   }
   /* Só envia colunas que existem no banco. Campos extras de tabelas JSON vão para "data". */
   payload(t, row) {
