@@ -20,6 +20,10 @@
   const extenso = n => n < 20 ? NOMES[n] : n < 100 ? DEZ[Math.floor(n / 10)] + (n % 10 ? ' e ' + NOMES[n % 10] : '') : String(n);
   /* número que a página treina (para relatório e evolução) */
   const alvo = pg => ['du', 'paint', 'money', 'dictation', 'extenso'].includes(pg.tipo) ? pg.itens[0] : ['choose', 'hear'].includes(pg.tipo) ? (pg.glifos ? Number(pg.itens[0].ok) : temLetra(pg.itens[0].ok) ? null : pg.itens[0].ok) : pg.tipo === 'seq' ? pg.itens[0][lacunas(pg)[0]] : null;
+  /* completar a letra: pg.falta pode ser um número (uma lacuna, resposta em A.c) ou uma lista (várias, respostas em A.c0, A.c1...) */
+  const faltas = pg => [].concat(pg.falta);
+  const letraEm = (pg, A, j) => Array.isArray(pg.falta) ? A['c' + j] : A.c;
+  const vagaSel = (pg, A) => { const fl = faltas(pg); if (A.vg != null && A.vg < fl.length) return A.vg; const v = fl.findIndex((_, j) => !A['c' + j]); return v < 0 ? 0 : v; };
   /* de quanto em quanto a sequência anda (Tarefinhas de dezembro têm de 1 em 1) */
   const seqFala = pg => { const l = pg.itens[0], p = Math.abs(l[1] - l[0]) || 10; return (pg.dir < 0 ? 'Conte para trás, de ' : 'Conte de ') + p + ' em ' + p; };
   /* sequência (tipo 'seq'): itens[0] = a sequência completa; pg.vazias = posições das lacunas que ele completa; pg.dir = -1 conta para trás */
@@ -420,10 +424,15 @@
       if (pg.img) { const w = el('div', 'hq' + (retrato ? ' retrato' : '')), im = el('img', 'hq-img'); im.src = pg.img; im.alt = 'História em quadrinhos'; im.draggable = false; w.append(im, alvoBox); box.appendChild(w); alvoBox.appendChild(el('div', 'q', 'Qual letra vai no quadradinho ' + pg.quadro + '?')); }
       const topo = el('div', 'esc-topo'); if (pg.fig) topo.appendChild(el('div', 'figura', pg.fig)); topo.appendChild(ouvirP(pg.palavra)); alvoBox.appendChild(topo);
       /* palavra comprida (7+ letras) diminui a letra para não quebrar em duas linhas no iPhone (Tulio, 19/12) */
-      const plL = el('div', 'palavra pal-letra', [...pg.palavra].map((ch, k) => k === pg.falta ? `<span class="vaga${A.c ? ' tem' : ''}">${esc(A.c || '')}</span>` : esc(ch)).join(''));
+      /* várias lacunas na mesma palavra (Tulio, 19/12: TENDA com T e D): toca na lacuna para escolher qual preencher; a letra vai para a lacuna marcada e passa para a próxima vazia */
+      const fl = faltas(pg), multi = fl.length > 1, sel = multi ? vagaSel(pg, A) : -1;
+      const plL = el('div', 'palavra pal-letra', [...pg.palavra].map((ch, k) => { const j = fl.indexOf(k); if (j < 0) return esc(ch); const v = letraEm(pg, A, j); return `<span class="vaga${v ? ' tem' : ''}${multi && j === sel ? ' sel' : ''}" data-j="${j}">${esc(v || '')}</span>`; }).join(''));
       if (pg.palavra.length >= 7) plL.style.setProperty('--k', (6.4 / pg.palavra.length).toFixed(3));
+      if (multi && ui) plL.querySelectorAll('.vaga').forEach(vg => { vg.onclick = () => { const j = +vg.dataset.j; A.vg = j; delete A['c' + j]; ui.muda(); }; });
       alvoBox.appendChild(plL);
-      const r = el('div', 'row letras-op'); pg.op.forEach(v => r.appendChild(card(v, 'c'))); alvoBox.appendChild(r);
+      const r = el('div', 'row letras-op');
+      pg.op.forEach(v => { if (!multi) return r.appendChild(card(v, 'c')); const b = el('button', 'card', `<b>${esc(v)}</b>`); if (ui) b.onclick = () => { const j = vagaSel(pg, A); A['c' + j] = v; const prox = fl.findIndex((_, q) => q > j && !A['c' + q]); A.vg = prox >= 0 ? prox : fl.findIndex((_, q) => !A['c' + q]); if (A.vg < 0) A.vg = j; ui.muda(); }; r.appendChild(b); });
+      alvoBox.appendChild(r);
     } else if (pg.tipo === 'escreve') {
       /* vê a figura, pode ouvir, e escreve no teclado de letras (embaixo) */
       const topo = el('div', 'esc-topo'); topo.append(el('div', 'figura', pg.fig), ouvirP(pg.palavra)); box.appendChild(topo);
@@ -486,7 +495,7 @@
     const du = (k, n) => Number(String(A[k + 'D'] || 0) + String(A[k + 'U'] || 0)) === n && A[k + 'U'] != null && A[k + 'U'] !== '';
     if (pg.tipo === 'sum') return pg.itens.every((ns, i) => Number(A['s' + i]) === calc(ns, pg.op));
     if (pg.tipo === 'problem') return Number(A.montou ? A.s0 : A.r) === calc(pg.itens[0], pg.op);
-    if (pg.tipo === 'letra') return A.c === pg.palavra[pg.falta];
+    if (pg.tipo === 'letra') return faltas(pg).every((k, j) => letraEm(pg, A, j) === pg.palavra[k]);
     if (pg.tipo === 'escreve') return String(A.r || '').trim().toUpperCase() === pg.palavra;
     if (pg.tipo === 'separa') return separada(pg, A) === pg.frase;
     if (pg.tipo === 'cruzada') return pg.pl.every(p => escritaCruz(p, A) === p.w);
@@ -1349,6 +1358,11 @@
       opc(esc(NOME), `<b>${esc(NOME)}</b> &gt; Conta como teste, não registra os acertos/erros.`, 'adulto'),
       voltar ? btn('← Voltar', voltar, 'ghost') : null);
   }
+  const materiaDe = pg => PT.includes(pg.tipo) ? 'PORTUGUÊS' : 'MATEMÁTICA';
+  function trocaMateria(nome, depois) {
+    pagina(el('div', 'troca-ic', nome === 'PORTUGUÊS' ? '🔤' : '🔢'), el('h1', 'troca-tit', 'Agora vamos para <b>' + nome + '</b>'), btn('Vamos lá →', depois, 'big pri'));
+    falar('Agora vamos para ' + (nome === 'PORTUGUÊS' ? 'Português' : 'Matemática') + '!');
+  }
   function pausa(depois) {
     const ideias = ['Estique os braços para cima', 'Gire os ombros devagar', 'Levante e dê 5 pulinhos', 'Aperte as mãos e solte', 'Beba um pouco de água'];
     const ideia = ideias[Math.floor(Math.random() * ideias.length)];
@@ -1440,7 +1454,10 @@
     }
     const expande = k => { stage.querySelectorAll('.cel.largo').forEach(x => x.classList.remove('largo')); const m = /^s0c(\d)$/.exec(k || ''); if (!dv || !m) return; const c0 = Number(m[1]); if (c0 + 1 < stage.querySelectorAll('.ans.cel').length && somaCol(c0) >= 10) { const e = stage.querySelector(`[data-k="${k}"]`); if (e) e.classList.add('largo'); } };
     const marca = k => { if (pendC >= 0 && k !== 's0c' + pendC) limpaPend(); expande(k); campoAtivo = k; stage.querySelectorAll('.ans').forEach(x => x.classList.toggle('sel', x.dataset.k === k)); stage.querySelectorAll('.du>div').forEach(c => c.classList.toggle('ativa', !!c.querySelector('.ans.sel'))); };
-    const ir = n => { salvar(S); if (n >= N) { S.fim = S.fim || Date.now(); salvar(S); return fim(); } S.pausas = S.pausas || {}; if (n > i && n % 10 === 0 && !S.pausas[n]) { S.pausas[n] = 1; S.at = n; salvar(S); limpa(); limpa = () => {}; return pausa(aula); } S.at = n; aula(); };
+    const ir = n => { salvar(S); if (n >= N) { S.fim = S.fim || Date.now(); salvar(S); return fim(); } S.pausas = S.pausas || {}; if (n > i && n % 10 === 0 && !S.pausas[n]) { S.pausas[n] = 1; S.at = n; salvar(S); limpa(); limpa = () => {}; return pausa(aula); }
+      /* trocou de matéria no meio da atividade (Teste do mês mistura as duas): tela avisando antes (Tulio, 19/12) */
+      if (n > i && t.paginas[n] && materiaDe(t.paginas[n]) !== materiaDe(pg) && !S.pausas['m' + n]) { S.pausas['m' + n] = 1; S.at = n; salvar(S); limpa(); limpa = () => {}; return trocaMateria(materiaDe(t.paginas[n]), aula); }
+      S.at = n; aula(); };
     const balanca = () => { const pgEl = stage.querySelector('.page'); pgEl.classList.remove('balanca'); void pgEl.offsetWidth; pgEl.classList.add('balanca'); };
     const temResposta = () => {
       const A = P.a, cheio = k => A[k] != null && A[k] !== '';
@@ -1457,14 +1474,14 @@
       if (pg.tipo === 'link') return Object.keys(A).length > 0;
       if (pg.tipo === 'paint') return Object.keys(A).some(k => A[k]);
       if (pg.tipo === 'trace') return P.d.length > 0;
-      if (pg.tipo === 'letra') return A.c != null;
+      if (pg.tipo === 'letra') return faltas(pg).every((_, j) => letraEm(pg, P.a, j) != null);
       if (pg.tipo === 'escreve') return cheio('r');
       if (pg.tipo === 'separa') return Object.keys(A).some(k => /^g\d/.test(k) && A[k]);
       if (pg.tipo === 'cruzada') return Object.keys(celsCruz(pg).c).every(k => cheio(k));
       if (pg.tipo === 'achaErro') return A.w != null && A.c != null;
       return true;
     };
-    const escrito = () => { const A = P.a; if (pg.tipo === 'letra') return [...pg.palavra].map((c, k) => k === pg.falta ? (A.c || '_') : c).join(''); if (pg.tipo === 'escreve') return String(A.r || '').toUpperCase(); if (pg.tipo === 'separa') return separada(pg, A); if (pg.tipo === 'cruzada') return pg.pl.map(p => escritaCruz(p, A)).join(' '); if (pg.tipo === 'achaErro') return trocada(pg, A); if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' && A.montou) return A.s0; if (pg.tipo === 'problem' && !A.r) return pg.itens[0].map((_, j) => A['o' + j] || '?').join(' ' + (A.op || '?') + ' '); if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; if (pg.tipo === 'seq') return lacunas(pg).map(j => (A['q' + j + 'D'] || '') + (A['q' + j + 'U'] || '') || '?').join(' '); const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
+    const escrito = () => { const A = P.a; if (pg.tipo === 'letra') return [...pg.palavra].map((c, k) => { const j = faltas(pg).indexOf(k); return j < 0 ? c : (letraEm(pg, A, j) || '_'); }).join(''); if (pg.tipo === 'escreve') return String(A.r || '').toUpperCase(); if (pg.tipo === 'separa') return separada(pg, A); if (pg.tipo === 'cruzada') return pg.pl.map(p => escritaCruz(p, A)).join(' '); if (pg.tipo === 'achaErro') return trocada(pg, A); if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' && A.montou) return A.s0; if (pg.tipo === 'problem' && !A.r) return pg.itens[0].map((_, j) => A['o' + j] || '?').join(' ' + (A.op || '?') + ' '); if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; if (pg.tipo === 'seq') return lacunas(pg).map(j => (A['q' + j + 'D'] || '') + (A['q' + j + 'U'] || '') || '?').join(' '); const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
     const acertou = () => {
       P.ok = 1; P.feito = 1; ocupado = true; stage.querySelectorAll('.card.pick').forEach(c => c.classList.add('certa'));
       /* combo (Tulio, 15/12): 5 acertos de primeira seguidos liga o X2; daí cada acerto vale 2 estrelas até ele errar.
