@@ -27,24 +27,25 @@
   const sqe = (lista, ...vazias) => Object.assign(sq(lista, ...vazias), { t: 'Leia e complete em número', escrito: true });
 
   /* ---------- PORTUGUÊS (75) ---------- */
+  /* várias lacunas na mesma palavra (Tulio, 19/12): TENDA treina o T e o D juntos; nunca mais de 3 lacunas, para ele ainda reconhecer a palavra */
   const td = H('T e D', [
-    letra('TOMADA', 4, ['D', 'T', 'B', 'L', 'N'], '🔌'), letra('TENDA', 3, ['T', 'N', 'D', 'L', 'B'], '⛺'),
-    letra('PIRATA', 4, ['D', 'L', 'R', 'T', 'C'], '🏴‍☠️'), letra('BATATA', 2, ['T', 'D', 'C', 'L', 'P'], '🥔'),
-    letra('ESPADA', 4, ['T', 'L', 'D', 'N', 'R'], '🗡️'), letra('SALADA', 4, ['N', 'D', 'T', 'L', 'R'], '🥗'),
+    letra('TOMADA', [0, 4], ['D', 'T', 'B', 'L', 'N'], '🔌'), letra('TENDA', [0, 3], ['T', 'N', 'D', 'L', 'B'], '⛺'),
+    letra('PIRATA', [0, 4], ['B', 'T', 'P', 'D', 'L'], '🏴‍☠️'), letra('BATATA', [2, 4], ['T', 'D', 'C', 'L', 'P'], '🥔'),
+    letra('ESPADA', [2, 4], ['B', 'P', 'D', 'T', 'L'], '🗡️'), letra('SALADA', 4, ['N', 'D', 'T', 'L', 'R'], '🥗'),
     letra('MOTO', 2, ['D', 'L', 'R', 'T', 'C'], '🏍️'), letra('DRAGÃO', 0, ['T', 'D', 'B', 'G', 'P'], '🐉'),
-    letra('DIAMANTE', 6, ['D', 'N', 'T', 'S', 'L'], '💎'), letra('CAPACETE', 6, ['L', 'T', 'D', 'R', 'S'], '⛑️'),
-    letra('MEDALHA', 2, ['T', 'L', 'R', 'D', 'N'], '🏅'), letra('PATINETE', 6, ['D', 'T', 'L', 'N', 'R'], '🛴'),
-    letra('CADEADO', 5, ['T', 'L', 'R', 'N', 'D'], '🔒'), letra('TENDA', 0, ['D', 'T', 'P', 'B', 'L'], '⛺')
+    letra('DIAMANTE', [0, 6, 7], ['T', 'D', 'E', 'I', 'N'], '💎'), letra('CAPACETE', [6, 7], ['D', 'T', 'E', 'I', 'A'], '⛑️'),
+    letra('MEDALHA', 2, ['T', 'L', 'R', 'D', 'N'], '🏅'), letra('PATINETE', [2, 6], ['D', 'T', 'L', 'N', 'R'], '🛴'),
+    letra('CADEADO', [2, 5], ['T', 'L', 'R', 'N', 'D'], '🔒'), letra('PATO', [0, 2], ['B', 'P', 'T', 'D', 'L'], '🦆')
   ].concat(escreve([['FOTO', '📷'], ['BOTA', '👢'], ['PANDA', '🐼'], ['PEDRA', '🪨'], ['TIGRE', '🐯'], ['TOMADA', '🔌'], ['RODA', '🛞'], ['DOCE', '🍬']], 'TD', 'LB')));
-  const ei = H('E ou I no fim', fim([['CHAVE', '🔑'], ['NEVE', '❄️'], ['PONTE', '🌉'], ['SABONETE', '🧼'], ['ALFACE', '🥬'], ['LEQUE', '🪭'], ['KIWI', '🥝'], ['MOCHILA', '🎒'], ['BALEIA', '🐋'], ['ABELHA', '🐝']])
+  const ei = H('E ou I no fim', fim([['CHAVE', '🔑'], ['NEVE', '❄️']]).concat([letra('PONTE', [3, 4], ['D', 'T', 'E', 'I', 'A'], '🌉'), letra('SABONETE', [6, 7], ['E', 'D', 'I', 'T', 'A'], '🧼')]).concat(fim([ ['ALFACE', '🥬'], ['LEQUE', '🪭'], ['KIWI', '🥝'], ['MOCHILA', '🎒'], ['BALEIA', '🐋'], ['ABELHA', '🐝']]))
     .concat(escreve([['CHAVE', '🔑'], ['PONTE', '🌉'], ['SETE', '7️⃣'], ['ESCOVA', '🪥'], ['NOVE', '9️⃣']], 'EI', 'A')));
   const cg = H('C e G', [
-    letra('FOCA', 2, ['G', 'C', 'T', 'R', 'P'], '🦭'), letra('CADEIRA', 0, ['G', 'Q', 'C', 'T', 'P'], '🪑'),
-    letra('GORILA', 0, ['C', 'G', 'B', 'D', 'Q'], '🦍'), letra('PIPOCA', 4, ['G', 'Q', 'T', 'C', 'S'], '🍿'),
+    letra('FOCA', 2, ['G', 'C', 'T', 'R', 'P'], '🦭'), letra('CADEIRA', [0, 2], ['G', 'C', 'D', 'T', 'Q'], '🪑'),
+    letra('GORILA', 0, ['C', 'G', 'B', 'D', 'Q'], '🦍'), letra('PIPOCA', [0, 2, 4], ['B', 'G', 'P', 'C', 'Q'], '🍿'),
     letra('MANGA', 3, ['C', 'Q', 'G', 'D', 'B'], '🥭'), letra('CAMELO', 0, ['G', 'C', 'Q', 'P', 'M'], '🐫')
   ].concat(escreve([['COCO', '🥥'], ['GOLFINHO', '🐬'], ['MAGO', '🧙'], ['CAMA', '🛏️']], 'CG', 'T')));
   const mfim = H('M no fim', [
-    letra('PUDIM', 4, ['N', 'M', 'S', 'R', 'L'], '🍮'), letra('NUVEM', 4, ['M', 'N', 'S', 'L', 'R'], '☁️'), letra('TREM', 3, ['S', 'N', 'M', 'R', 'L'], '🚆')
+    letra('PUDIM', [2, 4], ['N', 'T', 'M', 'D', 'L'], '🍮'), letra('NUVEM', 4, ['M', 'N', 'S', 'L', 'R'], '☁️'), letra('TREM', 3, ['S', 'N', 'M', 'R', 'L'], '🚆')
   ].concat(escreve([['PUDIM', '🍮'], ['NUVEM', '☁️'], ['TREM', '🚆']], 'MN', 'S')));
   const bp = H('B e P', [letra('BALÃO', 0, ['P', 'B', 'D', 'M', 'V'], '🎈'), letra('PIZZA', 0, ['B', 'D', 'P', 'M', 'T'], '🍕'), letra('BORBOLETA', 0, ['P', 'M', 'B', 'D', 'V'], '🦋'), letra('PINGUIM', 0, ['B', 'P', 'Q', 'D', 'M'], '🐧')]);
   const fv = H('F e V', [letra('VULCÃO', 0, ['F', 'V', 'B', 'P', 'T'], '🌋'), letra('FLOR', 0, ['V', 'T', 'F', 'P', 'B'], '🌸'), letra('VIOLÃO', 0, ['F', 'B', 'V', 'P', 'M'], '🎸'), letra('FADA', 0, ['V', 'P', 'B', 'F', 'T'], '🧚')]);
@@ -67,30 +68,23 @@
     du(15), du(50), du(18), du(40), pinta(16, 9), pinta(70, 9), pinta(19, 9),
     ch('Qual é o dezessete?', 17, 70, 17), ch('Qual tem 4 dezenas?', 40, 14, 40), ch('Qual é o cinquenta?', 50, 50, 15), ch('Qual tem 9 unidades?', 19, 90, 19),
     ouve(13, 30, 13, 3, 31), ouve(80, 18, 80, 8, 81), ouve(16, 60, 16, 61, 6),
-    dita(17), dita(30), dita(90), liga([15, 50, 18], [50, 18, 15], { nomes: true }), din(19), din(60)
+    dita(17), dita(30), dita(90), du(14), ch('Qual é o sessenta?', 60, 16, 60), dita(19), liga([15, 50, 18], [50, 18, 15], { nomes: true }), din(19), din(60)
   ]);
   const doze = H('12, 20 e 21', [
     du(21), du(12), du(20), pinta(21), pinta(12),
     ch('Qual tem 1 dezena?', 12, 21, 12), ch('Qual é o vinte?', 20, 20, 12), ch('Qual tem 1 unidade?', 21, 12, 21),
     ouve(21, 12, 20, 21, 2), ouve(12, 21, 12, 20, 22), ouve(20, 21, 2, 20, 12),
-    dita(21), dita(12), din(21), liga([20, 21, 12], [12, 20, 21], { desenho: true })
+    dita(21), dita(12), dita(20), ch('Qual é o doze?', 12, 21, 12), din(21), liga([20, 21, 12], [12, 20, 21], { desenho: true })
   ]);
-  /* em 7 de 9 problemas ele montou × ou ÷ no lugar de +: aqui metade é de juntar e metade de tirar */
+  /* em 7 de 9 problemas ele montou × ou ÷ no lugar de +: 2 de juntar e 2 de tirar.
+     Só 4 porque montar a conta leva o dobro do tempo (Tulio, 19/12) */
   const conta = H('Escolher a conta', [
     prob('Bluey tem 4 balões e ganhou mais 3. Quantos balões ela tem agora?', [4, 3], ['bluey-danca']),
     prob('Sonic tinha 8 anéis e perdeu 3. Quantos anéis sobraram?', [8, 3], ['sonic-2'], '−'),
     prob('Rex achou 12 dinossauros de brinquedo e Woody achou 6. Quantos eles acharam juntos?', [12, 6], ['toy-story-rex-1', 'toy-story-woody-1']),
-    prob('Bob fez 17 hambúrgueres e vendeu 5. Quantos hambúrgueres sobraram?', [17, 5], ['bob-06'], '−'),
-    prob('Patrick comeu 5 sorvetes de manhã e 4 de tarde. Quantos sorvetes ele comeu?', [5, 4], ['patrick-03']),
-    prob('Tails tinha 19 parafusos e usou 7 no avião. Quantos parafusos sobraram?', [19, 7], ['tails-3'], '−'),
-    prob('Knuckles guardou 21 esmeraldas e depois guardou mais 15. Quantas esmeraldas ele guardou?', [21, 15], ['knuckles-2']),
-    prob('Jessie tinha 26 ferraduras e deu 13 para o Woody. Quantas ficaram com ela?', [26, 13], ['toy-story-jessie-1'], '−'),
-    prob('Darwin tem 8 peixinhos e Gumball tem 7. Quantos peixinhos eles têm juntos?', [8, 7], ['darwin-04']),
-    prob('Homem-Cão tinha 35 ossos e enterrou 21. Quantos ossos ele ainda tem?', [35, 21], ['dogman-1'], '−'),
-    prob('Luigi pegou 30 moedas e Mario pegou 14. Quantas moedas eles pegaram juntos?', [30, 14], ['luigi', 'mario-1']),
-    prob('Shadow tinha 14 anéis e Amy pegou 4. Quantos anéis ficaram com o Shadow?', [14, 4], ['shadow-2', 'amy'], '−')
+    prob('Bob fez 17 hambúrgueres e vendeu 5. Quantos hambúrgueres sobraram?', [17, 5], ['bob-06'], '−')
   ]);
-  const ordem = H('Soma na ordem certa', ['31+15', '42+26', '53+14', '61+28', '17+25', '36+28', '47+16', '124+132', '213+354', '405+163'].map(soma));
+  const ordem = H('Soma na ordem certa', ['31+15', '42+26', '53+14', '61+28', '17+25', '36+28', '47+16', '124+132', '213+354', '405+163', '25+43', '52+17', '132+215'].map(soma));
   const extenso = H('Por extenso', [
     ex('Dezenove', 19), ex('Noventa', 90), ex('Quarenta e um', 41), ex('Catorze', 14), ex('Setenta', 70), ex('Dezessete', 17),
     ar('Qual é o dezenove?', 19, 109, 19, 90), ar('Qual é o setenta e um?', 71, 17, 701, 71)
@@ -101,16 +95,13 @@
   const POR = [].concat(td, ei, cg, mfim, bp, fv, jx, achar), MAT = [].concat(dezTe, doze, conta, ordem, extenso, dez, umEmUm);
   window.BANCO_MES = { por: POR, mat: MAT };
 
-  /* 3 tarefinhas de 25 por matéria: cada habilidade é repartida entre as três (uma questão para cada, em rodízio),
-     e dentro da tarefinha as questões da mesma habilidade ficam juntas (o teclado do "escreva" é o mesmo). */
-  const reparte = lista => { const por = {}; lista.forEach(pg => (por[pg.hab] = por[pg.hab] || []).push(pg)); const out = [[], [], []]; let k = 0;
-    Object.values(por).forEach(g => g.forEach(pg => out[k++ % 3].push(pg))); return out; };
-  const [p1, p2, p3] = reparte(POR), [m1, m2, m3] = reparte(MAT);
-  const T = (id, nome, sub, paginas) => ({ id, grupo: 'Tarefinhas de dezembro', nome, sub, paginas });
-  const mat = MATERIAS.find(m => m.id === 'mat'), por = MATERIAS.find(m => m.id === 'por');
-  mat.tarefas.push(T('dez26m1', 'Tarefinha 1', '13 × 30, 12/20/21, escolher a conta e mais', m1), T('dez26m2', 'Tarefinha 2', '13 × 30, 12/20/21, escolher a conta e mais', m2), T('dez26m3', 'Tarefinha 3', '13 × 30, 12/20/21, escolher a conta e mais', m3));
-  por.tarefas.push(T('dez26p1', 'Tarefinha 1', 'T e D, E ou I no fim, C e G e mais', p1), T('dez26p2', 'Tarefinha 2', 'T e D, E ou I no fim, C e G e mais', p2), T('dez26p3', 'Tarefinha 3', 'T e D, E ou I no fim, C e G e mais', p3));
-  const tema = (ids) => ({ nome: 'Tarefinhas de dezembro', icone: '⭐', sub: 'Feitas em cima do que ele mais errou no mês', subs: [{ nome: '', ids }] });
-  TEMAS.mat.unshift(tema(['dez26m1', 'dez26m2', 'dez26m3']));
-  TEMAS.por.unshift(tema(['dez26p1', 'dez26p2', 'dez26p3']));
+  /* 6 tarefinhas de 25, cada uma com Português primeiro e Matemática depois (Tulio, 19/12), com a tela "Agora vamos para MATEMÁTICA" no meio.
+     Cada habilidade é repartida entre as seis em rodízio; dentro da tarefinha as questões da mesma habilidade ficam juntas. */
+  const reparte = (lista, n) => { const por = {}; lista.forEach(pg => (por[pg.hab] = por[pg.hab] || []).push(pg)); const out = Array.from({ length: n }, () => []); let k = 0;
+    Object.values(por).forEach(g => g.forEach(pg => out[k++ % n].push(pg))); return out; };
+  const PP = reparte(POR, 6), MM = reparte(MAT, 6);
+  const tarefinhas = PP.map((p, k) => ({ id: 'dez26t' + (k + 1), grupo: 'Tarefinhas de dezembro', nome: 'Tarefinha ' + (k + 1), sub: `Português (${p.length}) e Matemática (${MM[k].length})`, paginas: p.concat(MM[k]), mista: true }));
+  const tema = { nome: 'Tarefinhas de dezembro', icone: '⭐', sub: 'Português e Matemática, feitas em cima do que ele mais errou no mês', subs: [{ nome: '', ids: tarefinhas.map(t => t.id) }] };
+  /* a mesma tarefinha aparece nas duas matérias; o relatório, a revisão e o "Montar tarefa" separam as questões pela matéria de cada uma */
+  MATERIAS.forEach(m => { if (m.id === 'mat' || m.id === 'por') { m.tarefas.push(...tarefinhas); TEMAS[m.id].unshift(tema); } });
 })();

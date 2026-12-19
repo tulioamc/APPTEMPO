@@ -989,6 +989,8 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .pal-letra{letter-spacing:.06em;white-space:nowrap;font-size:calc(96px * var(--k, 1))}
 .pal-letra .vaga{display:inline-block;min-width:.8em;height:1.05em;vertical-align:bottom;border:4px dashed var(--fg);border-radius:16px;margin:0 .06em;text-align:center}
 .pal-letra .vaga.tem{background:var(--v3-manteiga);border-style:solid}
+.pal-letra .vaga[data-j]{cursor:pointer}
+.pal-letra .vaga.sel{border-style:solid;box-shadow:0 0 0 5px #7824FF}
 .letras-op{gap:14px;justify-content:center;flex-wrap:wrap}
 .letras-op .card{min-width:130px;min-height:150px;font-size:84px}
 .esc-topo{display:flex;align-items:center;justify-content:center;gap:40px}
@@ -1350,3 +1352,9 @@ body.calmo .lj-ceu{display:none}
   .menu-grade .big.px small{font-size:14px;margin-top:4px}
   .menu-grade .big.px:active{transform:translate(4px,4px)}
 }
+
+/* troca de matéria no meio da atividade */
+.troca-ic{font-size:96px;text-align:center;margin-top:12vh}
+.troca-img{display:block;width:min(340px, 70vw, 42vh);height:auto;margin:4vh auto 0}
+.troca-tit{font-size:clamp(26px, 7vw, 40px);line-height:1.2;margin:12px 0 24px}
+.troca-tit b{display:block;font-size:clamp(30px, 10vw, 56px)}
