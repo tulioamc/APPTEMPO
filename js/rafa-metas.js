@@ -18,7 +18,7 @@ const RM_GRUPOS = [['todas', 'Todas'], ['casa', 'Casa'], ['terapias', 'Terapias'
 const RM_TIPOS = { relatorio: 'Relatório', reuniao: 'Reunião', consulta: 'Consulta', conversa: 'Conversa', mensagem: 'Mensagem' };
 const RM_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const RM_FONTES = [0.9, 1, 1.1, 1.2, 1.3, 1.45, 1.6];
-const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', focoAba: 'mes', abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
+const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', focoAba: 'mes', avAberta: false, abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
 try { const f = Number(localStorage.getItem('rmFonte')); if (RM_FONTES.includes(f)) RM.fonte = f; } catch (e) { /* sem localStorage */ }
 
 const rmDados = () => db.setting('rafaMetas', null);
@@ -218,8 +218,65 @@ function rmPlanoHTML(pl) {
   const ul = (xs) => `<ul class="rm-pl-ul">${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   return `<div class="rm-plano">${pl.resumo ? `<div>${esc(pl.resumo)}</div>` : ''}
     ${(pl.blocos || []).map(b => `<div class="rm-pl-b"><b>${esc(b.titulo)}</b>${ul(b.itens || [])}</div>`).join('')}
+    ${pl.avaliacao ? rmAvaliacaoHTML(pl) : ''}
     ${(pl.no_app || []).length ? `<div class="rm-pl-b small"><span class="muted">Já está no Aulinhas</span>${ul(pl.no_app)}</div>` : ''}
     ${(pl.falta || []).length ? `<div class="rm-pl-b small"><span class="muted">Ainda falta programar</span>${ul(pl.falta)}</div>` : ''}</div>`;
+}
+
+/* ───────── Avaliação do mês (V3.05.15): respostas reais do Rafa no Aulinhas (aulas_sessoes) ─────────
+   Uma resposta = uma página feita; acerto = feita sem nenhum erro antes. Fundamento = a habilidade da questão (hab, nas Tarefinhas do mês)
+   ou, nas tarefas antigas, a que o nome da tarefa diz (ex.: "Letras que ele troca · T e D"). */
+const RM_TAREFA_HAB = { ptd: 'T e D', phq1: 'T e D', pbp: 'B e P', phq2: 'B e P', pcg: 'C e G', phq3: 'C e G', pfv: 'F e V', phq4: 'F e V', pjx: 'J e X', phq5: 'J e X',
+  pei: 'E ou I no fim', perr: 'Achar o erro', m2: '12, 20 e 21', m3p1: '13 a 19 × 30 a 90', m3p2: '13 a 19 × 30 a 90', m10: 'De 10 em 10' };
+const RM_AV_MIN = 5;
+const rmPctNota = (p) => p >= 90 ? 'otimo' : p >= 75 ? 'bom' : p >= 60 ? 'medio' : p >= 40 ? 'precisa' : 'ruim';
+function rmQuestaoNome(pg) {
+  const it = (pg.itens || [])[0]; const det = pg.palavra || pg.q || (it && typeof it === 'object' ? it.q || '' : it != null ? (Array.isArray(it) ? it.join(', ') : String(it)) : '');
+  return `${pg.t || 'Questão'}${det ? ': ' + det : ''}`;
+}
+function rmAvalia(sessoes, mes) {
+  const hab = {}, q = {}; let tot = 0, ok = 0;
+  (sessoes || []).forEach(x => {
+    const s = x && x.dados ? x.dados : x; if (!s || s.apagada || s.quem !== 'rafael' || !Array.isArray(s.paginas) || !Array.isArray(s.pg)) return;
+    const quando = s.inicio ? new Date(Number(s.inicio) - 3 * 3600e3).toISOString().slice(0, 7) : String(x.updated_at || '').slice(0, 7);
+    if (mes && quando !== mes) return;
+    s.paginas.forEach((pg, i) => {
+      const r = s.pg[i]; if (!pg || !r || !r.feito) return;
+      const h = pg.hab || RM_TAREFA_HAB[s.tarefa] || ''; const certo = !(r.erros || []).length;
+      tot++; if (certo) ok++;
+      if (h) { const a = hab[h] = hab[h] || { n: 0, ok: 0 }; a.n++; if (certo) a.ok++; }
+      const k = JSON.stringify([pg.t, pg.tipo, pg.palavra, pg.q, pg.itens]); const b = q[k] = q[k] || { nome: rmQuestaoNome(pg), hab: h, n: 0, ok: 0 }; b.n++; if (certo) b.ok++;
+    });
+  });
+  const qs = Object.values(q);
+  return { tot, ok, hab, erra: qs.filter(x => x.ok < x.n).sort((a, b) => (b.n - b.ok) - (a.n - a.ok) || a.ok / a.n - b.ok / b.n).slice(0, 8),
+    acerta: qs.filter(x => x.n >= RM_AV_MIN && x.ok / x.n >= .9).sort((a, b) => b.ok / b.n - a.ok / a.n || b.n - a.n) };
+}
+const RMA = { mes: '', sessoes: null, rodando: false, erro: '' };
+async function rmAvCarrega(mes) {
+  const c = db.adapter?.client; if (!c || RMA.rodando) return; RMA.rodando = true; RMA.mes = mes;
+  try { const r = await c.from('aulas_sessoes').select('dados,updated_at').gte('updated_at', mes + '-01'); if (r.error) throw r.error; RMA.sessoes = r.data || []; RMA.erro = ''; }
+  catch (e) { RMA.erro = e.message || String(e); RMA.sessoes = []; } finally { RMA.rodando = false; render(); }
+}
+function rmAvaliacaoHTML(pl) {
+  if (RMA.mes !== pl.mes && !RMA.rodando) setTimeout(() => rmAvCarrega(pl.mes), 0);
+  const pronto = RMA.mes === pl.mes && RMA.sessoes && !RMA.rodando;
+  const av = pronto ? rmAvalia(RMA.sessoes, pl.mes) : null; const media = av && av.tot ? Math.round(av.ok / av.tot * 100) : null;
+  const pct = (a) => Math.round(a.ok / a.n * 100);
+  const ab = RM.avAberta;
+  const cab = `<button type="button" class="rm-av-h" data-act="rm-av" aria-expanded="${ab}" data-tip="${ab ? 'Fechar' : 'Abrir'} a avaliação do mês">${rmChev(ab)}<b>Avaliação</b><span class="muted">Média geral</span>
+    ${media == null ? `<span class="muted">${pronto ? (RMA.erro ? 'não consegui ler o Aulinhas' : 'sem respostas ainda') : 'lendo o Aulinhas…'}</span>` : `<span class="mono" data-tip="${av.ok} de ${av.tot} respostas certas de primeira">${media}%</span>${rmPill(rmPctNota(media))}`}</button>`;
+  if (!ab) return `<div class="rm-av">${cab}</div>`;
+  if (!pronto) return `<div class="rm-av">${cab}<div class="muted small">Lendo as respostas do Aulinhas…</div></div>`;
+  if (RMA.erro) return `<div class="rm-av">${cab}<div class="muted small">Não consegui ler o Aulinhas: ${esc(RMA.erro)}</div></div>`;
+  const funds = (pl.fundamentos || Object.keys(av.hab));
+  const linhaF = (f) => { const a = av.hab[f]; return `<div class="rm-av-l"><span>${esc(f)}</span>${a ? `<span class="small muted mono" data-tip="Respostas neste mês">${a.n} resp.</span><span class="mono">${pct(a)}%</span>${rmPill(rmPctNota(pct(a)))}` : '<span class="small muted rm-av-sem">sem respostas ainda</span>'}</div>`; };
+  const linhaQ = (x) => `<div class="rm-av-l"><span>${esc(x.nome)}${x.hab ? ` <span class="small muted">· ${esc(x.hab)}</span>` : ''}</span><span class="small muted mono" data-tip="Certas de primeira / respostas">${x.ok} de ${x.n}</span><span class="mono">${pct(x)}%</span></div>`;
+  return `<div class="rm-av">${cab}
+    <div class="rm-av-b"><span class="small muted">Nota atual em cada fundamento</span>${funds.map(linhaF).join('')}</div>
+    <div class="rm-av-b"><span class="small muted">Questões que ele mais erra · onde precisa de reforço</span>${av.erra.length ? av.erra.map(linhaQ).join('') : '<span class="small muted">Nenhum erro registrado neste mês.</span>'}</div>
+    <div class="rm-av-b"><span class="small muted">Questões que mais acerta (90% a 100%, com ${RM_AV_MIN} respostas ou mais) · o que pode ir saindo do treino</span>${av.acerta.length ? av.acerta.map(linhaQ).join('') : `<span class="small muted">Ainda não tem questão com ${RM_AV_MIN} respostas ou mais neste mês.</span>`}</div>
+    <span class="small faint">Faixas: Ótimo 90% ou mais · Bom 75% · Médio 60% · Precisa melhorar 40% · Bem ruim abaixo de 40%. Conta só as respostas do Rafa neste mês, certas de primeira.</span></div>`;
 }
 function rmResumoHTML(d) {
   const ms = d.metas || []; const pl = rmPlanoMes(); const cont = rmContagem(ms);
@@ -308,6 +365,7 @@ const rmTroca = (set, id) => { set.has(id) ? set.delete(id) : set.add(id); };
 ACTIONS['rm-grupo'] = (el) => { RM.grupo = el.dataset.v; render(); };
 ACTIONS['rm-fnota'] = (el) => { RM.nota = RM.nota === el.dataset.v ? '' : el.dataset.v; render(); };
 ACTIONS['rm-limpa'] = () => { RM.q = ''; RM.nota = ''; RM.quem = ''; RM.grupo = 'todas'; render(); };
+ACTIONS['rm-av'] = () => { RM.avAberta = !RM.avAberta; if (RM.avAberta) RMA.mes = ''; render(); };
 ACTIONS['rm-faba'] = (el) => { RM.focoAba = el.dataset.v === 'mes' ? 'mes' : 'foco'; render(); };
 ACTIONS['rm-fquem'] = (el) => { RM.quem = RM.quem === el.dataset.v ? '' : el.dataset.v; render(); };
 ACTIONS['rm-kw'] = (el) => { RM.rq = rmSemAcento(RM.rq) === rmSemAcento(el.dataset.v) ? '' : el.dataset.v; render(); };

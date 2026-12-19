@@ -13,7 +13,7 @@ const EXEMPLO = {
   relatorios: [{ id: 'r1', data: '2026-12-16', profissional: 'p1', tipo: 'reuniao', titulo: 'Reunião de teste', palavras_chave: ['soma', 'leitura'], resumo: 'Resumo.' }],
 };
 const setup = (dados) => {
-  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmJuntaPeriodos', 'rmSecoes', 'rmPoeNota', 'rmResponsaveis', 'rmPodeMudar', 'rmEnvolvidosHTML', 'rmProfPill', 'rmDocErroCurto'],
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmJuntaPeriodos', 'rmSecoes', 'rmPoeNota', 'rmResponsaveis', 'rmPodeMudar', 'rmEnvolvidosHTML', 'rmProfPill', 'rmDocErroCurto', 'rmAvalia'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true;
   if (dados) m.db.setSetting('rafaMetas', JSON.parse(JSON.stringify(dados)));
@@ -136,4 +136,16 @@ test('aba Metas do mês em cima do box Pedem foco (dados do banco)', () => {
   assert.match(m.rmResumoHTML(d), /data-act="rm-faba" data-v="mes"[^>]*>Metas do teste</);
   const h = m.rmResumoHTML(d); // abre na aba do mês assert.match(h, /T e D/); assert.match(h, /Ainda falta programar/); assert.doesNotMatch(h, /<h3>Pedem foco agora/);
   m.RM.focoAba = 'foco'; assert.match(m.rmResumoHTML(d), /<h3>Pedem foco agora/); m.RM.focoAba = 'mes';
+});
+
+test('avaliação do mês: acerto de primeira por fundamento, mais erra e pode sair (5+ respostas, 90%+)', () => {
+  const m = setup(EXEMPLO);
+  const pgT = { t: 'Complete', tipo: 'letra', palavra: 'PATO', hab: 'T e D' }, pgN = { t: 'Conte', tipo: 'du', itens: [14] };
+  const ses = (ini, erros) => ({ dados: { quem: 'rafael', tarefa: 'm3p1', inicio: ini, paginas: [pgT, pgN], pg: [{ feito: 1, ...(erros ? { erros: [{ v: 'D' }] } : {}) }, { feito: 1 }] } });
+  const dez = Date.parse('2026-12-10T15:00:00Z');
+  const l = [ses(dez, true), ses(dez, false), ses(dez, false), ses(dez, false), ses(dez, false), { dados: { quem: 'adulto', paginas: [pgT], pg: [{ feito: 1 }] } }, ses(Date.parse('2026-11-10T15:00:00Z'), true)];
+  const a = m.rmAvalia(l, '2026-12');
+  assert.equal(a.tot, 10); assert.equal(a.ok, 9);
+  assert.deepEqual(a.hab['T e D'], { n: 5, ok: 4 }); assert.deepEqual(a.hab['13 a 19 × 30 a 90'], { n: 5, ok: 5 });
+  assert.equal(a.erra[0].nome, 'Complete: PATO'); assert.equal(a.acerta[0].nome, 'Conte: 14');
 });
