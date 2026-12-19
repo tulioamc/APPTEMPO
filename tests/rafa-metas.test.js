@@ -41,6 +41,10 @@ test('resumo mostra contagem e "pedem foco"; tela desenha com e sem dados', () =
   let v = m.VIEWS.rafametas(); assert.equal(v.title, 'Metas de Rafa'); assert.match(v.html, /data-act="rm-area" data-v="AVDs"/); assert.doesNotMatch(v.html, /Amarrar o sapato/);
   m.RM.areas.add('AVDs'); m.RM.abertas.add('a'); v = m.VIEWS.rafametas(); assert.match(v.html, /Amarrar o sapato/); assert.match(v.html, /Anotações desse período/);
   const vazio = setup(null).VIEWS.rafametas(); assert.match(vazio.html, /ainda não foram carregadas/);
+  assert.doesNotMatch(v.html, /Reunião de teste/);
+  const rv = m.VIEWS.rafarels(); assert.equal(rv.title, 'Relatórios de Rafa'); assert.match(rv.html, /Reunião de teste/); assert.match(rv.html, /data-rm-rq/);
+  m.RM.rq = 'leitura'; assert.match(m.rmRelsHTML(d), /1 de 1/); m.RM.rq = 'nada disso'; assert.match(m.rmRelsHTML(d), /Nenhum relatório/); m.RM.rq = '';
+  m.RM.q = 'leitura'; assert.match(m.rmRelsHTML(d), /Reunião de teste/); m.RM.q = '';
 });
 
 test('períodos: nota antiga do doc vira período; anotações ficam com a última nota antes delas', () => {

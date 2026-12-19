@@ -6506,3 +6506,6 @@ html.v3 .rd-corpo mark.rd-hit { background: #FFF9B5; color: inherit; border-radi
 html.v3 .rd-corpo mark.rd-hit.atual { background: #FFEA00; }
 @media (max-width: 700px) { html.v3 .rd { padding: 18px; } html.v3 .rd-top { flex-direction: column; align-items: flex-start; } html.v3 .rd-tit { font-size: calc(var(--rm-f, 1) * 40px); } }
 html.v3 .rd-busca input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+
+/* V3.05.06 — Relatórios de Rafa em página própria: o cabeçalho da lista não abre nem fecha (não é botão). */
+html.v3 .rm-area-h.rm-rels-h { cursor: default; }

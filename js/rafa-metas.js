@@ -1,6 +1,7 @@
 /* Metas de Rafa (V3.05.02, 19/12/2026; tela nova V3.05.03 pelo Figma "Metas de Rafa (proposta)"; doc nas duas vias V3.05.05):
    metas por terapia e de casa, com a nota de cada uma (as mesmas 6 do doc de Rafa) e o histórico;
    relatórios de escola, terapias e médicos com busca e o texto completo em camada (busca, destaque, PDF).
+   V3.05.06: metas e relatórios em duas páginas do menu Filho ("Metas de Rafa" e "Relatórios de Rafa"), cada uma com a sua busca.
    Os dados ficam só no banco (configurações "rafaMetas" e "rafaRelTexto"), nunca no código: o repositório é público.
    Próximas etapas: treino da semana (1 fundamento de português + 1 de matemática) e tarefas no Aulinhas. */
 const RM_NOTAS = [
@@ -15,7 +16,7 @@ const RM_GRUPOS = [['todas', 'Todas'], ['casa', 'Casa'], ['terapias', 'Terapias'
 const RM_TIPOS = { relatorio: 'Relatório', reuniao: 'Reunião', consulta: 'Consulta', conversa: 'Conversa', mensagem: 'Mensagem' };
 const RM_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const RM_FONTES = [0.9, 1, 1.1, 1.2, 1.3, 1.45, 1.6];
-const RM = { q: '', grupo: 'todas', nota: '', abertas: new Set(), relAbertos: new Set(), areas: new Set(), relsFechado: false, fonte: 1 };
+const RM = { q: '', rq: '', grupo: 'todas', nota: '', abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
 try { const f = Number(localStorage.getItem('rmFonte')); if (RM_FONTES.includes(f)) RM.fonte = f; } catch (e) { /* sem localStorage */ }
 
 const rmDados = () => db.setting('rafaMetas', null);
@@ -140,54 +141,68 @@ function rmRelHTML(r, d) {
     <span class="rm-pro">${rmProfPill(p)}</span></button>
     ${ab ? `<div class="rm-det"><div class="rm-desc">${esc(r.resumo)}</div>
       ${temListas ? `<div class="grid2 rm-cols">${lista('Pontos positivos', r.pontos_positivos)}${lista('Pontos de atenção', r.pontos_de_atencao)}${lista('Metas', r.metas)}${r.proximos_passos && r.proximos_passos.length ? `<div class="rm-bl"><span class="small muted">Próximos passos</span><ul>${r.proximos_passos.map(x => `<li><b>${esc(x.responsavel)}:</b> ${esc(x.texto)}</li>`).join('')}</ul></div>` : ''}</div>` : ''}
-      ${(r.palavras_chave || []).length ? `<div class="row rm-kws">${r.palavras_chave.map(k => `<button type="button" class="btn sm ${rmSemAcento(RM.q) === rmSemAcento(k) ? 'on' : ''}" data-act="rm-kw" data-v="${esc(k)}" data-tip="Buscar “${esc(k)}” nas metas e relatórios">${esc(k)}</button>`).join('')}</div>` : ''}
+      ${(r.palavras_chave || []).length ? `<div class="row rm-kws">${r.palavras_chave.map(k => `<button type="button" class="btn sm ${rmSemAcento(RM.rq) === rmSemAcento(k) ? 'on' : ''}" data-act="rm-kw" data-v="${esc(k)}" data-tip="${rmSemAcento(RM.rq) === rmSemAcento(k) ? 'Tirar a busca' : `Buscar “${esc(k)}” nos relatórios`}">${esc(k)}</button>`).join('')}</div>` : ''}
       <div class="row rm-acoes">${rmAba(r.id) ? `<button type="button" class="btn sm primary" data-act="rm-doc" data-id="${esc(r.id)}" data-tip="Abre o texto inteiro, com busca e destaque de pontos positivos e negativos">Ver relatório completo</button>` : ''}${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener" data-tip="Abre a aba deste relatório no doc de Rafa">Abrir no doc de Rafa</a>` : ''}</div>
     </div>` : ''}
   </div>`;
 }
 function rmRelsHTML(d) {
-  const q = rmSemAcento(RM.q.trim());
+  const q = rmSemAcento(RM.rq.trim());
   const l = (d.relatorios || []).filter(r => !q || rmTextoRel(r, d).includes(q)).sort((a, b) => b.data.localeCompare(a.data));
-  const ab = !RM.relsFechado || !!q;
-  return `<div class="panel rm-area ${ab ? 'aberta' : ''}"><button type="button" class="rm-area-h" data-act="rm-rels" aria-expanded="${ab}" data-tip="${ab ? 'Fechar' : 'Abrir'} os relatórios">${rmChev(ab)}<h3>Relatórios, reuniões e consultas</h3><span class="muted rm-area-q">${l.length} de ${(d.relatorios || []).length}</span></button>
-    ${ab ? `<div class="rm-lista">${l.map(r => rmRelHTML(r, d)).join('') || '<div class="muted rm-vazio">Nenhum relatório com essa busca.</div>'}</div>` : ''}</div>`;
+  return `<div class="panel rm-area aberta"><div class="rm-area-h rm-rels-h"><h3>Relatórios, reuniões e consultas</h3><span class="muted rm-area-q" data-tip="Relatórios que aparecem com a busca, do total">${l.length} de ${(d.relatorios || []).length}</span></div>
+    <div class="rm-lista">${l.map(r => rmRelHTML(r, d)).join('') || '<div class="muted rm-vazio">Nenhum relatório com essa busca.</div>'}</div></div>`;
 }
+/* A− / A+: o mesmo tamanho de letra nas duas páginas e no relatório completo. */
+function rmFonteHTML() {
+  const fi = RM_FONTES.indexOf(RM.fonte);
+  return `<span class="rm-fonte"><button type="button" class="btn icon rm-a" data-act="rm-fonte" data-v="-1" ${fi <= 0 ? 'disabled' : ''} data-tip="Letra menor" aria-label="Letra menor">A−</button><button type="button" class="btn icon rm-a" data-act="rm-fonte" data-v="1" ${fi >= RM_FONTES.length - 1 ? 'disabled' : ''} data-tip="Letra maior" aria-label="Letra maior">A+</button></span>`;
+}
+const RM_VAZIO = (t, msg) => ({ title: t, html: `<div class="panel"><div class="panel-b small muted">${msg} neste aparelho.</div></div>` });
 
 VIEWS.rafametas = () => {
   const d = rmDados();
-  if (!d) return { title: 'Metas de Rafa', html: '<div class="panel"><div class="panel-b small muted">As metas de Rafa ainda não foram carregadas neste aparelho.</div></div>' };
+  if (!d) return RM_VAZIO('Metas de Rafa', 'As metas de Rafa ainda não foram carregadas');
   const algumaAberta = (d.areas || []).some(a => RM.areas.has(a.nome));
-  const fi = RM_FONTES.indexOf(RM.fonte);
   // ao abrir a tela: traz do doc o que mudou (no máximo a cada 10 min; o botão Doc força)
   if (db.adapter?.client && !RMD.rodando && Date.now() - RMD.ultimo > 10 * 60e3) rmDocAgenda(300);
   return { title: 'Metas de Rafa', html: `<div class="stack rm" style="gap:14px;--rm-f:${RM.fonte}">
     ${rmResumoHTML(d)}
-    <div class="rm-barra"><input id="rm-q" class="input rm-q" type="search" data-rm-q placeholder="Buscar em metas e relatórios: palavra, terapia, profissional…" value="${esc(RM.q)}" aria-label="Buscar em metas e relatórios">
+    <div class="rm-barra"><input id="rm-q" class="input rm-q" type="search" data-rm-q placeholder="Buscar nas metas: palavra, terapia, profissional…" value="${esc(RM.q)}" aria-label="Buscar nas metas">
       <div class="seg" role="tablist">${RM_GRUPOS.map(([k, n]) => `<button type="button" class="${RM.grupo === k ? 'on' : ''}" data-act="rm-grupo" data-v="${k}" data-tip="${k === 'todas' ? 'Todas as metas' : 'Só as metas de ' + n}">${n}</button>`).join('')}</div>
       ${RM.q || RM.nota || RM.grupo !== 'todas' ? `<button type="button" class="btn" data-act="rm-limpa" data-tip="Tira a busca e os filtros">${icon('x')} Limpar</button>` : ''}
       <button type="button" class="btn" data-act="rm-todas" data-tip="${algumaAberta ? 'Fecha todas as áreas' : 'Abre todas as áreas'}">${algumaAberta ? 'Fechar todas' : 'Abrir todas'}</button>
       ${rmDocBotaoHTML(d)}
-      <span class="rm-fonte"><button type="button" class="btn icon rm-a" data-act="rm-fonte" data-v="-1" ${fi <= 0 ? 'disabled' : ''} data-tip="Letra menor" aria-label="Letra menor">A−</button><button type="button" class="btn icon rm-a" data-act="rm-fonte" data-v="1" ${fi >= RM_FONTES.length - 1 ? 'disabled' : ''} data-tip="Letra maior" aria-label="Letra maior">A+</button></span></div>
+      ${rmFonteHTML()}</div>
     <div class="stack" style="gap:14px" data-rm-metas>${rmMetasHTML(d)}</div>
+  </div>` };
+};
+/* Relatórios de Rafa (V3.05.06): página própria, com a busca só nos relatórios. */
+VIEWS.rafarels = () => {
+  const d = rmDados();
+  if (!d) return RM_VAZIO('Relatórios de Rafa', 'Os relatórios de Rafa ainda não foram carregados');
+  return { title: 'Relatórios de Rafa', html: `<div class="stack rm" style="gap:14px;--rm-f:${RM.fonte}">
+    <div class="rm-barra"><input id="rm-rq" class="input rm-q" type="search" data-rm-rq placeholder="Buscar nos relatórios: palavra, terapia, profissional…" value="${esc(RM.rq)}" aria-label="Buscar nos relatórios">
+      ${RM.rq ? `<button type="button" class="btn" data-act="rm-rlimpa" data-tip="Tira a busca">${icon('x')} Limpar</button>` : ''}
+      ${rmFonteHTML()}</div>
     <div data-rm-rels>${rmRelsHTML(d)}</div>
   </div>` };
 };
 
 /* Busca: redesenha só as listas, sem tirar o cursor do campo. */
 document.addEventListener('input', (ev) => {
-  const q = ev.target.closest?.('[data-rm-q]'); if (!q) return; RM.q = q.value; const d = rmDados(); if (!d) return;
-  const a = document.querySelector('[data-rm-metas]'), b = document.querySelector('[data-rm-rels]');
-  if (a) a.innerHTML = rmMetasHTML(d); if (b) b.innerHTML = rmRelsHTML(d);
+  const q = ev.target.closest?.('[data-rm-q]'), rq = ev.target.closest?.('[data-rm-rq]'); if (!q && !rq) return;
+  const d = rmDados(); if (q) RM.q = q.value; else RM.rq = rq.value; if (!d) return;
+  const a = document.querySelector(q ? '[data-rm-metas]' : '[data-rm-rels]'); if (a) a.innerHTML = q ? rmMetasHTML(d) : rmRelsHTML(d);
 });
 const rmTroca = (set, id) => { set.has(id) ? set.delete(id) : set.add(id); };
 ACTIONS['rm-grupo'] = (el) => { RM.grupo = el.dataset.v; render(); };
 ACTIONS['rm-fnota'] = (el) => { RM.nota = RM.nota === el.dataset.v ? '' : el.dataset.v; render(); };
 ACTIONS['rm-limpa'] = () => { RM.q = ''; RM.nota = ''; RM.grupo = 'todas'; render(); };
-ACTIONS['rm-kw'] = (el) => { RM.q = rmSemAcento(RM.q) === rmSemAcento(el.dataset.v) ? '' : el.dataset.v; render(); };
+ACTIONS['rm-kw'] = (el) => { RM.rq = rmSemAcento(RM.rq) === rmSemAcento(el.dataset.v) ? '' : el.dataset.v; render(); };
+ACTIONS['rm-rlimpa'] = () => { RM.rq = ''; render(); };
 ACTIONS['rm-abre'] = (el) => { rmTroca(RM.abertas, el.dataset.id); render(); };
 ACTIONS['rm-rel'] = (el) => { rmTroca(RM.relAbertos, el.dataset.id); render(); };
 ACTIONS['rm-area'] = (el) => { rmTroca(RM.areas, el.dataset.v); render(); };
-ACTIONS['rm-rels'] = () => { RM.relsFechado = !RM.relsFechado; render(); };
 ACTIONS['rm-todas'] = () => { const d = rmDados() || {}; const alguma = (d.areas || []).some(a => RM.areas.has(a.nome)); RM.areas = new Set(alguma ? [] : (d.areas || []).map(a => a.nome)); if (alguma) RM.abertas.clear(); render(); };
 ACTIONS['rm-fonte'] = (el) => { const i = Math.max(0, Math.min(RM_FONTES.length - 1, RM_FONTES.indexOf(RM.fonte) + Number(el.dataset.v))); RM.fonte = RM_FONTES[i]; try { localStorage.setItem('rmFonte', String(RM.fonte)); } catch (e) { /* ok */ } render(); };
 ACTIONS['rm-vai'] = (el) => {
