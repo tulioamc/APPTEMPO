@@ -636,7 +636,7 @@
   /* na prova, as estrelas da prova só entram no fim (o número subindo contaria se ele acertou) */
   const saldoVer = () => !S || !S.pg ? saldo() : S.teste ? saldo() + (S.modo === 'prova' ? 0 : estrelasDe(S)) : S.modo === 'prova' && !S.fim ? Math.max(0, saldo() - estrelasDe(S)) : saldo();
   const paraAbrir = () => { if ((user && !albPronto) || soTeste) return 0; const a = figs(); return a.leg == null ? 0 : Math.max(0, (a.comprados || 0) - ((a.ab2 || 0) - a.leg)); };
-  const PRECO1 = 10, PRECO3 = 20, PRECO_ESP = 35, PRECO_FILME = 150, FILME_SHADOW = 'filme-shadow', PRECO_MUSICA = 50;
+  const PRECO1 = 10, PRECO3 = 20, PRECO_ESP = 35, PRECO_FILME = 150, FILME_SHADOW = 'filme-shadow', PRECO_MUSICA = 30;
   /* figurinha especial comprada (Tulio, 17/12): ele escolhe uma figurinha colada (com fundo transparente) e ela ganha o efeito que ainda não tem */
   const ORDEM_ESP = ['holo', 'ouro', 'prata'];
   const tipoEsp = i => ORDEM_ESP.find(t => !raras().some(r => MASCOTES.idx(r.id) === i && r.t === t));
@@ -1016,13 +1016,13 @@
       return c;
     };
     const cFilme = itemFilme(); if (cFilme) itens.append(cFilme);
-    /* prêmio de várias vezes (Tulio, 19/12): "Escutar música", 50 estrelas */
+    /* prêmio de várias vezes (Tulio, 19/12): "Escutar música", 30 estrelas (era 50) */
     const itemMusica = () => {
       const s = saldo(), falta = Math.max(0, PRECO_MUSICA - s), pode = !falta && lojaPronta();
       const c = el('div', 'lj-item lj-item-esp lj-item-filme' + (pode ? ' pode' : ''));
       const txt = falta ? faltamE(falta) : 'Dá para comprar!';
       c.innerHTML = `<div class="lj-esp-l"><img class="lj-bilhete" src="loja/escutar-musica.webp" alt="Fone de ouvido com notas musicais" draggable="false"></div><div class="lj-esp-r"><b class="lj-nome">Escutar música</b><span class="lj-sub">Pode comprar mais de uma vez</span><div class="lj-preco">${MOEDA}<b>${PRECO_MUSICA}</b></div><div class="lj-falta" data-tip="${esc(txt)}"><i style="width:${Math.min(100, s / PRECO_MUSICA * 100)}%"></i></div><span class="lj-ftxt">${txt}</span></div>`;
-      c.querySelector('.lj-esp-r').appendChild(btn('Comprar', () => compraMusica(c), pode ? 'pri lj-compra' : 'lj-compra nao', 'Comprar um tempo de música por 50 estrelas'));
+      c.querySelector('.lj-esp-r').appendChild(btn('Comprar', () => compraMusica(c), pode ? 'pri lj-compra' : 'lj-compra nao', 'Comprar um tempo de música por 30 estrelas'));
       return c;
     };
     itens.append(itemMusica());
@@ -1447,21 +1447,28 @@
   const dataLib = t => t.libera ? t.libera.slice(8, 10) + '/' + t.libera.slice(5, 7) : '';
   /* banco do mês: Curto 10, Médio 20, Completo 30 */
   const TAM_TESTE = { curta: 10, media: 20, normal: 30 };
-  const chavePg = pg => JSON.stringify(Object.assign({}, pg, { libera: undefined, peso: undefined })); // sem libera/peso: as sessões antigas das Tarefinhas 1 a 6 também contam
+  /* chave da questão: chaves em ordem alfabética, porque o banco na nuvem (jsonb) guarda as chaves em outra ordem.
+     Sem isso, as sessões que voltavam da nuvem não contavam como vistas e o sorteio repetia (Tulio, 19/12: o Sonic saiu de novo antes do Bob).
+     Sem libera/peso/hab: as sessões antigas das Tarefinhas 1 a 6 também contam, e a mesma questão em dois grupos é uma só. */
+  const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
+  const chavePg = pg => canon(Object.assign({}, pg, { libera: undefined, peso: undefined, hab: undefined }));
   /* quantas vezes cada questão do banco já saiu para o Rafa (sessões de verdade, não as de teste do adulto) */
-  const vistasDe = fam => { const v = {}; if (!fam) return v; sessoes.concat(outros || []).forEach(s => { if (s.apagada || s.teste || !String(s.tarefa || '').startsWith(fam) || !s.paginas) return; s.paginas.forEach(pg => { const k = chavePg(pg); v[k] = (v[k] || 0) + 1; }); }); return v; };
+  /* por questão: quantas vezes saiu (n) e quando saiu pela última vez (ult); cada sessão conta uma vez só, mesmo vindo do aparelho e da nuvem */
+  const vistasDe = fam => { const v = {}, ja = new Set(); if (!fam) return v; sessoes.concat(outros || []).forEach(s => { if (!s || s.apagada || s.teste || !String(s.tarefa || '').startsWith(fam) || !s.paginas || ja.has(s.id)) return; ja.add(s.id); const t = Number(s.updated) || Date.parse(s.updated || s.inicio || s.data || 0) || 0;
+    new Set(s.paginas.map(chavePg)).forEach(k => { const x = v[k] = v[k] || { n: 0, ult: 0 }; x.n++; if (t > x.ult) x.ult = t; }); }); return v; };
   /* sorteio do mês (Tulio, 19/12): metade de cada matéria, Português primeiro.
      Grupo = ponto (hab) + estilo (tipo). Os grupos de foco (peso 2) entram duas vezes em cada rodada, a manutenção uma vez.
      Dentro do grupo sai primeiro a questão que saiu menos vezes: não repete até todas do grupo terem saído.
      Os grupos menos vistos começam a rodada; no fim as questões do mesmo ponto ficam juntas (o teclado é o mesmo). */
   function sorteiaMes(pool, n, vistas) {
     const mistura = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-    const vv = pg => (vistas || {})[chavePg(pg)] || 0;
+    const vv = pg => ((vistas || {})[chavePg(pg)] || {}).n || 0, ul = pg => ((vistas || {})[chavePg(pg)] || {}).ult || 0;
     const vistos = new Set(), unicos = pool.filter(pg => { const k = chavePg(pg); if (vistos.has(k)) return false; vistos.add(k); return true; });
     const escolhe = (lista, k) => {
       const gr = {}; lista.forEach(pg => { const g = (pg.hab || '') + '|' + pg.tipo; (gr[g] = gr[g] || []).push(pg); });
       const ordemBanco = Object.keys(gr), uso = g => gr[g].reduce((a, pg) => a + vv(pg), 0) / gr[g].length;
-      const filas = {}; ordemBanco.forEach(g => { filas[g] = mistura(gr[g]).sort((a, b) => vv(a) - vv(b)); });
+      /* alterna (Tulio, 19/12): primeiro a que saiu menos vezes; empate, a que saiu há mais tempo */
+      const filas = {}; ordemBanco.forEach(g => { filas[g] = mistura(gr[g]).sort((a, b) => vv(a) - vv(b) || ul(a) - ul(b)); });
       const rodada = mistura(ordemBanco).sort((a, b) => uso(a) - uso(b) || (gr[b][0].peso || 1) - (gr[a][0].peso || 1));
       const out = []; let resta = true;
       while (out.length < k && resta) { resta = false;
