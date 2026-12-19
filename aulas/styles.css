@@ -1510,3 +1510,20 @@ button.missao-sem{cursor:pointer;font:inherit;color:inherit}
 .tm-info-f{font-weight:800;color:#2f8a43}
 @media(max-width:700px){.tm-info{display:flex}.tm-num,.tm-falta,.tm-filme{display:none}.tm-etq{font-size:30px}.tm-ic{width:120px}.tm-barra{height:24px}.tm-vazio{font-size:40px}}
 @media(prefers-reduced-motion:reduce){.tm-listras,.tm-fundo,.tm-tela,.tm-robo{animation:none}}
+
+/* medidor da missão em cima (Tulio, 19/12): mesmo jeito da barrinha do desejo */
+.medidor-missao{display:flex;align-items:center;gap:10px;width:100%}
+.medidor-missao .mm-ic{font-size:22px;line-height:1;flex:none}
+.medidor-missao .mm-barra{flex:1;min-width:120px;display:block;height:18px;background:#eee;border:2px solid #161616;border-radius:999px;overflow:hidden}
+.medidor-missao .mm-barra i{display:block;height:100%;background:#FFD23F}
+.medidor-missao.ok .mm-barra i{background:#77DB89}
+.medidor-missao b{font-size:18px;white-space:nowrap}
+.medidor-missao .mm-f{font-size:15px;font-weight:800;color:#6F2DF5;white-space:nowrap}
+.medidor-missao.off{filter:grayscale(1);opacity:.8}
+.medidor-missao.off .mm-f{color:var(--fg-2)}
+.tm-medidor{width:100%;box-sizing:border-box;max-width:1100px;margin:46px auto 12px;background:#fff;border:3px solid #161616;border-radius:20px;padding:10px 16px;box-shadow:0 5px 0 #161616}
+.medidor-missao.grande .mm-barra{height:26px}
+.medidor-missao.grande b{font-size:22px}
+.medidor-missao.grande .mm-f{font-size:19px}
+.medidor-missao.grande .mm-ic{font-size:28px}
+@media(max-width:520px){.medidor-missao{flex-wrap:wrap}.medidor-missao .mm-barra{flex-basis:calc(100% - 56px)}.medidor-missao .mm-f{margin-left:auto}}

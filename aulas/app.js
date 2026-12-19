@@ -637,8 +637,8 @@
     /* missão da semana e sequência de dias (Tulio, 19/12) */
     const mi = missaoSemana(), sq = seqInfo();
     let destaque = null;
-    if (!mi) destaque = el('button', 'missao-sem px desligada', `<span class="ms-etq">⭐ Missão da semana</span><span class="ms-l"><img src="loja/icones/ingresso.webp" alt="" draggable="false"><span class="ms-t"><b>Ainda não tem missão</b><small>Quando tiver, aparece aqui.</small></span></span>`);
-    else destaque = el('button', 'missao-sem px' + (mi.falta ? '' : ' cumprida'), `<span class="ms-etq">⭐ Missão da semana</span><span class="ms-l"><img src="${mi.ic}" alt="" draggable="false"><span class="ms-t"><b>Filme do fim de semana: ${esc(mi.nome)}</b><span class="ms-barra"><i style="width:${Math.min(100, Math.round(mi.tem / mi.meta * 100))}%"></i></span><small>${mi.falta ? `${mi.tem} de ${mi.meta} estrelas ganhas nesta semana · ${faltamE(mi.falta)}` : 'Missão cumprida! O filme está liberado para o fim de semana!'}</small></span></span>`);
+    if (!mi) destaque = el('button', 'missao-sem px desligada', `<span class="ms-etq">⭐ Missão da semana</span>${medidorMissao(null)}<span class="ms-l"><img src="loja/icones/ingresso.webp" alt="" draggable="false"><span class="ms-t"><b>Ainda não tem missão</b><small>Quando tiver, aparece aqui.</small></span></span>`);
+    else destaque = el('button', 'missao-sem px' + (mi.falta ? '' : ' cumprida'), `<span class="ms-etq">⭐ Missão da semana</span>${medidorMissao(mi)}<span class="ms-l"><img src="${mi.ic}" alt="" draggable="false"><span class="ms-t"><b>Filme do fim de semana: ${esc(mi.nome)}</b><small>${mi.falta ? 'Estrelas ganhas nesta semana, sem gastar nenhuma.' : 'Missão cumprida! O filme está liberado para o fim de semana!'}</small></span></span>`);
     destaque.type = 'button'; destaque.onclick = () => telaMissao(inicio); destaque.dataset.tip = 'Abrir a missão da semana'; destaque.setAttribute('aria-label', mi ? `Missão da semana: filme ${mi.nome}` : 'Missão da semana: ainda não tem missão');
     const seqEl = sq.seguidos ? el('div', 'seq-dias px', `🔥 ${sq.seguidos} ${sq.seguidos === 1 ? 'dia' : 'dias seguidos'} com tarefinha${sq.seguidos % 3 ? ` · ${3 - sq.seguidos % 3 === 1 ? 'amanhã' : 'em ' + (3 - sq.seguidos % 3) + ' dias'} ganha +${BONUS_SEQ} estrelas!` : sq.feitoHoje ? ` · ganhou +${BONUS_SEQ} estrelas!` : ''}`) : null;
     try { const KB = 'aulas.bonusVisto', ult = sq.ganhos[sq.ganhos.length - 1]; if (ult && ult === diaDe(Date.now()) && localStorage.getItem(KB) !== ult) { localStorage.setItem(KB, ult); setTimeout(() => avisoDiscreto(`🔥 3 dias seguidos! Você ganhou +${BONUS_SEQ} estrelas de bônus!`), 800); } } catch (e) {}
@@ -1184,14 +1184,21 @@
     const faz = () => { const W = cena.clientWidth, H = cena.clientHeight; if (!W || !H) return; tela.style.transform = matrizQuad(400, 250, CANTOS_TELA.map(([x, y]) => [x / 100 * W, y / 100 * H])); };
     faz(); if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!cena.isConnected) return ro.disconnect(); faz(); }); ro.observe(cena); }
   }
+  /* medidor em cima da missão (Tulio, 19/12): estrelas ganhas na semana x meta e quanto falta; desligada fica cinza e vazia */
+  function medidorMissao(mi, cls) {
+    if (!mi) return `<span class="medidor-missao off${cls ? ' ' + cls : ''}"><span class="mm-ic" aria-hidden="true">⭐</span><span class="mm-barra"><i style="width:0%"></i></span><b>0 / ?</b><span class="mm-f">Sem missão</span></span>`;
+    const pct = Math.min(100, Math.round(mi.tem / mi.meta * 100));
+    return `<span class="medidor-missao${mi.falta ? '' : ' ok'}${cls ? ' ' + cls : ''}" data-tip="Estrelas ganhas nesta semana para a missão"><span class="mm-ic" aria-hidden="true">⭐</span><span class="mm-barra"><i style="width:${pct}%"></i></span><b>${mi.tem} / ${mi.meta}</b><span class="mm-f">${mi.falta ? faltamE(mi.falta) : 'Cumprida!'}</span></span>`;
+  }
   function telaMissao(voltar) {
     const mi = missaoSemana(), calmo = cfg.calmo || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const conteudoTela = mi ? `<div class="tm-etq">MISSÃO DA SEMANA</div><img class="tm-ic" src="${mi.ic}" alt="" draggable="false"><div class="tm-filme">Filme do fim de semana:<b>${esc(mi.nome)}</b></div><div class="tm-barra"><i style="width:${Math.min(100, Math.round(mi.tem / mi.meta * 100))}%"></i></div><div class="tm-num">${mi.tem} de ${mi.meta} estrelas ganhas nesta semana</div><div class="tm-falta">${mi.falta ? faltamE(mi.falta) + ' para o filme!' : 'Missão cumprida! O filme está liberado!'}</div>` : `<div class="tm-etq">MISSÃO DA SEMANA</div><div class="tm-vazio">Ainda não tem missão</div>`;
+    const conteudoTela = mi ? `<div class="tm-etq">MISSÃO DA SEMANA</div><img class="tm-ic" src="${mi.ic}" alt="" draggable="false"><div class="tm-filme">Filme do fim de semana:<b>${esc(mi.nome)}</b></div><div class="tm-falta">${mi.falta ? faltamE(mi.falta) + ' para o filme!' : 'Missão cumprida! O filme está liberado!'}</div>` : `<div class="tm-etq">MISSÃO DA SEMANA</div><div class="tm-vazio">Ainda não tem missão</div>`;
     /* camadas separadas (Tulio, 19/12): fundo da sala de comando, telão com listras por cima da tela do fundo, e o comandante com fundo transparente na frente */
     const cena = el('div', 'tm-cena' + (mi ? ' tem' : ' vazia') + (calmo ? ' calmo' : ''), `<img class="tm-fundo" src="loja/missao-fundo.webp" alt="" draggable="false"><div class="tm-tela"><div class="tm-conteudo">${conteudoTela}</div><div class="tm-listras" aria-hidden="true"></div></div><img class="tm-robo" src="loja/robo-capitao.webp" alt="Robô comandante" draggable="false">`);
     cena.setAttribute('role', 'img'); cena.setAttribute('aria-label', mi ? `Missão da semana: filme ${mi.nome}. ${mi.tem} de ${mi.meta} estrelas.` : 'Missão da semana: ainda não tem missão');
-    const info = mi ? el('div', 'tm-info', `<b>Filme do fim de semana: ${esc(mi.nome)}</b><span>${mi.tem} de ${mi.meta} estrelas ganhas nesta semana</span><span class="tm-info-f">${mi.falta ? faltamE(mi.falta) + ' para o filme!' : 'Missão cumprida! O filme está liberado!'}</span>`) : null;
-    pagina(topoVolta(voltar), cena, info, btn('← Voltar', voltar, 'big'));
+    const info = mi ? el('div', 'tm-info', `<b>Filme do fim de semana: ${esc(mi.nome)}</b><span class="tm-info-f">${mi.falta ? faltamE(mi.falta) + ' para o filme!' : 'Missão cumprida! O filme está liberado!'}</span>`) : null;
+    const med = el('div', 'tm-medidor'); med.innerHTML = medidorMissao(mi, 'grande');
+    pagina(topoVolta(voltar), med, cena, info, btn('← Voltar', voltar, 'big'));
     encaixaTela(cena);
     if (!mi) return falaRobo('Ainda não tem missão. Quando tiver, eu mostro aqui!');
     setTimeout(() => { cena.classList.add('abre'); setTimeout(() => falaRobo(mi.falta ? `Comandante chamando! A missão da semana é o filme ${mi.nome}. Faltam ${mi.falta} estrelas!` : `Missão cumprida! O filme ${mi.nome} está liberado para o fim de semana!`), calmo ? 0 : 900); }, calmo ? 0 : 1100);
