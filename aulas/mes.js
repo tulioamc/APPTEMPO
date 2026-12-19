@@ -100,7 +100,12 @@
   const reparte = (lista, n) => { const por = {}; lista.forEach(pg => (por[pg.hab] = por[pg.hab] || []).push(pg)); const out = Array.from({ length: n }, () => []); let k = 0;
     Object.values(por).forEach(g => g.forEach(pg => out[k++ % n].push(pg))); return out; };
   const PP = reparte(POR, 6), MM = reparte(MAT, 6);
-  const tarefinhas = PP.map((p, k) => ({ id: 'dez26t' + (k + 1), grupo: 'Tarefinhas de dezembro', nome: 'Tarefinha ' + (k + 1), sub: `Português (${p.length}) e Matemática (${MM[k].length})`, paginas: p.concat(MM[k]), mista: true }));
+  /* questões novas de 15 em 15 dias (Tulio, 19/12): as tarefinhas 1 a 3 abrem no dia 1 e as 4 a 6 no dia 16; antes disso ficam trancadas */
+  const tarefinhas = PP.map((p, k) => ({ id: 'dez26t' + (k + 1), grupo: 'Tarefinhas de dezembro', nome: 'Tarefinha ' + (k + 1), sub: `Português (${p.length}) e Matemática (${MM[k].length})`, paginas: p.concat(MM[k]), mista: true, libera: k < 3 ? '2026-12-01' : '2026-12-16' }));
+  /* Teste do mês (Tulio, 19/12): Curto 10, Médio 20 ou Completo 30, escolhido na tela de começar.
+     Sorteia na hora, metade de cada matéria, passando por todas as habilidades das tarefinhas que já abriram. */
+  const teste = { id: 'dez26teste', grupo: 'Tarefinhas de dezembro', nome: 'Teste do mês', sub: 'Curto, Médio ou Completo, sorteado das tarefinhas que já abriram', paginas: POR.concat(MAT), mista: true, testeMes: true, fontes: tarefinhas.map(t => t.id) };
+  tarefinhas.push(teste);
   const tema = { nome: 'Tarefinhas de dezembro', icone: '⭐', sub: 'Português e Matemática, feitas em cima do que ele mais errou no mês', subs: [{ nome: '', ids: tarefinhas.map(t => t.id) }] };
   /* a mesma tarefinha aparece nas duas matérias; o relatório, a revisão e o "Montar tarefa" separam as questões pela matéria de cada uma */
   MATERIAS.forEach(m => { if (m.id === 'mat' || m.id === 'por') { m.tarefas.push(...tarefinhas); TEMAS[m.id].unshift(tema); } });
