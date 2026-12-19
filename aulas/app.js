@@ -145,14 +145,22 @@
     if (error) { status = 'Não consegui sincronizar: ' + error.message; return; }
     const albR = (data.find(r => r.dados && r.dados.tipo === 'album') || {}).dados;
     pegaNomes(data); data = data.filter(r => !(r.dados && (r.dados.tipo === 'album' || r.dados.tipo === 'nomes')));
-    const remoto = new Map(data.map(r => [r.id, r.dados]));
+    const remoto = new Map(data.filter(r => r.dados).map(r => [r.id, r.dados]));
+    sessoes = sessoes.filter(s => s && s.id); // nada vazio na lista (um item vazio travava a sincronização inteira)
     remoto.forEach((d, id) => { const i = sessoes.findIndex(s => s.id === id); if (i < 0) sessoes.push(d); else if (d.updated > sessoes[i].updated && sessoes[i] !== S) sessoes[i] = d; });
     const sobe = sessoes.filter(s => !remoto.has(s.id) || s.updated > remoto.get(s.id).updated || !s.autor);
     sobe.forEach(s => { if (!s.autor) s.autor = nomeUser(); });
     /* conta só de teste (ex.: Roger, 15/12): não grava registro nem mexe no álbum do Rafa; o banco também bloqueia */
     if (soTeste) { status = 'Conta de teste: nada é gravado'; persist(); if (!albPronto) { albPronto = true; if (window.__albEspera) { const f = window.__albEspera; window.__albEspera = null; f(); } } return true; }
-    if (sobe.length) { const r = await sb.from('aulas_sessoes').upsert(sobe.map(s => ({ id: s.id, user_id: user.id, dados: s, updated_at: new Date(s.updated).toISOString() }))); if (r.error) { status = 'Não consegui salvar na nuvem: ' + r.error.message; return; } }
-    if (alb || albR || albOutros.length) {
+    /* sobe um registro por vez (19/12): um registro com problema não segura os outros nem o álbum (antes travava tudo em "Buscando na nuvem") */
+    const falhas = [];
+    for (const s of sobe) {
+      if (!(Number(s.updated) > 0)) s.updated = Number(s.inicio) || Date.now();
+      try { const r = await sb.from('aulas_sessoes').upsert({ id: s.id, user_id: user.id, dados: s, updated_at: new Date(Number(s.updated)).toISOString() }); if (r.error) falhas.push(r.error.message); }
+      catch (e) { falhas.push(e.message || String(e)); }
+    }
+    if (falhas.length) status = `Não consegui salvar ${falhas.length} ${falhas.length === 1 ? 'registro' : 'registros'} na nuvem: ${falhas[0]}`;
+    if (alb || albR || albOutros.length) try {
       let local = alb || loadAlb();
       if (local && local.mig && !albR && albOutros.length) local = null; // conta nova: o álbum do Rafa já existe nas outras contas, não recria a partir das estrelas
       let novo = [local, albR, ...albOutros].filter(Boolean).reduce((a, b) => juntaAlb(a, b), { tipo: 'album', v: 2, tem: [], col: [] });
@@ -161,10 +169,10 @@
       delete novo.mig;
       const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col, albR.raras || [], albR.abertos, albR.ab2, albR.leg, albR.base, albR.gasto, albR.comprados]) !== JSON.stringify([novo.tem, novo.col, novo.raras || [], novo.abertos, novo.ab2, novo.leg, novo.base, novo.gasto, novo.comprados]);
       alb = novo; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {}
-      if (mudou) { const r = await sb.from('aulas_sessoes').upsert({ id: user.id, user_id: user.id, dados: alb, updated_at: new Date(alb.updated || Date.now()).toISOString() }); if (r.error) { status = 'Não consegui salvar o álbum: ' + r.error.message; return; } }
-    }
+      if (mudou) { const r = await sb.from('aulas_sessoes').upsert({ id: user.id, user_id: user.id, dados: alb, updated_at: new Date(Number(alb.updated) || Date.now()).toISOString() }); if (r.error) { status = 'Não consegui salvar o álbum: ' + r.error.message; return; } }
+    } catch (e) { status = 'Não consegui juntar o álbum: ' + (e.message || e); if (albR) { alb = normAlb(albR); try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e2) {} } } // fica com o álbum da nuvem, que tem o saldo certo
     if (!albPronto) { albPronto = true; if (window.__albEspera) { const f = window.__albEspera; window.__albEspera = null; f(); } }
-    status = 'Salvo na nuvem'; persist(); return true;
+    if (!falhas.length) status = 'Salvo na nuvem'; persist(); return !falhas.length;
   }
   /* troca de conta: carrega a lista dessa pessoa (e adota o que foi feito sem conta neste aparelho) */
   function usar(u) {
