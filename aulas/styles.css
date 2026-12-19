@@ -1372,6 +1372,7 @@ body.calmo .lj-ceu{display:none}
 .tema-banco-tit small{font-size:13px;font-weight:500;color:var(--fg-2)}
 /* prêmio único: bilhete do filme */
 .lj-item-filme .lj-bilhete{display:block;width:100%;max-width:170px;height:auto;margin:auto}
+.lj-item-esp .lj-bilhete{display:block;width:100%;max-width:150px;max-height:170px;object-fit:contain;height:auto;margin:auto}
 
 /* teclado novo (Figma do Aulinhas, 19/12): grade de teclas brancas, cantos 12, roxo; ao lado da questão no computador e embaixo no celular */
 .corpo-q{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
