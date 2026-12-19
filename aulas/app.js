@@ -543,9 +543,25 @@
     const gs = [...t.matchAll(/(\d)(e?)/g)], inv = gs.filter(g => g[2]).map(g => g[1]), num = gs.map(g => g[1]).join('');
     return num.length === 1 ? num + ' (desenho invertido)' : `${num} (${inv.join(' e ')} com desenho invertido)`; };
   /* o que a troca revela: os nomes vêm dos próprios dados */
-  function padrao(e, v) {
+  /* Montar a conta (Tulio, 19/12): diz o que ele errou, comparando a conta montada com a certa (sinal, número, ordem). */
+  const contaCerta = pg => pg && pg.itens && pg.itens[0] ? pg.itens[0].join(' ' + (pg.op || '+') + ' ') : '';
+  function erroConta(pg, v) {
+    if (!pg || !pg.itens || !pg.itens[0]) return { k: 'Montou a conta errada (problema)', d: '' };
+    const certo = pg.itens[0].map(Number), opC = pg.op || '+';
+    const tk = String(v || '').trim().split(/\s+/), op = tk[1] || '?', feito = tk.filter((_, j) => j % 2 === 0).map(x => x === '?' ? NaN : Number(x));
+    const resto = certo.slice(), sobra = []; feito.forEach(n => { const j = resto.indexOf(n); if (j >= 0) resto.splice(j, 1); else sobra.push(n); });
+    const mesmosNums = !resto.length && !sobra.length, opErr = op !== opC;
+    const nums = resto.length === 1 && sobra.length === 1 ? `${isNaN(sobra[0]) ? 'deixou em branco' : sobra[0]} no lugar de ${resto[0]}` : `${feito.map(n => isNaN(n) ? '?' : n).join(' e ')} no lugar de ${certo.join(' e ')}`;
+    if (op === '?' && mesmosNums) return { k: 'Montar a conta: não escolheu a operação', d: `os números estavam certos; a conta era ${opC}` };
+    if (opErr && mesmosNums) return { k: 'Montar a conta: errou o sinal da operação', d: `usou ${op} no lugar de ${opC}` };
+    if (!opErr && mesmosNums) return { k: 'Montar a conta: inverteu a ordem dos números', d: opC === '−' ? 'na subtração o maior vai em cima' : 'trocou a ordem' };
+    const kNum = resto.length > 1 ? 'errou os números' : 'errou um número';
+    if (!opErr) return { k: 'Montar a conta: ' + kNum, d: nums };
+    return { k: 'Montar a conta: errou o sinal e o número', d: `${op === '?' ? 'não escolheu a operação (era ' + opC + ')' : `usou ${op} no lugar de ${opC}`}; ${nums}` };
+  }
+  function padrao(e, v, pg) {
     if (typeof v === 'string' && /\de/.test(v)) return 'Escolheu o número com desenho invertido';
-    if (e === 'montar a conta') return 'Montou a conta errada (problema)';
+    if (e === 'montar a conta') return erroConta(pg, v).k;
     if (v === 'outra palavra') return 'Não achou a palavra errada';
     if (v === 'invertido') return 'Traçado: fez o número invertido (espelhado)';
     if (v === 'muito diferente') return 'Traçado: ficou muito diferente';
@@ -1864,7 +1880,7 @@
         x[r === 'ok' ? 'ok' : 'no']++; xs.q++; if (r === 'ok') xs.ok++;
         const n = alvo(pg); if (n != null) { const y = nums[n] = nums[n] || { ok: 0, no: 0, tempo: 0, ses: {}, qs: [] }, ys = y.ses[si] = y.ses[si] || { ok: 0, q: 0, d: s.inicio, tempo: 0, s }; y[r === 'ok' ? 'ok' : 'no']++; y.tempo += p.s; ys.tempo += p.s; ys.q++; if (r === 'ok') ys.ok++; y.qs.push({ s, i, r, pg, p }); }
         (p.erros || []).forEach(e => {
-          const k = invertidaOk(pg, s, e.v) ? 'Soma escrita ao contrário (contada como certa)' : padrao(e.e, e.v), z = pads[k] = pads[k] || { n: 0, ex: {} }; z.n++; const ek = `${e.e} → ${nomeV(e.v)}`, ex = z.ex[ek] = z.ex[ek] || { n: 0, ult: 0, onde: {} }; ex.n++; ex.ult = Math.max(ex.ult, e.t || s.inicio); ex.onde[t.nome] = 1; z.ult = Math.max(z.ult || 0, ex.ult);
+          const k = invertidaOk(pg, s, e.v) ? 'Soma escrita ao contrário (contada como certa)' : padrao(e.e, e.v, pg), z = pads[k] = pads[k] || { n: 0, ex: {} }; z.n++; const ek = e.e === 'montar a conta' ? `${nomeV(e.v)} (certo: ${contaCerta(pg)}; ${erroConta(pg, e.v).d})` : `${e.e} → ${nomeV(e.v)}`, ex = z.ex[ek] = z.ex[ek] || { n: 0, ult: 0, onde: {} }; ex.n++; ex.ult = Math.max(ex.ult, e.t || s.inicio); ex.onde[t.nome] = 1; z.ult = Math.max(z.ult || 0, ex.ult);
           if (typeof e.e === 'number') { const tk = e.e + '→' + e.v; trocas[tk] = trocas[tk] || { e: e.e, v: e.v, n: 0, ult: 0 }; trocas[tk].n++; trocas[tk].ult = Math.max(trocas[tk].ult, e.t || 0); }
         });
       });
