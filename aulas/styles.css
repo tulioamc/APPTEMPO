@@ -42,7 +42,8 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 /* dica (data-tip) só no computador */
 @media(hover:hover){
   [data-tip]{position:relative}
-  [data-tip]:hover::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);background:var(--fg);color:#fff;font-size:12px;font-weight:500;padding:5px 10px;border-radius:12px;white-space:nowrap;z-index:60;pointer-events:none}
+  /* botões pixel de baixo (Área do adulto, Modo calmo) usam ::after como face: sem balão de dica neles */
+  [data-tip]:not(:where(.menu-baixo.px .btn)):hover::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 6px);transform:translateX(-50%);background:var(--fg);color:#fff;font-size:12px;font-weight:500;padding:5px 10px;border-radius:12px;white-space:nowrap;z-index:60;pointer-events:none}
   .nav [data-tip]:hover::after,.tools [data-tip]:hover::after{top:auto;bottom:calc(100% + 6px)}
 }
 .seg{display:flex;gap:4px;padding:4px;background:var(--surface-2);border-radius:999px;flex-wrap:wrap}
