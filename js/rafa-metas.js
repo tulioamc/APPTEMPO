@@ -1,7 +1,7 @@
 /* Metas de Rafa (V3.05.02, 19/12/2026; tela nova V3.05.03 pelo Figma "Metas de Rafa (proposta)"; doc nas duas vias V3.05.05):
    metas por terapia e de casa, com a nota de cada uma (as mesmas 6 do doc de Rafa) e o histórico;
    relatórios de escola, terapias e médicos com busca e o texto completo em camada (busca, destaque, PDF).
-   V3.05.09: gráfico de linha pequeno da evolução das notas embaixo de cada meta com 2 notas ou mais.
+   V3.05.09: gráfico de linha pequeno da evolução das notas em cada meta com 2 notas ou mais (V3.05.11: só com a meta aberta).
    V3.05.07: a nota troca pela lista ao clicar nela (vai para o histórico com a data de hoje; pede confirmação se não for a mais recente ou se for de outro mês).
    V3.05.06: metas e relatórios em duas páginas do menu Filho ("Metas de Rafa" e "Relatórios de Rafa"), cada uma com a sua busca.
    Os dados ficam só no banco (configurações "rafaMetas" e "rafaRelTexto"), nunca no código: o repositório é público.
@@ -148,13 +148,14 @@ function rmMetaHTML(m, d) {
   const ult = reg[reg.length - 1]; const p = rmProf(d, m.profissional);
   const det = ab ? `<div class="rm-det">
     ${m.descricao ? `<div class="rm-desc">${esc(m.descricao)}</div>` : ''}
+    ${rmGraficoHTML(m) ? `<div class="rm-evol"><span class="small muted">Evolução das notas</span>${rmGraficoHTML(m)}</div>` : ''}
     <div class="rm-per rm-per-h small"><span>Nota</span><span>Anotações desse período (texto completo do doc)</span><span></span></div>
     ${rmPeriodos(m).map((x, k, ps) => rmPeriodoHTML(m, x, k, !!x.nota && !ps.slice(k + 1).some(y => y.nota))).join('')}
     <div class="row rm-acoes"><button type="button" class="btn primary" data-act="rm-nota-add" data-id="${esc(m.id)}" data-tip="Dar uma nota nova a esta meta, com anotação (fica no histórico)">Adicionar Nota</button><button type="button" class="btn primary" data-act="rm-nota-ed" data-id="${esc(m.id)}" data-tip="Mudar a nota mais recente e as anotações dela">Editar Nota</button><button type="button" class="btn" data-act="rm-anotar" data-id="${esc(m.id)}" data-tip="Escrever uma observação de hoje, sem mudar a nota">${icon('edit')} Anotar</button></div>
   </div>` : '';
   return `<div class="rm-meta ${ab ? 'aberta' : ''}"><div class="rm-linha-w"><button type="button" class="rm-linha" data-act="rm-abre" data-id="${esc(m.id)}" data-tip="${ab ? 'Fechar' : 'Abrir'} notas e anotações" aria-expanded="${ab}">
     ${rmChev(ab)}
-    <span class="rm-t"><b>${esc(m.titulo)}</b>${ult && !ab ? `<span class="small muted rm-ult">${esc(fmtDate(ult.data))} · ${esc(String(ult.texto).replace(/\s+/g, ' '))}</span>` : ''}${rmGraficoHTML(m)}</span>
+    <span class="rm-t"><b>${esc(m.titulo)}</b>${ult && !ab ? `<span class="small muted rm-ult">${esc(fmtDate(ult.data))} · ${esc(String(ult.texto).replace(/\s+/g, ' '))}</span>` : ''}</span>
     <span class="rm-pro">${rmEnvolvidosHTML(m, d)}</span>
     </button><span class="rm-nc">${rmNotaBt(m, rmNotaAtual(m), null, true)}</span></div>${det}</div>`;
 }

@@ -6539,3 +6539,7 @@ html.v3 .rm-graf .rm-ghit:hover { fill: var(--fg); fill-opacity: .08; }
 /* V3.05.10 — Metas de Rafa: coluna "quem está envolvido" pode ter mais de uma pílula (pessoa ou lugar) */
 html.v3 .rm-meta .rm-pro { gap: 6px; flex-wrap: wrap; }
 html.v3 .rm-quem { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* V3.05.11 — Metas de Rafa: gráfico de evolução só com a meta aberta, embaixo da descrição */
+html.v3 .rm-evol { display: flex; flex-direction: column; gap: 4px; }
+html.v3 .rm-evol .rm-graf { margin-top: 0; }

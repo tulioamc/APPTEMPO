@@ -82,9 +82,10 @@ test('quem pode mudar: Tulio sempre; terapeutas da meta ou, sem elas, as da áre
   const mm = {}; m.rmPoeNota(mm, '2026-12-19', 'bom'); assert.equal(mm.notas[0].por, 'tulio'); assert.ok(mm.notas[0].em);
 });
 
-test('gráfico de evolução: só com 2 notas ou mais; um ponto por nota, com a cor dela', () => {
+test('gráfico de evolução: só com a meta aberta e 2 notas ou mais; um ponto por nota, com a cor dela', () => {
   const m = setup(EXEMPLO);
-  m.RM.areas.add('AVDs'); m.RM.areas.add('Matemática'); const v = m.VIEWS.rafametas().html;
+  m.RM.areas.add('AVDs'); m.RM.areas.add('Matemática'); assert.doesNotMatch(m.VIEWS.rafametas().html, /rm-graf/);
+  m.RM.abertas.add('a'); m.RM.abertas.add('b'); const v = m.VIEWS.rafametas().html;
   assert.equal((v.match(/class="rm-graf"/g) || []).length, 1);
   assert.match(v, /Evolução das notas: Médio \(nov\/2026\), Bom \(/);
   assert.equal((v.match(/class="rm-gp"/g) || []).length, 2);
