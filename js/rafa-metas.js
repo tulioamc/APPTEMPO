@@ -1,4 +1,4 @@
-/* Metas de Rafa (V3.05.02, 19/12/2026; tela nova V3.05.03 pelo Figma "Metas de Rafa (proposta)"):
+/* Metas de Rafa (V3.05.02, 19/12/2026; tela nova V3.05.03 pelo Figma "Metas de Rafa (proposta)"; doc nas duas vias V3.05.05):
    metas por terapia e de casa, com a nota de cada uma (as mesmas 6 do doc de Rafa) e o histórico;
    relatórios de escola, terapias e médicos com busca e o texto completo em camada (busca, destaque, PDF).
    Os dados ficam só no banco (configurações "rafaMetas" e "rafaRelTexto"), nunca no código: o repositório é público.
@@ -158,12 +158,15 @@ VIEWS.rafametas = () => {
   if (!d) return { title: 'Metas de Rafa', html: '<div class="panel"><div class="panel-b small muted">As metas de Rafa ainda não foram carregadas neste aparelho.</div></div>' };
   const algumaAberta = (d.areas || []).some(a => RM.areas.has(a.nome));
   const fi = RM_FONTES.indexOf(RM.fonte);
+  // ao abrir a tela: traz do doc o que mudou (no máximo a cada 10 min; o botão Doc força)
+  if (db.adapter?.client && !RMD.rodando && Date.now() - RMD.ultimo > 10 * 60e3) rmDocAgenda(300);
   return { title: 'Metas de Rafa', html: `<div class="stack rm" style="gap:14px;--rm-f:${RM.fonte}">
     ${rmResumoHTML(d)}
     <div class="rm-barra"><input id="rm-q" class="input rm-q" type="search" data-rm-q placeholder="Buscar em metas e relatórios: palavra, terapia, profissional…" value="${esc(RM.q)}" aria-label="Buscar em metas e relatórios">
       <div class="seg" role="tablist">${RM_GRUPOS.map(([k, n]) => `<button type="button" class="${RM.grupo === k ? 'on' : ''}" data-act="rm-grupo" data-v="${k}" data-tip="${k === 'todas' ? 'Todas as metas' : 'Só as metas de ' + n}">${n}</button>`).join('')}</div>
       ${RM.q || RM.nota || RM.grupo !== 'todas' ? `<button type="button" class="btn" data-act="rm-limpa" data-tip="Tira a busca e os filtros">${icon('x')} Limpar</button>` : ''}
       <button type="button" class="btn" data-act="rm-todas" data-tip="${algumaAberta ? 'Fecha todas as áreas' : 'Abre todas as áreas'}">${algumaAberta ? 'Fechar todas' : 'Abrir todas'}</button>
+      ${rmDocBotaoHTML(d)}
       <span class="rm-fonte"><button type="button" class="btn icon rm-a" data-act="rm-fonte" data-v="-1" ${fi <= 0 ? 'disabled' : ''} data-tip="Letra menor" aria-label="Letra menor">A−</button><button type="button" class="btn icon rm-a" data-act="rm-fonte" data-v="1" ${fi >= RM_FONTES.length - 1 ? 'disabled' : ''} data-tip="Letra maior" aria-label="Letra maior">A+</button></span></div>
     <div class="stack" style="gap:14px" data-rm-metas>${rmMetasHTML(d)}</div>
     <div data-rm-rels>${rmRelsHTML(d)}</div>
@@ -197,8 +200,47 @@ ACTIONS['rm-vai'] = (el) => {
 async function rmMuda(id, fn) {
   try { if (typeof db.refresh === 'function') await db.refresh(); } catch (e) { /* segue com o que tem */ }
   const d = rmDados(); if (!d) return; const novo = JSON.parse(JSON.stringify(d)); const m = (novo.metas || []).find(x => x.id === id); if (!m) return;
-  fn(m); db.setSetting('rafaMetas', novo); db.emit();
+  fn(m); db.setSetting('rafaMetas', novo); db.emit(); rmDocAgenda();
 }
+/* ───────── Doc de Rafa nas duas vias (V3.05.05) ─────────
+   O que muda aqui fica marcado para ir ao doc (nd = falta ir; docAntes = como estava no doc; doc_apagar = sair do doc);
+   o servidor escreve sob a meta na aba "METAS 2026", acerta o chip de nota e traz o que mudou no doc. */
+function rmDocEdita(item, antes) { if (item.doc === true && !item.docAntes) item.docAntes = antes; item.nd = true; }
+function rmDocApaga(mm, item, antes) { if (item.doc === true || item.docAntes) (mm.doc_apagar = mm.doc_apagar || []).push(item.docAntes || antes); }
+const RMD = { status: null, rodando: false, ultimo: 0, erro: '', timer: 0 };
+async function rmDocApi(opts = {}, q = '') {
+  const token = typeof bankToken === 'function' ? await bankToken() : null; if (!token) throw new Error('sem login');
+  const r = await fetch('/api/rafa/doc' + q, { ...opts, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j;
+}
+function rmDocAgenda(ms = 2500) { clearTimeout(RMD.timer); RMD.timer = setTimeout(() => rmDocSync(), ms); }
+async function rmDocSync(manual = false) {
+  if (RMD.rodando || !db.adapter?.client) return;
+  RMD.rodando = true; if (manual) render();
+  try {
+    if (RMD.status === null || manual) { const s = await rmDocApi(); RMD.status = !!s.conectado; RMD.conta = s.conta; }
+    if (!RMD.status) return;
+    const r = await rmDocApi({ method: 'POST' }); const c = (r.contas || [])[0] || {};
+    RMD.erro = c.erro === 'sem-permissao' ? 'O Google não deixou abrir o doc (permissão ou API do Google Docs desligada).' : c.erro === 'doc-mudou' ? 'O doc mudou durante a escrita; tento de novo na próxima.' : (c.erro || '');
+    if (c.mudou && typeof db.refresh === 'function') await db.refresh();
+    if (manual && !RMD.erro) toast(c.importados ? `Doc: ${c.importados} novidade${c.importados > 1 ? 's' : ''} trazida${c.importados > 1 ? 's' : ''}` : 'Doc sincronizado');
+  } catch (e) { RMD.erro = e.message; } finally { RMD.rodando = false; RMD.ultimo = Date.now(); render(); }
+}
+function rmDocBotaoHTML(d) {
+  if (RMD.status === false) return `<button type="button" class="btn" data-act="rm-doc-conectar" data-tip="Autorizar o Tempo a ler e escrever no doc de Rafa (uma vez)">${icon('doc')} Conectar o doc</button>`;
+  const quando = RMD.ultimo ? new Date(RMD.ultimo).toTimeString().slice(0, 5) : '';
+  const pend = (d.metas || []).reduce((n, m) => n + (m.registros || []).filter(r => r.nd).length + (m.notas || []).filter(x => x.nd).length + (m.doc_apagar || []).length, 0);
+  const sem = ((d.doc_sync || {}).sem_trecho || []);
+  const tip = RMD.erro ? 'Erro: ' + RMD.erro : `Doc de Rafa (aba METAS 2026)${quando ? ' · sincronizado às ' + quando : ''}${pend ? `\n${pend} mudança${pend > 1 ? 's' : ''} esperando ir para o doc` : ''}${sem.length ? '\nSem lugar no doc: ' + sem.join(', ') : ''}\nClique para sincronizar agora`;
+  return `<button type="button" class="btn${RMD.erro ? ' danger' : ''}" data-act="rm-doc-sync" data-tip="${esc(tip)}">${icon('doc')} ${RMD.rodando ? 'Sincronizando…' : RMD.erro ? 'Doc: erro' : 'Doc' + (quando ? ' · ' + quando : '')}</button>`;
+}
+ACTIONS['rm-doc-sync'] = () => rmDocSync(true);
+ACTIONS['rm-doc-conectar'] = async () => {
+  const w = window.open('about:blank', 'tempo-gdocs', 'width=480,height=680');
+  try { const r = await rmDocApi({}, '?start=1'); if (w && !w.closed) w.location.href = r.url; else location.href = r.url; }
+  catch (e) { if (w) w.close(); toast('Não consegui conectar: ' + e.message); }
+};
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('message', (e) => { if (e.origin !== location.origin || e.data !== 'gdocs-ok') return; toast('Doc de Rafa conectado'); RMD.status = null; rmDocSync(true); });
 /* Janela de nota (lista suspensa com as 6 notas). Modos:
    - nova: nota + data + anotação opcional;
    - editar um período: muda a nota/data e as anotações daquele período (anotação apagada = campo vazio).
@@ -224,10 +266,10 @@ function rmNotaBox(m, p) {
     const edits = [...l.box.querySelectorAll('[data-rm-reg]')].map(t => { const r = regs.find(x => String(x.i) === t.dataset.rmReg); return { i: r.i, orig: r.texto, novo: t.value.trim() }; });
     rmMuda(m.id, (mm) => {
       mm.notas = mm.notas || []; mm.registros = mm.registros || [];
-      edits.forEach(x => { const r = mm.registros[x.i]; if (r && r.texto === x.orig && x.novo !== x.orig) { if (x.novo) r.texto = x.novo; else r._apagar = true; } });
-      if (nova) { mm.notas = mm.notas.filter(n => !(n.data === dt && !n.mes)); mm.notas.push({ data: dt, nota: v }); if (txt) mm.registros.push({ data: dt, texto: txt }); }
-      else if (p.nota) { const n = mm.notas[p.nota.i]; if (n && n.data === p.nota.data) { n.nota = v; if (dt !== n.data) { n.data = dt; delete n.mes; } } }
-      else if (p.antiga && v) { const r = mm.registros[p.antiga.i]; if (r && rmAntiga(r)) { if (p.antiga.extra) r.texto = p.antiga.extra; else r._apagar = true; mm.notas.push({ data: p.data, nota: v }); } }
+      edits.forEach(x => { const r = mm.registros[x.i]; if (r && r.texto === x.orig && x.novo !== x.orig) { if (x.novo) { rmDocEdita(r, { data: r.data, texto: r.texto }); r.texto = x.novo; } else { rmDocApaga(mm, r, { data: r.data, texto: r.texto }); r._apagar = true; } } });
+      if (nova) { const velha = mm.notas.find(n => n.data === dt && !n.mes); mm.notas = mm.notas.filter(n => n !== velha); const nn = { data: dt, nota: v, nd: true }; if (velha && (velha.doc === true || velha.docAntes)) nn.docAntes = velha.docAntes || { data: velha.data, nota: velha.nota }; mm.notas.push(nn); if (txt) mm.registros.push({ data: dt, texto: txt, nd: true }); }
+      else if (p.nota) { const n = mm.notas[p.nota.i]; if (n && n.data === p.nota.data && (n.nota !== v || dt !== n.data)) { rmDocEdita(n, { data: n.data, nota: n.nota }); n.nota = v; if (dt !== n.data) { n.data = dt; delete n.mes; } } }
+      else if (p.antiga && v) { const r = mm.registros[p.antiga.i]; if (r && rmAntiga(r)) { if (p.antiga.extra) r.texto = p.antiga.extra; else r._apagar = true; mm.notas.push({ data: p.data, nota: v, nd: true }); } }
       mm.registros = mm.registros.filter(r => !r._apagar);
     });
     l.close(); toast(nova ? `Nota ${rmNota(v).nome} salva` : 'Alterações salvas');
@@ -244,7 +286,7 @@ ACTIONS['rm-nota-del'] = async (el) => {
   const ok = await confirmBox({ title: 'Apagar esta nota?', body: `${esc(nome)} sai do histórico de “${esc(m.titulo)}”. As anotações continuam, no período anterior.`, ok: 'Apagar', danger: true });
   if (!ok) return;
   rmMuda(m.id, (mm) => {
-    if (p.nota) { const x = (mm.notas || [])[p.nota.i]; if (x && x.data === p.nota.data && x.nota === p.nota.nota) mm.notas.splice(p.nota.i, 1); }
+    if (p.nota) { const x = (mm.notas || [])[p.nota.i]; if (x && x.data === p.nota.data && x.nota === p.nota.nota) { rmDocApaga(mm, x, { data: x.data, nota: x.nota }); mm.notas.splice(p.nota.i, 1); } }
     else { const r = (mm.registros || [])[p.antiga.i]; if (r && rmAntiga(r)) { if (p.antiga.extra) r.texto = p.antiga.extra; else mm.registros.splice(p.antiga.i, 1); } }
   });
   toast('Nota apagada');
@@ -257,7 +299,7 @@ ACTIONS['rm-anotar'] = (el) => {
   setTimeout(() => l.box.querySelector('#rm-txt')?.focus(), 30);
   l.box.addEventListener('click', (e) => { if (!e.target.closest('[data-rm-ok]')) return; const t = l.box.querySelector('#rm-txt').value.trim();
     if (!t) { l.box.querySelector('#rm-txt').focus(); return toast('Escreva a anotação.'); }
-    rmMuda(id, (mm) => { (mm.registros = mm.registros || []).push({ data: ymd(new Date()), texto: t }); }); l.close(); toast('Anotação salva'); });
+    rmMuda(id, (mm) => { (mm.registros = mm.registros || []).push({ data: ymd(new Date()), texto: t, nd: true }); }); l.close(); toast('Anotação salva'); });
 };
 
 /* ───────── Relatório completo (camada): texto do doc com seções que abrem/fecham, busca e destaque ───────── */

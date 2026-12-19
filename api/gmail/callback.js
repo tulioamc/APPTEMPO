@@ -4,7 +4,7 @@ const { rest } = require('../../lib/tempo-server');
 module.exports = async (req, res) => {
   const { code, state, error } = req.query || {};
   if (error || !code || !state) return res.redirect(302, '/?gmail=erro');
-  // serve ao Gmail e ao Google Agenda (provider gcal): o state guardado diz qual é
+  // serve ao Gmail, ao Google Agenda (provider gcal) e ao doc de Rafa (provider gdocs): o state guardado diz qual é
 
   const rows = await rest(
     `tempo_integrations?oauth_state=eq.${encodeURIComponent(state)}&select=id,provider,user_id`
@@ -50,7 +50,7 @@ module.exports = async (req, res) => {
     }
   }
   if (prov.startsWith('gcal')) prov = 'gcal';
-  const nome = prov === 'gcal' ? 'Google Agenda' : 'Gmail';
+  const nome = prov === 'gcal' ? 'Google Agenda' : prov === 'gdocs' ? 'Doc de Rafa (Google Docs)' : 'Gmail';
   // janela pequena do login: avisa o app e fecha; se não for janela, segue para o app
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.end(`<!doctype html><meta charset="utf-8"><body style="font-family:system-ui;padding:24px">${nome} conectado. Pode fechar esta janela.<script>try{window.opener&&window.opener.postMessage('${prov}-ok','*')}catch(e){}window.close();setTimeout(function(){location.href='/?${prov}=ok'},400)</script>`);

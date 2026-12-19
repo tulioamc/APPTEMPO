@@ -30,6 +30,9 @@
     },
     "api/gmail/sync.js": {
       "maxDuration": 60
+    },
+    "api/rafa/doc.js": {
+      "maxDuration": 60
     }
   }
 }
