@@ -1366,7 +1366,8 @@
   const pgDaMat = (m, pg) => !!pg && (m.id === 'por') === PT.includes(pg.tipo);
   function trocaMateria(nome, depois, comeco) {
     const fala = nome === 'PORTUGUÊS' ? 'Português' : 'Matemática', txt = comeco ? 'Começando com' : 'Agora vamos para';
-    pagina(el('div', 'troca-ic', nome === 'PORTUGUÊS' ? '🔤' : '🔢'), el('h1', 'troca-tit', txt + ' <b>' + nome + '</b>'), btn('Vamos lá →', depois, 'big pri'));
+    const im = el('img', 'troca-img'); im.src = nome === 'PORTUGUÊS' ? 'rafa/detona-portugues.webp' : 'rafa/detona-matematica.webp'; im.alt = 'Detona Rafa de ' + fala; im.draggable = false;
+    pagina(im, el('h1', 'troca-tit', txt + ' <b>' + nome + '</b>'), btn('Vamos lá →', depois, 'big pri'));
     falar(txt + ' ' + fala + '!');
   }
   function pausa(depois) {
