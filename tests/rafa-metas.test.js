@@ -1,0 +1,43 @@
+// Metas de Rafa: nota atual = última registrada; resumo conta por nota; busca e filtro por grupo; tela desenha sem erro.
+// Dados de exemplo inventados (os reais ficam só no banco).
+const test = require('node:test'), assert = require('node:assert');
+const { load } = require('./helpers');
+const EXEMPLO = {
+  areas: [{ nome: 'AVDs', grupo: 'casa' }, { nome: 'Matemática', grupo: 'terapias' }],
+  profissionais: [{ id: 'p1', nome: 'Profissional Um', papel: 'Teste', cor: '#2f6fd6' }, { id: 'familia', nome: 'Família', papel: 'Casa', cor: '#9a6b4b' }],
+  metas: [
+    { id: 'a', area: 'AVDs', profissional: 'familia', titulo: 'Amarrar o sapato', notas: [{ data: '2026-11-30', mes: true, nota: 'medio' }, { data: '2026-12-19', nota: 'bom' }], registros: [{ data: '2026-12-19', texto: 'fez sozinho' }] },
+    { id: 'b', area: 'Matemática', profissional: 'p1', titulo: 'Números de 12 a 19', notas: [{ data: '2026-11-30', mes: true, nota: 'ruim' }] },
+    { id: 'c', area: 'Matemática', profissional: 'p1', titulo: 'Divisão' },
+  ],
+  relatorios: [{ id: 'r1', data: '2026-12-16', profissional: 'p1', tipo: 'reuniao', titulo: 'Reunião de teste', palavras_chave: ['soma', 'leitura'], resumo: 'Resumo.' }],
+};
+const setup = (dados) => {
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML'],
+    { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
+  m.db.data = m.db.empty(); m.db.loaded = true;
+  if (dados) m.db.setSetting('rafaMetas', JSON.parse(JSON.stringify(dados)));
+  return m;
+};
+test('nota atual é a última; sem nota é "Não avaliado"', () => {
+  const m = setup(EXEMPLO); const d = m.db.setting('rafaMetas');
+  assert.equal(m.rmNotaAtual(d.metas[0]), 'bom');
+  assert.equal(m.rmNotaAtual(d.metas[1]), 'ruim');
+  assert.equal(m.rmNotaAtual(d.metas[2]), 'na');
+});
+test('busca sem acento e filtro por grupo e por nota', () => {
+  const m = setup(EXEMPLO); const d = m.db.setting('rafaMetas');
+  m.RM.q = 'matematica'; assert.deepEqual(m.rmMetasFiltradas(d).map(x => x.id), ['b', 'c']);
+  m.RM.q = ''; m.RM.grupo = 'casa'; assert.deepEqual(m.rmMetasFiltradas(d).map(x => x.id), ['a']);
+  m.RM.grupo = 'todas'; m.RM.nota = 'ruim'; assert.deepEqual(m.rmMetasFiltradas(d).map(x => x.id), ['b']);
+  m.RM.nota = '';
+});
+test('resumo mostra contagem e "pedem foco"; tela desenha com e sem dados', () => {
+  const m = setup(EXEMPLO); const d = m.db.setting('rafaMetas');
+  const r = m.rmResumoHTML(d);
+  assert.match(r, /Bem ruim <b class="mono">1<\/b>/);
+  assert.match(r, /Pedem foco agora/);
+  assert.match(m.rmRelsHTML(d), /Reunião de teste/);
+  const v = m.VIEWS.rafametas(); assert.equal(v.title, 'Metas de Rafa'); assert.match(v.html, /Amarrar o sapato/);
+  const vazio = setup(null).VIEWS.rafametas(); assert.match(vazio.html, /ainda não foram carregadas/);
+});

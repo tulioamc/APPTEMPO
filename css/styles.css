@@ -6381,3 +6381,43 @@ html.v3 .project-drawer .pd-ms-int .pd-ov-l > .k { font-weight:400; }
 @media (max-width:600px) {
   html.v3 .project-drawer .pd-ov-l, html.v3 .project-drawer .pd-ms-int .pd-ov-l { grid-template-columns:minmax(0,1fr); gap:.3em; padding:.6em 0; }
 }
+
+/* V3.05.02 — Metas de Rafa: metas com nota (as 6 do doc de Rafa) e relatórios com busca */
+html.v3 .rm-barra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+html.v3 .rm-q { flex: 1 1 280px; min-width: 0; }
+html.v3 .rm-cont, html.v3 .rm-foco, html.v3 .rm-pend, html.v3 .rm-acoes, html.v3 .rm-kws { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+html.v3 .rm-nb { background: var(--tb); color: var(--tt); }
+html.v3 .rm-nb:hover { background: var(--fg); color: var(--surface); }
+html.v3 .rm-nb.on { box-shadow: 0 0 0 2px var(--fg); }
+html.v3 .rm-lista { display: flex; flex-direction: column; gap: 4px; }
+html.v3 .rm-meta, html.v3 .rm-rel { border-radius: 20px; }
+html.v3 .rm-meta.aberta, html.v3 .rm-rel.aberta { background: var(--surface-2); }
+html.v3 .rm-linha { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-radius: 20px; padding: 8px 10px; font: inherit; color: inherit; cursor: pointer; }
+html.v3 .rm-rel .rm-linha { grid-template-columns: auto 5.6em minmax(0, 1fr) auto; }
+html.v3 .rm-linha:hover { background: var(--surface-2); }
+html.v3 .rm-meta.aberta .rm-linha:hover, html.v3 .rm-rel.aberta .rm-linha:hover { background: var(--surface-3); }
+html.v3 .rm-linha .gg-tg { pointer-events: none; aspect-ratio: 1; flex-shrink: 0; }
+html.v3 .rm-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html.v3 .rm-ult { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.v3 .rm-pro, html.v3 .rm-nc { display: flex; justify-content: flex-end; }
+html.v3 .rm-det { display: flex; flex-direction: column; gap: 12px; padding: 4px 14px 14px 52px; }
+html.v3 .rm-hist { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+html.v3 .rm-h { display: inline-flex; gap: 6px; align-items: center; }
+html.v3 .rm-reg { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 10px; }
+html.v3 .rm-kws { padding: 0 10px 8px 52px; gap: 6px; }
+html.v3 .rm-kws .btn.sm { height: 26px; min-height: 26px; padding: 0 10px; font-size: .8em; background: var(--surface-2); }
+html.v3 .rm-kws .btn.sm:hover, html.v3 .rm-kws .btn.sm.on { background: var(--fg); color: var(--surface); }
+html.v3 .rm-rel.aberta .rm-kws .btn.sm { background: var(--surface); }
+html.v3 .rm-bl ul { margin: 4px 0 0; padding-left: 18px; }
+html.v3 .rm-bl li { margin: 2px 0; }
+html.v3 .rm-cols { gap: 12px 20px; }
+@media (max-width: 640px) {
+  html.v3 .rm-linha { grid-template-columns: auto minmax(0, 1fr) auto; }
+  html.v3 .rm-meta .rm-pro { display: none; }
+  html.v3 .rm-rel .rm-linha { grid-template-columns: auto minmax(0, 1fr) auto; }
+  html.v3 .rm-rel .rm-rd { display: none; }
+  html.v3 .rm-det, html.v3 .rm-kws { padding-left: 14px; }
+}
+html.v3 .rm-linha:hover .gg-tg.btn, html.v3 .rm-meta.aberta .gg-tg.btn, html.v3 .rm-rel.aberta .gg-tg.btn { background: var(--surface) !important; }
+html.v3 .rm-nb, html.v3 .rm-nota { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tb) 70%, #000 12%); }
+html.v3 .rm-nb.on { box-shadow: 0 0 0 2px var(--fg); }
