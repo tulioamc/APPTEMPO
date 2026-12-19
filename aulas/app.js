@@ -1739,11 +1739,14 @@
       if (S.traco === 'desafio') setTimeout(() => { P.d.length = 0; P.tr = []; pintar(cv, P.d); salvar(S); }, 0); else setTimeout(() => { salvar(S); }, 0);
       return false;
     };
-    let pad = null;
+    let pad = null, padBlocos = null;
     if (pg.tipo === 'escreve' || pg.tipo === 'cruzada') { /* teclado reduzido: só as letras da tarefa, na ordem do teclado normal */
-      pad = el('div', 'pad letras'); ['QWERTYUIOP', 'ASDFGHJKLÇ', 'ZXCVBNMÉ'].forEach(lin => { const fila = lin.split('').filter(c => pg.teclas.includes(c)); if (!fila.length) return; const row = el('div', 'fila'); fila.forEach(c => row.appendChild(btn(c, () => digita(c)))); pad.appendChild(row); });
-      pad.appendChild(btn('⌫ Apagar', () => digita('⌫'), 'apaga', 'Apaga a última letra'));
-    } else if (escreve) { pad = el('div', 'pad'); '1234567890'.split('').forEach(c => pad.appendChild(btn(c, () => digita(c)))); pad.appendChild(btn('⌫ Apagar', () => digita('⌫'), 'apaga', 'Apaga o último número')); }
+      /* teclado novo (Figma do Aulinhas, 19/12): letras em grade, na ordem do teclado normal; o apagar ocupa duas casas no fim */
+      pad = el('div', 'pad letras'); ['QWERTYUIOP', 'ASDFGHJKLÇ', 'ZXCVBNMÉ'].join('').split('').filter(c => pg.teclas.includes(c)).forEach(c => pad.appendChild(btn(c, () => digita(c))));
+      pad.appendChild(btn('<svg class="ic-apaga" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"/><path d="M12 9l5 6M17 9l-5 6"/></svg>', () => digita('⌫'), 'apaga', 'Apaga a última letra'));
+    } else if (escreve) { /* números: 1 a 9, depois BLOCOS, 0 e apagar (Figma, 19/12) */
+      pad = el('div', 'pad nums'); '123456789'.split('').forEach(c => pad.appendChild(btn(c, () => digita(c))));
+      padBlocos = el('span', 'vazio'); pad.append(padBlocos, btn('0', () => digita('0')), btn('<svg class="ic-apaga" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"/><path d="M12 9l5 6M17 9l-5 6"/></svg>', () => digita('⌫'), 'apaga', 'Apaga o último número')); }
     area.appendChild(stage);
     const ico = { seta: '<svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg>', lapis: '<svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg>', borracha: '<svg viewBox="0 0 24 24"><path d="M3 15l10-10 8 8-7 7H8zM8 10l8 8M14 20h7"/></svg>' };
     const fs = {};
@@ -1756,7 +1759,7 @@
     const nums = pg.tipo === 'sum' || pg.tipo === 'problem' ? pg.itens[0] : null;
     if (nums && nums.every(x => x < 100)) {
       let painel = null;
-      tools.appendChild(btn('<svg viewBox="0 0 24 24"><rect x="4" y="3" width="5" height="18"/><circle cx="16.5" cy="16.5" r="3.5"/></svg><small>Blocos</small>', () => {
+      (padBlocos ? { appendChild: b => { b.classList.add('blocos-tec'); padBlocos.replaceWith(b); } } : tools).appendChild(btn('<svg viewBox="0 0 24 24"><rect x="4" y="3" width="5" height="18"/><circle cx="16.5" cy="16.5" r="3.5"/></svg><small>Blocos</small>', () => {
         if (painel) { painel.remove(); painel = null; return; }
         painel = el('div', 'blocos', nums.map(x => `<div><b>${cor(x)}</b>${blocos(x, retrato ? 100 : 150)}</div>`).join('') + '<small>Barra azul = 10 · bolinha vermelha = 1 · toque para fechar</small>');
         painel.onclick = () => { painel.remove(); painel = null; }; area.appendChild(painel);
@@ -1774,7 +1777,9 @@
     };
     desenhaNav();
     const tit = el('div', 'tit'), ouve = btn('🔊', () => falar(leitura(pg)), 'ouve icon', 'Ouvir a pergunta'); tit.append(el('span', '', esc(pg.t)), ouve);
-    wrap.append(...[top, top2, tit, area, pad, tools, nav].filter(Boolean)); tela(wrap);
+    /* teclado ao lado da questão no computador e embaixo no celular, longe do Concluir (Figma, 19/12) */
+    const corpoQ = el('div', 'corpo-q' + (pad ? ' com-pad ' + (pad.classList.contains('letras') ? 'pad-l' : 'pad-n') : '')); corpoQ.append(...[area, pad].filter(Boolean));
+    wrap.append(...[top, top2, tit, corpoQ, tools, nav].filter(Boolean)); tela(wrap);
     if (!P.h) P.h = Math.round(pg.img ? (retrato ? 1000 : 580) : pg.tipo === 'cruzada' ? (retrato ? 940 : 620) : pg.tipo === 'achaErro' ? (retrato ? 1000 : 640) : Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : pg.escrito ? 120 * pg.itens[0].length + 140 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
     H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
     stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }, vigia); usa(ferramenta);
