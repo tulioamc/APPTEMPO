@@ -71,6 +71,13 @@
   let sand = null; /* modo de teste do Tulio (área administrativa): guarda o estado real enquanto ele testa */
   let albPronto = false; /* com login: só mexe no álbum (pacotinhos, colar) depois de baixar o da nuvem */
   let alb = null, albOutros = []; // albOutros = álbuns gravados pelas outras contas; tudo é juntado num só
+  /* itens do Mercadinho cadastrados pelos adultos (Tulio, 19/12): um registro por conta em aulas_sessoes (dados.tipo = 'loja'), fora da lista de sessões.
+     Cada item: id, nome, ic (emoji) ou img, preco, val ('uma' | 'hoje' | 'sempre'), quem ('todos' | 'eu'), dono, donoNome, criado, upd, dia (só hoje), fora (tirado). */
+  let lojaMeu = null, lojaOutros = [];
+  const KEYL = () => 'aulas.loja' + (user ? '.' + user.id : '');
+  const lojaIdDe = id => String(id).slice(0, 24) + '10a7a0a0a0a1';
+  const loadLoja = () => { try { return JSON.parse(localStorage.getItem(KEYL())) || { tipo: 'loja', itens: [], updated: 0 }; } catch (e) { return { tipo: 'loja', itens: [], updated: 0 }; } };
+  const juntaLoja = (a, b) => { const m = new Map(); [...((a || {}).itens || []), ...((b || {}).itens || [])].forEach(it => { if (!it || !it.id) return; const x = m.get(it.id); if (!x || (it.upd || 0) > (x.upd || 0)) m.set(it.id, it); }); return { tipo: 'loja', itens: [...m.values()], updated: Math.max((a || {}).updated || 0, (b || {}).updated || 0) }; };
   const KEYA = () => 'aulas.album' + (user ? '.' + user.id : '');
   const loadAlb = () => { try { return JSON.parse(localStorage.getItem(KEYA())); } catch (e) { return null; } };
   const salvaAlb = () => { alb.updated = Date.now(); if (sand) return; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {} clearTimeout(pushT); pushT = setTimeout(sync, 1500); };
@@ -81,7 +88,7 @@
   const normAlb = a => { if (!a) return null; if (a.v === 2) return a; const tem = [], col = []; for (let i = 0; i < (a.abertas || 0); i++) if (ANTIGA[i]) tem.push(ANTIGA[i]); (a.coladas || []).forEach(i => { if (ANTIGA[i]) { col.push(ANTIGA[i]); if (!tem.includes(ANTIGA[i])) tem.push(ANTIGA[i]); } }); return { tipo: 'album', v: 2, tem, col, updated: a.updated || 0, mig: a.mig }; };
   const migraAlb = a => { a = normAlb(a); const g = Math.floor(estrelas() / 10); for (let i = 0; i < g && i < ANTIGA.length; i++) { if (!a.tem.includes(ANTIGA[i])) a.tem.push(ANTIGA[i]); if (!a.col.includes(ANTIGA[i])) a.col.push(ANTIGA[i]); } return a; };
   /* junta o álbum do aparelho com o da nuvem sem nunca perder figurinha */
-  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); const ab = [a.abertos, b.abertos].filter(x => x != null); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, ...(ab.length ? { abertos: Math.max(...ab) } : {}), ...(a.ab2 || b.ab2 ? { ab2: Math.max(a.ab2 || 0, b.ab2 || 0) } : {}), ...(() => { const pr = [], vp = new Set(); [...(a.premios || []), ...(b.premios || [])].forEach(x => { if (x && !vp.has(x.id)) { vp.add(x.id); pr.push(x); } }); return pr.length ? { premios: pr } : {}; })(), ...['leg', 'base', 'gasto', 'comprados'].reduce((o, k) => { const v = [a[k], b[k]].filter(x => x != null); if (v.length) o[k] = Math.max(...v); return o; }, {}), updated: Math.max(a.updated || 0, b.updated || 0) }; };
+  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); const ab = [a.abertos, b.abertos].filter(x => x != null); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, ...(ab.length ? { abertos: Math.max(...ab) } : {}), ...(a.ab2 || b.ab2 ? { ab2: Math.max(a.ab2 || 0, b.ab2 || 0) } : {}), ...(() => { const pr = [], vp = new Set(); [...(a.premios || []), ...(b.premios || [])].forEach(x => { if (x && !vp.has(x.id)) { vp.add(x.id); pr.push(x); } }); return pr.length ? { premios: pr } : {}; })(), ...(() => { const ds = [a.desejo, b.desejo].filter(Boolean).sort((x, y) => (y.em || 0) - (x.em || 0)); return ds.length ? { desejo: ds[0] } : {}; })(), ...(() => { const cp = [], vc = new Set(); [...(a.compras || []), ...(b.compras || [])].forEach(x => { if (x && !vc.has(x.id)) { vc.add(x.id); cp.push(x); } }); return cp.length ? { compras: cp } : {}; })(), ...['leg', 'base', 'gasto', 'comprados'].reduce((o, k) => { const v = [a[k], b[k]].filter(x => x != null); if (v.length) o[k] = Math.max(...v); return o; }, {}), updated: Math.max(a.updated || 0, b.updated || 0) }; };
   const persist = () => { if (sand) return; try { localStorage.setItem(KEY, JSON.stringify(sessoes)); } catch (e) { status = 'Memória do aparelho cheia'; } };
   /* teste do adulto: não entra nos registros do Rafa, mas vai para aulas_testes (só o admin lê; RLS no banco) */
   function enviaTeste(s) {
@@ -120,7 +127,8 @@
     if (error) { status = 'Não consegui ver os registros gerais: ' + error.message; return; }
     if (sand) return; // modo de teste: os registros reais não entram nas estrelas de mentira
     albOutros = data.filter(r => r.dados && r.dados.tipo === 'album').map(r => r.dados); pegaNomes(data);
-    outros = data.filter(r => r.dados && r.dados.tipo !== 'album' && r.dados.tipo !== 'nomes').map(r => Object.assign(r.dados, { _dono: r.user_id })); outrosOk = true;
+    lojaOutros = data.filter(r => r.dados && r.dados.tipo === 'loja').map(r => Object.assign({}, r.dados, { _dono: r.user_id }));
+    outros = data.filter(r => r.dados && r.dados.tipo !== 'album' && r.dados.tipo !== 'nomes' && r.dados.tipo !== 'loja').map(r => Object.assign(r.dados, { _dono: r.user_id })); outrosOk = true;
   }
   /* sincronização automática: ao abrir, ao gravar, ao voltar a internet/aba, a cada minuto; tenta de novo se falhar */
   let nuvem = 'ok', rodando = false, denovo = false, tentativas = 0, retryT = null;
@@ -144,7 +152,8 @@
     if (sand) return true; // entrou no modo de teste no meio da sincronização: não mistura o progresso real com as estrelas de mentira
     if (error) { status = 'Não consegui sincronizar: ' + error.message; return; }
     const albR = (data.find(r => r.dados && r.dados.tipo === 'album') || {}).dados;
-    pegaNomes(data); data = data.filter(r => !(r.dados && (r.dados.tipo === 'album' || r.dados.tipo === 'nomes')));
+    const lojaR = (data.find(r => r.dados && r.dados.tipo === 'loja') || {}).dados;
+    pegaNomes(data); data = data.filter(r => !(r.dados && (r.dados.tipo === 'album' || r.dados.tipo === 'nomes' || r.dados.tipo === 'loja')));
     const remoto = new Map(data.filter(r => r.dados).map(r => [r.id, r.dados]));
     sessoes = sessoes.filter(s => s && s.id); // nada vazio na lista (um item vazio travava a sincronização inteira)
     remoto.forEach((d, id) => { const i = sessoes.findIndex(s => s.id === id); if (i < 0) sessoes.push(d); else if (d.updated > sessoes[i].updated && sessoes[i] !== S) sessoes[i] = d; });
@@ -167,16 +176,21 @@
       if (local && local.mig && !albR && !albOutros.length) novo.mig = 1;
       if (!albR && novo.mig) novo = migraAlb(novo); // primeira vez desta conta: o que ele já tinha entra colado
       delete novo.mig;
-      const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col, albR.raras || [], albR.abertos, albR.ab2, albR.leg, albR.base, albR.gasto, albR.comprados, albR.premios || []]) !== JSON.stringify([novo.tem, novo.col, novo.raras || [], novo.abertos, novo.ab2, novo.leg, novo.base, novo.gasto, novo.comprados, novo.premios || []]);
+      const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col, albR.raras || [], albR.abertos, albR.ab2, albR.leg, albR.base, albR.gasto, albR.comprados, albR.premios || [], (albR.compras || []).length, albR.desejo || null]) !== JSON.stringify([novo.tem, novo.col, novo.raras || [], novo.abertos, novo.ab2, novo.leg, novo.base, novo.gasto, novo.comprados, novo.premios || [], (novo.compras || []).length, novo.desejo || null]);
       alb = novo; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {}
       if (mudou) { const r = await sb.from('aulas_sessoes').upsert({ id: user.id, user_id: user.id, dados: alb, updated_at: new Date(Number(alb.updated) || Date.now()).toISOString() }); if (r.error) { status = 'Não consegui salvar o álbum: ' + r.error.message; return; } }
     } catch (e) { status = 'Não consegui juntar o álbum: ' + (e.message || e); if (albR) { alb = normAlb(albR); try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e2) {} } } // fica com o álbum da nuvem, que tem o saldo certo
+    /* itens do Mercadinho desta conta: junta o do aparelho com o da nuvem (o mais novo de cada item vale) */
+    try {
+      const lj = juntaLoja(lojaMeu || loadLoja(), lojaR); lojaMeu = lj; try { localStorage.setItem(KEYL(), JSON.stringify(lj)); } catch (e) {}
+      if (lj.itens.length && (!lojaR || JSON.stringify(lojaR.itens) !== JSON.stringify(lj.itens))) { const r = await sb.from('aulas_sessoes').upsert({ id: lojaIdDe(user.id), user_id: user.id, dados: lj, updated_at: new Date().toISOString() }); if (r.error) falhas.push(r.error.message); }
+    } catch (e) { falhas.push('itens do Mercadinho: ' + (e.message || e)); }
     if (!albPronto) { albPronto = true; if (window.__albEspera) { const f = window.__albEspera; window.__albEspera = null; f(); } }
     if (!falhas.length) status = 'Salvo na nuvem'; persist(); return !falhas.length;
   }
   /* troca de conta: carrega a lista dessa pessoa (e adota o que foi feito sem conta neste aparelho) */
   function usar(u) {
-    user = u || null; KEY = user ? KEY0 + '.' + user.id : KEY0; sessoes = load(); alb = null; albPronto = !u; albOutros = []; outros = []; outrosOk = false; admin = false; verTodos = true;
+    user = u || null; KEY = user ? KEY0 + '.' + user.id : KEY0; sessoes = load(); alb = null; albPronto = !u; albOutros = []; lojaMeu = loadLoja(); lojaOutros = []; outros = []; outrosOk = false; admin = false; verTodos = true;
     quemFaz = null; meuNome = ''; membro = false; negado = false; soTeste = false;
     ident = user ? sb.from('aulas_pessoas').select('nome,admin,so_teste').eq('user_id', user.id).maybeSingle().then(r => { if (r.data) { membro = true; admin = !!r.data.admin; soTeste = !!r.data.so_teste && !admin; meuNome = r.data.nome; } else if (!r.error) negado = true; }, () => {}) : Promise.resolve();
     if (user) {
@@ -652,7 +666,23 @@
   /* na prova, as estrelas da prova só entram no fim (o número subindo contaria se ele acertou) */
   const saldoVer = () => !S || !S.pg ? saldo() : S.teste ? saldo() + (S.modo === 'prova' ? 0 : estrelasDe(S)) : S.modo === 'prova' && !S.fim ? Math.max(0, saldo() - estrelasDe(S)) : saldo();
   const paraAbrir = () => { if ((user && !albPronto) || soTeste) return 0; const a = figs(); return a.leg == null ? 0 : Math.max(0, (a.comprados || 0) - ((a.ab2 || 0) - a.leg)); };
-  const PRECO1 = 10, PRECO3 = 20, PRECO_ESP = 35, PRECO_FILME = 150, FILME_SHADOW = 'filme-shadow', PRECO_MUSICA = 30;
+  const PRECO1 = 10, PRECO3 = 20, PRECO_ESP = 35;
+  /* prêmios do Mercadinho (Tulio, 19/12): os dois primeiros vêm de fábrica, para todos; os adultos cadastram os outros na Área do adulto.
+     O Tulio (administrador) escolhe "Para todos" ou "Só para mim"; os outros adultos cadastram só para eles (aparece quando o Rafa está na conta deles). */
+  const ITENS_BASE = [
+    { id: 'filme-shadow', nome: 'Assistir filme do Shadow', img: 'loja/bilhete-shadow.webp', preco: 150, val: 'uma', quem: 'todos', dono: 'base', donoNome: 'Tulio', upd: 0, frase: 'Uhuu! O bilhete do filme do Shadow é seu! Chame um adulto para assistir!' },
+    { id: 'musica', nome: 'Escutar música', img: 'loja/escutar-musica.webp', preco: 30, val: 'sempre', quem: 'todos', dono: 'base', donoNome: 'Tulio', upd: 0, frase: 'Oba! Hora da música! Chame um adulto para colocar sua música!' }];
+  /* ícones para os adultos escolherem (Magnific, 19/12, no estilo do bilhete do Shadow): ficam em loja/icones/ */
+  const ICONES_LOJA = { ingresso: 'Cinema', tv: 'TV', 'musica-carro': 'Música no carro', descanso: 'Descanso', ipad: 'iPad', switch: 'Videogame', controle: 'Controle', parque: 'Parque', feliz: 'Carinha feliz', estrela: 'Estrela', sorvete: 'Sorvete', lanche: 'Lanchinho', presente: 'Presente' };
+  const icItem = it => it.img || (ICONES_LOJA[it.ic] ? 'loja/icones/' + it.ic + '.webp' : '');
+  /* registro de compras (Tulio, 19/12): tudo o que o Rafa compra no Mercadinho, com data, para a Área administrativa */
+  /* item do desejo (Tulio, 19/12): ele escolhe um item no Mercadinho e o robô aparece nas questões dizendo quanto falta */
+  const desejoAtual = () => { const d = figs().desejo; if (!d || !d.id) return null; const it = itensVisiveis().find(x => x.id === d.id); return it || null; };
+  const anotaCompra = (a, x) => { a.compras = (a.compras || []).concat(Object.assign({ id: uid(), em: Date.now(), conta: nomeUser() }, x)); };
+  const VALIDADE = { uma: 'Só uma vez', hoje: 'Só hoje', sempre: 'Sempre' };
+  const catalogoLoja = () => { const m = new Map(); ITENS_BASE.forEach(it => m.set(it.id, it)); [lojaMeu || loadLoja(), ...lojaOutros].forEach(r => ((r || {}).itens || []).forEach(it => { const x = m.get(it.id); if (!x || (it.upd || 0) >= (x.upd || 0)) m.set(it.id, Object.assign({}, x && x.dono === 'base' ? { frase: x.frase } : {}, it, { _reg: r._dono || (user ? user.id : '') })); })); return [...m.values()].filter(it => !it.fora); };
+  const premioComprado = id => (figs().premios || []).some(p => p.id === id || p.item === id);
+  const itensVisiveis = () => catalogoLoja().filter(it => (it.quem === 'todos' || !user || it.dono === user.id) && (it.val !== 'hoje' || it.dia === hojeISO()) && !(it.val === 'uma' && premioComprado(it.id)));
   /* figurinha especial comprada (Tulio, 17/12): ele escolhe uma figurinha colada (com fundo transparente) e ela ganha o efeito que ainda não tem */
   const ORDEM_ESP = ['holo', 'ouro', 'prata'];
   const tipoEsp = i => ORDEM_ESP.find(t => !raras().some(r => MASCOTES.idx(r.id) === i && r.t === t));
@@ -1015,58 +1045,43 @@
       const s = saldo(), falta = Math.max(0, PRECO_ESP - s), el1 = elegiveisEsp(), pode = !falta && el1.length && lojaPronta();
       const c = el('div', 'lj-item lj-item-esp' + (pode ? ' pode' : ''));
       const txt = !el1.length ? 'Cole figurinhas no álbum primeiro' : falta ? faltamE(falta) : 'Dá para comprar!';
-      const amostra = el1.length ? `<div class="lj-esp-fig mascote rara holo">${comFx(el1[0], 'holo')}</div>` : '<div class="lj-esp-fig">✨</div>';
+      const amostra = '<img class="lj-bilhete" src="loja/icones/figurinha-especial.webp" alt="Figurinha especial" draggable="false">'; /* ícone novo (Tulio, 19/12) */
       c.innerHTML = `<span class="lj-etq esp">ESPECIAL</span><div class="lj-esp-l">${amostra}</div><div class="lj-esp-r"><b class="lj-nome">Figurinha especial</b><span class="lj-sub">Você escolhe qual</span><div class="lj-preco">${MOEDA}<b>${PRECO_ESP}</b></div><div class="lj-falta" data-tip="${esc(txt)}"><i style="width:${Math.min(100, s / PRECO_ESP * 100)}%"></i></div><span class="lj-ftxt">${txt}</span></div>`;
       c.querySelector('.lj-esp-r').appendChild(btn('Comprar', () => compraEsp(c), pode ? 'pri lj-compra' : 'lj-compra nao', 'Comprar: escolha uma figurinha sua para virar especial, por 35 estrelas'));
       return c;
     };
     itens.append(itemEsp());
-    /* prêmio único (Tulio, 19/12): "Assistir filme do Shadow", 150 estrelas, vale uma vez e some depois de comprado */
-    const itemFilme = () => {
-      if ((figs().premios || []).some(p => p.id === FILME_SHADOW)) return null;
-      const s = saldo(), falta = Math.max(0, PRECO_FILME - s), pode = !falta && lojaPronta();
+    /* prêmios (filme, música e os que os adultos cadastram): "Só uma vez" some depois de comprado, "Só hoje" vale no dia, "Sempre" pode comprar de novo */
+    const itemPremio = it => {
+      const s = saldo(), falta = Math.max(0, it.preco - s), pode = !falta && lojaPronta();
       const c = el('div', 'lj-item lj-item-esp lj-item-filme' + (pode ? ' pode' : ''));
-      const txt = falta ? faltamE(falta) : 'Dá para comprar!';
-      c.innerHTML = `<span class="lj-etq esp">SÓ UMA VEZ</span><div class="lj-esp-l"><img class="lj-bilhete" src="loja/bilhete-shadow.webp" alt="Bilhete de cinema do Shadow" draggable="false"></div><div class="lj-esp-r"><b class="lj-nome">Assistir filme do Shadow</b><span class="lj-sub">Vale uma vez</span><div class="lj-preco">${MOEDA}<b>${PRECO_FILME}</b></div><div class="lj-falta" data-tip="${esc(txt)}"><i style="width:${Math.min(100, s / PRECO_FILME * 100)}%"></i></div><span class="lj-ftxt">${txt}</span></div>`;
-      c.querySelector('.lj-esp-r').appendChild(btn('Comprar', () => compraFilme(c), pode ? 'pri lj-compra' : 'lj-compra nao', 'Comprar o bilhete do filme do Shadow por 150 estrelas. Vale uma vez'));
+      const txt = falta ? faltamE(falta) : 'Dá para comprar!', etq = it.val === 'uma' ? 'SÓ UMA VEZ' : it.val === 'hoje' ? 'SÓ HOJE' : '';
+      const fig = icItem(it) ? `<img class="lj-bilhete" src="${esc(icItem(it))}" alt="${esc(it.nome)}" draggable="false">` : `<div class="lj-emoji" aria-hidden="true">${esc(it.ic || '🎁')}</div>`;
+      c.innerHTML = `${etq ? `<span class="lj-etq esp">${etq}</span>` : ''}<div class="lj-esp-l">${fig}</div><div class="lj-esp-r"><b class="lj-nome">${esc(it.nome)}</b><span class="lj-sub">${it.val === 'uma' ? 'Vale uma vez' : it.val === 'hoje' ? 'Só hoje' : 'Pode comprar mais de uma vez'}</span><div class="lj-preco">${MOEDA}<b>${it.preco}</b></div><div class="lj-falta" data-tip="${esc(txt)}"><i style="width:${Math.min(100, s / it.preco * 100)}%"></i></div><span class="lj-ftxt">${txt}</span></div>`;
+      c.querySelector('.lj-esp-r').appendChild(btn('Comprar', () => compraPremio(it, c), pode ? 'pri lj-compra' : 'lj-compra nao', `Comprar ${it.nome} por ${it.preco} estrelas${it.val === 'uma' ? '. Vale uma vez' : it.val === 'hoje' ? '. Só hoje' : ''}`));
+      const ehDesejo = (figs().desejo || {}).id === it.id; if (ehDesejo) c.classList.add('desejo');
+      c.querySelector('.lj-esp-r').appendChild(btn(ehDesejo ? '⭐ Meu desejo' : '☆ Quero este', () => {
+        const a = figs(); if (ehDesejo) { a.desejo = { id: null, em: Date.now() }; salvaAlb(); loja(voltar, true); return; }
+        a.desejo = { id: it.id, em: Date.now(), falta: Math.max(0, it.preco - saldo()) }; salvaAlb(); loja(voltar, true);
+        setTimeout(() => diz(saldo() >= it.preco ? `Você já pode comprar ${it.nome}!` : `Boa escolha! Faltam ${it.preco - saldo()} estrelas para ${it.nome}. Eu te aviso nas tarefas!`, null, 'animado'), 200);
+      }, 'sm lj-desejo' + (ehDesejo ? ' on' : ''), ehDesejo ? 'Este é o item que você quer. Toque para tirar' : 'Escolher este item como o seu desejo: o robô avisa nas tarefas quanto falta'));
       return c;
     };
-    const cFilme = itemFilme(); if (cFilme) itens.append(cFilme);
-    /* prêmio de várias vezes (Tulio, 19/12): "Escutar música", 30 estrelas (era 50) */
-    const itemMusica = () => {
-      const s = saldo(), falta = Math.max(0, PRECO_MUSICA - s), pode = !falta && lojaPronta();
-      const c = el('div', 'lj-item lj-item-esp lj-item-filme' + (pode ? ' pode' : ''));
-      const txt = falta ? faltamE(falta) : 'Dá para comprar!';
-      c.innerHTML = `<div class="lj-esp-l"><img class="lj-bilhete" src="loja/escutar-musica.webp" alt="Fone de ouvido com notas musicais" draggable="false"></div><div class="lj-esp-r"><b class="lj-nome">Escutar música</b><span class="lj-sub">Pode comprar mais de uma vez</span><div class="lj-preco">${MOEDA}<b>${PRECO_MUSICA}</b></div><div class="lj-falta" data-tip="${esc(txt)}"><i style="width:${Math.min(100, s / PRECO_MUSICA * 100)}%"></i></div><span class="lj-ftxt">${txt}</span></div>`;
-      c.querySelector('.lj-esp-r').appendChild(btn('Comprar', () => compraMusica(c), pode ? 'pri lj-compra' : 'lj-compra nao', 'Comprar um tempo de música por 30 estrelas'));
-      return c;
-    };
-    itens.append(itemMusica());
-    function compraMusica(card) {
+    const vis = itensVisiveis().sort((a, b) => (a.dono === 'base') - (b.dono === 'base') ? ((b.dono === 'base') - (a.dono === 'base')) : (a.criado || 0) - (b.criado || 0));
+    vis.forEach(it => itens.append(itemPremio(it)));
+    function compraPremio(it, card) {
       if (comprando) return;
       if (!lojaPronta()) return diz(soTeste ? 'Esta conta é só de teste. Aqui não dá para comprar.' : 'Espere um pouquinho, estou contando suas estrelas.');
-      if (saldo() < PRECO_MUSICA) { card.classList.remove('balanca'); void card.offsetWidth; card.classList.add('balanca'); return diz(FALA_ROBO.faltam); }
+      if (it.val === 'uma' && premioComprado(it.id)) return;
+      if (saldo() < it.preco) { card.classList.remove('balanca'); void card.offsetWidth; card.classList.add('balanca'); return diz(FALA_ROBO.faltam); }
       comprando = true;
-      const a = figs(); a.gasto = (a.gasto || 0) + PRECO_MUSICA; a.premios = (a.premios || []).concat({ id: 'musica-' + Date.now(), nome: 'Escutar música', preco: PRECO_MUSICA, em: Date.now(), conta: nomeUser() }); salvaAlb();
+      const a = figs(); a.gasto = (a.gasto || 0) + it.preco; a.premios = (a.premios || []).concat({ id: it.val === 'uma' ? it.id : it.id + '-' + Date.now(), item: it.id, nome: it.nome, preco: it.preco, em: Date.now(), conta: nomeUser(), ...(it.dono !== 'base' && it.donoNome ? { de: it.donoNome } : {}) }); anotaCompra(a, { o: 'premio', item: it.id, nome: it.nome, ic: icItem(it), preco: it.preco, ...(it.dono !== 'base' && it.donoNome ? { de: it.donoNome } : {}) }); salvaAlb();
       const sF = document.querySelector('.saldo.fixo');
-      voaMoedas(sF, card.querySelector('.lj-preco'), 6); somMoeda(); atualizaSaldo(sF);
+      voaMoedas(sF, card.querySelector('.lj-preco'), it.preco >= 100 ? 8 : 6); somMoeda(); atualizaSaldo(sF);
       card.classList.add('comprou'); pose('animado'); festaLuzes(cena); if (diverte()) explosaoDe(card.querySelector('.lj-esp-l'));
+      if ((a.desejo || {}).id === it.id) { a.desejo = { id: null, em: Date.now() }; salvaAlb(); }
       let foi = false; const volta = () => { if (foi) return; foi = true; comprando = false; loja(voltar, true); };
-      setTimeout(() => diz('Oba! Hora da música! Chame um adulto para colocar sua música!', () => setTimeout(volta, 1500), 'animado'), 700);
-      setTimeout(volta, 12000);
-    }
-    function compraFilme(card) {
-      if (comprando) return;
-      if (!lojaPronta()) return diz(soTeste ? 'Esta conta é só de teste. Aqui não dá para comprar.' : 'Espere um pouquinho, estou contando suas estrelas.');
-      if ((figs().premios || []).some(p => p.id === FILME_SHADOW)) return;
-      if (saldo() < PRECO_FILME) { card.classList.remove('balanca'); void card.offsetWidth; card.classList.add('balanca'); return diz(FALA_ROBO.faltam); }
-      comprando = true;
-      const a = figs(); a.gasto = (a.gasto || 0) + PRECO_FILME; a.premios = (a.premios || []).concat({ id: FILME_SHADOW, nome: 'Assistir filme do Shadow', preco: PRECO_FILME, em: Date.now(), conta: nomeUser() }); salvaAlb();
-      const sF = document.querySelector('.saldo.fixo');
-      voaMoedas(sF, card.querySelector('.lj-preco'), 8); somMoeda(); atualizaSaldo(sF);
-      card.classList.add('comprou'); pose('animado'); festaLuzes(cena); if (diverte()) explosaoDe(card.querySelector('.lj-esp-l'));
-      let foi = false; const volta = () => { if (foi) return; foi = true; comprando = false; loja(voltar, true); };
-      setTimeout(() => diz('Uhuu! O bilhete do filme do Shadow é seu! Chame um adulto para assistir!', () => setTimeout(volta, 1500), 'animado'), 700);
+      setTimeout(() => diz(it.frase || `Oba! ${it.nome} é seu! Chame um adulto!`, () => setTimeout(volta, 1500), 'animado'), 700);
       setTimeout(volta, 12000); /* segurança, se a voz não terminar */
     }
     function compraEsp(card) {
@@ -1078,7 +1093,7 @@
       escolheEsp(i => {
         if (saldo() < PRECO_ESP) return diz(FALA_ROBO.faltam);
         comprando = true;
-        const a = figs(), t = tipoEsp(i); a.gasto = (a.gasto || 0) + PRECO_ESP; a.raras = a.raras || []; a.raras.push({ id: MASCOTES.id(i), t, n: a.raras.length, comprada: 1 }); salvaAlb();
+        const a = figs(), t = tipoEsp(i); a.gasto = (a.gasto || 0) + PRECO_ESP; a.raras = a.raras || []; a.raras.push({ id: MASCOTES.id(i), t, n: a.raras.length, comprada: 1 }); anotaCompra(a, { o: 'especial', nome: 'Figurinha especial (' + MASCOTES.id(i) + ', ' + t + ')', ic: 'loja/icones/figurinha-especial.webp', preco: PRECO_ESP }); salvaAlb();
         somMoeda(); atualizaSaldo(document.querySelector('.saldo.fixo')); pose('animado'); festaLuzes(cena);
         transforma(i, t, irAlbum => { lojaAberta = null; if (irAlbum) album(() => loja(voltar, true)); else loja(voltar, true); });
       });
@@ -1090,7 +1105,7 @@
       if (livres < qtd) return diz(livres ? 'Faltam poucas figurinhas no seu álbum. Leve o pacotinho de um!' : 'Você já tem todas as figurinhas! Parabéns!', null, 'animado');
       if (saldo() < preco) { card.classList.remove('balanca'); void card.offsetWidth; card.classList.add('balanca'); return diz(FALA_ROBO.faltam); }
       comprando = true;
-      const a = figs(); a.gasto = (a.gasto || 0) + preco; a.comprados = (a.comprados || 0) + qtd; salvaAlb();
+      const a = figs(); a.gasto = (a.gasto || 0) + preco; a.comprados = (a.comprados || 0) + qtd; anotaCompra(a, { o: 'pacote', nome: qtd > 1 ? qtd + ' pacotinhos (promoção)' : '1 pacotinho', ic: 'loja/pacote-' + qtd + '.webp', preco, qtd }); salvaAlb();
       const sF = document.querySelector('.saldo.fixo');
       /* compra (Tulio, 17/12): as estrelas-moeda saem do saldo e vão para o preço, o robô comemora
          e o pacotinho sai da mão dele, cresce e brilha no meio da tela; depois ele abre o pacotinho */
@@ -1110,7 +1125,30 @@
     lojaAberta = { el: l, deitada, voltar };
     if (girou) return; /* só girou a tela: não cumprimenta de novo */
     const s0 = saldo(), livres = MASCOTES.total - temN();
+    /* itens novos (Tulio, 19/12): quando um adulto cadastra um item, o robô avisa na próxima visita */
+    const KV = 'aulas.lojaVista' + (user ? '.' + user.id : ''), vista = Number(localStorage.getItem(KV) || 0), novos = vis.filter(it => it.dono !== 'base' && (it.criado || 0) > vista);
+    try { localStorage.setItem(KV, String(Date.now())); } catch (e) {}
+    if (novos.length) { setTimeout(() => { if (!robo.isConnected) return; diz(novos.length === 1 ? `Olá! Hoje temos um item novo: ${novos[0].nome}!` : 'Olá! Hoje temos itens novos!', null, 'animado'); }, 450); return; }
     setTimeout(() => { if (!robo.isConnected) return; diz(FALA_ROBO.ola, () => { if (robo.isConnected && lojaPronta() && livres >= 3 && s0 < PRECO3) setTimeout(() => { if (robo.isConnected && vez === 1) diz(FALA_ROBO.preco); }, 400); }); }, 450);
+  }
+  /* robô do desejo nas questões (Tulio, 19/12): aparece de vez em quando (a cada 10 estrelas a menos, ou quando já dá para comprar),
+     diz quanto falta e lembra de tentar não errar; a barrinha mostra quanto ele já juntou */
+  function roboDesejo(depois) {
+    const it = (S && !S.teste && !sand) ? desejoAtual() : null; if (!it) return depois();
+    const a = figs(), falta = Math.max(0, it.preco - saldo()), ult = a.desejo.avisou;
+    const marco = falta === 0 ? 0 : Math.ceil(falta / 10) * 10;
+    if (ult != null && (falta === 0 ? ult === 0 : marco >= ult)) return depois();
+    a.desejo.avisou = marco; salvaAlb();
+    const txt = falta === 0 ? `Uhuu! Você já tem estrelas para ${it.nome}! Quando terminar, passe no Mercadinho!` : `Eita! Agora faltam só ${falta} ${falta === 1 ? 'estrela' : 'estrelas'} para ${it.nome}! Tente não errar para ganhar mais estrelas!`;
+    const pct = Math.min(100, Math.round(saldo() / it.preco * 100)), ic = icItem(it);
+    const w = el('div', 'robo-desejo', `<img class="rd-robo" src="${ROBO.falando}" alt="Robô do Mercadinho" draggable="false"><div class="rd-balao"><div class="rd-txt">${esc(txt)}</div><div class="rd-meta">${ic ? `<img src="${esc(ic)}" alt="">` : ''}<div class="rd-barra"><i style="width:${pct}%"></i></div><b>${Math.min(saldo(), it.preco)}/${it.preco}</b></div></div>`);
+    document.body.appendChild(w);
+    let foi = false; const fim = () => { if (foi) return; foi = true; w.classList.add('sai'); setTimeout(() => { w.remove(); depois(); }, 300); };
+    w.onclick = fim;
+    const img = w.querySelector('.rd-robo'); let ab = true; const boca = setInterval(() => { if (!img.isConnected) return clearInterval(boca); ab = !ab; img.src = ab ? ROBO.falando : ROBO.calado; }, 190);
+    if (cfg.calmo) { clearInterval(boca); img.src = ROBO.feliz; setTimeout(fim, 3500); }
+    else falaRobo(txt, () => { clearInterval(boca); img.src = ROBO.feliz; setTimeout(fim, 900); });
+    setTimeout(() => { clearInterval(boca); fim(); }, 11000); /* segurança */
   }
   /* tilintar das especiais: arpejo subindo (holo tem mais notas) */
   function somEspecial(t) { const ns = t === 'holo' ? [72, 76, 79, 84, 88, 91] : t === 'ouro' ? [72, 76, 79, 84] : [74, 79, 83]; ns.forEach((n, k) => tom(n, k * .07, .35, 'triangle', .09)); }
@@ -1637,7 +1675,7 @@
       const okB = nav.querySelector('.btn.ok'); if (okB) okB.classList.add('amarelo');
       saldoA.classList.add('recebe'); voaMoedas(okB, saldoA, vale, () => { atualizaSaldo(saldoA); setTimeout(() => saldoA.classList.remove('recebe'), 500); });
       poeTermo(termo, S.seq, !!S.dobro && !combo);
-      const segue = () => abrePacotes(() => ir(i + 1));
+      const segue = () => roboDesejo(() => abrePacotes(() => ir(i + 1)));
       festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => { if (!combo) return segue(); wrap.querySelectorAll('.festa').forEach(f => f.remove()); termoCentro(termo, () => festaX2(wrap, segue)); }); };
     const errou = (e, v) => {
       const tinha = S.seq || 0, quente = !!S.dobro && !prova;
@@ -2190,7 +2228,7 @@
   }
   function areaAdmin() {
     if (!(sb && user && admin)) return adulto();
-    paginaAdt(topoVolta(adulto), el('h1', 'adt', 'Área administrativa'), el('div', 'leg', 'Só você vê esta área.'), sand ? btn('🧪 Sair do modo de teste', saiSand, 'big pri') : btn('🧪 Modo de teste<small>Usa o app como o Rafa, com 100 estrelas de mentira. Nada conta para ele.</small>', entraSand, 'big sand-btn', 'Testar o app sem mexer no progresso do Rafa'), painelPessoas(), painelTestes(), painelVisitas(), btn('← Área do adulto', adulto));
+    paginaAdt(topoVolta(adulto), el('h1', 'adt', 'Área administrativa'), el('div', 'leg', 'Só você vê esta área.'), sand ? btn('🧪 Sair do modo de teste', saiSand, 'big pri') : btn('🧪 Modo de teste<small>Usa o app como o Rafa, com 100 estrelas de mentira. Nada conta para ele.</small>', entraSand, 'big sand-btn', 'Testar o app sem mexer no progresso do Rafa'), painelComprasLoja(), painelPessoas(), painelTestes(), painelVisitas(), btn('← Área do adulto', adulto));
   }
   function painelSugestoes() {
     const corpo = el('div', 'sug-lista', '<div class="leg">Carregando...</div>');
@@ -2280,8 +2318,103 @@
     const login = el('div', 'panel');
     if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
     if (user) login.lastChild.append(btn('Sair da conta', async () => { persist(); await visTermina(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
-    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), sb && user && admin ? btn('🛡 Área administrativa', areaAdmin, 'btn-admin', 'Contas, senhas, testes e visitas: só você vê') : null, quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, (figs().premios || []).length ? secao('g-premios', '🎟️ Prêmios do Mercadinho', 'O que o Rafa comprou no Mercadinho para fazer com um adulto (filme, música).', el('ul', 'parados', figs().premios.map(p => `<li><b>${esc(p.nome)}</b>: ${p.preco} estrelas, comprado em ${new Date(p.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.</li>`).join(''))) : null, painelParados(lista), materiaBloco('mat', '🔢 Matemática'), materiaBloco('por', '🔤 Português'), materiaBloco('cal', '✏️ Caligrafia'),
+    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), sb && user && admin ? btn('🛡 Área administrativa', areaAdmin, 'btn-admin', 'Contas, senhas, testes e visitas: só você vê') : null, quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, painelItensLoja(), (figs().premios || []).length ? secao('g-premios', '🎟️ Prêmios do Mercadinho', 'O que o Rafa comprou no Mercadinho para fazer com um adulto.', el('ul', 'parados', figs().premios.map(p => `<li><b>${esc(p.nome)}</b>${p.de ? ` (item de ${esc(p.de)})` : ''}: ${p.preco} estrelas, comprado em ${new Date(p.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.</li>`).join(''))) : null, painelParados(lista), materiaBloco('mat', '🔢 Matemática'), materiaBloco('por', '🔤 Português'), materiaBloco('cal', '✏️ Caligrafia'),
       sb && user ? painelAtividades() : null, sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
+  }
+  /* itens do Mercadinho (Tulio, 19/12): cada adulto cadastra os seus; o Tulio vê todos, com o nome de quem cadastrou */
+  function gravaItemLoja(it) {
+    it.upd = Date.now();
+    const meu = !user || it.dono === 'base' || it.dono === user.id || !it._reg || it._reg === user.id;
+    const limpo = Object.assign({}, it); delete limpo._reg;
+    if (meu) {
+      lojaMeu = juntaLoja(lojaMeu || loadLoja(), { itens: [limpo] }); lojaMeu.updated = Date.now();
+      try { localStorage.setItem(KEYL(), JSON.stringify(lojaMeu)); } catch (e) {}
+      if (user) { nuvem = 'pend'; atualizaNuvem(); clearTimeout(pushT); pushT = setTimeout(sync, 600); }
+      return;
+    }
+    /* item de outro adulto: só o administrador muda, gravando no registro dessa pessoa */
+    const r = lojaOutros.find(x => x._dono === it._reg); if (!r || !admin || !sb) return alert('Só quem cadastrou pode mudar este item.');
+    const novo = juntaLoja(r, { itens: [limpo] }); novo.updated = Date.now(); Object.assign(r, novo);
+    const d = Object.assign({}, novo); delete d._dono;
+    sb.from('aulas_sessoes').update({ dados: d, updated_at: new Date().toISOString() }).eq('id', lojaIdDe(it._reg)).then(x => { if (x.error) alert('Não consegui salvar na nuvem: ' + x.error.message); });
+  }
+  function painelItensLoja() {
+    const todos = catalogoLoja(), lista = admin || !user ? todos : todos.filter(it => it.dono === user.id);
+    const corpo = el('div', 'itens-cad');
+    if (!lista.length) corpo.appendChild(el('div', 'leg', 'Você ainda não cadastrou nenhum item.'));
+    lista.sort((a, b) => (b.criado || 0) - (a.criado || 0)).forEach(it => {
+      const quem = it.quem === 'todos' ? 'Para todos' : 'Só com ' + (it.dono === (user && user.id) ? 'você' : esc(it.donoNome || 'quem cadastrou'));
+      const venceu = it.val === 'hoje' && it.dia !== hojeISO(), usado = it.val === 'uma' && premioComprado(it.id);
+      const c = el('div', 'item-cad' + (venceu || usado ? ' apagado' : ''), `<div class="item-cad-ic">${icItem(it) ? `<img src="${esc(icItem(it))}" alt="" draggable="false">` : esc(it.ic || '🎁')}</div><div class="item-cad-txt"><b>${esc(it.nome)}</b><span>${it.preco} estrelas · ${VALIDADE[it.val] || 'Sempre'}${venceu ? ' (já passou)' : usado ? ' (já comprado)' : ''} · ${quem}${admin && it.dono !== 'base' && user && it.dono !== user.id ? ` · cadastrado por ${esc(it.donoNome || '?')}` : ''}</span></div>`);
+      const ac = el('div', 'linha');
+      ac.append(btn('✏️ Editar', () => cadastroItem(it), 'sm', 'Mudar nome, ícone, preço ou validade'), btn('Tirar', () => { if (!confirm(`Tirar "${it.nome}" do Mercadinho? O que o Rafa já comprou continua guardado.`)) return; it.fora = 1; gravaItemLoja(it); adulto(); }, 'sm danger', 'Tirar este item do Mercadinho'));
+      c.appendChild(ac); corpo.appendChild(c);
+    });
+    return secao('g-itens', '🛒 Itens do Mercadinho', admin ? 'Todos os itens, de todos os adultos. Você pode cadastrar para todos ou só para você.' : 'Seus itens aparecem no Mercadinho quando o Rafa está na sua conta.', btn('＋ Cadastrar item', () => cadastroItem(null), 'pri'), corpo);
+  }
+  /* relatório e histórico do Mercadinho (Tulio, 19/12): só na Área administrativa. Compras antigas: os prêmios já tinham data;
+     pacotinhos e figurinhas especiais de antes do registro entram só no total, sem data. */
+  function comprasLoja() {
+    const a = figs(), log = (a.compras || []).slice(), perto = (p, c) => c.o === 'premio' && (c.item === p.item || c.nome === p.nome) && Math.abs((c.em || 0) - (p.em || 0)) < 60000;
+    (a.premios || []).forEach(p => { if (!log.some(c => perto(p, c))) log.push({ id: p.id, o: 'premio', item: p.item || p.id, nome: p.nome, preco: p.preco, em: p.em, conta: p.conta, de: p.de, ic: (catalogoLoja().find(x => x.id === (p.item || p.id) || x.nome === p.nome) || {}).img || '' }); });
+    const pacLog = log.filter(c => c.o === 'pacote').reduce((n, c) => n + (c.qtd || 1), 0), espLog = log.filter(c => c.o === 'especial').length;
+    return { log: log.sort((x, y) => (y.em || 0) - (x.em || 0)), pacAntes: Math.max(0, (a.comprados || 0) - pacLog), espAntes: Math.max(0, (a.raras || []).filter(r => r.comprada).length - espLog), gasto: a.gasto || 0 };
+  }
+  function painelComprasLoja() {
+    const { log, pacAntes, espAntes, gasto } = comprasLoja(), dia = 864e5, quando = t => new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    const tipoN = { pacote: 'Pacotinhos de figurinha', especial: 'Figurinha especial', premio: 'Prêmios (filme, música e os cadastrados)' };
+    /* itens preferidos: o que mais comprou */
+    const pref = {}; log.forEach(c => { const k = c.o === 'pacote' ? 'Pacotinhos de figurinha' : c.o === 'especial' ? 'Figurinha especial' : c.nome; const x = pref[k] = pref[k] || { n: 0, est: 0, ic: c.ic, ult: 0, datas: [] }; x.n += c.o === 'pacote' ? (c.qtd || 1) : 1; x.est += c.preco || 0; if (c.em) { x.ult = Math.max(x.ult, c.em); x.datas.push(c.em); } });
+    if (pacAntes) { const x = pref['Pacotinhos de figurinha'] = pref['Pacotinhos de figurinha'] || { n: 0, est: 0, ic: 'loja/pacote-1.webp', ult: 0, datas: [] }; x.n += pacAntes; x.antes = pacAntes; }
+    if (espAntes) { const x = pref['Figurinha especial'] = pref['Figurinha especial'] || { n: 0, est: 0, ic: 'loja/icones/figurinha-especial.webp', ult: 0, datas: [] }; x.n += espAntes; x.est += espAntes * PRECO_ESP; x.antes = espAntes; }
+    const intervalo = ds => { const d = ds.slice().sort((a, b) => a - b); if (d.length < 2) return ''; let t = 0; for (let i = 1; i < d.length; i++) t += d[i] - d[i - 1]; const m = t / (d.length - 1) / dia; return m < 1 ? 'mais de uma vez por dia' : `a cada ${Math.round(m)} ${Math.round(m) === 1 ? 'dia' : 'dias'}`; };
+    const prefL = Object.entries(pref).sort((x, y) => y[1].n - x[1].n);
+    /* por tipo */
+    const tipo = {}; log.forEach(c => { tipo[c.o] = (tipo[c.o] || 0) + (c.preco || 0); });
+    /* por semana: últimas 6 semanas */
+    const hoje0 = new Date(); hoje0.setHours(0, 0, 0, 0); const ini = hoje0.getTime() - ((hoje0.getDay() + 6) % 7) * dia;
+    const sem = Array.from({ length: 6 }, (_, k) => { const de = ini - k * 7 * dia, ate = de + 7 * dia; return { de, est: log.filter(c => c.em >= de && c.em < ate).reduce((n, c) => n + (c.preco || 0), 0), n: log.filter(c => c.em >= de && c.em < ate).length }; }).reverse();
+    const maxS = Math.max(1, ...sem.map(x => x.est));
+    const rel = el('div', 'rel-loja', `<div class="kpis">${[[gasto, 'estrelas gastas no total'], [saldo(), 'estrelas guardadas agora'], [log.length + pacAntes + espAntes, 'compras'], [log.filter(c => c.em > Date.now() - 30 * dia).reduce((n, c) => n + (c.preco || 0), 0), 'estrelas gastas nos últimos 30 dias']].map(([v, r]) => `<div class="kpi"><b>${v}</b><span>${r}</span></div>`).join('')}</div>
+      <h3>Itens preferidos</h3><div class="tabela"><table><tr><th>Item</th><th class="r">Vezes</th><th class="r">Estrelas</th><th>Ritmo</th><th>Última</th></tr>${prefL.map(([k, x]) => `<tr><td>${x.ic ? `<img class="mini-ic" src="${esc(x.ic)}" alt="">` : ''}<b>${esc(k)}</b></td><td class="r num">${x.n}</td><td class="r num"${x.antes ? ` data-tip="${x.antes} de antes do registro, sem data"` : ''}>${x.est}${x.antes && k.startsWith('Pacot') ? '+' : ''}</td><td>${esc(intervalo(x.datas)) || '<span class="leg">—</span>'}</td><td>${x.ult ? quando(x.ult) : '<span class="leg">sem data</span>'}</td></tr>`).join('') || '<tr><td colspan="5" class="leg">Ainda não há compras.</td></tr>'}</table></div>
+      <h3>Onde as estrelas vão</h3><ul class="parados">${Object.entries(tipo).sort((x, y) => y[1] - x[1]).map(([t, v]) => `<li><b>${esc(tipoN[t] || t)}</b>: ${v} estrelas${gasto ? ` (${Math.round(v / gasto * 100)}% do que já gastou)` : ''}</li>`).join('') || '<li>Ainda sem compras registradas com data.</li>'}${pacAntes || espAntes ? `<li class="leg">Antes do registro (19/12): ${pacAntes ? pacAntes + ' pacotinhos' : ''}${pacAntes && espAntes ? ' e ' : ''}${espAntes ? espAntes + ' figurinhas especiais' : ''}, sem data.</li>` : ''}</ul>
+      <h3>Estrelas gastas por semana</h3><div class="barras-sem">${sem.map(x => `<div class="bs" data-tip="Semana de ${new Date(x.de).toLocaleDateString('pt-BR')}: ${x.est} estrelas em ${x.n} ${x.n === 1 ? 'compra' : 'compras'}"><i style="height:${Math.round(x.est / maxS * 100)}%"></i><b>${x.est}</b><span>${new Date(x.de).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</span></div>`).join('')}</div>`);
+    const hist = el('div', 'tabela', `<table><tr><th>Quando</th><th>Item</th><th class="r">Estrelas</th><th>Conta</th></tr>${log.map(c => `<tr><td class="num">${c.em ? quando(c.em) : '—'}</td><td>${c.ic ? `<img class="mini-ic" src="${esc(c.ic)}" alt="">` : ''}${esc(c.nome || '')}${c.de ? ` <span class="leg">(item de ${esc(c.de)})</span>` : ''}</td><td class="r num">${c.preco || 0}</td><td>${esc(c.conta || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="leg">Ainda não há compras com data.</td></tr>'}</table>`);
+    return secao('g-loja-rel', '🛒 Mercadinho: o que o Rafa compra', 'O que ele mais compra e como gasta as estrelas, para saber o que motiva mais e ajustar os preços.', rel, el('h3', '', 'Histórico de compras (mais nova primeiro)'), hist);
+  }
+  function cadastroItem(orig, modelo) {
+    const it = orig ? Object.assign({}, orig) : modelo ? { id: uid(), nome: modelo.nome, ic: modelo.ic, img: modelo.img, preco: modelo.preco, val: modelo.val, quem: admin || !user ? (modelo.quem || 'todos') : 'eu' } : { id: uid(), nome: '', ic: 'feliz', preco: 20, val: 'sempre', quem: admin || !user ? 'todos' : 'eu' };
+    if (!it.img) delete it.img;
+    const nome = el('input', 'input'); nome.placeholder = 'Ex.: 10 minutos de TV'; nome.value = it.nome || ''; nome.maxLength = 40; nome.setAttribute('aria-label', 'Nome do item');
+    const preco = el('input', 'input'); preco.type = 'number'; preco.min = 1; preco.max = 999; preco.inputMode = 'numeric'; preco.value = it.preco || ''; preco.setAttribute('aria-label', 'Preço em estrelas');
+    const grade = el('div', 'ic-grade'), marca = () => grade.querySelectorAll('button').forEach(b => b.classList.toggle('on', it.img ? b.dataset.img === '1' : b.dataset.ic === it.ic));
+    const imgOrig = it.img; if (imgOrig) { const b = btn(`<img src="${esc(imgOrig)}" alt="">`, () => { it.img = imgOrig; marca(); }, 'ic-op', 'Imagem atual'); b.dataset.img = '1'; grade.appendChild(b); }
+    Object.entries(ICONES_LOJA).forEach(([ic, nm]) => { const b = btn(`<img src="loja/icones/${ic}.webp" alt="" draggable="false">`, () => { it.ic = ic; delete it.img; marca(); }, 'ic-op', nm); b.dataset.ic = ic; grade.appendChild(b); });
+    const pilulas = (op, k) => { const w = el('div', 'pilulas-esc'); const m = () => w.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === it[k])); Object.entries(op).forEach(([v, r]) => { const b = btn(r, () => { it[k] = v; m(); }, 'pil-op'); b.dataset.v = v; w.appendChild(b); }); setTimeout(m); return w; };
+    const campo = (rot, x) => { const w = el('label', 'campo-cad'); w.append(el('span', '', rot), x); return w; };
+    const salvar = () => {
+      const n = nome.value.trim(), pr = Math.round(Number(preco.value));
+      if (!n) { nome.focus(); return alert('Escreva o nome do item.'); }
+      if (!(pr >= 1)) { preco.focus(); return alert('Escreva o preço em estrelas (1 ou mais).'); }
+      Object.assign(it, { nome: n, preco: pr });
+      if (!orig || orig.dono === 'base' && !it.criado) { it.criado = it.criado || Date.now(); }
+      if (!orig) { it.dono = user ? user.id : 'local'; it.donoNome = nomeUser() || 'Adulto'; }
+      if (!admin && user) it.quem = 'eu';
+      if (it.val === 'hoje' && (!orig || orig.val !== 'hoje' || orig.dia !== hojeISO())) it.dia = hojeISO();
+      if (it.val !== 'hoje') delete it.dia;
+      gravaItemLoja(it); adulto();
+    };
+    /* modelos (Tulio, 19/12): os últimos itens que esta pessoa já cadastrou, para não começar do zero */
+    const meus = [lojaMeu || loadLoja()].flatMap(r => r.itens || []).concat(admin || !user ? ITENS_BASE : []).filter(x => !user || x.dono === 'base' || x.dono === user.id).sort((a, b) => (b.criado || 0) - (a.criado || 0));
+    const vistosM = new Set(), mods = meus.filter(x => { const k = (x.nome || '').toLowerCase(); if (!k || vistosM.has(k)) return false; vistosM.add(k); return true; }).slice(0, 8);
+    const modelos = !orig && mods.length ? el('div', 'panel modelos-cad', '<div class="leg">Começar de um item que você já cadastrou:</div>') : null;
+    if (modelos) { const w = el('div', 'pilulas-esc'); mods.forEach(m => w.appendChild(btn(`${icItem(m) ? `<img class="mini-ic" src="${esc(icItem(m))}" alt="">` : ''}${esc(m.nome)} · ${m.preco}`, () => cadastroItem(null, m), 'pil-op', `Preenche com ${m.nome}: ${m.preco} estrelas, ${VALIDADE[m.val] || 'Sempre'}. Depois é só ajustar`))); modelos.appendChild(w); }
+    paginaAdt(topoVolta(adulto), el('h1', 'adt', orig ? 'Editar item do Mercadinho' : 'Novo item do Mercadinho'), modelos,
+      el('div', 'panel cad-item', ''), btn('Salvar', salvar, 'big pri'), btn('Cancelar', adulto, 'big'));
+    const pn = document.querySelector('.cad-item');
+    pn.append(campo('Nome', nome), campo('Ícone', grade), campo('Preço (estrelas)', preco), campo('Vale', pilulas(VALIDADE, 'val')),
+      admin || !user ? campo('Para quem', pilulas({ todos: 'Para todos', eu: 'Só para mim' }, 'quem')) : el('div', 'leg', 'Este item aparece no Mercadinho quando o Rafa está na sua conta.'));
+    marca();
   }
   /* impressão em preto e branco de uma tarefa inteira */
   function imprimir(t) {

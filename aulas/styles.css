@@ -1407,3 +1407,46 @@ body.calmo .lj-ceu{display:none}
 .hq.retrato .hq-lado .letras-op{width:100%;gap:8px}
 .hq.retrato .hq-lado .letras-op .card{min-width:0;flex:1 1 0;padding:6px}
 @media(orientation:portrait){.letras-op{flex-wrap:nowrap;width:100%;gap:10px}.letras-op .card{min-width:0;flex:1 1 0;max-width:130px;padding:6px}.letras-op .apaga-letra .ic-apaga{width:44px;height:44px}}
+/* ---- Mercadinho: itens cadastrados pelos adultos, desejo e relatório (Tulio, 19/12) ---- */
+.lj-emoji{font-size:96px;line-height:1;text-align:center}
+.lj-item.desejo{outline:4px solid #FFD23F;outline-offset:3px}
+.lj-desejo{margin-top:6px;align-self:flex-start}
+.lj-desejo.on{background:#FFD23F;color:#161616;border-color:#161616}
+.itens-cad{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.item-cad{display:flex;align-items:center;gap:14px;background:#fff;border-radius:20px;padding:10px 14px;flex-wrap:wrap}
+.item-cad.apagado{opacity:.55}
+.item-cad-ic{width:64px;height:64px;display:flex;align-items:center;justify-content:center;font-size:44px;flex:none}
+.item-cad-ic img{max-width:64px;max-height:64px}
+.item-cad-txt{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px}
+.item-cad-txt span{font-size:13px;color:var(--fg-2)}
+.cad-item{display:flex;flex-direction:column;gap:16px}
+.campo-cad{display:flex;flex-direction:column;gap:6px}
+.campo-cad>span{font-weight:600}
+.ic-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.ic-grade .ic-op{height:84px;padding:6px;border-radius:20px;background:#fff;border:2px solid #d9d9d9;display:flex;align-items:center;justify-content:center}
+.ic-grade .ic-op img{max-width:100%;max-height:100%}
+.ic-grade .ic-op.on{border-color:#161616;background:#BFDCFF;box-shadow:0 0 0 2px #161616}
+.pilulas-esc{display:flex;flex-wrap:wrap;gap:8px}
+.pilulas-esc .pil-op{border-radius:999px;padding:8px 16px;background:#fff;border:2px solid #d9d9d9;display:inline-flex;align-items:center;gap:6px}
+.pilulas-esc .pil-op.on{border-color:#161616;background:#BFDCFF}
+.mini-ic{width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:6px}
+.modelos-cad{display:flex;flex-direction:column;gap:8px}
+.rel-loja h3{margin:18px 0 8px}
+.barras-sem{display:flex;gap:10px;align-items:flex-end;height:150px;padding:8px 0}
+.barras-sem .bs{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.barras-sem .bs i{display:block;width:70%;min-height:3px;background:#6F2DF5;border-radius:8px 8px 0 0}
+.barras-sem .bs b{font-size:13px}
+.barras-sem .bs span{font-size:11px;color:var(--fg-2)}
+/* robô do desejo nas questões */
+.robo-desejo{position:fixed;left:12px;bottom:12px;z-index:60;display:flex;align-items:flex-end;gap:8px;max-width:min(560px,calc(100vw - 24px));animation:rdEntra .35s ease-out;cursor:pointer}
+.robo-desejo.sai{animation:rdSai .3s ease-in forwards}
+.robo-desejo .rd-robo{width:120px;height:auto;flex:none}
+.robo-desejo .rd-balao{background:#fff;border:3px solid #161616;border-radius:20px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 0 #161616}
+.robo-desejo .rd-txt{font-size:20px;font-weight:700;line-height:1.25}
+.robo-desejo .rd-meta{display:flex;align-items:center;gap:8px}
+.robo-desejo .rd-meta img{width:40px;height:40px;object-fit:contain}
+.robo-desejo .rd-barra{flex:1;height:14px;background:#eee;border:2px solid #161616;border-radius:999px;overflow:hidden}
+.robo-desejo .rd-barra i{display:block;height:100%;background:#FFD23F}
+@keyframes rdEntra{from{transform:translateY(120%);opacity:0}to{transform:none;opacity:1}}
+@keyframes rdSai{to{transform:translateY(120%);opacity:0}}
+@media(max-width:600px){.robo-desejo .rd-robo{width:84px}.robo-desejo .rd-txt{font-size:17px}}
