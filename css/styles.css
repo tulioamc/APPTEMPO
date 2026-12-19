@@ -6543,3 +6543,9 @@ html.v3 .rm-quem { display: flex; flex-direction: column; gap: 10px; padding-top
 /* V3.05.11 — Metas de Rafa: gráfico de evolução só com a meta aberta, embaixo da descrição */
 html.v3 .rm-evol { display: flex; flex-direction: column; gap: 4px; }
 html.v3 .rm-evol .rm-graf { margin-top: 0; }
+
+/* V3.05.13 — Metas de Rafa: aba "Metas de dezembro" em cima do box "Pedem foco agora" */
+html.v3 .rm-abas { align-self: flex-start; }
+html.v3 .rm-plano { display: flex; flex-direction: column; gap: 12px; line-height: 1.5; }
+html.v3 .rm-pl-b { display: flex; flex-direction: column; gap: 4px; }
+html.v3 .rm-pl-ul { margin: 0; padding-left: 20px; }

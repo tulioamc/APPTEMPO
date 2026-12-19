@@ -18,7 +18,7 @@ const RM_GRUPOS = [['todas', 'Todas'], ['casa', 'Casa'], ['terapias', 'Terapias'
 const RM_TIPOS = { relatorio: 'Relatório', reuniao: 'Reunião', consulta: 'Consulta', conversa: 'Conversa', mensagem: 'Mensagem' };
 const RM_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const RM_FONTES = [0.9, 1, 1.1, 1.2, 1.3, 1.45, 1.6];
-const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
+const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', focoAba: 'foco', abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
 try { const f = Number(localStorage.getItem('rmFonte')); if (RM_FONTES.includes(f)) RM.fonte = f; } catch (e) { /* sem localStorage */ }
 
 const rmDados = () => db.setting('rafaMetas', null);
@@ -202,8 +202,27 @@ function rmQuemFiltroHTML(d) {
   return `<div class="rm-quem"><div class="rm-meio-h"><h3>Quem está envolvido</h3><span class="muted">filtrar por terapeuta, pessoa ou lugar</span></div>
     <div class="row rm-cont">${ordem.map(k => `<button type="button" class="btn sm rm-nb ${RM.quem === k ? 'on' : ''}" style="${rmQuemCor(d, k)}" data-act="rm-fquem" data-v="${esc(k)}" data-tip="${RM.quem === k ? 'Mostrar as metas de todos' : 'Mostrar só as metas de ' + esc(rmQuemNome(d, k))}">${esc(rmQuemNome(d, k))} <b class="mono">${cont.get(k)}</b></button>`).join('')}</div></div>`;
 }
+/* Metas do mês (V3.05.13): o plano de treino do mês fica no banco (configuração "rafaPlanoMes", por mês "aaaa-mm"), nunca no código.
+   Aparece como aba em cima do box "Pedem foco agora". */
+function rmPlanoMes() {
+  const t = db.setting('rafaPlanoMes', null); if (!t || typeof t !== 'object') return null;
+  const hoje = ymd(new Date()).slice(0, 7); const ks = Object.keys(t).filter(k => /^\d{4}-\d{2}$/.test(k) && k <= hoje).sort();
+  const k = t[hoje] ? hoje : ks[ks.length - 1]; return k ? { mes: k, ...t[k] } : null;
+}
+function rmFocoAbasHTML(pl) {
+  if (!pl) return '';
+  const nome = pl.titulo || 'Metas do mês';
+  return `<div class="seg rm-abas" role="tablist"><button type="button" role="tab" class="${RM.focoAba !== 'mes' ? 'on' : ''}" aria-selected="${RM.focoAba !== 'mes'}" data-act="rm-faba" data-v="foco" data-tip="Metas com nota Precisa melhorar ou Bem ruim">Pedem foco agora</button><button type="button" role="tab" class="${RM.focoAba === 'mes' ? 'on' : ''}" aria-selected="${RM.focoAba === 'mes'}" data-act="rm-faba" data-v="mes" data-tip="O que foi definido para o treino deste mês">${esc(nome)}</button></div>`;
+}
+function rmPlanoHTML(pl) {
+  const ul = (xs) => `<ul class="rm-pl-ul">${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  return `<div class="rm-plano">${pl.resumo ? `<div>${esc(pl.resumo)}</div>` : ''}
+    ${(pl.blocos || []).map(b => `<div class="rm-pl-b"><b>${esc(b.titulo)}</b>${ul(b.itens || [])}</div>`).join('')}
+    ${(pl.no_app || []).length ? `<div class="rm-pl-b small"><span class="muted">Já está no Aulinhas</span>${ul(pl.no_app)}</div>` : ''}
+    ${(pl.falta || []).length ? `<div class="rm-pl-b small"><span class="muted">Ainda falta programar</span>${ul(pl.falta)}</div>` : ''}</div>`;
+}
 function rmResumoHTML(d) {
-  const ms = d.metas || []; const cont = rmContagem(ms);
+  const ms = d.metas || []; const pl = rmPlanoMes(); const cont = rmContagem(ms);
   const foco = ms.filter(m => ['ruim', 'precisa'].includes(rmNotaAtual(m))).sort((a, b) => (rmNotaAtual(a) === 'ruim' ? 0 : 1) - (rmNotaAtual(b) === 'ruim' ? 0 : 1));
   return `<div class="rm-resumo">
     <div class="panel rm-meio"><div class="rm-meio-h"><h3>Como Rafa está</h3><span class="muted">${ms.length} metas</span></div>
@@ -211,8 +230,8 @@ function rmResumoHTML(d) {
       ${rmBarra(cont, ms.length)}
       <span class="small muted">Toque numa nota para ver só as metas com ela.</span>
       ${rmQuemFiltroHTML(d)}</div>
-    <div class="panel rm-meio"><div class="rm-meio-h"><h3>Pedem foco agora</h3><span class="muted">${foco.length} ${foco.length === 1 ? 'meta' : 'metas'} · Precisa melhorar e Bem ruim</span></div>
-      ${foco.length ? `<div class="row rm-foco">${foco.map(m => `<button type="button" class="btn sm rm-nb" style="${rmCor(rmNotaAtual(m))}" data-act="rm-vai" data-id="${esc(m.id)}" data-tip="${esc(m.area)} · ${esc(rmNota(rmNotaAtual(m)).nome)}: abrir a meta">${esc(m.titulo)}</button>`).join('')}</div>` : '<span class="muted">Nenhuma meta pedindo foco agora.</span>'}</div>
+    <div class="panel rm-meio">${rmFocoAbasHTML(pl)}${RM.focoAba === 'mes' && pl ? rmPlanoHTML(pl) : `<div class="rm-meio-h"><h3>Pedem foco agora</h3><span class="muted">${foco.length} ${foco.length === 1 ? 'meta' : 'metas'} · Precisa melhorar e Bem ruim</span></div>
+      ${foco.length ? `<div class="row rm-foco">${foco.map(m => `<button type="button" class="btn sm rm-nb" style="${rmCor(rmNotaAtual(m))}" data-act="rm-vai" data-id="${esc(m.id)}" data-tip="${esc(m.area)} · ${esc(rmNota(rmNotaAtual(m)).nome)}: abrir a meta">${esc(m.titulo)}</button>`).join('')}</div>` : '<span class="muted">Nenhuma meta pedindo foco agora.</span>'}`}</div>
   </div>`;
 }
 
@@ -289,6 +308,7 @@ const rmTroca = (set, id) => { set.has(id) ? set.delete(id) : set.add(id); };
 ACTIONS['rm-grupo'] = (el) => { RM.grupo = el.dataset.v; render(); };
 ACTIONS['rm-fnota'] = (el) => { RM.nota = RM.nota === el.dataset.v ? '' : el.dataset.v; render(); };
 ACTIONS['rm-limpa'] = () => { RM.q = ''; RM.nota = ''; RM.quem = ''; RM.grupo = 'todas'; render(); };
+ACTIONS['rm-faba'] = (el) => { RM.focoAba = el.dataset.v === 'mes' ? 'mes' : 'foco'; render(); };
 ACTIONS['rm-fquem'] = (el) => { RM.quem = RM.quem === el.dataset.v ? '' : el.dataset.v; render(); };
 ACTIONS['rm-kw'] = (el) => { RM.rq = rmSemAcento(RM.rq) === rmSemAcento(el.dataset.v) ? '' : el.dataset.v; render(); };
 ACTIONS['rm-rlimpa'] = () => { RM.rq = ''; render(); };

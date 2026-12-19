@@ -127,3 +127,12 @@ test('junta período sem nota (1 anotação) com a nota seguinte sem anotação 
   const longe = { notas: [{ data: '2026-11-30', mes: true, nota: 'medio' }], registros: [{ data: '2026-06-01', texto: 'a' }] };
   assert.equal(m.rmPeriodos(longe).length, 2);
 });
+
+test('aba Metas do mês em cima do box Pedem foco (dados do banco)', () => {
+  const m = setup(EXEMPLO); const d = m.db.setting('rafaMetas');
+  assert.doesNotMatch(m.rmResumoHTML(d), /rm-abas/);
+  const mes = new Date().toISOString().slice(0, 7);
+  m.db.setSetting('rafaPlanoMes', { [mes]: { titulo: 'Metas do teste', resumo: 'R', blocos: [{ titulo: 'Português', itens: ['T e D'] }], falta: ['Teste do mês'] } });
+  assert.match(m.rmResumoHTML(d), /data-act="rm-faba" data-v="mes"[^>]*>Metas do teste</);
+  m.RM.focoAba = 'mes'; const h = m.rmResumoHTML(d); assert.match(h, /T e D/); assert.match(h, /Ainda falta programar/); assert.doesNotMatch(h, /<h3>Pedem foco agora/); m.RM.focoAba = 'foco';
+});
