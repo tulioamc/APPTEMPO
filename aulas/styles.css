@@ -1429,7 +1429,7 @@ body.calmo .lj-ceu{display:none}
 .ic-grade .ic-op.on{border-color:#161616;background:#BFDCFF;box-shadow:0 0 0 2px #161616}
 .pilulas-esc{display:flex;flex-wrap:wrap;gap:8px}
 .pilulas-esc .pil-op{border-radius:999px;padding:8px 16px;background:#fff;border:2px solid #d9d9d9;display:inline-flex;align-items:center;gap:6px}
-.pilulas-esc .pil-op.on{border-color:#161616;background:#BFDCFF}
+.pilulas-esc .pil-op.on,.pilulas-esc .pil-op.on:hover{border-color:#161616;background:#BFDCFF;color:#161616}
 .mini-ic{width:28px;height:28px;object-fit:contain;vertical-align:middle;margin-right:6px}
 .modelos-cad{display:flex;flex-direction:column;gap:8px}
 .rel-loja h3{margin:18px 0 8px}

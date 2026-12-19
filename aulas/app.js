@@ -2524,7 +2524,7 @@
       const linha = el('div', 'linha'); [fn, mt, btn(m.nome && !m.fora ? 'Salvar missão' : 'Ligar missão', () => { const nm = fn.value.trim(), me = Math.round(Number(mt.value)); if (!nm) { fn.focus(); return alert('Escreva o nome do filme.'); } if (!(me >= 10)) { mt.focus(); return alert('A meta precisa ser de 10 estrelas ou mais.'); } grava({ nome: nm, meta: me }); }, 'pri sm', 'Salvar o filme e a meta desta semana'), m.nome && !m.fora ? btn('Desligar missão', () => grava({ nome: m.nome, meta: m.meta, fora: 1 }), 'sm danger', 'Desligar: na tela do Rafa fica "Ainda não tem missão"') : null].filter(Boolean).forEach(x => linha.appendChild(x));
       missaoBox.appendChild(linha);
     }
-    return secao('g-itens', '🛒 Mercadinho', admin ? 'Itens de todos os adultos: adicione, edite, apague ou faça promoção. A missão da semana é só sua.' : 'Seus itens aparecem no Mercadinho quando o Rafa está na sua conta.', btn('＋ Novo item', () => cadastroItem(null), 'pri'), corpo, missaoBox);
+    return secao('g-itens', '🛒 Mercadinho', admin || !user ? 'Itens de todos os adultos: adicione, edite, apague ou faça promoção. A missão da semana é só sua.' : 'Seus itens aparecem no Mercadinho quando o Rafa está na sua conta.', btn('＋ Novo item', () => cadastroItem(null), 'pri'), corpo, missaoBox);
   }
   /* relatório e histórico do Mercadinho (Tulio, 19/12): só na Área administrativa. Compras antigas: os prêmios já tinham data;
      pacotinhos e figurinhas especiais de antes do registro entram só no total, sem data. */
