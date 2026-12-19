@@ -64,16 +64,19 @@ const rmProfPill = (p) => p.nome ? `<span class="tag pill tg rm-pessoa" style="$
    senão, o lugar que o título já diz ("Reduzir telas: casa da Amanda" → Casa da Amanda); senão, a pessoa/terapeuta da meta. */
 const rmCapital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 /* Chaves de quem está envolvido: id do profissional, ou "l:Lugar" para lugar/pessoa sem cadastro. */
+/* V3.05.19 (Tulio): Túlio, Amanda, avó e as casas deles viram uma pílula só, "Família" (chave 'familia'); o título da meta continua dizendo a casa. */
+const RM_FAMILIA = /^(familia|l:casa d[aoe]s? .+)$/i;
 function rmEnvolvidos(m, d) {
-  if (Array.isArray(m.envolvidos) && m.envolvidos.length) return m.envolvidos.map(x => (d.profissionais || []).some(p => p.id === x) ? x : 'l:' + x);
-  const x = /:\s*(casa d[aoe]s? .+)$/i.exec(m.titulo || '');
-  if (x) return ['l:' + rmCapital(x[1])];
-  return m.profissional ? [m.profissional] : [];
+  let ks;
+  if (Array.isArray(m.envolvidos) && m.envolvidos.length) ks = m.envolvidos.map(x => (d.profissionais || []).some(p => p.id === x) ? x : 'l:' + x);
+  else { const x = /:\s*(casa d[aoe]s? .+)$/i.exec(m.titulo || ''); ks = x ? ['l:' + rmCapital(x[1])] : m.profissional ? [m.profissional] : []; }
+  return [...new Set(ks.map(k => RM_FAMILIA.test(k) ? 'familia' : k))];
 }
 const rmLugarPill = (t) => `<span class="tag pill tg rm-lugar" style="${cssTb('#E6E6E3')}" data-tip="Onde ou com quem esta meta acontece">${esc(t)}</span>`;
-function rmEnvolvidosHTML(m, d) { return rmEnvolvidos(m, d).map(k => k.startsWith('l:') ? rmLugarPill(k.slice(2)) : rmProfPill(rmProf(d, k))).join(''); }
-const rmQuemNome = (d, k) => k.startsWith('l:') ? k.slice(2) : rmProf(d, k).nome || k;
-const rmQuemCor = (d, k) => k.startsWith('l:') ? cssTb('#E6E6E3') : rmCorPessoa(rmProf(d, k).cor);
+const rmFamiliaPill = (d) => `<span class="tag pill tg rm-pessoa" style="${rmCorPessoa(rmProf(d, 'familia').cor || '#9a6b4b')}" data-tip="Túlio, Amanda e avó (casa e família)">Família</span>`;
+function rmEnvolvidosHTML(m, d) { return rmEnvolvidos(m, d).map(k => k === 'familia' ? rmFamiliaPill(d) : k.startsWith('l:') ? rmLugarPill(k.slice(2)) : rmProfPill(rmProf(d, k))).join(''); }
+const rmQuemNome = (d, k) => k === 'familia' ? 'Família' : k.startsWith('l:') ? k.slice(2) : rmProf(d, k).nome || k;
+const rmQuemCor = (d, k) => k === 'familia' ? rmCorPessoa(rmProf(d, 'familia').cor || '#9a6b4b') : k.startsWith('l:') ? cssTb('#E6E6E3') : rmCorPessoa(rmProf(d, k).cor);
 /* Nota clicável: abre a lista com as 6 notas (componente de lista suspensa do app).
    A mais recente vira uma nota nova com a data de hoje: direto se for deste mês, com confirmação se for de outro mês.
    Nota antiga do histórico (não a mais recente) é trocada no lugar, sempre com confirmação (regra do Tulio, 19/12). */

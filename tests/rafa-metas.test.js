@@ -95,7 +95,8 @@ test('gráfico de evolução: só com a meta aberta e 2 notas ou mais; um ponto 
 
 test('quem está envolvido: lista da meta, lugar do título ou a pessoa; pílula escura tem letra branca', () => {
   const m = setup(EXEMPLO); const d = m.db.setting('rafaMetas');
-  assert.match(m.rmEnvolvidosHTML({ titulo: 'Reduzir telas: casa da Amanda', profissional: 'familia' }, d), />Casa da Amanda</);
+  assert.match(m.rmEnvolvidosHTML({ titulo: 'Reduzir telas: casa da Amanda', profissional: 'familia' }, d), />Família</);
+  assert.equal((m.rmEnvolvidosHTML({ titulo: 'X', envolvidos: ['familia', 'Casa da avó'] }, d).match(/Família/g) || []).length, 1);
   assert.match(m.rmEnvolvidosHTML({ titulo: 'X', profissional: 'p1' }, d), />Profissional Um</);
   const dois = m.rmEnvolvidosHTML({ titulo: 'X', envolvidos: ['p1', 'Escola'] }, d); assert.match(dois, />Profissional Um</); assert.match(dois, />Escola</);
   assert.match(m.rmProfPill({ nome: 'Escura', cor: '#13998a' }), /--tt:#FFFFFF/);
