@@ -1168,6 +1168,22 @@
   }
   /* tela da missão da semana (Tulio, 19/12): o robô capitão diante do telão; as listras da tela somem e aparece a missão.
      Sem missão (desligada), o telão fica só com as listras e "Ainda não tem missão". */
+  /* o texto do telão segue a mesma inclinação da tela desenhada no fundo (Tulio, 19/12: "perspectiva é inclinada"):
+     o telão é desenhado em 400x250 e uma transformação projetiva (matrix3d) leva os 4 cantos para os 4 cantos da tela do fundo */
+  const CANTOS_TELA = [[55.3, 25.0], [80.6, 22.2], [80.4, 54.9], [55.4, 53.8]]; /* % do fundo (1344x756): sup. esq., sup. dir., inf. dir., inf. esq. */
+  function matrizQuad(w, h, q) {
+    const adj = m => [m[4] * m[8] - m[5] * m[7], m[2] * m[7] - m[1] * m[8], m[1] * m[5] - m[2] * m[4], m[5] * m[6] - m[3] * m[8], m[0] * m[8] - m[2] * m[6], m[2] * m[3] - m[0] * m[5], m[3] * m[7] - m[4] * m[6], m[1] * m[6] - m[0] * m[7], m[0] * m[4] - m[1] * m[3]];
+    const mul = (a, b) => { const c = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { let t = 0; for (let k = 0; k < 3; k++) t += a[3 * i + k] * b[3 * k + j]; c[3 * i + j] = t; } return c; };
+    const mv = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
+    const base = p => { const m = [p[0][0], p[1][0], p[2][0], p[0][1], p[1][1], p[2][1], 1, 1, 1], v = mv(adj(m), [p[3][0], p[3][1], 1]); return mul(m, [v[0], 0, 0, 0, v[1], 0, 0, 0, v[2]]); };
+    const t = mul(base(q), adj(base([[0, 0], [w, 0], [w, h], [0, h]]))), n = t.map(x => x / t[8]);
+    return `matrix3d(${[n[0], n[3], 0, n[6], n[1], n[4], 0, n[7], 0, 0, 1, 0, n[2], n[5], 0, n[8]].join(',')})`;
+  }
+  function encaixaTela(cena) {
+    const tela = cena.querySelector('.tm-tela'); if (!tela) return;
+    const faz = () => { const W = cena.clientWidth, H = cena.clientHeight; if (!W || !H) return; tela.style.transform = matrizQuad(400, 250, CANTOS_TELA.map(([x, y]) => [x / 100 * W, y / 100 * H])); };
+    faz(); if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!cena.isConnected) return ro.disconnect(); faz(); }); ro.observe(cena); }
+  }
   function telaMissao(voltar) {
     const mi = missaoSemana(), calmo = cfg.calmo || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     const conteudoTela = mi ? `<div class="tm-etq">MISSÃO DA SEMANA</div><img class="tm-ic" src="${mi.ic}" alt="" draggable="false"><div class="tm-filme">Filme do fim de semana:<b>${esc(mi.nome)}</b></div><div class="tm-barra"><i style="width:${Math.min(100, Math.round(mi.tem / mi.meta * 100))}%"></i></div><div class="tm-num">${mi.tem} de ${mi.meta} estrelas ganhas nesta semana</div><div class="tm-falta">${mi.falta ? faltamE(mi.falta) + ' para o filme!' : 'Missão cumprida! O filme está liberado!'}</div>` : `<div class="tm-etq">MISSÃO DA SEMANA</div><div class="tm-vazio">Ainda não tem missão</div>`;
@@ -1176,6 +1192,7 @@
     cena.setAttribute('role', 'img'); cena.setAttribute('aria-label', mi ? `Missão da semana: filme ${mi.nome}. ${mi.tem} de ${mi.meta} estrelas.` : 'Missão da semana: ainda não tem missão');
     const info = mi ? el('div', 'tm-info', `<b>Filme do fim de semana: ${esc(mi.nome)}</b><span>${mi.tem} de ${mi.meta} estrelas ganhas nesta semana</span><span class="tm-info-f">${mi.falta ? faltamE(mi.falta) + ' para o filme!' : 'Missão cumprida! O filme está liberado!'}</span>`) : null;
     pagina(topoVolta(voltar), cena, info, btn('← Voltar', voltar, 'big'));
+    encaixaTela(cena);
     if (!mi) return falaRobo('Ainda não tem missão. Quando tiver, eu mostro aqui!');
     setTimeout(() => { cena.classList.add('abre'); setTimeout(() => falaRobo(mi.falta ? `Comandante chamando! A missão da semana é o filme ${mi.nome}. Faltam ${mi.falta} estrelas!` : `Missão cumprida! O filme ${mi.nome} está liberado para o fim de semana!`), calmo ? 0 : 900); }, calmo ? 0 : 1100);
   }
