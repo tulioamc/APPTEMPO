@@ -1,6 +1,7 @@
-/* Metas de Rafa (V3.05.02, 19/12/2026): metas por terapia e de casa, com a nota de cada uma
-   (as mesmas 6 do doc de Rafa) e o histórico; relatórios de escola, terapias e médicos com busca.
-   Os dados ficam só no banco (configuração "rafaMetas"), nunca no código: o repositório é público.
+/* Metas de Rafa (V3.05.02, 19/12/2026; tela nova V3.05.03 pelo Figma "Metas de Rafa (proposta)"):
+   metas por terapia e de casa, com a nota de cada uma (as mesmas 6 do doc de Rafa) e o histórico;
+   relatórios de escola, terapias e médicos com busca e o texto completo em camada (busca, destaque, PDF).
+   Os dados ficam só no banco (configurações "rafaMetas" e "rafaRelTexto"), nunca no código: o repositório é público.
    Próximas etapas: treino da semana (1 fundamento de português + 1 de matemática) e tarefas no Aulinhas. */
 const RM_NOTAS = [
   { id: 'otimo', nome: 'Ótimo', cor: '#77DB89', tip: 'Ótimo: já faz bem e sozinho' },
@@ -12,21 +13,33 @@ const RM_NOTAS = [
 ];
 const RM_GRUPOS = [['todas', 'Todas'], ['casa', 'Casa'], ['terapias', 'Terapias'], ['escola', 'Escola e AT'], ['autonomia', 'Autonomia 2027']];
 const RM_TIPOS = { relatorio: 'Relatório', reuniao: 'Reunião', consulta: 'Consulta', conversa: 'Conversa', mensagem: 'Mensagem' };
-const RM = { q: '', grupo: 'todas', nota: '', abertas: new Set(), relAbertos: new Set(), kw: '' };
+const RM_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const RM_FONTES = [0.9, 1, 1.1, 1.2, 1.3, 1.45, 1.6];
+const RM = { q: '', grupo: 'todas', nota: '', abertas: new Set(), relAbertos: new Set(), areas: new Set(), relsFechado: false, fonte: 1 };
+try { const f = Number(localStorage.getItem('rmFonte')); if (RM_FONTES.includes(f)) RM.fonte = f; } catch (e) { /* sem localStorage */ }
 
 const rmDados = () => db.setting('rafaMetas', null);
+/* Bem ruim é vermelho cheio: texto branco, como no Figma. */
+const rmCor = (id) => cssTb(rmNota(id).cor) + (id === 'ruim' ? ';--tt:#FFFFFF' : '');
 const rmNota = (id) => RM_NOTAS.find(n => n.id === id) || RM_NOTAS[RM_NOTAS.length - 1];
+/* Notas em ordem de data (a ordem no banco pode não ser a do tempo); guarda o índice original para editar/apagar. */
+const rmNotasOrd = (m) => (m.notas || []).map((n, i) => ({ ...n, i })).sort((a, b) => String(a.data).localeCompare(String(b.data)) || a.i - b.i);
 /* Nota atual = a última registrada; sem nenhuma, "Não avaliado". */
-function rmNotaAtual(m) { const l = (m.notas || []); return l.length ? l[l.length - 1].nota : 'na'; }
+function rmNotaAtual(m) { const l = rmNotasOrd(m); return l.length ? l[l.length - 1].nota : 'na'; }
 const rmSemAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const rmProf = (d, id) => (d.profissionais || []).find(p => p.id === id) || { nome: '', papel: '', cor: '#D9DCE2' };
-const rmData = (r) => r.mes ? ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][Number(r.data.slice(5, 7)) - 1] + '/' + r.data.slice(2, 4) : fmtDateShort(r.data) + '/' + r.data.slice(2, 4);
+const rmMes = (ymdS) => RM_MESES[Number(String(ymdS).slice(5, 7)) - 1] + '/' + String(ymdS).slice(0, 4);
+/* Nota antiga do doc ("Nota 2 de 3."): vira uma nota na linha do tempo, só na hora de desenhar. */
+const RM_ANTIGA = /^\s*nota\s+(\d)\s+de\s+3\b\.?\s*(.*)$/i;
+const rmAntiga = (r) => { const x = RM_ANTIGA.exec(r.texto || ''); return x ? { n: x[1], extra: x[2].trim() } : null; };
 
 function rmPill(nota, extra = '') {
   const n = rmNota(nota);
-  return `<span class="tag pill tg rm-nota" style="${cssTb(n.cor)}" ${extra}>${esc(n.nome)}</span>`;
+  return `<span class="tag pill tg rm-nota" style="${rmCor(n.id)}" ${extra}>${esc(n.nome)}</span>`;
 }
 const rmProfPill = (p) => p.nome ? `<span class="tag pill tg" style="${cssTb(p.cor)}" data-tip="${esc(p.papel)}">${esc(p.nome)}</span>` : '';
+const rmChev = (aberto) => `<span class="btn sm icon gg-tg rm-chev" aria-hidden="true">${icon(aberto ? 'chevD' : 'chevR')}</span>`;
+const rmParas = (t) => String(t || '').split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => `<p>${esc(s)}</p>`).join('');
 
 function rmTextoMeta(m, d) { return rmSemAcento([m.titulo, m.descricao, m.area, rmProf(d, m.profissional).nome, ...(m.registros || []).map(r => r.texto)].join(' ')); }
 function rmTextoRel(r, d) { return rmSemAcento([r.titulo, r.resumo, rmProf(d, r.profissional).nome, ...(r.palavras_chave || []), ...(r.pontos_positivos || []), ...(r.pontos_de_atencao || []), ...(r.metas || []), ...(r.proximos_passos || []).map(p => p.texto)].join(' ')); }
@@ -36,66 +49,122 @@ function rmMetasFiltradas(d) {
   return (d.metas || []).filter(m => (RM.grupo === 'todas' || gDe(m.area) === RM.grupo) && (!RM.nota || rmNotaAtual(m) === RM.nota) && (!q || rmTextoMeta(m, d).includes(q)));
 }
 
+/* Linha do tempo da meta: cada nota abre um período; as anotações ficam no período da última nota antes delas.
+   Anotações antes da primeira nota ficam em "Antes da primeira nota". */
+function rmPeriodos(m) {
+  const regs = (m.registros || []).map((r, i) => ({ ...r, i }));
+  const pers = [];
+  regs.forEach(r => { const a = rmAntiga(r); if (a) pers.push({ data: r.data, antiga: a, regs: [] }); });
+  rmNotasOrd(m).forEach(n => pers.push({ data: n.data, nota: n, regs: [] }));
+  pers.sort((a, b) => String(a.data).localeCompare(String(b.data)));
+  const antes = { data: '', antes: true, regs: [] };
+  regs.filter(r => !rmAntiga(r)).sort((a, b) => String(a.data).localeCompare(String(b.data)) || a.i - b.i).forEach(r => {
+    let p = antes; pers.forEach(x => { if (String(x.data) <= String(r.data)) p = x; }); p.regs.push(r);
+  });
+  return (antes.regs.length || !pers.length ? [antes] : []).concat(pers);
+}
+
+function rmPeriodoHTML(m, p) {
+  let esq;
+  if (p.antes) esq = `${rmPill('na')}<span class="small muted">${(m.notas || []).length || (m.registros || []).some(rmAntiga) ? 'Antes da primeira nota' : 'Sem nota ainda'}</span>`;
+  else if (p.antiga) esq = `<span class="tag pill tg rm-nota" style="${cssTb('#E6E6E3')}" data-tip="Nota da escala antiga do doc, de 0 a 3">Nota antiga ${esc(p.antiga.n)} de 3</span><span class="small muted">Nota de ${esc(rmMes(p.data))}</span>${p.antiga.extra ? `<span class="small faint">${esc(p.antiga.extra)}</span>` : ''}`;
+  else esq = `${rmPill(p.nota.nota, `data-tip="${esc(rmNota(p.nota.nota).tip)}"`)}<span class="small muted" data-tip="${p.nota.mes ? 'Nota do mês no doc de Rafa' : 'Dia em que a nota foi dada'}">Nota de ${esc(p.nota.mes ? rmMes(p.data) : fmtDate(p.data))}</span>`;
+  const anots = p.regs.length ? p.regs.map(r => `<div class="rm-anot"><b class="mono rm-anot-d" data-tip="Data da anotação">${esc(fmtDate(r.data))}</b>${rmParas(r.texto)}</div>`).join('')
+    : `<div class="muted">Nenhuma anotação ainda neste período.</div>`;
+  const acoes = p.nota ? `<div class="rm-per-ac"><button type="button" class="btn sm icon" data-act="rm-nota-ed" data-id="${esc(m.id)}" data-i="${p.nota.i}" data-tip="Mudar esta nota ou a data dela" aria-label="Editar nota">${icon('edit')}</button><button type="button" class="btn sm icon" data-act="rm-nota-del" data-id="${esc(m.id)}" data-i="${p.nota.i}" data-tip="Apagar esta nota (as anotações ficam)" aria-label="Apagar nota">${icon('x')}</button></div>` : '<div class="rm-per-ac"></div>';
+  return `<div class="rm-per"><div class="rm-per-n">${esq}</div><div class="rm-per-a">${anots}</div>${acoes}</div>`;
+}
+
 function rmMetaHTML(m, d) {
-  const ab = RM.abertas.has(m.id); const reg = (m.registros || []); const ult = reg[reg.length - 1]; const p = rmProf(d, m.profissional);
+  const ab = RM.abertas.has(m.id); const reg = (m.registros || []).filter(r => !rmAntiga(r)).slice().sort((a, b) => String(a.data).localeCompare(String(b.data)));
+  const ult = reg[reg.length - 1]; const p = rmProf(d, m.profissional);
   const det = ab ? `<div class="rm-det">
-    ${m.descricao ? `<div class="small">${esc(m.descricao)}</div>` : ''}
-    <div class="rm-hist"><span class="small muted">Notas</span>${(m.notas || []).map(n => `<span class="rm-h">${rmPill(n.nota, `data-tip="${esc(rmNota(n.nota).tip)}"`)}<span class="small muted mono" data-tip="${n.mes ? 'Nota do mês no doc de Rafa' : 'Dia em que a nota foi dada'}">${esc(rmData(n))}</span></span>`).join('') || '<span class="small faint">Sem nota ainda</span>'}</div>
-    ${reg.length ? `<div class="stack rm-regs">${reg.slice().reverse().map(r => `<div class="rm-reg"><span class="small muted mono" data-tip="Data da anotação">${esc(rmData(r))}</span><span class="small">${esc(r.texto)}</span></div>`).join('')}</div>` : ''}
-    <div class="row rm-acoes"><span class="small muted">Nova nota</span>${RM_NOTAS.map(n => `<button type="button" class="btn sm rm-nb ${rmNotaAtual(m) === n.id ? 'on' : ''}" style="${cssTb(n.cor)}" data-act="rm-nota" data-id="${m.id}" data-v="${n.id}" data-tip="Dar a nota ${esc(n.nome)} hoje (fica no histórico)">${esc(n.nome)}</button>`).join('')}<span class="grow"></span><button type="button" class="btn sm" data-act="rm-anotar" data-id="${m.id}" data-tip="Escrever uma observação de hoje sobre esta meta">${icon('edit')} Anotar</button></div>
+    ${m.descricao ? `<div class="rm-desc">${esc(m.descricao)}</div>` : ''}
+    <div class="rm-per rm-per-h small"><span>Nota</span><span>Anotações desse período</span><span></span></div>
+    ${rmPeriodos(m).map(x => rmPeriodoHTML(m, x)).join('')}
+    <div class="row rm-acoes"><button type="button" class="btn sm primary" data-act="rm-nota-add" data-id="${esc(m.id)}" data-tip="Dar uma nota nova a esta meta (fica no histórico)">${icon('plus')} Adicionar nota</button><button type="button" class="btn sm primary" data-act="rm-anotar" data-id="${esc(m.id)}" data-tip="Escrever uma observação de hoje sobre esta meta">${icon('edit')} Anotar</button></div>
   </div>` : '';
-  return `<div class="rm-meta ${ab ? 'aberta' : ''}"><button type="button" class="rm-linha" data-act="rm-abre" data-id="${m.id}" data-tip="${ab ? 'Fechar' : 'Abrir'} histórico e anotações" aria-expanded="${ab}">
-    <span class="btn sm icon gg-tg" aria-hidden="true">${icon(ab ? 'chevD' : 'chevR')}</span>
-    <span class="rm-t"><b>${esc(m.titulo)}</b>${ult ? `<span class="small muted rm-ult">${esc(rmData(ult))} · ${esc(ult.texto)}</span>` : ''}</span>
-    ${m.profissional && m.profissional !== 'familia' ? `<span class="rm-pro">${rmProfPill(p)}</span>` : '<span class="rm-pro"></span>'}
+  return `<div class="rm-meta ${ab ? 'aberta' : ''}"><button type="button" class="rm-linha" data-act="rm-abre" data-id="${esc(m.id)}" data-tip="${ab ? 'Fechar' : 'Abrir'} notas e anotações" aria-expanded="${ab}">
+    ${rmChev(ab)}
+    <span class="rm-t"><b>${esc(m.titulo)}</b>${ult && !ab ? `<span class="small muted rm-ult">${esc(fmtDate(ult.data))} · ${esc(String(ult.texto).replace(/\s+/g, ' '))}</span>` : ''}</span>
+    <span class="rm-pro">${m.profissional && m.profissional !== 'familia' ? rmProfPill(p) : ''}</span>
     <span class="rm-nc" data-tip="${esc(rmNota(rmNotaAtual(m)).tip)}">${rmPill(rmNotaAtual(m))}</span></button>${det}</div>`;
 }
+
+/* Contagem por nota (bolinhas) e barra proporcional, no cabeçalho da área e no resumo. */
+function rmContagem(ms) { const c = Object.fromEntries(RM_NOTAS.map(n => [n.id, 0])); ms.forEach(m => c[rmNotaAtual(m)]++); return c; }
+function rmBarra(c, total, cls = '') {
+  return `<span class="rm-barra-n ${cls}" role="img" aria-label="Notas: ${RM_NOTAS.filter(n => c[n.id]).map(n => `${c[n.id]} ${n.nome}`).join(', ')}">${RM_NOTAS.filter(n => c[n.id]).map(n => `<i style="flex:${c[n.id]};background:${n.cor}" data-tip="${esc(n.nome)}: ${c[n.id]} de ${total}"></i>`).join('')}</span>`;
+}
+const rmAreaAberta = (nome) => RM.areas.has(nome) || !!(RM.q.trim() || RM.nota);
 
 function rmMetasHTML(d) {
   const l = rmMetasFiltradas(d);
   const areas = (d.areas || []).filter(a => l.some(m => m.area === a.nome));
   const pend = RM.grupo === 'todas' || RM.grupo === 'terapias' ? (d.pendentes || []).map(x => rmProf(d, x.profissional)) : [];
-  if (!areas.length) return '<div class="panel"><div class="panel-b small muted">Nenhuma meta com esse filtro.</div></div>';
-  return areas.map(a => { const ms = l.filter(m => m.area === a.nome); const prazo = ms.find(m => m.prazo)?.prazo;
-    return `<div class="panel rm-area"><div class="panel-h"><h3>${esc(a.nome)}</h3><span class="small muted">${ms.length} ${ms.length > 1 ? 'metas' : 'meta'}${prazo ? ` · prazo ${esc(prazo)}` : ''}</span></div><div class="panel-b rm-lista">${ms.map(m => rmMetaHTML(m, d)).join('')}</div></div>`; }).join('')
-    + (pend.length && !RM.q && !RM.nota ? `<div class="panel"><div class="panel-b row rm-pend"><span class="small muted">Ainda sem metas por escrito:</span>${pend.map(rmProfPill).join('')}</div></div>` : '');
+  if (!areas.length) return '<div class="panel"><div class="panel-b muted">Nenhuma meta com esse filtro.</div></div>';
+  return areas.map(a => { const ms = l.filter(m => m.area === a.nome); const prazo = ms.find(m => m.prazo)?.prazo; const ab = rmAreaAberta(a.nome); const c = rmContagem(ms);
+    return `<div class="panel rm-area ${ab ? 'aberta' : ''}"><button type="button" class="rm-area-h" data-act="rm-area" data-v="${esc(a.nome)}" aria-expanded="${ab}" data-tip="${ab ? 'Fechar' : 'Abrir'} as metas de ${esc(a.nome)}">
+      ${rmChev(ab)}<h3>${esc(a.nome)}</h3><span class="muted rm-area-q">${ms.length} ${ms.length > 1 ? 'metas' : 'meta'}${prazo ? ` · prazo ${esc(prazo)}` : ''}</span><span class="grow"></span>
+      <span class="rm-qtds">${RM_NOTAS.filter(n => c[n.id]).map(n => `<span class="rm-qt mono" style="${rmCor(n.id)}" data-tip="${esc(n.nome)}">${c[n.id]}</span>`).join('')}</span>${rmBarra(c, ms.length, 'rm-barra-p')}</button>
+      ${ab ? `<div class="rm-lista">${ms.map(m => rmMetaHTML(m, d)).join('')}</div>` : ''}</div>`; }).join('')
+    + (pend.length && !RM.q && !RM.nota ? `<div class="panel"><div class="panel-b row rm-pend"><span class="muted">Ainda sem metas por escrito:</span>${pend.map(rmProfPill).join('')}</div></div>` : '');
 }
 
 function rmResumoHTML(d) {
-  const cont = Object.fromEntries(RM_NOTAS.map(n => [n.id, 0])); (d.metas || []).forEach(m => cont[rmNotaAtual(m)]++);
-  const foco = (d.metas || []).filter(m => ['ruim', 'precisa'].includes(rmNotaAtual(m)));
-  return `<div class="panel"><div class="panel-h"><h3>Como Rafa está</h3><span class="small muted">${(d.metas || []).length} metas</span></div><div class="panel-b stack" style="gap:12px">
-    <div class="row rm-cont">${RM_NOTAS.map(n => `<button type="button" class="btn sm rm-nb ${RM.nota === n.id ? 'on' : ''}" style="${cssTb(n.cor)}" data-act="rm-fnota" data-v="${n.id}" data-tip="${RM.nota === n.id ? 'Mostrar todas as notas' : 'Mostrar só as metas com a nota ' + esc(n.nome)}">${esc(n.nome)} <b class="mono">${cont[n.id]}</b></button>`).join('')}</div>
-    ${foco.length ? `<div class="stack" style="gap:6px"><span class="small muted">Pedem foco agora</span><div class="row rm-foco">${foco.map(m => `<button type="button" class="btn sm" data-act="rm-vai" data-id="${m.id}" data-tip="${esc(m.area)} · ${esc(rmNota(rmNotaAtual(m)).nome)}: abrir a meta">${esc(m.titulo)}</button>`).join('')}</div></div>` : ''}
-  </div></div>`;
+  const ms = d.metas || []; const cont = rmContagem(ms);
+  const foco = ms.filter(m => ['ruim', 'precisa'].includes(rmNotaAtual(m))).sort((a, b) => (rmNotaAtual(a) === 'ruim' ? 0 : 1) - (rmNotaAtual(b) === 'ruim' ? 0 : 1));
+  return `<div class="rm-resumo">
+    <div class="panel rm-meio"><div class="rm-meio-h"><h3>Como Rafa está</h3><span class="muted">${ms.length} metas</span></div>
+      <div class="row rm-cont">${RM_NOTAS.map(n => `<button type="button" class="btn sm rm-nb ${RM.nota === n.id ? 'on' : ''}" style="${rmCor(n.id)}" data-act="rm-fnota" data-v="${n.id}" data-tip="${RM.nota === n.id ? 'Mostrar todas as notas' : 'Mostrar só as metas com a nota ' + esc(n.nome)}">${esc(n.nome)} <b class="mono">${cont[n.id]}</b></button>`).join('')}</div>
+      ${rmBarra(cont, ms.length)}
+      <span class="small muted">Toque numa nota para ver só as metas com ela.</span></div>
+    <div class="panel rm-meio"><div class="rm-meio-h"><h3>Pedem foco agora</h3><span class="muted">${foco.length} ${foco.length === 1 ? 'meta' : 'metas'} · Precisa melhorar e Bem ruim</span></div>
+      ${foco.length ? `<div class="row rm-foco">${foco.map(m => `<button type="button" class="btn sm rm-nb" style="${rmCor(rmNotaAtual(m))}" data-act="rm-vai" data-id="${esc(m.id)}" data-tip="${esc(m.area)} · ${esc(rmNota(rmNotaAtual(m)).nome)}: abrir a meta">${esc(m.titulo)}</button>`).join('')}</div>` : '<span class="muted">Nenhuma meta pedindo foco agora.</span>'}</div>
+  </div>`;
 }
 
+/* Relatórios: texto completo (se houver) em rafaRelTexto.abas[id]. */
+const rmTextos = () => db.setting('rafaRelTexto', null);
+const rmAba = (id) => ((rmTextos() || {}).abas || {})[id] || null;
+function rmLinkDoc(r) { const t = rmTextos(); const a = rmAba(r.id); const doc = (t && t.doc_id) || (rmDados() || {}).doc_id; return doc && a && a.aba_id ? `https://docs.google.com/document/d/${encodeURIComponent(doc)}/edit?tab=${encodeURIComponent(a.aba_id)}` : ''; }
+
 function rmRelHTML(r, d) {
-  const ab = RM.relAbertos.has(r.id); const p = rmProf(d, r.profissional);
+  const ab = RM.relAbertos.has(r.id); const p = rmProf(d, r.profissional); const link = rmLinkDoc(r);
   const lista = (t, xs) => xs && xs.length ? `<div class="rm-bl"><span class="small muted">${t}</span><ul>${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
-  return `<div class="rm-rel ${ab ? 'aberta' : ''}"><button type="button" class="rm-linha" data-act="rm-rel" data-id="${r.id}" aria-expanded="${ab}" data-tip="${ab ? 'Fechar' : 'Abrir'} o resumo">
-    <span class="btn sm icon gg-tg" aria-hidden="true">${icon(ab ? 'chevD' : 'chevR')}</span>
+  const temListas = ['pontos_positivos', 'pontos_de_atencao', 'metas', 'proximos_passos'].some(k => (r[k] || []).length);
+  return `<div class="rm-rel ${ab ? 'aberta' : ''}"><button type="button" class="rm-linha" data-act="rm-rel" data-id="${esc(r.id)}" aria-expanded="${ab}" data-tip="${ab ? 'Fechar' : 'Abrir'} o resumo">
+    ${rmChev(ab)}
     <span class="small muted mono rm-rd" data-tip="Data do registro">${esc(fmtDate(r.data))}</span>
     <span class="rm-t"><b>${esc(r.titulo)}</b><span class="small muted">${esc(RM_TIPOS[r.tipo] || r.tipo)}</span></span>
     <span class="rm-pro">${rmProfPill(p)}</span></button>
-    <div class="row rm-kws">${(r.palavras_chave || []).map(k => `<button type="button" class="btn sm ${rmSemAcento(RM.q) === rmSemAcento(k) ? 'on' : ''}" data-act="rm-kw" data-v="${esc(k)}" data-tip="Buscar “${esc(k)}” nas metas e relatórios">${esc(k)}</button>`).join('')}</div>
-    ${ab ? `<div class="rm-det"><div class="small">${esc(r.resumo)}</div><div class="grid2 rm-cols">${lista('Pontos positivos', r.pontos_positivos)}${lista('Pontos de atenção', r.pontos_de_atencao)}${lista('Metas', r.metas)}${r.proximos_passos && r.proximos_passos.length ? `<div class="rm-bl"><span class="small muted">Próximos passos</span><ul>${r.proximos_passos.map(x => `<li><b>${esc(x.responsavel)}:</b> ${esc(x.texto)}</li>`).join('')}</ul></div>` : ''}</div><div class="small faint">Aba no doc de Rafa: ${esc(r.aba_origem || '')}</div></div>` : ''}
+    ${ab ? `<div class="rm-det"><div class="rm-desc">${esc(r.resumo)}</div>
+      ${temListas ? `<div class="grid2 rm-cols">${lista('Pontos positivos', r.pontos_positivos)}${lista('Pontos de atenção', r.pontos_de_atencao)}${lista('Metas', r.metas)}${r.proximos_passos && r.proximos_passos.length ? `<div class="rm-bl"><span class="small muted">Próximos passos</span><ul>${r.proximos_passos.map(x => `<li><b>${esc(x.responsavel)}:</b> ${esc(x.texto)}</li>`).join('')}</ul></div>` : ''}</div>` : ''}
+      ${(r.palavras_chave || []).length ? `<div class="row rm-kws">${r.palavras_chave.map(k => `<button type="button" class="btn sm ${rmSemAcento(RM.q) === rmSemAcento(k) ? 'on' : ''}" data-act="rm-kw" data-v="${esc(k)}" data-tip="Buscar “${esc(k)}” nas metas e relatórios">${esc(k)}</button>`).join('')}</div>` : ''}
+      <div class="row rm-acoes">${rmAba(r.id) ? `<button type="button" class="btn sm primary" data-act="rm-doc" data-id="${esc(r.id)}" data-tip="Abre o texto inteiro, com busca e destaque de pontos positivos e negativos">Ver relatório completo</button>` : ''}${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener" data-tip="Abre a aba deste relatório no doc de Rafa">Abrir no doc de Rafa</a>` : ''}</div>
+    </div>` : ''}
   </div>`;
 }
 function rmRelsHTML(d) {
   const q = rmSemAcento(RM.q.trim());
   const l = (d.relatorios || []).filter(r => !q || rmTextoRel(r, d).includes(q)).sort((a, b) => b.data.localeCompare(a.data));
-  return `<div class="panel"><div class="panel-h"><h3>Relatórios, reuniões e consultas</h3><span class="small muted">${l.length} de ${(d.relatorios || []).length}</span></div><div class="panel-b rm-lista">${l.map(r => rmRelHTML(r, d)).join('') || '<div class="small muted">Nenhum relatório com essa busca.</div>'}</div></div>`;
+  const ab = !RM.relsFechado || !!q;
+  return `<div class="panel rm-area ${ab ? 'aberta' : ''}"><button type="button" class="rm-area-h" data-act="rm-rels" aria-expanded="${ab}" data-tip="${ab ? 'Fechar' : 'Abrir'} os relatórios">${rmChev(ab)}<h3>Relatórios, reuniões e consultas</h3><span class="muted rm-area-q">${l.length} de ${(d.relatorios || []).length}</span></button>
+    ${ab ? `<div class="rm-lista">${l.map(r => rmRelHTML(r, d)).join('') || '<div class="muted rm-vazio">Nenhum relatório com essa busca.</div>'}</div>` : ''}</div>`;
 }
 
 VIEWS.rafametas = () => {
   const d = rmDados();
   if (!d) return { title: 'Metas de Rafa', html: '<div class="panel"><div class="panel-b small muted">As metas de Rafa ainda não foram carregadas neste aparelho.</div></div>' };
-  return { title: 'Metas de Rafa', html: `<div class="stack rm" style="gap:14px">
+  const algumaAberta = (d.areas || []).some(a => RM.areas.has(a.nome));
+  const fi = RM_FONTES.indexOf(RM.fonte);
+  return { title: 'Metas de Rafa', html: `<div class="stack rm" style="gap:14px;--rm-f:${RM.fonte}">
     ${rmResumoHTML(d)}
     <div class="rm-barra"><input id="rm-q" class="input rm-q" type="search" data-rm-q placeholder="Buscar em metas e relatórios: palavra, terapia, profissional…" value="${esc(RM.q)}" aria-label="Buscar em metas e relatórios">
       <div class="seg" role="tablist">${RM_GRUPOS.map(([k, n]) => `<button type="button" class="${RM.grupo === k ? 'on' : ''}" data-act="rm-grupo" data-v="${k}" data-tip="${k === 'todas' ? 'Todas as metas' : 'Só as metas de ' + n}">${n}</button>`).join('')}</div>
-      ${RM.q || RM.nota || RM.grupo !== 'todas' ? `<button type="button" class="btn sm" data-act="rm-limpa" data-tip="Tira a busca e os filtros">${icon('x')} Limpar</button>` : ''}</div>
+      ${RM.q || RM.nota || RM.grupo !== 'todas' ? `<button type="button" class="btn" data-act="rm-limpa" data-tip="Tira a busca e os filtros">${icon('x')} Limpar</button>` : ''}
+      <button type="button" class="btn" data-act="rm-todas" data-tip="${algumaAberta ? 'Fecha todas as áreas' : 'Abre todas as áreas'}">${algumaAberta ? 'Fechar todas' : 'Abrir todas'}</button>
+      <span class="rm-fonte"><button type="button" class="btn icon rm-a" data-act="rm-fonte" data-v="-1" ${fi <= 0 ? 'disabled' : ''} data-tip="Letra menor" aria-label="Letra menor">A−</button><button type="button" class="btn icon rm-a" data-act="rm-fonte" data-v="1" ${fi >= RM_FONTES.length - 1 ? 'disabled' : ''} data-tip="Letra maior" aria-label="Letra maior">A+</button></span></div>
     <div class="stack" style="gap:14px" data-rm-metas>${rmMetasHTML(d)}</div>
     <div data-rm-rels>${rmRelsHTML(d)}</div>
   </div>` };
@@ -107,13 +176,22 @@ document.addEventListener('input', (ev) => {
   const a = document.querySelector('[data-rm-metas]'), b = document.querySelector('[data-rm-rels]');
   if (a) a.innerHTML = rmMetasHTML(d); if (b) b.innerHTML = rmRelsHTML(d);
 });
+const rmTroca = (set, id) => { set.has(id) ? set.delete(id) : set.add(id); };
 ACTIONS['rm-grupo'] = (el) => { RM.grupo = el.dataset.v; render(); };
 ACTIONS['rm-fnota'] = (el) => { RM.nota = RM.nota === el.dataset.v ? '' : el.dataset.v; render(); };
 ACTIONS['rm-limpa'] = () => { RM.q = ''; RM.nota = ''; RM.grupo = 'todas'; render(); };
 ACTIONS['rm-kw'] = (el) => { RM.q = rmSemAcento(RM.q) === rmSemAcento(el.dataset.v) ? '' : el.dataset.v; render(); };
-ACTIONS['rm-abre'] = (el) => { const id = el.dataset.id; RM.abertas.has(id) ? RM.abertas.delete(id) : RM.abertas.add(id); render(); };
-ACTIONS['rm-rel'] = (el) => { const id = el.dataset.id; RM.relAbertos.has(id) ? RM.relAbertos.delete(id) : RM.relAbertos.add(id); render(); };
-ACTIONS['rm-vai'] = (el) => { RM.q = ''; RM.nota = ''; RM.grupo = 'todas'; RM.abertas.add(el.dataset.id); render(); setTimeout(() => document.querySelector(`[data-act="rm-abre"][data-id="${el.dataset.id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30); };
+ACTIONS['rm-abre'] = (el) => { rmTroca(RM.abertas, el.dataset.id); render(); };
+ACTIONS['rm-rel'] = (el) => { rmTroca(RM.relAbertos, el.dataset.id); render(); };
+ACTIONS['rm-area'] = (el) => { rmTroca(RM.areas, el.dataset.v); render(); };
+ACTIONS['rm-rels'] = () => { RM.relsFechado = !RM.relsFechado; render(); };
+ACTIONS['rm-todas'] = () => { const d = rmDados() || {}; const alguma = (d.areas || []).some(a => RM.areas.has(a.nome)); RM.areas = new Set(alguma ? [] : (d.areas || []).map(a => a.nome)); if (alguma) RM.abertas.clear(); render(); };
+ACTIONS['rm-fonte'] = (el) => { const i = Math.max(0, Math.min(RM_FONTES.length - 1, RM_FONTES.indexOf(RM.fonte) + Number(el.dataset.v))); RM.fonte = RM_FONTES[i]; try { localStorage.setItem('rmFonte', String(RM.fonte)); } catch (e) { /* ok */ } render(); };
+ACTIONS['rm-vai'] = (el) => {
+  const m = ((rmDados() || {}).metas || []).find(x => x.id === el.dataset.id); if (!m) return;
+  RM.q = ''; RM.nota = ''; RM.grupo = 'todas'; RM.areas.add(m.area); RM.abertas.add(m.id); render();
+  setTimeout(() => document.querySelector(`[data-act="rm-abre"][data-id="${CSS.escape(m.id)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
+};
 
 /* Gravar: relê o banco antes, para não apagar o que mudou em outro aparelho. */
 async function rmMuda(id, fn) {
@@ -121,13 +199,34 @@ async function rmMuda(id, fn) {
   const d = rmDados(); if (!d) return; const novo = JSON.parse(JSON.stringify(d)); const m = (novo.metas || []).find(x => x.id === id); if (!m) return;
   fn(m); db.setSetting('rafaMetas', novo); db.emit();
 }
-ACTIONS['rm-nota'] = (el) => {
-  const v = el.dataset.v, hoje = ymd(new Date());
-  rmMuda(el.dataset.id, (m) => { m.notas = (m.notas || []).filter(n => !(n.data === hoje && !n.mes)); m.notas.push({ data: hoje, nota: v }); });
-  toast(`Nota ${rmNota(v).nome} salva`);
+/* Janela de nota: escolhe a nota (as 6) e a data. Serve para adicionar e para editar. */
+function rmNotaBox(m, atual) {
+  let v = atual ? atual.nota : rmNotaAtual(m); const data0 = atual ? atual.data : ymd(new Date());
+  const l = openLayer({ html: `<div class="dh"><h2>${atual ? 'Editar nota' : 'Adicionar nota'}: ${esc(m.titulo)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar sem salvar">${icon('x')}</button></div>
+    <div class="db stack" style="gap:14px"><div class="row rm-cont">${RM_NOTAS.map(n => `<button type="button" class="btn sm rm-nb ${v === n.id ? 'on' : ''}" style="${rmCor(n.id)}" data-rm-v="${n.id}" data-tip="${esc(n.tip)}">${esc(n.nome)}</button>`).join('')}</div>
+      <div class="field"><label for="rm-dt">Data da nota</label><input id="rm-dt" class="input rm-dt" type="date" value="${esc(data0)}"></div></div>
+    <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-rm-ok data-tip="Salva a nota no histórico da meta">Salvar</button></div>` });
+  l.box.addEventListener('click', (e) => {
+    const o = e.target.closest('[data-rm-v]'); if (o) { v = o.dataset.rmV; l.box.querySelectorAll('[data-rm-v]').forEach(b => b.classList.toggle('on', b === o)); return; }
+    if (!e.target.closest('[data-rm-ok]')) return; const dt = l.box.querySelector('#rm-dt').value || ymd(new Date());
+    rmMuda(m.id, (mm) => {
+      mm.notas = mm.notas || [];
+      if (atual) { const n = mm.notas[atual.i]; if (n) { n.nota = v; if (dt !== n.data) { n.data = dt; delete n.mes; } } }
+      else { mm.notas = mm.notas.filter(n => !(n.data === dt && !n.mes)); mm.notas.push({ data: dt, nota: v }); }
+    });
+    l.close(); toast(`Nota ${rmNota(v).nome} salva`);
+  });
+}
+const rmMeta = (id) => ((rmDados() || {}).metas || []).find(x => x.id === id);
+ACTIONS['rm-nota-add'] = (el) => { const m = rmMeta(el.dataset.id); if (m) rmNotaBox(m, null); };
+ACTIONS['rm-nota-ed'] = (el) => { const m = rmMeta(el.dataset.id); const i = Number(el.dataset.i); if (m && m.notas && m.notas[i]) rmNotaBox(m, { ...m.notas[i], i }); };
+ACTIONS['rm-nota-del'] = async (el) => {
+  const m = rmMeta(el.dataset.id); const i = Number(el.dataset.i); const n = m && m.notas && m.notas[i]; if (!n) return;
+  const ok = await confirmBox({ title: 'Apagar esta nota?', body: `${esc(rmNota(n.nota).nome)} de ${esc(n.mes ? rmMes(n.data) : fmtDate(n.data))} sai do histórico de “${esc(m.titulo)}”. As anotações continuam.`, ok: 'Apagar', danger: true });
+  if (!ok) return; rmMuda(m.id, (mm) => { const x = mm.notas[i]; if (x && x.data === n.data && x.nota === n.nota) mm.notas.splice(i, 1); }); toast('Nota apagada');
 };
 ACTIONS['rm-anotar'] = (el) => {
-  const id = el.dataset.id; const m = ((rmDados() || {}).metas || []).find(x => x.id === id); if (!m) return;
+  const id = el.dataset.id; const m = rmMeta(id); if (!m) return;
   const l = openLayer({ html: `<div class="dh"><h2>Anotar: ${esc(m.titulo)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar sem salvar">${icon('x')}</button></div>
     <div class="db stack" style="gap:10px"><div class="field"><label for="rm-txt">O que você viu hoje</label><textarea id="rm-txt" class="input" rows="4" placeholder="ex.: cortou a carne sozinho, indo e voltando com a faca"></textarea></div></div>
     <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-rm-ok data-tip="Salva a anotação com a data de hoje">Salvar</button></div>` });
@@ -135,4 +234,116 @@ ACTIONS['rm-anotar'] = (el) => {
   l.box.addEventListener('click', (e) => { if (!e.target.closest('[data-rm-ok]')) return; const t = l.box.querySelector('#rm-txt').value.trim();
     if (!t) { l.box.querySelector('#rm-txt').focus(); return toast('Escreva a anotação.'); }
     rmMuda(id, (mm) => { (mm.registros = mm.registros || []).push({ data: ymd(new Date()), texto: t }); }); l.close(); toast('Anotação salva'); });
+};
+
+/* ───────── Relatório completo (camada): texto do doc com seções que abrem/fecham, busca e destaque ───────── */
+const RD = { id: '', q: '', i: 0, dest: false, fechadas: new Set(), layer: null };
+/* Blocos → seções. Pula o "ÍNDICE" (sumário do doc): o título ÍNDICE e a sequência de títulos/itens colados
+   a ele; o último título da sequência, que já vem seguido de texto, é a primeira seção de verdade. */
+const rmBlTxt = (t) => typeof t === 'string' ? t : (t || []).map(x => x[0]).join('');
+function rmSecoes(blocos) {
+  const bl = (blocos || []).slice(); const out = []; let cur = { titulo: '', itens: [] };
+  for (let i = 0; i < bl.length; i++) {
+    const k = bl[i][0]; const txt = rmBlTxt(bl[i][1]);
+    if (k === 'h' && /^\s*[ÍI]NDICE\b/i.test(txt)) { while (i + 2 < bl.length && ['h', 'li'].includes(bl[i + 1][0]) && ['h', 'li'].includes(bl[i + 2][0])) i++; continue; }
+    if (k === 'h') { if (cur.titulo || cur.itens.length) out.push(cur); cur = { titulo: txt.replace(/^[•\s]+/, '').trim(), itens: [] }; continue; }
+    cur.itens.push(bl[i]);
+  }
+  if (cur.titulo || cur.itens.length) out.push(cur);
+  // a linha solta antes do primeiro título (nome e data) já está no cabeçalho
+  if (out.length > 1 && !out[0].titulo && out[0].itens.every(x => rmBlTxt(x[1]).length < 60)) out.shift();
+  return out;
+}
+const rmRuns = (t) => (typeof t === 'string' ? esc(t) : (t || []).map(([s, g]) => ['p', 'n', 'm'].includes(g) ? `<span class="rd-${g}">${esc(s)}</span>` : esc(s)).join('')).replace(/\n/g, '<br>');
+function rmItensHTML(itens) {
+  let h = '', ul = false;
+  itens.forEach(([k, t]) => {
+    if (k === 'li') { if (!ul) { h += '<ul>'; ul = true; } h += `<li>${rmRuns(t)}</li>`; return; }
+    if (ul) { h += '</ul>'; ul = false; }
+    h += `<p${k === 'leg' ? ' class="rd-leg"' : ''}>${rmRuns(t)}</p>`;
+  });
+  return h + (ul ? '</ul>' : '');
+}
+function rmDocCorpo(secs, todasAbertas) {
+  return secs.map((s, i) => { const ab = todasAbertas || !RD.fechadas.has(i); const h1 = i === 0 || /^resumo$/i.test(s.titulo);
+    const tit = !s.titulo ? '' : todasAbertas ? `<div class="rd-sh ${h1 ? 'rd-h1' : ''}">${esc(s.titulo)}</div>`
+      : `<button type="button" class="rd-sh ${h1 ? 'rd-h1' : ''}" data-act="rd-sec" data-i="${i}" aria-expanded="${ab}" data-tip="${ab ? 'Fechar' : 'Abrir'} esta parte"><span>${esc(s.titulo)}</span><span class="btn sm icon gg-tg" aria-hidden="true">${icon(ab ? 'chevU' : 'chevD')}</span></button>`;
+    return `<section class="rd-sec ${ab ? '' : 'fechada'}">${tit}${ab ? `<div class="rd-sb">${rmItensHTML(s.itens)}</div>` : ''}</section>`; }).join('');
+}
+function rmDocInfo(r, d) { const p = rmProf(d, r.profissional); return [fmtDate(r.data), RM_TIPOS[r.tipo] || r.tipo, p.nome ? `${p.nome}${p.papel ? ` (${p.papel})` : ''}` : ''].filter(Boolean).join(' · '); }
+
+/* Marca as ocorrências da busca (sem acento, sem diferença de maiúscula) nos textos do corpo. */
+function rdMarca(raiz, q) {
+  const alvo = rmSemAcento(q.trim()); if (!alvo) return 0;
+  const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT); const nos = []; let n; while ((n = w.nextNode())) { if (!n.parentNode.closest('.gg-tg')) nos.push(n); }
+  let total = 0;
+  nos.forEach(no => {
+    const s = no.nodeValue; let norm = ''; const mapa = [];
+    for (let i = 0; i < s.length; i++) { const c = rmSemAcento(s[i]); for (let j = 0; j < c.length; j++) { norm += c[j]; mapa.push(i); } }
+    const hits = []; let k = norm.indexOf(alvo); while (k >= 0) { hits.push([mapa[k], mapa[k + alvo.length - 1] + 1]); k = norm.indexOf(alvo, k + alvo.length); }
+    if (!hits.length) return;
+    const frag = document.createDocumentFragment(); let pos = 0;
+    hits.forEach(([a, b]) => { if (a > pos) frag.appendChild(document.createTextNode(s.slice(pos, a))); const mk = document.createElement('mark'); mk.className = 'rd-hit'; mk.textContent = s.slice(a, b); frag.appendChild(mk); pos = b; total++; });
+    if (pos < s.length) frag.appendChild(document.createTextNode(s.slice(pos)));
+    no.parentNode.replaceChild(frag, no);
+  });
+  return total;
+}
+function rdPinta(l, rolar) {
+  const a = rmAba(RD.id); const corpo = l.box.querySelector('[data-rd-corpo]'); if (!a || !corpo) return;
+  const secs = rmSecoes(a.blocos); const q = RD.q.trim();
+  if (q) secs.forEach((s, i) => { if (rmSemAcento(s.titulo + ' ' + s.itens.map(x => rmBlTxt(x[1])).join(' ')).includes(rmSemAcento(q))) RD.fechadas.delete(i); }); // seções com ocorrência abrem sozinhas
+  corpo.innerHTML = rmDocCorpo(secs, false);
+  corpo.classList.toggle('rd-dest', RD.dest);
+  const total = rdMarca(corpo, q); const hits = corpo.querySelectorAll('mark.rd-hit');
+  if (RD.i >= total) RD.i = 0; if (RD.i < 0) RD.i = Math.max(0, total - 1);
+  hits.forEach((h, i) => h.classList.toggle('atual', i === RD.i));
+  const cont = l.box.querySelector('[data-rd-cont]'); if (cont) cont.textContent = q ? (total ? `${String(RD.i + 1).padStart(2, '0')} de ${String(total).padStart(2, '0')}` : 'nada') : '';
+  l.box.querySelectorAll('[data-rd-nav]').forEach(b => { b.disabled = total < 2; });
+  if (rolar && hits[RD.i]) hits[RD.i].scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+ACTIONS['rm-doc'] = (el) => {
+  const d = rmDados(); const r = ((d || {}).relatorios || []).find(x => x.id === el.dataset.id); const a = rmAba(el.dataset.id); if (!r || !a) return;
+  RD.id = r.id; RD.q = ''; RD.i = 0; RD.fechadas = new Set(); const link = rmLinkDoc(r);
+  const l = openLayer({ wide: true, onClose: () => { RD.layer = null; }, html: `<div class="rd" style="--rm-f:${RM.fonte}">
+    <div class="rd-top"><h1 class="rd-tit">${esc(r.titulo)}</h1><div class="rd-bts"><button type="button" class="btn" data-act="rd-pdf" data-tip="Salva o relatório inteiro em PDF">Salvar PDF</button>${link ? `<a class="btn" href="${esc(link)}" target="_blank" rel="noopener" data-tip="Abre esta aba no doc de Rafa">Abrir no doc</a>` : ''}<button type="button" class="btn icon" data-act="close-layer" aria-label="Fechar" data-tip="Fechar">${icon('x')}</button></div></div>
+    <div class="rd-info small">${esc(rmDocInfo(r, d))} · texto completo do doc</div>
+    <div class="rd-ferr"><label class="rd-busca">${icon('search')}<input type="search" data-rd-q placeholder="Buscar neste relatório" aria-label="Buscar neste relatório"><span class="muted mono" data-rd-cont></span><button type="button" class="btn sm icon" data-act="rd-nav" data-rd-nav data-v="-1" data-tip="Ocorrência anterior" aria-label="Anterior" disabled>${icon('chevU')}</button><button type="button" class="btn sm icon" data-act="rd-nav" data-rd-nav data-v="1" data-tip="Próxima ocorrência (Enter)" aria-label="Próxima" disabled>${icon('chevD')}</button></label>
+      <label class="rd-dest-bt" data-tip="Pinta de verde os pontos positivos e de vermelho os negativos, como no doc">Destacar Positivo/Negativo<span class="switch rd-sw"><input type="checkbox" data-rd-dest ${RD.dest ? 'checked' : ''}><span></span></span></label></div>
+    <div class="rd-corpo" data-rd-corpo></div></div>` });
+  l.box.classList.add('rd-box'); RD.layer = l;
+  rdPinta(l, false);
+  l.box.addEventListener('input', (e) => { if (e.target.matches('[data-rd-q]')) { RD.q = e.target.value; RD.i = 0; rdPinta(l, true); } });
+  l.box.addEventListener('change', (e) => { if (e.target.matches('[data-rd-dest]')) { RD.dest = e.target.checked; l.box.querySelector('[data-rd-corpo]').classList.toggle('rd-dest', RD.dest); } });
+  l.box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-rd-q]')) { e.preventDefault(); RD.i += e.shiftKey ? -1 : 1; rdPinta(l, true); } });
+};
+ACTIONS['rd-nav'] = (el) => { if (!RD.layer) return; RD.i += Number(el.dataset.v); rdPinta(RD.layer, true); };
+ACTIONS['rd-sec'] = (el) => { if (!RD.layer) return; rmTroca(RD.fechadas, Number(el.dataset.i)); rdPinta(RD.layer, false); };
+
+/* PDF: página própria com as fontes do relatório, todas as seções abertas e o destaque como está na tela. */
+function rmDocPdfHTML(r, d) {
+  const a = rmAba(r.id); const base = location.origin;
+  const css = `@font-face{font-family:"Instrument Serif";src:url("${base}/fonts/InstrumentSerif-Regular.woff2") format("woff2")}
+@font-face{font-family:"Source Serif 4";src:url("${base}/fonts/SourceSerif4-Variable.woff2") format("woff2");font-weight:200 900}
+@font-face{font-family:"Source Serif 4";src:url("${base}/fonts/SourceSerif4-Italic-Variable.woff2") format("woff2");font-style:italic;font-weight:200 900}
+@font-face{font-family:"Sora";src:url("${base}/fonts/Sora-Variable.ttf") format("truetype");font-weight:100 800}
+@page{size:A4;margin:18mm 16mm}body{margin:0;font:12pt/1.5 "Source Serif 4",Georgia,serif;color:#121212}
+h1{font:400 40pt/.95 "Instrument Serif",Georgia,serif;text-transform:uppercase;margin:0 0 10px;border-top:1px solid #121212;padding-top:12px}
+.info{font:9pt "Sora",Arial,sans-serif;border-top:1px solid #121212;border-bottom:1px solid #121212;padding:6px 0;margin-bottom:8px}
+.rd-sec{border-bottom:1px solid #121212;padding:10px 0}.rd-sh{font-style:italic;text-transform:uppercase;font-size:13pt;margin-bottom:6px}
+.rd-sh.rd-h1{font-style:normal;font-weight:700}p{margin:0 0 8px}ul{margin:0 0 8px;padding-left:20px}.rd-leg{font-size:9pt;color:#5D5D5D}
+.rd-dest .rd-p{background:#CDEFD4}.rd-dest .rd-n{background:#FFE7E8}`;
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(r.titulo)}</title><style>${css}</style></head><body>
+<h1>${esc(r.titulo)}</h1><div class="info">${esc(rmDocInfo(r, d))} · texto completo do doc de Rafa</div>
+<div class="${RD.dest ? 'rd-dest' : ''}">${rmDocCorpo(rmSecoes(a.blocos), true)}</div></body></html>`;
+}
+ACTIONS['rd-pdf'] = () => {
+  const d = rmDados(); const r = ((d || {}).relatorios || []).find(x => x.id === RD.id); if (!r || !rmAba(r.id)) return;
+  const html = rmDocPdfHTML(r, d); const nome = `Rafa_${r.data}_${String(r.titulo).replace(/[^\p{L}\p{N}]+/gu, '_').slice(0, 60)}`;
+  if (typeof isMacApp === 'function' && isMacApp()) {
+    try { window.webkit.messageHandlers.tempo.postMessage({ type: 'pdf', html, nome, pasta: 'Rafa' }); toast('Gerando o PDF…'); } catch (e) { toast('Não consegui gerar o PDF.'); }
+    return;
+  }
+  const w = window.open('', '_blank'); if (!w) { toast('Permita janelas pop-up para gerar o PDF.'); return; }
+  w.document.write(html); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) { /* ok */ } }, 600);
 };

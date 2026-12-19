@@ -13,7 +13,7 @@ const EXEMPLO = {
   relatorios: [{ id: 'r1', data: '2026-12-16', profissional: 'p1', tipo: 'reuniao', titulo: 'Reunião de teste', palavras_chave: ['soma', 'leitura'], resumo: 'Resumo.' }],
 };
 const setup = (dados) => {
-  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML'],
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmSecoes'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true;
   if (dados) m.db.setSetting('rafaMetas', JSON.parse(JSON.stringify(dados)));
@@ -38,6 +38,21 @@ test('resumo mostra contagem e "pedem foco"; tela desenha com e sem dados', () =
   assert.match(r, /Bem ruim <b class="mono">1<\/b>/);
   assert.match(r, /Pedem foco agora/);
   assert.match(m.rmRelsHTML(d), /Reunião de teste/);
-  const v = m.VIEWS.rafametas(); assert.equal(v.title, 'Metas de Rafa'); assert.match(v.html, /Amarrar o sapato/);
+  let v = m.VIEWS.rafametas(); assert.equal(v.title, 'Metas de Rafa'); assert.match(v.html, /data-act="rm-area" data-v="AVDs"/); assert.doesNotMatch(v.html, /Amarrar o sapato/);
+  m.RM.areas.add('AVDs'); m.RM.abertas.add('a'); v = m.VIEWS.rafametas(); assert.match(v.html, /Amarrar o sapato/); assert.match(v.html, /Anotações desse período/);
   const vazio = setup(null).VIEWS.rafametas(); assert.match(vazio.html, /ainda não foram carregadas/);
+});
+
+test('períodos: nota antiga do doc vira período; anotações ficam com a última nota antes delas', () => {
+  const m = setup(EXEMPLO);
+  const meta = { id: 'x', notas: [{ data: '2026-11-30', mes: true, nota: 'medio' }, { data: '2026-12-19', nota: 'bom' }],
+    registros: [{ data: '2026-09-20', texto: 'antes' }, { data: '2026-09-29', texto: 'Nota 2 de 3.' }, { data: '2026-10-02', texto: 'outubro' }, { data: '2026-12-01', texto: 'dezembro' }, { data: '2026-12-19', texto: 'hoje' }] };
+  const p = m.rmPeriodos(meta);
+  assert.deepEqual(p.map(x => x.antes ? 'antes' : x.antiga ? 'antiga' + x.antiga.n : x.nota.nota), ['antes', 'antiga2', 'medio', 'bom']);
+  assert.deepEqual(p.map(x => x.regs.map(r => r.texto)), [['antes'], ['outubro'], ['dezembro'], ['hoje']]);
+});
+test('relatório: o índice do doc some e as seções começam no texto', () => {
+  const m = setup(EXEMPLO);
+  const s = m.rmSecoes([['p', 'Nome \n01.01.2026'], ['h', 'RESUMO'], ['p', 'r'], ['h', 'ÍNDICE'], ['li', 'A'], ['h', 'A'], ['h', 'B'], ['p', 'texto a'], ['h', 'C'], ['p', 'texto c']]);
+  assert.deepEqual(s.map(x => x.titulo), ['RESUMO', 'B', 'C']);
 });
