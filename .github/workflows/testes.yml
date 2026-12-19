@@ -15,6 +15,6 @@ jobs:
         with:
           node-version: 22
       - name: Conferir a sintaxe de todos os arquivos
-        run: for f in js/*.js api/gmail/*.js lib/*.js sw.js; do node --check "$f" || exit 1; done
+        run: for f in js/*.js api/gmail/*.js api/rafa/*.js lib/*.js sw.js; do node --check "$f" || exit 1; done
       - name: Rodar os testes
         run: node --test tests/*.test.js

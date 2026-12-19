@@ -1,0 +1,17 @@
+name: Doc de Rafa (metas)
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   # toda noite, 03:00 em Recife
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sincronizar as Metas de Rafa com o doc
+        env:
+          SYNC_SECRET: ${{ secrets.SYNC_SECRET }}
+        run: |
+          curl -fsS -X POST "https://apptempo-abon.vercel.app/api/rafa/doc" \
+            -H "x-sync-secret: $SYNC_SECRET"

@@ -1,4 +1,4 @@
-/* Metas de Rafa (V3.05.02, 19/12/2026; tela nova V3.05.03 pelo Figma "Metas de Rafa (proposta)"):
+/* Metas de Rafa (V3.05.02, 19/12/2026; tela nova V3.05.03 pelo Figma "Metas de Rafa (proposta)"; doc nas duas vias V3.05.05):
    metas por terapia e de casa, com a nota de cada uma (as mesmas 6 do doc de Rafa) e o histórico;
    relatórios de escola, terapias e médicos com busca e o texto completo em camada (busca, destaque, PDF).
    Os dados ficam só no banco (configurações "rafaMetas" e "rafaRelTexto"), nunca no código: o repositório é público.
@@ -54,7 +54,7 @@ function rmMetasFiltradas(d) {
 function rmPeriodos(m) {
   const regs = (m.registros || []).map((r, i) => ({ ...r, i }));
   const pers = [];
-  regs.forEach(r => { const a = rmAntiga(r); if (a) pers.push({ data: r.data, antiga: a, regs: [] }); });
+  regs.forEach(r => { const a = rmAntiga(r); if (a) pers.push({ data: r.data, antiga: { ...a, i: r.i }, regs: [] }); });
   rmNotasOrd(m).forEach(n => pers.push({ data: n.data, nota: n, regs: [] }));
   pers.sort((a, b) => String(a.data).localeCompare(String(b.data)));
   const antes = { data: '', antes: true, regs: [] };
@@ -64,14 +64,14 @@ function rmPeriodos(m) {
   return (antes.regs.length || !pers.length ? [antes] : []).concat(pers);
 }
 
-function rmPeriodoHTML(m, p) {
+function rmPeriodoHTML(m, p, k) {
   let esq;
   if (p.antes) esq = `${rmPill('na')}<span class="small muted">${(m.notas || []).length || (m.registros || []).some(rmAntiga) ? 'Antes da primeira nota' : 'Sem nota ainda'}</span>`;
   else if (p.antiga) esq = `<span class="tag pill tg rm-nota" style="${cssTb('#E6E6E3')}" data-tip="Nota da escala antiga do doc, de 0 a 3">Nota antiga ${esc(p.antiga.n)} de 3</span><span class="small muted">Nota de ${esc(rmMes(p.data))}</span>${p.antiga.extra ? `<span class="small faint">${esc(p.antiga.extra)}</span>` : ''}`;
   else esq = `${rmPill(p.nota.nota, `data-tip="${esc(rmNota(p.nota.nota).tip)}"`)}<span class="small muted" data-tip="${p.nota.mes ? 'Nota do mês no doc de Rafa' : 'Dia em que a nota foi dada'}">Nota de ${esc(p.nota.mes ? rmMes(p.data) : fmtDate(p.data))}</span>`;
   const anots = p.regs.length ? p.regs.map(r => `<div class="rm-anot"><b class="mono rm-anot-d" data-tip="Data da anotação">${esc(fmtDate(r.data))}</b>${rmParas(r.texto)}</div>`).join('')
     : `<div class="muted">Nenhuma anotação ainda neste período.</div>`;
-  const acoes = p.nota ? `<div class="rm-per-ac"><button type="button" class="btn sm icon" data-act="rm-nota-ed" data-id="${esc(m.id)}" data-i="${p.nota.i}" data-tip="Mudar esta nota ou a data dela" aria-label="Editar nota">${icon('edit')}</button><button type="button" class="btn sm icon" data-act="rm-nota-del" data-id="${esc(m.id)}" data-i="${p.nota.i}" data-tip="Apagar esta nota (as anotações ficam)" aria-label="Apagar nota">${icon('x')}</button></div>` : '<div class="rm-per-ac"></div>';
+  const acoes = `<div class="rm-per-ac"><button type="button" class="btn sm icon" data-act="rm-nota-ed" data-id="${esc(m.id)}" data-k="${k}" data-tip="${p.antes ? 'Editar as anotações deste período' : 'Mudar a nota, a data ou as anotações deste período'}" aria-label="Editar">${icon('edit')}</button>${p.antes ? '' : `<button type="button" class="btn sm icon" data-act="rm-nota-del" data-id="${esc(m.id)}" data-k="${k}" data-tip="Apagar esta nota (pede confirmação; as anotações ficam)" aria-label="Apagar nota">${icon('x')}</button>`}</div>`;
   return `<div class="rm-per"><div class="rm-per-n">${esq}</div><div class="rm-per-a">${anots}</div>${acoes}</div>`;
 }
 
@@ -80,9 +80,9 @@ function rmMetaHTML(m, d) {
   const ult = reg[reg.length - 1]; const p = rmProf(d, m.profissional);
   const det = ab ? `<div class="rm-det">
     ${m.descricao ? `<div class="rm-desc">${esc(m.descricao)}</div>` : ''}
-    <div class="rm-per rm-per-h small"><span>Nota</span><span>Anotações desse período</span><span></span></div>
-    ${rmPeriodos(m).map(x => rmPeriodoHTML(m, x)).join('')}
-    <div class="row rm-acoes"><button type="button" class="btn sm primary" data-act="rm-nota-add" data-id="${esc(m.id)}" data-tip="Dar uma nota nova a esta meta (fica no histórico)">${icon('plus')} Adicionar nota</button><button type="button" class="btn sm primary" data-act="rm-anotar" data-id="${esc(m.id)}" data-tip="Escrever uma observação de hoje sobre esta meta">${icon('edit')} Anotar</button></div>
+    <div class="rm-per rm-per-h small"><span>Nota</span><span>Anotações desse período (texto completo do doc)</span><span></span></div>
+    ${rmPeriodos(m).map((x, k) => rmPeriodoHTML(m, x, k)).join('')}
+    <div class="row rm-acoes"><button type="button" class="btn primary" data-act="rm-nota-add" data-id="${esc(m.id)}" data-tip="Dar uma nota nova a esta meta, com anotação (fica no histórico)">Adicionar Nota</button><button type="button" class="btn primary" data-act="rm-nota-ed" data-id="${esc(m.id)}" data-tip="Mudar a nota mais recente e as anotações dela">Editar Nota</button><button type="button" class="btn" data-act="rm-anotar" data-id="${esc(m.id)}" data-tip="Escrever uma observação de hoje, sem mudar a nota">${icon('edit')} Anotar</button></div>
   </div>` : '';
   return `<div class="rm-meta ${ab ? 'aberta' : ''}"><button type="button" class="rm-linha" data-act="rm-abre" data-id="${esc(m.id)}" data-tip="${ab ? 'Fechar' : 'Abrir'} notas e anotações" aria-expanded="${ab}">
     ${rmChev(ab)}
@@ -158,12 +158,15 @@ VIEWS.rafametas = () => {
   if (!d) return { title: 'Metas de Rafa', html: '<div class="panel"><div class="panel-b small muted">As metas de Rafa ainda não foram carregadas neste aparelho.</div></div>' };
   const algumaAberta = (d.areas || []).some(a => RM.areas.has(a.nome));
   const fi = RM_FONTES.indexOf(RM.fonte);
+  // ao abrir a tela: traz do doc o que mudou (no máximo a cada 10 min; o botão Doc força)
+  if (db.adapter?.client && !RMD.rodando && Date.now() - RMD.ultimo > 10 * 60e3) rmDocAgenda(300);
   return { title: 'Metas de Rafa', html: `<div class="stack rm" style="gap:14px;--rm-f:${RM.fonte}">
     ${rmResumoHTML(d)}
     <div class="rm-barra"><input id="rm-q" class="input rm-q" type="search" data-rm-q placeholder="Buscar em metas e relatórios: palavra, terapia, profissional…" value="${esc(RM.q)}" aria-label="Buscar em metas e relatórios">
       <div class="seg" role="tablist">${RM_GRUPOS.map(([k, n]) => `<button type="button" class="${RM.grupo === k ? 'on' : ''}" data-act="rm-grupo" data-v="${k}" data-tip="${k === 'todas' ? 'Todas as metas' : 'Só as metas de ' + n}">${n}</button>`).join('')}</div>
       ${RM.q || RM.nota || RM.grupo !== 'todas' ? `<button type="button" class="btn" data-act="rm-limpa" data-tip="Tira a busca e os filtros">${icon('x')} Limpar</button>` : ''}
       <button type="button" class="btn" data-act="rm-todas" data-tip="${algumaAberta ? 'Fecha todas as áreas' : 'Abre todas as áreas'}">${algumaAberta ? 'Fechar todas' : 'Abrir todas'}</button>
+      ${rmDocBotaoHTML(d)}
       <span class="rm-fonte"><button type="button" class="btn icon rm-a" data-act="rm-fonte" data-v="-1" ${fi <= 0 ? 'disabled' : ''} data-tip="Letra menor" aria-label="Letra menor">A−</button><button type="button" class="btn icon rm-a" data-act="rm-fonte" data-v="1" ${fi >= RM_FONTES.length - 1 ? 'disabled' : ''} data-tip="Letra maior" aria-label="Letra maior">A+</button></span></div>
     <div class="stack" style="gap:14px" data-rm-metas>${rmMetasHTML(d)}</div>
     <div data-rm-rels>${rmRelsHTML(d)}</div>
@@ -197,33 +200,96 @@ ACTIONS['rm-vai'] = (el) => {
 async function rmMuda(id, fn) {
   try { if (typeof db.refresh === 'function') await db.refresh(); } catch (e) { /* segue com o que tem */ }
   const d = rmDados(); if (!d) return; const novo = JSON.parse(JSON.stringify(d)); const m = (novo.metas || []).find(x => x.id === id); if (!m) return;
-  fn(m); db.setSetting('rafaMetas', novo); db.emit();
+  fn(m); db.setSetting('rafaMetas', novo); db.emit(); rmDocAgenda();
 }
-/* Janela de nota: escolhe a nota (as 6) e a data. Serve para adicionar e para editar. */
-function rmNotaBox(m, atual) {
-  let v = atual ? atual.nota : rmNotaAtual(m); const data0 = atual ? atual.data : ymd(new Date());
-  const l = openLayer({ html: `<div class="dh"><h2>${atual ? 'Editar nota' : 'Adicionar nota'}: ${esc(m.titulo)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar sem salvar">${icon('x')}</button></div>
-    <div class="db stack" style="gap:14px"><div class="row rm-cont">${RM_NOTAS.map(n => `<button type="button" class="btn sm rm-nb ${v === n.id ? 'on' : ''}" style="${rmCor(n.id)}" data-rm-v="${n.id}" data-tip="${esc(n.tip)}">${esc(n.nome)}</button>`).join('')}</div>
-      <div class="field"><label for="rm-dt">Data da nota</label><input id="rm-dt" class="input rm-dt" type="date" value="${esc(data0)}"></div></div>
-    <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-rm-ok data-tip="Salva a nota no histórico da meta">Salvar</button></div>` });
+/* ───────── Doc de Rafa nas duas vias (V3.05.05) ─────────
+   O que muda aqui fica marcado para ir ao doc (nd = falta ir; docAntes = como estava no doc; doc_apagar = sair do doc);
+   o servidor escreve sob a meta na aba "METAS 2026", acerta o chip de nota e traz o que mudou no doc. */
+function rmDocEdita(item, antes) { if (item.doc === true && !item.docAntes) item.docAntes = antes; item.nd = true; }
+function rmDocApaga(mm, item, antes) { if (item.doc === true || item.docAntes) (mm.doc_apagar = mm.doc_apagar || []).push(item.docAntes || antes); }
+const RMD = { status: null, rodando: false, ultimo: 0, erro: '', timer: 0 };
+async function rmDocApi(opts = {}, q = '') {
+  const token = typeof bankToken === 'function' ? await bankToken() : null; if (!token) throw new Error('sem login');
+  const r = await fetch('/api/rafa/doc' + q, { ...opts, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j;
+}
+function rmDocAgenda(ms = 2500) { clearTimeout(RMD.timer); RMD.timer = setTimeout(() => rmDocSync(), ms); }
+async function rmDocSync(manual = false) {
+  if (RMD.rodando || !db.adapter?.client) return;
+  RMD.rodando = true; if (manual) render();
+  try {
+    if (RMD.status === null || manual) { const s = await rmDocApi(); RMD.status = !!s.conectado; RMD.conta = s.conta; }
+    if (!RMD.status) return;
+    const r = await rmDocApi({ method: 'POST' }); const c = (r.contas || [])[0] || {};
+    RMD.erro = c.erro === 'sem-permissao' ? 'O Google não deixou abrir o doc (permissão ou API do Google Docs desligada).' : c.erro === 'doc-mudou' ? 'O doc mudou durante a escrita; tento de novo na próxima.' : (c.erro || '');
+    if (c.mudou && typeof db.refresh === 'function') await db.refresh();
+    if (manual && !RMD.erro) toast(c.importados ? `Doc: ${c.importados} novidade${c.importados > 1 ? 's' : ''} trazida${c.importados > 1 ? 's' : ''}` : 'Doc sincronizado');
+  } catch (e) { RMD.erro = e.message; } finally { RMD.rodando = false; RMD.ultimo = Date.now(); render(); }
+}
+function rmDocBotaoHTML(d) {
+  if (RMD.status === false) return `<button type="button" class="btn" data-act="rm-doc-conectar" data-tip="Autorizar o Tempo a ler e escrever no doc de Rafa (uma vez)">${icon('doc')} Conectar o doc</button>`;
+  const quando = RMD.ultimo ? new Date(RMD.ultimo).toTimeString().slice(0, 5) : '';
+  const pend = (d.metas || []).reduce((n, m) => n + (m.registros || []).filter(r => r.nd).length + (m.notas || []).filter(x => x.nd).length + (m.doc_apagar || []).length, 0);
+  const sem = ((d.doc_sync || {}).sem_trecho || []);
+  const tip = RMD.erro ? 'Erro: ' + RMD.erro : `Doc de Rafa (aba METAS 2026)${quando ? ' · sincronizado às ' + quando : ''}${pend ? `\n${pend} mudança${pend > 1 ? 's' : ''} esperando ir para o doc` : ''}${sem.length ? '\nSem lugar no doc: ' + sem.join(', ') : ''}\nClique para sincronizar agora`;
+  return `<button type="button" class="btn${RMD.erro ? ' danger' : ''}" data-act="rm-doc-sync" data-tip="${esc(tip)}">${icon('doc')} ${RMD.rodando ? 'Sincronizando…' : RMD.erro ? 'Doc: erro' : 'Doc' + (quando ? ' · ' + quando : '')}</button>`;
+}
+ACTIONS['rm-doc-sync'] = () => rmDocSync(true);
+ACTIONS['rm-doc-conectar'] = async () => {
+  const w = window.open('about:blank', 'tempo-gdocs', 'width=480,height=680');
+  try { const r = await rmDocApi({}, '?start=1'); if (w && !w.closed) w.location.href = r.url; else location.href = r.url; }
+  catch (e) { if (w) w.close(); toast('Não consegui conectar: ' + e.message); }
+};
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('message', (e) => { if (e.origin !== location.origin || e.data !== 'gdocs-ok') return; toast('Doc de Rafa conectado'); RMD.status = null; rmDocSync(true); });
+/* Janela de nota (lista suspensa com as 6 notas). Modos:
+   - nova: nota + data + anotação opcional;
+   - editar um período: muda a nota/data e as anotações daquele período (anotação apagada = campo vazio).
+   O período "nota antiga X de 3" pode virar uma nota nova ou ficar como está. */
+const rmSelNota = (v, antiga) => `<select id="rm-sel" class="input rm-sel">${antiga ? `<option value="">Nota antiga ${esc(antiga.n)} de 3 (manter)</option>` : ''}${RM_NOTAS.map(n => `<option value="${n.id}" ${v === n.id ? 'selected' : ''}>${esc(n.nome)}</option>`).join('')}</select>`;
+function rmNotaBox(m, p) {
+  const nova = !p; const regs = p ? p.regs : [];
+  const titulo = nova ? 'Adicionar nota' : p.antes ? 'Editar anotações' : 'Editar nota';
+  const data0 = nova ? ymd(new Date()) : p.nota ? p.nota.data : p.data;
+  const l = openLayer({ html: `<div class="dh"><h2>${titulo}: ${esc(m.titulo)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar sem salvar">${icon('x')}</button></div>
+    <div class="db stack" style="gap:14px">
+      ${p && p.antes ? '' : `<div class="row" style="gap:12px;align-items:flex-end;flex-wrap:wrap"><div class="field"><label for="rm-sel">Nota</label>${rmSelNota(nova ? rmNotaAtual(m) : p.nota ? p.nota.nota : '', p && p.antiga)}</div>
+        <div class="field"><label for="rm-dt">Data da nota</label><input id="rm-dt" class="input rm-dt" type="date" value="${esc(data0)}" ${p && p.antiga ? 'disabled' : ''}></div></div>`}
+      ${regs.map((r, k) => `<div class="field"><label for="rm-r${k}">Anotação de ${esc(fmtDate(r.data))}</label><textarea id="rm-r${k}" class="input" rows="${Math.min(10, Math.max(3, Math.ceil(String(r.texto).length / 90)))}" data-rm-reg="${r.i}">${esc(r.texto)}</textarea></div>`).join('')}
+      ${regs.length ? '<span class="small muted">Para apagar uma anotação, deixe o campo vazio.</span>' : ''}
+      ${nova ? `<div class="field"><label for="rm-txt">Anotação (opcional)</label><textarea id="rm-txt" class="input" rows="4" placeholder="O que você viu, com detalhes"></textarea></div>` : ''}
+    </div>
+    <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-rm-ok data-tip="Salva no histórico da meta">Salvar</button></div>` });
   l.box.addEventListener('click', (e) => {
-    const o = e.target.closest('[data-rm-v]'); if (o) { v = o.dataset.rmV; l.box.querySelectorAll('[data-rm-v]').forEach(b => b.classList.toggle('on', b === o)); return; }
-    if (!e.target.closest('[data-rm-ok]')) return; const dt = l.box.querySelector('#rm-dt').value || ymd(new Date());
+    if (!e.target.closest('[data-rm-ok]')) return;
+    const q = (s) => l.box.querySelector(s); const v = q('#rm-sel') ? q('#rm-sel').value : ''; const dt = (q('#rm-dt') && q('#rm-dt').value) || data0;
+    const txt = q('#rm-txt') ? q('#rm-txt').value.trim() : '';
+    const edits = [...l.box.querySelectorAll('[data-rm-reg]')].map(t => { const r = regs.find(x => String(x.i) === t.dataset.rmReg); return { i: r.i, orig: r.texto, novo: t.value.trim() }; });
     rmMuda(m.id, (mm) => {
-      mm.notas = mm.notas || [];
-      if (atual) { const n = mm.notas[atual.i]; if (n) { n.nota = v; if (dt !== n.data) { n.data = dt; delete n.mes; } } }
-      else { mm.notas = mm.notas.filter(n => !(n.data === dt && !n.mes)); mm.notas.push({ data: dt, nota: v }); }
+      mm.notas = mm.notas || []; mm.registros = mm.registros || [];
+      edits.forEach(x => { const r = mm.registros[x.i]; if (r && r.texto === x.orig && x.novo !== x.orig) { if (x.novo) { rmDocEdita(r, { data: r.data, texto: r.texto }); r.texto = x.novo; } else { rmDocApaga(mm, r, { data: r.data, texto: r.texto }); r._apagar = true; } } });
+      if (nova) { const velha = mm.notas.find(n => n.data === dt && !n.mes); mm.notas = mm.notas.filter(n => n !== velha); const nn = { data: dt, nota: v, nd: true }; if (velha && (velha.doc === true || velha.docAntes)) nn.docAntes = velha.docAntes || { data: velha.data, nota: velha.nota }; mm.notas.push(nn); if (txt) mm.registros.push({ data: dt, texto: txt, nd: true }); }
+      else if (p.nota) { const n = mm.notas[p.nota.i]; if (n && n.data === p.nota.data && (n.nota !== v || dt !== n.data)) { rmDocEdita(n, { data: n.data, nota: n.nota }); n.nota = v; if (dt !== n.data) { n.data = dt; delete n.mes; } } }
+      else if (p.antiga && v) { const r = mm.registros[p.antiga.i]; if (r && rmAntiga(r)) { if (p.antiga.extra) r.texto = p.antiga.extra; else r._apagar = true; mm.notas.push({ data: p.data, nota: v, nd: true }); } }
+      mm.registros = mm.registros.filter(r => !r._apagar);
     });
-    l.close(); toast(`Nota ${rmNota(v).nome} salva`);
+    l.close(); toast(nova ? `Nota ${rmNota(v).nome} salva` : 'Alterações salvas');
   });
 }
 const rmMeta = (id) => ((rmDados() || {}).metas || []).find(x => x.id === id);
+const rmPer = (m, k) => rmPeriodos(m)[Number(k)];
 ACTIONS['rm-nota-add'] = (el) => { const m = rmMeta(el.dataset.id); if (m) rmNotaBox(m, null); };
-ACTIONS['rm-nota-ed'] = (el) => { const m = rmMeta(el.dataset.id); const i = Number(el.dataset.i); if (m && m.notas && m.notas[i]) rmNotaBox(m, { ...m.notas[i], i }); };
+/* Editar Nota (botão de baixo) = o último período; o lápis de cada período edita aquele período. */
+ACTIONS['rm-nota-ed'] = (el) => { const m = rmMeta(el.dataset.id); if (!m) return; const ps = rmPeriodos(m); const p = el.dataset.k != null ? ps[Number(el.dataset.k)] : ps[ps.length - 1]; if (p) rmNotaBox(m, p); };
 ACTIONS['rm-nota-del'] = async (el) => {
-  const m = rmMeta(el.dataset.id); const i = Number(el.dataset.i); const n = m && m.notas && m.notas[i]; if (!n) return;
-  const ok = await confirmBox({ title: 'Apagar esta nota?', body: `${esc(rmNota(n.nota).nome)} de ${esc(n.mes ? rmMes(n.data) : fmtDate(n.data))} sai do histórico de “${esc(m.titulo)}”. As anotações continuam.`, ok: 'Apagar', danger: true });
-  if (!ok) return; rmMuda(m.id, (mm) => { const x = mm.notas[i]; if (x && x.data === n.data && x.nota === n.nota) mm.notas.splice(i, 1); }); toast('Nota apagada');
+  const m = rmMeta(el.dataset.id); const p = m && rmPer(m, el.dataset.k); if (!p || p.antes) return;
+  const nome = p.nota ? `${rmNota(p.nota.nota).nome} de ${p.nota.mes ? rmMes(p.data) : fmtDate(p.data)}` : `Nota antiga ${p.antiga.n} de 3 (${rmMes(p.data)})`;
+  const ok = await confirmBox({ title: 'Apagar esta nota?', body: `${esc(nome)} sai do histórico de “${esc(m.titulo)}”. As anotações continuam, no período anterior.`, ok: 'Apagar', danger: true });
+  if (!ok) return;
+  rmMuda(m.id, (mm) => {
+    if (p.nota) { const x = (mm.notas || [])[p.nota.i]; if (x && x.data === p.nota.data && x.nota === p.nota.nota) { rmDocApaga(mm, x, { data: x.data, nota: x.nota }); mm.notas.splice(p.nota.i, 1); } }
+    else { const r = (mm.registros || [])[p.antiga.i]; if (r && rmAntiga(r)) { if (p.antiga.extra) r.texto = p.antiga.extra; else mm.registros.splice(p.antiga.i, 1); } }
+  });
+  toast('Nota apagada');
 };
 ACTIONS['rm-anotar'] = (el) => {
   const id = el.dataset.id; const m = rmMeta(id); if (!m) return;
@@ -233,7 +299,7 @@ ACTIONS['rm-anotar'] = (el) => {
   setTimeout(() => l.box.querySelector('#rm-txt')?.focus(), 30);
   l.box.addEventListener('click', (e) => { if (!e.target.closest('[data-rm-ok]')) return; const t = l.box.querySelector('#rm-txt').value.trim();
     if (!t) { l.box.querySelector('#rm-txt').focus(); return toast('Escreva a anotação.'); }
-    rmMuda(id, (mm) => { (mm.registros = mm.registros || []).push({ data: ymd(new Date()), texto: t }); }); l.close(); toast('Anotação salva'); });
+    rmMuda(id, (mm) => { (mm.registros = mm.registros || []).push({ data: ymd(new Date()), texto: t, nd: true }); }); l.close(); toast('Anotação salva'); });
 };
 
 /* ───────── Relatório completo (camada): texto do doc com seções que abrem/fecham, busca e destaque ───────── */

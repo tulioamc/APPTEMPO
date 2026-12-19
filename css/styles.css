@@ -6432,7 +6432,7 @@ html.v3 .rm-pro, html.v3 .rm-nc { display: flex; justify-content: flex-end; }
 html.v3 .rm-det { display: flex; flex-direction: column; padding: 12px 8px 16px 54px; }
 html.v3 .rm-desc { max-width: 900px; margin-bottom: 10px; line-height: 1.5; }
 html.v3 .rm-per { display: grid; grid-template-columns: 200px minmax(0, 1fr) 68px; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line-strong); }
-html.v3 .rm-per-h { padding: 0 0 4px; border: 0; font-weight: 500; }
+html.v3 .rm-per-h { padding: 0 0 8px; font-weight: 500; }
 html.v3 .rm-per-n { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 html.v3 .rm-per-a { display: flex; flex-direction: column; max-width: 720px; line-height: 1.5; }
 html.v3 .rm-anot + .rm-anot { border-top: 1px solid var(--line-strong); margin-top: 12px; padding-top: 12px; }
@@ -6451,6 +6451,8 @@ html.v3 .rm-bl li { margin: 2px 0; }
 html.v3 .rm-cols { gap: 12px 20px; }
 html.v3 .rm-vazio { padding: 8px; }
 html.v3 .rm-dt { width: 170px; }
+html.v3 .rm-sel { width: 220px; }
+html.v3 .rm-det .rm-acoes > .btn:not(.primary) { background: var(--surface-2); }
 @media (max-width: 900px) {
   html.v3 .rm-resumo { grid-template-columns: minmax(0, 1fr); }
   html.v3 .rm-per { grid-template-columns: minmax(0, 1fr) 68px; }
