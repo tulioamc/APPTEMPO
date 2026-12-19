@@ -1632,7 +1632,8 @@
   /* elogio (Tulio, 19/12): acerto rápido = fala a resposta + "tadã!" com um somzinho de vitória;
      o "Muito bem" (variado) fica para quando ele demorou mais de ELOGIO_SEG segundos na questão */
   const ELOGIO_SEG = 30; /* Tulio, 19/12: mediana do Rafa ~14 s; acima de 30 s ~1 em cada 6 acertos */
-  const FRASES = ['Muito bem!', 'Mandou bem!', 'Isso aí!', 'Parabéns!', 'Arrasou!', 'Caprichou!', 'Você conseguiu!', 'Pensou direitinho!', 'Show de bola!', 'Que capricho!'];
+  /* Tulio, 19/12: o elogio só vem quando ele demora o dobro da média (mediana ~14 s nos acertos de primeira), sempre com o nome dele */
+  const FRASES = ['Parabéns, Rafa! Muito bem!', 'Muito bem, Rafa! Mandou bem!', 'Isso aí, Rafa! Caprichou!', 'Arrasou, Rafa! Muito bem!', 'Parabéns, Rafa! Você conseguiu!', 'Muito bem, Rafa! Pensou direitinho!', 'Show de bola, Rafa! Parabéns!', 'Que capricho, Rafa! Muito bem!'];
   function somVitoria() { if (cfg.calmo) return; [[67, 0, .09], [72, .09, .09], [76, .18, .09], [79, .27, .34]].forEach(([n, t, d]) => tom(n, t, d, 'square', .05)); }
   /* acerto: primeiro fala a resposta, depois o tadã ou o parabéns; só então segue */
   function festa(wrap, numero, depois, demorou) {
