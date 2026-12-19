@@ -193,7 +193,8 @@
     .map(frase => ({ t: 'Separe as palavras', tipo: 'separa', frase }));
 
   /* E ou I no fim da palavra (Tulio, 15/12: ele escreve DENTI no lugar de DENTE) */
-  const vog = ['E', 'I', 'A', 'O', 'U'], mist = (k) => vog.slice(k).concat(vog.slice(0, k));
+  /* só E e I nas opções (Tulio, 19/12: ele não confunde A, a troca é E com I) */
+  const mist = (k) => k % 2 ? ['I', 'E'] : ['E', 'I'];
   const fimEI = [['DENTE', '🦷', 0], ['LEITE', '🥛', 2], ['PEIXE', '🐟', 1], ['TOMATE', '🍅', 3], ['SORVETE', '🍦', 4], ['ABACAXI', '🍍', 1], ['FOGUETE', '🚀', 2], ['CHOCOLATE', '🍫', 0], ['ELEFANTE', '🐘', 3]]
     .map(([w, fig, k]) => letra(w, w.length - 1, mist(k), fig));
   const escEI = [['DENTE', '🦷'], ['LEITE', '🥛'], ['PEIXE', '🐟'], ['TOMATE', '🍅'], ['SORVETE', '🍦'], ['FOGUETE', '🚀']];
@@ -263,6 +264,21 @@
     ] }
   ];
   /* temas da Matemática: tema > (subtema) > tarefas. Para acrescentar uma tarefa, ponha o id dela em ids. */
+  /* a letra que ele troca sempre aparece junto (Tulio, 19/12), igual ao banco do mês (mes.js) */
+  (() => {
+    const PAR = { T: 'D', D: 'T', E: 'I', I: 'E', C: 'G', G: 'C', B: 'P', P: 'B', F: 'V', V: 'F', J: 'X', X: 'J', M: 'N', N: 'M' };
+    window.MATERIAS.forEach(m => (m.tarefas || []).forEach(t => (t.paginas || []).forEach(pg => {
+      if (pg.tipo === 'letra' && pg.op) {
+        const certas = [].concat(pg.falta).map(k => pg.palavra[k]), op = pg.op.slice();
+        certas.forEach(c => { const par = PAR[c]; if (!par || op.includes(par)) return;
+          const troca = op.findIndex(x => !certas.includes(x) && !certas.some(y => PAR[y] === x)); if (troca >= 0) op[troca] = par; else op.push(par); });
+        pg.op = op;
+      } else if (pg.tipo === 'escreve' && pg.teclas) {
+        const falta = [...new Set([...pg.palavra].map(c => PAR[c]).filter(x => x && !pg.teclas.includes(x)))];
+        if (falta.length) pg.teclas = ORDEM.split('').filter(c => (pg.teclas + falta.join('')).includes(c)).join('');
+      }
+    })));
+  })();
   window.TEMAS = {
     mat: [
       { nome: 'Números', icone: '🔢', sub: 'Dezenas, números trocados e leitura', subs: [{ nome: '', ids: ['m2', 'm3p1', 'm3p2', 'm10', 'mdp1', 'mdp2'] }] },
