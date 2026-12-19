@@ -13,7 +13,7 @@ const EXEMPLO = {
   relatorios: [{ id: 'r1', data: '2026-12-16', profissional: 'p1', tipo: 'reuniao', titulo: 'Reunião de teste', palavras_chave: ['soma', 'leitura'], resumo: 'Resumo.' }],
 };
 const setup = (dados) => {
-  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmJuntaPeriodos', 'rmSecoes', 'rmPoeNota', 'rmResponsaveis', 'rmPodeMudar', 'rmEnvolvidosHTML', 'rmProfPill', 'rmDocErroCurto', 'rmAvalia'],
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmJuntaPeriodos', 'rmSecoes', 'rmPoeNota', 'rmResponsaveis', 'rmPodeMudar', 'rmEnvolvidosHTML', 'rmProfPill', 'rmDocErroCurto', 'rmAvalia', 'RMA', 'rmAvaliacaoHTML'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true;
   if (dados) m.db.setSetting('rafaMetas', JSON.parse(JSON.stringify(dados)));
@@ -147,7 +147,7 @@ test('avaliação do mês: acerto de primeira por fundamento, mais erra e pode s
   const l = [ses(dez, true), ses(dez, false), ses(dez, false), ses(dez, false), ses(dez, false), { dados: { quem: 'adulto', paginas: [pgT], pg: [{ feito: 1 }] } }, ses(Date.parse('2026-11-10T15:00:00Z'), true)];
   const a = m.rmAvalia(l, '2026-12');
   assert.equal(a.tot, 10); assert.equal(a.ok, 9);
-  assert.deepEqual(a.hab['T e D'], { n: 5, ok: 4 }); assert.deepEqual(a.hab['13 a 19 × 30 a 90'], { n: 5, ok: 5 });
+  assert.deepEqual(a.hab['T e D'], { n: 5, ok: 4, mat: 'Português' }); assert.deepEqual(a.hab['13 a 19 × 30 a 90'], { n: 5, ok: 5, mat: 'Matemática' });
   assert.equal(a.erra[0].nome, 'Complete: PATO'); assert.equal(a.acerta[0].nome, 'Conte: 14');
 });
 
@@ -158,4 +158,27 @@ test('pontos que não melhoram: mesma regra do Aulinhas', () => {
   let a = m.rmAvalia([dia('2026-12-10', 3, 5), dia('2026-12-12', 3, 5)], '2026-12');
   assert.equal(a.parados.length, 1); assert.equal(a.parados[0].nome, 'T e D');
   a = m.rmAvalia([dia('2026-12-10', 3, 5), dia('2026-12-12', 5, 5)], '2026-12'); assert.equal(a.parados.length, 0); assert.equal(a.acompanhados, 1);
+});
+
+test('fundamentos ordenam da pior para a melhor nota; sem respostas fica no fim', () => {
+  const m = setup(EXEMPLO);
+  const pg = (hab) => ({ t: 'Q', tipo: 'x', palavra: hab, hab });
+  const sess = { dados: { quem: 'rafael', inicio: Date.parse('2026-12-10T15:00:00Z'), paginas: [pg('A'), pg('B'), pg('B')], pg: [{ feito: 1 }, { feito: 1 }, { feito: 1, erros: [{}] }] } };
+  Object.assign(m.RMA, { mes: '2026-12', sessoes: [sess], rodando: false, erro: '' }); m.RM.avAberta = true;
+  const pl = { mes: '2026-12', fundamentos: ['A', 'C', 'B'] };
+  const ordem = (h) => [...h.matchAll(/rm-av-f"><span>([ABC])</g)].map(x => x[1]);
+  assert.deepEqual(ordem(m.rmAvaliacaoHTML(pl)), ['A', 'C', 'B']);
+  m.RM.avOrdem = 'pior'; assert.deepEqual(ordem(m.rmAvaliacaoHTML(pl)), ['B', 'A', 'C']);
+  m.RM.avOrdem = 'melhor'; assert.deepEqual(ordem(m.rmAvaliacaoHTML(pl)), ['A', 'B', 'C']);
+  m.RM.avOrdem = ''; m.RM.avAberta = false;
+});
+
+test('filtro por matéria na Avaliação: as matérias vêm dos dados', () => {
+  const m = setup(EXEMPLO);
+  const sess = { dados: { quem: 'rafael', inicio: Date.parse('2026-12-10T15:00:00Z'), paginas: [{ t: 'Complete', tipo: 'letra', palavra: 'PATO', hab: 'T e D' }, { t: 'Conte', tipo: 'du', itens: [14], hab: 'Dezenas' }], pg: [{ feito: 1, erros: [{}] }, { feito: 1, erros: [{}] }] } };
+  Object.assign(m.RMA, { mes: '2026-12', sessoes: [sess], rodando: false, erro: '' }); m.RM.avAberta = true;
+  const pl = { mes: '2026-12', fundamentos: ['T e D', 'Dezenas'] };
+  let h = m.rmAvaliacaoHTML(pl); assert.match(h, /data-act="rm-av-mat" data-v="Português"/); assert.match(h, /data-v="Matemática"/);
+  m.RM.avMat = 'Português'; h = m.rmAvaliacaoHTML(pl); assert.match(h, /<span>T e D</); assert.doesNotMatch(h, /<span>Dezenas</); assert.doesNotMatch(h, /Conte: 14/);
+  m.RM.avMat = ''; m.RM.avAberta = false;
 });

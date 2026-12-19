@@ -18,7 +18,7 @@ const RM_GRUPOS = [['todas', 'Todas'], ['casa', 'Casa'], ['terapias', 'Terapias'
 const RM_TIPOS = { relatorio: 'Relatório', reuniao: 'Reunião', consulta: 'Consulta', conversa: 'Conversa', mensagem: 'Mensagem' };
 const RM_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const RM_FONTES = [0.9, 1, 1.1, 1.2, 1.3, 1.45, 1.6];
-const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', focoAba: 'mes', avAberta: false, abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
+const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', focoAba: 'mes', avAberta: false, avOrdem: '', avMat: '', abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
 try { const f = Number(localStorage.getItem('rmFonte')); if (RM_FONTES.includes(f)) RM.fonte = f; } catch (e) { /* sem localStorage */ }
 
 const rmDados = () => db.setting('rafaMetas', null);
@@ -232,6 +232,9 @@ function rmPlanoHTML(pl) {
 const RM_TAREFA_HAB = { ptd: 'T e D', phq1: 'T e D', pbp: 'B e P', phq2: 'B e P', pcg: 'C e G', phq3: 'C e G', pfv: 'F e V', phq4: 'F e V', pjx: 'J e X', phq5: 'J e X',
   pei: 'E ou I no fim', perr: 'Achar o erro', m2: '12, 20 e 21', m3p1: '13 a 19 × 30 a 90', m3p2: '13 a 19 × 30 a 90', m10: 'De 10 em 10' };
 const RM_AV_MIN = 5;
+/* Matéria da questão: a que ela disser (materia) ou, como no Aulinhas, pelo tipo (letra, escrever, separar, cruzada e achar o erro são Português). */
+const RM_TIPOS_PT = ['letra', 'escreve', 'separa', 'cruzada', 'achaErro'];
+const rmMateriaQ = (pg) => pg.materia || (RM_TIPOS_PT.includes(pg.tipo) ? 'Português' : 'Matemática');
 const rmPctNota = (p) => p >= 90 ? 'otimo' : p >= 75 ? 'bom' : p >= 60 ? 'medio' : p >= 40 ? 'precisa' : 'ruim';
 function rmQuestaoNome(pg) {
   const it = (pg.itens || [])[0]; const det = pg.palavra || pg.q || (it && typeof it === 'object' ? it.q || '' : it != null ? (Array.isArray(it) ? it.join(', ') : String(it)) : '');
@@ -250,7 +253,8 @@ function rmAvalia(sessoes, mes) {
       tot++; if (certo) ok++;
       if (h) { const a = hab[h] = hab[h] || { n: 0, ok: 0 }; a.n++; if (certo) a.ok++; }
       if (pg.hab) { const dd = (dias[pg.hab] = dias[pg.hab] || {})[dia] = (dias[pg.hab] || {})[dia] || { n: 0, ok: 0 }; dias[pg.hab][dia] = dd; dd.n++; if (certo) dd.ok++; }
-      const k = JSON.stringify([pg.t, pg.tipo, pg.palavra, pg.q, pg.itens]); const b = q[k] = q[k] || { nome: rmQuestaoNome(pg), hab: h, n: 0, ok: 0 }; b.n++; if (certo) b.ok++;
+      const mat = rmMateriaQ(pg); if (h) (hab[h].mat = hab[h].mat || mat);
+      const k = JSON.stringify([pg.t, pg.tipo, pg.palavra, pg.q, pg.itens]); const b = q[k] = q[k] || { nome: rmQuestaoNome(pg), hab: h, mat, n: 0, ok: 0 }; b.n++; if (certo) b.ok++;
     });
   });
   const qs = Object.values(q);
@@ -259,7 +263,7 @@ function rmAvalia(sessoes, mes) {
   const parados = Object.entries(dias).map(([nome, ds]) => {
     const ks = Object.keys(ds).sort(); const n = ks.reduce((a, k) => a + ds[k].n, 0); if (ks.length < 2 || n < 6) return null;
     const u = ds[ks[ks.length - 1]], ant = ks.slice(0, -1).reduce((a, k) => ({ n: a.n + ds[k].n, ok: a.ok + ds[k].ok }), { n: 0, ok: 0 });
-    const pu = u.ok / u.n, pa = ant.ok / ant.n; return pu < .8 && pu <= pa + .05 ? { nome, pu, pa, dia: ks[ks.length - 1] } : null;
+    const pu = u.ok / u.n, pa = ant.ok / ant.n; return pu < .8 && pu <= pa + .05 ? { nome, mat: (hab[nome] || {}).mat || '', pu, pa, dia: ks[ks.length - 1] } : null;
   }).filter(Boolean);
   const acompanhados = Object.values(dias).filter(ds => Object.keys(ds).length >= 2 && Object.values(ds).reduce((a, d) => a + d.n, 0) >= 6).length;
   return { tot, ok, hab, parados, acompanhados, erra: qs.filter(x => x.ok < x.n).sort((a, b) => (b.n - b.ok) - (a.n - a.ok) || a.ok / a.n - b.ok / b.n).slice(0, 8),
@@ -282,14 +286,27 @@ function rmAvaliacaoHTML(pl) {
   if (!ab) return `<div class="rm-av">${cab}</div>`;
   if (!pronto) return `<div class="rm-av">${cab}<div class="muted small">Lendo as respostas do Aulinhas…</div></div>`;
   if (RMA.erro) return `<div class="rm-av">${cab}<div class="muted small">Não consegui ler o Aulinhas: ${esc(RMA.erro)}</div></div>`;
-  const funds = (pl.fundamentos || Object.keys(av.hab));
+  const pctF = (f) => av.hab[f] ? av.hab[f].ok / av.hab[f].n : null;
+  /* filtro por matéria (V3.05.21): as matérias saem dos dados (plano e respostas); uma matéria nova aparece sozinha */
+  const matF = (f) => (pl.fundamentos_materia || {})[f] || (av.hab[f] || {}).mat || '';
+  const mats = [...new Set([...(pl.fundamentos || []).map(matF), ...Object.keys(av.hab).map(matF), ...av.erra.map(x => x.mat), ...av.acerta.map(x => x.mat)].filter(Boolean))];
+  if (RM.avMat && !mats.includes(RM.avMat)) RM.avMat = '';
+  const daMat = (m) => !RM.avMat || m === RM.avMat;
+  const filtroMat = mats.length > 1 ? `<div class="seg rm-av-mat" role="tablist">${['', ...mats].map(m => `<button type="button" role="tab" class="${RM.avMat === m ? 'on' : ''}" aria-selected="${RM.avMat === m}" data-act="rm-av-mat" data-v="${esc(m)}" data-tip="${m ? 'Só os fundamentos e as questões de ' + esc(m) : 'Todas as matérias'}">${m ? esc(m) : 'Todas'}</button>`).join('')}</div>` : '';
+  /* ordenar (V3.05.21): plano → pior primeiro → melhor primeiro; "sem respostas ainda" sempre no fim */
+  let funds = (pl.fundamentos || Object.keys(av.hab)).filter(f => daMat(matF(f)));
+  if (RM.avOrdem) funds = funds.map((f, i) => ({ f, i, p: pctF(f) })).sort((a, b) => (a.p == null) - (b.p == null) || (a.p == null ? a.i - b.i : (a.p - b.p) * (RM.avOrdem === 'pior' ? 1 : -1) || a.i - b.i)).map(x => x.f);
+  const seta = RM.avOrdem === 'pior' ? ' ↑' : RM.avOrdem === 'melhor' ? ' ↓' : '';
+  const tipOrd = RM.avOrdem === 'pior' ? 'Ordenado da pior para a melhor nota. Clique para ver da melhor para a pior' : RM.avOrdem === 'melhor' ? 'Ordenado da melhor para a pior nota. Clique para voltar à ordem do plano' : 'Clique para ordenar da pior para a melhor nota';
+  const cabF = `<div class="rm-av-l rm-av-f rm-av-cab small muted"><span>Fundamento</span><span>Respostas</span><button type="button" class="rm-av-ord" data-act="rm-av-ord" data-tip="${tipOrd}">Acerto${seta}</button><button type="button" class="rm-av-ord" data-act="rm-av-ord" data-tip="${tipOrd}">Nota${seta}</button></div>`;
   const linhaF = (f) => { const a = av.hab[f]; return `<div class="rm-av-l rm-av-f"><span>${esc(f)}</span>${a ? `<span class="small muted mono" data-tip="Respostas neste mês">${a.n} resp.</span><span class="mono">${pct(a)}%</span>${rmPill(rmPctNota(pct(a)))}` : '<span></span><span></span><span class="small muted rm-av-sem">sem respostas ainda</span>'}</div>`; };
   const linhaQ = (x) => `<div class="rm-av-l rm-av-q"><span>${esc(x.nome)}${x.hab ? ` <span class="small muted">· ${esc(x.hab)}</span>` : ''}</span><span class="small muted mono" data-tip="Certas de primeira / respostas">${x.ok} de ${x.n}</span><span class="mono">${pct(x)}%</span></div>`;
   return `<div class="rm-av">${cab}
-    <div class="rm-av-b"><span class="small muted">Nota atual em cada fundamento</span>${funds.map(linhaF).join('')}</div>
-    <div class="rm-av-b"><span class="small muted">Pontos que não melhoram</span>${av.parados.length ? av.parados.map(x => `<div class="rm-av-l rm-av-p"><span><b>${esc(x.nome)}</b> <span class="small muted">· vale repetir antes de passar para o próximo</span></span><span class="small muted mono" data-tip="Acerto nos dias anteriores">antes ${Math.round(x.pa * 100)}%</span><span class="mono" data-tip="Acerto no último dia">${Math.round(x.pu * 100)}%</span><span class="small muted mono">${esc(fmtDate(x.dia))}</span></div>`).join('') : `<span class="small muted">${av.acompanhados ? `Nenhum ponto parado. ${av.acompanhados} ${av.acompanhados === 1 ? 'ponto acompanhado' : 'pontos acompanhados'}.` : 'Ainda não dá para comparar: cada ponto precisa aparecer em 2 dias diferentes.'}</span>`}</div>
-    <div class="rm-av-b"><span class="small muted">Questões que ele mais erra · onde precisa de reforço</span>${av.erra.length ? av.erra.map(linhaQ).join('') : '<span class="small muted">Nenhum erro registrado neste mês.</span>'}</div>
-    <div class="rm-av-b"><span class="small muted">Questões que mais acerta (90% a 100%, com ${RM_AV_MIN} respostas ou mais) · o que pode ir saindo do treino</span>${av.acerta.length ? av.acerta.map(linhaQ).join('') : `<span class="small muted">Ainda não tem questão com ${RM_AV_MIN} respostas ou mais neste mês.</span>`}</div>
+    ${filtroMat}
+    <div class="rm-av-b"><span class="small muted">Nota atual em cada fundamento</span>${cabF}${funds.map(linhaF).join('')}</div>
+    <div class="rm-av-b"><span class="small muted">Pontos que não melhoram</span>${av.parados.filter(x => daMat(x.mat || matF(x.nome))).length ? av.parados.filter(x => daMat(x.mat || matF(x.nome))).map(x => `<div class="rm-av-l rm-av-p"><span><b>${esc(x.nome)}</b> <span class="small muted">· vale repetir antes de passar para o próximo</span></span><span class="small muted mono" data-tip="Acerto nos dias anteriores">antes ${Math.round(x.pa * 100)}%</span><span class="mono" data-tip="Acerto no último dia">${Math.round(x.pu * 100)}%</span><span class="small muted mono">${esc(fmtDate(x.dia))}</span></div>`).join('') : `<span class="small muted">${av.acompanhados ? `Nenhum ponto parado. ${av.acompanhados} ${av.acompanhados === 1 ? 'ponto acompanhado' : 'pontos acompanhados'}.` : 'Ainda não dá para comparar: cada ponto precisa aparecer em 2 dias diferentes.'}</span>`}</div>
+    <div class="rm-av-b"><span class="small muted">Questões que ele mais erra · onde precisa de reforço</span>${av.erra.filter(x => daMat(x.mat)).length ? av.erra.filter(x => daMat(x.mat)).map(linhaQ).join('') : '<span class="small muted">Nenhum erro registrado neste mês.</span>'}</div>
+    <div class="rm-av-b"><span class="small muted">Questões que mais acerta (90% a 100%, com ${RM_AV_MIN} respostas ou mais) · o que pode ir saindo do treino</span>${av.acerta.filter(x => daMat(x.mat)).length ? av.acerta.filter(x => daMat(x.mat)).map(linhaQ).join('') : `<span class="small muted">Ainda não tem questão com ${RM_AV_MIN} respostas ou mais neste mês.</span>`}</div>
     <span class="small faint">Faixas: Ótimo 90% ou mais · Bom 75% · Médio 60% · Precisa melhorar 40% · Bem ruim abaixo de 40%. Conta só as respostas do Rafa neste mês, certas de primeira.</span></div>`;
 }
 function rmResumoHTML(d) {
@@ -378,6 +395,8 @@ const rmTroca = (set, id) => { set.has(id) ? set.delete(id) : set.add(id); };
 ACTIONS['rm-grupo'] = (el) => { RM.grupo = el.dataset.v; render(); };
 ACTIONS['rm-fnota'] = (el) => { RM.nota = RM.nota === el.dataset.v ? '' : el.dataset.v; render(); };
 ACTIONS['rm-limpa'] = () => { RM.q = ''; RM.nota = ''; RM.quem = ''; RM.grupo = 'todas'; render(); };
+ACTIONS['rm-av-mat'] = (el) => { RM.avMat = el.dataset.v || ''; render(); };
+ACTIONS['rm-av-ord'] = () => { RM.avOrdem = RM.avOrdem === '' ? 'pior' : RM.avOrdem === 'pior' ? 'melhor' : ''; render(); };
 ACTIONS['rm-av'] = () => { RM.avAberta = !RM.avAberta; if (RM.avAberta) RMA.mes = ''; render(); };
 ACTIONS['rm-faba'] = (el) => { RM.focoAba = el.dataset.v === 'mes' ? 'mes' : 'foco'; render(); };
 ACTIONS['rm-fquem'] = (el) => { RM.quem = RM.quem === el.dataset.v ? '' : el.dataset.v; render(); };

@@ -6575,3 +6575,12 @@ html.v3 .rm-av-l.rm-av-p { grid-template-columns: minmax(0, 1fr) 7.5em 4em 6em; 
 html.v3 .rm-av-l > .small.mono, html.v3 .rm-av-l > .mono { text-align: right; }
 html.v3 .rm-av-l.rm-av-f > .tag { justify-self: start; }
 html.v3 .rm-av-l.rm-av-f .rm-av-sem { grid-column: auto; justify-self: start; text-align: left; }
+
+/* V3.05.21 — Avaliação do mês: cabeçalho da tabela de fundamentos com ordenação (Acerto / Nota: pior → melhor → plano) */
+html.v3 .rm-av-cab { border-bottom-color: var(--line-strong); padding-bottom: 6px; }
+html.v3 .rm-av-cab > span:nth-child(2) { text-align: right; }
+html.v3 .rm-av-ord { background: none; border: 0; padding: 2px 8px; margin: 0 -8px; border-radius: 999px; font: inherit; color: inherit; cursor: pointer; }
+html.v3 .rm-av-cab > .rm-av-ord:nth-child(3) { justify-self: end; }
+html.v3 .rm-av-cab > .rm-av-ord:nth-child(4) { justify-self: start; }
+html.v3 .rm-av-ord:hover { background: var(--fg); color: var(--surface); }
+html.v3 .rm-av-mat { align-self: flex-start; }
