@@ -10,7 +10,8 @@
   const letra = (palavra, falta, op, fig) => ({ t: 'Complete com a letra que falta', tipo: 'letra', palavra, falta, op, ...(fig ? { fig } : {}) });
   const escreve = (lista, par, extra) => { const tec = teclado(lista.map(x => x[0]), par, extra); return lista.map(([palavra, fig]) => ({ t: 'Veja a figura e escreva', tipo: 'escreve', palavra, fig, teclas: tec })); };
   const vog = ['E', 'I', 'A', 'O', 'U'], mist = k => vog.slice(k % 5).concat(vog.slice(0, k % 5));
-  const fim = (lista) => lista.map(([w, fig], k) => letra(w, w.length - 1, mist(k + 1), fig));
+  /* E ou I no fim (Tulio, 19/12): a troca dele é só E com I, então a escolha é só entre E e I (antes vinham A, O e U de distração) */
+  const fim = (lista) => lista.map(([w, fig], k) => letra(w, w.length - 1, k % 2 ? ['I', 'E'] : ['E', 'I'], fig));
   const erro = (lista, k, certa, op) => ({ t: 'Qual palavra está errada?', tipo: 'achaErro', palavras: lista.map(([w, fig]) => ({ w, fig })), erro: k, certa, op });
   const ch = (q, ok, a, b) => ({ t: 'Toque na resposta', tipo: 'choose', itens: [{ q, ok, op: [a, b] }], blocos: true });
   const ouve = (ok, ...op) => ({ t: 'Ouça e toque', tipo: 'hear', itens: [{ ok, op }] });
@@ -37,8 +38,8 @@
     letra('MEDALHA', 2, ['T', 'L', 'R', 'D', 'N'], '🏅'), letra('PATINETE', [2, 6], ['D', 'T', 'L', 'N', 'R'], '🛴'),
     letra('CADEADO', [2, 5], ['T', 'L', 'R', 'N', 'D'], '🔒'), letra('PATO', [0, 2], ['B', 'P', 'T', 'D', 'L'], '🦆')
   ].concat(escreve([['FOTO', '📷'], ['BOTA', '👢'], ['PANDA', '🐼'], ['PEDRA', '🪨'], ['TIGRE', '🐯'], ['TOMADA', '🔌'], ['RODA', '🛞'], ['DOCE', '🍬']], 'TD', 'LB')));
-  const ei = H('E ou I no fim', fim([['CHAVE', '🔑'], ['NEVE', '❄️']]).concat([letra('PONTE', [3, 4], ['D', 'T', 'E', 'I', 'A'], '🌉'), letra('SABONETE', [6, 7], ['E', 'D', 'I', 'T', 'A'], '🧼')]).concat(fim([ ['ALFACE', '🥬'], ['LEQUE', '🪭'], ['KIWI', '🥝'], ['MOCHILA', '🎒'], ['BALEIA', '🐋'], ['ABELHA', '🐝']]))
-    .concat(escreve([['CHAVE', '🔑'], ['PONTE', '🌉'], ['SETE', '7️⃣'], ['ESCOVA', '🪥'], ['NOVE', '9️⃣']], 'EI', 'A')));
+  const ei = H('E ou I no fim', fim([['CHAVE', '🔑'], ['NEVE', '❄️']]).concat([letra('PONTE', [3, 4], ['D', 'T', 'E', 'I', 'A'], '🌉'), letra('SABONETE', [6, 7], ['E', 'D', 'I', 'T', 'A'], '🧼')]).concat(fim([ ['ALFACE', '🥬'], ['LEQUE', '🪭'], ['KIWI', '🥝'], ['LEITE', '🥛'], ['DENTE', '🦷'], ['TOMATE', '🍅']])) /* MOCHILA, BALEIA e ABELHA terminam em A e saíram (Tulio, 19/12) */
+    .concat(escreve([['CHAVE', '🔑'], ['PONTE', '🌉'], ['SETE', '7️⃣'], ['PENTE', '🪮'], ['NOVE', '9️⃣']], 'EI', 'A')));
   const cg = H('C e G', [
     letra('FOCA', 2, ['G', 'C', 'T', 'R', 'P'], '🦭'), letra('CADEIRA', [0, 2], ['G', 'C', 'D', 'T', 'Q'], '🪑'),
     letra('GORILA', 0, ['C', 'G', 'B', 'D', 'Q'], '🦍'), letra('PIPOCA', [0, 2, 4], ['B', 'G', 'P', 'C', 'Q'], '🍿'),
