@@ -13,7 +13,7 @@ const EXEMPLO = {
   relatorios: [{ id: 'r1', data: '2026-12-16', profissional: 'p1', tipo: 'reuniao', titulo: 'Reunião de teste', palavras_chave: ['soma', 'leitura'], resumo: 'Resumo.' }],
 };
 const setup = (dados) => {
-  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmSecoes', 'rmPoeNota'],
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmSecoes', 'rmPoeNota', 'rmResponsaveis', 'rmPodeMudar'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true;
   if (dados) m.db.setSetting('rafaMetas', JSON.parse(JSON.stringify(dados)));
@@ -70,4 +70,14 @@ test('nota pela lista: a da linha troca com a data de hoje; nota antiga do hist�
   const mm = { notas: [{ data: '2026-12-19', nota: 'bom', doc: true }] };
   m.rmPoeNota(mm, '2026-12-19', 'otimo'); assert.equal(mm.notas.length, 1); assert.equal(mm.notas[0].nota, 'otimo'); assert.deepEqual(mm.notas[0].docAntes, { data: '2026-12-19', nota: 'bom' });
   m.rmPoeNota(mm, '2026-12-20', 'medio'); assert.equal(mm.notas.length, 2);
+});
+
+test('quem pode mudar: Tulio sempre; terapeutas da meta ou, sem elas, as da área (pode ter mais de uma); nota nova guarda quem deu', () => {
+  const m = setup(EXEMPLO);
+  const d = { areas: [{ nome: 'Fono', responsaveis: ['p1', 'p3'] }, { nome: 'AVDs', responsaveis: [] }], metas: [] };
+  const m1 = { area: 'Fono' }, m2 = { area: 'Fono', responsaveis: ['p2'] }, m3 = { area: 'AVDs' };
+  assert.deepEqual(m.rmResponsaveis(d, m1), ['p1', 'p3']); assert.deepEqual(m.rmResponsaveis(d, m2), ['p2']); assert.deepEqual(m.rmResponsaveis(d, m3), []);
+  assert.equal(m.rmPodeMudar(d, m3), true);
+  assert.equal(m.rmPodeMudar(d, m1, 'p1'), true); assert.equal(m.rmPodeMudar(d, m1, 'p3'), true); assert.equal(m.rmPodeMudar(d, m2, 'p1'), false); assert.equal(m.rmPodeMudar(d, m3, 'p1'), false);
+  const mm = {}; m.rmPoeNota(mm, '2026-12-19', 'bom'); assert.equal(mm.notas[0].por, 'tulio'); assert.ok(mm.notas[0].em);
 });

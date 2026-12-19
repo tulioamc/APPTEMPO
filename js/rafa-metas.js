@@ -21,6 +21,22 @@ const RM = { q: '', rq: '', grupo: 'todas', nota: '', abertas: new Set(), relAbe
 try { const f = Number(localStorage.getItem('rmFonte')); if (RM_FONTES.includes(f)) RM.fonte = f; } catch (e) { /* sem localStorage */ }
 
 const rmDados = () => db.setting('rafaMetas', null);
+/* Quem pode mudar (estrutura preparada em 19/12, V3.05.08; login e tela de designar virão depois):
+   - areas[].responsaveis = lista de ids de profissionais (terapeutas) designados para a área (pode ter mais de uma);
+     metas[].responsaveis, se tiver alguém, vale só para a meta no lugar da lista da área. Vazio por ora.
+   - Pode mudar nota e anotação: o Tulio, ou uma das terapeutas responsáveis pela meta (as da meta ou, sem elas, as da área).
+   - Cada nota e anotação guarda quem criou (por, em) e, se mudada depois, quem mudou (editado_por, editado_em); as que vêm do doc levam por: 'doc'.
+   Enquanto não houver login, quem mexe é sempre o Tulio. */
+const RM_DONO = 'tulio';
+const rmQuem = () => RM_DONO;
+function rmResponsaveis(d, m) {
+  const lista = (x) => (Array.isArray(x) ? x : x ? [x] : []).filter(Boolean);
+  const daMeta = lista(m && m.responsaveis); if (daMeta.length) return daMeta;
+  return lista((((d && d.areas) || []).find(a => a.nome === (m && m.area)) || {}).responsaveis);
+}
+function rmPodeMudar(d, m, quem = rmQuem()) { return quem === RM_DONO || (!!quem && rmResponsaveis(d, m).includes(quem)); }
+const rmCriou = (x) => Object.assign(x, { por: rmQuem(), em: new Date().toISOString() });
+const rmEditou = (x) => Object.assign(x, { editado_por: rmQuem(), editado_em: new Date().toISOString() });
 /* Bem ruim é vermelho cheio: texto branco, como no Figma. */
 const rmCor = (id) => cssTb(rmNota(id).cor) + (id === 'ruim' ? ';--tt:#FFFFFF' : '');
 const rmNota = (id) => RM_NOTAS.find(n => n.id === id) || RM_NOTAS[RM_NOTAS.length - 1];
@@ -54,7 +70,7 @@ function rmNotaBt(m, nota, k, ultima) {
 function rmPoeNota(mm, dt, v) {
   mm.notas = mm.notas || [];
   const velha = mm.notas.find(n => n.data === dt && !n.mes); mm.notas = mm.notas.filter(n => n !== velha);
-  const nn = { data: dt, nota: v, nd: true }; if (velha && (velha.doc === true || velha.docAntes)) nn.docAntes = velha.docAntes || { data: velha.data, nota: velha.nota };
+  const nn = rmCriou({ data: dt, nota: v, nd: true }); if (velha && (velha.doc === true || velha.docAntes)) nn.docAntes = velha.docAntes || { data: velha.data, nota: velha.nota };
   mm.notas.push(nn);
 }
 const rmChev = (aberto) => `<span class="btn sm icon gg-tg rm-chev" aria-hidden="true">${icon(aberto ? 'chevD' : 'chevR')}</span>`;
@@ -233,6 +249,7 @@ ACTIONS['rm-vai'] = (el) => {
 async function rmMuda(id, fn) {
   try { if (typeof db.refresh === 'function') await db.refresh(); } catch (e) { /* segue com o que tem */ }
   const d = rmDados(); if (!d) return; const novo = JSON.parse(JSON.stringify(d)); const m = (novo.metas || []).find(x => x.id === id); if (!m) return;
+  if (!rmPodeMudar(novo, m)) { toast('Só o Tulio ou a terapeuta responsável por esta meta pode mudar.'); return; }
   fn(m); db.setSetting('rafaMetas', novo); db.emit(); rmDocAgenda();
 }
 /* ───────── Doc de Rafa nas duas vias (V3.05.05) ─────────
@@ -299,10 +316,10 @@ function rmNotaBox(m, p) {
     const edits = [...l.box.querySelectorAll('[data-rm-reg]')].map(t => { const r = regs.find(x => String(x.i) === t.dataset.rmReg); return { i: r.i, orig: r.texto, novo: t.value.trim() }; });
     rmMuda(m.id, (mm) => {
       mm.notas = mm.notas || []; mm.registros = mm.registros || [];
-      edits.forEach(x => { const r = mm.registros[x.i]; if (r && r.texto === x.orig && x.novo !== x.orig) { if (x.novo) { rmDocEdita(r, { data: r.data, texto: r.texto }); r.texto = x.novo; } else { rmDocApaga(mm, r, { data: r.data, texto: r.texto }); r._apagar = true; } } });
-      if (nova) { rmPoeNota(mm, dt, v); if (txt) mm.registros.push({ data: dt, texto: txt, nd: true }); }
-      else if (p.nota) { const n = mm.notas[p.nota.i]; if (n && n.data === p.nota.data && (n.nota !== v || dt !== n.data)) { rmDocEdita(n, { data: n.data, nota: n.nota }); n.nota = v; if (dt !== n.data) { n.data = dt; delete n.mes; } } }
-      else if (p.antiga && v) { const r = mm.registros[p.antiga.i]; if (r && rmAntiga(r)) { if (p.antiga.extra) r.texto = p.antiga.extra; else r._apagar = true; mm.notas.push({ data: p.data, nota: v, nd: true }); } }
+      edits.forEach(x => { const r = mm.registros[x.i]; if (r && r.texto === x.orig && x.novo !== x.orig) { if (x.novo) { rmDocEdita(r, { data: r.data, texto: r.texto }); r.texto = x.novo; rmEditou(r); } else { rmDocApaga(mm, r, { data: r.data, texto: r.texto }); r._apagar = true; } } });
+      if (nova) { rmPoeNota(mm, dt, v); if (txt) mm.registros.push(rmCriou({ data: dt, texto: txt, nd: true })); }
+      else if (p.nota) { const n = mm.notas[p.nota.i]; if (n && n.data === p.nota.data && (n.nota !== v || dt !== n.data)) { rmDocEdita(n, { data: n.data, nota: n.nota }); n.nota = v; if (dt !== n.data) { n.data = dt; delete n.mes; } rmEditou(n); } }
+      else if (p.antiga && v) { const r = mm.registros[p.antiga.i]; if (r && rmAntiga(r)) { if (p.antiga.extra) r.texto = p.antiga.extra; else r._apagar = true; mm.notas.push(rmCriou({ data: p.data, nota: v, nd: true })); } }
       mm.registros = mm.registros.filter(r => !r._apagar);
     });
     l.close(); toast(nova ? `Nota ${rmNota(v).nome} salva` : 'Alterações salvas');
@@ -327,7 +344,7 @@ ACTIONS['rm-nsel'] = (el) => {
     const quando = p.nota.mes ? rmMes(p.data) : fmtDate(p.data);
     const ok = await confirmBox({ title: 'Trocar uma nota antiga?', body: `A nota de ${esc(quando)} de “${esc(m.titulo)}” passa de <b>${esc(rmNota(p.nota.nota).nome)}</b> para <b>${esc(rmNota(v).nome)}</b>. A data e as anotações desse período ficam como estão.` });
     if (!ok) return;
-    rmMuda(m.id, (mm) => { const n = (mm.notas || [])[p.nota.i]; if (n && n.data === p.nota.data && n.nota === p.nota.nota) { rmDocEdita(n, { data: n.data, nota: n.nota }); n.nota = v; } });
+    rmMuda(m.id, (mm) => { const n = (mm.notas || [])[p.nota.i]; if (n && n.data === p.nota.data && n.nota === p.nota.nota) { rmDocEdita(n, { data: n.data, nota: n.nota }); n.nota = v; rmEditou(n); } });
     toast(`Nota de ${quando} trocada para ${rmNota(v).nome}`);
   } });
 };
@@ -353,7 +370,7 @@ ACTIONS['rm-anotar'] = (el) => {
   setTimeout(() => l.box.querySelector('#rm-txt')?.focus(), 30);
   l.box.addEventListener('click', (e) => { if (!e.target.closest('[data-rm-ok]')) return; const t = l.box.querySelector('#rm-txt').value.trim();
     if (!t) { l.box.querySelector('#rm-txt').focus(); return toast('Escreva a anotação.'); }
-    rmMuda(id, (mm) => { (mm.registros = mm.registros || []).push({ data: ymd(new Date()), texto: t, nd: true }); }); l.close(); toast('Anotação salva'); });
+    rmMuda(id, (mm) => { (mm.registros = mm.registros || []).push(rmCriou({ data: ymd(new Date()), texto: t, nd: true })); }); l.close(); toast('Anotação salva'); });
 };
 
 /* ───────── Relatório completo (camada): texto do doc com seções que abrem/fecham, busca e destaque ───────── */

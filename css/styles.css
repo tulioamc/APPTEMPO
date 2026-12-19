@@ -6520,3 +6520,10 @@ html.v3 .rm-nbt { display: inline-flex; align-items: center; padding: 0; border:
 html.v3 .rm-nbt:hover .rm-nota, html.v3 .rm-nbt:focus-visible .rm-nota { box-shadow: 0 0 0 2px var(--fg); }
 html.v3 .rm-nbt:focus-visible { outline: none; }
 @media (max-width: 700px) { html.v3 .rm-meta .rm-linha { grid-template-columns: auto minmax(0, 1fr); } }
+
+/* V3.05.08 — Metas de Rafa: o texto da meta tem largura máxima e logo depois vem a terapeuta, numa coluna alinhada em todas as linhas (não colada na nota) */
+html.v3 .rm-meta .rm-linha { grid-template-columns: auto minmax(0, 30em) minmax(0, 1fr); }
+html.v3 .rm-meta .rm-pro { justify-content: flex-start; }
+@media (max-width: 700px) { html.v3 .rm-meta .rm-linha { grid-template-columns: auto minmax(0, 1fr); } }
+/* a pílula da terapeuta fica na altura do título (primeira linha); o resuminho continua embaixo, na largura do texto da meta */
+html.v3 .rm-meta .rm-linha > .rm-t, html.v3 .rm-meta .rm-linha > .rm-pro { align-self: baseline; }

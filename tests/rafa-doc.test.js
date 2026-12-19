@@ -61,7 +61,7 @@ test('doc → app: igual não muda; novo entra; editado acompanha; apagado sai; 
   const imp = (m, tab = DOC()) => { const x = ler(tab, metas); return R.importa(m, R.entradas(x.paras, x.trs[m.id]), R.textoTrecho(x.paras, x.trs[m.id]), R.chipDe(x.paras, x.trs[m.id]), '2026-12-19'); };
   assert.equal(imp(metas[0]).mudou, false);
   assert.equal(imp(metas[1]).mudou, false);
-  const c = imp(metas[2]); assert.equal(c.mudou, true); assert.deepEqual(c.registros, [{ data: '2026-10-02', texto: 'Traz fichas.', doc: true }]);
+  const c = imp(metas[2]); assert.equal(c.mudou, true); assert.deepEqual(c.registros, [{ data: '2026-10-02', texto: 'Traz fichas.', doc: true, por: 'doc' }]);
   void paras; void trs;
   // editado no doc
   const t2 = DOC(); t2.documentTab.body.content[9].paragraph.elements[0].textRun.content = '02/10/26 - Segue o guia impresso.';
@@ -76,11 +76,11 @@ test('doc → app: igual não muda; novo entra; editado acompanha; apagado sai; 
   assert.equal(imp(m, aba([['NORMAL_TEXT', 'Escovar dentes\t', 'Bom']])).registros.length, 1);
   // chip mudou no doc
   const ch = imp(metas[0], aba([['NORMAL_TEXT', 'Amarrar sapato\t\t', 'Ótimo'], ['SUBTITLE', '03.10.2026 - Demora, mas consegue.'], ['SUBTITLE', 'Falta prática.']]));
-  assert.equal(ch.doc_chip, 'otimo'); assert.deepEqual(ch.notas.pop(), { data: '2026-12-19', nota: 'otimo', doc: 'chip' });
+  assert.equal(ch.doc_chip, 'otimo'); assert.deepEqual(ch.notas.pop(), { data: '2026-12-19', nota: 'otimo', doc: 'chip', por: 'doc' });
   // entrada com nota escrita pelo app
   const n = imp({ id: 'a', doc_ancora: 'Amarrar sapato', doc_chip: 'bom', registros: [] }, aba([['NORMAL_TEXT', 'Amarrar sapato\t\t', 'Bom'], ['SUBTITLE', '19.12.2026 - Nota: Bom. Fez sozinho.']]));
-  assert.deepEqual(n.notas, [{ data: '2026-12-19', nota: 'bom', doc: true }]);
-  assert.deepEqual(n.registros, [{ data: '2026-12-19', texto: 'Fez sozinho.', doc: true }]);
+  assert.deepEqual(n.notas, [{ data: '2026-12-19', nota: 'bom', doc: true, por: 'doc' }]);
+  assert.deepEqual(n.registros, [{ data: '2026-12-19', texto: 'Fez sozinho.', doc: true, por: 'doc' }]);
 });
 
 test('app → doc: nota + anotação nova, edição, apagado e chip', () => {
