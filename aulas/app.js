@@ -699,11 +699,12 @@
     seg.onpointerup = seg.onpointerleave = seg.onpointercancel = solta; seg.oncontextmenu = e => e.preventDefault();
     function usa() {
       if (feito()) return; const a = figs(); a.usados = (a.usados || []).concat({ id: p.id, em: Date.now(), por: nomeUser() }); salvaAlb();
-      seg.classList.remove('segurando'); seg.classList.add('ok'); seg.querySelector('.sa-t').textContent = 'Usado!'; cartao.classList.add('usado');
+      seg.classList.remove('segurando'); seg.classList.add('ok'); guarda.hidden = true; seg.querySelector('.sa-t').textContent = 'Usado!'; cartao.classList.add('usado');
       setTimeout(voltar, 2200); somCola(); falar(`Pronto! Aproveite, Rafa!`);
       if (diverte()) explosaoDe(cartao.querySelector('.ui-ic'));
     }
-    pagina(topoVolta(voltar), cartao, seg, btn('Guardar na mochila', voltar, 'big', 'Usar depois: fica guardado em Meus itens'));
+    const guarda = btn('Guardar na mochila', voltar, 'big', 'Usar depois: fica guardado em Meus itens');
+    pagina(topoVolta(voltar), cartao, seg, guarda);
     poeSaldo();
     if (!semFala) falar(`${p.nome}! Mostre para um adulto!`);
   }

@@ -1540,23 +1540,24 @@ button.missao-sem{cursor:pointer;font:inherit;color:inherit}
 .mochila-btn.recebe{animation:moRecebe .9s ease}
 @keyframes moRecebe{0%,100%{transform:scale(1)}30%{transform:scale(1.08) rotate(-2deg)}60%{transform:scale(.97) rotate(2deg)}}
 .h1-ic{height:1.3em;vertical-align:-.3em}
-.mochila-lista{display:flex;flex-direction:column;gap:12px;width:100%;max-width:760px;margin:0 auto 16px}
+.mochila-lista{display:flex;flex-direction:column;gap:12px;width:100%;margin:0 auto 16px}
+.mo-item .btn{font-size:20px;padding:12px 26px}
 .mo-item{display:flex;align-items:center;gap:14px;background:#fff;border:3px solid #161616;border-radius:20px;padding:10px 14px}
 .mo-item>img{width:72px;height:72px;object-fit:contain;flex:none}
 .mo-item-t{flex:1;display:flex;flex-direction:column;gap:2px}
 .mo-item-t b{font-size:22px}
 .mo-item-t small{font-size:15px;color:var(--fg-2)}
-.usar-item{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:560px;margin:10px auto 18px;background:#fff;border:3px solid #161616;border-radius:28px;padding:20px;box-shadow:0 5px 0 #161616;text-align:center;position:relative}
+.usar-item{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:10px auto 18px;background:#fff;border:3px solid #161616;border-radius:28px;padding:20px;box-shadow:0 5px 0 #161616;text-align:center;position:relative}
 .usar-item .ui-ic{width:200px;max-width:50vw;height:auto}
 .usar-item .ui-nome{font-size:28px}
 .usar-item .ui-txt{font-size:30px;font-weight:800;color:#6F2DF5}
-.usar-item.usado::after{content:'USADO ✓';position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:46px;font-weight:800;color:#2f8a43;border:6px solid #2f8a43;border-radius:14px;padding:4px 18px;background:rgba(255,255,255,.85);animation:carimbo .35s ease-out}
+.usar-item.usado::after{content:'USADO';position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:46px;font-weight:800;color:#2f8a43;border:6px solid #2f8a43;border-radius:14px;padding:4px 18px;background:rgba(255,255,255,.85);animation:carimbo .35s ease-out}
 @keyframes carimbo{from{transform:translate(-50%,-50%) rotate(-12deg) scale(2.2);opacity:0}}
-.segura-adulto{position:relative;overflow:hidden;display:block;width:100%;max-width:560px;margin:0 auto 14px;height:72px;border:3px solid #161616;border-radius:999px;background:#FFD23F;font:inherit;font-size:22px;font-weight:800;color:#161616;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
-.segura-adulto .sa-fill{position:absolute;inset:0;width:0;background:#77DB89;transition:width .15s linear}
+.segura-adulto{position:relative;overflow:hidden;display:block;width:100%;margin:0 auto 14px;height:76px;border:3px solid #161616;border-radius:999px;background:#6F2DF5;font:inherit;font-size:22px;font-weight:800;color:#fff;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.segura-adulto .sa-fill{position:absolute;inset:0;width:0;background:#3E148F;transition:width .15s linear}
 .segura-adulto.segurando .sa-fill{width:100%;transition:width 2s linear}
 .segura-adulto .sa-t{position:relative}
-.segura-adulto.ok{background:#77DB89}
+.segura-adulto.ok{background:#3E148F}
 /* festa da missão cumprida */
 .festa-missao{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(circle at 50% 45%,#3a2f78 0,#1c1638 70%);cursor:pointer;animation:rdEntra .3s ease-out}
 .festa-missao.sai{animation:fmSai .9s ease-in forwards}
