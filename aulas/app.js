@@ -1162,7 +1162,7 @@
     try { localStorage.setItem(KV, String(Date.now())); } catch (e) {}
     const ph = promoHoje(), itPh = ph && vis.find(x => x.id === ph.id);
     const fPromo = itPh ? `Hoje tem promoção: ${itPh.nome} por ${ph.preco} estrelas, só hoje!` : '';
-    if (novos.length || fPromo) { setTimeout(() => { if (!robo.isConnected) return; const fNovo = novos.length === 1 ? `Hoje temos um item novo: ${novos[0].nome}!` : novos.length ? 'Hoje temos itens novos!' : ''; diz('Olá! ' + [fNovo, fPromo].filter(Boolean).join(' E '), null, 'animado'); }, 450); return; }
+    if (novos.length || fPromo) { setTimeout(() => { if (!robo.isConnected) return; const fNovo = novos.length === 1 ? `Hoje temos um item novo: ${novos[0].nome}!` : novos.length ? 'Hoje temos itens novos!' : ''; diz('Olá! ' + [fNovo, fPromo].filter(Boolean).join(' '), null, 'animado'); }, 450); return; }
     setTimeout(() => { if (!robo.isConnected) return; diz(FALA_ROBO.ola, () => { if (robo.isConnected && lojaPronta() && livres >= 3 && s0 < PRECO3) setTimeout(() => { if (robo.isConnected && vez === 1) diz(FALA_ROBO.preco); }, 400); }); }, 450);
   }
   function festaDesejo(it, depois) {
