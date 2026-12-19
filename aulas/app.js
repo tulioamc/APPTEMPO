@@ -1743,7 +1743,7 @@
     if (pg.tipo === 'escreve' || pg.tipo === 'cruzada') { /* teclado reduzido: só as letras da tarefa, na ordem do teclado normal */
       /* teclado novo (Figma do Aulinhas, 19/12): letras em grade, na ordem do teclado normal; o apagar ocupa duas casas no fim */
       pad = el('div', 'pad letras'); ['QWERTYUIOP', 'ASDFGHJKLÇ', 'ZXCVBNMÉ'].join('').split('').filter(c => pg.teclas.includes(c)).forEach(c => pad.appendChild(btn(c, () => digita(c))));
-      pad.appendChild(btn('<svg class="ic-apaga" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"/><path d="M12 9l5 6M17 9l-5 6"/></svg>', () => digita('⌫'), 'apaga', 'Apaga a última letra'));
+      const ap = btn('<svg class="ic-apaga" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"/><path d="M12 9l5 6M17 9l-5 6"/></svg>', () => digita('⌫'), 'apaga', 'Apaga a última letra'); const nL = pad.children.length, sp = c => (c - nL % c) || c; ap.style.setProperty('--sp4', sp(4)); ap.style.setProperty('--sp5', sp(5)); pad.appendChild(ap);
     } else if (escreve) { /* números: 1 a 9, depois BLOCOS, 0 e apagar (Figma, 19/12) */
       pad = el('div', 'pad nums'); '123456789'.split('').forEach(c => pad.appendChild(btn(c, () => digita(c))));
       padBlocos = el('span', 'vazio'); pad.append(padBlocos, btn('0', () => digita('0')), btn('<svg class="ic-apaga" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"/><path d="M12 9l5 6M17 9l-5 6"/></svg>', () => digita('⌫'), 'apaga', 'Apaga o último número')); }
