@@ -95,16 +95,13 @@
   const POR = [].concat(td, ei, cg, mfim, bp, fv, jx, achar), MAT = [].concat(dezTe, doze, conta, ordem, extenso, dez, umEmUm);
   window.BANCO_MES = { por: POR, mat: MAT };
 
-  /* 3 tarefinhas de 25 por matéria: cada habilidade é repartida entre as três (uma questão para cada, em rodízio),
-     e dentro da tarefinha as questões da mesma habilidade ficam juntas (o teclado do "escreva" é o mesmo). */
-  const reparte = lista => { const por = {}; lista.forEach(pg => (por[pg.hab] = por[pg.hab] || []).push(pg)); const out = [[], [], []]; let k = 0;
-    Object.values(por).forEach(g => g.forEach(pg => out[k++ % 3].push(pg))); return out; };
-  const [p1, p2, p3] = reparte(POR), [m1, m2, m3] = reparte(MAT);
-  const T = (id, nome, sub, paginas) => ({ id, grupo: 'Tarefinhas de dezembro', nome, sub, paginas });
-  const mat = MATERIAS.find(m => m.id === 'mat'), por = MATERIAS.find(m => m.id === 'por');
-  mat.tarefas.push(T('dez26m1', 'Tarefinha 1', '13 × 30, 12/20/21, escolher a conta e mais', m1), T('dez26m2', 'Tarefinha 2', '13 × 30, 12/20/21, escolher a conta e mais', m2), T('dez26m3', 'Tarefinha 3', '13 × 30, 12/20/21, escolher a conta e mais', m3));
-  por.tarefas.push(T('dez26p1', 'Tarefinha 1', 'T e D, E ou I no fim, C e G e mais', p1), T('dez26p2', 'Tarefinha 2', 'T e D, E ou I no fim, C e G e mais', p2), T('dez26p3', 'Tarefinha 3', 'T e D, E ou I no fim, C e G e mais', p3));
-  const tema = (ids) => ({ nome: 'Tarefinhas de dezembro', icone: '⭐', sub: 'Feitas em cima do que ele mais errou no mês', subs: [{ nome: '', ids }] });
-  TEMAS.mat.unshift(tema(['dez26m1', 'dez26m2', 'dez26m3']));
-  TEMAS.por.unshift(tema(['dez26p1', 'dez26p2', 'dez26p3']));
+  /* 6 tarefinhas de 25, cada uma com Português primeiro e Matemática depois (Tulio, 19/12), com a tela "Agora vamos para MATEMÁTICA" no meio.
+     Cada habilidade é repartida entre as seis em rodízio; dentro da tarefinha as questões da mesma habilidade ficam juntas. */
+  const reparte = (lista, n) => { const por = {}; lista.forEach(pg => (por[pg.hab] = por[pg.hab] || []).push(pg)); const out = Array.from({ length: n }, () => []); let k = 0;
+    Object.values(por).forEach(g => g.forEach(pg => out[k++ % n].push(pg))); return out; };
+  const PP = reparte(POR, 6), MM = reparte(MAT, 6);
+  const tarefinhas = PP.map((p, k) => ({ id: 'dez26t' + (k + 1), grupo: 'Tarefinhas de dezembro', nome: 'Tarefinha ' + (k + 1), sub: `Português (${p.length}) e Matemática (${MM[k].length})`, paginas: p.concat(MM[k]), mista: true }));
+  const tema = { nome: 'Tarefinhas de dezembro', icone: '⭐', sub: 'Português e Matemática, feitas em cima do que ele mais errou no mês', subs: [{ nome: '', ids: tarefinhas.map(t => t.id) }] };
+  /* a mesma tarefinha aparece nas duas matérias; o relatório, a revisão e o "Montar tarefa" separam as questões pela matéria de cada uma */
+  MATERIAS.forEach(m => { if (m.id === 'mat' || m.id === 'por') { m.tarefas.push(...tarefinhas); TEMAS[m.id].unshift(tema); } });
 })();

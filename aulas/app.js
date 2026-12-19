@@ -1264,7 +1264,7 @@
     const ids = m.tarefas.map(t => t.id), vistos = new Set(), out = [];
     sessoes.filter(s => !s.apagada && ids.includes(s.tarefa)).sort((a, b) => b.inicio - a.inicio).slice(0, 3).forEach(s => {
       const t = tarefaS(s); if (!t) return;
-      s.pg.forEach((p, i) => { const pg = t.paginas[i]; if (!pg || precisaAdulto(pg)) return; const k = JSON.stringify(pg); if (resultado(pg, p, s) === 'no' && !vistos.has(k)) { vistos.add(k); out.push(pg); } });
+      s.pg.forEach((p, i) => { const pg = t.paginas[i]; if (!pg || precisaAdulto(pg) || !pgDaMat(m, pg)) return; const k = JSON.stringify(pg); if (resultado(pg, p, s) === 'no' && !vistos.has(k)) { vistos.add(k); out.push(pg); } });
     });
     return out.slice(0, 12);
   }
@@ -1334,7 +1334,10 @@
       quemFaz = user ? op.quem : null; const teste = quemFaz === 'adulto';
       const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, lapis: op.lapis, traco: t.paginas.some(precisaLapis) ? op.traco : undefined, tam: op.tam, quem: quemFaz || 'rafael', inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
       if (teste) s.teste = 1; else sessoes.push(s);
-      S = s; salvar(s); falar(`Vamos lá! São ${pags.length} questões.`); aula();
+      S = s; salvar(s);
+      /* atividade com as duas matérias: abre dizendo por qual começa */
+      if (new Set(pags.map(materiaDe)).size > 1) return trocaMateria(materiaDe(pags[0]), aula, true);
+      falar(`Vamos lá! São ${pags.length} questões.`); aula();
     };
     const comeca = btn(op.quem === 'adulto' ? 'Começar teste →' : 'Começar →', () => { if (!resumo().length) return; inicia(); }, 'big pri');
     corpo.append(...[
@@ -1359,9 +1362,12 @@
       voltar ? btn('← Voltar', voltar, 'ghost') : null);
   }
   const materiaDe = pg => PT.includes(pg.tipo) ? 'PORTUGUÊS' : 'MATEMÁTICA';
-  function trocaMateria(nome, depois) {
-    pagina(el('div', 'troca-ic', nome === 'PORTUGUÊS' ? '🔤' : '🔢'), el('h1', 'troca-tit', 'Agora vamos para <b>' + nome + '</b>'), btn('Vamos lá →', depois, 'big pri'));
-    falar('Agora vamos para ' + (nome === 'PORTUGUÊS' ? 'Português' : 'Matemática') + '!');
+  /* pgDaMat: a questão é desta matéria? (as Tarefinhas do mês misturam as duas) */
+  const pgDaMat = (m, pg) => !!pg && (m.id === 'por') === PT.includes(pg.tipo);
+  function trocaMateria(nome, depois, comeco) {
+    const fala = nome === 'PORTUGUÊS' ? 'Português' : 'Matemática', txt = comeco ? 'Começando com' : 'Agora vamos para';
+    pagina(el('div', 'troca-ic', nome === 'PORTUGUÊS' ? '🔤' : '🔢'), el('h1', 'troca-tit', txt + ' <b>' + nome + '</b>'), btn('Vamos lá →', depois, 'big pri'));
+    falar(txt + ' ' + fala + '!');
   }
   function pausa(depois) {
     const ideias = ['Estique os braços para cima', 'Gire os ombros devagar', 'Levante e dê 5 pulinhos', 'Aperte as mãos e solte', 'Beba um pouco de água'];
@@ -2100,8 +2106,10 @@
     const temaCali = ((window.TEMAS || {}).mat || []).find(x => x.nome === 'Caligrafia'), CALI = new Set([...(temaCali ? temaCali.subs.flatMap(x => x.ids) : []), 'mattr', 'mattr2']);
     const ehCali = s => CALI.has(s.tarefa), pgCali = (pg, s) => !!pg && (ehCali(s) || pg.tipo === 'trace'), pgMat = (pg, s) => !pgCali(pg, s);
     const materiaBloco = (m, titulo) => {
-      const ls = m === 'por' ? lista.filter(ehPor) : lista.filter(s => !ehPor(s) && (m === 'cal' ? s.pg.some((p, i) => pgCali(tarefaS(s).paginas[i], s)) : !ehCali(s)));
-      const f = m === 'cal' ? pgCali : m === 'mat' ? pgMat : null, tarefas = m === 'cal' ? ls.filter(ehCali) : ls;
+      /* Tarefinhas do mês têm as duas matérias: cada bloco só conta as questões da sua matéria */
+      const temMat = s => (tarefaS(s).paginas || []).some(pg => !PT.includes(pg.tipo));
+      const ls = m === 'por' ? lista.filter(ehPor) : lista.filter(s => temMat(s) && (m === 'cal' ? s.pg.some((p, i) => pgCali(tarefaS(s).paginas[i], s)) : !ehCali(s)));
+      const f = m === 'cal' ? pgCali : m === 'mat' ? (pg, s) => pgMat(pg, s) && !PT.includes(pg.tipo) : pg => !!pg && PT.includes(pg.tipo), tarefas = m === 'cal' ? ls.filter(ehCali) : ls;
       if (!ls.length) return secao(m, titulo, 'Ainda não há nenhuma tarefa feita aqui.');
       return secao(m, titulo, m === 'cal' ? 'Traçado e escrita dos algarismos, incluindo os traçados que aparecem dentro de outras tarefas. Esses erros não entram na Matemática.' : m === 'mat' ? 'Sem as questões de traçado, que ficam em Caligrafia.' : '',
         resumoDe(ls, f), tarefas.length ? tarefasDe(tarefas, m + '-') : null, painelAnalise(analisa(ls, f), null, m + '-'), painelHorario(ls, m + '-', f)); };
@@ -2326,7 +2334,7 @@
     const numsPior = Object.entries(an.nums).filter(([, x]) => x.no > 0).sort((a, b) => taxa(b[1]) - taxa(a[1])).slice(0, 4).map(x => Number(x[0]));
     const embaralha = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
     const monta = () => {
-      const base = m.tarefas.filter(t => op.ids.includes(t.id)).flatMap(t => t.paginas), vistos = new Set(), pool = base.filter(pg => { const k = JSON.stringify(pg); if (vistos.has(k)) return false; vistos.add(k); return true; });
+      const base = m.tarefas.filter(t => op.ids.includes(t.id)).flatMap(t => t.paginas).filter(pg => pgDaMat(m, pg)), vistos = new Set(), pool = base.filter(pg => { const k = JSON.stringify(pg); if (vistos.has(k)) return false; vistos.add(k); return true; });
       let esc2 = pool;
       if (op.fonte === 'erros') { const com = pool.filter(pg => errosDe[JSON.stringify(pg)]).sort((a, b) => errosDe[JSON.stringify(b)] - errosDe[JSON.stringify(a)]); const resto = embaralha(pool.filter(pg => !errosDe[JSON.stringify(pg)] && tiposPior.includes(tipoDe(pg)))); esc2 = com.concat(resto); }
       else if (op.fonte === 'tipos') esc2 = embaralha(pool.filter(pg => tiposPior.includes(tipoDe(pg))));
