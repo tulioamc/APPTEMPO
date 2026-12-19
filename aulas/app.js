@@ -914,6 +914,7 @@
   function festaX2(wrap, depois) {
     const v = videoX2(), a = arqX2(v), avisoVelho = () => anuncio(wrap, 'X2', '5 seguidas!<br>Agora você ganha o dobro de estrelas', v.voz, depois);
     cfg.x2vid = (cfg.x2vid || 0) + 1; salvaCfg();
+    if (S) { S.x2v = v.id; salvar(S); } /* qual Rafa ligou o dobro (super ou detona): a tela de acerto usa as imagens dele */
     wrap.querySelectorAll('.festa').forEach(f => f.remove());
     const b = blobsX2[a], url = b instanceof Blob ? URL.createObjectURL(b) : a;
     const o = el('div', 'festa festa-x2' + (innerHeight > innerWidth ? ' em-pe' : ''), `<i class="faixa cima"></i><i class="faixa baixo"></i><video class="video-x2" src="${url}" muted playsinline preload="auto" aria-label="${v.alt}"></video>`);
@@ -1706,7 +1707,7 @@
   const ELOGIO_SEG = 30; /* Tulio, 19/12: mediana do Rafa ~14 s; acima de 30 s ~1 em cada 6 acertos */
   /* Tulio, 19/12: o elogio só vem quando ele demora o dobro da média (mediana ~14 s nos acertos de primeira), sempre com o nome dele */
   const FRASES = ['Parabéns, Rafa! Muito bem!', 'Muito bem, Rafa! Mandou bem!', 'Isso aí, Rafa! Caprichou!', 'Arrasou, Rafa! Muito bem!', 'Parabéns, Rafa! Você conseguiu!', 'Muito bem, Rafa! Pensou direitinho!', 'Show de bola, Rafa! Parabéns!', 'Que capricho, Rafa! Muito bem!'];
-  const RAFA_POSES = ['punhos', 'pulando', 'comemorando', 'doisinho', 'joinha'];
+  const RAFA_POSES = ['punhos', 'pulando', 'comemorando', 'doisinho', 'joinha'], SUPER_POSES = ['super-pouso', 'super-punho'];
   /* "eita, errei" (Tulio, 19/12): só no primeiro erro de cada questão, pequeno no canto, sobe do círculo, balança e some. Sem som, sem festa */
   function eitaRafa() {
     document.querySelectorAll('.eita-rafa').forEach(x => x.remove());
@@ -1738,9 +1739,11 @@
        As poses se revezam; quando ele demorou (mais de ELOGIO_SEG), aparece o Rafa surpreso. No modo Super Rafa fica como era (figurinha). */
     const numHtml = numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : '';
     let o;
-    if (!superRafa) {
-      const pose = demorou ? 'surpreso' : RAFA_POSES[(cfg.rafaPose = ((cfg.rafaPose || 0) + 1) % RAFA_POSES.length)];
-      o = el('div', 'festa rafa-acertou' + (cfg.calmo ? ' calmo' : ''), `<div class="ra-txt">${numHtml ? numHtml + '<span>, você acertou!</span>' : '<span>Você acertou!</span>'}${demorou ? `<em>${esc(frase)}</em>` : ''}</div><img class="ra-rafa" src="rafa/acertou/${pose}.webp" alt="Rafa comemorando" draggable="false">`);
+    /* Super Rafa ligado (Tulio, 19/12): as imagens dele de cabelo amarelo no lugar do Rafa feliz. Quando o dobro veio do Detona Rafa, fica a figurinha até as poses dele ficarem prontas */
+    const comSuper = superRafa && S && S.x2v !== 'detona';
+    if (!superRafa || comSuper) {
+      const pose = comSuper ? SUPER_POSES[(cfg.superPose = ((cfg.superPose || 0) + 1) % SUPER_POSES.length)] : demorou ? 'surpreso' : RAFA_POSES[(cfg.rafaPose = ((cfg.rafaPose || 0) + 1) % RAFA_POSES.length)];
+      o = el('div', 'festa rafa-acertou' + (comSuper ? ' super' : '') + (cfg.calmo ? ' calmo' : ''), `<div class="ra-txt">${numHtml ? numHtml + '<span>, você acertou!</span>' : '<span>Você acertou!</span>'}${demorou ? `<em>${esc(frase)}</em>` : ''}</div><img class="ra-rafa" src="rafa/acertou/${pose}.webp" alt="${comSuper ? 'Super Rafa' : 'Rafa comemorando'}" draggable="false">`);
       salvaCfg();
     } else o = el('div', 'festa', `<div class="cena">${MOEDA.replace('class="moeda"', 'class="estrela moeda-festa"')}<div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : ''}<span>${frase}</span></div></div>`);
     o.dataset.tip = 'Toque para continuar';
@@ -1761,7 +1764,7 @@
   function herdaSeq() {
     if (!S || S.teste || S.modo === 'prova') return;
     const ult = sessoes.concat(outros).filter(x => x !== S && x.id !== S.id && !x.apagada && !x.teste && x.modo !== 'prova' && x.seqT).sort((a, b) => b.seqT - a.seqT)[0];
-    if (ult && ult.seqT > (S.seqT || 0)) { S.seq = ult.seq || 0; S.dobro = ult.dobro ? 1 : 0; S.seqT = ult.seqT; }
+    if (ult && ult.seqT > (S.seqT || 0)) { S.seq = ult.seq || 0; S.dobro = ult.dobro ? 1 : 0; S.seqT = ult.seqT; if (ult.x2v) S.x2v = ult.x2v; }
   }
   let ferramenta = 'seta', rafaPos = null; /* rafaPos: onde o Rafa da barra estava (sessão e questão) */
   function aula() {

@@ -1599,3 +1599,4 @@ button.missao-sem{cursor:pointer;font:inherit;color:inherit}
 @keyframes eiSome{0%{opacity:0}10%{opacity:1}72%{opacity:1}100%{opacity:0}}
 .eita-rafa.calmo img{animation:none;transform:translate(-50%,-14%)}
 @media(prefers-reduced-motion:reduce){.eita-rafa img{animation:none;transform:translate(-50%,-14%)}}
+.rafa-acertou.super .ra-rafa{filter:drop-shadow(0 0 18px rgba(255,210,63,.75))}
