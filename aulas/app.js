@@ -1636,11 +1636,13 @@
   const FRASES = ['Parabéns, Rafa! Muito bem!', 'Muito bem, Rafa! Mandou bem!', 'Isso aí, Rafa! Caprichou!', 'Arrasou, Rafa! Muito bem!', 'Parabéns, Rafa! Você conseguiu!', 'Muito bem, Rafa! Pensou direitinho!', 'Show de bola, Rafa! Parabéns!', 'Que capricho, Rafa! Muito bem!'];
   function somVitoria() { if (cfg.calmo) return; [[67, 0, .09], [72, .09, .09], [76, .18, .09], [79, .27, .34]].forEach(([n, t, d]) => tom(n, t, d, 'square', .05)); }
   /* acerto: primeiro fala a resposta, depois o tadã ou o parabéns; só então segue */
-  function festa(wrap, numero, depois, demorou) {
+  const FRASES_SUPER = ['Parabéns!', 'Mandou bem!', 'Isso aí!', 'Muito bem!', 'Show!', 'Arrasou!']; /* modo Super Rafa: fica como era (Tulio, 19/12) */
+  function festa(wrap, numero, depois, demorou, superRafa) {
     const k0 = cfg.festa || 0; cfg.festa = k0 + 1;
     let frase = 'Tadã!';
-    if (demorou) { let j = Math.floor(Math.random() * FRASES.length); if (FRASES[j] === cfg.ultFrase) j = (j + 1) % FRASES.length; frase = FRASES[j]; cfg.ultFrase = frase; }
-    salvaCfg(); if (!demorou) somVitoria();
+    if (superRafa) { frase = FRASES_SUPER[k0 % FRASES_SUPER.length]; demorou = true; }
+    else if (demorou) { let j = Math.floor(Math.random() * FRASES.length); if (FRASES[j] === cfg.ultFrase) j = (j + 1) % FRASES.length; frase = FRASES[j]; cfg.ultFrase = frase; }
+    salvaCfg(); if (!demorou && !superRafa) somVitoria();
     /* só aparecem figurinhas que ele já ganhou, sempre no modo normal (sem efeito de rara: saía quebrado, pedido do Tulio 14/12); sem nenhuma ainda, sorteia qualquer uma */
     const minhas = posicoes(figs().tem).map(i => ({ i, t: null }));
     const esc2 = minhas.length ? minhas[Math.floor(Math.random() * minhas.length)] : { i: Math.floor(Math.random() * Math.max(1, MASCOTES.total)), t: null };
@@ -1765,7 +1767,7 @@
       saldoA.classList.add('recebe'); voaMoedas(okB, saldoA, vale, () => { atualizaSaldo(saldoA); setTimeout(() => saldoA.classList.remove('recebe'), 500); });
       poeTermo(termo, S.seq, !!S.dobro && !combo);
       const segue = () => roboDesejo(() => abrePacotes(() => ir(i + 1)));
-      festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => { if (!combo) return segue(); wrap.querySelectorAll('.festa').forEach(f => f.remove()); termoCentro(termo, () => festaX2(wrap, segue)); }, (P.s || 0) > ELOGIO_SEG); };
+      festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => { if (!combo) return segue(); wrap.querySelectorAll('.festa').forEach(f => f.remove()); termoCentro(termo, () => festaX2(wrap, segue)); }, (P.s || 0) > ELOGIO_SEG, !!S.dobro); };
     const errou = (e, v) => {
       const tinha = S.seq || 0, quente = !!S.dobro && !prova;
       P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); S.seq = 0; if (!prova) S.seqT = Date.now();
