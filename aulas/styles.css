@@ -1370,3 +1370,5 @@ body.calmo .lj-ceu{display:none}
 .tema-banco-tit{display:flex;flex-direction:column;gap:2px;padding:8px 16px 0}
 .tema-banco-tit b{font-size:24px}
 .tema-banco-tit small{font-size:13px;font-weight:500;color:var(--fg-2)}
+/* prêmio único: bilhete do filme */
+.lj-item-filme .lj-bilhete{display:block;width:100%;max-width:170px;height:auto;margin:auto}

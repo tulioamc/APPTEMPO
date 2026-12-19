@@ -81,7 +81,7 @@
   const normAlb = a => { if (!a) return null; if (a.v === 2) return a; const tem = [], col = []; for (let i = 0; i < (a.abertas || 0); i++) if (ANTIGA[i]) tem.push(ANTIGA[i]); (a.coladas || []).forEach(i => { if (ANTIGA[i]) { col.push(ANTIGA[i]); if (!tem.includes(ANTIGA[i])) tem.push(ANTIGA[i]); } }); return { tipo: 'album', v: 2, tem, col, updated: a.updated || 0, mig: a.mig }; };
   const migraAlb = a => { a = normAlb(a); const g = Math.floor(estrelas() / 10); for (let i = 0; i < g && i < ANTIGA.length; i++) { if (!a.tem.includes(ANTIGA[i])) a.tem.push(ANTIGA[i]); if (!a.col.includes(ANTIGA[i])) a.col.push(ANTIGA[i]); } return a; };
   /* junta o álbum do aparelho com o da nuvem sem nunca perder figurinha */
-  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); const ab = [a.abertos, b.abertos].filter(x => x != null); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, ...(ab.length ? { abertos: Math.max(...ab) } : {}), ...(a.ab2 || b.ab2 ? { ab2: Math.max(a.ab2 || 0, b.ab2 || 0) } : {}), ...['leg', 'base', 'gasto', 'comprados'].reduce((o, k) => { const v = [a[k], b[k]].filter(x => x != null); if (v.length) o[k] = Math.max(...v); return o; }, {}), updated: Math.max(a.updated || 0, b.updated || 0) }; };
+  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); const ab = [a.abertos, b.abertos].filter(x => x != null); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, ...(ab.length ? { abertos: Math.max(...ab) } : {}), ...(a.ab2 || b.ab2 ? { ab2: Math.max(a.ab2 || 0, b.ab2 || 0) } : {}), ...(() => { const pr = [], vp = new Set(); [...(a.premios || []), ...(b.premios || [])].forEach(x => { if (x && !vp.has(x.id)) { vp.add(x.id); pr.push(x); } }); return pr.length ? { premios: pr } : {}; })(), ...['leg', 'base', 'gasto', 'comprados'].reduce((o, k) => { const v = [a[k], b[k]].filter(x => x != null); if (v.length) o[k] = Math.max(...v); return o; }, {}), updated: Math.max(a.updated || 0, b.updated || 0) }; };
   const persist = () => { if (sand) return; try { localStorage.setItem(KEY, JSON.stringify(sessoes)); } catch (e) { status = 'Memória do aparelho cheia'; } };
   /* teste do adulto: não entra nos registros do Rafa, mas vai para aulas_testes (só o admin lê; RLS no banco) */
   function enviaTeste(s) {
@@ -167,7 +167,7 @@
       if (local && local.mig && !albR && !albOutros.length) novo.mig = 1;
       if (!albR && novo.mig) novo = migraAlb(novo); // primeira vez desta conta: o que ele já tinha entra colado
       delete novo.mig;
-      const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col, albR.raras || [], albR.abertos, albR.ab2, albR.leg, albR.base, albR.gasto, albR.comprados]) !== JSON.stringify([novo.tem, novo.col, novo.raras || [], novo.abertos, novo.ab2, novo.leg, novo.base, novo.gasto, novo.comprados]);
+      const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col, albR.raras || [], albR.abertos, albR.ab2, albR.leg, albR.base, albR.gasto, albR.comprados, albR.premios || []]) !== JSON.stringify([novo.tem, novo.col, novo.raras || [], novo.abertos, novo.ab2, novo.leg, novo.base, novo.gasto, novo.comprados, novo.premios || []]);
       alb = novo; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {}
       if (mudou) { const r = await sb.from('aulas_sessoes').upsert({ id: user.id, user_id: user.id, dados: alb, updated_at: new Date(Number(alb.updated) || Date.now()).toISOString() }); if (r.error) { status = 'Não consegui salvar o álbum: ' + r.error.message; return; } }
     } catch (e) { status = 'Não consegui juntar o álbum: ' + (e.message || e); if (albR) { alb = normAlb(albR); try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e2) {} } } // fica com o álbum da nuvem, que tem o saldo certo
@@ -627,7 +627,7 @@
   /* na prova, as estrelas da prova só entram no fim (o número subindo contaria se ele acertou) */
   const saldoVer = () => !S || !S.pg ? saldo() : S.teste ? saldo() + (S.modo === 'prova' ? 0 : estrelasDe(S)) : S.modo === 'prova' && !S.fim ? Math.max(0, saldo() - estrelasDe(S)) : saldo();
   const paraAbrir = () => { if ((user && !albPronto) || soTeste) return 0; const a = figs(); return a.leg == null ? 0 : Math.max(0, (a.comprados || 0) - ((a.ab2 || 0) - a.leg)); };
-  const PRECO1 = 10, PRECO3 = 20, PRECO_ESP = 35;
+  const PRECO1 = 10, PRECO3 = 20, PRECO_ESP = 35, PRECO_FILME = 150, FILME_SHADOW = 'filme-shadow', PRECO_MUSICA = 50;
   /* figurinha especial comprada (Tulio, 17/12): ele escolhe uma figurinha colada (com fundo transparente) e ela ganha o efeito que ainda não tem */
   const ORDEM_ESP = ['holo', 'ouro', 'prata'];
   const tipoEsp = i => ORDEM_ESP.find(t => !raras().some(r => MASCOTES.idx(r.id) === i && r.t === t));
@@ -996,6 +996,54 @@
       return c;
     };
     itens.append(itemEsp());
+    /* prêmio único (Tulio, 19/12): "Assistir filme do Shadow", 150 estrelas, vale uma vez e some depois de comprado */
+    const itemFilme = () => {
+      if ((figs().premios || []).some(p => p.id === FILME_SHADOW)) return null;
+      const s = saldo(), falta = Math.max(0, PRECO_FILME - s), pode = !falta && lojaPronta();
+      const c = el('div', 'lj-item lj-item-esp lj-item-filme' + (pode ? ' pode' : ''));
+      const txt = falta ? faltamE(falta) : 'Dá para comprar!';
+      c.innerHTML = `<span class="lj-etq esp">SÓ UMA VEZ</span><div class="lj-esp-l"><img class="lj-bilhete" src="loja/bilhete-shadow.webp" alt="Bilhete de cinema do Shadow" draggable="false"></div><div class="lj-esp-r"><b class="lj-nome">Assistir filme do Shadow</b><span class="lj-sub">Vale uma vez</span><div class="lj-preco">${MOEDA}<b>${PRECO_FILME}</b></div><div class="lj-falta" data-tip="${esc(txt)}"><i style="width:${Math.min(100, s / PRECO_FILME * 100)}%"></i></div><span class="lj-ftxt">${txt}</span></div>`;
+      c.querySelector('.lj-esp-r').appendChild(btn('Comprar', () => compraFilme(c), pode ? 'pri lj-compra' : 'lj-compra nao', 'Comprar o bilhete do filme do Shadow por 150 estrelas. Vale uma vez'));
+      return c;
+    };
+    const cFilme = itemFilme(); if (cFilme) itens.append(cFilme);
+    /* prêmio de várias vezes (Tulio, 19/12): "Escutar música", 50 estrelas */
+    const itemMusica = () => {
+      const s = saldo(), falta = Math.max(0, PRECO_MUSICA - s), pode = !falta && lojaPronta();
+      const c = el('div', 'lj-item lj-item-esp lj-item-filme' + (pode ? ' pode' : ''));
+      const txt = falta ? faltamE(falta) : 'Dá para comprar!';
+      c.innerHTML = `<div class="lj-esp-l"><img class="lj-bilhete" src="loja/escutar-musica.webp" alt="Fone de ouvido com notas musicais" draggable="false"></div><div class="lj-esp-r"><b class="lj-nome">Escutar música</b><span class="lj-sub">Pode comprar mais de uma vez</span><div class="lj-preco">${MOEDA}<b>${PRECO_MUSICA}</b></div><div class="lj-falta" data-tip="${esc(txt)}"><i style="width:${Math.min(100, s / PRECO_MUSICA * 100)}%"></i></div><span class="lj-ftxt">${txt}</span></div>`;
+      c.querySelector('.lj-esp-r').appendChild(btn('Comprar', () => compraMusica(c), pode ? 'pri lj-compra' : 'lj-compra nao', 'Comprar um tempo de música por 50 estrelas'));
+      return c;
+    };
+    itens.append(itemMusica());
+    function compraMusica(card) {
+      if (comprando) return;
+      if (!lojaPronta()) return diz(soTeste ? 'Esta conta é só de teste. Aqui não dá para comprar.' : 'Espere um pouquinho, estou contando suas estrelas.');
+      if (saldo() < PRECO_MUSICA) { card.classList.remove('balanca'); void card.offsetWidth; card.classList.add('balanca'); return diz(FALA_ROBO.faltam); }
+      comprando = true;
+      const a = figs(); a.gasto = (a.gasto || 0) + PRECO_MUSICA; a.premios = (a.premios || []).concat({ id: 'musica-' + Date.now(), nome: 'Escutar música', preco: PRECO_MUSICA, em: Date.now(), conta: nomeUser() }); salvaAlb();
+      const sF = document.querySelector('.saldo.fixo');
+      voaMoedas(sF, card.querySelector('.lj-preco'), 6); somMoeda(); atualizaSaldo(sF);
+      card.classList.add('comprou'); pose('animado'); festaLuzes(cena); if (diverte()) explosaoDe(card.querySelector('.lj-esp-l'));
+      let foi = false; const volta = () => { if (foi) return; foi = true; comprando = false; loja(voltar, true); };
+      setTimeout(() => diz('Oba! Hora da música! Chame um adulto para colocar sua música!', () => setTimeout(volta, 1500), 'animado'), 700);
+      setTimeout(volta, 12000);
+    }
+    function compraFilme(card) {
+      if (comprando) return;
+      if (!lojaPronta()) return diz(soTeste ? 'Esta conta é só de teste. Aqui não dá para comprar.' : 'Espere um pouquinho, estou contando suas estrelas.');
+      if ((figs().premios || []).some(p => p.id === FILME_SHADOW)) return;
+      if (saldo() < PRECO_FILME) { card.classList.remove('balanca'); void card.offsetWidth; card.classList.add('balanca'); return diz(FALA_ROBO.faltam); }
+      comprando = true;
+      const a = figs(); a.gasto = (a.gasto || 0) + PRECO_FILME; a.premios = (a.premios || []).concat({ id: FILME_SHADOW, nome: 'Assistir filme do Shadow', preco: PRECO_FILME, em: Date.now(), conta: nomeUser() }); salvaAlb();
+      const sF = document.querySelector('.saldo.fixo');
+      voaMoedas(sF, card.querySelector('.lj-preco'), 8); somMoeda(); atualizaSaldo(sF);
+      card.classList.add('comprou'); pose('animado'); festaLuzes(cena); if (diverte()) explosaoDe(card.querySelector('.lj-esp-l'));
+      let foi = false; const volta = () => { if (foi) return; foi = true; comprando = false; loja(voltar, true); };
+      setTimeout(() => diz('Uhuu! O bilhete do filme do Shadow é seu! Chame um adulto para assistir!', () => setTimeout(volta, 1500), 'animado'), 700);
+      setTimeout(volta, 12000); /* segurança, se a voz não terminar */
+    }
     function compraEsp(card) {
       if (comprando) return;
       if (!lojaPronta()) return diz(soTeste ? 'Esta conta é só de teste. Aqui não dá para comprar.' : 'Espere um pouquinho, estou contando suas estrelas.');
@@ -2195,7 +2243,7 @@
     const login = el('div', 'panel');
     if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
     if (user) login.lastChild.append(btn('Sair da conta', async () => { persist(); await visTermina(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
-    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), sb && user && admin ? btn('🛡 Área administrativa', areaAdmin, 'btn-admin', 'Contas, senhas, testes e visitas: só você vê') : null, quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, painelParados(lista), materiaBloco('mat', '🔢 Matemática'), materiaBloco('por', '🔤 Português'), materiaBloco('cal', '✏️ Caligrafia'),
+    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), sb && user && admin ? btn('🛡 Área administrativa', areaAdmin, 'btn-admin', 'Contas, senhas, testes e visitas: só você vê') : null, quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, (figs().premios || []).length ? secao('g-premios', '🎟️ Prêmios do Mercadinho', 'O que o Rafa comprou no Mercadinho para fazer com um adulto (filme, música).', el('ul', 'parados', figs().premios.map(p => `<li><b>${esc(p.nome)}</b>: ${p.preco} estrelas, comprado em ${new Date(p.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.</li>`).join(''))) : null, painelParados(lista), materiaBloco('mat', '🔢 Matemática'), materiaBloco('por', '🔤 Português'), materiaBloco('cal', '✏️ Caligrafia'),
       sb && user ? painelAtividades() : null, sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
   /* impressão em preto e branco de uma tarefa inteira */
