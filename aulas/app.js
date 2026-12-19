@@ -1707,7 +1707,7 @@
   const ELOGIO_SEG = 30; /* Tulio, 19/12: mediana do Rafa ~14 s; acima de 30 s ~1 em cada 6 acertos */
   /* Tulio, 19/12: o elogio só vem quando ele demora o dobro da média (mediana ~14 s nos acertos de primeira), sempre com o nome dele */
   const FRASES = ['Parabéns, Rafa! Muito bem!', 'Muito bem, Rafa! Mandou bem!', 'Isso aí, Rafa! Caprichou!', 'Arrasou, Rafa! Muito bem!', 'Parabéns, Rafa! Você conseguiu!', 'Muito bem, Rafa! Pensou direitinho!', 'Show de bola, Rafa! Parabéns!', 'Que capricho, Rafa! Muito bem!'];
-  const RAFA_POSES = ['punhos', 'pulando', 'comemorando', 'doisinho', 'joinha'], SUPER_POSES = ['super-pouso', 'super-punho'];
+  const RAFA_POSES = ['punhos', 'pulando', 'comemorando', 'doisinho', 'joinha'], SUPER_POSES = ['super-pouso', 'super-punho'], DETONA_POSES = ['detona-murro'];
   /* "eita, errei" (Tulio, 19/12): só no primeiro erro de cada questão, pequeno no canto, sobe do círculo, balança e some. Sem som, sem festa */
   function eitaRafa() {
     document.querySelectorAll('.eita-rafa').forEach(x => x.remove());
@@ -1740,10 +1740,10 @@
     const numHtml = numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : '';
     let o;
     /* Super Rafa ligado (Tulio, 19/12): as imagens dele de cabelo amarelo no lugar do Rafa feliz. Quando o dobro veio do Detona Rafa, fica a figurinha até as poses dele ficarem prontas */
-    const comSuper = superRafa && S && S.x2v !== 'detona';
+    const comSuper = !!superRafa, poses2 = S && S.x2v === 'detona' ? DETONA_POSES : SUPER_POSES;
     if (!superRafa || comSuper) {
-      const pose = comSuper ? SUPER_POSES[(cfg.superPose = ((cfg.superPose || 0) + 1) % SUPER_POSES.length)] : demorou ? 'surpreso' : RAFA_POSES[(cfg.rafaPose = ((cfg.rafaPose || 0) + 1) % RAFA_POSES.length)];
-      o = el('div', 'festa rafa-acertou' + (comSuper ? ' super' : '') + (cfg.calmo ? ' calmo' : ''), `<div class="ra-txt">${numHtml ? numHtml + '<span>, você acertou!</span>' : '<span>Você acertou!</span>'}${demorou ? `<em>${esc(frase)}</em>` : ''}</div><img class="ra-rafa" src="rafa/acertou/${pose}.webp" alt="${comSuper ? 'Super Rafa' : 'Rafa comemorando'}" draggable="false">`);
+      const pose = comSuper ? poses2[(cfg.superPose = ((cfg.superPose || 0) + 1) % poses2.length)] : demorou ? 'surpreso' : RAFA_POSES[(cfg.rafaPose = ((cfg.rafaPose || 0) + 1) % RAFA_POSES.length)];
+      o = el('div', 'festa rafa-acertou' + (comSuper && poses2 === SUPER_POSES ? ' super' : '') + (cfg.calmo ? ' calmo' : ''), `<div class="ra-txt">${numHtml ? numHtml + '<span>, você acertou!</span>' : '<span>Você acertou!</span>'}${demorou ? `<em>${esc(frase)}</em>` : ''}</div><img class="ra-rafa" src="rafa/acertou/${pose}.webp" alt="${comSuper ? (poses2 === DETONA_POSES ? 'Detona Rafa' : 'Super Rafa') : 'Rafa comemorando'}" draggable="false">`);
       salvaCfg();
     } else o = el('div', 'festa', `<div class="cena">${MOEDA.replace('class="moeda"', 'class="estrela moeda-festa"')}<div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : ''}<span>${frase}</span></div></div>`);
     o.dataset.tip = 'Toque para continuar';
