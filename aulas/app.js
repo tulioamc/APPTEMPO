@@ -1294,6 +1294,8 @@
     let blocos;
     if (TEMAS) blocos = TEMAS.map((tm, ti) => {
       const box = el('div', 'grupo tema c' + (ti % 4)), cx = el('div', 'tema-corpo'), todas = tm.subs.flatMap(sb2 => sb2.ids.map(porId).filter(Boolean));
+      /* banco do mês: um "Começar" só, sempre à mostra (sem abrir e fechar) */
+      if (todas.length === 1 && todas[0].banco) { box.classList.add('tema-banco'); box.append(el('div', 'tema-banco-tit', `<b>${tm.icone || ''} ${esc(tm.nome)}</b><small>${esc(tm.sub || '')}</small>`), tarefaBtn(todas[0])); return box; }
       box.append(cabeca('t-' + tm.nome, `${tm.icone || ''} ${esc(tm.nome)}`, `${todas.length} ${todas.length === 1 ? 'tarefa' : 'tarefas'}${tm.sub ? ' · ' + esc(tm.sub) : ''}`, cx, 'tema-cab'), cx);
       tm.subs.forEach(sb2 => {
         const ts = sb2.ids.map(porId).filter(Boolean);

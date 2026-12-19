@@ -1365,3 +1365,8 @@ body.calmo .lj-ceu{display:none}
 /* aviso de ponto que não melhora */
 .secao.alerta .cab-sec b{color:#A11F1F}
 .parados{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.4}
+/* banco do mês: título do tema e o Começar logo abaixo */
+.tema-banco{display:flex;flex-direction:column;gap:12px}
+.tema-banco-tit{display:flex;flex-direction:column;gap:2px;padding:8px 16px 0}
+.tema-banco-tit b{font-size:24px}
+.tema-banco-tit small{font-size:13px;font-weight:500;color:var(--fg-2)}
