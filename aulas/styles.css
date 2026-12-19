@@ -1400,6 +1400,10 @@ body.calmo .lj-ceu{display:none}
 }
 
 /* apagar nas questões de letra que some (Tulio, 19/12): mesmo ícone do teclado novo */
-.letras-op .apaga-letra{color:var(--danger)}
+.letras-op .apaga-letra{color:var(--danger);border-style:dashed}
 .letras-op .apaga-letra .ic-apaga{width:56px;height:56px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
 .hq-lado .letras-op .apaga-letra .ic-apaga{width:40px;height:40px}
+/* no celular a fila de letras + apagar divide a largura em partes iguais, sem sair da tela */
+.hq.retrato .hq-lado .letras-op{width:100%;gap:8px}
+.hq.retrato .hq-lado .letras-op .card{min-width:0;flex:1 1 0;padding:6px}
+@media(orientation:portrait){.letras-op{flex-wrap:nowrap;width:100%;gap:10px}.letras-op .card{min-width:0;flex:1 1 0;max-width:130px;padding:6px}.letras-op .apaga-letra .ic-apaga{width:44px;height:44px}}
