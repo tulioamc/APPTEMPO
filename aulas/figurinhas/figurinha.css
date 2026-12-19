@@ -46,7 +46,8 @@
 .visor.esp.holo .v-topo .fig.fn .fg-card{box-shadow:0 0 0 2em #fff,0 0 44em rgba(200,150,255,.9),0 12em 30em rgba(0,0,0,.45)}
 .v-topo:has(.fig.fn)::after{left:1.7%;right:1.7%;top:-.4%;bottom:.8%;border-radius:10cqw}
 /* raras no modelo novo: a moldura vira ouro, prata ou holográfica (degradê do Figma) e o fundo do tema sai */
-.fig.fn.rara .fg-fundo{opacity:0}
+/* especial de figurinha com a cena inteira: a cena fica (antes sumia e ficava só o fundo dourado) */
+.fig.fn.rara .fg-fundo:not(.cena){opacity:0}
 .fig.fn.rara .fg{--num:#121212}
 .fig.fn.rara.ouro .fg-painel{background:radial-gradient(circle at 30% 20%,#fffbe0,transparent 45%),linear-gradient(135deg,#f9d65c,#e6a817 45%,#ffe58a 70%,#d9961a)}
 .fig.fn.rara.prata .fg-painel{background:radial-gradient(circle at 30% 20%,#fff,transparent 45%),linear-gradient(135deg,#eef1f5,#a9b1bc 40%,#f8fafc 62%,#8d97a4)}
