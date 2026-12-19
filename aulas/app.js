@@ -1276,7 +1276,9 @@
     const tarefaBtn = t => { const ab = abertaDe(t.id), feitas = sessoes.filter(s => s.tarefa === t.id && s.fim && !s.apagada).length, nm = nomeT(t);
       /* questões novas de 15 em 15 dias: a tarefinha que ainda não abriu fica trancada, com a data */
       if (!liberada(t)) { const bl = btn(`<b>🔒 ${esc(nm)}</b><small>Questões novas em ${dataLib(t)}</small>`, null, 'parte', 'Esta tarefinha abre em ' + dataLib(t)); bl.disabled = true; return bl; }
-      const qs = t.testeMes ? '10, 20 ou 30 questões' : t.paginas.length + ' questões';
+      if (t.banco) { const novas = t.paginas.filter(pg => !liberada(pg)), prox = novas.length ? novas.map(pg => pg.libera).sort()[0] : '';
+        return btn(`<b>▶ Começar</b><small>Curto, Médio ou Completo · ${t.paginas.filter(liberada).length} questões no banco${prox ? ' · questões novas em ' + dataLib({ libera: prox }) : ''}${ab ? ' · continuar da questão ' + (ab.at + 1) : ''}</small>`, () => ab ? (S = ab, aula()) : preparar(t), 'parte', 'Sorteia as questões do mês, sem repetir até sair tudo do mesmo ponto'); }
+      const qs = t.paginas.length + ' questões';
       const b0 = btn(`<b>${esc(nm)}</b><small>${esc(t.sub)} · ${qs}${ab ? ' · continuar da questão ' + (ab.at + 1) : feitas ? ' · feita ' + feitas + 'x' : ''}</small>`, () => ab ? (S = ab, aula()) : preparar(t), 'parte');
       if (!admin) return b0; const w = el('div', 'parte-w'); w.append(b0, btn('✏️', () => renomeia(t, () => materia(m)), 'icon renomear', 'Renomear esta tarefa (só você vê o lápis)')); return w; };
     const abre = (chave, def) => { cfg.temas = cfg.temas || {}; return cfg.temas[chave] != null ? cfg.temas[chave] : !!def; };
@@ -1323,11 +1325,10 @@
     };
     const FR = { normal: 1, media: .5, curta: .3 }, qtd = (m, tam) => Math.max(1, Math.round(m * (FR[tam] || 1)));
     const espalha = (l, tam) => { const k = qtd(l.length, tam); if (k >= l.length) return l; const out = []; for (let j = 0; j < k; j++) out.push(l[Math.floor((j + .5) * l.length / k)]); return out; };
-    /* Teste do mês: o banco é o das tarefinhas que já abriram (as de 15 em 15 dias) */
-    const poolTeste = () => { const m0 = MATERIAS.find(m => m.tarefas.includes(t)); return (t.fontes || []).map(id => m0 && m0.tarefas.find(x => x.id === id)).filter(x => x && liberada(x)).flatMap(x => x.paginas); };
-    const base = () => (t.testeMes ? poolTeste() : t.paginas).filter(pg => op.lapis === 'sim' || !precisaLapis(pg));
+    /* banco do mês: só as questões que já abriram (as de 15 em 15 dias); o sorteio fica guardado enquanto a tela está aberta */
+    const base = () => (t.banco ? t.paginas.filter(liberada) : t.paginas).filter(pg => op.lapis === 'sim' || !precisaLapis(pg));
     const sorteios = {};
-    const pagsDe = () => { if (!t.testeMes) return espalha(base(), op.tam); const k = op.tam + op.lapis; return sorteios[k] = sorteios[k] || sorteiaTeste(base(), TAM_TESTE[op.tam] || 30); };
+    const pagsDe = () => { if (!t.banco) return espalha(base(), op.tam); const k = op.tam + op.lapis; return sorteios[k] = sorteios[k] || sorteiaMes(base(), TAM_TESTE[op.tam] || 30, vistasDe(t.familia)); };
     const info = el('div', 'box info');
     const resumo = () => {
       /* média = 50%, curta = 30%: questões espalhadas pela tarefa inteira, para manter todos os tipos */
@@ -1339,7 +1340,7 @@
     const inicia = () => {
       const pags = resumo(); if (!pags.length) return;
       quemFaz = user ? op.quem : null; const teste = quemFaz === 'adulto';
-      const s = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo, sub: t.sub, paginas: pags, modo: op.modo, lapis: op.lapis, traco: t.paginas.some(precisaLapis) ? op.traco : undefined, tam: op.tam, quem: quemFaz || 'rafael', inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
+      const s = { id: uid(), tarefa: t.id, nome: t.banco ? t.grupo : t.nome, grupo: t.banco ? '' : t.grupo, sub: t.sub, paginas: pags, modo: op.modo, lapis: op.lapis, traco: t.paginas.some(precisaLapis) ? op.traco : undefined, tam: op.tam, quem: quemFaz || 'rafael', inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
       if (teste) s.teste = 1; else sessoes.push(s);
       S = s; salvar(s);
       /* atividade com as duas matérias: abre dizendo por qual começa */
@@ -1348,8 +1349,8 @@
     };
     const comeca = btn(op.quem === 'adulto' ? 'Começar teste →' : 'Começar →', () => { if (!resumo().length) return; inicia(); }, 'big pri');
     corpo.append(...[
-      el('h1', '', esc((nomes.n || {})[t.id] || t.grupo || t.nome)), (nomes.n || {})[t.id] ? el('div', 'sobre', esc(t.sub || '')) : t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
-      t.testeMes ? grupo('tam', 'Qual teste?', [['curta', '⚡ Curto', 'Curto: 10 questões, 5 de Português e 5 de Matemática.'], ['media', '⏱ Médio', 'Médio: 20 questões, 10 de Português e 10 de Matemática.'], ['normal', '📚 Completo', 'Completo: 30 questões, 15 de Português e 15 de Matemática. Passa por todos os pontos do mês.']])
+      el('h1', '', esc((nomes.n || {})[t.id] || t.grupo || t.nome)), (nomes.n || {})[t.id] || t.banco ? el('div', 'sobre', esc(t.sub || '')) : t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
+      t.banco ? grupo('tam', 'Qual tamanho?', [['curta', '⚡ Curto', 'Curto: 10 questões, 5 de Português e 5 de Matemática.'], ['media', '⏱ Médio', 'Médio: 20 questões, 10 de Português e 10 de Matemática.'], ['normal', '📚 Completo', 'Completo: 30 questões, 15 de Português e 15 de Matemática. Passa por todos os pontos do mês.']])
         : grupo('tam', 'Qual tamanho?', [['normal', '📚 Completa', () => `Completa: todas as ${base().length} questões.`], ['media', '⏱ Média', () => `Média: metade das questões, total de ${qtd(base().length, 'media')}.`], ['curta', '⚡ Curta', () => `Curta: 30% das questões, total de ${qtd(base().length, 'curta')}. Ideal para dias mais cansados.`]]),
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
       t.paginas.some(precisaLapis) ? grupo('lapis', 'Tem lápis digital?', [['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.'], ['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.']]) : null,
@@ -1374,17 +1375,31 @@
   const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const liberada = t => !t.libera || t.libera <= hojeISO();
   const dataLib = t => t.libera ? t.libera.slice(8, 10) + '/' + t.libera.slice(5, 7) : '';
-  /* Teste do mês: Curto 10, Médio 20, Completo 30. Metade de cada matéria (Português primeiro);
-     dentro da matéria passa pelas habilidades em rodízio, na ordem do banco (os focos do mês primeiro, a manutenção depois), sorteando a questão, e junta as da mesma habilidade */
+  /* banco do mês: Curto 10, Médio 20, Completo 30 */
   const TAM_TESTE = { curta: 10, media: 20, normal: 30 };
-  function sorteiaTeste(pool, n) {
+  const chavePg = pg => JSON.stringify(Object.assign({}, pg, { libera: undefined, peso: undefined })); // sem libera/peso: as sessões antigas das Tarefinhas 1 a 6 também contam
+  /* quantas vezes cada questão do banco já saiu para o Rafa (sessões de verdade, não as de teste do adulto) */
+  const vistasDe = fam => { const v = {}; if (!fam) return v; sessoes.concat(outros || []).forEach(s => { if (s.apagada || s.teste || !String(s.tarefa || '').startsWith(fam) || !s.paginas) return; s.paginas.forEach(pg => { const k = chavePg(pg); v[k] = (v[k] || 0) + 1; }); }); return v; };
+  /* sorteio do mês (Tulio, 19/12): metade de cada matéria, Português primeiro.
+     Grupo = ponto (hab) + estilo (tipo). Os grupos de foco (peso 2) entram duas vezes em cada rodada, a manutenção uma vez.
+     Dentro do grupo sai primeiro a questão que saiu menos vezes: não repete até todas do grupo terem saído.
+     Os grupos menos vistos começam a rodada; no fim as questões do mesmo ponto ficam juntas (o teclado é o mesmo). */
+  function sorteiaMes(pool, n, vistas) {
     const mistura = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-    const vistos = new Set(), unicos = pool.filter(pg => { const k = JSON.stringify(pg); if (vistos.has(k)) return false; vistos.add(k); return true; });
-    const daMat = pt => unicos.filter(pg => PT.includes(pg.tipo) === pt);
-    const escolhe = (lista, k) => { const por = {}; lista.forEach(pg => (por[pg.hab || pg.tipo] = por[pg.hab || pg.tipo] || []).push(pg)); const habs = Object.keys(por), filas = {}; habs.forEach(h => filas[h] = mistura(por[h]));
-      const out = []; let resta = true; while (out.length < k && resta) { resta = false; for (const h of habs) { if (out.length >= k) break; if (filas[h].length) { out.push(filas[h].pop()); resta = true; } } }
-      const ordem = Object.keys(por); return out.sort((a, b) => ordem.indexOf(a.hab || a.tipo) - ordem.indexOf(b.hab || b.tipo)); };
-    const por = daMat(true), mat = daMat(false), kp = Math.min(por.length, Math.ceil(n / 2)), km = Math.min(mat.length, n - kp);
+    const vv = pg => (vistas || {})[chavePg(pg)] || 0;
+    const vistos = new Set(), unicos = pool.filter(pg => { const k = chavePg(pg); if (vistos.has(k)) return false; vistos.add(k); return true; });
+    const escolhe = (lista, k) => {
+      const gr = {}; lista.forEach(pg => { const g = (pg.hab || '') + '|' + pg.tipo; (gr[g] = gr[g] || []).push(pg); });
+      const ordemBanco = Object.keys(gr), uso = g => gr[g].reduce((a, pg) => a + vv(pg), 0) / gr[g].length;
+      const filas = {}; ordemBanco.forEach(g => { filas[g] = mistura(gr[g]).sort((a, b) => vv(a) - vv(b)); });
+      const rodada = mistura(ordemBanco).sort((a, b) => uso(a) - uso(b) || (gr[b][0].peso || 1) - (gr[a][0].peso || 1));
+      const out = []; let resta = true;
+      while (out.length < k && resta) { resta = false;
+        for (const g of rodada) for (let r = 0; r < (gr[g][0].peso || 1); r++) { if (out.length >= k) break; if (filas[g].length) { out.push(filas[g].shift()); resta = true; } } }
+      const habs = [...new Set(lista.map(pg => pg.hab))];
+      return out.sort((a, b) => habs.indexOf(a.hab) - habs.indexOf(b.hab) || (a.tipo < b.tipo ? -1 : a.tipo > b.tipo ? 1 : 0)); };
+    const por = unicos.filter(pg => PT.includes(pg.tipo)), mat = unicos.filter(pg => !PT.includes(pg.tipo));
+    const kp = Math.min(por.length, Math.ceil(n / 2)), km = Math.min(mat.length, n - kp);
     return escolhe(por, kp + Math.max(0, n - kp - km)).concat(escolhe(mat, km));
   }
   /* pgDaMat: a questão é desta matéria? (as Tarefinhas do mês misturam as duas) */
@@ -2185,7 +2200,7 @@
     addEventListener('afterprint', () => pr.remove(), { once: true });
   }
   function escolheImpressao() {
-    pagina(el('h2', '', 'Imprimir tarefa (preto e branco)'), ...[...new Set(MATERIAS.flatMap(m => m.tarefas))].filter(t => !t.testeMes).map(t => btn(`${esc(t.grupo)} · ${esc(t.nome)} (${t.paginas.length} questões)`, () => imprimir(t))), btn('← Área do adulto', adulto));
+    pagina(el('h2', '', 'Imprimir tarefa (preto e branco)'), ...[...new Set(MATERIAS.flatMap(m => m.tarefas))].filter(t => !t.banco).map(t => btn(`${esc(t.grupo)} · ${esc(t.nome)} (${t.paginas.length} questões)`, () => imprimir(t))), btn('← Área do adulto', adulto));
   }
   function campoNota(obj, k, kd, rotulo, compacto) {
     const b = el('div', 'notas'), tx = el('textarea'), cv = el('canvas', 'draw'); tx.placeholder = rotulo; tx.value = obj[k] || ''; cv.width = 900; cv.height = 450;

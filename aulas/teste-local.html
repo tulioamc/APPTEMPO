@@ -12,6 +12,15 @@
 </head>
 <body>
 <div id="app"></div>
+<script>
+/* só na página de teste: coloca 2 dias de respostas falsas para ver o aviso */
+(function () { if (localStorage.getItem('seedFeito')) return;
+  const pgTD = { t: 'Complete com a letra que falta', tipo: 'letra', palavra: 'MOTO', falta: 2, op: ['D', 'T'], hab: 'T e D' };
+  const pgCG = { t: 'Complete com a letra que falta', tipo: 'letra', palavra: 'FOCA', falta: 2, op: ['G', 'C'], hab: 'C e G' };
+  const ses = (id, d, pgs, oks) => ({ id, tarefa: 'dez26t1', nome: 'Tarefinha 1', grupo: 'Tarefinhas de dezembro', sub: '', paginas: pgs, modo: 'aula', tam: 'normal', quem: 'rafael', inicio: new Date(d).getTime(), fim: new Date(d).getTime() + 60000, at: 0, pg: oks.map(o => ({ a: {}, d: [], s: 5, ok: o ? 1 : 0, feito: 1, erros: o ? [] : [{ v: 'x' }] })), nota: '', notaD: [] });
+  const L = [ses('x1', '2026-12-17T10:00', [pgTD, pgTD, pgTD, pgTD, pgCG, pgCG, pgCG], [1, 0, 0, 1, 0, 0, 1]), ses('x2', '2026-12-19T10:00', [pgTD, pgTD, pgTD, pgTD, pgCG, pgCG, pgCG], [0, 1, 0, 0, 1, 1, 1])];
+  localStorage.setItem('aulas.sessoes', JSON.stringify(L)); localStorage.setItem('seedFeito', '1'); })();
+</script>
 <script src="legado.js"></script>
 <script src="tasks.js"></script>
 <script src="mes.js"></script>

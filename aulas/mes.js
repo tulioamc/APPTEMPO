@@ -95,18 +95,16 @@
   const POR = [].concat(td, ei, cg, mfim, bp, fv, jx, achar), MAT = [].concat(dezTe, doze, conta, ordem, extenso, dez, umEmUm);
   window.BANCO_MES = { por: POR, mat: MAT };
 
-  /* 6 tarefinhas de 25, cada uma com Português primeiro e Matemática depois (Tulio, 19/12), com a tela "Agora vamos para MATEMÁTICA" no meio.
-     Cada habilidade é repartida entre as seis em rodízio; dentro da tarefinha as questões da mesma habilidade ficam juntas. */
-  const reparte = (lista, n) => { const por = {}; lista.forEach(pg => (por[pg.hab] = por[pg.hab] || []).push(pg)); const out = Array.from({ length: n }, () => []); let k = 0;
-    Object.values(por).forEach(g => g.forEach(pg => out[k++ % n].push(pg))); return out; };
-  const PP = reparte(POR, 6), MM = reparte(MAT, 6);
-  /* questões novas de 15 em 15 dias (Tulio, 19/12): as tarefinhas 1 a 3 abrem no dia 1 e as 4 a 6 no dia 16; antes disso ficam trancadas */
-  const tarefinhas = PP.map((p, k) => ({ id: 'dez26t' + (k + 1), grupo: 'Tarefinhas de dezembro', nome: 'Tarefinha ' + (k + 1), sub: `Português (${p.length}) e Matemática (${MM[k].length})`, paginas: p.concat(MM[k]), mista: true, libera: k < 3 ? '2026-12-01' : '2026-12-16' }));
-  /* Teste do mês (Tulio, 19/12): Curto 10, Médio 20 ou Completo 30, escolhido na tela de começar.
-     Sorteia na hora, metade de cada matéria, passando por todas as habilidades das tarefinhas que já abriram. */
-  const teste = { id: 'dez26teste', grupo: 'Tarefinhas de dezembro', nome: 'Teste do mês', sub: 'Curto, Médio ou Completo, sorteado das tarefinhas que já abriram', paginas: POR.concat(MAT), mista: true, testeMes: true, fontes: tarefinhas.map(t => t.id) };
-  tarefinhas.push(teste);
-  const tema = { nome: 'Tarefinhas de dezembro', icone: '⭐', sub: 'Português e Matemática, feitas em cima do que ele mais errou no mês', subs: [{ nome: '', ids: tarefinhas.map(t => t.id) }] };
-  /* a mesma tarefinha aparece nas duas matérias; o relatório, a revisão e o "Montar tarefa" separam as questões pela matéria de cada uma */
-  MATERIAS.forEach(m => { if (m.id === 'mat' || m.id === 'por') { m.tarefas.push(...tarefinhas); TEMAS[m.id].unshift(tema); } });
+  /* Um "Começar" só (Tulio, 19/12), no lugar das Tarefinhas 1 a 6: a cada vez o app sorteia do banco do mês (sorteiaMes, em app.js),
+     equilibrando o ponto (hab), a relevância (foco do mês pesa 2, manutenção 1) e o estilo (tipo da questão),
+     e não repete questão de um ponto/estilo até todas daquele ponto/estilo terem saído.
+     Questões novas de 15 em 15 dias: metade de cada ponto abre no dia 1 e a outra metade no dia 16 (pg.libera). */
+  const MANUT = ['B e P', 'F e V', 'J e X'], EXTRA = ['Soma na ordem certa', 'Por extenso', 'De 10 em 10', 'Contar de 1 em 1'];
+  [POR, MAT].forEach(lista => { const por = {}; lista.forEach(pg => (por[pg.hab] = por[pg.hab] || []).push(pg));
+    Object.values(por).forEach(g => g.forEach((pg, i) => { pg.libera = i < Math.ceil(g.length / 2) ? '2026-12-01' : '2026-12-16'; pg.peso = MANUT.includes(pg.hab) || EXTRA.includes(pg.hab) ? 1 : 2; })); });
+  /* família: as sessões antigas das Tarefinhas 1 a 6 (dez26t…) contam como já vistas no sorteio */
+  const mes = { id: 'dez26', familia: 'dez26', grupo: 'Tarefinhas de dezembro', nome: 'Começar', sub: 'Sorteado do banco do mês, sem repetir até sair tudo do mesmo ponto', paginas: POR.concat(MAT), mista: true, banco: true };
+  const tema = { nome: 'Tarefinhas de dezembro', icone: '⭐', sub: 'Português e Matemática, feitas em cima do que ele mais errou no mês', subs: [{ nome: '', ids: [mes.id] }] };
+  /* a mesma entrada aparece nas duas matérias; o relatório, a revisão e o "Montar tarefa" separam as questões pela matéria de cada uma */
+  MATERIAS.forEach(m => { if (m.id === 'mat' || m.id === 'por') { m.tarefas.push(mes); TEMAS[m.id].unshift(tema); } });
 })();
