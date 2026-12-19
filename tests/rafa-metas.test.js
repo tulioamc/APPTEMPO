@@ -149,3 +149,12 @@ test('avaliação do mês: acerto de primeira por fundamento, mais erra e pode s
   assert.deepEqual(a.hab['T e D'], { n: 5, ok: 4 }); assert.deepEqual(a.hab['13 a 19 × 30 a 90'], { n: 5, ok: 5 });
   assert.equal(a.erra[0].nome, 'Complete: PATO'); assert.equal(a.acerta[0].nome, 'Conte: 14');
 });
+
+test('pontos que não melhoram: mesma regra do Aulinhas', () => {
+  const m = setup(EXEMPLO);
+  const pg = { t: 'Complete', tipo: 'letra', palavra: 'PATO', hab: 'T e D' };
+  const dia = (d, certos, total) => ({ dados: { quem: 'rafael', inicio: Date.parse(d + 'T15:00:00Z'), paginas: Array(total).fill(pg), pg: Array.from({ length: total }, (_, i) => i < certos ? { feito: 1 } : { feito: 1, erros: [{}] }) } });
+  let a = m.rmAvalia([dia('2026-12-10', 3, 5), dia('2026-12-12', 3, 5)], '2026-12');
+  assert.equal(a.parados.length, 1); assert.equal(a.parados[0].nome, 'T e D');
+  a = m.rmAvalia([dia('2026-12-10', 3, 5), dia('2026-12-12', 5, 5)], '2026-12'); assert.equal(a.parados.length, 0); assert.equal(a.acompanhados, 1);
+});

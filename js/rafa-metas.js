@@ -235,9 +235,10 @@ function rmQuestaoNome(pg) {
   return `${pg.t || 'Questão'}${det ? ': ' + det : ''}`;
 }
 function rmAvalia(sessoes, mes) {
-  const hab = {}, q = {}; let tot = 0, ok = 0;
+  const hab = {}, q = {}, dias = {}; let tot = 0, ok = 0;
   (sessoes || []).forEach(x => {
-    const s = x && x.dados ? x.dados : x; if (!s || s.apagada || s.quem !== 'rafael' || !Array.isArray(s.paginas) || !Array.isArray(s.pg)) return;
+    const s = x && x.dados ? x.dados : x; if (!s || s.apagada || s.teste || s.quem !== 'rafael' || !Array.isArray(s.paginas) || !Array.isArray(s.pg)) return;
+    const dia = s.inicio ? new Date(Number(s.inicio) - 3 * 3600e3).toISOString().slice(0, 10) : String(x.updated_at || '').slice(0, 10);
     const quando = s.inicio ? new Date(Number(s.inicio) - 3 * 3600e3).toISOString().slice(0, 7) : String(x.updated_at || '').slice(0, 7);
     if (mes && quando !== mes) return;
     s.paginas.forEach((pg, i) => {
@@ -245,11 +246,20 @@ function rmAvalia(sessoes, mes) {
       const h = pg.hab || RM_TAREFA_HAB[s.tarefa] || ''; const certo = !(r.erros || []).length;
       tot++; if (certo) ok++;
       if (h) { const a = hab[h] = hab[h] || { n: 0, ok: 0 }; a.n++; if (certo) a.ok++; }
+      if (pg.hab) { const dd = (dias[pg.hab] = dias[pg.hab] || {})[dia] = (dias[pg.hab] || {})[dia] || { n: 0, ok: 0 }; dias[pg.hab][dia] = dd; dd.n++; if (certo) dd.ok++; }
       const k = JSON.stringify([pg.t, pg.tipo, pg.palavra, pg.q, pg.itens]); const b = q[k] = q[k] || { nome: rmQuestaoNome(pg), hab: h, n: 0, ok: 0 }; b.n++; if (certo) b.ok++;
     });
   });
   const qs = Object.values(q);
-  return { tot, ok, hab, erra: qs.filter(x => x.ok < x.n).sort((a, b) => (b.n - b.ok) - (a.n - a.ok) || a.ok / a.n - b.ok / b.n).slice(0, 8),
+  /* Pontos que não melhoram: a mesma regra do Aulinhas (Área do adulto). Só questões com ponto (hab); 2 dias ou mais e 6 respostas ou mais;
+     parado = último dia abaixo de 80% e sem subir mais de 5 pontos sobre a média dos dias anteriores. */
+  const parados = Object.entries(dias).map(([nome, ds]) => {
+    const ks = Object.keys(ds).sort(); const n = ks.reduce((a, k) => a + ds[k].n, 0); if (ks.length < 2 || n < 6) return null;
+    const u = ds[ks[ks.length - 1]], ant = ks.slice(0, -1).reduce((a, k) => ({ n: a.n + ds[k].n, ok: a.ok + ds[k].ok }), { n: 0, ok: 0 });
+    const pu = u.ok / u.n, pa = ant.ok / ant.n; return pu < .8 && pu <= pa + .05 ? { nome, pu, pa, dia: ks[ks.length - 1] } : null;
+  }).filter(Boolean);
+  const acompanhados = Object.values(dias).filter(ds => Object.keys(ds).length >= 2 && Object.values(ds).reduce((a, d) => a + d.n, 0) >= 6).length;
+  return { tot, ok, hab, parados, acompanhados, erra: qs.filter(x => x.ok < x.n).sort((a, b) => (b.n - b.ok) - (a.n - a.ok) || a.ok / a.n - b.ok / b.n).slice(0, 8),
     acerta: qs.filter(x => x.n >= RM_AV_MIN && x.ok / x.n >= .9).sort((a, b) => b.ok / b.n - a.ok / a.n || b.n - a.n) };
 }
 const RMA = { mes: '', sessoes: null, rodando: false, erro: '' };
@@ -274,6 +284,7 @@ function rmAvaliacaoHTML(pl) {
   const linhaQ = (x) => `<div class="rm-av-l"><span>${esc(x.nome)}${x.hab ? ` <span class="small muted">· ${esc(x.hab)}</span>` : ''}</span><span class="small muted mono" data-tip="Certas de primeira / respostas">${x.ok} de ${x.n}</span><span class="mono">${pct(x)}%</span></div>`;
   return `<div class="rm-av">${cab}
     <div class="rm-av-b"><span class="small muted">Nota atual em cada fundamento</span>${funds.map(linhaF).join('')}</div>
+    <div class="rm-av-b"><span class="small muted">Pontos que não melhoram</span>${av.parados.length ? av.parados.map(x => `<div class="rm-av-l"><span><b>${esc(x.nome)}</b> <span class="small muted">· vale repetir antes de passar para o próximo</span></span><span class="small muted mono" data-tip="Acerto nos dias anteriores">antes ${Math.round(x.pa * 100)}%</span><span class="mono" data-tip="Acerto no último dia">${Math.round(x.pu * 100)}%</span><span class="small muted mono">${esc(fmtDate(x.dia))}</span></div>`).join('') : `<span class="small muted">${av.acompanhados ? `Nenhum ponto parado. ${av.acompanhados} ${av.acompanhados === 1 ? 'ponto acompanhado' : 'pontos acompanhados'}.` : 'Ainda não dá para comparar: cada ponto precisa aparecer em 2 dias diferentes.'}</span>`}</div>
     <div class="rm-av-b"><span class="small muted">Questões que ele mais erra · onde precisa de reforço</span>${av.erra.length ? av.erra.map(linhaQ).join('') : '<span class="small muted">Nenhum erro registrado neste mês.</span>'}</div>
     <div class="rm-av-b"><span class="small muted">Questões que mais acerta (90% a 100%, com ${RM_AV_MIN} respostas ou mais) · o que pode ir saindo do treino</span>${av.acerta.length ? av.acerta.map(linhaQ).join('') : `<span class="small muted">Ainda não tem questão com ${RM_AV_MIN} respostas ou mais neste mês.</span>`}</div>
     <span class="small faint">Faixas: Ótimo 90% ou mais · Bom 75% · Médio 60% · Precisa melhorar 40% · Bem ruim abaixo de 40%. Conta só as respostas do Rafa neste mês, certas de primeira.</span></div>`;
