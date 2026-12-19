@@ -972,6 +972,25 @@
     }
   }
 
+  /* acerto no dobro (Tulio, 19/12): as duas estrelas aparecem no meio, crescem e voam até o contador diminuindo,
+     uma atrás da outra, com trajetória e rotação um pouco diferentes */
+  function voaDuas(para, chegou) {
+    if (!para || cfg.calmo || !document.body.animate) { if (chegou) chegou(); return; }
+    const mo = para.querySelector('.moeda'), r = (mo || para).getBoundingClientRect(), x1 = r.left + r.width / 2, y1 = r.top + r.height / 2;
+    const cx = innerWidth / 2, cy = innerHeight * .42; let vieram = 0;
+    [{ dx: -70, curva: -140, giro: -25, atraso: 0 }, { dx: 70, curva: 90, giro: 30, atraso: 380 }].forEach((p, k) => {
+      const m = el('div', 'moeda-voa dupla', MOEDA); document.body.appendChild(m);
+      const x0 = cx + p.dx, y0 = cy, mx = (x0 + x1) / 2 + p.curva, my = Math.min(y0, y1) + (y0 - y1) * .35;
+      const an = m.animate([
+        { transform: `translate(${x0}px,${y0 + 30}px) translate(-50%,-50%) scale(.2) rotate(${p.giro}deg)`, opacity: 0 },
+        { transform: `translate(${x0}px,${y0}px) translate(-50%,-50%) scale(3.2) rotate(0deg)`, opacity: 1, offset: .22 },
+        { transform: `translate(${x0}px,${y0 - 8}px) translate(-50%,-50%) scale(3) rotate(${-p.giro / 3}deg)`, opacity: 1, offset: .42 },
+        { transform: `translate(${mx}px,${my}px) translate(-50%,-50%) scale(1.6) rotate(${p.giro * 4}deg)`, opacity: 1, offset: .72 },
+        { transform: `translate(${x1}px,${y1}px) translate(-50%,-50%) scale(.6) rotate(${p.giro * 8}deg)`, opacity: 1 }
+      ], { duration: 1500, delay: p.atraso, easing: 'cubic-bezier(.45,0,.35,1)', fill: 'both' });
+      an.onfinish = () => { m.remove(); somMoeda(); estrelinhas(x1, y1, 8, 40, false); if (++vieram === 2 && chegou) chegou(); };
+    });
+  }
   /* ---------- termômetro de acertos (Tulio, 16/12) ----------
      Sobe a cada acerto de primeira seguido e enche no 5º. Parado no começo; treme cada vez mais perto do 5º.
      No 5º: cheio e tremendo, vai para o centro da tela, e entra o vídeo do Rafa (Detona ou Super Sonic, revezando).
@@ -1862,7 +1881,7 @@
       salvar(S); if (prova) return ir(i + 1);
       /* acerto (Tulio, 16/12): o Concluir fica amarelo e a estrela-moeda voa até o saldo no topo; o termômetro sobe */
       const okB = nav.querySelector('.btn.ok'); if (okB) okB.classList.add('amarelo');
-      saldoA.classList.add('recebe'); voaMoedas(okB, saldoA, vale, () => { atualizaSaldo(saldoA); setTimeout(() => saldoA.classList.remove('recebe'), 500); });
+      saldoA.classList.add('recebe'); (vale === 2 ? (a, b, c, f) => voaDuas(b, f) : voaMoedas)(okB, saldoA, vale, () => { atualizaSaldo(saldoA); setTimeout(() => saldoA.classList.remove('recebe'), 500); });
       poeTermo(termo, S.seq, !!S.dobro && !combo);
       const segue = () => roboDesejo(() => abrePacotes(() => ir(i + 1)));
       festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => { if (!combo) return segue(); wrap.querySelectorAll('.festa').forEach(f => f.remove()); termoCentro(termo, () => festaX2(wrap, segue)); }, (P.s || 0) > ELOGIO_SEG, !!S.dobro); };
