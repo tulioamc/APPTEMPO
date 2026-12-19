@@ -1,6 +1,7 @@
 /* Metas de Rafa (V3.05.02, 19/12/2026; tela nova V3.05.03 pelo Figma "Metas de Rafa (proposta)"; doc nas duas vias V3.05.05):
    metas por terapia e de casa, com a nota de cada uma (as mesmas 6 do doc de Rafa) e o histórico;
    relatórios de escola, terapias e médicos com busca e o texto completo em camada (busca, destaque, PDF).
+   V3.05.09: gráfico de linha pequeno da evolução das notas embaixo de cada meta com 2 notas ou mais.
    V3.05.07: a nota troca pela lista ao clicar nela (vai para o histórico com a data de hoje; pede confirmação se não for a mais recente ou se for de outro mês).
    V3.05.06: metas e relatórios em duas páginas do menu Filho ("Metas de Rafa" e "Relatórios de Rafa"), cada uma com a sua busca.
    Os dados ficam só no banco (configurações "rafaMetas" e "rafaRelTexto"), nunca no código: o repositório é público.
@@ -110,6 +111,21 @@ function rmPeriodoHTML(m, p, k, ultima) {
   return `<div class="rm-per"><div class="rm-per-n">${esq}</div><div class="rm-per-a">${anots}</div>${acoes}</div>`;
 }
 
+/* Gráfico de linha da evolução (V3.05.09): eixo X = datas das notas (proporcional ao tempo), eixo Y = Bem ruim (baixo) → Ótimo (cima).
+   "Não avaliado" e a nota antiga de 0 a 3 ficam fora. Aparece com 2 notas ou mais. Linha neutra; cada ponto tem a cor da sua nota. */
+const RM_NIVEL = { ruim: 1, precisa: 2, medio: 3, bom: 4, otimo: 5 };
+function rmGraficoHTML(m) {
+  const pts = rmNotasOrd(m).filter(n => RM_NIVEL[n.nota]); if (pts.length < 2) return '';
+  const W = 300, H = 46, PX = 7, PY = 7; const t = (n) => Date.parse(String(n.data).slice(0, 10) + 'T12:00:00');
+  const t0 = t(pts[0]), t1 = t(pts[pts.length - 1]); const quando = (n) => n.mes ? rmMes(n.data) : fmtDate(n.data);
+  const xy = pts.map((n, i) => [PX + (t1 > t0 ? (t(n) - t0) / (t1 - t0) : i / (pts.length - 1)) * (W - 2 * PX), PY + (5 - RM_NIVEL[n.nota]) / 4 * (H - 2 * PY)].map(v => Math.round(v * 10) / 10));
+  const grade = [1, 2, 3, 4, 5].map(k => { const y = PY + (5 - k) / 4 * (H - 2 * PY); return `<line x1="${PX}" x2="${W - PX}" y1="${y}" y2="${y}" class="rm-gl"/>`; }).join('');
+  const resumo = `Evolução das notas: ${pts.map(n => `${rmNota(n.nota).nome} (${quando(n)})`).join(', ')}`;
+  return `<svg class="rm-graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(resumo)}">${grade}
+    <polyline class="rm-gline" points="${xy.map(p => p.join(',')).join(' ')}"/>
+    ${pts.map((n, i) => `<circle cx="${xy[i][0]}" cy="${xy[i][1]}" r="4.5" class="rm-gp" style="fill:${rmNota(n.nota).cor}"/><circle cx="${xy[i][0]}" cy="${xy[i][1]}" r="11" class="rm-ghit" data-tip="${esc(`${quando(n)} · ${rmNota(n.nota).nome}`)}"/>`).join('')}</svg>`;
+}
+
 function rmMetaHTML(m, d) {
   const ab = RM.abertas.has(m.id); const reg = (m.registros || []).filter(r => !rmAntiga(r)).slice().sort((a, b) => String(a.data).localeCompare(String(b.data)));
   const ult = reg[reg.length - 1]; const p = rmProf(d, m.profissional);
@@ -121,7 +137,7 @@ function rmMetaHTML(m, d) {
   </div>` : '';
   return `<div class="rm-meta ${ab ? 'aberta' : ''}"><div class="rm-linha-w"><button type="button" class="rm-linha" data-act="rm-abre" data-id="${esc(m.id)}" data-tip="${ab ? 'Fechar' : 'Abrir'} notas e anotações" aria-expanded="${ab}">
     ${rmChev(ab)}
-    <span class="rm-t"><b>${esc(m.titulo)}</b>${ult && !ab ? `<span class="small muted rm-ult">${esc(fmtDate(ult.data))} · ${esc(String(ult.texto).replace(/\s+/g, ' '))}</span>` : ''}</span>
+    <span class="rm-t"><b>${esc(m.titulo)}</b>${ult && !ab ? `<span class="small muted rm-ult">${esc(fmtDate(ult.data))} · ${esc(String(ult.texto).replace(/\s+/g, ' '))}</span>` : ''}${rmGraficoHTML(m)}</span>
     <span class="rm-pro">${m.profissional && m.profissional !== 'familia' ? rmProfPill(p) : ''}</span>
     </button><span class="rm-nc">${rmNotaBt(m, rmNotaAtual(m), null, true)}</span></div>${det}</div>`;
 }
