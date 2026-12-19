@@ -1,0 +1,11 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>Teste troca</title>
+<link rel="stylesheet" href="styles.css"></head><body>
+<div id="app"><div class="scroll"><div class="wrap" id="w"></div></div></div>
+<script>
+const m = new URLSearchParams(location.search).get('m') === 'mat';
+const nome = m ? 'MATEMÁTICA' : 'PORTUGUÊS', txt = m ? 'Agora vamos para' : 'Começando com';
+const w = document.getElementById('w');
+w.innerHTML = `<img class="troca-img" src="rafa/${m ? 'detona-matematica' : 'detona-portugues'}.webp" alt=""><h1 class="troca-tit">${txt} <b>${nome}</b></h1><button class="big pri">Vamos lá →</button>`;
+</script></body></html>
