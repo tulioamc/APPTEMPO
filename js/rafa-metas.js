@@ -18,7 +18,7 @@ const RM_GRUPOS = [['todas', 'Todas'], ['casa', 'Casa'], ['terapias', 'Terapias'
 const RM_TIPOS = { relatorio: 'Relatório', reuniao: 'Reunião', consulta: 'Consulta', conversa: 'Conversa', mensagem: 'Mensagem' };
 const RM_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const RM_FONTES = [0.9, 1, 1.1, 1.2, 1.3, 1.45, 1.6];
-const RM = { q: '', rq: '', grupo: 'todas', nota: '', abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
+const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
 try { const f = Number(localStorage.getItem('rmFonte')); if (RM_FONTES.includes(f)) RM.fonte = f; } catch (e) { /* sem localStorage */ }
 
 const rmDados = () => db.setting('rafaMetas', null);
@@ -56,7 +56,24 @@ function rmPill(nota, extra = '') {
   const n = rmNota(nota);
   return `<span class="tag pill tg rm-nota" style="${rmCor(n.id)}" ${extra}>${esc(n.nome)}</span>`;
 }
-const rmProfPill = (p) => p.nome ? `<span class="tag pill tg" style="${cssTb(p.cor)}" data-tip="${esc(p.papel)}">${esc(p.nome)}</span>` : '';
+/* Pílula de pessoa: mesma cor em todo o app; em fundo escuro a letra é branca (pedido do Tulio, 19/12: AT, Aloma, Clau, Dra. Adélia…).
+   Escuro = luminância abaixo de 0,4 (contraste com o preto menor que 9). */
+const rmCorPessoa = (c) => { const h = hexOf(c); return typeof contrastOf === 'function' && contrastOf(h, '#000000') < 9 ? `--tb:${h};--tt:#FFFFFF` : cssTb(h); };
+const rmProfPill = (p) => p.nome ? `<span class="tag pill tg rm-pessoa" style="${rmCorPessoa(p.cor)}" data-tip="${esc(p.papel)}">${esc(p.nome)}</span>` : '';
+/* Quem está envolvido em cada meta (coluna depois do texto): a lista "envolvidos" da meta, se houver (lugares ou pessoas);
+   senão, o lugar que o título já diz ("Reduzir telas: casa da Amanda" → Casa da Amanda); senão, a pessoa/terapeuta da meta. */
+const rmCapital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+/* Chaves de quem está envolvido: id do profissional, ou "l:Lugar" para lugar/pessoa sem cadastro. */
+function rmEnvolvidos(m, d) {
+  if (Array.isArray(m.envolvidos) && m.envolvidos.length) return m.envolvidos.map(x => (d.profissionais || []).some(p => p.id === x) ? x : 'l:' + x);
+  const x = /:\s*(casa d[aoe]s? .+)$/i.exec(m.titulo || '');
+  if (x) return ['l:' + rmCapital(x[1])];
+  return m.profissional ? [m.profissional] : [];
+}
+const rmLugarPill = (t) => `<span class="tag pill tg rm-lugar" style="${cssTb('#E6E6E3')}" data-tip="Onde ou com quem esta meta acontece">${esc(t)}</span>`;
+function rmEnvolvidosHTML(m, d) { return rmEnvolvidos(m, d).map(k => k.startsWith('l:') ? rmLugarPill(k.slice(2)) : rmProfPill(rmProf(d, k))).join(''); }
+const rmQuemNome = (d, k) => k.startsWith('l:') ? k.slice(2) : rmProf(d, k).nome || k;
+const rmQuemCor = (d, k) => k.startsWith('l:') ? cssTb('#E6E6E3') : rmCorPessoa(rmProf(d, k).cor);
 /* Nota clicável: abre a lista com as 6 notas (componente de lista suspensa do app).
    A mais recente vira uma nota nova com a data de hoje: direto se for deste mês, com confirmação se for de outro mês.
    Nota antiga do histórico (não a mais recente) é trocada no lugar, sempre com confirmação (regra do Tulio, 19/12). */
@@ -82,7 +99,7 @@ function rmTextoRel(r, d) { return rmSemAcento([r.titulo, r.resumo, rmProf(d, r.
 
 function rmMetasFiltradas(d) {
   const q = rmSemAcento(RM.q.trim()); const gDe = (a) => ((d.areas || []).find(x => x.nome === a) || {}).grupo;
-  return (d.metas || []).filter(m => (RM.grupo === 'todas' || gDe(m.area) === RM.grupo) && (!RM.nota || rmNotaAtual(m) === RM.nota) && (!q || rmTextoMeta(m, d).includes(q)));
+  return (d.metas || []).filter(m => (RM.grupo === 'todas' || gDe(m.area) === RM.grupo) && (!RM.nota || rmNotaAtual(m) === RM.nota) && (!RM.quem || rmEnvolvidos(m, d).includes(RM.quem)) && (!q || rmTextoMeta(m, d).includes(q)));
 }
 
 /* Linha do tempo da meta: cada nota abre um período; as anotações ficam no período da última nota antes delas.
@@ -138,7 +155,7 @@ function rmMetaHTML(m, d) {
   return `<div class="rm-meta ${ab ? 'aberta' : ''}"><div class="rm-linha-w"><button type="button" class="rm-linha" data-act="rm-abre" data-id="${esc(m.id)}" data-tip="${ab ? 'Fechar' : 'Abrir'} notas e anotações" aria-expanded="${ab}">
     ${rmChev(ab)}
     <span class="rm-t"><b>${esc(m.titulo)}</b>${ult && !ab ? `<span class="small muted rm-ult">${esc(fmtDate(ult.data))} · ${esc(String(ult.texto).replace(/\s+/g, ' '))}</span>` : ''}${rmGraficoHTML(m)}</span>
-    <span class="rm-pro">${m.profissional && m.profissional !== 'familia' ? rmProfPill(p) : ''}</span>
+    <span class="rm-pro">${rmEnvolvidosHTML(m, d)}</span>
     </button><span class="rm-nc">${rmNotaBt(m, rmNotaAtual(m), null, true)}</span></div>${det}</div>`;
 }
 
@@ -147,7 +164,7 @@ function rmContagem(ms) { const c = Object.fromEntries(RM_NOTAS.map(n => [n.id, 
 function rmBarra(c, total, cls = '') {
   return `<span class="rm-barra-n ${cls}" role="img" aria-label="Notas: ${RM_NOTAS.filter(n => c[n.id]).map(n => `${c[n.id]} ${n.nome}`).join(', ')}">${RM_NOTAS.filter(n => c[n.id]).map(n => `<i style="flex:${c[n.id]};background:${n.cor}" data-tip="${esc(n.nome)}: ${c[n.id]} de ${total}"></i>`).join('')}</span>`;
 }
-const rmAreaAberta = (nome) => RM.areas.has(nome) || !!(RM.q.trim() || RM.nota);
+const rmAreaAberta = (nome) => RM.areas.has(nome) || !!(RM.q.trim() || RM.nota || RM.quem);
 
 function rmMetasHTML(d) {
   const l = rmMetasFiltradas(d);
@@ -162,6 +179,14 @@ function rmMetasHTML(d) {
     + (pend.length && !RM.q && !RM.nota ? `<div class="panel"><div class="panel-b row rm-pend"><span class="muted">Ainda sem metas por escrito:</span>${pend.map(rmProfPill).join('')}</div></div>` : '');
 }
 
+/* Filtro por quem está envolvido (terapeuta, pessoa ou lugar), no painel "Como Rafa está" (V3.05.10). */
+function rmQuemFiltroHTML(d) {
+  const cont = new Map(); (d.metas || []).forEach(m => rmEnvolvidos(m, d).forEach(k => cont.set(k, (cont.get(k) || 0) + 1)));
+  const ordem = (d.profissionais || []).map(p => p.id).filter(k => cont.has(k)).concat([...cont.keys()].filter(k => k.startsWith('l:')).sort());
+  if (!ordem.length) return '';
+  return `<div class="rm-quem"><div class="rm-meio-h"><h3>Quem está envolvido</h3><span class="muted">filtrar por terapeuta, pessoa ou lugar</span></div>
+    <div class="row rm-cont">${ordem.map(k => `<button type="button" class="btn sm rm-nb ${RM.quem === k ? 'on' : ''}" style="${rmQuemCor(d, k)}" data-act="rm-fquem" data-v="${esc(k)}" data-tip="${RM.quem === k ? 'Mostrar as metas de todos' : 'Mostrar só as metas de ' + esc(rmQuemNome(d, k))}">${esc(rmQuemNome(d, k))} <b class="mono">${cont.get(k)}</b></button>`).join('')}</div></div>`;
+}
 function rmResumoHTML(d) {
   const ms = d.metas || []; const cont = rmContagem(ms);
   const foco = ms.filter(m => ['ruim', 'precisa'].includes(rmNotaAtual(m))).sort((a, b) => (rmNotaAtual(a) === 'ruim' ? 0 : 1) - (rmNotaAtual(b) === 'ruim' ? 0 : 1));
@@ -169,7 +194,8 @@ function rmResumoHTML(d) {
     <div class="panel rm-meio"><div class="rm-meio-h"><h3>Como Rafa está</h3><span class="muted">${ms.length} metas</span></div>
       <div class="row rm-cont">${RM_NOTAS.map(n => `<button type="button" class="btn sm rm-nb ${RM.nota === n.id ? 'on' : ''}" style="${rmCor(n.id)}" data-act="rm-fnota" data-v="${n.id}" data-tip="${RM.nota === n.id ? 'Mostrar todas as notas' : 'Mostrar só as metas com a nota ' + esc(n.nome)}">${esc(n.nome)} <b class="mono">${cont[n.id]}</b></button>`).join('')}</div>
       ${rmBarra(cont, ms.length)}
-      <span class="small muted">Toque numa nota para ver só as metas com ela.</span></div>
+      <span class="small muted">Toque numa nota para ver só as metas com ela.</span>
+      ${rmQuemFiltroHTML(d)}</div>
     <div class="panel rm-meio"><div class="rm-meio-h"><h3>Pedem foco agora</h3><span class="muted">${foco.length} ${foco.length === 1 ? 'meta' : 'metas'} · Precisa melhorar e Bem ruim</span></div>
       ${foco.length ? `<div class="row rm-foco">${foco.map(m => `<button type="button" class="btn sm rm-nb" style="${rmCor(rmNotaAtual(m))}" data-act="rm-vai" data-id="${esc(m.id)}" data-tip="${esc(m.area)} · ${esc(rmNota(rmNotaAtual(m)).nome)}: abrir a meta">${esc(m.titulo)}</button>`).join('')}</div>` : '<span class="muted">Nenhuma meta pedindo foco agora.</span>'}</div>
   </div>`;
@@ -219,7 +245,7 @@ VIEWS.rafametas = () => {
     ${rmResumoHTML(d)}
     <div class="rm-barra"><input id="rm-q" class="input rm-q" type="search" data-rm-q placeholder="Buscar nas metas: palavra, terapia, profissional…" value="${esc(RM.q)}" aria-label="Buscar nas metas">
       <div class="seg" role="tablist">${RM_GRUPOS.map(([k, n]) => `<button type="button" class="${RM.grupo === k ? 'on' : ''}" data-act="rm-grupo" data-v="${k}" data-tip="${k === 'todas' ? 'Todas as metas' : 'Só as metas de ' + n}">${n}</button>`).join('')}</div>
-      ${RM.q || RM.nota || RM.grupo !== 'todas' ? `<button type="button" class="btn" data-act="rm-limpa" data-tip="Tira a busca e os filtros">${icon('x')} Limpar</button>` : ''}
+      ${RM.q || RM.nota || RM.quem || RM.grupo !== 'todas' ? `<button type="button" class="btn" data-act="rm-limpa" data-tip="Tira a busca e os filtros">${icon('x')} Limpar</button>` : ''}
       <button type="button" class="btn" data-act="rm-todas" data-tip="${algumaAberta ? 'Fecha todas as áreas' : 'Abre todas as áreas'}">${algumaAberta ? 'Fechar todas' : 'Abrir todas'}</button>
       ${rmDocBotaoHTML(d)}
       ${rmFonteHTML()}</div>
@@ -247,7 +273,8 @@ document.addEventListener('input', (ev) => {
 const rmTroca = (set, id) => { set.has(id) ? set.delete(id) : set.add(id); };
 ACTIONS['rm-grupo'] = (el) => { RM.grupo = el.dataset.v; render(); };
 ACTIONS['rm-fnota'] = (el) => { RM.nota = RM.nota === el.dataset.v ? '' : el.dataset.v; render(); };
-ACTIONS['rm-limpa'] = () => { RM.q = ''; RM.nota = ''; RM.grupo = 'todas'; render(); };
+ACTIONS['rm-limpa'] = () => { RM.q = ''; RM.nota = ''; RM.quem = ''; RM.grupo = 'todas'; render(); };
+ACTIONS['rm-fquem'] = (el) => { RM.quem = RM.quem === el.dataset.v ? '' : el.dataset.v; render(); };
 ACTIONS['rm-kw'] = (el) => { RM.rq = rmSemAcento(RM.rq) === rmSemAcento(el.dataset.v) ? '' : el.dataset.v; render(); };
 ACTIONS['rm-rlimpa'] = () => { RM.rq = ''; render(); };
 ACTIONS['rm-abre'] = (el) => { rmTroca(RM.abertas, el.dataset.id); render(); };
@@ -257,7 +284,7 @@ ACTIONS['rm-todas'] = () => { const d = rmDados() || {}; const alguma = (d.areas
 ACTIONS['rm-fonte'] = (el) => { const i = Math.max(0, Math.min(RM_FONTES.length - 1, RM_FONTES.indexOf(RM.fonte) + Number(el.dataset.v))); RM.fonte = RM_FONTES[i]; try { localStorage.setItem('rmFonte', String(RM.fonte)); } catch (e) { /* ok */ } render(); };
 ACTIONS['rm-vai'] = (el) => {
   const m = ((rmDados() || {}).metas || []).find(x => x.id === el.dataset.id); if (!m) return;
-  RM.q = ''; RM.nota = ''; RM.grupo = 'todas'; RM.areas.add(m.area); RM.abertas.add(m.id); render();
+  RM.q = ''; RM.nota = ''; RM.quem = ''; RM.grupo = 'todas'; RM.areas.add(m.area); RM.abertas.add(m.id); render();
   setTimeout(() => document.querySelector(`[data-act="rm-abre"][data-id="${CSS.escape(m.id)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
 };
 
@@ -273,7 +300,18 @@ async function rmMuda(id, fn) {
    o servidor escreve sob a meta na aba "METAS 2026", acerta o chip de nota e traz o que mudou no doc. */
 function rmDocEdita(item, antes) { if (item.doc === true && !item.docAntes) item.docAntes = antes; item.nd = true; }
 function rmDocApaga(mm, item, antes) { if (item.doc === true || item.docAntes) (mm.doc_apagar = mm.doc_apagar || []).push(item.docAntes || antes); }
-const RMD = { status: null, rodando: false, ultimo: 0, erro: '', timer: 0 };
+const RMD = { status: null, rodando: false, ultimo: 0, erro: '', curto: '', timer: 0 };
+/* Erro do doc em poucas palavras para o botão (V3.05.10); o texto inteiro fica na dica e no aviso. */
+function rmDocErroCurto(c) {
+  const det = String((c && (c.detalhe || c.erro)) || '');
+  if (c && c.erro === 'sem-permissao') return /not been used|disabled|desativad/i.test(det) ? 'API do Docs desligada' : 'sem permissão';
+  if (/google token|invalid_grant/i.test(det)) return 'conectar de novo';
+  if (/aba METAS 2026/i.test(det)) return 'aba não achada';
+  if (c && c.erro === 'doc-mudou') return 'tentar de novo';
+  if (/sem login|entre na sua conta/i.test(det)) return 'entrar de novo';
+  if (/HTTP 5|failed to fetch|network/i.test(det)) return 'servidor fora';
+  return 'erro';
+}
 async function rmDocApi(opts = {}, q = '') {
   const token = typeof bankToken === 'function' ? await bankToken() : null; if (!token) throw new Error('sem login');
   const r = await fetch('/api/rafa/doc' + q, { ...opts, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } });
@@ -287,18 +325,22 @@ async function rmDocSync(manual = false) {
     if (RMD.status === null || manual) { const s = await rmDocApi(); RMD.status = !!s.conectado; RMD.conta = s.conta; }
     if (!RMD.status) return;
     const r = await rmDocApi({ method: 'POST' }); const c = (r.contas || [])[0] || {};
-    RMD.erro = c.erro === 'sem-permissao' ? 'O Google não deixou abrir o doc (permissão ou API do Google Docs desligada).' : c.erro === 'doc-mudou' ? 'O doc mudou durante a escrita; tento de novo na próxima.' : (c.erro || '');
+    RMD.erro = c.erro === 'sem-permissao' ? 'O Google não deixou abrir o doc (permissão ou API do Google Docs desligada).' : c.erro === 'doc-mudou' ? 'O Google recusou a escrita no doc (o doc pode ter mudado durante a escrita); tento de novo na próxima.' : (c.erro || '');
+    if (RMD.erro && c.detalhe && c.detalhe !== c.erro) RMD.erro += '\nDetalhe do Google: ' + c.detalhe;
+    RMD.curto = RMD.erro ? rmDocErroCurto(c) : '';
+    if (RMD.curto === 'conectar de novo') RMD.status = false;
     if (c.mudou && typeof db.refresh === 'function') await db.refresh();
+    if (manual && RMD.erro) toast('Doc: ' + RMD.erro.split('\n')[0]);
     if (manual && !RMD.erro) toast(c.importados ? `Doc: ${c.importados} novidade${c.importados > 1 ? 's' : ''} trazida${c.importados > 1 ? 's' : ''}` : 'Doc sincronizado');
-  } catch (e) { RMD.erro = e.message; } finally { RMD.rodando = false; RMD.ultimo = Date.now(); render(); }
+  } catch (e) { RMD.erro = e.message; RMD.curto = rmDocErroCurto({ erro: e.message }); if (manual) toast('Doc: ' + e.message); } finally { RMD.rodando = false; RMD.ultimo = Date.now(); render(); }
 }
 function rmDocBotaoHTML(d) {
-  if (RMD.status === false) return `<button type="button" class="btn" data-act="rm-doc-conectar" data-tip="Autorizar o Tempo a ler e escrever no doc de Rafa (uma vez)">${icon('doc')} Conectar o doc</button>`;
+  if (RMD.status === false) return `<button type="button" class="btn" data-act="rm-doc-conectar" data-tip="${RMD.curto === 'conectar de novo' ? 'A autorização do Google expirou ou foi tirada: clique para autorizar de novo' : 'Autorizar o Tempo a ler e escrever no doc de Rafa (uma vez)'}">${icon('doc')} Conectar o doc</button>`;
   const quando = RMD.ultimo ? new Date(RMD.ultimo).toTimeString().slice(0, 5) : '';
   const pend = (d.metas || []).reduce((n, m) => n + (m.registros || []).filter(r => r.nd).length + (m.notas || []).filter(x => x.nd).length + (m.doc_apagar || []).length, 0);
   const sem = ((d.doc_sync || {}).sem_trecho || []);
   const tip = RMD.erro ? 'Erro: ' + RMD.erro : `Doc de Rafa (aba METAS 2026)${quando ? ' · sincronizado às ' + quando : ''}${pend ? `\n${pend} mudança${pend > 1 ? 's' : ''} esperando ir para o doc` : ''}${sem.length ? '\nSem lugar no doc: ' + sem.join(', ') : ''}\nClique para sincronizar agora`;
-  return `<button type="button" class="btn${RMD.erro ? ' danger' : ''}" data-act="rm-doc-sync" data-tip="${esc(tip)}">${icon('doc')} ${RMD.rodando ? 'Sincronizando…' : RMD.erro ? 'Doc: erro' : 'Doc' + (quando ? ' · ' + quando : '')}</button>`;
+  return `<button type="button" class="btn${RMD.erro ? ' danger' : ''}" data-act="rm-doc-sync" data-tip="${esc(tip)}">${icon('doc')} ${RMD.rodando ? 'Sincronizando…' : RMD.erro ? 'Doc: ' + (RMD.curto || 'erro') : 'Doc' + (quando ? ' · ' + quando : '')}</button>`;
 }
 ACTIONS['rm-doc-sync'] = () => rmDocSync(true);
 ACTIONS['rm-doc-conectar'] = async () => {

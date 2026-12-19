@@ -79,8 +79,11 @@ module.exports = async (req, res) => {
     const out = [];
     for (const i of integs) {
       try { out.push({ conta: i.account_email, ...(await sincroniza(i)) }); }
-      catch (e) { out.push({ conta: i.account_email, erro: e.status === 403 ? 'sem-permissao' : e.status === 400 ? 'doc-mudou' : e.message }); }
+      catch (e) {
+        console.error('rafa/doc sync', e.status || '', e.message);
+        out.push({ conta: i.account_email, erro: e.status === 403 ? 'sem-permissao' : e.status === 400 ? 'doc-mudou' : e.message, detalhe: e.message, status: e.status || null });
+      }
     }
     res.json({ conectado: true, contas: out });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { console.error('rafa/doc', e.message); res.status(500).json({ error: e.message }); }
 };

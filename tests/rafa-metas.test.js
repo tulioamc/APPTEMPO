@@ -13,7 +13,7 @@ const EXEMPLO = {
   relatorios: [{ id: 'r1', data: '2026-12-16', profissional: 'p1', tipo: 'reuniao', titulo: 'Reunião de teste', palavras_chave: ['soma', 'leitura'], resumo: 'Resumo.' }],
 };
 const setup = (dados) => {
-  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmSecoes', 'rmPoeNota', 'rmResponsaveis', 'rmPodeMudar'],
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmSecoes', 'rmPoeNota', 'rmResponsaveis', 'rmPodeMudar', 'rmEnvolvidosHTML', 'rmProfPill', 'rmDocErroCurto'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true;
   if (dados) m.db.setSetting('rafaMetas', JSON.parse(JSON.stringify(dados)));
@@ -88,4 +88,26 @@ test('gráfico de evolução: só com 2 notas ou mais; um ponto por nota, com a 
   assert.equal((v.match(/class="rm-graf"/g) || []).length, 1);
   assert.match(v, /Evolução das notas: Médio \(nov\/2026\), Bom \(/);
   assert.equal((v.match(/class="rm-gp"/g) || []).length, 2);
+});
+
+test('quem está envolvido: lista da meta, lugar do título ou a pessoa; pílula escura tem letra branca', () => {
+  const m = setup(EXEMPLO); const d = m.db.setting('rafaMetas');
+  assert.match(m.rmEnvolvidosHTML({ titulo: 'Reduzir telas: casa da Amanda', profissional: 'familia' }, d), />Casa da Amanda</);
+  assert.match(m.rmEnvolvidosHTML({ titulo: 'X', profissional: 'p1' }, d), />Profissional Um</);
+  const dois = m.rmEnvolvidosHTML({ titulo: 'X', envolvidos: ['p1', 'Escola'] }, d); assert.match(dois, />Profissional Um</); assert.match(dois, />Escola</);
+  assert.match(m.rmProfPill({ nome: 'Escura', cor: '#13998a' }), /--tt:#FFFFFF/);
+  assert.doesNotMatch(m.rmProfPill({ nome: 'Clara', cor: '#FBE7A6' }), /--tt:#FFFFFF/);
+});
+test('erro do doc em poucas palavras', () => {
+  const m = setup(EXEMPLO);
+  assert.equal(m.rmDocErroCurto({ erro: 'sem-permissao', detalhe: 'Google Docs API has not been used in project 1 before or it is disabled' }), 'API do Docs desligada');
+  assert.equal(m.rmDocErroCurto({ erro: 'google token: {"error":"invalid_grant"}' }), 'conectar de novo');
+  assert.equal(m.rmDocErroCurto({ erro: 'aba METAS 2026 não encontrada no doc' }), 'aba não achada');
+});
+
+test('filtro por quem está envolvido', () => {
+  const m = setup(EXEMPLO); const d = m.db.setting('rafaMetas');
+  m.RM.quem = 'p1'; assert.deepEqual(m.rmMetasFiltradas(d).map(x => x.id), ['b', 'c']);
+  m.RM.quem = 'familia'; assert.deepEqual(m.rmMetasFiltradas(d).map(x => x.id), ['a']); m.RM.quem = '';
+  assert.match(m.rmResumoHTML(d), /data-act="rm-fquem" data-v="p1"/);
 });

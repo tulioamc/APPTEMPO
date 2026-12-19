@@ -6535,3 +6535,7 @@ html.v3 .rm-graf .rm-gline { fill: none; stroke: var(--fg-3); stroke-width: 2; s
 html.v3 .rm-graf .rm-gp { stroke: var(--surface); stroke-width: 2; }
 html.v3 .rm-graf .rm-ghit { fill: transparent; }
 html.v3 .rm-graf .rm-ghit:hover { fill: var(--fg); fill-opacity: .08; }
+
+/* V3.05.10 — Metas de Rafa: coluna "quem está envolvido" pode ter mais de uma pílula (pessoa ou lugar) */
+html.v3 .rm-meta .rm-pro { gap: 6px; flex-wrap: wrap; }
+html.v3 .rm-quem { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
