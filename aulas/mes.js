@@ -94,7 +94,22 @@
   const umEmUm = H('Contar de 1 em 1', [sq([13, 14, 15, 16, 17], 2), sq([59, 60, 61, 62], 1), sq([28, 29, 30, 31, 32], 2, 3), sq([62, 63, 64, 65], 2), sq([18, 19, 20, 21], 2)]);
 
   const POR = [].concat(td, ei, cg, mfim, bp, fv, jx, achar), MAT = [].concat(dezTe, doze, conta, ordem, extenso, dez, umEmUm);
-  window.BANCO_MES = { por: POR, mat: MAT };
+  /* a letra que ele troca sempre aparece junto (Tulio, 19/12: em NUVEM o V precisa ter o F para escolher).
+     Pares dele: T/D, E/I, C/G, B/P, F/V, J/X e M/N. Vale para as opções do "complete" e para o teclado do "escreva". */
+  const PAR = { T: 'D', D: 'T', E: 'I', I: 'E', C: 'G', G: 'C', B: 'P', P: 'B', F: 'V', V: 'F', J: 'X', X: 'J', M: 'N', N: 'M' };
+  let corrigidas = 0;
+  POR.forEach(pg => {
+    if (pg.tipo === 'letra') {
+      const certas = [].concat(pg.falta).map(k => pg.palavra[k]), op = pg.op.slice();
+      certas.forEach(c => { const par = PAR[c]; if (!par || op.includes(par)) return;
+        const troca = op.findIndex(x => !certas.includes(x) && !certas.some(y => PAR[y] === x)); if (troca >= 0) op[troca] = par; else op.push(par); });
+      if (op.join() !== pg.op.join()) { pg.op = op; corrigidas++; }
+    } else if (pg.tipo === 'escreve' && pg.teclas) {
+      const falta = [...new Set([...pg.palavra].map(c => PAR[c]).filter(x => x && !pg.teclas.includes(x)))];
+      if (falta.length) { pg.teclas = ORDEM.split('').filter(c => (pg.teclas + falta.join('')).includes(c)).join(''); corrigidas++; }
+    }
+  });
+  window.BANCO_MES = { por: POR, mat: MAT, corrigidas };
 
   /* Um "Começar" só (Tulio, 19/12), no lugar das Tarefinhas 1 a 6: a cada vez o app sorteia do banco do mês (sorteiaMes, em app.js),
      equilibrando o ponto (hab), a relevância (foco do mês pesa 2, manutenção 1) e o estilo (tipo da questão),
