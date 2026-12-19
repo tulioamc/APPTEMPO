@@ -1707,7 +1707,7 @@
   const ELOGIO_SEG = 30; /* Tulio, 19/12: mediana do Rafa ~14 s; acima de 30 s ~1 em cada 6 acertos */
   /* Tulio, 19/12: o elogio só vem quando ele demora o dobro da média (mediana ~14 s nos acertos de primeira), sempre com o nome dele */
   const FRASES = ['Parabéns, Rafa! Muito bem!', 'Muito bem, Rafa! Mandou bem!', 'Isso aí, Rafa! Caprichou!', 'Arrasou, Rafa! Muito bem!', 'Parabéns, Rafa! Você conseguiu!', 'Muito bem, Rafa! Pensou direitinho!', 'Show de bola, Rafa! Parabéns!', 'Que capricho, Rafa! Muito bem!'];
-  const RAFA_POSES = ['punhos', 'pulando', 'comemorando', 'doisinho', 'joinha'], SUPER_POSES = ['super-pouso', 'super-punho'], DETONA_POSES = ['detona-murro', 'detona-estrelas', 'detona-correndo'];
+  const RAFA_POSES = ['punhos', 'pulando', 'comemorando', 'doisinho', 'joinha'], SUPER_POSES = ['super-pouso', 'super-punho'], DETONA_POSES = ['detona-murro', 'detona-estrelas', 'detona-heroi'];
   /* "eita, errei" (Tulio, 19/12): só no primeiro erro de cada questão, pequeno no canto, sobe do círculo, balança e some. Sem som, sem festa */
   function eitaRafa() {
     document.querySelectorAll('.eita-rafa').forEach(x => x.remove());
