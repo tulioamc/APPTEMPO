@@ -1847,7 +1847,7 @@
   }
   const hojeDe = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   function painelParados(lista) {
-    const ps = pontosDoMes(lista); if (!ps.length) return null;
+    const ps = pontosDoMes(lista);
     const par = ps.filter(p => p.estado === 'parado'), acomp = ps.filter(p => p.estado !== 'pouco');
     const P = x => Math.round(x * 100) + '%';
     const linhas = par.map(p => `<li><b>${esc(p.nome)}</b> (${p.mat === 'PORTUGUÊS' ? 'Português' : 'Matemática'}): ${P(p.pa)} antes, ${P(p.pu)} no dia ${dataC(p.ultDia + 'T12:00')}. Vale repetir este ponto com ele antes de passar para o próximo.</li>`).join('');
