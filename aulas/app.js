@@ -1739,7 +1739,7 @@
        As poses se revezam; quando ele demorou (mais de ELOGIO_SEG), aparece o Rafa surpreso. No modo Super Rafa fica como era (figurinha). */
     const numHtml = numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : '';
     let o;
-    /* Super Rafa ligado (Tulio, 19/12): as imagens dele de cabelo amarelo no lugar do Rafa feliz. Quando o dobro veio do Detona Rafa, fica a figurinha até as poses dele ficarem prontas */
+    /* dobro ligado (Tulio, 19/12): imagens do Super Rafa (cabelo amarelo) ou do Detona Rafa, conforme o vídeo que ligou o dobro */
     const comSuper = !!superRafa, poses2 = S && S.x2v === 'detona' ? DETONA_POSES : SUPER_POSES;
     if (!superRafa || comSuper) {
       const pose = comSuper ? poses2[(cfg.superPose = ((cfg.superPose || 0) + 1) % poses2.length)] : demorou ? 'surpreso' : RAFA_POSES[(cfg.rafaPose = ((cfg.rafaPose || 0) + 1) % RAFA_POSES.length)];
