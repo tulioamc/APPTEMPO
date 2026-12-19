@@ -134,5 +134,6 @@ test('aba Metas do mês em cima do box Pedem foco (dados do banco)', () => {
   const mes = new Date().toISOString().slice(0, 7);
   m.db.setSetting('rafaPlanoMes', { [mes]: { titulo: 'Metas do teste', resumo: 'R', blocos: [{ titulo: 'Português', itens: ['T e D'] }], falta: ['Teste do mês'] } });
   assert.match(m.rmResumoHTML(d), /data-act="rm-faba" data-v="mes"[^>]*>Metas do teste</);
-  m.RM.focoAba = 'mes'; const h = m.rmResumoHTML(d); assert.match(h, /T e D/); assert.match(h, /Ainda falta programar/); assert.doesNotMatch(h, /<h3>Pedem foco agora/); m.RM.focoAba = 'foco';
+  const h = m.rmResumoHTML(d); // abre na aba do mês assert.match(h, /T e D/); assert.match(h, /Ainda falta programar/); assert.doesNotMatch(h, /<h3>Pedem foco agora/);
+  m.RM.focoAba = 'foco'; assert.match(m.rmResumoHTML(d), /<h3>Pedem foco agora/); m.RM.focoAba = 'mes';
 });

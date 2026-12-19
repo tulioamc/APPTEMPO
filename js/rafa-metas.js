@@ -18,7 +18,7 @@ const RM_GRUPOS = [['todas', 'Todas'], ['casa', 'Casa'], ['terapias', 'Terapias'
 const RM_TIPOS = { relatorio: 'Relatório', reuniao: 'Reunião', consulta: 'Consulta', conversa: 'Conversa', mensagem: 'Mensagem' };
 const RM_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const RM_FONTES = [0.9, 1, 1.1, 1.2, 1.3, 1.45, 1.6];
-const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', focoAba: 'foco', abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
+const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', focoAba: 'mes', abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
 try { const f = Number(localStorage.getItem('rmFonte')); if (RM_FONTES.includes(f)) RM.fonte = f; } catch (e) { /* sem localStorage */ }
 
 const rmDados = () => db.setting('rafaMetas', null);
@@ -203,7 +203,7 @@ function rmQuemFiltroHTML(d) {
     <div class="row rm-cont">${ordem.map(k => `<button type="button" class="btn sm rm-nb ${RM.quem === k ? 'on' : ''}" style="${rmQuemCor(d, k)}" data-act="rm-fquem" data-v="${esc(k)}" data-tip="${RM.quem === k ? 'Mostrar as metas de todos' : 'Mostrar só as metas de ' + esc(rmQuemNome(d, k))}">${esc(rmQuemNome(d, k))} <b class="mono">${cont.get(k)}</b></button>`).join('')}</div></div>`;
 }
 /* Metas do mês (V3.05.13): o plano de treino do mês fica no banco (configuração "rafaPlanoMes", por mês "aaaa-mm"), nunca no código.
-   Aparece como aba em cima do box "Pedem foco agora". */
+   Aparece como aba em cima do box "Pedem foco agora"; abre primeiro (V3.05.14) e "Pedem foco agora" só com o clique. */
 function rmPlanoMes() {
   const t = db.setting('rafaPlanoMes', null); if (!t || typeof t !== 'object') return null;
   const hoje = ymd(new Date()).slice(0, 7); const ks = Object.keys(t).filter(k => /^\d{4}-\d{2}$/.test(k) && k <= hoje).sort();
@@ -212,7 +212,7 @@ function rmPlanoMes() {
 function rmFocoAbasHTML(pl) {
   if (!pl) return '';
   const nome = pl.titulo || 'Metas do mês';
-  return `<div class="seg rm-abas" role="tablist"><button type="button" role="tab" class="${RM.focoAba !== 'mes' ? 'on' : ''}" aria-selected="${RM.focoAba !== 'mes'}" data-act="rm-faba" data-v="foco" data-tip="Metas com nota Precisa melhorar ou Bem ruim">Pedem foco agora</button><button type="button" role="tab" class="${RM.focoAba === 'mes' ? 'on' : ''}" aria-selected="${RM.focoAba === 'mes'}" data-act="rm-faba" data-v="mes" data-tip="O que foi definido para o treino deste mês">${esc(nome)}</button></div>`;
+  return `<div class="seg rm-abas" role="tablist"><button type="button" role="tab" class="${RM.focoAba === 'mes' ? 'on' : ''}" aria-selected="${RM.focoAba === 'mes'}" data-act="rm-faba" data-v="mes" data-tip="O que foi definido para o treino deste mês">${esc(nome)}</button><button type="button" role="tab" class="${RM.focoAba !== 'mes' ? 'on' : ''}" aria-selected="${RM.focoAba !== 'mes'}" data-act="rm-faba" data-v="foco" data-tip="Metas com nota Precisa melhorar ou Bem ruim">Pedem foco agora</button></div>`;
 }
 function rmPlanoHTML(pl) {
   const ul = (xs) => `<ul class="rm-pl-ul">${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
