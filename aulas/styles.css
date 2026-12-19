@@ -1478,3 +1478,34 @@ body.calmo .lj-ceu{display:none}
 @keyframes fdGira{to{transform:rotate(360deg)}}
 @keyframes fdPula{from{transform:scale(.92)}to{transform:scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.festa-desejo .fd-luz,.festa-desejo .fd-item{animation:none}}
+/* tela da missão: sala de comando (fundo), telão com listras que somem e o robô comandante na frente; cada camada entra separada */
+button.missao-sem{cursor:pointer;font:inherit;color:inherit}
+.tm-cena{position:relative;width:100%;max-width:1100px;margin:0 auto 16px;aspect-ratio:1344/756;border-radius:28px;overflow:hidden;border:4px solid #161616;container-type:inline-size;background:#2d2650}
+.tm-fundo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:tmFade .6s ease both}
+.tm-tela{position:absolute;left:55.3%;top:22.3%;width:26.3%;height:33%;border-radius:1.2cqw;overflow:hidden;background:#1c1638;color:#fff;animation:tmFade .5s .5s ease both}
+.tm-conteudo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5cqw;padding:1cqw;text-align:center;opacity:0;transition:opacity .6s ease}
+.tm-cena.vazia .tm-conteudo,.tm-cena.abre .tm-conteudo,.tm-cena.calmo .tm-conteudo{opacity:1}
+.tm-listras{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(143,220,255,.3) 0 .5cqw,rgba(111,45,245,.2) .5cqw 1.1cqw,transparent 1.1cqw 1.7cqw);animation:tmCorre 1.2s linear infinite;transition:opacity .7s ease}
+.tm-cena.abre .tm-listras{opacity:0}
+.tm-cena.vazia .tm-listras{opacity:.7}
+.tm-cena.calmo .tm-listras{animation:none}
+.tm-cena.calmo.tem .tm-listras{opacity:0}
+.tm-robo{position:absolute;left:3%;bottom:0;height:92%;width:auto;animation:tmEntra .7s .2s cubic-bezier(.2,.8,.3,1.2) both}
+.tm-cena.calmo .tm-fundo,.tm-cena.calmo .tm-tela,.tm-cena.calmo .tm-robo{animation:none}
+@keyframes tmCorre{to{background-position:0 1.7cqw}}
+@keyframes tmFade{from{opacity:0}to{opacity:1}}
+@keyframes tmEntra{from{transform:translateX(-60%);opacity:0}to{transform:none;opacity:1}}
+.tm-etq{font-family:'Silkscreen','Pixelify Sans',monospace;letter-spacing:.06em;font-size:1.3cqw;color:#FFD23F}
+.tm-ic{width:5.5cqw;height:auto}
+.tm-filme{font-size:1.3cqw;display:flex;flex-direction:column;gap:.1cqw}
+.tm-filme b{font-size:2.2cqw;line-height:1.1}
+.tm-barra{width:86%;height:1.3cqw;min-height:8px;background:rgba(255,255,255,.15);border:2px solid #fff;border-radius:999px;overflow:hidden}
+.tm-barra i{display:block;height:100%;background:#FFD23F}
+.tm-num{font-size:1.1cqw;opacity:.9}
+.tm-falta{font-size:1.5cqw;font-weight:800;color:#8FDC8F}
+.tm-vazio{font-size:1.6cqw;line-height:1.2;max-width:92%;font-weight:800;position:relative;z-index:1;background:rgba(28,22,56,.8);padding:.6cqw 1.2cqw;border-radius:1cqw}
+@media(prefers-reduced-motion:reduce){.tm-listras,.tm-fundo,.tm-tela,.tm-robo{animation:none}}
+.tm-info{display:none;flex-direction:column;gap:4px;text-align:center;max-width:600px;margin:0 auto 12px;font-size:18px}
+.tm-info b{font-size:22px}
+.tm-info-f{font-weight:800;color:#2f8a43}
+@media(max-width:700px){.tm-info{display:flex}.tm-num,.tm-falta,.tm-filme{display:none}.tm-etq{font-size:clamp(7px,2.2cqw,20px)}.tm-ic{width:12cqw}.tm-barra{height:8px}.tm-vazio{font-size:clamp(9px,2.6cqw,26px)}}
