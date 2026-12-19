@@ -1629,15 +1629,21 @@
     pagina(el('h1', '', '☕ Pausa'), el('div', 'q', 'Respire com a bolinha'), el('div', 'respira', '<span></span>'), el('div', 'q menor', 'Cresce: puxe o ar · Diminui: solte o ar'), el('div', 'q menor', ideia), btn('Continuar a tarefa →', depois, 'big pri'));
     falar('Hora da pausa. Respire com a bolinha. ' + ideia);
   }
-  const FRASES = ['Parabéns!', 'Mandou bem!', 'Isso aí!', 'Muito bem!', 'Show!', 'Arrasou!'];
-  /* acerto: primeiro fala a resposta, depois o parabéns; só então segue */
-  function festa(wrap, numero, depois) {
-    const k0 = cfg.festa || 0; cfg.festa = k0 + 1; salvaCfg();
+  /* elogio (Tulio, 19/12): acerto rápido = fala a resposta + "tadã!" com um somzinho de vitória;
+     o "Muito bem" (variado) fica para quando ele demorou mais de ELOGIO_SEG segundos na questão */
+  const ELOGIO_SEG = 20;
+  const FRASES = ['Muito bem!', 'Mandou bem!', 'Isso aí!', 'Parabéns!', 'Arrasou!', 'Caprichou!', 'Você conseguiu!', 'Pensou direitinho!', 'Show de bola!', 'Que capricho!'];
+  function somVitoria() { if (cfg.calmo) return; [[67, 0, .09], [72, .09, .09], [76, .18, .09], [79, .27, .34]].forEach(([n, t, d]) => tom(n, t, d, 'square', .05)); }
+  /* acerto: primeiro fala a resposta, depois o tadã ou o parabéns; só então segue */
+  function festa(wrap, numero, depois, demorou) {
+    const k0 = cfg.festa || 0; cfg.festa = k0 + 1;
+    let frase = 'Tadã!';
+    if (demorou) { let j = Math.floor(Math.random() * FRASES.length); if (FRASES[j] === cfg.ultFrase) j = (j + 1) % FRASES.length; frase = FRASES[j]; cfg.ultFrase = frase; }
+    salvaCfg(); if (!demorou) somVitoria();
     /* só aparecem figurinhas que ele já ganhou, sempre no modo normal (sem efeito de rara: saía quebrado, pedido do Tulio 14/12); sem nenhuma ainda, sorteia qualquer uma */
     const minhas = posicoes(figs().tem).map(i => ({ i, t: null }));
     const esc2 = minhas.length ? minhas[Math.floor(Math.random() * minhas.length)] : { i: Math.floor(Math.random() * Math.max(1, MASCOTES.total)), t: null };
     const k = esc2.i;
-    const frase = FRASES[k0 % FRASES.length];
     const o = el('div', 'festa', `<div class="cena">${MOEDA.replace('class="moeda"', 'class="estrela moeda-festa"')}<div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : ''}<span>${frase}</span></div></div>`);
     o.dataset.tip = 'Toque para continuar';
     let foi = false, t0 = Date.now(), tm;
@@ -1647,7 +1653,7 @@
     if (diverte()) setTimeout(() => { const b = o.querySelector('.balao b'); if (b) b.classList.add('brilha'); explosaoDe(b || o.querySelector('.estrela')); }, 420);
     if (cfg.calmo || !window.speechSynthesis) { tm = setTimeout(segue, MIN); return; }
     const fim = () => { const resto = Math.max(400, MIN - (Date.now() - t0)); clearTimeout(tm); tm = setTimeout(segue, resto); };
-    falar((numero != null ? [].concat(numero).map(x => temLetra(x) ? fala(x) : extenso(x)).join(', ') + '! ' : '') + frase, fim);
+    falar((numero != null ? [].concat(numero).map(x => temLetra(x) ? fala(x) : extenso(x)).join(', ') + (demorou ? '! ' : ', ') : '') + frase, fim);
     tm = setTimeout(segue, 12000);
   }
 
@@ -1758,7 +1764,7 @@
       saldoA.classList.add('recebe'); voaMoedas(okB, saldoA, vale, () => { atualizaSaldo(saldoA); setTimeout(() => saldoA.classList.remove('recebe'), 500); });
       poeTermo(termo, S.seq, !!S.dobro && !combo);
       const segue = () => roboDesejo(() => abrePacotes(() => ir(i + 1)));
-      festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => { if (!combo) return segue(); wrap.querySelectorAll('.festa').forEach(f => f.remove()); termoCentro(termo, () => festaX2(wrap, segue)); }); };
+      festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => { if (!combo) return segue(); wrap.querySelectorAll('.festa').forEach(f => f.remove()); termoCentro(termo, () => festaX2(wrap, segue)); }, (P.s || 0) > ELOGIO_SEG); };
     const errou = (e, v) => {
       const tinha = S.seq || 0, quente = !!S.dobro && !prova;
       P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); S.seq = 0; if (!prova) S.seqT = Date.now();
