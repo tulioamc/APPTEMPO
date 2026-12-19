@@ -1450,3 +1450,31 @@ body.calmo .lj-ceu{display:none}
 @keyframes rdEntra{from{transform:translateY(120%);opacity:0}to{transform:none;opacity:1}}
 @keyframes rdSai{to{transform:translateY(120%);opacity:0}}
 @media(max-width:600px){.robo-desejo .rd-robo{width:84px}.robo-desejo .rd-txt{font-size:17px}}
+/* missão da semana e sequência de dias na tela inicial */
+.missao-sem{display:flex;flex-direction:column;gap:6px;width:100%;max-width:760px;margin:0 auto 12px;background:#fff;border:3px solid #161616;border-radius:28px;padding:12px 16px;box-shadow:0 5px 0 #161616;text-align:left}
+.missao-sem.cumprida{background:#FFF6CC}
+.missao-sem.desligada{opacity:.55;box-shadow:none;border-style:dashed}
+.missao-sem .ms-etq{font-weight:800;color:#6F2DF5;font-size:15px}
+.missao-sem .ms-l{display:flex;align-items:center;gap:14px}
+.missao-sem .ms-l img{width:72px;height:auto;flex:none}
+.missao-sem.desligada .ms-l img{filter:grayscale(1)}
+.missao-sem .ms-t{flex:1;display:flex;flex-direction:column;gap:6px}
+.missao-sem .ms-t b{font-size:20px}
+.missao-sem .ms-t small{font-size:14px;color:var(--fg-2)}
+.missao-sem .ms-barra{display:block;height:16px;background:#eee;border:2px solid #161616;border-radius:999px;overflow:hidden}
+.missao-sem .ms-barra i{display:block;height:100%;background:#FFD23F}
+.seq-dias{max-width:760px;margin:0 auto 12px;text-align:center;font-weight:700;font-size:16px}
+.lj-item.promo{outline:4px dashed #E5484D;outline-offset:3px}
+.missao-cad{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.missao-cad .linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.missao-cad input[type=number]{max-width:120px}
+/* festa do desejo */
+.festa-desejo{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(22,22,22,.55);animation:rdEntra .3s ease-out;cursor:pointer}
+.festa-desejo.sai{animation:rdSai .35s ease-in forwards}
+.festa-desejo .fd-luz{position:absolute;width:520px;height:520px;max-width:90vw;max-height:90vw;border-radius:50%;background:radial-gradient(circle,#FFD23F 0,rgba(255,210,63,.4) 40%,transparent 70%);animation:fdGira 3s linear infinite}
+.festa-desejo .fd-item{position:relative;width:240px;max-width:60vw;height:auto;animation:fdPula .9s ease-in-out infinite alternate}
+.festa-desejo .fd-robo{position:relative;width:150px;height:auto}
+.festa-desejo .fd-txt{position:relative;background:#fff;border:3px solid #161616;border-radius:20px;padding:10px 18px;font-size:26px;font-weight:800;text-align:center}
+@keyframes fdGira{to{transform:rotate(360deg)}}
+@keyframes fdPula{from{transform:scale(.92)}to{transform:scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.festa-desejo .fd-luz,.festa-desejo .fd-item{animation:none}}

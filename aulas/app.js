@@ -77,7 +77,7 @@
   const KEYL = () => 'aulas.loja' + (user ? '.' + user.id : '');
   const lojaIdDe = id => String(id).slice(0, 24) + '10a7a0a0a0a1';
   const loadLoja = () => { try { return JSON.parse(localStorage.getItem(KEYL())) || { tipo: 'loja', itens: [], updated: 0 }; } catch (e) { return { tipo: 'loja', itens: [], updated: 0 }; } };
-  const juntaLoja = (a, b) => { const m = new Map(); [...((a || {}).itens || []), ...((b || {}).itens || [])].forEach(it => { if (!it || !it.id) return; const x = m.get(it.id); if (!x || (it.upd || 0) > (x.upd || 0)) m.set(it.id, it); }); return { tipo: 'loja', itens: [...m.values()], updated: Math.max((a || {}).updated || 0, (b || {}).updated || 0) }; };
+  const juntaLoja = (a, b) => { const m = new Map(); [...((a || {}).itens || []), ...((b || {}).itens || [])].forEach(it => { if (!it || !it.id) return; const x = m.get(it.id); if (!x || (it.upd || 0) > (x.upd || 0)) m.set(it.id, it); }); const ms = [(a || {}).missao, (b || {}).missao].filter(Boolean).sort((x, y) => (y.upd || 0) - (x.upd || 0)); return { tipo: 'loja', itens: [...m.values()], ...(ms.length ? { missao: ms[0] } : {}), updated: Math.max((a || {}).updated || 0, (b || {}).updated || 0) }; };
   const KEYA = () => 'aulas.album' + (user ? '.' + user.id : '');
   const loadAlb = () => { try { return JSON.parse(localStorage.getItem(KEYA())); } catch (e) { return null; } };
   const salvaAlb = () => { alb.updated = Date.now(); if (sand) return; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {} clearTimeout(pushT); pushT = setTimeout(sync, 1500); };
@@ -183,7 +183,7 @@
     /* itens do Mercadinho desta conta: junta o do aparelho com o da nuvem (o mais novo de cada item vale) */
     try {
       const lj = juntaLoja(lojaMeu || loadLoja(), lojaR); lojaMeu = lj; try { localStorage.setItem(KEYL(), JSON.stringify(lj)); } catch (e) {}
-      if (lj.itens.length && (!lojaR || JSON.stringify(lojaR.itens) !== JSON.stringify(lj.itens))) { const r = await sb.from('aulas_sessoes').upsert({ id: lojaIdDe(user.id), user_id: user.id, dados: lj, updated_at: new Date().toISOString() }); if (r.error) falhas.push(r.error.message); }
+      if ((lj.itens.length || lj.missao) && (!lojaR || JSON.stringify([lojaR.itens, lojaR.missao || null]) !== JSON.stringify([lj.itens, lj.missao || null]))) { const r = await sb.from('aulas_sessoes').upsert({ id: lojaIdDe(user.id), user_id: user.id, dados: lj, updated_at: new Date().toISOString() }); if (r.error) falhas.push(r.error.message); }
     } catch (e) { falhas.push('itens do Mercadinho: ' + (e.message || e)); }
     if (!albPronto) { albPronto = true; if (window.__albEspera) { const f = window.__albEspera; window.__albEspera = null; f(); } }
     if (!falhas.length) status = 'Salvo na nuvem'; persist(); return !falhas.length;
@@ -634,7 +634,14 @@
     S = null;
     garanteLoja(); const n = saldo();
     /* botões do menu em pixel retrô (Tulio, 17/12): grade (lista no celular, 2x2 no computador) */
-    pagina(el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, junta(el('div', 'menu-grade'), ...MATERIAS.map((m, i) => { const ic = icMateria(m); return btn((ic ? icMenu(ic) : '') + m.nome, () => materia(m), 'big c' + i + (ic ? ' com-ic px' : '')); }),
+    /* missão da semana e sequência de dias (Tulio, 19/12) */
+    const mi = missaoSemana(), sq = seqInfo();
+    let destaque = null;
+    if (!mi) destaque = el('div', 'missao-sem px desligada', `<span class="ms-etq">⭐ Missão da semana</span><span class="ms-l"><img src="loja/icones/ingresso.webp" alt="" draggable="false"><span class="ms-t"><b>Ainda não tem missão</b><small>Quando tiver, aparece aqui.</small></span></span>`);
+    else destaque = el('div', 'missao-sem px' + (mi.falta ? '' : ' cumprida'), `<span class="ms-etq">⭐ Missão da semana</span><span class="ms-l"><img src="${mi.ic}" alt="" draggable="false"><span class="ms-t"><b>Filme do fim de semana: ${esc(mi.nome)}</b><span class="ms-barra"><i style="width:${Math.min(100, Math.round(mi.tem / mi.meta * 100))}%"></i></span><small>${mi.falta ? `${mi.tem} de ${mi.meta} estrelas ganhas nesta semana · ${faltamE(mi.falta)}` : 'Missão cumprida! O filme está liberado para o fim de semana!'}</small></span></span>`);
+    const seqEl = sq.seguidos ? el('div', 'seq-dias px', `🔥 ${sq.seguidos} ${sq.seguidos === 1 ? 'dia' : 'dias seguidos'} com tarefinha${sq.seguidos % 3 ? ` · ${3 - sq.seguidos % 3 === 1 ? 'amanhã' : 'em ' + (3 - sq.seguidos % 3) + ' dias'} ganha +${BONUS_SEQ} estrelas!` : sq.feitoHoje ? ` · ganhou +${BONUS_SEQ} estrelas!` : ''}`) : null;
+    try { const KB = 'aulas.bonusVisto', ult = sq.ganhos[sq.ganhos.length - 1]; if (ult && ult === diaDe(Date.now()) && localStorage.getItem(KB) !== ult) { localStorage.setItem(KB, ult); setTimeout(() => avisoDiscreto(`🔥 3 dias seguidos! Você ganhou +${BONUS_SEQ} estrelas de bônus!`), 800); } } catch (e) {}
+    pagina(el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, destaque, seqEl, junta(el('div', 'menu-grade'), ...MATERIAS.map((m, i) => { const ic = icMateria(m); return btn((ic ? icMenu(ic) : '') + m.nome, () => materia(m), 'big c' + i + (ic ? ' com-ic px' : '')); }),
       btn(`${icMenu('album')}Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>${coladas().length} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas com-ic px'),
       btn(`${IC_LOJA}Mercadinho<small>${n >= PRECO1 ? 'Dá para comprar um pacotinho!' : `${faltamE(PRECO1 - n)} para um pacotinho`}</small>`, () => loja(), 'big loja-btn com-ic px', 'Comprar pacotinhos de figurinha com as estrelas')),
       /* Área do adulto e Modo calmo ficam embaixo, separados do resto (Tulio, 17/12) */
@@ -660,7 +667,14 @@
      gasto = estrelas gastas no mercadinho; comprados = pacotinhos comprados. Juntando aparelhos, vale o maior de cada. */
   const lojaPronta = () => !(user && !albPronto) && !soTeste;
   function garanteLoja() { if (!lojaPronta()) return; const a = figs(); if (a.leg == null) { a.leg = a.ab2 || 0; a.base = Math.min(estrelas(), 10 * (BASE_PAC + a.leg)); salvaAlb(); } }
-  const saldo = () => { const a = figs(); return Math.max(0, estrelas() - (a.leg == null ? 10 * (BASE_PAC + (a.ab2 || 0)) : (a.base || 0) + (a.gasto || 0))); };
+  /* bônus de sequência (Tulio, 19/12): a cada 3 dias seguidos com tarefinha feita, +5 estrelas. Conta a partir de 19/12 e sai das próprias sessões, igual em todos os aparelhos */
+  const BONUS_SEQ = 5, SEQ_DESDE = '2026-12-19';
+  const diaDe = t => { const d = new Date(Number(t) || 0); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const seqInfo = () => { const vistos = new Set(), dias = new Set(); sessoes.concat(outros).forEach(s => { if (!s || !s.id || vistos.has(s.id) || s.apagada || s.teste || !s.pg || !s.pg.some(p => p.ok)) return; vistos.add(s.id); const d = diaDe(s.inicio || s.updated); if (d >= SEQ_DESDE) dias.add(d); });
+    const ds = [...dias].sort(); let bonus = 0, run = 0, prev = null, ganhos = [];
+    ds.forEach(d => { const ontem = prev && diaDe(Date.parse(d + 'T12:00:00') - 864e5) === prev; run = ontem ? run + 1 : 1; prev = d; if (run % 3 === 0) { bonus += BONUS_SEQ; ganhos.push(d); } });
+    const hoje = diaDe(Date.now()), ativa = prev === hoje || prev === diaDe(Date.now() - 864e5) ? run : 0; return { bonus, ganhos, seguidos: ativa, feitoHoje: prev === hoje }; };
+  const saldo = () => { const a = figs(); return Math.max(0, estrelas() + seqInfo().bonus - (a.leg == null ? 10 * (BASE_PAC + (a.ab2 || 0)) : (a.base || 0) + (a.gasto || 0))); };
   const estrelasDe = s => s.pg.filter(p => p.ok).length + (s.extras || 0);
   /* no teste do adulto as estrelas aparecem, mas não contam */
   /* na prova, as estrelas da prova só entram no fim (o número subindo contaria se ele acertou) */
@@ -671,18 +685,31 @@
      O Tulio (administrador) escolhe "Para todos" ou "Só para mim"; os outros adultos cadastram só para eles (aparece quando o Rafa está na conta deles). */
   const ITENS_BASE = [
     { id: 'filme-shadow', nome: 'Assistir filme do Shadow', img: 'loja/bilhete-shadow.webp', preco: 150, val: 'uma', quem: 'todos', dono: 'base', donoNome: 'Tulio', upd: 0, frase: 'Uhuu! O bilhete do filme do Shadow é seu! Chame um adulto para assistir!' },
-    { id: 'musica', nome: 'Escutar música', img: 'loja/escutar-musica.webp', preco: 30, val: 'sempre', quem: 'todos', dono: 'base', donoNome: 'Tulio', upd: 0, frase: 'Oba! Hora da música! Chame um adulto para colocar sua música!' }];
+    { id: 'musica', nome: 'Escutar música', img: 'loja/escutar-musica.webp', preco: 30, val: 'sempre', quem: 'todos', dono: 'base', donoNome: 'Tulio', upd: 0, frase: 'Oba! Hora da música! Chame um adulto para colocar sua música!' },
+];
   /* ícones para os adultos escolherem (Magnific, 19/12, no estilo do bilhete do Shadow): ficam em loja/icones/ */
-  const ICONES_LOJA = { ingresso: 'Cinema', tv: 'TV', 'musica-carro': 'Música no carro', descanso: 'Descanso', ipad: 'iPad', switch: 'Videogame', controle: 'Controle', parque: 'Parque', feliz: 'Carinha feliz', estrela: 'Estrela', sorvete: 'Sorvete', lanche: 'Lanchinho', presente: 'Presente' };
+  const ICONES_LOJA = { ingresso: 'Cinema', tv: 'TV', 'musica-carro': 'Música no carro', descanso: 'Descanso', ipad: 'iPad', switch: 'Videogame', controle: 'Controle', parque: 'Parque', feliz: 'Carinha feliz', estrela: 'Estrela', sorvete: 'Sorvete', lanche: 'Lanchinho', presente: 'Presente', livro: 'Livro' };
   const icItem = it => it.img || (ICONES_LOJA[it.ic] ? 'loja/icones/' + it.ic + '.webp' : '');
   /* registro de compras (Tulio, 19/12): tudo o que o Rafa compra no Mercadinho, com data, para a Área administrativa */
   /* item do desejo (Tulio, 19/12): ele escolhe um item no Mercadinho e o robô aparece nas questões dizendo quanto falta */
   const desejoAtual = () => { const d = figs().desejo; if (!d || !d.id) return null; const it = itensVisiveis().find(x => x.id === d.id); return it || null; };
   const anotaCompra = (a, x) => { a.compras = (a.compras || []).concat(Object.assign({ id: uid(), em: Date.now(), conta: nomeUser() }, x)); };
   const VALIDADE = { uma: 'Só uma vez', hoje: 'Só hoje', sempre: 'Sempre' };
+  /* missão da semana (Tulio, 19/12): o filme do fim de semana. O Tulio escreve o filme e a meta (padrão 200);
+     contam as estrelas que o Rafa ganha de segunda até domingo (com o bônus de sequência). Não gasta estrelas: bateu a meta, o filme fica liberado.
+     Fica no registro de itens do Tulio (dados.missao), todos os aparelhos leem. */
+  const missaoCfg = () => [lojaMeu || loadLoja(), ...lojaOutros].map(r => (r || {}).missao).filter(m => m && m.nome).sort((a, b) => (b.upd || 0) - (a.upd || 0))[0] || null;
+  const estrelasSemana = () => { const t0 = iniSemana(), vistos = new Set(); let n = 0; sessoes.concat(outros).forEach(s => { if (!s || !s.id || vistos.has(s.id) || s.apagada || s.teste || !s.pg) return; vistos.add(s.id); if ((Number(s.inicio) || Number(s.updated) || 0) >= t0) n += s.pg.filter(p => p.ok).length + (s.extras || 0); }); const seg = diaDe(t0); return n + seqInfo().ganhos.filter(d => d >= seg).length * BONUS_SEQ; };
+  const missaoSemana = () => { const m = missaoCfg(); if (!m || m.fora) return null; const meta = Math.max(1, Number(m.meta) || 200), tem = estrelasSemana(); return { nome: m.nome, meta, tem, falta: Math.max(0, meta - tem), ic: 'loja/icones/ingresso.webp' }; };
+  const iniSemana = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() - ((d.getDay() + 6) % 7) * 864e5; }; // segunda-feira
+  /* promoção do dia (Tulio, 19/12): em alguns dias (sorteio pela data, igual em todos os aparelhos) um prêmio fica 20% mais barato só naquele dia */
+  const hashTxt = t => { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const promoHoje = () => { const d = hojeISO(), h = hashTxt('promo' + d); if (h % 3) return null; const vs = itensVisiveis().filter(it => it.preco >= 10).sort((a, b) => String(a.id) < String(b.id) ? -1 : 1); if (!vs.length) return null; const it = vs[(h >>> 3) % vs.length]; return { id: it.id, preco: Math.max(1, it.preco - Math.max(2, Math.round(it.preco * 0.2))) }; };
+  const precoDe = it => { const p = promoHoje(); return p && p.id === it.id ? p.preco : it.preco; };
   const catalogoLoja = () => { const m = new Map(); ITENS_BASE.forEach(it => m.set(it.id, it)); [lojaMeu || loadLoja(), ...lojaOutros].forEach(r => ((r || {}).itens || []).forEach(it => { const x = m.get(it.id); if (!x || (it.upd || 0) >= (x.upd || 0)) m.set(it.id, Object.assign({}, x && x.dono === 'base' ? { frase: x.frase } : {}, it, { _reg: r._dono || (user ? user.id : '') })); })); return [...m.values()].filter(it => !it.fora); };
   const premioComprado = id => (figs().premios || []).some(p => p.id === id || p.item === id);
-  const itensVisiveis = () => catalogoLoja().filter(it => (it.quem === 'todos' || !user || it.dono === user.id) && (it.val !== 'hoje' || it.dia === hojeISO()) && !(it.val === 'uma' && premioComprado(it.id)));
+  const compradoSemana = id => { const t0 = iniSemana(); return (figs().premios || []).some(p => (p.id === id || p.item === id) && (p.em || 0) >= t0); };
+  const itensVisiveis = () => catalogoLoja().filter(it => (it.quem === 'todos' || !user || it.dono === user.id) && (it.val !== 'hoje' || it.dia === hojeISO()) && !(it.val === 'uma' && premioComprado(it.id)) && !(it.val === 'semana' && compradoSemana(it.id)));
   /* figurinha especial comprada (Tulio, 17/12): ele escolhe uma figurinha colada (com fundo transparente) e ela ganha o efeito que ainda não tem */
   const ORDEM_ESP = ['holo', 'ouro', 'prata'];
   const tipoEsp = i => ORDEM_ESP.find(t => !raras().some(r => MASCOTES.idx(r.id) === i && r.t === t));
@@ -1053,17 +1080,18 @@
     itens.append(itemEsp());
     /* prêmios (filme, música e os que os adultos cadastram): "Só uma vez" some depois de comprado, "Só hoje" vale no dia, "Sempre" pode comprar de novo */
     const itemPremio = it => {
-      const s = saldo(), falta = Math.max(0, it.preco - s), pode = !falta && lojaPronta();
+      const pr = precoDe(it), promo = pr < it.preco, s = saldo(), falta = Math.max(0, pr - s), pode = !falta && lojaPronta();
       const c = el('div', 'lj-item lj-item-esp lj-item-filme' + (pode ? ' pode' : ''));
-      const txt = falta ? faltamE(falta) : 'Dá para comprar!', etq = it.val === 'uma' ? 'SÓ UMA VEZ' : it.val === 'hoje' ? 'SÓ HOJE' : '';
+      const txt = falta ? faltamE(falta) : 'Dá para comprar!', etq = promo ? 'PROMOÇÃO DE HOJE' : it.val === 'uma' ? 'SÓ UMA VEZ' : it.val === 'hoje' ? 'SÓ HOJE' : it.val === 'semana' ? 'MISSÃO DA SEMANA' : '';
+      if (promo) c.classList.add('promo');
       const fig = icItem(it) ? `<img class="lj-bilhete" src="${esc(icItem(it))}" alt="${esc(it.nome)}" draggable="false">` : `<div class="lj-emoji" aria-hidden="true">${esc(it.ic || '🎁')}</div>`;
-      c.innerHTML = `${etq ? `<span class="lj-etq esp">${etq}</span>` : ''}<div class="lj-esp-l">${fig}</div><div class="lj-esp-r"><b class="lj-nome">${esc(it.nome)}</b><span class="lj-sub">${it.val === 'uma' ? 'Vale uma vez' : it.val === 'hoje' ? 'Só hoje' : 'Pode comprar mais de uma vez'}</span><div class="lj-preco">${MOEDA}<b>${it.preco}</b></div><div class="lj-falta" data-tip="${esc(txt)}"><i style="width:${Math.min(100, s / it.preco * 100)}%"></i></div><span class="lj-ftxt">${txt}</span></div>`;
-      c.querySelector('.lj-esp-r').appendChild(btn('Comprar', () => compraPremio(it, c), pode ? 'pri lj-compra' : 'lj-compra nao', `Comprar ${it.nome} por ${it.preco} estrelas${it.val === 'uma' ? '. Vale uma vez' : it.val === 'hoje' ? '. Só hoje' : ''}`));
+      c.innerHTML = `${etq ? `<span class="lj-etq esp">${etq}</span>` : ''}<div class="lj-esp-l">${fig}</div><div class="lj-esp-r"><b class="lj-nome">${esc(it.nome)}</b><span class="lj-sub">${it.val === 'uma' ? 'Vale uma vez' : it.val === 'hoje' ? 'Só hoje' : it.val === 'semana' ? 'Uma vez por semana, volta na segunda' : 'Pode comprar mais de uma vez'}</span><div class="lj-preco">${promo ? `<s>${it.preco}</s>` : ''}${MOEDA}<b>${pr}</b></div><div class="lj-falta" data-tip="${esc(txt)}"><i style="width:${Math.min(100, s / pr * 100)}%"></i></div><span class="lj-ftxt">${txt}</span></div>`;
+      c.querySelector('.lj-esp-r').appendChild(btn('Comprar', () => compraPremio(it, c), pode ? 'pri lj-compra' : 'lj-compra nao', `Comprar ${it.nome} por ${pr} estrelas${it.val === 'uma' ? '. Vale uma vez' : it.val === 'hoje' ? '. Só hoje' : ''}`));
       const ehDesejo = (figs().desejo || {}).id === it.id; if (ehDesejo) c.classList.add('desejo');
       c.querySelector('.lj-esp-r').appendChild(btn(ehDesejo ? '⭐ Meu desejo' : '☆ Quero este', () => {
         const a = figs(); if (ehDesejo) { a.desejo = { id: null, em: Date.now() }; salvaAlb(); loja(voltar, true); return; }
-        a.desejo = { id: it.id, em: Date.now(), falta: Math.max(0, it.preco - saldo()) }; salvaAlb(); loja(voltar, true);
-        setTimeout(() => diz(saldo() >= it.preco ? `Você já pode comprar ${it.nome}!` : `Boa escolha! Faltam ${it.preco - saldo()} estrelas para ${it.nome}. Eu te aviso nas tarefas!`, null, 'animado'), 200);
+        a.desejo = { id: it.id, em: Date.now() }; salvaAlb(); loja(voltar, true);
+        setTimeout(() => diz(saldo() >= pr ? `Você já pode comprar ${it.nome}!` : `Boa escolha! Faltam ${pr - saldo()} estrelas para ${it.nome}. Eu te aviso nas tarefas!`, null, 'animado'), 200);
       }, 'sm lj-desejo' + (ehDesejo ? ' on' : ''), ehDesejo ? 'Este é o item que você quer. Toque para tirar' : 'Escolher este item como o seu desejo: o robô avisa nas tarefas quanto falta'));
       return c;
     };
@@ -1073,14 +1101,18 @@
       if (comprando) return;
       if (!lojaPronta()) return diz(soTeste ? 'Esta conta é só de teste. Aqui não dá para comprar.' : 'Espere um pouquinho, estou contando suas estrelas.');
       if (it.val === 'uma' && premioComprado(it.id)) return;
-      if (saldo() < it.preco) { card.classList.remove('balanca'); void card.offsetWidth; card.classList.add('balanca'); return diz(FALA_ROBO.faltam); }
+      if (it.val === 'semana' && compradoSemana(it.id)) return;
+      const pr = precoDe(it), eraDesejo = (figs().desejo || {}).id === it.id;
+      if (saldo() < pr) { card.classList.remove('balanca'); void card.offsetWidth; card.classList.add('balanca'); return diz(FALA_ROBO.faltam); }
       comprando = true;
-      const a = figs(); a.gasto = (a.gasto || 0) + it.preco; a.premios = (a.premios || []).concat({ id: it.val === 'uma' ? it.id : it.id + '-' + Date.now(), item: it.id, nome: it.nome, preco: it.preco, em: Date.now(), conta: nomeUser(), ...(it.dono !== 'base' && it.donoNome ? { de: it.donoNome } : {}) }); anotaCompra(a, { o: 'premio', item: it.id, nome: it.nome, ic: icItem(it), preco: it.preco, ...(it.dono !== 'base' && it.donoNome ? { de: it.donoNome } : {}) }); salvaAlb();
+      const a = figs(); a.gasto = (a.gasto || 0) + pr; a.premios = (a.premios || []).concat({ id: it.val === 'uma' ? it.id : it.id + '-' + Date.now(), item: it.id, nome: it.nome, preco: pr, ...(pr < it.preco ? { promo: 1 } : {}), em: Date.now(), conta: nomeUser(), ...(it.dono !== 'base' && it.donoNome ? { de: it.donoNome } : {}) }); anotaCompra(a, { o: 'premio', item: it.id, nome: it.nome, ic: icItem(it), preco: pr, ...(pr < it.preco ? { promo: 1 } : {}), ...(it.dono !== 'base' && it.donoNome ? { de: it.donoNome } : {}) }); salvaAlb();
       const sF = document.querySelector('.saldo.fixo');
-      voaMoedas(sF, card.querySelector('.lj-preco'), it.preco >= 100 ? 8 : 6); somMoeda(); atualizaSaldo(sF);
+      voaMoedas(sF, card.querySelector('.lj-preco'), pr >= 100 ? 8 : 6); somMoeda(); atualizaSaldo(sF);
       card.classList.add('comprou'); pose('animado'); festaLuzes(cena); if (diverte()) explosaoDe(card.querySelector('.lj-esp-l'));
       if ((a.desejo || {}).id === it.id) { a.desejo = { id: null, em: Date.now() }; salvaAlb(); }
       let foi = false; const volta = () => { if (foi) return; foi = true; comprando = false; loja(voltar, true); };
+      /* comemoração do desejo (Tulio, 19/12): quando compra o item que ele escolheu, festa maior com o robô */
+      if (eraDesejo) { setTimeout(() => festaDesejo(it, () => diz(it.frase || `Oba! ${it.nome} é seu! Chame um adulto!`, () => setTimeout(volta, 1500), 'animado')), 600); setTimeout(volta, 16000); return; }
       setTimeout(() => diz(it.frase || `Oba! ${it.nome} é seu! Chame um adulto!`, () => setTimeout(volta, 1500), 'animado'), 700);
       setTimeout(volta, 12000); /* segurança, se a voz não terminar */
     }
@@ -1128,20 +1160,32 @@
     /* itens novos (Tulio, 19/12): quando um adulto cadastra um item, o robô avisa na próxima visita */
     const KV = 'aulas.lojaVista' + (user ? '.' + user.id : ''), vista = Number(localStorage.getItem(KV) || 0), novos = vis.filter(it => it.dono !== 'base' && (it.criado || 0) > vista);
     try { localStorage.setItem(KV, String(Date.now())); } catch (e) {}
-    if (novos.length) { setTimeout(() => { if (!robo.isConnected) return; diz(novos.length === 1 ? `Olá! Hoje temos um item novo: ${novos[0].nome}!` : 'Olá! Hoje temos itens novos!', null, 'animado'); }, 450); return; }
+    const ph = promoHoje(), itPh = ph && vis.find(x => x.id === ph.id);
+    const fPromo = itPh ? `Hoje tem promoção: ${itPh.nome} por ${ph.preco} estrelas, só hoje!` : '';
+    if (novos.length || fPromo) { setTimeout(() => { if (!robo.isConnected) return; const fNovo = novos.length === 1 ? `Hoje temos um item novo: ${novos[0].nome}!` : novos.length ? 'Hoje temos itens novos!' : ''; diz('Olá! ' + [fNovo, fPromo].filter(Boolean).join(' E '), null, 'animado'); }, 450); return; }
     setTimeout(() => { if (!robo.isConnected) return; diz(FALA_ROBO.ola, () => { if (robo.isConnected && lojaPronta() && livres >= 3 && s0 < PRECO3) setTimeout(() => { if (robo.isConnected && vez === 1) diz(FALA_ROBO.preco); }, 400); }); }, 450);
+  }
+  function festaDesejo(it, depois) {
+    const ic = icItem(it), w = el('div', 'festa-desejo', `<div class="fd-luz"></div>${ic ? `<img class="fd-item" src="${esc(ic)}" alt="">` : `<div class="fd-item lj-emoji">${esc(it.ic || '🎁')}</div>`}<img class="fd-robo" src="${ROBO.animado}" alt="Robô comemorando" draggable="false"><div class="fd-txt">Você conseguiu o seu desejo!</div>`);
+    document.body.appendChild(w); if (diverte()) explosaoDe(w.querySelector('.fd-item')); somEspecial('holo');
+    let foi = false; const fim = () => { if (foi) return; foi = true; w.classList.add('sai'); setTimeout(() => { w.remove(); depois(); }, 350); };
+    w.onclick = fim; falaRobo(`Uhuu! Você conseguiu o seu desejo: ${it.nome}!`, () => setTimeout(fim, 600)); setTimeout(fim, 7000);
   }
   /* robô do desejo nas questões (Tulio, 19/12): aparece de vez em quando (a cada 10 estrelas a menos, ou quando já dá para comprar),
      diz quanto falta e lembra de tentar não errar; a barrinha mostra quanto ele já juntou */
   function roboDesejo(depois) {
-    const it = (S && !S.teste && !sand) ? desejoAtual() : null; if (!it) return depois();
-    const a = figs(), falta = Math.max(0, it.preco - saldo()), ult = a.desejo.avisou;
-    const marco = falta === 0 ? 0 : Math.ceil(falta / 10) * 10;
+    if (!S || S.teste || sand) return depois();
+    const it = desejoAtual(), mi = it ? null : missaoSemana(); if (!it && !mi) return depois();
+    const a = figs(); a.desejo = a.desejo || { id: null, em: 0 };
+    let k, falta, tem, meta, nome, ic, txtOk;
+    if (it) { meta = precoDe(it); tem = Math.min(saldo(), meta); falta = Math.max(0, meta - saldo()); nome = it.nome; ic = icItem(it); k = 'avisou'; txtOk = `Uhuu! Você já tem estrelas para ${nome}! Quando terminar, passe no Mercadinho!`; }
+    else { meta = mi.meta; tem = Math.min(mi.tem, meta); falta = mi.falta; nome = 'o filme ' + mi.nome; ic = mi.ic; k = 'missao_' + iniSemana(); txtOk = `Missão cumprida! O filme ${mi.nome} está liberado para o fim de semana!`; }
+    const marco = falta === 0 ? 0 : Math.ceil(falta / 10) * 10, ult = a.desejo[k];
     if (ult != null && (falta === 0 ? ult === 0 : marco >= ult)) return depois();
-    a.desejo.avisou = marco; salvaAlb();
-    const txt = falta === 0 ? `Uhuu! Você já tem estrelas para ${it.nome}! Quando terminar, passe no Mercadinho!` : `Eita! Agora faltam só ${falta} ${falta === 1 ? 'estrela' : 'estrelas'} para ${it.nome}! Tente não errar para ganhar mais estrelas!`;
-    const pct = Math.min(100, Math.round(saldo() / it.preco * 100)), ic = icItem(it);
-    const w = el('div', 'robo-desejo', `<img class="rd-robo" src="${ROBO.falando}" alt="Robô do Mercadinho" draggable="false"><div class="rd-balao"><div class="rd-txt">${esc(txt)}</div><div class="rd-meta">${ic ? `<img src="${esc(ic)}" alt="">` : ''}<div class="rd-barra"><i style="width:${pct}%"></i></div><b>${Math.min(saldo(), it.preco)}/${it.preco}</b></div></div>`);
+    a.desejo[k] = marco; salvaAlb();
+    const txt = falta === 0 ? txtOk : `Eita! Agora faltam só ${falta} ${falta === 1 ? 'estrela' : 'estrelas'} para ${nome}! Tente não errar para ganhar mais estrelas!`;
+    const pct = Math.min(100, Math.round(tem / meta * 100));
+    const w = el('div', 'robo-desejo', `<img class="rd-robo" src="${ROBO.falando}" alt="Robô do Mercadinho" draggable="false"><div class="rd-balao"><div class="rd-txt">${esc(txt)}</div><div class="rd-meta">${ic ? `<img src="${esc(ic)}" alt="">` : ''}<div class="rd-barra"><i style="width:${pct}%"></i></div><b>${tem}/${meta}</b></div></div>`);
     document.body.appendChild(w);
     let foi = false; const fim = () => { if (foi) return; foi = true; w.classList.add('sai'); setTimeout(() => { w.remove(); depois(); }, 300); };
     w.onclick = fim;
@@ -2350,7 +2394,18 @@
       ac.append(btn('✏️ Editar', () => cadastroItem(it), 'sm', 'Mudar nome, ícone, preço ou validade'), btn('Tirar', () => { if (!confirm(`Tirar "${it.nome}" do Mercadinho? O que o Rafa já comprou continua guardado.`)) return; it.fora = 1; gravaItemLoja(it); adulto(); }, 'sm danger', 'Tirar este item do Mercadinho'));
       c.appendChild(ac); corpo.appendChild(c);
     });
-    return secao('g-itens', '🛒 Itens do Mercadinho', admin ? 'Todos os itens, de todos os adultos. Você pode cadastrar para todos ou só para você.' : 'Seus itens aparecem no Mercadinho quando o Rafa está na sua conta.', btn('＋ Cadastrar item', () => cadastroItem(null), 'pri'), corpo);
+    /* missão da semana: só o Tulio escreve o filme e a meta */
+    let missaoBox = null;
+    if (admin || !user) {
+      const m = missaoCfg() || {}, mi = missaoSemana();
+      const fn = el('input', 'input'); fn.placeholder = 'Nome do filme deste fim de semana'; fn.value = m.nome || ''; fn.maxLength = 50; fn.setAttribute('aria-label', 'Filme do fim de semana');
+      const mt = el('input', 'input'); mt.type = 'number'; mt.min = 10; mt.max = 2000; mt.inputMode = 'numeric'; mt.value = m.meta || 200; mt.setAttribute('aria-label', 'Meta de estrelas na semana');
+      const grava = mis => { lojaMeu = juntaLoja(lojaMeu || loadLoja(), { itens: [], missao: Object.assign(mis, { upd: Date.now() }) }); try { localStorage.setItem(KEYL(), JSON.stringify(lojaMeu)); } catch (e) {} if (user) { nuvem = 'pend'; atualizaNuvem(); clearTimeout(pushT); pushT = setTimeout(sync, 600); } adulto(); };
+      missaoBox = el('div', 'panel missao-cad', `<b>⭐ Missão da semana: filme do fim de semana</b> <span class="tag">${mi ? 'Ligada' : 'Desligada'}</span><div class="leg">Contam as estrelas que ele ganha de segunda a domingo. Não gasta estrelas: bateu a meta, o filme fica liberado.${mi ? ` Esta semana: ${mi.tem} de ${mi.meta}.` : ''}</div>`);
+      const linha = el('div', 'linha'); [fn, mt, btn(m.nome && !m.fora ? 'Salvar missão' : 'Ligar missão', () => { const nm = fn.value.trim(), me = Math.round(Number(mt.value)); if (!nm) { fn.focus(); return alert('Escreva o nome do filme.'); } if (!(me >= 10)) { mt.focus(); return alert('A meta precisa ser de 10 estrelas ou mais.'); } grava({ nome: nm, meta: me }); }, 'pri sm', 'Salvar o filme e a meta desta semana'), m.nome && !m.fora ? btn('Desligar missão', () => grava({ nome: m.nome, meta: m.meta, fora: 1 }), 'sm danger', 'Desligar: na tela do Rafa fica "Ainda não tem missão"') : null].filter(Boolean).forEach(x => linha.appendChild(x));
+      missaoBox.appendChild(linha);
+    }
+    return secao('g-itens', '🛒 Itens do Mercadinho', admin ? 'Todos os itens, de todos os adultos. Você pode cadastrar para todos ou só para você.' : 'Seus itens aparecem no Mercadinho quando o Rafa está na sua conta.', missaoBox, btn('＋ Cadastrar item', () => cadastroItem(null), 'pri'), corpo);
   }
   /* relatório e histórico do Mercadinho (Tulio, 19/12): só na Área administrativa. Compras antigas: os prêmios já tinham data;
      pacotinhos e figurinhas especiais de antes do registro entram só no total, sem data. */
