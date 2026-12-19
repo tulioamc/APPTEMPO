@@ -348,7 +348,10 @@
       ns.forEach((n, j) => { cel('sinal', j === ns.length - 1 ? (pg.op || '+') : ''); const d = String(n).split('').reverse(); for (let c = L - 1; c >= 0; c--) cel('dig p' + c, d[c] || ''); });
       g.appendChild(el('div', 'traco'));
       cel('', '');
-      for (let c = L - 1; c >= 0; c--) { const k = 's0c' + c; if (!temCel && antigo[c] != null) A[k] = antigo[c]; const b = campo(k); b.classList.add('cel'); if (c === 0) b.classList.add('inicio'); if (!temCel && antigo.length) delete A[k]; g.appendChild(b); }
+      /* só as caixas que o resultado usa (Tulio, 19/12: 8−3 mostrava 2 caixas e 12+6 mostrava 3; ele achava que tinha que preencher todas) */
+      const op = pg.op || '+', res = op === '−' ? ns[0] - ns.slice(1).reduce((a, b) => a + b, 0) : op === '×' ? ns.reduce((a, b) => a * b, 1) : op === '÷' ? Math.floor(ns[0] / (ns[1] || 1)) : ns.reduce((a, b) => a + b, 0);
+      const R = ns.every(n => Number.isFinite(n)) ? Math.min(L, String(Math.abs(res)).length) : L;
+      for (let c = L - 1; c >= 0; c--) { if (c >= R) { cel('', ''); continue; } const k = 's0c' + c; if (!temCel && antigo[c] != null) A[k] = antigo[c]; const b = campo(k); b.classList.add('cel'); if (c === 0) b.classList.add('inicio'); if (!temCel && antigo.length) delete A[k]; g.appendChild(b); }
       box.appendChild(g);
     } else if (pg.tipo === 'extenso') {
       /* nome comprido ("Sessenta e nove") diminui a letra em vez de quebrar em duas linhas no iPhone (Tulio, 19/12) */
