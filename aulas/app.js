@@ -676,7 +676,8 @@
       setTimeout(() => { w.remove(); const mb = document.querySelector('.mochila-btn'); if (mb) { mb.classList.add('recebe'); setTimeout(() => mb.classList.remove('recebe'), 900); } depois && depois(); }, calmo ? 300 : 1000);
     };
     w.onclick = vaiMochila;
-    falar(`Missão cumprida, Rafa! O filme ${mi.nome} é seu! Guardei o ingresso na sua mochila!`, () => setTimeout(vaiMochila, 700));
+    const t0 = Date.now(); /* a festa dura pelo menos uns 5 s, mesmo se a voz acabar antes */
+    falar(`Missão cumprida, Rafa! O filme ${mi.nome} é seu! Guardei o ingresso na sua mochila!`, () => setTimeout(vaiMochila, Math.max(700, 5200 - (Date.now() - t0))));
     setTimeout(vaiMochila, 9000); /* segurança */
   }
   /* mochila: lista do que ainda não usou */
