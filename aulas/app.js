@@ -1713,6 +1713,14 @@
     const w = el('div', 'eita-rafa' + (cfg.calmo ? ' calmo' : ''), '<span class="er-circ"></span><img src="rafa/eita.webp" alt="" draggable="false">');
     w.setAttribute('aria-hidden', 'true'); document.body.appendChild(w); setTimeout(() => w.remove(), 2400);
   }
+  /* acerto no modo Super Rafa (Tulio, 19/12): mais rápida, mais aguda e com fanfarra subindo no final. Só música, sem voz */
+  const NOTAS_SUPER = [[72, 0, 1], [76, 1, 1], [79, 2, 1], [84, 3, 1], [79, 4, 1], [84, 5, 1], [88, 6, 2], [84, 8, .7], [88, 8.7, .7], [91, 9.4, .7], [96, 10.1, 6]];
+  function somSuper() {
+    if (cfg.calmo || !audio()) return; const b = .075;
+    NOTAS_SUPER.forEach(([m, t, d]) => { tom(m, t * b, d * b + .1, 'square', .045); tom(m + 12, t * b, d * b + .08, 'triangle', .03); });
+    [[48, 0, 4], [55, 4, 4], [60, 8, 8]].forEach(([m, t, d]) => tom(m, t * b, d * b + .15, 'triangle', .18));
+    [88, 91].forEach(m => tom(m, 10.1 * b, .8, 'square', .03));
+  }
   function somTada() { if (cfg.calmo) return; [[67, 0, .09], [72, .09, .09], [76, .18, .09], [79, .27, .34]].forEach(([n, t, d]) => tom(n, t, d, 'square', .05)); }
   /* acerto: primeiro fala a resposta, depois o tadã ou o parabéns; só então segue */
   const FRASES_SUPER = ['Parabéns!', 'Mandou bem!', 'Isso aí!', 'Muito bem!', 'Show!', 'Arrasou!']; /* modo Super Rafa: fica como era (Tulio, 19/12) */
@@ -1721,7 +1729,7 @@
     let frase = 'Tadã!';
     if (superRafa) { frase = FRASES_SUPER[k0 % FRASES_SUPER.length]; demorou = true; }
     else if (demorou) { let j = Math.floor(Math.random() * FRASES.length); if (FRASES[j] === cfg.ultFrase) j = (j + 1) % FRASES.length; frase = FRASES[j]; cfg.ultFrase = frase; }
-    salvaCfg(); if (!demorou && !superRafa) somTada();
+    salvaCfg(); if (superRafa) somSuper(); else if (!demorou) somTada();
     /* só aparecem figurinhas que ele já ganhou, sempre no modo normal (sem efeito de rara: saía quebrado, pedido do Tulio 14/12); sem nenhuma ainda, sorteia qualquer uma */
     const minhas = posicoes(figs().tem).map(i => ({ i, t: null }));
     const esc2 = minhas.length ? minhas[Math.floor(Math.random() * minhas.length)] : { i: Math.floor(Math.random() * Math.max(1, MASCOTES.total)), t: null };
