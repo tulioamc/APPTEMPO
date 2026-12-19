@@ -1398,3 +1398,8 @@ body.calmo .lj-ceu{display:none}
   .corpo-q .pad.nums{flex-basis:30%;align-content:center;grid-auto-rows:minmax(64px,auto)}
   .corpo-q .pad.nums .btn{font-size:34px}
 }
+
+/* apagar nas questões de letra que some (Tulio, 19/12): mesmo ícone do teclado novo */
+.letras-op .apaga-letra{color:var(--danger)}
+.letras-op .apaga-letra .ic-apaga{width:56px;height:56px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.hq-lado .letras-op .apaga-letra .ic-apaga{width:40px;height:40px}

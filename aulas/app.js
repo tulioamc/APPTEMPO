@@ -446,6 +446,12 @@
       alvoBox.appendChild(plL);
       const r = el('div', 'row letras-op');
       pg.op.forEach(v => { if (!multi) return r.appendChild(card(v, 'c')); const b = el('button', 'card', `<b>${esc(v)}</b>`); if (ui) b.onclick = () => { const j = vagaSel(pg, A); A['c' + j] = v; const prox = fl.findIndex((_, q) => q > j && !A['c' + q]); A.vg = prox >= 0 ? prox : fl.findIndex((_, q) => !A['c' + q]); if (A.vg < 0) A.vg = j; ui.muda(); }; r.appendChild(b); });
+      /* apagar (Tulio, 19/12): limpa a lacuna marcada; tocar na lacuna e trocar a letra continua igual */
+      if (ui) { const ap = el('button', 'card apaga-letra', '<svg class="ic-apaga" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"/><path d="M12 9l5 6M17 9l-5 6"/></svg>'); ap.type = 'button'; ap.dataset.tip = 'Apaga a letra'; ap.setAttribute('aria-label', 'Apaga a letra'); ap.onclick = () => {
+          if (!multi) { delete A.c; return ui.muda(); }
+          let j = vagaSel(pg, A); if (!A['c' + j]) { for (let q = fl.length - 1; q >= 0; q--) if (A['c' + q]) { j = q; break; } }
+          delete A['c' + j]; A.vg = j; ui.muda();
+        }; r.appendChild(ap); }
       alvoBox.appendChild(r);
     } else if (pg.tipo === 'escreve') {
       /* vê a figura, pode ouvir, e escreve no teclado de letras (embaixo) */
