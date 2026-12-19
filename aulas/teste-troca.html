@@ -7,5 +7,5 @@
 const m = new URLSearchParams(location.search).get('m') === 'mat';
 const nome = m ? 'MATEMÁTICA' : 'PORTUGUÊS', txt = m ? 'Agora vamos para' : 'Começando com';
 const w = document.getElementById('w');
-w.innerHTML = `<img class="troca-img" src="rafa/${m ? 'detona-matematica' : 'detona-portugues'}.webp" alt=""><h1 class="troca-tit">${txt} <b>${nome}</b></h1><button class="big pri">Vamos lá →</button>`;
+w.innerHTML = `<img class="troca-img" src="rafa/${m ? 'detona-matematica' : 'detona-portugues'}.webp" alt=""><h1 class="troca-tit">${txt} <b>${nome}</b></h1><button class="btn big pri">Vamos lá →</button>`;
 </script></body></html>
