@@ -1631,10 +1631,10 @@
       const qs = new Set(t.paginas.filter(liberada).map(chavePg)).size + ' questões no banco';
       const b0 = btn(`<b>${esc(nm)}</b><small>${esc(t.sub)} · ${qs}${ab ? ' · continuar da questão ' + (ab.at + 1) : feitas ? ' · feita ' + feitas + 'x' : ''}</small>`, () => ab ? (S = ab, aula()) : preparar(t), 'parte');
       /* nota ao lado da tarefa (Tulio, 20/12); o chevron abre semana, mês, sempre e o gráfico */
-      const w = el('div', 'parte-w' + (admin ? ' com-lapis' : '')), N = notasDe(t), det = detalheNota(N);
-      w.append(b0, botaoNota(N, det, t.id));
-      if (admin) w.append(btn('✏️', () => renomeia(t, () => materia(m)), 'icon renomear', 'Renomear esta tarefa (só você vê o lápis)'));
-      w.append(det); return w; };
+      const w = el('div', 'parte-w'), N = notasDe(t), det = detalheNota(N);
+      /* renomear (só admin) fica dentro dos detalhes da nota, como um botão pequeno (Tulio, 20/12: o lápis grande na lista incomodava) */
+      if (admin) det.appendChild(btn('✏️ Renomear tarefa', () => renomeia(t, () => materia(m)), 'sm renomear-sm', 'Só você vê este botão'));
+      w.append(b0, botaoNota(N, det, t.id), det); return w; };
     const abre = (chave, def) => { cfg.temas = cfg.temas || {}; return cfg.temas[chave] != null ? cfg.temas[chave] : !!def; };
     /* cabeçalho com chevron: toque abre e fecha, e o aparelho lembra */
     const cabeca = (chave, txt, leg, corpo, cls) => {

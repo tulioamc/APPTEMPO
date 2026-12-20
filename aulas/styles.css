@@ -1756,3 +1756,5 @@ button.missao-sem{cursor:pointer;font:inherit;color:inherit}
 @keyframes ftPula{from{transform:scale(.5);opacity:0}}
 @keyframes ftGira{from{transform:rotate(-8deg) scale(1)}to{transform:rotate(8deg) scale(1.12)}}
 body.calmo .ft-card,body.calmo .ft-trofeu,body.calmo .tema.completo.ficou{animation:none}
+
+.nota-det .renomear-sm{align-self:flex-start;background:var(--surface-2)}
