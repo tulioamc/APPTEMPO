@@ -2209,7 +2209,7 @@
   /* conta por lacuna (Tulio, 20/12): cada lacuna conta em cada tentativa até ficar certa; depois de certa, não conta de novo.
      -OMA-E: TOMADE = acerto no 1º T e erro no 2º; depois TOMATE = só o acerto do 2º. A mesma regra das Metas de Rafa no Tempo. */
   /* nomes antigos de ponto que ficaram gravados nas sessões (Tulio, 20/12) */
-  const HAB_NOVO = { 'Escolher a conta': 'Mais ou menos?', 'Por extenso': 'Palavra para número' };
+  const HAB_NOVO = { 'Escolher a conta': 'Tipo de operação', 'Mais ou menos?': 'Tipo de operação', 'Por extenso': 'Palavra para número' };
   function porPonto(pg, p, r) { return porPonto0(pg, p, r).map(([h, c]) => [HAB_NOVO[h] || h, c]); }
   function porPonto0(pg, p, r) {
     const fs = pg.tipo === 'letra' && pg.palavra ? (Array.isArray(pg.falta) ? pg.falta : [pg.falta]).filter(x => x != null).map(Number) : [];

@@ -207,3 +207,16 @@ test('conta por lacuna e tentativa até ficar certa; trocas com direção', () =
   assert.deepEqual([a.hab['T e D'].n, a.hab['T e D'].ok], [5, 3]);
   assert.deepEqual(a.trocas.map(t => `${t.esperado}>${t.escrito}:${t.n}`).sort(), ['D>T:1', 'T>D:1']);
 });
+
+test('relatório completo do mês e meses anteriores', () => {
+  const m = setup(EXEMPLO);
+  const pgs = [{ t: 'Complete', tipo: 'letra', palavra: 'TOMATE', falta: [0, 4], hab: 'T e D' }, { t: 'Conte', tipo: 'du', itens: [14], hab: '13 a 19 × 30 a 90' }];
+  const ses = (d, erros) => ({ dados: { quem: 'rafael', inicio: Date.parse(d + 'T15:00:00Z'), paginas: pgs, pg: [{ feito: 1, s: 10, erros }, { feito: 1, s: 20, erros: [{ v: '41' }] }] } });
+  Object.assign(m.RMA, { mes: 'tudo', sessoes: [ses('2026-11-20', []), ses('2026-12-10', [{ t: 1, v: 'TOMADE' }]), ses('2026-12-12', [])], rodando: false, erro: '' });
+  m.db.setSetting('rafaPlanoMes', { '2026-12': { titulo: 'Metas de dezembro', fundamentos: ['T e D'] } });
+  m.RM.relMes = '2026-12';
+  const h = m.VIEWS.rafaaval().html;
+  assert.match(h, /Por fundamento/); assert.match(h, /T virou D/); assert.match(h, /Por número/); assert.match(h, /<b>14<\/b>/); assert.match(h, /41/); assert.match(h, /Por dia/);
+  assert.match(h, /data-act="rm-rel-mes" data-v="2026-11"/);
+  m.RM.relMes = '';
+});

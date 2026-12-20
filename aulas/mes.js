@@ -79,8 +79,8 @@
   ]);
   /* em 7 de 9 problemas ele montou × ou ÷ no lugar de +: 2 de juntar e 2 de tirar.
      Só 4 porque montar a conta leva o dobro do tempo (Tulio, 19/12) */
-  /* nomes dos pontos (Tulio, 20/12): "Escolher a conta" virou "Mais ou menos?" e "Por extenso" virou "Palavra para número" */
-  const conta = H('Mais ou menos?', [
+  /* nomes dos pontos (Tulio, 20/12): "Escolher a conta" virou "Tipo de operação" e "Por extenso" virou "Palavra para número" */
+  const conta = H('Tipo de operação', [
     prob('Bluey tem 4 balões e ganhou mais 3. Quantos balões ela tem agora?', [4, 3], ['bluey-danca']),
     prob('Sonic tinha 8 anéis e perdeu 3. Quantos anéis sobraram?', [8, 3], ['sonic-2'], '−'),
     prob('Rex achou 12 dinossauros de brinquedo e Woody achou 6. Quantos eles acharam juntos?', [12, 6], ['toy-story-rex-1', 'toy-story-woody-1']),
