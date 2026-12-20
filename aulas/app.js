@@ -637,8 +637,8 @@
     /* missão da semana e sequência de dias (Tulio, 19/12) */
     const mi = missaoSemana(), sq = seqInfo();
     let destaque = null;
-    if (!mi) destaque = el('button', 'missao-sem px desligada', `<span class="ms-etq">⭐ Missão da semana</span>${medidorMissao(null)}<span class="ms-l"><img src="loja/icones/ingresso.webp" alt="" draggable="false"><span class="ms-t"><b>Ainda não tem missão</b><small>Quando tiver, aparece aqui.</small></span></span>`);
-    else destaque = el('button', 'missao-sem px' + (mi.falta ? '' : ' cumprida'), `<span class="ms-etq">⭐ Missão da semana</span>${medidorMissao(mi)}<span class="ms-l"><img src="${mi.ic}" alt="" draggable="false"><span class="ms-t"><b>Filme do fim de semana: ${esc(mi.nome)}</b><small>${mi.falta ? 'Estrelas ganhas nesta semana, sem gastar nenhuma.' : 'Missão cumprida! O filme está liberado para o fim de semana!'}</small></span></span>`);
+    if (!mi) destaque = el('button', 'missao-sem px desligada', `<span class="ms-etq">⭐ Missão da semana${tiraMedalhas('ms-medalhas')}</span>${medidorMissao(null)}<span class="ms-l"><img src="loja/icones/ingresso.webp" alt="" draggable="false"><span class="ms-t"><b>Ainda não tem missão</b><small>Quando tiver, aparece aqui.</small></span></span>`);
+    else destaque = el('button', 'missao-sem px' + (mi.falta ? '' : ' cumprida'), `<span class="ms-etq">⭐ Missão da semana${tiraMedalhas('ms-medalhas')}</span>${medidorMissao(mi)}<span class="ms-l"><img src="${mi.ic}" alt="" draggable="false"><span class="ms-t"><b>Filme do fim de semana: ${esc(mi.nome)}</b><small>${mi.falta ? 'Estrelas ganhas nesta semana, sem gastar nenhuma.' : 'Missão cumprida! O filme está liberado para o fim de semana!'}</small></span></span>`);
     destaque.type = 'button'; destaque.onclick = () => telaMissao(inicio); destaque.dataset.tip = 'Abrir a missão da semana'; destaque.setAttribute('aria-label', mi ? `Missão da semana: filme ${mi.nome}` : 'Missão da semana: ainda não tem missão');
     const seqEl = sq.seguidos ? el('div', 'seq-dias px', `🔥 ${sq.seguidos} ${sq.seguidos === 1 ? 'dia' : 'dias seguidos'} com tarefinha${sq.seguidos % 3 ? ` · ${3 - sq.seguidos % 3 === 1 ? 'amanhã' : 'em ' + (3 - sq.seguidos % 3) + ' dias'} ganha +${BONUS_SEQ} estrelas!` : sq.feitoHoje ? ` · ganhou +${BONUS_SEQ} estrelas!` : ''}`) : null;
     try { const KB = 'aulas.bonusVisto', ult = sq.ganhos[sq.ganhos.length - 1]; if (ult && ult === diaDe(Date.now()) && localStorage.getItem(KB) !== ult) { localStorage.setItem(KB, ult); setTimeout(() => avisoDiscreto(`🔥 3 dias seguidos! Você ganhou +${BONUS_SEQ} estrelas de bônus!`), 800); } } catch (e) {}
@@ -660,8 +660,9 @@
     }
   }
   function festaMissao(mi, depois) {
+    const km = missoesFeitas() - 1; /* a medalha desta missão (o ingresso já foi registrado antes da festa) */
     const calmo = cfg.calmo || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const w = el('div', 'festa-missao' + (calmo ? ' calmo' : ''), `<div class="fm-luz"></div>${calmo ? '' : '<div class="fm-fogos">' + Array.from({ length: 6 }, (_, k) => `<i style="--x:${10 + k * 15}%;--y:${12 + (k % 3) * 14}%;--d:${(k * .45).toFixed(2)}s;--c:${['#FFD23F', '#8FDC8F', '#F59BD6', '#8FC7FF', '#FFB86B', '#C9A7FF'][k]}"></i>`).join('') + '</div>'}<img class="fm-robo" src="loja/comandante/comemorando.webp" alt="Comandante comemorando" draggable="false"><div class="fm-premio"><img src="loja/icones/ingresso.webp" alt="" draggable="false"><b>${esc(mi.nome)}</b></div><div class="fm-txt">Missão cumprida!</div>`);
+    const w = el('div', 'festa-missao' + (calmo ? ' calmo' : ''), `<div class="fm-luz"></div>${calmo ? '' : '<div class="fm-fogos">' + Array.from({ length: 6 }, (_, k) => `<i style="--x:${10 + k * 15}%;--y:${12 + (k % 3) * 14}%;--d:${(k * .45).toFixed(2)}s;--c:${['#FFD23F', '#8FDC8F', '#F59BD6', '#8FC7FF', '#FFB86B', '#C9A7FF'][k]}"></i>`).join('') + '</div>'}<img class="fm-robo" src="loja/comandante/comemorando.webp" alt="Comandante comemorando" draggable="false"><div class="fm-ganhos"><div class="fm-premio"><img src="loja/icones/ingresso.webp" alt="" draggable="false"><b>${esc(mi.nome)}</b></div>${km >= 0 ? `<div class="fm-medalha"><img src="${medalhaSrc(km)}" alt="" draggable="false"><b>Nova medalha!</b><small>${esc(MEDALHAS[Math.min(km, MEDALHAS.length - 1)])}</small></div>` : ''}</div><div class="fm-txt">Missão cumprida!</div>`);
     document.body.appendChild(w);
     const robo = w.querySelector('.fm-robo'); let pose2 = false;
     const anima = calmo ? null : setInterval(() => { if (!robo.isConnected) return clearInterval(anima); pose2 = !pose2; robo.src = 'loja/comandante/' + (pose2 ? 'pulando' : 'comemorando') + '.webp'; }, 420);
@@ -677,7 +678,7 @@
     };
     w.onclick = vaiMochila;
     const t0 = Date.now(); /* a festa dura pelo menos uns 5 s, mesmo se a voz acabar antes */
-    falar(`Missão cumprida, Rafa! O filme ${mi.nome} é seu! Guardei o ingresso na sua mochila!`, () => setTimeout(vaiMochila, Math.max(700, 5200 - (Date.now() - t0))));
+    falar(`Missão cumprida, Rafa! O filme ${mi.nome} é seu! Guardei o ingresso na sua mochila!${km >= 0 ? ` E você ganhou uma nova medalha: ${MEDALHAS[Math.min(km, MEDALHAS.length - 1)]}!` : ''}`, () => setTimeout(vaiMochila, Math.max(700, 5200 - (Date.now() - t0))));
     setTimeout(vaiMochila, 9000); /* segurança */
   }
   /* mochila: lista do que ainda não usou */
@@ -778,6 +779,12 @@
   const icPremio = p => p.ic || (() => { const it = ITENS_BASE.concat(...[lojaMeu || loadLoja(), ...lojaOutros].map(r => (r || {}).itens || [])).find(x => x.id === (p.item || p.id) || x.nome === p.nome); return it ? icItem(it) : ''; })();
   const usadoEm = p => (figs().usados || []).find(u => u.id === p.id);
   const naMochila = () => (figs().premios || []).filter(p => p && !usadoEm(p)).sort((a, b) => (a.em || 0) - (b.em || 0));
+  /* medalhas (Tulio, 20/12): uma por missão da semana cumprida, subindo de patente da mais simples até a mais condecorada; depois da 6ª, continua ganhando a 6ª */
+  const MEDALHAS = ['Medalha de bronze', 'Medalha de prata', 'Medalha de ouro', 'Escudo de ouro', 'Medalha de honra', 'Grande estrela'];
+  const medalhaSrc = k => `loja/medalhas/m${Math.min(k, MEDALHAS.length - 1) + 1}.webp`;
+  const missoesFeitas = () => (figs().premios || []).filter(p => p && p.missao && String(p.id || '').startsWith('missao-')).length;
+  const tiraMedalhas = (cls, todas) => { const n = missoesFeitas(); if (!n && !todas) return ''; const tot = todas ? Math.max(MEDALHAS.length, n) : n;
+    return `<span class="${cls}">${Array.from({ length: tot }, (_, k) => { const tem = k < n, nm = MEDALHAS[Math.min(k, MEDALHAS.length - 1)]; return `<img class="${tem ? 'tem' : 'falta'}" src="${medalhaSrc(k)}" alt="${tem ? esc(nm) : ''}" title="${tem ? esc(nm) + ' (missão ' + (k + 1) + ')' : 'Ganha na ' + (k + 1) + 'ª missão cumprida'}" draggable="false">`; }).join('')}</span>`; };
   const premioComprado = id => (figs().premios || []).some(p => p.id === id || p.item === id);
   const compradoSemana = id => { const t0 = iniSemana(); return (figs().premios || []).some(p => (p.id === id || p.item === id) && (p.em || 0) >= t0); };
   const itensVisiveis = () => catalogoLoja().filter(it => (it.quem === 'todos' || !user || it.dono === user.id) && (it.val !== 'hoje' || it.dia === hojeISO()) && !(it.val === 'uma' && premioComprado(it.id)) && !(it.val === 'semana' && compradoSemana(it.id)));
@@ -1290,7 +1297,8 @@
     cena.setAttribute('role', 'img'); cena.setAttribute('aria-label', mi ? `Missão da semana: filme ${mi.nome}. ${mi.tem} de ${mi.meta} estrelas.` : 'Missão da semana: ainda não tem missão');
     const info = mi ? el('div', 'tm-info', `<b>Filme do fim de semana: ${esc(mi.nome)}</b><span class="tm-info-f">${mi.falta ? faltamE(mi.falta) + ' para o filme!' : 'Missão cumprida! O filme está liberado!'}</span>`) : null;
     const med = el('div', 'tm-medidor'); med.innerHTML = medidorMissao(mi, 'grande');
-    pagina(topoVolta(voltar), med, cena, info, btn('← Voltar', voltar, 'big'));
+    const meds = el('div', 'tm-medalhas', `<b>Minhas medalhas</b>${tiraMedalhas('tm-med-lista', true)}<small>${missoesFeitas() ? 'Cada missão cumprida vale uma medalha nova.' : 'Cumpra a missão da semana para ganhar a primeira medalha!'}</small>`);
+    pagina(topoVolta(voltar), med, cena, info, meds, btn('← Voltar', voltar, 'big'));
     encaixaTela(cena);
     if (!mi) return falaRobo('Ainda não tem missão. Quando tiver, eu mostro aqui!');
     setTimeout(() => { cena.classList.add('abre'); setTimeout(() => falaRobo(mi.falta ? `Comandante chamando! A missão da semana é o filme ${mi.nome}. Faltam ${mi.falta} estrelas!` : `Missão cumprida! O filme ${mi.nome} está liberado para o fim de semana!`), calmo ? 0 : 900); }, calmo ? 0 : 1100);
