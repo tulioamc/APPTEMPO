@@ -230,21 +230,17 @@
   const T = (id, grupo, nome, sub, paginas) => ({ id, grupo, nome, sub, paginas });
   window.MATERIAS = [
     { id: 'mat', nome: 'MATEMÁTICA', tarefas: [
-      T('m1p1', 'Tarefa 1 · Somar', 'Parte 1', 'Somas simples, 2 e 3 algarismos', soma.slice(0, 25)),
-      T('m1p2', 'Tarefa 1 · Somar', 'Parte 2', 'Somas com reserva (vai um)', soma.slice(25, 45)),
-      T('m1p3', 'Tarefa 1 · Somar', 'Parte 3', 'Somar 3 e 4 números', soma.slice(45).filter(pg => pg.tipo !== 'problem')),
-      T('m1p4', 'Tarefa 1 · Somar', 'Parte 4', 'Problemas com Sonic e amigos', soma.slice(45).filter(pg => pg.tipo === 'problem')),
-      T('m1p5', 'Tarefa 1 · Somar', 'Parte 5', 'Problemas com a turma do álbum, e como se fala o resultado', turma),
-      T('s1', 'Subtração', 'Parte 1', 'Sem pedir emprestado: contas e problemas', sub1),
-      T('m2', 'Tarefa 2 · 12, 20 e 21', 'Atividade completa', 'Contar, pintar, ouvir, ligar, dinheiro e ditado', n),
-      T('m3p1', 'Tarefa 3 · 13 e 30 até 19 e 90', 'Parte 1', 'Contar, pintar e escolher', m.slice(0, 16)),
-      T('m3p2', 'Tarefa 3 · 13 e 30 até 19 e 90', 'Parte 2', 'Ouvir, ligar, dinheiro e ditado', m.slice(16)),
+      /* banco de questões (Tulio, 20/12): cada tarefa é um banco só, sem "Parte 1, 2, 3"; ao começar ele escolhe 10, 20 ou 30 questões.
+         Os ids antigos das partes (m1p1…, m3p1…, mq1/mq2, mdp1/mdp2) continuam nos registros, que guardam as próprias questões. */
+      T('m1', 'Soma', 'Atividade completa', 'Simples, com reserva, 3 e 4 números e problemas', soma.concat(turma)),
+      T('s1', 'Subtração', 'Atividade completa', 'Sem pedir emprestado: contas e problemas', sub1),
+      T('m2', 'Confunde 12, 20 e 21', 'Atividade completa', 'Contar, pintar, ouvir, ligar, dinheiro e ditado', n),
+      T('m3', 'Confunde 13 e 30 até 19 e 90', 'Atividade completa', 'Contar, pintar, escolher, ouvir, ligar, dinheiro e ditado', m),
       T('mtr', 'Traçado · 2, 5, 6 e 9', 'Atividade completa', 'Sem sair da faixa · precisa de lápis', tr),
-      T('mq1', 'Qual número é…? · invertidos', 'Parte 1', '2 e 5: contas e leitura, escolher o certo e escrever', qi1),
-      T('mq2', 'Qual número é…? · invertidos', 'Parte 2', '6, 9, 7, 3 e 1: contas e leitura, escolher o certo e escrever', qi2),
-      T('m10', 'Tarefa 4 · De 10 em 10 (60, 70, 80, 90)', 'Atividade completa', 'Do fácil ao difícil: completar a sequência, com números e por extenso', dez),
-      T('mdp1', 'Desafio · cascas de banana', 'Parte 1', 'Ler e escrever: 9, 6, 2, 5, 69, 96, 16, 61, 19, 91', des.slice(0, 14)),
-      T('mdp2', 'Desafio · cascas de banana', 'Parte 2', 'Ler e escrever: 13, 31, 25, 52, 12, 21 e mais', des.slice(14))
+      T('mq', 'Desenho invertido', 'Atividade completa', '2, 5, 6, 9, 7, 3 e 1: contas e leitura, escolher o certo e escrever', qi1.concat(qi2)),
+      T('m10', 'De 10 em 10 (60, 70, 80, 90)', 'Atividade completa', 'Do fácil ao difícil: completar a sequência, com números e por extenso', dez),
+      T('m1em1', 'Contar de 1 em 1', 'Atividade completa', 'Completar a sequência passando pela dezena', []),
+      T('md', 'Desafio · cascas de banana', 'Atividade completa', 'Ler e escrever: 9, 6, 2, 5, 69, 96, 16, 61, 13, 31, 25, 52 e mais', des)
     ] },
     { id: 'por', nome: 'PORTUGUÊS', tarefas: [
       T('ptd', 'Letras que ele troca', 'T e D', 'Completar a letra e escrever pela figura', ptTD),
@@ -258,6 +254,7 @@
       T('phq4', 'Letras que ele troca', 'História em quadrinhos · F e V', 'Confusão na fazenda: complete os balões', hqFV1),
       T('phq5', 'Letras que ele troca', 'História em quadrinhos · J e X', 'O jogo de bola: complete os balões', hqJX1),
       T('psep', 'Frases', 'Separar as palavras', 'Tocar entre as letras e pôr o espaço', sep),
+      T('pmn', 'Letras que ele troca', 'M no fim', 'Completar a letra e escrever pela figura', []),
       T('pei', 'E ou I no fim', 'DENTE, LEITE, PEIXE...', 'Completar a última letra e escrever pela figura', ptEI),
       T('perr', 'Achar o erro', 'Qual palavra está errada?', 'Tocar na letra errada e trocar pela certa', perr),
       T('pcz', 'Palavras cruzadas', 'Desafio · estrelas em dobro', '4 cruzadinhas com figuras', pcz)
@@ -281,12 +278,12 @@
   })();
   window.TEMAS = {
     mat: [
-      { nome: 'Números', icone: '🔢', sub: 'Dezenas, números trocados e leitura', subs: [{ nome: '', ids: ['m2', 'm3p1', 'm3p2', 'm10', 'mdp1', 'mdp2'] }] },
-      { nome: 'Caligrafia', icone: '✏️', sub: 'Traçado e escrita dos algarismos', subs: [{ nome: '', ids: ['mtr', 'mq1', 'mq2'] }] },
-      { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1p1', 'm1p2', 'm1p3', 'm1p4', 'm1p5'] }, { nome: 'Subtração', ids: ['s1'] }, { nome: 'Multiplicação', ids: [] }] }
+      { nome: 'Números', icone: '🔢', sub: 'Dezenas, números trocados e leitura', subs: [{ nome: '', ids: ['m2', 'm3', 'm10', 'm1em1', 'md'] }] },
+      { nome: 'Caligrafia', icone: '✏️', sub: 'Traçado e escrita dos algarismos', subs: [{ nome: '', ids: ['mtr', 'mq'] }] },
+      { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1'] }, { nome: 'Subtração', ids: ['s1'] }, { nome: 'Multiplicação', ids: [] }] }
     ],
     por: [
-      { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, B e P, C e G, F e V, J e X', subs: [{ nome: '', ids: ['ptd', 'phq1', 'pbp', 'phq2', 'pcg', 'phq3', 'pfv', 'phq4', 'pjx', 'phq5'] }] },
+      { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, B e P, C e G, F e V, J e X, M no fim', subs: [{ nome: '', ids: ['ptd', 'phq1', 'pbp', 'phq2', 'pcg', 'phq3', 'pfv', 'phq4', 'pjx', 'phq5', 'pmn'] }] },
       { nome: 'Frases', icone: '✂️', sub: 'Separar as palavras', subs: [{ nome: '', ids: ['psep'] }] },
       { nome: 'E ou I no fim', icone: '🦷', sub: 'DENTE e não DENTI', subs: [{ nome: '', ids: ['pei'] }] },
       { nome: 'Achar o erro', icone: '🔎', sub: 'Qual palavra está errada?', subs: [{ nome: '', ids: ['perr'] }] },

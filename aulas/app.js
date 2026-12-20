@@ -88,7 +88,7 @@
   const normAlb = a => { if (!a) return null; if (a.v === 2) return a; const tem = [], col = []; for (let i = 0; i < (a.abertas || 0); i++) if (ANTIGA[i]) tem.push(ANTIGA[i]); (a.coladas || []).forEach(i => { if (ANTIGA[i]) { col.push(ANTIGA[i]); if (!tem.includes(ANTIGA[i])) tem.push(ANTIGA[i]); } }); return { tipo: 'album', v: 2, tem, col, updated: a.updated || 0, mig: a.mig }; };
   const migraAlb = a => { a = normAlb(a); const g = Math.floor(estrelas() / 10); for (let i = 0; i < g && i < ANTIGA.length; i++) { if (!a.tem.includes(ANTIGA[i])) a.tem.push(ANTIGA[i]); if (!a.col.includes(ANTIGA[i])) a.col.push(ANTIGA[i]); } return a; };
   /* junta o álbum do aparelho com o da nuvem sem nunca perder figurinha */
-  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); const ab = [a.abertos, b.abertos].filter(x => x != null); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, ...(ab.length ? { abertos: Math.max(...ab) } : {}), ...(a.ab2 || b.ab2 ? { ab2: Math.max(a.ab2 || 0, b.ab2 || 0) } : {}), ...(() => { const pr = [], vp = new Set(); [...(a.premios || []), ...(b.premios || [])].forEach(x => { if (x && !vp.has(x.id)) { vp.add(x.id); pr.push(x); } }); return pr.length ? { premios: pr } : {}; })(), ...(() => { const ds = [a.desejo, b.desejo].filter(Boolean).sort((x, y) => (y.em || 0) - (x.em || 0)); return ds.length ? { desejo: ds[0] } : {}; })(), ...(() => { const cp = [], vc = new Set(); [...(a.compras || []), ...(b.compras || [])].forEach(x => { if (x && !vc.has(x.id)) { vc.add(x.id); cp.push(x); } }); return cp.length ? { compras: cp } : {}; })(), ...(() => { const us = [], vu = new Set(); [...(a.usados || []), ...(b.usados || [])].forEach(x => { if (x && !vu.has(x.id)) { vu.add(x.id); us.push(x); } }); return us.length ? { usados: us } : {}; })(), ...['leg', 'base', 'gasto', 'comprados'].reduce((o, k) => { const v = [a[k], b[k]].filter(x => x != null); if (v.length) o[k] = Math.max(...v); return o; }, {}), updated: Math.max(a.updated || 0, b.updated || 0) }; };
+  const juntaAlb = (a, b) => { a = normAlb(a); b = normAlb(b); const col = [...new Set([...a.col, ...b.col])].sort(); const raras = [], vistas = new Set(); [...(a.raras || []), ...(b.raras || [])].forEach(r => { const k = r.id + ':' + r.t; if (!vistas.has(k)) { vistas.add(k); raras.push(r); } }); const ab = [a.abertos, b.abertos].filter(x => x != null); return { tipo: 'album', v: 2, tem: [...new Set([...a.tem, ...b.tem, ...col])].sort(), col, raras, ...(ab.length ? { abertos: Math.max(...ab) } : {}), ...(a.ab2 || b.ab2 ? { ab2: Math.max(a.ab2 || 0, b.ab2 || 0) } : {}), ...(() => { const pr = [], vp = new Set(); [...(a.premios || []), ...(b.premios || [])].forEach(x => { if (x && !vp.has(x.id)) { vp.add(x.id); pr.push(x); } }); return pr.length ? { premios: pr } : {}; })(), ...(() => { const ds = [a.desejo, b.desejo].filter(Boolean).sort((x, y) => (y.em || 0) - (x.em || 0)); return ds.length ? { desejo: ds[0] } : {}; })(), ...(() => { const cp = [], vc = new Set(); [...(a.compras || []), ...(b.compras || [])].forEach(x => { if (x && !vc.has(x.id)) { vc.add(x.id); cp.push(x); } }); return cp.length ? { compras: cp } : {}; })(), ...(() => { const us = [], vu = new Set(); [...(a.usados || []), ...(b.usados || [])].forEach(x => { if (x && !vu.has(x.id)) { vu.add(x.id); us.push(x); } }); return us.length ? { usados: us } : {}; })(), ...(a.festas || b.festas ? { festas: [...new Set([...(a.festas || []), ...(b.festas || [])])] } : {}), ...['leg', 'base', 'gasto', 'comprados'].reduce((o, k) => { const v = [a[k], b[k]].filter(x => x != null); if (v.length) o[k] = Math.max(...v); return o; }, {}), updated: Math.max(a.updated || 0, b.updated || 0) }; };
   const persist = () => { if (sand) return; try { localStorage.setItem(KEY, JSON.stringify(sessoes)); } catch (e) { status = 'Memória do aparelho cheia'; } };
   /* teste do adulto: não entra nos registros do Rafa, mas vai para aulas_testes (só o admin lê; RLS no banco) */
   function enviaTeste(s) {
@@ -645,7 +645,15 @@
     /* mochila de itens (Tulio, 19/12): o que ele comprou ou ganhou e ainda não usou */
     const moch = naMochila(), mochEl = el('button', 'mochila-btn px' + (moch.length ? '' : ' vazia'), `<img class="mo-ic" src="loja/icones/mochila.webp" alt="" draggable="false"><span class="mo-t"><b>Meus itens${moch.length ? ` <span class="selo">${moch.length}</span>` : ''}</b><small>${moch.length ? 'Toque para ver e usar' : 'O que você comprar fica guardado aqui'}</small></span><span class="mo-mini">${moch.slice(-4).map(x => icPremio(x) ? `<img src="${esc(icPremio(x))}" alt="" draggable="false">` : '').join('')}</span>`);
     mochEl.type = 'button'; mochEl.onclick = () => mochila(inicio); mochEl.dataset.tip = 'Ver os itens que você ganhou e ainda não usou'; mochEl.setAttribute('aria-label', moch.length ? `Meus itens: ${moch.length}` : 'Meus itens: vazia');
-    pagina(el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, seqEl, junta(el('div', 'menu-grade'), ...MATERIAS.map((m, i) => { const ic = icMateria(m); return btn((ic ? icMenu(ic) : '') + m.nome, () => materia(m), 'big c' + i + (ic ? ' com-ic px' : '')); }),
+    /* Tarefa do mês na página principal (Tulio, 20/12), com as notas da semana, do mês e de sempre */
+    let mesEl = null; const TM = window.TAREFA_MES;
+    if (TM) { const ab = abertaDe(TM.id), N = notasDe(TM), det = detalheNota(N, 'Conta as questões do banco do mês, feitas aqui e nas tarefas de cada matéria.');
+      const b = btn(`<img class="ic-loja" src="loja/icones/estrela.webp" alt="" draggable="false">Tarefa do mês<small>${ab ? 'Continuar da questão ' + (ab.at + 1) : 'Matemática, Português ou tudo · 10, 20 ou 30 questões'}</small>`, () => ab ? (S = ab, aula()) : preparar(TM), 'big mes-btn com-ic px', 'Questões do mês, em cima do que ele mais erra');
+      const nb = btn(`<span class="n3">${[['Semana', N.semana], ['Mês', N.mes], ['Sempre', N.sempre]].map(([r, x]) => `<span class="${corNota(x.nota)}"><small>${r}</small><b>${fmtNota(x.nota)}</b></span>`).join('')}</span><span class="chev" aria-hidden="true">${CHEV}</span>`, null, 'notas3', 'Ver o gráfico da evolução da nota');
+      cfg.notasAb = cfg.notasAb || {}; const abre = on => { det.hidden = !on; nb.classList.toggle('aberta', on); nb.setAttribute('aria-expanded', on); };
+      abre(!!cfg.notasAb.mes); nb.onclick = () => { const on = det.hidden; abre(on); cfg.notasAb.mes = on; salvaCfg(); };
+      mesEl = junta(el('div', 'menu-mes'), b, nb, det); }
+    pagina(el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, seqEl, mesEl, junta(el('div', 'menu-grade'), ...MATERIAS.map((m, i) => { const ic = icMateria(m); return btn((ic ? icMenu(ic) : '') + m.nome, () => materia(m), 'big c' + i + (ic ? ' com-ic px' : '')); }),
       btn(`${icMenu('album')}Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>${coladas().length} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas com-ic px'),
       btn(`${IC_LOJA}Mercadinho<small>${n >= PRECO1 ? 'Dá para comprar um pacotinho!' : `${faltamE(PRECO1 - n)} para um pacotinho`}</small>`, () => loja(), 'big loja-btn com-ic px', 'Comprar pacotinhos de figurinha com as estrelas')),
       /* missão e mochila depois das aulas (Tulio, 20/12): não podem chamar mais atenção que as aulas */
@@ -1499,6 +1507,36 @@
     document.addEventListener('pointerdown', () => { if (pediu) return; pediu = true; if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {}); });
     addEventListener('deviceorientation', e => { if (cfg.calmo || e.gamma == null) return; const nx = Math.max(-1, Math.min(1, e.gamma / 30)), ny = Math.max(-1, Math.min(1, ((e.beta || 0) - 40) / 30)); document.documentElement.style.setProperty('--gx', nx.toFixed(3)); document.documentElement.style.setProperty('--gy', ny.toFixed(3)); });
   })();
+  const SELO_COMPLETO = '<span class="selo-completo">✓ Completo</span>';
+  /* temas completos: festa uma vez só por tema (alb.festas, junta todos os aparelhos e logins) */
+  function festejaTemas(grade) {
+    if (!grade.isConnected) return false;
+    /* atualiza o "x de y" de cada tema (muda ao colar) */
+    grade.querySelectorAll('section.tema').forEach(b => { const v = b.querySelectorAll('.vaga').length, c = b.querySelectorAll('.vaga.cheia').length, tg = b.querySelector('h2 .tag'); if (tg) tg.textContent = `${c} de ${v}`; });
+    const col = coladas(), fa = figs(), feitas = fa.festas || [], temas = {};
+    for (let i = 0; i < MASCOTES.total; i++) { const tm = MASCOTES.tema(i) || ''; const x = temas[tm] = temas[tm] || { q: 0, c: 0 }; x.q++; if (col.includes(i)) x.c++; }
+    const novo = Object.keys(temas).find(tm => temas[tm].c === temas[tm].q && !feitas.includes(tm)); if (novo == null) return false;
+    fa.festas = feitas.concat(novo); salvaAlb();
+    const bloco = [...grade.querySelectorAll('section.tema')].find(b => b.dataset.tema === novo);
+    if (bloco) { bloco.classList.add('completo', 'ficou'); const h = bloco.querySelector('h2'); if (h && !h.querySelector('.selo-completo')) h.insertAdjacentHTML('beforeend', SELO_COMPLETO); bloco.scrollIntoView({ behavior: cfg.calmo ? 'auto' : 'smooth', block: 'center' }); }
+    setTimeout(() => festaTema(novo, () => festejaTemas(grade)), bloco ? 700 : 0);
+    return true;
+  }
+  /* festa do tema completo: logo do tema, troféu, confete e uma música própria */
+  function festaTema(tema, depois) {
+    const tmL = TEMAS_FIG[tema], f = el('div', 'festa-tema', `<div class="ft-card"><div class="ft-trofeu">🏆</div>${tmL ? `<img class="ft-logo" src="figurinhas/logos/${tmL[1]}.webp" alt="${esc(tema)}">` : `<b class="ft-nome">${esc(tema || 'Figurinhas')}</b>`}<div class="ft-tit">Tema completo!</div><div class="ft-sub">Você colou todas as figurinhas${tema ? ' de <b>' + esc(tema) + '</b>' : ''}!</div>${SELO_COMPLETO}</div>`);
+    let fechou = false; const fecha = () => { if (fechou) return; fechou = true; f.classList.add('sai'); setTimeout(() => { f.remove(); if (depois) depois(); }, 350); };
+    const b = btn('Oba! →', fecha, 'big pri'); f.querySelector('.ft-card').appendChild(b); f.onclick = e => { if (e.target === f) fecha(); };
+    document.body.appendChild(f);
+    if (!cfg.calmo) { somTema(); confetes(4500, 180); setTimeout(() => confetes(3000, 120), 1600); setTimeout(() => falar(`Parabéns! Você completou ${tema ? 'o tema ' + tema : 'o tema'}!`), 2600); } else confetes(2000, 60);
+  }
+  /* música do tema completo: fanfarra própria, mais longa que a do acerto */
+  function somTema() {
+    if (!audio()) return; const b = .15;
+    [[72, 0, 1], [72, 1, 1], [72, 2, 1], [76, 3, 3], [74, 6, 1], [76, 7, 1], [79, 8, 4], [77, 12, 1], [76, 13, 1], [74, 14, 1], [72, 15, 1], [76, 16, 1], [79, 17, 1], [84, 18, 8]].forEach(([m, t, d]) => { tom(m, t * b, d * b + .1, 'square', .04); tom(m, t * b, d * b + .14, 'triangle', .14); });
+    [[48, 0, 3], [52, 3, 3], [55, 6, 2], [53, 8, 4], [55, 12, 4], [48, 16, 2], [43, 18, 8]].forEach(([m, t, d]) => tom(m, t * b, d * b + .2, 'triangle', .2));
+    [84, 88, 91, 96].forEach((m, k) => tom(m, 18 * b + .1 + k * .08, .5, 'sine', .05));
+  }
   function album(voltar) {
     voltar = voltar || inicio;
     if (user && !albPronto) { window.__albEspera = () => album(voltar); pagina(topoVolta(voltar), el('h1', '', '📒 Meu álbum'), el('div', 'q menor', '☁️ Buscando as figurinhas do Rafa na nuvem…'), el('div', 'sobre', 'Precisa de internet. Assim que chegarem, o álbum abre sozinho.'), btn('← Voltar', () => { window.__albEspera = null; voltar(); }, 'big')); sync(); return; }
@@ -1509,8 +1547,9 @@
     for (let i = 0; i < total; i++) {
       if (!sec || MASCOTES.tema(i) !== tema) {
         tema = MASCOTES.tema(i); let q = 0, c = 0; for (let j = i; j < total && MASCOTES.tema(j) === tema; j++) { q++; if (col.includes(j)) c++; }
-        const bloco = el('section', 'tema'); /* topo do tema: o logo do tema no lugar do nome (Tulio, 16/12); as miniaturas do álbum ficam sem logo */
-        const tmL = TEMAS_FIG[tema]; bloco.append(el('h2', tmL ? 'com-logo' : '', `${tmL ? `<img class="logo-tema" src="figurinhas/logos/${tmL[1]}.webp" alt="${esc(tema)}">` : esc(tema || 'Figurinhas')} <span class="tag">${c} de ${q}</span>`)); sec = el('div', 'album'); bloco.appendChild(sec); grade.appendChild(bloco);
+        const bloco = el('section', 'tema' + (c === q ? ' completo' : '')); bloco.dataset.tema = tema || ''; /* topo do tema: o logo do tema no lugar do nome (Tulio, 16/12); as miniaturas do álbum ficam sem logo */
+        /* tema completo (Tulio, 20/12): a caixa fica azul e ganha o selo "Completo" */
+        const tmL = TEMAS_FIG[tema]; bloco.append(el('h2', tmL ? 'com-logo' : '', `${tmL ? `<img class="logo-tema" src="figurinhas/logos/${tmL[1]}.webp" alt="${esc(tema)}">` : esc(tema || 'Figurinhas')} <span class="tag">${c} de ${q}</span>${c === q ? SELO_COMPLETO : ''}`)); sec = el('div', 'album'); bloco.appendChild(sec); grade.appendChild(bloco);
       }
       const tem = col.includes(i), v = el('div', 'vaga' + (tem ? ' cheia' : ''), tem ? colaHTML(i, rr) : `<span class="num">${i + 1}</span>`);
       v.dataset.i = i; if (tem) { v.onclick = () => { const r0 = rr.find(r => MASCOTES.idx(r.id) === i); visor(i, r0 ? r0.t : null); }; estiloCola(v, i); }
@@ -1531,6 +1570,8 @@
     /* de vez em quando passa um brilho (barras na diagonal) por uma figurinha qualquer */
     const brilho = setInterval(() => { if (cfg.calmo || document.hidden) return; const fs = grade.querySelectorAll('.vaga.cheia > .fig'); if (!fs.length) return; const f = fs[Math.floor(Math.random() * fs.length)]; f.classList.remove('passa'); void f.offsetWidth; f.classList.add('passa'); setTimeout(() => f.classList.remove('passa'), 1400); }, 2600);
     limpa = () => clearInterval(brilho);
+    /* tema que ficou completo e ainda não teve festa (vale para todos os logins) */
+    if (!novasRaras) setTimeout(() => festejaTemas(grade), 600);
     if (novasRaras) setTimeout(() => { somVitoria(); confetes(2500, 90); avisoDiscreto(`✨ ${novasRaras === 1 ? 'Figurinha rara nova!' : novasRaras + ' figurinhas raras novas!'} Toque numa figurinha para ver.`); }, 500);
     let escolhida = null;
     const vagaDe = i => grade.querySelector(`.vaga[data-i="${i}"]`);
@@ -1541,7 +1582,9 @@
       const r = v.getBoundingClientRect(); somCola(); confetes(1600, 40, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
       const fs = bandeja.querySelector(`.fig[data-i="${i}"]`); if (fs) fs.remove(); escolhida = null;
       grade.querySelectorAll('.vaga.alvo').forEach(x => x.classList.remove('alvo'));
-      if (!bandeja.querySelector('.fig')) { bandeja.remove(); sc.classList.remove('com-bandeja'); setTimeout(() => { if (!cfg.calmo) falar('Tudo colado! Muito bem!'); }, 900); }
+      const acabou = !bandeja.querySelector('.fig'); if (acabou) { bandeja.remove(); sc.classList.remove('com-bandeja'); }
+      if (festejaTemas(grade)) return;
+      if (acabou) setTimeout(() => { if (!cfg.calmo) falar('Tudo colado! Muito bem!'); }, 900);
     };
     const erra = v => { v.classList.remove('mexe'); void v.offsetWidth; v.classList.add('mexe'); };
     grade.onclick = e => { const v = e.target.closest('.vaga'); if (!v || v.classList.contains('cheia') || escolhida == null) return; if (Number(v.dataset.i) === escolhida) cola(escolhida); else { erra(v); falar(`Esse é o ${extenso(Number(v.dataset.i) + 1)}. Procure o ${extenso(escolhida + 1)}.`); } };
@@ -1568,7 +1611,7 @@
   }
   /* páginas que ele errou nas últimas sessões desta matéria */
   function paraRevisar(m) {
-    const ids = m.tarefas.map(t => t.id), vistos = new Set(), out = [];
+    const ids = m.tarefas.map(t => t.id).concat(window.TAREFA_MES ? [TAREFA_MES.id] : []), vistos = new Set(), out = [];
     sessoes.filter(s => !s.apagada && ids.includes(s.tarefa)).sort((a, b) => b.inicio - a.inicio).slice(0, 3).forEach(s => {
       const t = tarefaS(s); if (!t) return;
       s.pg.forEach((p, i) => { const pg = t.paginas[i]; if (!pg || precisaAdulto(pg) || !pgDaMat(m, pg)) return; const k = JSON.stringify(pg); if (resultado(pg, p, s) === 'no' && !vistos.has(k)) { vistos.add(k); out.push(pg); } });
@@ -1585,9 +1628,13 @@
       if (!liberada(t)) { const bl = btn(`<b>🔒 ${esc(nm)}</b><small>Questões novas em ${dataLib(t)}</small>`, null, 'parte', 'Esta tarefinha abre em ' + dataLib(t)); bl.disabled = true; return bl; }
       if (t.banco) { const novas = t.paginas.filter(pg => !liberada(pg)), prox = novas.length ? novas.map(pg => pg.libera).sort()[0] : '';
         return btn(`<b>▶ Começar</b><small>Curto, Médio ou Completo · ${t.paginas.filter(liberada).length} questões no banco${prox ? ' · questões novas em ' + dataLib({ libera: prox }) : ''}${ab ? ' · continuar da questão ' + (ab.at + 1) : ''}</small>`, () => ab ? (S = ab, aula()) : preparar(t), 'parte', 'Sorteia as questões do mês, sem repetir até sair tudo do mesmo ponto'); }
-      const qs = t.paginas.length + ' questões';
+      const qs = new Set(t.paginas.filter(liberada).map(chavePg)).size + ' questões no banco';
       const b0 = btn(`<b>${esc(nm)}</b><small>${esc(t.sub)} · ${qs}${ab ? ' · continuar da questão ' + (ab.at + 1) : feitas ? ' · feita ' + feitas + 'x' : ''}</small>`, () => ab ? (S = ab, aula()) : preparar(t), 'parte');
-      if (!admin) return b0; const w = el('div', 'parte-w'); w.append(b0, btn('✏️', () => renomeia(t, () => materia(m)), 'icon renomear', 'Renomear esta tarefa (só você vê o lápis)')); return w; };
+      /* nota ao lado da tarefa (Tulio, 20/12); o chevron abre semana, mês, sempre e o gráfico */
+      const w = el('div', 'parte-w' + (admin ? ' com-lapis' : '')), N = notasDe(t), det = detalheNota(N);
+      w.append(b0, botaoNota(N, det, t.id));
+      if (admin) w.append(btn('✏️', () => renomeia(t, () => materia(m)), 'icon renomear', 'Renomear esta tarefa (só você vê o lápis)'));
+      w.append(det); return w; };
     const abre = (chave, def) => { cfg.temas = cfg.temas || {}; return cfg.temas[chave] != null ? cfg.temas[chave] : !!def; };
     /* cabeçalho com chevron: toque abre e fecha, e o aparelho lembra */
     const cabeca = (chave, txt, leg, corpo, cls) => {
@@ -1622,22 +1669,34 @@
      Desde 14/12 não pergunta mais modo dica (fica no botão ✨ do topo), assistido/sozinho nem ritalina:
      sessões novas não gravam assist/rit; desde 14/12 o relatório também não mostra (dados antigos ficam no banco). */
   function preparar(t, opIn) {
-    const op = { ...(opIn || { modo: 'aula', lapis: 'nao', tam: 'normal', quem: 'rafael', traco: 'facil' }) };
+    /* banco de questões (Tulio, 20/12): as tarefas das matérias e a Tarefa do mês sorteiam 10, 20 ou 30 questões do banco.
+       Revisão e tarefa montada continuam com Completa, Média e Curta. */
+    const doBanco = !!t.banco || tarefaDe(t.id) === t;
+    const op = { ...(opIn || { modo: 'aula', lapis: 'nao', tam: doBanco ? 'curta' : 'normal', quem: 'rafael', traco: 'facil', mat: 'tudo' }) };
     if (soTeste) op.quem = 'adulto'; // conta só de teste: a opção RAFA não aparece
     const corpo = el('div', 'wrap');
     const redesenha = [];
-    const grupo = (k, titulo, ops) => {
+    const grupo = (k, titulo, ops0, dinamico) => {
       const g = el('div', 'opcao'), seg = el('div', 'seg'), exp = el('div', 'expl');
       g.append(el('h3', '', titulo), seg, exp);
-      const desenha = () => { seg.innerHTML = ''; exp.innerHTML = ''; ops.forEach(([v, l, x]) => { const b = btn(l, () => { op[k] = v; redesenha.forEach(f => f()); resumo(); if (k === 'quem') comeca.textContent = op.quem === 'adulto' ? 'Começar teste →' : 'Começar →'; }, op[k] === v ? 'on' : ''); seg.appendChild(b); exp.appendChild(el('div', op[k] === v ? 'sel' : '', typeof x === 'function' ? x() : x)); }); };
+      const desenha = () => { const ops = dinamico ? dinamico() : ops0; if (!ops.some(o => o[0] === op[k])) op[k] = ops[ops.length - 1][0]; seg.innerHTML = ''; exp.innerHTML = ''; ops.forEach(([v, l, x]) => { const b = btn(l, () => { op[k] = v; redesenha.forEach(f => f()); resumo(); if (k === 'quem') comeca.textContent = op.quem === 'adulto' ? 'Começar teste →' : 'Começar →'; }, op[k] === v ? 'on' : ''); seg.appendChild(b); exp.appendChild(el('div', op[k] === v ? 'sel' : '', typeof x === 'function' ? x() : x)); }); };
       desenha(); redesenha.push(desenha); return g;
     };
     const FR = { normal: 1, media: .5, curta: .3 }, qtd = (m, tam) => Math.max(1, Math.round(m * (FR[tam] || 1)));
     const espalha = (l, tam) => { const k = qtd(l.length, tam); if (k >= l.length) return l; const out = []; for (let j = 0; j < k; j++) out.push(l[Math.floor((j + .5) * l.length / k)]); return out; };
     /* banco do mês: só as questões que já abriram (as de 15 em 15 dias); o sorteio fica guardado enquanto a tela está aberta */
-    const base = () => (t.banco ? t.paginas.filter(liberada) : t.paginas).filter(pg => op.lapis === 'sim' || !precisaLapis(pg));
+    /* Tarefa do mês: Matemática, Português ou Tudo (Tulio, 20/12) */
+    const daMat = pg => !t.mes || op.mat === 'tudo' || (op.mat === 'por') === PT.includes(pg.tipo);
+    const base = () => (doBanco ? t.paginas.filter(liberada) : t.paginas).filter(pg => (op.lapis === 'sim' || !precisaLapis(pg)) && daMat(pg));
+    const unicas = () => { const v = new Set(); return base().filter(pg => { const k = chavePg(pg); if (v.has(k)) return false; v.add(k); return true; }); };
     const sorteios = {};
-    const pagsDe = () => { if (!t.banco) return espalha(base(), op.tam); const k = op.tam + op.lapis; return sorteios[k] = sorteios[k] || sorteiaMes(base(), TAM_TESTE[op.tam] || 30, vistasDe(t.familia)); };
+    /* sorteio: sai primeiro o que saiu menos vezes (em qualquer tarefa); nas tarefas comuns as questões ficam na ordem do banco (do fácil ao difícil) */
+    const pagsDe = () => { if (!doBanco) return espalha(base(), op.tam); const k = op.tam + op.lapis + op.mat; if (sorteios[k]) return sorteios[k];
+      const pool = unicas(), sel = sorteiaMes(pool, Math.min(pool.length, TAM_TESTE[op.tam] || 30), vistasDe('*'));
+      return sorteios[k] = t.mes ? sel : sel.sort((a, b) => pool.indexOf(a) - pool.indexOf(b)); };
+    /* tamanhos do banco: 10, 20 e 30; o que passar do total vira "Todas (N)" */
+    const tamanhos = () => { const N = unicas().length, ops = [['curta', 10, '⚡'], ['media', 20, '⏱'], ['normal', 30, '📚']].filter(([, n], j, l) => n < N || j === 0 || l[j - 1][1] < N);
+      return ops.map(([k, n, ic]) => n >= N ? [k, `${ic} Todas (${N})`, `Todas as ${N} questões do banco.`] : [k, `${ic} ${n}`, `${n} questões sorteadas do banco de ${N}. Sai primeiro o que ele fez menos vezes.`]); };
     const info = el('div', 'box info');
     const resumo = () => {
       /* média = 50%, curta = 30%: questões espalhadas pela tarefa inteira, para manter todos os tipos */
@@ -1649,7 +1708,7 @@
     const inicia = () => {
       const pags = resumo(); if (!pags.length) return;
       quemFaz = user ? op.quem : null; const teste = quemFaz === 'adulto';
-      const s = { id: uid(), tarefa: t.id, nome: t.banco ? t.grupo : t.nome, grupo: t.banco ? '' : t.grupo, sub: t.sub, paginas: pags, modo: op.modo, lapis: op.lapis, traco: t.paginas.some(precisaLapis) ? op.traco : undefined, tam: op.tam, quem: quemFaz || 'rafael', inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
+      const s = { id: uid(), tarefa: t.id, nome: t.banco ? t.grupo + (t.mes && op.mat !== 'tudo' ? (op.mat === 'por' ? ' · Português' : ' · Matemática') : '') : t.nome, grupo: t.banco ? '' : t.grupo, sub: t.sub, paginas: pags, modo: op.modo, lapis: op.lapis, traco: t.paginas.some(precisaLapis) ? op.traco : undefined, tam: op.tam, quem: quemFaz || 'rafael', inicio: Date.now(), at: 0, pg: pags.map(() => ({ a: {}, d: [], s: 0 })), nota: '', notaD: [] };
       if (teste) s.teste = 1; else sessoes.push(s);
       S = s; salvar(s);
       /* atividade com as duas matérias: abre dizendo por qual começa */
@@ -1659,13 +1718,14 @@
     const comeca = btn(op.quem === 'adulto' ? 'Começar teste →' : 'Começar →', () => { if (!resumo().length) return; inicia(); }, 'big pri');
     corpo.append(...[
       el('h1', '', esc((nomes.n || {})[t.id] || t.grupo || t.nome)), (nomes.n || {})[t.id] || t.banco ? el('div', 'sobre', esc(t.sub || '')) : t.grupo && t.nome !== 'Atividade completa' ? el('div', 'q menor', esc(t.nome) + ' · ' + esc(t.sub)) : el('div', 'sobre', esc(t.sub || '')),
-      t.banco ? grupo('tam', 'Qual tamanho?', [['curta', '⚡ Curto', 'Curto: 10 questões, 5 de Português e 5 de Matemática.'], ['media', '⏱ Médio', 'Médio: 20 questões, 10 de Português e 10 de Matemática.'], ['normal', '📚 Completo', 'Completo: 30 questões, 15 de Português e 15 de Matemática. Passa por todos os pontos do mês.']])
+      t.mes ? grupo('mat', 'Qual matéria?', [['tudo', '⭐ Tudo', 'Tudo: metade Português e metade Matemática.'], ['mat', '🔢 Matemática', 'Matemática: só as questões de Matemática do mês.'], ['por', '🔤 Português', 'Português: só as questões de Português do mês.']]) : null,
+      doBanco ? grupo('tam', 'Quantas questões?', [['curta', '⚡ 10', '10 questões.'], ['media', '⏱ 20', '20 questões.'], ['normal', '📚 30', '30 questões.']], tamanhos)
         : grupo('tam', 'Qual tamanho?', [['normal', '📚 Completa', () => `Completa: todas as ${base().length} questões.`], ['media', '⏱ Média', () => `Média: metade das questões, total de ${qtd(base().length, 'media')}.`], ['curta', '⚡ Curta', () => `Curta: 30% das questões, total de ${qtd(base().length, 'curta')}. Ideal para dias mais cansados.`]]),
       grupo('modo', 'Como vai ser?', [['aula', '📘 Aula', 'Aula: só passa para a próxima quando acertar. Os erros continuam contando no relatório.'], ['prova', '📝 Prova', 'Prova: responde e segue. Se errar, conta como erro e passa para a próxima, sem mostrar a resposta.']]),
       t.paginas.some(precisaLapis) ? grupo('lapis', 'Tem lápis digital?', [['nao', '👆 Sem lápis', 'Sem lápis: saem todas as atividades que precisam de lápis. Fica só tocar e digitar.'], ['sim', '✏️ Com lápis', 'Com lápis: entram as atividades de traçar e escrever com a caneta.']]) : null,
       t.paginas.some(precisaLapis) ? grupo('traco', 'Como vai ser o traçado?', [['facil', '🙂 Fácil', 'Fácil: se a linha sair da faixa, some só o último traço.'], ['desafio', '🔥 Desafio', 'Desafio: a faixa fica mais fina e, se sair dela, apaga tudo e recomeça.']]) : null,
       user ? grupo('quem', 'Quem vai fazer?', [soTeste ? null : ['rafael', '👦 RAFA', 'RAFA: vale como registro. Guarda acertos, erros e estrelas.'], ['adulto', '🧪 TESTE', soTeste ? 'TESTE: esta conta só faz teste. Não grava registro nem conta estrelas.' : 'TESTE: para o adulto experimentar. Não grava registro nem conta estrelas.']].filter(Boolean)) : null,
-      info, comeca, btn('← Voltar', () => materia(MATERIAS.find(m => m.tarefas.includes(t)) || MATERIAS[0]), 'big')].filter(Boolean));
+      info, comeca, btn('← Voltar', () => { const m = MATERIAS.find(m => m.tarefas.includes(t)); m ? materia(m) : inicio(); }, 'big')].filter(Boolean));
     resumo();
     const sc = el('div', 'scroll'); sc.appendChild(corpo); tela(sc);
   }
@@ -1690,11 +1750,49 @@
      Sem isso, as sessões que voltavam da nuvem não contavam como vistas e o sorteio repetia (Tulio, 19/12: o Sonic saiu de novo antes do Bob).
      Sem libera/peso/hab: as sessões antigas das Tarefinhas 1 a 6 também contam, e a mesma questão em dois grupos é uma só. */
   const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
-  const chavePg = pg => canon(Object.assign({}, pg, { libera: undefined, peso: undefined, hab: undefined }));
+  const chavePg = pg => canon(Object.assign({}, pg, { libera: undefined, peso: undefined, hab: undefined, mes: undefined }));
   /* quantas vezes cada questão do banco já saiu para o Rafa (sessões de verdade, não as de teste do adulto) */
   /* por questão: quantas vezes saiu (n) e quando saiu pela última vez (ult); cada sessão conta uma vez só, mesmo vindo do aparelho e da nuvem */
-  const vistasDe = fam => { const v = {}, ja = new Set(); if (!fam) return v; sessoes.concat(outros || []).forEach(s => { if (!s || s.apagada || s.teste || !String(s.tarefa || '').startsWith(fam) || !s.paginas || ja.has(s.id)) return; ja.add(s.id); const t = Number(s.updated) || Date.parse(s.updated || s.inicio || s.data || 0) || 0;
+  const vistasDe = fam => { const v = {}, ja = new Set(); if (!fam) return v; sessoes.concat(outros || []).forEach(s => { if (!s || s.apagada || s.teste || (fam !== '*' && !String(s.tarefa || '').startsWith(fam)) || !s.paginas || ja.has(s.id)) return; ja.add(s.id); const t = Number(s.updated) || Date.parse(s.updated || s.inicio || s.data || 0) || 0;
     new Set(s.paginas.map(chavePg)).forEach(k => { const x = v[k] = v[k] || { n: 0, ult: 0 }; x.n++; if (t > x.ult) x.ult = t; }); }); return v; };
+  /* ---------- notas (Tulio, 20/12) ----------
+     Nota de 0 a 10 de cada tarefa = questões dela que o Rafa fez em qualquer lugar: na própria tarefa (partes antigas incluídas),
+     na Tarefa do mês, na Revisão e na tarefa montada. A questão é reconhecida pelo conteúdo (chavePg). Acerto vale 1, "em parte" 0,5, erro 0;
+     traçado aguardando avaliação e questão não feita não contam. Semana = desde segunda; mês = desde o dia 1. */
+  const VAL_NOTA = { ok: 1, meio: .5, no: 0 };
+  const fmtNota = v => v == null ? '–' : v >= 9.95 ? '10' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
+  let cacheKs = new WeakMap(), cacheTs = new Map();
+  const chavesSes = s => { let k = cacheKs.get(s); if (!k) { const t = tarefaS(s); k = s.pg.map((p, i) => t.paginas[i] ? chavePg(t.paginas[i]) : ''); cacheKs.set(s, k); } return k; };
+  const chavesT = t => { let k = cacheTs.get(t); if (!k) { k = new Set(t.paginas.map(chavePg)); cacheTs.set(t, k); } return k; };
+  const sessoesRafa = () => { const ja = new Set(); return sessoes.concat(outros || []).filter(s => { if (!s || s.apagada || s.teste || !s.pg || ja.has(s.id) || !tarefaS(s)) return false; ja.add(s.id); return true; }); };
+  function notasDe(t, filtro) {
+    const ks = chavesT(t), pts = [];
+    sessoesRafa().forEach(s => { const tt = tarefaS(s), kk = chavesSes(s); let ok = 0, q = 0;
+      s.pg.forEach((p, i) => { const pg = tt.paginas[i]; if (!pg || !ks.has(kk[i]) || (filtro && !filtro(pg))) return; const r = resultado(pg, p, s); if (!(r in VAL_NOTA)) return; ok += VAL_NOTA[r]; q++; });
+      if (q) pts.push({ d: Number(s.inicio) || Date.parse(s.inicio) || 0, ok, q, s }); });
+    const agora = new Date(), iniM = new Date(agora.getFullYear(), agora.getMonth(), 1).getTime(), iniS = iniSemana();
+    const junta = l => { const ok = l.reduce((a, x) => a + x.ok, 0), q = l.reduce((a, x) => a + x.q, 0); return { nota: q ? 10 * ok / q : null, q, vezes: l.length }; };
+    return { pts, semana: junta(pts.filter(x => x.d >= iniS)), mes: junta(pts.filter(x => x.d >= iniM)), sempre: junta(pts) };
+  }
+  const corNota = v => v == null ? 'sem' : v >= 8 ? 'alta' : v >= 5 ? 'media' : 'baixa';
+  /* detalhes da nota (abre no chevron): semana, mês e sempre + gráfico da evolução */
+  function detalheNota(N, extra) {
+    const d = el('div', 'nota-det'), card = (rot, x) => `<div class="nota-card ${corNota(x.nota)}"><small>${rot}</small><b>${fmtNota(x.nota)}</b><span>${x.q ? `${x.q} ${x.q === 1 ? 'questão' : 'questões'}` : 'ainda não fez'}</span></div>`;
+    d.innerHTML = `<div class="nota-cards">${card('Semana', N.semana)}${card('Mês', N.mes)}${card('Sempre', N.sempre)}</div>`;
+    if (N.pts.length > 1) { d.appendChild(el('div', 'nota-tit', 'Evolução da nota')); d.insertAdjacentHTML('beforeend', (innerWidth < 600 ? grafico(N.pts, 340, 170, true, true) : grafico(N.pts, 640, 200, true, true))); }
+    else d.appendChild(el('div', 'leg', N.pts.length ? 'O gráfico da evolução aparece depois da segunda vez.' : 'Ainda não tem nota: faça a tarefa para ver aqui.'));
+    d.appendChild(el('div', 'leg', extra || 'Conta as questões desta tarefa feitas aqui e na Tarefa do mês.'));
+    return d;
+  }
+  /* botão da nota ao lado da tarefa: mostra a nota de sempre; o chevron abre os detalhes */
+  function botaoNota(N, det, chave) {
+    cfg.notasAb = cfg.notasAb || {};
+    const v = N.sempre.nota, b = btn(`<span class="nb-t"><small>nota</small><b>${fmtNota(v)}</b></span><span class="chev" aria-hidden="true">${CHEV}</span>`, null, 'nota-btn ' + corNota(v), 'Ver a nota da semana, do mês e de sempre, e o gráfico');
+    b.setAttribute('aria-label', `Nota ${fmtNota(v)}. Ver detalhes`);
+    const abre = on => { det.hidden = !on; b.classList.toggle('aberta', on); b.setAttribute('aria-expanded', on); };
+    abre(!!cfg.notasAb[chave]); b.onclick = () => { const on = det.hidden; abre(on); cfg.notasAb[chave] = on; salvaCfg(); };
+    return b;
+  }
   /* sorteio do mês (Tulio, 19/12): metade de cada matéria, Português primeiro.
      Grupo = ponto (hab) + estilo (tipo). Os grupos de foco (peso 2) entram duas vezes em cada rodada, a manutenção uma vez.
      Dentro do grupo sai primeiro a questão que saiu menos vezes: não repete até todas do grupo terem saído.
@@ -2157,16 +2255,16 @@
   const dicaSes = x => `${dataH(x.d)} · ${x.ok}/${x.q} certas (${Math.round(x.ok / x.q * 100)}%)` + (x.s ? ` · ${(tarefaS(x.s) || {}).nome || ''}` : '');
   const linhaEvolVelha = ses => { const ss = Object.values(ses).sort((a, b) => a.d - b.d), pc = ss.map(x => x.ok / x.q), w = 160, h = 36, dx = ss.length > 1 ? (w - 12) / (ss.length - 1) : 0, pts = pc.map((v, j) => [6 + j * dx, h - 5 - v * (h - 10)]); return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><line x1="0" x2="${w}" y1="${h - 5}" y2="${h - 5}" stroke="#E9E9E5"/>${pts.length > 1 ? `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#121212" stroke-width="2"/>` : ''}${pts.map((p, j) => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#121212"><title>${dataC(ss[j].d)}: ${Math.round(pc[j] * 100)}%</title></circle>`).join('')}</svg>`; };
   /* gráfico de evolução: cada ponto é um registro; passar o mouse (ou tocar) mostra data, hora e acertos */
-  function grafico(ses, w, h, grande) {
+  function grafico(ses, w, h, grande, nota) {
     const ss = Object.values(ses).sort((a, b) => a.d - b.d), pad = grande ? 36 : 6, top = grande ? 14 : 5, base = h - (grande ? 28 : 5);
     const dx = ss.length > 1 ? (w - pad - (grande ? 16 : 6)) / (ss.length - 1) : 0, pts = ss.map((x, j) => [pad + j * dx, base - x.ok / x.q * (base - top)]);
     let g = `<svg class="spark${grande ? ' grande' : ''}" viewBox="0 0 ${w} ${h}"${grande ? ` style="aspect-ratio:${w}/${h}"` : ` width="${w}" height="${h}"`}>`;
-    if (grande) [0, .5, 1].forEach(v => { const y = base - v * (base - top); g += `<line x1="${pad}" x2="${w - 6}" y1="${y}" y2="${y}" stroke="#E9E9E5"/><text x="${pad - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="#8A8A86">${v * 100}%</text>`; });
+    if (grande) [0, .5, 1].forEach(v => { const y = base - v * (base - top); g += `<line x1="${pad}" x2="${w - 6}" y1="${y}" y2="${y}" stroke="#E9E9E5"/><text x="${pad - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="#8A8A86">${nota ? v * 10 : v * 100 + '%'}</text>`; });
     else g += `<line x1="0" x2="${w}" y1="${base}" y2="${base}" stroke="#E9E9E5"/>`;
     if (pts.length > 1) g += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#121212" stroke-width="2"/>`;
     pts.forEach((p, j) => {
-      const x = ss[j], cls = x.ok === x.q ? 'ok' : x.ok ? 'meio' : 'no';
-      g += `<g class="pt ${cls}" data-dica="${esc(dicaSes(x))}"><circle cx="${p[0]}" cy="${p[1]}" r="${grande ? 14 : 9}" fill="transparent"/><circle class="v" cx="${p[0]}" cy="${p[1]}" r="${grande ? 5 : 3}"/></g>`;
+      const x = ss[j], cls = nota ? (x.ok / x.q >= .8 ? 'ok' : x.ok / x.q >= .5 ? 'meio' : 'no') : x.ok === x.q ? 'ok' : x.ok ? 'meio' : 'no';
+      g += `<g class="pt ${cls}" data-dica="${esc(nota ? `${dataH(x.d)} · nota ${fmtNota(10 * x.ok / x.q)} (${String(x.ok).replace('.', ',')} de ${x.q})` + (x.s ? ` · ${(tarefaS(x.s) || {}).nome || ''}` : '') : dicaSes(x))}"><circle cx="${p[0]}" cy="${p[1]}" r="${grande ? 14 : 9}" fill="transparent"/><circle class="v" cx="${p[0]}" cy="${p[1]}" r="${grande ? 5 : 3}"/></g>`;
       if (grande && (ss.length <= 8 || j % Math.ceil(ss.length / 8) === 0 || j === ss.length - 1)) g += `<text x="${p[0]}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#8A8A86">${dataC(x.d)}</text>`;
     });
     return g + '</svg>';
@@ -2494,7 +2592,7 @@
   const faixa = (ok, q, min) => q >= (min || NOTA_MIN) ? NOTAS_F.find(f => ok / q * 100 >= f[0]) : null;
   const pilNota = (ok, q, min) => { const f = faixa(ok, q, min); return f ? `<span class="nota-f" style="background:${f[2]};color:${f[3]}" data-tip="${f[1]}: ${f[0] ? f[0] + '% de acerto ou mais' : 'abaixo de 40%'}">${f[1]}</span>` : `<span class="nota-f na" data-tip="Precisa de pelo menos ${min || NOTA_MIN} respostas no período">Não avaliado</span>`; };
   /* ponto (fundamento) de cada questão: o da questão (hab), o da tarefa ou, nas tarefas antigas, o número que ela treina ou o tipo */
-  const TAREFA_HAB = { ptd: 'T e D', phq1: 'T e D', pbp: 'B e P', phq2: 'B e P', pcg: 'C e G', phq3: 'C e G', pfv: 'F e V', phq4: 'F e V', pjx: 'J e X', phq5: 'J e X', pei: 'E ou I no fim', perr: 'Achar o erro', m2: '12, 20 e 21', m3p1: '13 a 19 × 30 a 90', m3p2: '13 a 19 × 30 a 90', m10: 'De 10 em 10' };
+  const TAREFA_HAB = { ptd: 'T e D', phq1: 'T e D', pbp: 'B e P', phq2: 'B e P', pcg: 'C e G', phq3: 'C e G', pfv: 'F e V', phq4: 'F e V', pjx: 'J e X', phq5: 'J e X', pei: 'E ou I no fim', perr: 'Achar o erro', m2: '12, 20 e 21', m3p1: '13 a 19 × 30 a 90', m3p2: '13 a 19 × 30 a 90', m3: '13 a 19 × 30 a 90', m10: 'De 10 em 10', m1em1: 'Contar de 1 em 1', pmn: 'M no fim' };
   const FUND_DICA = {
     'T e D': 'palavras com T e D sem trocar uma pela outra (ex.: TOMADA, PANDA)', 'E ou I no fim': 'saber se a palavra termina com E ou com I (ex.: CHAVE, KIWI)',
     'C e G': 'palavras com C e G sem trocar uma pela outra', 'M no fim': 'lembrar do M no fim da palavra', 'Achar o erro': 'ver várias palavras e tocar na que está escrita errada',

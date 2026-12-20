@@ -120,8 +120,13 @@
   [POR, MAT].forEach(lista => { const por = {}; lista.forEach(pg => (por[pg.hab] = por[pg.hab] || []).push(pg));
     Object.values(por).forEach(g => g.forEach((pg, i) => { pg.libera = i < Math.ceil(g.length / 2) ? '2026-12-01' : '2026-12-16'; pg.peso = MANUT.includes(pg.hab) || EXTRA.includes(pg.hab) ? 1 : 2; })); });
   /* família: as sessões antigas das Tarefinhas 1 a 6 (dez26t…) contam como já vistas no sorteio */
-  const mes = { id: 'dez26', familia: 'dez26', grupo: 'Tarefinhas de dezembro', nome: 'Começar', sub: 'Sorteado do banco do mês, sem repetir até sair tudo do mesmo ponto', paginas: POR.concat(MAT), mista: true, banco: true };
-  const tema = { nome: 'Tarefinhas de dezembro', icone: '⭐', sub: 'Português e Matemática, feitas em cima do que ele mais errou no mês', subs: [{ nome: '', ids: [mes.id] }] };
-  /* a mesma entrada aparece nas duas matérias; o relatório, a revisão e o "Montar tarefa" separam as questões pela matéria de cada uma */
-  MATERIAS.forEach(m => { if (m.id === 'mat' || m.id === 'por') { m.tarefas.push(mes); TEMAS[m.id].unshift(tema); } });
+  const mes = { id: 'dez26', familia: 'dez26', grupo: 'Tarefa do mês', nome: 'Começar', sub: 'Português e Matemática, em cima do que ele mais errou no mês', paginas: POR.concat(MAT), mista: true, banco: true, mes: true };
+  /* um banco só (Tulio, 20/12): cada questão do mês também mora na tarefa do assunto dela, e a Tarefa do mês fica na página principal */
+  const ONDE = { 'T e D': 'ptd', 'E ou I no fim': 'pei', 'C e G': 'pcg', 'M no fim': 'pmn', 'B e P': 'pbp', 'F e V': 'pfv', 'J e X': 'pjx', 'Achar o erro': 'perr',
+    '13 a 19 × 30 a 90': 'm3', '12, 20 e 21': 'm2', 'Soma na ordem certa': 'm1', 'Palavra para número': 'md', 'De 10 em 10': 'm10', 'Contar de 1 em 1': 'm1em1' };
+  const todas = MATERIAS.flatMap(m => m.tarefas), daTarefa = id => todas.find(t => t.id === id);
+  POR.concat(MAT).forEach(pg => { pg.mes = mes.id;
+    const id = pg.hab === 'Tipo de operação' ? (pg.op === '−' ? 's1' : 'm1') : ONDE[pg.hab], t = daTarefa(id);
+    if (t) t.paginas.push(pg); });
+  window.TAREFA_MES = mes;
 })();
