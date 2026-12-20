@@ -619,9 +619,11 @@
   /* ---------- telas ---------- */
   let S = null, limpa = () => {};
   let emInicio = false;
-  function tela(node) { emInicio = false; try { dica.classList.remove('on'); } catch (e) {} document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag,.saldo.fixo,.moeda-voa,.termo-box,.termo-fundo,.lj-ganhou,.lj-escolhe').forEach(x => x.remove()); document.body.classList.remove('com-saldo'); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node); }
+  function tela(node) { emInicio = false; try { dica.classList.remove('on'); } catch (e) {} document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag,.saldo.fixo,.moeda-voa,.termo-box,.termo-fundo,.lj-ganhou,.lj-escolhe').forEach(x => x.remove()); document.body.classList.remove('com-saldo'); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node);
+    if (!node.querySelector('.topo-volta')) { const v = [...node.querySelectorAll('button')].find(b => /^←\s+\S/.test(b.textContent.trim())); if (v) node.prepend(topoVolta(() => v.click())); } }
   /* botão voltar fixo no topo (álbum e área do adulto): não precisa rolar até o fim */
-  const topoVolta = fn => btn('‹', fn, 'icon topo-volta', 'Voltar');
+  /* voltar no topo (Tulio, 20/12): bolinha igual à do chevron, apontando para a esquerda; toda página com "← Voltar" ganha uma */
+  const topoVolta = fn => { const b = btn(`<span class="chev-esq" aria-hidden="true">${CHEV}</span>`, fn, 'icon topo-volta', 'Voltar'); b.setAttribute('aria-label', 'Voltar'); return b; };
   const paginaAdt = (...x) => { const w = pagina(...x); document.body.classList.add('adt'); return w; };
   function pagina(...x) { const s = el('div', 'scroll'), w = el('div', 'wrap'); w.append(...x.filter(Boolean)); s.appendChild(w); tela(s); return w; }
   function segura(label, fn) {
