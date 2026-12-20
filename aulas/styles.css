@@ -1603,8 +1603,8 @@ button.missao-sem{cursor:pointer;font:inherit;color:inherit}
 /* medalhas da missão da semana (Tulio, 20/12) */
 .missao-sem .ms-etq{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ms-medalhas{display:inline-flex;align-items:center;gap:2px;margin-left:auto}
-.ms-medalhas img{width:30px;height:30px;image-rendering:pixelated}
-.tm-medalhas{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;max-width:760px;margin:12px auto;background:#fff;border:3px solid #161616;border-radius:28px;padding:12px 16px;box-shadow:0 5px 0 #161616}
+.ms-medalhas img{width:36px;height:36px;image-rendering:pixelated}
+.tm-medalhas{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;box-sizing:border-box;max-width:1100px;margin:0 auto 16px;background:#fff;border:3px solid #161616;border-radius:20px;padding:12px 16px;box-shadow:0 5px 0 #161616}
 .tm-medalhas>b{font-size:20px;color:#6F2DF5}
 .tm-medalhas small{font-size:15px;color:#555;text-align:center}
 .tm-med-lista{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
