@@ -179,7 +179,7 @@ test('filtro por matéria na Avaliação: as matérias vêm dos dados', () => {
   Object.assign(m.RMA, { mes: '2026-12', sessoes: [sess], rodando: false, erro: '' }); m.RM.avAberta = true;
   const pl = { mes: '2026-12', fundamentos: ['T e D', 'Dezenas'] };
   let h = m.rmAvaliacaoHTML(pl); assert.match(h, /data-act="rm-av-mat" data-v="Português"/); assert.match(h, /data-v="Matemática"/);
-  m.RM.avMat = 'Português'; h = m.rmAvaliacaoHTML(pl); assert.match(h, /<span>T e D</); assert.doesNotMatch(h, /<span>Dezenas</); assert.doesNotMatch(h, /Conte: 14/);
+  m.RM.avMat = 'Português'; h = m.rmAvaliacaoHTML(pl); assert.match(h, />T e D</); assert.doesNotMatch(h, />Dezenas</); assert.doesNotMatch(h, /Conte: 14/);
   m.RM.avMat = ''; m.RM.avAberta = false;
 });
 
