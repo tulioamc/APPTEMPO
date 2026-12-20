@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Aulinhas</title>
+
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="figurinhas/figurinha.css">
+</head>
+<body>
+<div id="app"></div>
+<script>try{localStorage.clear();var q=location.search,n=/missao=2/.test(q)?230:120;localStorage.setItem("aulas.sessoes",JSON.stringify([{id:"teste-estrelas",tarefa:"teste",nome:"Teste",inicio:Date.now()-3600e3,updated:Date.now()-3600e3,pg:Array.from({length:n},function(){return{ok:1}}),paginas:[]}]));if(/missao=/.test(q))localStorage.setItem("aulas.loja",JSON.stringify({tipo:"loja",itens:[{id:"pipoca1",nome:"Pipoca no fim de semana",ic:"pipoca",preco:40,val:"sempre",quem:"todos",dono:"local",donoNome:"Tulio",upd:5,criado:5,promo:{preco:30,tipo:"semana",ate:Date.now()+3*864e5}}],missao:{nome:"Toy Story",meta:200,upd:1},updated:1}));if(/mochila=1/.test(q))localStorage.setItem("aulas.album",JSON.stringify({tipo:"album",v:2,tem:[],col:[],premios:[{id:"musica-1",item:"musica",nome:"Escutar música",ic:"loja/escutar-musica.webp",preco:30,em:Date.now()-7200e3}]}));var mm=q.match(/med=(\d)/);if(mm){var pr=[];for(var k=0;k<+mm[1];k++)pr.push({id:"missao-"+(Date.now()-(k+2)*7*864e5),item:"missao",nome:"Filme",ic:"loja/icones/ingresso.webp",preco:0,missao:1,em:Date.now()-(k+2)*7*864e5});localStorage.setItem("aulas.album",JSON.stringify({tipo:"album",v:2,tem:[],col:[],premios:pr,usados:pr.map(function(p){return{id:p.id,em:Date.now()}})}))}}catch(e){}</script>
+<script src="legado.js"></script>
+<script src="tasks.js"></script>
+<script src="mes.js"></script>
+<script src="mascotes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
