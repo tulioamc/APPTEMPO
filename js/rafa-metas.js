@@ -232,6 +232,22 @@ function rmPlanoHTML(pl) {
 const RM_TAREFA_HAB = { ptd: 'T e D', phq1: 'T e D', pbp: 'B e P', phq2: 'B e P', pcg: 'C e G', phq3: 'C e G', pfv: 'F e V', phq4: 'F e V', pjx: 'J e X', phq5: 'J e X',
   pei: 'E ou I no fim', perr: 'Achar o erro', m2: '12, 20 e 21', m3p1: '13 a 19 × 30 a 90', m3p2: '13 a 19 × 30 a 90', m10: 'De 10 em 10' };
 const RM_AV_MIN = 5;
+/* O que cada fundamento treina (dica ao passar o mouse no nome; V3.05.24). */
+const RM_FUND_DICA = {
+  'T e D': 'Completar ou escrever palavras com T e D sem trocar uma pela outra (ex.: TOMADA, PANDA)',
+  'E ou I no fim': 'Saber se a palavra termina com E ou com I (ex.: CHAVE, KIWI)',
+  'C e G': 'Completar ou escrever palavras com C e G sem trocar uma pela outra',
+  'M no fim': 'Lembrar do M no fim da palavra',
+  'Achar o erro': 'Ver várias palavras e tocar na que está escrita errada',
+  'B e P': 'Palavras com B e P sem trocar (manutenção)', 'F e V': 'Palavras com F e V sem trocar (manutenção)', 'J e X': 'Palavras com J e X sem trocar (manutenção)',
+  '13 a 19 × 30 a 90': 'Não confundir os números de 13 a 19 com as dezenas de 30 a 90 (ex.: 14 e 40, 17 e 70)',
+  '12, 20 e 21': 'Reconhecer, escrever e contar 12, 20 e 21 sem trocar um pelo outro',
+  'Escolher a conta': 'Ler um probleminha e decidir se a conta é de mais ou de menos (ex.: Sonic tinha 8 anéis e perdeu 3)',
+  'Soma na ordem certa': 'Armar a soma um número em cima do outro, unidade embaixo de unidade, e somar (ex.: 31 + 15)',
+  'Por extenso': 'Ler o número escrito em palavras e escrever em algarismos (ex.: Dezenove = 19), ou escolher o certo entre parecidos',
+  'De 10 em 10': 'Completar sequências que andam de 10 em 10 (ex.: 40, 50, __, 70)',
+  'Contar de 1 em 1': 'Completar sequências de 1 em 1, inclusive na virada da dezena (ex.: 59, 60, __)'
+};
 /* Matéria da questão: a que ela disser (materia) ou, como no Aulinhas, pelo tipo (letra, escrever, separar, cruzada e achar o erro são Português). */
 const RM_TIPOS_PT = ['letra', 'escreve', 'separa', 'cruzada', 'achaErro'];
 const rmMateriaQ = (pg) => pg.materia || (RM_TIPOS_PT.includes(pg.tipo) ? 'Português' : 'Matemática');
@@ -347,7 +363,7 @@ function rmAvaliacaoHTML(pl) {
   const seta = RM.avOrdem === 'pior' ? ' ↑' : RM.avOrdem === 'melhor' ? ' ↓' : '';
   const tipOrd = RM.avOrdem === 'pior' ? 'Ordenado da pior para a melhor nota. Clique para ver da melhor para a pior' : RM.avOrdem === 'melhor' ? 'Ordenado da melhor para a pior nota. Clique para voltar à ordem do plano' : 'Clique para ordenar da pior para a melhor nota';
   const cabF = `<div class="rm-av-l rm-av-f rm-av-cab small muted"><span>Fundamento</span><span>Respostas</span><button type="button" class="rm-av-ord" data-act="rm-av-ord" data-tip="${tipOrd}">Acerto${seta}</button><button type="button" class="rm-av-ord" data-act="rm-av-ord" data-tip="${tipOrd}">Nota${seta}</button></div>`;
-  const linhaF = (f) => { const a = av.hab[f]; return `<div class="rm-av-l rm-av-f"><span>${esc(f)}</span>${a ? `<span class="small muted mono" data-tip="Respostas neste mês">${a.n} resp.</span><span class="mono">${pct(a)}%</span>${rmPill(rmPctNota(pct(a)))}` : '<span></span><span></span><span class="small muted rm-av-sem">sem respostas ainda</span>'}</div>`; };
+  const linhaF = (f) => { const a = av.hab[f]; return `<div class="rm-av-l rm-av-f"><span${RM_FUND_DICA[f] ? ` data-tip="${esc(RM_FUND_DICA[f])}"` : ''}>${esc(f)}</span>${a ? `<span class="small muted mono" data-tip="Respostas neste mês">${a.n} resp.</span><span class="mono">${pct(a)}%</span>${rmPill(rmPctNota(pct(a)))}` : '<span></span><span></span><span class="small muted rm-av-sem">sem respostas ainda</span>'}</div>`; };
   const linhaQ = (x) => `<div class="rm-av-l rm-av-q"><span>${esc(x.nome)}${x.hab ? ` <span class="small muted">· ${esc(x.hab)}</span>` : ''}</span><span class="small muted mono" data-tip="Certas de primeira / respostas">${x.ok} de ${x.n}</span><span class="mono">${pct(x)}%</span></div>`;
   return `<div class="rm-av">${cab}
     ${filtroMat}
