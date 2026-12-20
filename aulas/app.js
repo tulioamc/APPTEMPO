@@ -1779,8 +1779,11 @@
   function detalheNota(N, extra) {
     const d = el('div', 'nota-det'), card = (rot, x) => `<div class="nota-card ${corNota(x.nota)}"><small>${rot}</small><b>${fmtNota(x.nota)}</b><span>${x.q ? `${x.q} ${x.q === 1 ? 'questão' : 'questões'}` : 'ainda não fez'}</span></div>`;
     d.innerHTML = `<div class="nota-cards">${card('Semana', N.semana)}${card('Mês', N.mes)}${card('Sempre', N.sempre)}</div>`;
-    if (N.pts.length > 1) { d.appendChild(el('div', 'nota-tit', 'Evolução da nota')); d.insertAdjacentHTML('beforeend', (innerWidth < 600 ? grafico(N.pts, 340, 170, true, true) : grafico(N.pts, 640, 200, true, true))); }
-    else d.appendChild(el('div', 'leg', N.pts.length ? 'O gráfico da evolução aparece depois da segunda vez.' : 'Ainda não tem nota: faça a tarefa para ver aqui.'));
+    /* gráfico por DIA (Tulio, 20/12): junta todas as questões do dia numa nota só, para uma questão errada sozinha não virar nota 0 */
+    const dias = {}; N.pts.forEach(x => { const k = new Date(x.d).toDateString(), y = dias[k] = dias[k] || { d: x.d, ok: 0, q: 0 }; y.ok += x.ok; y.q += x.q; if (x.d > y.d) y.d = x.d; });
+    const porDia = Object.values(dias);
+    if (porDia.length > 1) { d.appendChild(el('div', 'nota-tit', 'Evolução da nota (por dia)')); d.insertAdjacentHTML('beforeend', (innerWidth < 600 ? grafico(porDia, 340, 170, true, true) : grafico(porDia, 640, 200, true, true))); }
+    else d.appendChild(el('div', 'leg', porDia.length ? 'O gráfico da evolução aparece depois do segundo dia.' : 'Ainda não tem nota: faça a tarefa para ver aqui.'));
     d.appendChild(el('div', 'leg', extra || 'Conta as questões desta tarefa feitas aqui e na Tarefa do mês.'));
     return d;
   }
@@ -2264,7 +2267,7 @@
     if (pts.length > 1) g += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#121212" stroke-width="2"/>`;
     pts.forEach((p, j) => {
       const x = ss[j], cls = nota ? (x.ok / x.q >= .8 ? 'ok' : x.ok / x.q >= .5 ? 'meio' : 'no') : x.ok === x.q ? 'ok' : x.ok ? 'meio' : 'no';
-      g += `<g class="pt ${cls}" data-dica="${esc(nota ? `${dataH(x.d)} · nota ${fmtNota(10 * x.ok / x.q)} (${String(x.ok).replace('.', ',')} de ${x.q})` + (x.s ? ` · ${(tarefaS(x.s) || {}).nome || ''}` : '') : dicaSes(x))}"><circle cx="${p[0]}" cy="${p[1]}" r="${grande ? 14 : 9}" fill="transparent"/><circle class="v" cx="${p[0]}" cy="${p[1]}" r="${grande ? 5 : 3}"/></g>`;
+      g += `<g class="pt ${cls}" data-dica="${esc(nota ? `${dataC(x.d)} · nota ${fmtNota(10 * x.ok / x.q)} (${String(x.ok).replace('.', ',')} de ${x.q})` + (x.s ? ` · ${(tarefaS(x.s) || {}).nome || ''}` : '') : dicaSes(x))}"><circle cx="${p[0]}" cy="${p[1]}" r="${grande ? 14 : 9}" fill="transparent"/><circle class="v" cx="${p[0]}" cy="${p[1]}" r="${grande ? 5 : 3}"/></g>`;
       if (grande && (ss.length <= 8 || j % Math.ceil(ss.length / 8) === 0 || j === ss.length - 1)) g += `<text x="${p[0]}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#8A8A86">${dataC(x.d)}</text>`;
     });
     return g + '</svg>';
