@@ -652,7 +652,8 @@
       junta(el('div', 'menu-extras'), destaque, mochEl),
       /* Área do adulto e Modo calmo ficam embaixo, separados do resto (Tulio, 17/12) */
       junta(el('div', 'menu-baixo px'), segura(icMenu('adulto', 'ic-pq') + 'Área do adulto (segure)', adulto),
-        btn(icMenu('calmo', 'ic-pq') + (cfg.calmo ? 'Modo calmo: ligado' : 'Modo calmo: desligado'), () => { cfg.calmo = !cfg.calmo; salvaCfg(); inicio(); }, cfg.calmo ? 'on' : '', 'Menos animação e sem som nas comemorações')));
+        /* o botão do Modo calmo saiu da tela inicial (Tulio, 20/12); só aparece se o modo estiver ligado, para dar para desligar */
+        ...(cfg.calmo ? [btn(icMenu('calmo', 'ic-pq') + 'Modo calmo: ligado', () => { cfg.calmo = false; salvaCfg(); inicio(); }, 'on', 'Desligar o modo calmo')] : [])));
     poeSaldo(); emInicio = true;
     /* missão cumprida (Tulio, 19/12): uma vez por semana, festa do comandante e o ingresso vai para a mochila */
     const idM = 'missao-' + iniSemana();
