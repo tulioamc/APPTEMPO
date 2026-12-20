@@ -1884,7 +1884,7 @@
       saldoA.classList.add('recebe'); (vale === 2 ? (a, b, c, f) => voaDuas(b, f) : voaMoedas)(okB, saldoA, vale, () => { atualizaSaldo(saldoA); setTimeout(() => saldoA.classList.remove('recebe'), 500); });
       poeTermo(termo, S.seq, !!S.dobro && !combo);
       const segue = () => roboDesejo(() => abrePacotes(() => ir(i + 1)));
-      festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => { if (!combo) return segue(); wrap.querySelectorAll('.festa').forEach(f => f.remove()); termoCentro(termo, () => festaX2(wrap, segue)); }, (P.s || 0) > ELOGIO_SEG, !!S.dobro); };
+      festa(wrap, ['link', 'trace'].includes(pg.tipo) ? null : pg.tipo === 'seq' ? seqResp(pg) : resposta(pg), () => { if (!combo) return segue(); wrap.querySelectorAll('.festa').forEach(f => f.remove()); termoCentro(termo, () => festaX2(wrap, segue)); }, (P.s || 0) > ELOGIO_SEG, !!S.dobro && !combo); }; /* no acerto que liga o dobro, o Rafa normal aparece primeiro e só depois vem o vídeo da transformação */
     const errou = (e, v) => {
       const tinha = S.seq || 0, quente = !!S.dobro && !prova;
       P.erros = P.erros || []; P.erros.push({ e, v, t: Date.now() }); S.seq = 0; if (!prova) S.seqT = Date.now();
