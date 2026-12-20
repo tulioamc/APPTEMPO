@@ -13,7 +13,7 @@ const EXEMPLO = {
   relatorios: [{ id: 'r1', data: '2026-12-16', profissional: 'p1', tipo: 'reuniao', titulo: 'Reunião de teste', palavras_chave: ['soma', 'leitura'], resumo: 'Resumo.' }],
 };
 const setup = (dados) => {
-  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmJuntaPeriodos', 'rmSecoes', 'rmPoeNota', 'rmResponsaveis', 'rmPodeMudar', 'rmEnvolvidosHTML', 'rmProfPill', 'rmDocErroCurto', 'rmAvalia', 'RMA', 'rmAvaliacaoHTML'],
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmJuntaPeriodos', 'rmSecoes', 'rmPoeNota', 'rmResponsaveis', 'rmPodeMudar', 'rmEnvolvidosHTML', 'rmProfPill', 'rmDocErroCurto', 'rmAvalia', 'rmPontosDaQuestao', 'RMA', 'rmAvaliacaoHTML'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true;
   if (dados) m.db.setSetting('rafaMetas', JSON.parse(JSON.stringify(dados)));
@@ -191,4 +191,19 @@ test('ordenar em pílulas e listas de questões com chevron (fechadas)', () => {
   let h = m.rmAvaliacaoHTML(pl);
   assert.match(h, /data-act="rm-av-ord" data-v="pior"[^>]*>Mais errada primeiro/); assert.match(h, /data-act="rm-av-q" data-v="erra"/); assert.doesNotMatch(h, /Complete: PATO/);
   m.RM.avQ.erra = true; h = m.rmAvaliacaoHTML(pl); assert.match(h, /Complete: PATO/); m.RM.avQ.erra = false; m.RM.avAberta = false;
+});
+
+test('conta por lacuna e tentativa até ficar certa; trocas com direção', () => {
+  const m = setup(EXEMPLO);
+  // exemplo do Tulio: -OMA-E, TOMADE e depois TOMATE
+  const toma = { tipo: 'letra', palavra: 'TOMATE', falta: [0, 4], hab: 'T e D' };
+  assert.deepEqual(m.rmPontosDaQuestao(toma, 'T e D', { erros: [{ t: 1, v: 'TOMADE' }] }), [['T e D', true], ['T e D', false], ['T e D', true]]);
+  const pg = { tipo: 'letra', palavra: 'DIAMANTE', falta: [0, 6, 7], hab: 'T e D' };
+  assert.deepEqual(m.rmPontosDaQuestao(pg, 'T e D', { erros: [{ t: 1, v: 'DIAMANTI' }, { t: 2, v: 'DIAMANDI' }, { t: 3, v: 'DIAMANDE' }] }),
+    [['T e D', true], ['T e D', true], ['E ou I no fim', false], ['E ou I no fim', false], ['E ou I no fim', true]]);
+  assert.deepEqual(m.rmPontosDaQuestao({ tipo: 'letra', palavra: 'PATO', falta: 2 }, 'T e D', {}), [['T e D', true]]);
+  const sess = (pgx, erros) => ({ dados: { quem: 'rafael', inicio: Date.parse('2026-12-10T15:00:00Z'), paginas: [pgx], pg: [{ feito: 1, erros }] } });
+  const a = m.rmAvalia([sess(toma, [{ t: 1, v: 'TOMADE' }]), sess({ tipo: 'letra', palavra: 'DADO', falta: [0], hab: 'T e D' }, [{ t: 1, v: 'TADO' }])], '2026-12');
+  assert.deepEqual([a.hab['T e D'].n, a.hab['T e D'].ok], [5, 3]);
+  assert.deepEqual(a.trocas.map(t => `${t.esperado}>${t.escrito}:${t.n}`).sort(), ['D>T:1', 'T>D:1']);
 });

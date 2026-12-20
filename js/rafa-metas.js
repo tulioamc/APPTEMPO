@@ -18,7 +18,7 @@ const RM_GRUPOS = [['todas', 'Todas'], ['casa', 'Casa'], ['terapias', 'Terapias'
 const RM_TIPOS = { relatorio: 'Relatório', reuniao: 'Reunião', consulta: 'Consulta', conversa: 'Conversa', mensagem: 'Mensagem' };
 const RM_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const RM_FONTES = [0.9, 1, 1.1, 1.2, 1.3, 1.45, 1.6];
-const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', focoAba: 'mes', avAberta: false, avOrdem: '', avMat: '', avQ: { erra: false, acerta: false }, abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
+const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', focoAba: 'mes', avAberta: false, avOrdem: '', avMat: '', avQ: { erra: false, acerta: false, trocas: true }, abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
 try { const f = Number(localStorage.getItem('rmFonte')); if (RM_FONTES.includes(f)) RM.fonte = f; } catch (e) { /* sem localStorage */ }
 
 const rmDados = () => db.setting('rafaMetas', null);
@@ -240,8 +240,44 @@ function rmQuestaoNome(pg) {
   const it = (pg.itens || [])[0]; const det = pg.palavra || pg.q || (it && typeof it === 'object' ? it.q || '' : it != null ? (Array.isArray(it) ? it.join(', ') : String(it)) : '');
   return `${pg.t || 'Questão'}${det ? ': ' + det : ''}`;
 }
+/* Letra que falta → ponto que ela treina: T/D, B/P, C/G, F/V, J/X; E ou I e M na última letra. Senão, o ponto da questão. */
+function rmPontoDaLetra(palavra, pos, letra, h) {
+  const L = String(letra || '').toUpperCase(), fim = pos === String(palavra).length - 1;
+  if (fim && (L === 'E' || L === 'I')) return 'E ou I no fim';
+  if (fim && L === 'M') return 'M no fim';
+  const par = { T: 'T e D', D: 'T e D', B: 'B e P', P: 'B e P', C: 'C e G', G: 'C e G', F: 'F e V', V: 'F e V', J: 'J e X', X: 'J e X' }[L];
+  return par || h;
+}
+/* Lacunas de uma questão de completar letra, tentativa por tentativa (V3.05.23, regra do Tulio, 20/12):
+   cada lacuna conta em cada tentativa até ficar certa; depois de certa, não conta de novo.
+   Ex.: -OMA-E, ele escreve TOMADE (1 acerto no 1º T, 1 erro "T virou D" no 2º) e depois TOMATE (só o acerto do 2º T).
+   As tentativas erradas vêm de erros[].v (a palavra como ele escreveu); a última, que fechou a questão, é a certa. */
+function rmLacunasTentativas(pg, r) {
+  if (pg.tipo !== 'letra' || !pg.palavra) return null;
+  const palavra = String(pg.palavra).toUpperCase();
+  const fs = (Array.isArray(pg.falta) ? pg.falta : [pg.falta]).filter(x => x != null).map(Number);
+  if (!fs.length) return null;
+  const tent = (r.erros || []).slice().sort((a, b) => (a.t || 0) - (b.t || 0)).map(e => String(e.v || '').toUpperCase()).concat([palavra]);
+  const ev = [];
+  fs.forEach(pos => {
+    const L = palavra[pos];
+    for (const w of tent) {
+      const x = w[pos]; if (!x || x === '_' || x === '?') continue;   // lacuna em branco nesta tentativa: não conta
+      if (x === L) { ev.push({ pos, esperado: L, escrito: x, certo: true }); break; }
+      ev.push({ pos, esperado: L, escrito: x, certo: false });
+    }
+  });
+  return { palavra, ev };
+}
+/* [[ponto, acertou], ...] de uma questão feita. Completar letra: um item por lacuna e tentativa (rmLacunasTentativas);
+   as outras questões: um item, certo se acertou de primeira. */
+function rmPontosDaQuestao(pg, h, r) {
+  const certo = !(r.erros || []).length;
+  const lt = rmLacunasTentativas(pg, r); if (!lt) return [[h, certo]];
+  return lt.ev.map(e => [rmPontoDaLetra(lt.palavra, e.pos, e.esperado, h), e.certo]);
+}
 function rmAvalia(sessoes, mes) {
-  const hab = {}, q = {}, dias = {}; let tot = 0, ok = 0;
+  const hab = {}, q = {}, dias = {}, trocas = {}; let tot = 0, ok = 0;
   (sessoes || []).forEach(x => {
     const s = x && x.dados ? x.dados : x; if (!s || s.apagada || s.teste || s.quem !== 'rafael' || !Array.isArray(s.paginas) || !Array.isArray(s.pg)) return;
     const dia = s.inicio ? new Date(Number(s.inicio) - 3 * 3600e3).toISOString().slice(0, 10) : String(x.updated_at || '').slice(0, 10);
@@ -249,11 +285,17 @@ function rmAvalia(sessoes, mes) {
     if (mes && quando !== mes) return;
     s.paginas.forEach((pg, i) => {
       const r = s.pg[i]; if (!pg || !r || !r.feito) return;
-      const h = pg.hab || RM_TAREFA_HAB[s.tarefa] || ''; const certo = !(r.erros || []).length;
-      tot++; if (certo) ok++;
-      if (h) { const a = hab[h] = hab[h] || { n: 0, ok: 0 }; a.n++; if (certo) a.ok++; }
-      if (pg.hab) { const dd = (dias[pg.hab] = dias[pg.hab] || {})[dia] = (dias[pg.hab] || {})[dia] || { n: 0, ok: 0 }; dias[pg.hab][dia] = dd; dd.n++; if (certo) dd.ok++; }
-      const mat = rmMateriaQ(pg); if (h) (hab[h].mat = hab[h].mat || mat);
+      const h = pg.hab || RM_TAREFA_HAB[s.tarefa] || ''; const certo = !(r.erros || []).length; const mat = rmMateriaQ(pg);
+      /* Conta por ponto (V3.05.23, Tulio): palavra com várias letras faltando conta cada letra no seu ponto, pela primeira tentativa;
+         errou o T e acertou o D = 1 erro em T e D... por letra; acertar depois não soma acerto de novo. */
+      const pontos = rmPontosDaQuestao(pg, h, r);
+      const lt = rmLacunasTentativas(pg, r);   /* trocas com direção: "T virou D" é uma, "D virou T" é outra */
+      if (lt) lt.ev.filter(e => !e.certo).forEach(e => { const k = e.esperado + '>' + e.escrito; const t = trocas[k] = trocas[k] || { esperado: e.esperado, escrito: e.escrito, ponto: rmPontoDaLetra(lt.palavra, e.pos, e.esperado, h), mat, n: 0, ex: {} }; t.n++; t.ex[lt.palavra] = 1; });
+      pontos.forEach(([hp, c]) => {
+        tot++; if (c) ok++;
+        if (hp) { const a = hab[hp] = hab[hp] || { n: 0, ok: 0 }; a.n++; if (c) a.ok++; a.mat = a.mat || mat; }
+        if (pg.hab && hp) { const dh = dias[hp] = dias[hp] || {}; const dd = dh[dia] = dh[dia] || { n: 0, ok: 0 }; dd.n++; if (c) dd.ok++; }
+      });
       const k = JSON.stringify([pg.t, pg.tipo, pg.palavra, pg.q, pg.itens]); const b = q[k] = q[k] || { nome: rmQuestaoNome(pg), hab: h, mat, n: 0, ok: 0 }; b.n++; if (certo) b.ok++;
     });
   });
@@ -266,7 +308,7 @@ function rmAvalia(sessoes, mes) {
     const pu = u.ok / u.n, pa = ant.ok / ant.n; return pu < .8 && pu <= pa + .05 ? { nome, mat: (hab[nome] || {}).mat || '', pu, pa, dia: ks[ks.length - 1] } : null;
   }).filter(Boolean);
   const acompanhados = Object.values(dias).filter(ds => Object.keys(ds).length >= 2 && Object.values(ds).reduce((a, d) => a + d.n, 0) >= 6).length;
-  return { tot, ok, hab, parados, acompanhados, erra: qs.filter(x => x.ok < x.n).sort((a, b) => (b.n - b.ok) - (a.n - a.ok) || a.ok / a.n - b.ok / b.n).slice(0, 8),
+  return { tot, ok, hab, parados, acompanhados, trocas: Object.values(trocas).sort((a, b) => b.n - a.n || a.esperado.localeCompare(b.esperado)), erra: qs.filter(x => x.ok < x.n).sort((a, b) => (b.n - b.ok) - (a.n - a.ok) || a.ok / a.n - b.ok / b.n).slice(0, 8),
     acerta: qs.filter(x => x.n >= RM_AV_MIN && x.ok / x.n >= .9).sort((a, b) => b.ok / b.n - a.ok / a.n || b.n - a.n) };
 }
 const RMA = { mes: '', sessoes: null, rodando: false, erro: '' };
@@ -288,7 +330,7 @@ function rmAvaliacaoHTML(pl) {
   const pct = (a) => Math.round(a.ok / a.n * 100);
   const ab = RM.avAberta;
   const cab = `<button type="button" class="rm-av-h" data-act="rm-av" aria-expanded="${ab}" data-tip="${ab ? 'Fechar' : 'Abrir'} a avaliação do mês">${rmChev(ab)}<b>Avaliação</b><span class="muted">Média geral</span>
-    ${media == null ? `<span class="muted">${pronto ? (RMA.erro ? 'não consegui ler o Aulinhas' : 'sem respostas ainda') : 'lendo o Aulinhas…'}</span>` : `<span class="mono" data-tip="${av.ok} de ${av.tot} respostas certas de primeira">${media}%</span>${rmPill(rmPctNota(media))}`}</button>`;
+    ${media == null ? `<span class="muted">${pronto ? (RMA.erro ? 'não consegui ler o Aulinhas' : 'sem respostas ainda') : 'lendo o Aulinhas…'}</span>` : `<span class="mono" data-tip="${av.ok} de ${av.tot} respostas certas (lacunas contam por tentativa)">${media}%</span>${rmPill(rmPctNota(media))}`}</button>`;
   if (!ab) return `<div class="rm-av">${cab}</div>`;
   if (!pronto) return `<div class="rm-av">${cab}<div class="muted small">Lendo as respostas do Aulinhas…</div></div>`;
   if (RMA.erro) return `<div class="rm-av">${cab}<div class="muted small">Não consegui ler o Aulinhas: ${esc(RMA.erro)}</div></div>`;
@@ -312,9 +354,10 @@ function rmAvaliacaoHTML(pl) {
     <div class="rm-av-b"><span class="small muted">Nota atual em cada fundamento</span>
       <div class="seg rm-av-ordseg" role="tablist">${[['', 'Ordem do plano', 'Na ordem do plano do mês'], ['pior', 'Mais errada primeiro', 'Da pior para a melhor nota'], ['melhor', 'Mais acertada primeiro', 'Da melhor para a pior nota']].map(([v, n, t]) => `<button type="button" role="tab" class="${RM.avOrdem === v ? 'on' : ''}" aria-selected="${RM.avOrdem === v}" data-act="rm-av-ord" data-v="${v}" data-tip="${t}; quem ainda não tem respostas fica no fim">${n}</button>`).join('')}</div>${cabF}${funds.map(linhaF).join('')}</div>
     <div class="rm-av-b"><span class="small muted">Pontos que não melhoram</span>${av.parados.filter(x => daMat(x.mat || matF(x.nome))).length ? av.parados.filter(x => daMat(x.mat || matF(x.nome))).map(x => `<div class="rm-av-l rm-av-p"><span><b>${esc(x.nome)}</b> <span class="small muted">· vale repetir antes de passar para o próximo</span></span><span class="small muted mono" data-tip="Acerto nos dias anteriores">antes ${Math.round(x.pa * 100)}%</span><span class="mono" data-tip="Acerto no último dia">${Math.round(x.pu * 100)}%</span><span class="small muted mono">${esc(fmtDate(x.dia))}</span></div>`).join('') : `<span class="small muted">${av.acompanhados ? `Nenhum ponto parado. ${av.acompanhados} ${av.acompanhados === 1 ? 'ponto acompanhado' : 'pontos acompanhados'}.` : 'Ainda não dá para comparar: cada ponto precisa aparecer em 2 dias diferentes.'}</span>`}</div>
+    ${rmAvQHTML('trocas', 'Trocas de letras · o que ele escreveu no lugar da letra certa', av.trocas.filter(x => daMat(x.mat)), (x) => `<div class="rm-av-l rm-av-q"><span><b>${esc(x.esperado)} virou ${esc(x.escrito)}</b> <span class="small muted">· ${esc(x.ponto)} · ${esc(Object.keys(x.ex).slice(0, 4).join(', '))}${Object.keys(x.ex).length > 4 ? '…' : ''}</span></span><span class="small muted mono" data-tip="Vezes neste mês (cada lacuna em cada tentativa)">${x.n}×</span><span></span></div>`, 'Nenhuma troca de letra neste mês.')}
     ${rmAvQHTML('erra', 'Questões que ele mais erra · onde precisa de reforço', av.erra.filter(x => daMat(x.mat)), linhaQ, 'Nenhum erro registrado neste mês.')}
     ${rmAvQHTML('acerta', `Questões que mais acerta (90% a 100%, com ${RM_AV_MIN} respostas ou mais) · o que pode ir saindo do treino`, av.acerta.filter(x => daMat(x.mat)), linhaQ, `Ainda não tem questão com ${RM_AV_MIN} respostas ou mais neste mês.`)}
-    <span class="small faint">Faixas: Ótimo 90% ou mais · Bom 75% · Médio 60% · Precisa melhorar 40% · Bem ruim abaixo de 40%. Conta só as respostas do Rafa neste mês, certas de primeira.</span></div>`;
+    <span class="small faint">Faixas: Ótimo 90% ou mais · Bom 75% · Médio 60% · Precisa melhorar 40% · Bem ruim abaixo de 40%. Conta só as respostas do Rafa neste mês. Completar letra: cada lacuna conta em cada tentativa até ficar certa (depois de certa, não conta de novo); as outras questões contam certas de primeira.</span></div>`;
 }
 function rmResumoHTML(d) {
   const ms = d.metas || []; const pl = rmPlanoMes(); const cont = rmContagem(ms);

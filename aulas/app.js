@@ -2205,11 +2205,26 @@
   /* Aviso de ponto que não melhora (Tulio, 19/12): cada questão do banco do mês tem `hab` (o ponto que ela treina).
      Junta as respostas do Rafa por ponto e por dia; com 2 dias ou mais e 6 respostas ou mais, compara o último dia com os anteriores.
      Não melhora = último dia abaixo de 80% e sem subir mais de 5 pontos sobre a média dos dias anteriores. */
+  const PONTO_LETRA = { T: 'T e D', D: 'T e D', B: 'B e P', P: 'B e P', C: 'C e G', G: 'C e G', F: 'F e V', V: 'F e V', J: 'J e X', X: 'J e X' };
+  /* conta por lacuna (Tulio, 20/12): cada lacuna conta em cada tentativa até ficar certa; depois de certa, não conta de novo.
+     -OMA-E: TOMADE = acerto no 1º T e erro no 2º; depois TOMATE = só o acerto do 2º. A mesma regra das Metas de Rafa no Tempo. */
+  function porPonto(pg, p, r) {
+    const fs = pg.tipo === 'letra' && pg.palavra ? (Array.isArray(pg.falta) ? pg.falta : [pg.falta]).filter(x => x != null).map(Number) : [];
+    if (!fs.length) return [[pg.hab, r === 'ok']];
+    const palavra = String(pg.palavra).toUpperCase();
+    const tent = (p.erros || []).slice().sort((a, b) => (a.t || 0) - (b.t || 0)).map(e => String(e.v || '').toUpperCase()).concat([palavra]);
+    const out = [];
+    fs.forEach(pos => { const L = palavra[pos], fim = pos === palavra.length - 1;
+      const hp = fim && (L === 'E' || L === 'I') ? 'E ou I no fim' : fim && L === 'M' ? 'M no fim' : PONTO_LETRA[L] || pg.hab;
+      for (const w of tent) { const x = w[pos]; if (!x || x === '_' || x === '?') continue; out.push([hp, x === L]); if (x === L) break; } });
+    return out.length ? out : [[pg.hab, r === 'ok']];
+  }
   function pontosDoMes(lista) {
     const hab = {};
     lista.forEach(s => { if (s.teste) return; const t = tarefaS(s); if (!t) return; const dia = hojeDe(s.inicio);
       s.pg.forEach((p, i) => { const pg = t.paginas[i]; if (!pg || !pg.hab) return; const r = resultado(pg, p, s); if (!['ok', 'no', 'meio'].includes(r)) return;
-        const h = hab[pg.hab] = hab[pg.hab] || { nome: pg.hab, mat: materiaDe(pg), dias: {} }, d = h.dias[dia] = h.dias[dia] || { ok: 0, q: 0 }; d.q++; if (r === 'ok') d.ok++; }); });
+        /* conta por ponto (Tulio, 20/12): palavra com várias letras faltando conta cada letra no seu ponto, pela primeira tentativa */
+        porPonto(pg, p, r).forEach(([hp, c]) => { const h = hab[hp] = hab[hp] || { nome: hp, mat: materiaDe(pg), dias: {} }, d = h.dias[dia] = h.dias[dia] || { ok: 0, q: 0 }; d.q++; if (c) d.ok++; }); }); });
     return Object.values(hab).map(h => { const ds = Object.keys(h.dias).sort(), q = ds.reduce((a, d) => a + h.dias[d].q, 0);
       if (ds.length < 2 || q < 6) return Object.assign(h, { estado: 'pouco', q, nd: ds.length });
       const ult = h.dias[ds[ds.length - 1]], ant = ds.slice(0, -1).reduce((a, d) => ({ ok: a.ok + h.dias[d].ok, q: a.q + h.dias[d].q }), { ok: 0, q: 0 });
