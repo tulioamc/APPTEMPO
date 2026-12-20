@@ -1622,3 +1622,73 @@ button.missao-sem{cursor:pointer;font:inherit;color:inherit}
 /* missão e mochila embaixo das aulas (Tulio, 20/12), com a mesma largura da grade de aulas */
 .menu-extras{display:flex;flex-direction:column;gap:14px;width:100%;margin:22px auto 0}
 .menu-extras .missao-sem,.menu-extras .mochila-btn{margin:0 auto}
+/* Relatório inteligente da Área do adulto (Tulio, 20/12) */
+.rel-int{gap:18px}
+.rel-int h2{margin:0;font-size:22px}
+.rel-int h3{margin:0 0 4px;font-size:17px}
+.rel-resumo{font-size:16px;line-height:1.55;background:var(--surface-2);border-radius:20px;padding:14px 16px}
+.rel-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.rel-card{border:1px solid var(--line);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.rel-card .rel-tit{font-size:13px;color:var(--fg-2);display:flex;align-items:center;gap:6px}
+.rel-card>b{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.rel-card small{font-size:12px}
+
+
+.rel-cor{display:inline-block;width:10px;height:10px;border-radius:50%;aspect-ratio:1;flex-shrink:0}
+.nota-f{display:inline-flex;align-items:center;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.nota-f.na{background:#E6E6E3;color:var(--fg-2)}
+.rel-leg{display:flex;gap:16px;font-size:13px;margin:6px 0 2px}.rel-leg span{display:inline-flex;align-items:center;gap:6px}
+.graf-mes{width:100%;height:auto;display:block}
+.graf-mes .pt{cursor:pointer}
+.rel-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.rel-col{border:1px solid var(--line);border-radius:20px;padding:14px 16px}
+.rel-pts,.rel-erros,.rel-sug ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column}
+.rel-pts li{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+.rel-pn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px}
+.rel-pv{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rel-pv .mbar{flex:1;min-width:70px;max-width:160px}
+.rel-pv>b{font-size:15px;min-width:40px}
+.rel-erros li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.rel-en{display:flex;align-items:flex-start;gap:12px}
+.rel-en>b{font-size:20px;min-width:44px}
+.rel-en small{display:block;margin-top:2px}
+.rel-erros .tag.on{background:var(--v3-menta)}
+.rel-sug{background:var(--v3-manteiga);border-radius:20px;padding:14px 16px}
+.rel-sug li{padding:6px 0 6px 18px;position:relative;line-height:1.5;font-size:15px}
+.rel-sug li::before{content:'';position:absolute;left:2px;top:14px;width:6px;height:6px;border-radius:50%;background:var(--fg)}
+@media(max-width:700px){.rel-cols{grid-template-columns:1fr}.rel-erros li{flex-direction:column;align-items:flex-start}.rel-resumo{font-size:15px}}
+@media(max-width:600px){.rel-pv{gap:8px}.rel-pv .mbar{max-width:80px;min-width:50px}.rel-pv .nota-f{font-size:12px;padding:2px 10px}}
+/* Área do adulto em páginas: menu de cartões (Tulio, 20/12) */
+.mn-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.btn.mn-card{background:#fff!important;border-radius:28px;padding:18px 20px;min-height:92px;display:flex;align-items:center;justify-content:flex-start;gap:14px;text-align:left;width:100%}
+.btn.mn-card:hover{background:var(--surface-2)!important}
+.mn-ic{width:52px;height:52px;border-radius:50%;aspect-ratio:1;flex-shrink:0;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:26px}
+.mn-t{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.mn-t b{font-size:18px;font-weight:700}
+.mn-t small{font-size:13px;color:var(--fg-2);font-weight:500}
+.mn-card .chev{width:30px;height:30px;border-radius:50%;aspect-ratio:1;flex-shrink:0;background:var(--surface-2);display:flex;align-items:center;justify-content:center;transform:rotate(-90deg)}
+@media(max-width:600px){.mn-grade{grid-template-columns:1fr}.btn.mn-card{min-height:76px;padding:14px 16px}.mn-ic{width:44px;height:44px;font-size:22px}}
+/* seletor de período: Semana / Mês / 3 meses / Ano e ‹ › */
+.per-sel{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.per-nav{display:flex;align-items:center;gap:10px}
+.per-nav b{font-size:16px;min-width:0;text-align:center}
+.per-nav .btn.icon{width:40px;height:40px;background:#fff!important;font-size:20px}
+.per-nav .btn.icon.desl{opacity:.35;cursor:default}
+@media(max-width:600px){.per-sel{flex-direction:column;align-items:stretch}.per-nav{justify-content:space-between}}
+/* mapa dos números 0 a 99 */
+.mapa-n{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;max-width:560px}
+.mapa-c{aspect-ratio:1;border-radius:12px;border:none;font:inherit;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;background:#fff;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;padding:0;color:var(--fg)}
+.mapa-c.pouco{box-shadow:inset 0 0 0 2px #B9B9B4;background:#fff}
+.mapa-c.vazio{background:var(--surface-2);box-shadow:none;color:#B9B9B4;cursor:default;font-weight:500}
+.mapa-l{display:inline-block;width:14px;height:14px;border-radius:4px;flex-shrink:0}
+.mapa-l.pouco{background:#fff;box-shadow:inset 0 0 0 2px #B9B9B4}.mapa-l.vazio{background:var(--surface-2)}
+.rel-leg{flex-wrap:wrap}
+@media(max-width:600px){.mapa-n{gap:4px}.mapa-c{font-size:12px;border-radius:8px}}
+/* constância: calendário */
+.cal-c{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:620px;width:100%;margin:0 auto}
+.cal-dw{font-size:12px;color:var(--fg-3);text-align:center}
+.cal-d{aspect-ratio:1;border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-variant-numeric:tabular-nums}
+.cal-d b{font-size:15px}.cal-d small{font-size:11px;font-weight:600}
+.cal-d.hoje{box-shadow:inset 0 0 0 2px var(--fg)}
+.cal-d.futuro{opacity:.45}
+@media(max-width:600px){.cal-c{gap:4px}.cal-d{border-radius:8px}.cal-d b{font-size:13px}.cal-d small{font-size:9px}}

@@ -2222,29 +2222,8 @@
       for (const w of tent) { const x = w[pos]; if (!x || x === '_' || x === '?') continue; out.push([hp, x === L]); if (x === L) break; } });
     return out.length ? out : [[pg.hab, r === 'ok']];
   }
-  function pontosDoMes(lista) {
-    const hab = {};
-    lista.forEach(s => { if (s.teste) return; const t = tarefaS(s); if (!t) return; const dia = hojeDe(s.inicio);
-      s.pg.forEach((p, i) => { const pg = t.paginas[i]; if (!pg || !pg.hab) return; const r = resultado(pg, p, s); if (!['ok', 'no', 'meio'].includes(r)) return;
-        /* conta por ponto (Tulio, 20/12): palavra com várias letras faltando conta cada letra no seu ponto, pela primeira tentativa */
-        porPonto(pg, p, r).forEach(([hp, c]) => { const h = hab[hp] = hab[hp] || { nome: hp, mat: materiaDe(pg), dias: {} }, d = h.dias[dia] = h.dias[dia] || { ok: 0, q: 0 }; d.q++; if (c) d.ok++; }); }); });
-    return Object.values(hab).map(h => { const ds = Object.keys(h.dias).sort(), q = ds.reduce((a, d) => a + h.dias[d].q, 0);
-      if (ds.length < 2 || q < 6) return Object.assign(h, { estado: 'pouco', q, nd: ds.length });
-      const ult = h.dias[ds[ds.length - 1]], ant = ds.slice(0, -1).reduce((a, d) => ({ ok: a.ok + h.dias[d].ok, q: a.q + h.dias[d].q }), { ok: 0, q: 0 });
-      const pu = ult.ok / ult.q, pa = ant.ok / ant.q;
-      return Object.assign(h, { estado: pu < .8 && pu <= pa + .05 ? 'parado' : pu >= .8 ? 'bom' : 'subindo', q, nd: ds.length, pu, pa, ultDia: ds[ds.length - 1] }); });
-  }
+  /* "Pontos que não melhoram" virou a marca ⚠️ não melhora dentro de "Pedem atenção" no relatório do mês (Tulio, 20/12) */
   const hojeDe = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  function painelParados(lista) {
-    const ps = pontosDoMes(lista);
-    const par = ps.filter(p => p.estado === 'parado'), acomp = ps.filter(p => p.estado !== 'pouco');
-    const P = x => Math.round(x * 100) + '%';
-    const linhas = par.map(p => `<li><b>${esc(p.nome)}</b> (${p.mat === 'PORTUGUÊS' ? 'Português' : 'Matemática'}): ${P(p.pa)} antes, ${P(p.pu)} no dia ${dataC(p.ultDia + 'T12:00')}. Vale repetir este ponto com ele antes de passar para o próximo.</li>`).join('');
-    const corpo = par.length ? el('ul', 'parados', linhas) : el('div', 'q menor', acomp.length ? `Nenhum ponto parado. ${acomp.length} ${acomp.length === 1 ? 'ponto acompanhado' : 'pontos acompanhados'}.` : 'Ainda não dá para comparar: cada ponto precisa aparecer em 2 dias diferentes.');
-    const p = secao('g-parados', (par.length ? '⚠️ ' : '') + 'Pontos que não melhoram' + (par.length ? ` (${par.length})` : ''), 'Compara o último dia de cada ponto das Tarefinhas do mês com os dias anteriores. Avisa quando ficou abaixo de 80% e não subiu.', corpo);
-    if (par.length) p.classList.add('alerta');
-    return p;
-  }
   let filtroNum = 'todos';
   function painelAnalise(an, titulo, pref) {
     const box = el('div', 'analise'), k = pref || (titulo ? 'r-' : 'g-');
@@ -2259,7 +2238,7 @@
       const filtro = el('div', 'seg filtro');
       [['todos', 'Todos'], ['erros', 'Só com erros'], ['acertos', 'Só acertos']].forEach(([v, l]) => filtro.appendChild(btn(l, () => { filtroNum = v; const novo = painelAnalise(an, titulo, pref); box.replaceWith(novo); }, filtroNum === v ? 'on' : '', v === 'erros' ? 'Números em que ele errou alguma vez' : v === 'acertos' ? 'Números em que ele nunca errou' : 'Todos os números')));
       const tab = el('div', 'tabela', nums.length ? `<table><tr><th>Número</th><th class="r">Acertos</th><th>Evolução</th><th>Confunde com</th><th class="r">Tempo</th><th></th></tr>${nums.map(n => { const x = an.nums[n], tr = trocasDe(n); return `<tr class="lin-num" data-n="${n}"><td class="n"><button type="button" class="btn-num" data-n="${n}" data-tip="Ver o ${n} em detalhe">${cor(n)}</button></td><td class="r num" data-tip="${x.ok} certas de primeira em ${x.ok + x.no} questões">${x.ok}/${x.ok + x.no} · ${pct(x.ok, x.ok + x.no)}</td><td>${linhaEvol(x.ses)}</td><td>${tr.length ? '<div class="pilulas">' + tr.slice(0, 3).map(z => `<span class="tag" data-tip="Era ${n}, escreveu ${esc(nomeV(z.v) || 'em branco')} · ${z.n} ${z.n > 1 ? 'vezes' : 'vez'}${z.ult ? ' · última ' + dataH(z.ult) : ''}">${/^\d+$/.test(String(z.v)) ? cor(z.v) : esc(nomeV(z.v) || 'em branco')}${z.n > 1 ? ` <b class="vezes">(x${z.n})</b>` : ''}</span>`).join('') + '</div>' : '<span class="leg">—</span>'}</td><td class="r num" data-tip="Tempo médio por questão com o ${n}">${tempo(x.tempo / (x.ok + x.no))}</td><td class="r"><button type="button" class="btn sm btn-det" data-tip="Ver o ${n} em detalhe: gráfico maior e questões">Detalhes ›</button></td></tr>`; }).join('')}</table>` : '<div class="leg">Nenhum número neste filtro.</div>');
-      tab.querySelectorAll('tr.lin-num').forEach(tr => tr.onclick = () => detalheNumero(Number(tr.dataset.n), an, titulo ? null : adulto));
+      tab.querySelectorAll('tr.lin-num').forEach(tr => tr.onclick = () => detalheNumero(Number(tr.dataset.n), an, titulo ? null : voltaAdt));
       box.appendChild(secao(k + 'nums', 'Por número', 'Quanto acerta cada número, a evolução registro a registro e com o que ele confunde. Toque na linha ou em "Detalhes" para ver o número em detalhe.', filtro, tab));
     }
     return box;
@@ -2268,7 +2247,7 @@
   function detalheNumero(n, an, voltar, filtro) {
     filtro = filtro || 'erros';
     const GW = Math.max(300, Math.min(640, innerWidth - 90));
-    const x = an.nums[n], volta = voltar || (sessaoAberta ? () => relatorio(sessaoAberta) : adulto);
+    const x = an.nums[n], volta = voltar || (sessaoAberta ? () => relatorio(sessaoAberta) : voltaAdt);
     const regs = Object.values(x.ses).sort((a, b) => b.d - a.d);
     const tab = el('div', 'tabela', `<table><tr><th>Data e hora</th><th>Tarefa</th><th class="r">Acertos</th><th class="r">Erros</th><th class="r">Tempo</th></tr>${regs.map(r => `<tr><td class="num">${dataH(r.d)}</td><td>${esc((tarefaS(r.s) || {}).nome || '')}</td><td class="r ok num">✓ ${r.ok}</td><td class="r no num">✗ ${r.q - r.ok}</td><td class="r num">${tempo(r.tempo / r.q)}</td></tr>`).join('')}</table>`);
     const qs = x.qs.filter(q => filtro === 'todas' || q.r !== 'ok').sort((a, b) => b.s.inicio - a.s.inicio);
@@ -2506,25 +2485,239 @@
     };
     carrega(); return sec;
   }
+  /* ---------- Relatório inteligente (Tulio, 20/12) ----------
+     Resumo que se entende em um minuto: nota pelas faixas das Metas de Rafa no Tempo (90/75/60/40), comparação com o período
+     anterior, evolução, pontos fortes e pontos que pedem atenção, erros que se repetem (e se ainda acontecem) e sugestões.
+     Períodos: semana, mês, 3 meses e ano, com ‹ › para ver os anteriores. */
+  const NOTAS_F = [[90, 'Ótimo', '#77DB89', '#121212'], [75, 'Bom', '#CDEFD4', '#121212'], [60, 'Médio', '#FBE7A6', '#121212'], [40, 'Precisa melhorar', '#FFE2DE', '#121212'], [0, 'Bem ruim', '#E5484D', '#fff']];
+  const NOTA_MIN = 10, PONTO_MIN = 5; // menos que isso = Não avaliado
+  const faixa = (ok, q, min) => q >= (min || NOTA_MIN) ? NOTAS_F.find(f => ok / q * 100 >= f[0]) : null;
+  const pilNota = (ok, q, min) => { const f = faixa(ok, q, min); return f ? `<span class="nota-f" style="background:${f[2]};color:${f[3]}" data-tip="${f[1]}: ${f[0] ? f[0] + '% de acerto ou mais' : 'abaixo de 40%'}">${f[1]}</span>` : `<span class="nota-f na" data-tip="Precisa de pelo menos ${min || NOTA_MIN} respostas no período">Não avaliado</span>`; };
+  /* ponto (fundamento) de cada questão: o da questão (hab), o da tarefa ou, nas tarefas antigas, o número que ela treina ou o tipo */
+  const TAREFA_HAB = { ptd: 'T e D', phq1: 'T e D', pbp: 'B e P', phq2: 'B e P', pcg: 'C e G', phq3: 'C e G', pfv: 'F e V', phq4: 'F e V', pjx: 'J e X', phq5: 'J e X', pei: 'E ou I no fim', perr: 'Achar o erro', m2: '12, 20 e 21', m3p1: '13 a 19 × 30 a 90', m3p2: '13 a 19 × 30 a 90', m10: 'De 10 em 10' };
+  const FUND_DICA = {
+    'T e D': 'palavras com T e D sem trocar uma pela outra (ex.: TOMADA, PANDA)', 'E ou I no fim': 'saber se a palavra termina com E ou com I (ex.: CHAVE, KIWI)',
+    'C e G': 'palavras com C e G sem trocar uma pela outra', 'M no fim': 'lembrar do M no fim da palavra', 'Achar o erro': 'ver várias palavras e tocar na que está escrita errada',
+    'B e P': 'palavras com B e P sem trocar uma pela outra', 'F e V': 'palavras com F e V sem trocar uma pela outra', 'J e X': 'palavras com J e X sem trocar uma pela outra',
+    '12, 20 e 21': 'não confundir 12, 20 e 21 (nome e ordem dos algarismos)', '13 a 19 × 30 a 90': 'não confundir 13 com 30, 14 com 40 ... 19 com 90',
+    'Tipo de operação': 'ler o problema e escolher se a conta é de mais ou de menos', 'Palavra para número': 'ler o número escrito em palavras e escrever em algarismos (ex.: Dezenove = 19)',
+    'Soma na ordem certa': 'resolver a conta casa por casa e escrever o resultado na ordem certa (46, e não 64)', 'De 10 em 10': 'completar sequências de 10 em 10 (ex.: 40, 50, __, 70)',
+    'Contar de 1 em 1': 'completar sequências de 1 em 1, inclusive na virada da dezena (ex.: 59, 60, __)',
+    'Problemas (montar a conta)': 'ler o problema, montar a conta com os números e o sinal certos e depois resolver' };
+  function pontoDe(pg, s) {
+    if (pg.hab) return HAB_NOVO[pg.hab] || pg.hab;
+    if (TAREFA_HAB[s.tarefa]) return TAREFA_HAB[s.tarefa];
+    let n = null; try { n = alvo(pg); } catch (e) {}
+    n = Number(n); if ([12, 20, 21].includes(n)) return '12, 20 e 21';
+    if ((n > 12 && n < 20) || (n >= 30 && n < 100 && n % 10 === 0)) return '13 a 19 × 30 a 90';
+    const ty = tipoDe(pg); return /^Somas/.test(ty) ? 'Somas' : ty === 'Problemas' ? 'Problemas (montar a conta)' : ty;
+  }
+  const MATN = { mat: 'Matemática', por: 'Português', cal: 'Caligrafia' }, MATC = { mat: '#2A62C9', por: '#D9822B' };
+  /* matéria de cada questão: Caligrafia (tema Caligrafia, traçados antigos e qualquer traçado), Português ou Matemática */
+  let CALI_IDS = null;
+  const caliIds = () => CALI_IDS || (CALI_IDS = (() => { const tc = ((window.TEMAS || {}).mat || []).find(x => x.nome === 'Caligrafia'); return new Set([...(tc ? tc.subs.flatMap(x => x.ids) : []), 'mattr', 'mattr2']); })());
+  const matDe = (pg, s) => !pg ? '' : caliIds().has(s.tarefa) || pg.tipo === 'trace' ? 'cal' : PT.includes(pg.tipo) ? 'por' : 'mat';
+  /* períodos */
+  const PERIODOS = [['semana', 'Semana'], ['mes', 'Mês'], ['tri', '3 meses'], ['ano', 'Ano']];
+  const mesN = (d, ano) => d.toLocaleDateString('pt-BR', { month: 'long' }) + (ano ? ' de ' + d.getFullYear() : '');
+  function periodo(tipo, ref) {
+    const d = new Date(ref); d.setHours(12, 0, 0, 0); let ini, fim, nome, ant, antEm, em;
+    if (tipo === 'semana') { ini = new Date(d); ini.setDate(d.getDate() - (d.getDay() + 6) % 7); ini.setHours(0, 0, 0, 0); fim = new Date(ini); fim.setDate(ini.getDate() + 7); const ult = new Date(fim - 864e5); nome = `semana de ${dataC(ini)} a ${dataC(ult)}`; ant = 'a semana anterior'; antEm = 'na semana anterior'; em = 'na'; }
+    else if (tipo === 'mes') { ini = new Date(d.getFullYear(), d.getMonth(), 1); fim = new Date(d.getFullYear(), d.getMonth() + 1, 1); nome = mesN(ini, 1); ant = mesN(new Date(d.getFullYear(), d.getMonth() - 1, 1)); antEm = 'em ' + ant; em = 'em'; }
+    else if (tipo === 'tri') { ini = new Date(d.getFullYear(), d.getMonth() - 2, 1); fim = new Date(d.getFullYear(), d.getMonth() + 1, 1); nome = `${mesN(ini, ini.getFullYear() !== d.getFullYear())} a ${mesN(d, 1)}`; ant = 'os 3 meses anteriores'; antEm = 'nos 3 meses anteriores'; em = 'de'; }
+    else { ini = new Date(d.getFullYear(), 0, 1); fim = new Date(d.getFullYear() + 1, 0, 1); nome = String(d.getFullYear()); ant = 'o ano anterior'; antEm = 'no ano anterior'; em = 'em'; }
+    return { tipo, ini: +ini, fim: +fim, nome, antNome: ant, antEm, em, ref: +d };
+  }
+  const perAnt = P => periodo(P.tipo, P.ini - 864e5), perProx = P => periodo(P.tipo, P.fim + 864e5 / 2);
+  /* chave do gráfico: dia (semana e mês), semana (3 meses) ou mês (ano) */
+  const chaveG = (tipo, ms) => { if (tipo === 'ano') return hojeDe(ms).slice(0, 7); if (tipo === 'tri') { const d = new Date(ms); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return hojeDe(+d); } return hojeDe(ms); };
+  const rotG = (tipo, k) => tipo === 'ano' ? new Date(k + '-15T12:00').toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') : dataC(k + 'T12:00');
+  /* junta as respostas do período: matérias, gráfico, dias, pontos, erros, horas e posição na atividade (cansaço) */
+  function coleta(lista, P, mats) {
+    const M = { P, mats: {}, g: {}, dd: {}, pontos: {}, erros: [], horas: {}, pos: {}, tam: {}, ses: 0, pend: 0, seg: 0, segS: {} };
+    lista.forEach(s => { if (s.teste || s.inicio < P.ini || s.inicio >= P.fim) return; const t = tarefaS(s); if (!t) return;
+      const dia = hojeDe(s.inicio), H = new Date(s.inicio).getHours(), kg = chaveG(P.tipo, s.inicio); let conta1 = false, k = 0;
+      s.pg.forEach((p, i) => { const pg = t.paginas[i], m = matDe(pg, s); if (!mats.includes(m)) return; const r = resultado(pg, p, s); if (r === 'pend') M.pend++; if (!['ok', 'no', 'meio'].includes(r)) return;
+        conta1 = true; const ok = r === 'ok', soma = (o, c) => { o.q++; if (c) o.ok++; return o; };
+        M.seg += p.s || 0; M.segS[dia] = (M.segS[dia] || 0) + (p.s || 0);
+        soma(M.mats[m] = M.mats[m] || { ok: 0, q: 0 }, ok);
+        const g = M.g[kg] = M.g[kg] || {}; soma(g[m] = g[m] || { ok: 0, q: 0 }, ok);
+        const d = M.dd[dia] = M.dd[dia] || {}; soma(d[m] = d[m] || { ok: 0, q: 0 }, ok);
+        soma(M.horas[H] = M.horas[H] || { ok: 0, q: 0 }, ok);
+        const b = Math.min(3, Math.floor(k / 10)); k++; const pb = soma(M.pos[b] = M.pos[b] || { ok: 0, q: 0, seg: 0 }, ok); pb.seg += p.s || 0;
+        if (s.tam) soma(M.tam[s.tam] = M.tam[s.tam] || { ok: 0, q: 0 }, ok);
+        if (m !== 'cal') porPonto0(Object.assign({}, pg, { hab: pontoDe(pg, s) }), p, r).forEach(([h, c]) => { h = HAB_NOVO[h] || h; const x = soma(M.pontos[h] = M.pontos[h] || { nome: h, m, ok: 0, q: 0, dias: {} }, c); soma(x.dias[dia] = x.dias[dia] || { ok: 0, q: 0 }, c); });
+        (p.erros || []).forEach(e => { if (m === 'cal' || invertidaOk(pg, s, e.v)) return; const kk = padrao(e.e, e.v, pg); if (kk === 'Outro') return;
+          M.erros.push({ k: kk, m, dia, ex: e.e === 'montar a conta' ? nomeV(e.v) : `${e.e} → ${nomeV(e.v) || 'em branco'}` }); });
+      });
+      if (conta1) M.ses++;
+    });
+    /* cada ponto: tendência (último dia contra os anteriores) e "não melhora" (≥ 6 respostas, último dia abaixo de 80% e sem subir 5 pontos) */
+    Object.values(M.pontos).forEach(x => { const ds = Object.keys(x.dias).sort(); x.nd = ds.length; x.ult = ds[ds.length - 1]; if (ds.length < 2) return;
+      const u = x.dias[x.ult], a = ds.slice(0, -1).reduce((o, d) => ({ ok: o.ok + x.dias[d].ok, q: o.q + x.dias[d].q }), { ok: 0, q: 0 });
+      x.pu = u.ok / u.q; x.pa = a.ok / a.q; x.dif = Math.round((x.pu - x.pa) * 100); x.parado = x.q >= 6 && x.pu < .8 && x.pu <= x.pa + .05; });
+    M.tot = Object.values(M.mats).reduce((o, x) => ({ ok: o.ok + x.ok, q: o.q + x.q }), { ok: 0, q: 0 });
+    return M;
+  }
+  const tendPonto = x => x.nd < 2 ? '<span class="igual" data-tip="Só apareceu em um dia: ainda não dá para ver se melhora">1 dia</span>'
+    : `<span class="${x.dif > 4 ? 'sobe' : x.dif < -4 ? 'desce' : 'igual'}" data-tip="Último dia (${dataC(x.ult + 'T12:00')}): ${Math.round(x.pu * 100)}%. Dias anteriores: ${Math.round(x.pa * 100)}%.">${x.dif > 4 ? '▲ ' + x.dif : x.dif < -4 ? '▼ ' + (-x.dif) : '= estável'}</span>`;
+  /* gráfico: % de acerto por dia (ou semana, ou mês), uma linha por matéria, com as faixas das notas ao fundo */
+  function graficoPer(M) {
+    const ks = Object.keys(M.g).sort(), tem = ['mat', 'por', 'cal'].filter(m => ks.some(d => M.g[d][m])), mats = tem.length === 1 ? tem : tem.filter(m => MATC[m]), corM = m => MATC[m] || '#121212'; if (!ks.length || !mats.length) return '';
+    const vals = ks.flatMap(d => mats.filter(m => M.g[d][m]).map(m => M.g[d][m].ok / M.g[d][m].q)), y0 = Math.max(0, Math.min(.4, Math.floor((Math.min(...vals) - .05) * 10) / 10));
+    const cel = innerWidth < 600, w = cel ? 380 : 720, h = cel ? 220 : 240, esq = 40, dir = mats.length > 1 ? (cel ? 86 : 110) : 30, top = 12, base = h - 30, X = j => ks.length > 1 ? esq + j * (w - esq - dir) / (ks.length - 1) : esq + (w - esq - dir) / 2, Y = v => base - (v - y0) / (1 - y0) * (base - top);
+    let g = `<svg class="graf-mes" viewBox="0 0 ${w} ${h}" role="img" aria-label="Acerto ao longo do período">`;
+    NOTAS_F.slice(0, 4).forEach(f => { const y = Y(f[0] / 100); g += `<line x1="${esq}" x2="${w - dir + 14}" y1="${y}" y2="${y}" stroke="#E9E9E5" stroke-dasharray="${f[0] === 75 ? '' : '3 4'}"/><text x="${esq - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="#8A8A86">${f[0]}%</text>`; });
+    g += `<line x1="${esq}" x2="${w - dir + 14}" y1="${base}" y2="${base}" stroke="#D5D5D0"/>` + (y0 < .4 ? `<text x="${esq - 6}" y="${base + 4}" text-anchor="end" font-size="11" fill="#8A8A86">${Math.round(y0 * 100)}%</text>` : '');
+    const passo = Math.ceil(ks.length / (cel ? 6 : 10)); ks.forEach((d, j) => { if (j % passo === 0 || j === ks.length - 1) g += `<text x="${X(j)}" y="${h - 10}" text-anchor="middle" font-size="11" fill="#8A8A86">${rotG(M.P.tipo, d)}</text>`; });
+    const quando = d => M.P.tipo === 'ano' ? rotG('ano', d) : M.P.tipo === 'tri' ? 'semana de ' + dataC(d + 'T12:00') : dataC(d + 'T12:00'), fim = [];
+    mats.forEach(m => { const pts = ks.map((d, j) => M.g[d][m] ? [X(j), Y(M.g[d][m].ok / M.g[d][m].q), d, M.g[d][m]] : null).filter(Boolean);
+      if (pts.length > 1) g += `<polyline points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}" fill="none" stroke="${corM(m)}" stroke-width="2" stroke-linejoin="round"/>`;
+      pts.forEach(p => { g += `<g class="pt" data-dica="${esc(`${MATN[m]} · ${quando(p[2])}: ${p[3].ok} de ${p[3].q} certas de primeira (${Math.round(p[3].ok / p[3].q * 100)}%)`)}"><circle cx="${p[0]}" cy="${p[1]}" r="12" fill="transparent"/><circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${corM(m)}" stroke="#fff" stroke-width="2"/></g>`; });
+      const u = pts[pts.length - 1]; fim.push({ m, y: u[1] }); });
+    if (mats.length > 1) { fim.sort((a, b) => a.y - b.y); for (let i = 1; i < fim.length; i++) if (fim[i].y - fim[i - 1].y < 16) fim[i].y = fim[i - 1].y + 16;
+      fim.forEach(f => { g += `<text x="${w - dir + 20}" y="${f.y + 4}" font-size="12" font-weight="600" fill="#121212">${MATN[f.m]}</text>`; }); }
+    return g + '</svg>';
+  }
+  /* seletor de período: Semana / Mês / 3 meses / Ano e ‹ › para andar */
+  let perTipo = 'mes', perRef = null;
+  function seletorPer(P, redesenha) {
+    const box = el('div', 'per-sel'), seg = el('div', 'seg filtro');
+    PERIODOS.forEach(([v, l]) => seg.appendChild(btn(l, () => { perTipo = v; redesenha(); }, P.tipo === v ? 'on' : '', 'Ver por ' + l.toLowerCase())));
+    const nav = el('div', 'per-nav');
+    const futuro = P.fim > Date.now();
+    nav.append(btn('‹', () => { perRef = perAnt(P).ref; redesenha(); }, 'icon', 'Período anterior'), el('b', '', P.nome.replace(/^./, c => c.toUpperCase())), btn('›', () => { if (futuro) return; perRef = perProx(P).ref; redesenha(); }, 'icon' + (futuro ? ' desl' : ''), futuro ? 'Este é o período atual' : 'Próximo período'));
+    box.append(seg, nav); return box;
+  }
+  /* período atual: o escolhido, ou o que tem a atividade mais recente */
+  const perAtual = (lista, mats) => { if (perRef == null) { const ult = lista.find(s => !s.teste && tarefaS(s) && s.pg.some((p, i) => mats.includes(matDe(tarefaS(s).paginas[i], s)))); perRef = ult ? ult.inicio : Date.now(); } return periodo(perTipo, perRef); };
+  /* o painel: resumo, cartões, gráfico, pontos, erros e sugestões */
+  function painelInteligente(lista, P, mats) {
+    const M = coleta(lista, P, mats), A = coleta(lista, perAnt(P), mats), Pc = x => Math.round(x * 100) + '%', pc = x => x.ok / x.q, so1 = mats.length === 1, mat1 = mats[0];
+    const box = el('div', 'panel rel-int');
+    if (!M.tot.q) { box.append(el('h2', '', '📊 Como o Rafa está'), el('div', 'rel-resumo', `Nenhuma resposta ${so1 ? 'de ' + MATN[mat1] + ' ' : ''}${P.em} ${esc(P.nome)}. Use ‹ para ver o período anterior.`)); return box; }
+    const delta = (x, a) => { if (!a || a.q < NOTA_MIN) return A.tot.q ? `<small class="leg">${esc(P.antNome.replace(/^./, c => c.toUpperCase()))}: poucas respostas</small>` : ''; const d = Math.round((pc(x) - pc(a)) * 100); return `<small class="${d > 4 ? 'sobe' : d < -4 ? 'desce' : 'igual'}" data-tip="${esc(P.antNome)}: ${Pc(pc(a))}">${d > 4 ? '▲ +' + d : d < -4 ? '▼ ' + d : '= estável'} vs ${esc(P.antNome)}</small>`; };
+    const cartao = (tit, x, a, cor) => `<div class="rel-card"><span class="rel-tit">${cor ? `<i class="rel-cor" style="background:${cor}"></i>` : ''}${tit}</span><b>${x.q ? Pc(pc(x)) : '–'}</b>${pilNota(x.ok, x.q)}<small class="leg">${x.q} ${x.q === 1 ? 'resposta' : 'respostas'}</small>${delta(x, a)}</div>`;
+    const dias = Object.keys(M.dd).length, kpiP = (v, l, tip) => `<div class="rel-card"><span class="rel-tit">${l}</span><b>${v}</b>${tip ? `<small class="leg">${tip}</small>` : ''}</div>`;
+    const cards = el('div', 'rel-cards', so1 ? cartao('Acerto de primeira', M.tot, A.tot) + kpiP(M.ses, M.ses === 1 ? 'atividade' : 'atividades', `${dias} ${dias === 1 ? 'dia' : 'dias'} com atividade`) + kpiP(tempo(M.seg / M.tot.q), 'por questão', `${Math.round(M.seg / 60)} min no total`)
+      : cartao('Geral', M.tot, A.tot) + ['mat', 'por', 'cal'].filter(m => M.mats[m]).map(m => cartao(MATN[m], M.mats[m], A.mats[m], MATC[m])).join(''));
+    /* pontos fortes e que pedem atenção (5 respostas ou mais) */
+    const pts = Object.values(M.pontos).filter(x => x.q >= PONTO_MIN);
+    const fortes = pts.filter(x => pc(x) >= .75).sort((a, b) => pc(b) - pc(a) || b.q - a.q), fracos = pts.filter(x => pc(x) < .75).sort((a, b) => pc(a) - pc(b) || b.q - a.q);
+    const poucos = Object.values(M.pontos).filter(x => x.q < PONTO_MIN);
+    const linhaP = x => `<li><span class="rel-pn">${so1 ? '' : `<i class="rel-cor" style="background:${MATC[x.m]}" data-tip="${MATN[x.m]}"></i>`}<b${FUND_DICA[x.nome] ? ` data-tip="${esc(FUND_DICA[x.nome].replace(/^./, c => c.toUpperCase()))}"` : ''}>${esc(x.nome)}</b>${x.parado ? '<span class="tag aviso" data-tip="Último dia abaixo de 80% e sem subir em relação aos dias anteriores">⚠️ não melhora</span>' : ''}</span><span class="rel-pv">${barra(x.ok, x.q - x.ok)}<b class="num">${Pc(pc(x))}</b><small class="leg num" data-tip="${x.ok} certas em ${x.q} respostas">${x.ok}/${x.q}</small>${pilNota(x.ok, x.q, PONTO_MIN)}${tendPonto(x)}</span></li>`;
+    const lado = (tit, leg, xs, vazio) => `<div class="rel-col"><h3>${tit}</h3><div class="leg">${leg}</div>${xs.length ? `<ul class="rel-pts">${xs.map(linhaP).join('')}</ul>` : `<div class="leg">${vazio}</div>`}</div>`;
+    /* erros que se repetem e se ainda acontecem (último dia daquela matéria no período) */
+    const ultDia = {}; Object.keys(M.dd).forEach(d => Object.keys(M.dd[d]).forEach(m => { if (!ultDia[m] || d > ultDia[m]) ultDia[m] = d; }));
+    const er = {}; M.erros.forEach(e => { const x = er[e.k] = er[e.k] || { k: e.k, m: e.m, n: 0, ult: '', ex: {} }; x.n++; if (e.dia > x.ult) x.ult = e.dia; x.ex[e.ex] = (x.ex[e.ex] || 0) + 1; });
+    const ers = Object.values(er).filter(x => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 6);
+    const diasDepois = x => Object.keys(M.dd).filter(d => d > x.ult && M.dd[d][x.m]).length;
+    const erros = ers.length ? `<ul class="rel-erros">${ers.map(x => { const dd = diasDepois(x), ainda = x.ult === ultDia[x.m]; return `<li><span class="rel-en"><b class="num">${x.n}×</b><span><b>${esc(x.k)}</b><small class="leg">${so1 ? '' : MATN[x.m] + ' · '}ex.: ${Object.entries(x.ex).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([e, n]) => esc(e) + (n > 1 ? ` (${n}×)` : '')).join(' · ')}</small></span></span>${ainda ? `<span class="tag aviso" data-tip="Apareceu no último dia de ${MATN[x.m]} do período (${dataC(x.ult + 'T12:00')})">Ainda acontece</span>` : `<span class="tag on" data-tip="Último erro deste tipo em ${dataC(x.ult + 'T12:00')}; depois disso ${dd} ${dd === 1 ? 'dia' : 'dias'} de ${MATN[x.m]} sem ele">Não aparece desde ${dataC(x.ult + 'T12:00')}</span>`}</li>`; }).join('')}</ul>` : '<div class="leg">Nenhum erro se repetiu neste período.</div>';
+    /* resumo em palavras */
+    const ft = faixa(M.tot.ok, M.tot.q), ds = Object.keys(M.dd).sort(), meio = Math.ceil(ds.length / 2), somaD = l => l.reduce((o, d) => { Object.values(M.dd[d]).forEach(x => { o.ok += x.ok; o.q += x.q; }); return o; }, { ok: 0, q: 0 });
+    const ini = somaD(ds.slice(0, meio)), fimP = somaD(ds.slice(meio));
+    const frases = [`${so1 ? 'Em ' + MATN[mat1] + ', o' : 'O'} Rafa fez <b>${M.ses} ${M.ses === 1 ? 'atividade' : 'atividades'}</b> ${P.em} ${esc(P.nome)}, em ${dias} ${dias === 1 ? 'dia' : 'dias'} (${M.tot.q} respostas) e acertou <b>${Pc(pc(M.tot))}</b> de primeira${ft ? `: nota <b>${ft[1]}</b>` : ''}.`];
+    const ms = ['mat', 'por'].filter(m => !so1 && M.mats[m] && M.mats[m].q >= NOTA_MIN);
+    if (ms.length) frases.push(ms.map(m => `${MATN[m]} ${Pc(pc(M.mats[m]))} (${faixa(M.mats[m].ok, M.mats[m].q)[1]})`).join(' e ') + '.');
+    if (ds.length >= 4 && ini.q && fimP.q) { const d = Math.round((pc(fimP) - pc(ini)) * 100); frases.push(d > 4 ? `Melhorou ao longo do período: ${Pc(pc(ini))} nos primeiros dias e ${Pc(pc(fimP))} nos últimos.` : d < -4 ? `Caiu ao longo do período: ${Pc(pc(ini))} nos primeiros dias e ${Pc(pc(fimP))} nos últimos (as tarefas novas podem ser mais difíceis).` : `Ficou estável ao longo do período (${Pc(pc(ini))} nos primeiros dias, ${Pc(pc(fimP))} nos últimos).`); }
+    if (A.tot.q >= NOTA_MIN) { const d = Math.round((pc(M.tot) - pc(A.tot)) * 100); frases.push(`Comparado com ${esc(P.antNome)}: ${d > 4 ? 'subiu ' + d + ' pontos' : d < -4 ? 'caiu ' + (-d) + ' pontos' : 'ficou estável'} (${Pc(pc(A.tot))} → ${Pc(pc(M.tot))}).`); }
+    else frases.push(A.tot.q ? `${esc(P.antEm.replace(/^./, c => c.toUpperCase()))} houve poucas respostas para comparar.` : `Não há respostas ${esc(P.antEm)} para comparar.`);
+    if (fortes.length) frases.push(`Vai melhor em ${fortes.slice(0, 3).map(x => '<b>' + esc(x.nome) + '</b>').join(', ')}.`);
+    if (fracos.length) frases.push(`Pede atenção em ${fracos.slice(0, 3).map(x => '<b>' + esc(x.nome) + '</b>').join(', ')}.`);
+    /* sugestões */
+    const treina = nome => [...new Set(MATERIAS.flatMap(m => m.tarefas))].filter(t => !t.banco && (TAREFA_HAB[t.id] === nome || (t.paginas || []).some(pg => (HAB_NOVO[pg.hab] || pg.hab) === nome))).map(t => ((t.grupo ? t.grupo + ' · ' : '') + t.nome).replace(/[.?!:]+$/, '')).slice(0, 2);
+    const sug = [];
+    fracos.slice(0, 3).forEach(x => { const tt = treina(x.nome); sug.push(`<b>Treinar ${esc(x.nome)}</b> (${Pc(pc(x))})${FUND_DICA[x.nome] ? ': ' + esc(FUND_DICA[x.nome]) : ''}.${x.parado ? ' Não melhorou do penúltimo para o último dia: vale fazer junto, em modo Aula, antes de passar para o próximo ponto.' : ''}${tt.length ? ` Tarefa: ${tt.map(n => '<i>' + esc(n) + '</i>').join(' ou ')}.` : ''}`); });
+    ['mat', 'por'].map(m => ers.find(x => x.m === m && x.n >= 5 && x.ult === ultDia[x.m])).filter(Boolean).forEach(x => sug.push(`O erro <b>${esc(x.k)}</b> apareceu ${x.n} vezes e ainda acontece: ${x.m === 'por' ? 'antes de escrever, peça para ele falar a palavra devagar, sílaba por sílaba, prestando atenção no som da letra' : 'antes de responder, peça para ele falar o número em voz alta e mostrar qual é a dezena e qual é a unidade'}.`));
+    fortes.filter(x => pc(x) >= .9 && x.q >= 10 && !x.parado).slice(0, 2).forEach(x => sug.push(`<b>${esc(x.nome)}</b> já está Ótimo (${Pc(pc(x))} em ${x.q} respostas): pode aparecer menos e dar lugar a um ponto novo.`));
+    const hs = Object.entries(M.horas).filter(([, x]) => x.q >= 15).map(([H, x]) => [Number(H), x.ok / x.q]).sort((a, b) => b[1] - a[1]);
+    if (hs.length >= 2 && hs[0][1] - hs[hs.length - 1][1] >= .1) sug.push(`Ele acerta mais quando começa por volta das <b>${String(hs[0][0]).padStart(2, '0')}h</b> (${Pc(hs[0][1])}) do que perto das ${String(hs[hs.length - 1][0]).padStart(2, '0')}h (${Pc(hs[hs.length - 1][1])}).`);
+    const cs = cansaco(M); if (cs && cs.cai >= 10) sug.push(`Ele cansa: o acerto cai ${cs.cai} pontos ${cs.onde}. ${cs.sug}`);
+    if (M.pend) sug.push(`Há <b>${M.pend} ${M.pend === 1 ? 'questão' : 'questões'}</b> de traçado esperando sua avaliação (em Caligrafia).`);
+    box.append(el('h2', '', `📊 Como o Rafa está${so1 ? ' em ' + MATN[mat1] : ''}`), el('div', 'rel-resumo', frases.join(' ')), cards);
+    box.appendChild(el('div', 'rel-bloco', `<h3>Evolução</h3><div class="leg">Acerto de primeira por ${P.tipo === 'ano' ? 'mês' : P.tipo === 'tri' ? 'semana' : 'dia'}. As linhas pontilhadas são as faixas das notas (90% Ótimo, 75% Bom, 60% Médio, 40% Precisa melhorar). Passe o mouse ou toque no ponto para ver os números.</div>${so1 ? '' : `<div class="rel-leg">${['mat', 'por'].filter(m => M.mats[m]).map(m => `<span><i class="rel-cor" style="background:${MATC[m]}"></i>${MATN[m]}</span>`).join('')}</div>`}${graficoPer(M)}`));
+    if (!mats.every(m => m === 'cal')) {
+      box.appendChild(el('div', 'rel-cols', lado('💪 Pontos fortes', '75% de acerto ou mais', fortes, 'Nenhum ponto chegou a 75% ainda.') + lado('🎯 Pedem atenção', 'Abaixo de 75%, do mais difícil para o mais fácil', fracos, 'Nenhum ponto abaixo de 75%. 🎉')));
+      if (poucos.length) box.appendChild(el('div', 'leg', `Com poucas respostas ainda (menos de ${PONTO_MIN}): ${poucos.map(x => esc(x.nome) + ` (${x.ok}/${x.q})`).join(', ')}.`));
+      box.appendChild(el('div', 'rel-bloco', `<h3>🔁 Erros que se repetem</h3><div class="leg">Os tipos de erro que apareceram 2 vezes ou mais no período. "Ainda acontece" = apareceu no último dia em que ele fez ${so1 ? 'esta matéria' : 'aquela matéria'}.</div>${erros}`));
+    }
+    if (sug.length) box.appendChild(el('div', 'rel-bloco rel-sug', `<h3>💡 Sugestões para os próximos dias</h3><ul>${sug.map(x => `<li>${x}</li>`).join('')}</ul>`));
+    return box;
+  }
+  /* Cansaço (ideia 1, Tulio 20/12): acerto das questões 1–10, 11–20, 21–30 e 31+ de cada atividade, somando o período */
+  function cansaco(M) {
+    const bs = [0, 1, 2, 3].filter(b => M.pos[b] && M.pos[b].q >= 10); if (bs.length < 2) return null;
+    const p0 = M.pos[bs[0]], pu = M.pos[bs[bs.length - 1]], cai = Math.round((p0.ok / p0.q - pu.ok / pu.q) * 100);
+    const rot = ['1 a 10', '11 a 20', '21 a 30', '31 em diante'];
+    return { bs, cai, onde: `da questão ${rot[bs[0]]} para a ${rot[bs[bs.length - 1]]}`, rot, sug: bs[bs.length - 1] >= 2 ? 'Atividades Média ou Curta (até 15 ou 20 questões) podem render mais, ou uma pausa no meio.' : 'Vale uma pausa curta depois da 10ª questão.' };
+  }
+  function painelCansaco(M) {
+    const c = cansaco(M), corpo = [];
+    if (!c) corpo.push(el('div', 'leg', 'Ainda poucos dados: precisa de pelo menos 10 respostas em dois trechos das atividades (ex.: questões 1 a 10 e 11 a 20).'));
+    else {
+      const maxS = Math.max(...c.bs.map(b => M.pos[b].seg / M.pos[b].q)) || 1;
+      corpo.push(el('div', 'rel-resumo', c.cai >= 10 ? `<b>Ele cansa.</b> O acerto cai ${c.cai} pontos ${c.onde}. ${c.sug}` : c.cai <= -5 ? `<b>Não cansa.</b> Ele acerta até mais no fim (${-c.cai} pontos a mais), como se esquentasse no começo.` : `<b>Não cansa.</b> O acerto no fim das atividades é parecido com o do começo (diferença de ${Math.abs(c.cai)} pontos).`));
+      corpo.push(el('div', 'tabela', `<table><tr><th>Questões</th><th>Acerto de primeira</th><th class="r">%</th><th>Tempo por questão</th></tr>${c.bs.map(b => { const x = M.pos[b], v = x.seg / x.q; return `<tr><td><b>${c.rot[b]}</b></td><td>${barra(x.ok, x.q - x.ok)}<small class="leg">${x.ok} de ${x.q}</small></td><td class="r num"><b>${Math.round(x.ok / x.q * 100)}%</b></td><td><div class="mbar" data-tip="${tempo(v)} por questão"><i style="width:${Math.max(4, v / maxS * 100)}%;background:var(--v3-ceu)"></i></div><small class="leg">${tempo(v)}</small></td></tr>`; }).join('')}</table>`));
+    }
+    const tams = [['curta', '⚡ Curta'], ['media', '⏱ Média'], ['completa', 'Completa']].filter(([k]) => M.tam[k] && M.tam[k].q >= 5);
+    if (tams.length > 1) corpo.push(el('div', 'leg pilulas', 'Por tamanho da atividade: ' + tams.map(([k, l]) => `<span class="tag" data-tip="${M.tam[k].ok} certas de ${M.tam[k].q}">${l}: <b>${Math.round(M.tam[k].ok / M.tam[k].q * 100)}%</b></span>`).join(' ')));
+    return secao('p-cansaco', '🔋 Cansaço dentro da atividade', 'Compara o acerto do começo com o do fim de cada atividade, juntando todas as atividades do período. Se cai muito no fim, é sinal de cansaço.', ...corpo);
+  }
+  /* Mapa dos números 0 a 99 (ideia 3, Tulio 20/12): cada casa pintada pela nota do número no período */
+  function painelMapa(an) {
+    const g = el('div', 'mapa-n');
+    for (let n = 0; n < 100; n++) {
+      const x = an.nums[n], q = x ? x.ok + x.no : 0, f = q >= 3 ? NOTAS_F.find(f => x.ok / q * 100 >= f[0]) : null;
+      const tr = q ? Object.values(an.trocas).filter(z => z.e === n).sort((a, b) => b.n - a.n).slice(0, 3) : [];
+      const c = el('button', 'mapa-c' + (q ? f ? '' : ' pouco' : ' vazio'), String(n)); c.type = 'button';
+      if (f) { c.style.background = f[2]; c.style.color = f[3]; }
+      c.dataset.dica = q ? `${n}: ${x.ok} de ${q} certas de primeira (${Math.round(x.ok / q * 100)}%)${f ? ' · ' + f[1] : ' · poucas respostas'}${tr.length ? ' · confunde com ' + tr.map(z => (nomeV(z.v) || 'em branco') + (z.n > 1 ? ` (${z.n}×)` : '')).join(', ') : ''}` : `${n}: ainda não apareceu`;
+      if (q) c.onclick = () => detalheNumero(n, an, voltaAdt); g.appendChild(c);
+    }
+    const leg = el('div', 'rel-leg', NOTAS_F.map(f => `<span><i class="mapa-l" style="background:${f[2]}"></i>${f[1]}</span>`).join('') + '<span><i class="mapa-l pouco"></i>1 ou 2 respostas</span><span><i class="mapa-l vazio"></i>Não apareceu</span>');
+    return secao('p-mapa', '🔢 Mapa dos números', 'Cada casa é um número, pintado pela nota no período (3 respostas ou mais). Passe o mouse ou toque para ver os acertos e com o que ele confunde; toque de novo para abrir o número.', g, leg);
+  }
+  /* Constância (ideia 5, Tulio 20/12): calendário do mês com os minutos de cada dia */
+  let constRef = null;
+  function paginaConstancia() {
+    adtPag = paginaConstancia;
+    const lista = listaAdt().filter(s => !s.teste), ref = new Date(constRef || (lista[0] ? lista[0].inicio : Date.now())), ini = new Date(ref.getFullYear(), ref.getMonth(), 1), fim = new Date(ref.getFullYear(), ref.getMonth() + 1, 1);
+    const dia = {}; lista.forEach(s => { const k = hojeDe(s.inicio), t = tarefaS(s); const x = dia[k] = dia[k] || { seg: 0, n: 0, q: 0 }; x.n++; s.pg.forEach((p, i) => { const r = resultado(t.paginas[i], p, s); if (r) { x.seg += p.s || 0; x.q++; } }); });
+    const noMes = Object.keys(dia).filter(k => k >= hojeDe(+ini) && k < hojeDe(+fim)).sort(), min = k => Math.round(dia[k].seg / 60);
+    const totMin = noMes.reduce((a, k) => a + min(k), 0), maxMin = Math.max(1, ...noMes.map(min));
+    /* maior sequência de dias seguidos no mês */
+    let seq = 0, melhor = 0, ant = null; noMes.forEach(k => { const d = new Date(k + 'T12:00'); seq = ant && (d - ant) / 864e5 < 1.5 ? seq + 1 : 1; melhor = Math.max(melhor, seq); ant = d; });
+    const cal = el('div', 'cal-c'); ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].forEach(d => cal.appendChild(el('span', 'cal-dw', d)));
+    for (let i = 0; i < (ini.getDay() + 6) % 7; i++) cal.appendChild(el('span', 'cal-v', ''));
+    const hoje = hojeDe(Date.now());
+    for (let d = new Date(ini); d < fim; d.setDate(d.getDate() + 1)) {
+      const k = hojeDe(+d), x = dia[k], c = el('span', 'cal-d' + (x ? ' tem' : '') + (k === hoje ? ' hoje' : '') + (k > hoje ? ' futuro' : ''));
+      if (x) { const a = .25 + .75 * min(k) / maxMin; c.style.background = `rgba(42,98,201,${a.toFixed(2)})`; if (a > .55) c.style.color = '#fff'; c.dataset.dica = `${dataC(+d)}: ${x.n} ${x.n === 1 ? 'atividade' : 'atividades'}, ${min(k)} min, ${x.q} questões`; }
+      c.innerHTML = `<b>${d.getDate()}</b>${x ? `<small>${min(k)} min</small>` : ''}`; cal.appendChild(c);
+    }
+    const futuro = +fim > Date.now(), nav = el('div', 'per-nav');
+    nav.append(btn('‹', () => { constRef = +ini - 864e5; paginaConstancia(); }, 'icon', 'Mês anterior'), el('b', '', mesN(ini, 1).replace(/^./, c => c.toUpperCase())), btn('›', () => { if (futuro) return; constRef = +fim + 864e5; paginaConstancia(); }, 'icon' + (futuro ? ' desl' : ''), futuro ? 'Este é o mês atual' : 'Próximo mês'));
+    const sem = periodo('semana', Date.now()), naSemana = Object.keys(dia).filter(k => k >= hojeDe(sem.ini) && k < hojeDe(sem.fim)).length;
+    paginaAdt(topoVolta(adulto), el('h1', 'adt', '📅 Constância'), el('div', 'leg', 'Em que dias o Rafa fez atividade e por quanto tempo (só o tempo nas questões, sem as pausas).'), nav,
+      el('div', 'kpis', kpi(noMes.length, noMes.length === 1 ? 'dia com atividade' : 'dias com atividade') + kpi(totMin + ' min', 'no mês') + kpi((noMes.length ? Math.round(totMin / noMes.length) : 0) + ' min', 'por dia com atividade') + kpi(melhor, melhor === 1 ? 'dia seguido (recorde)' : 'dias seguidos (recorde)')),
+      el('div', 'panel', `<div class="leg">Esta semana: <b>${naSemana} de 7 dias</b> com atividade. Quanto mais escuro o dia, mais minutos.</div>`), (() => { const p = el('div', 'panel'); p.appendChild(cal); return p; })(), btn('← Área do adulto', adulto));
+  }
+  /* ---------- Área do adulto em páginas (Tulio, 20/12) ----------
+     A Área do adulto virou um menu de botões; cada parte abre a sua página (Resumo geral, Matemática, Português, Caligrafia,
+     Constância, Mercadinho, Ideias). adtPag guarda a página aberta, para voltar a ela depois de um registro ou de salvar algo. */
+  let adtPag = null; const voltaAdt = () => (adtPag || adulto)();
+  const listaAdt = () => (verTodos ? sessoes.concat(outros) : sessoes).filter(s => !s.apagada && tarefaS(s)).sort((a, b) => b.inicio - a.inicio);
+  const resumoDe = (ls, f) => { const tot = { ok: 0, no: 0, pend: 0, q: 0 };
+    ls.forEach(s => { const c = conta(s, tarefaS(s), f); tot.ok += c.ok; tot.no += c.no + c.meio; tot.pend += c.pend; tot.q += c.ok + c.no + c.meio; });
+    return el('div', 'kpis', kpi(ls.length, 'atividades feitas') + kpi(tot.q, 'questões respondidas') + kpi(pct(tot.ok, tot.q), 'acerto de primeira') + kpi(tot.pend, 'aguardando sua avaliação')); };
   const abertos = {};
-  function adulto() {
-    S = null;
-    if (user && verTodos && !outrosOk) carregaOutros().then(() => { if (outrosOk && document.body.classList.contains('adt') && document.querySelector('.kpis')) adulto(); });
-    const lista = (verTodos ? sessoes.concat(outros) : sessoes).filter(s => !s.apagada && tarefaS(s)).sort((a, b) => b.inicio - a.inicio);
-    const quem = el('div', 'seg quem');
-    if (user) quem.append(btn('Geral', async () => { await carregaOutros(); verTodos = true; adulto(); }, verTodos ? 'on' : '', 'Registros de todas as pessoas que usam o Aulinhas'), btn('Meus registros', () => { verTodos = false; adulto(); }, verTodos ? '' : 'on', 'Só o que foi feito com o meu login'));
-    const resumoDe = (ls, f) => { const tot = { ok: 0, no: 0, pend: 0, q: 0 };
-      ls.forEach(s => { const c = conta(s, tarefaS(s), f); tot.ok += c.ok; tot.no += c.no + c.meio; tot.pend += c.pend; tot.q += c.ok + c.no + c.meio; });
-      return el('div', 'kpis', kpi(ls.length, 'atividades feitas') + kpi(tot.q, 'questões respondidas') + kpi(pct(tot.ok, tot.q), 'acerto de primeira') + kpi(tot.pend, 'aguardando sua avaliação')); };
-    const resumo = resumoDe(lista);
-    /* relatórios agrupados por tarefa: só as que já foram feitas; tocar abre os registros */
-    const tarefasDe = (lista, pref) => {
-    const porAtiv = el('div', 'lista-tarefas');
-    const grupos = [];
+  /* relatórios agrupados por tarefa: só as que já foram feitas; tocar abre os registros */
+  function tarefasDe(lista, pref, f) {
+    const porAtiv = el('div', 'lista-tarefas'), grupos = [];
     lista.forEach(s => { const t = tarefaS(s), nome = (nomes.n || {})[t.id] || (t.grupo ? t.grupo + ' · ' : '') + t.nome; let g = grupos.find(x => x.nome === nome); if (!g) grupos.push(g = { nome, ss: [] }); g.ss.push(s); });
     const nota = c => { const q = c.ok + c.no + c.meio; return q ? (Math.round((c.ok + c.meio / 2) / q * 100) / 10).toLocaleString('pt-BR') : '–'; };
     grupos.forEach(g => {
-      const cs = g.ss.map(s => conta(s, tarefaS(s))), sok = cs.reduce((a, c) => a + c.ok, 0), sno = cs.reduce((a, c) => a + c.no + c.meio, 0);
+      const cs = g.ss.map(s => conta(s, tarefaS(s), f)), sok = cs.reduce((a, c) => a + c.ok, 0), sno = cs.reduce((a, c) => a + c.no + c.meio, 0);
       const cab = btn(`<span class="nm"><b>${esc(g.nome)}</b><small>${g.ss.length} ${g.ss.length > 1 ? 'registros' : 'registro'} · última ${dataC(g.ss[0].inicio)}</small></span><span class="ok num">✓ ${sok}</span><span class="no num">✗ ${sno}</span>${barra(sok, sno)}<span class="chev">${CHEV}</span>`, null, 'tarefa' + (abertos[g.nome] ? ' aberta' : ''), 'Ver os registros desta tarefa');
       const regs = el('div', 'regs'); regs.hidden = !abertos[g.nome];
       cab.onclick = () => { abertos[g.nome] = !abertos[g.nome]; regs.hidden = !abertos[g.nome]; cab.classList.toggle('aberta', !!abertos[g.nome]); };
@@ -2536,28 +2729,59 @@
       });
       porAtiv.append(cab, regs);
     });
-    if (!grupos.length) porAtiv.appendChild(el('div', 'leg', 'Ainda não há nenhuma tarefa feita.'));
+    if (!grupos.length) porAtiv.appendChild(el('div', 'leg', 'Nenhuma tarefa feita neste período.'));
     return secao(pref + 'tarefas', 'Relatórios por tarefa', 'Toque numa tarefa para ver cada vez que ela foi feita. Nota de 0 a 10 = acertos de primeira sobre as questões respondidas.', porAtiv);
-    };
-    /* Matemática e Português separados (Tulio, 15/12); cada bloco de análise abre no chevron */
-    const ehPor = s => (tarefaS(s).paginas || []).some(pg => PT.includes(pg.tipo));
-    /* Caligrafia separada da Matemática (Tulio, 19/12): traçado erra mais e tomava conta do "onde está errando".
-       Entra na Caligrafia: as tarefas do tema Caligrafia (e os traçados antigos) e qualquer questão de traçado de outra tarefa. */
-    const temaCali = ((window.TEMAS || {}).mat || []).find(x => x.nome === 'Caligrafia'), CALI = new Set([...(temaCali ? temaCali.subs.flatMap(x => x.ids) : []), 'mattr', 'mattr2']);
-    const ehCali = s => CALI.has(s.tarefa), pgCali = (pg, s) => !!pg && (ehCali(s) || pg.tipo === 'trace'), pgMat = (pg, s) => !pgCali(pg, s);
-    const materiaBloco = (m, titulo) => {
-      /* Tarefinhas do mês têm as duas matérias: cada bloco só conta as questões da sua matéria */
-      const temMat = s => (tarefaS(s).paginas || []).some(pg => !PT.includes(pg.tipo));
-      const ls = m === 'por' ? lista.filter(ehPor) : lista.filter(s => temMat(s) && (m === 'cal' ? s.pg.some((p, i) => pgCali(tarefaS(s).paginas[i], s)) : !ehCali(s)));
-      const f = m === 'cal' ? pgCali : m === 'mat' ? (pg, s) => pgMat(pg, s) && !PT.includes(pg.tipo) : pg => !!pg && PT.includes(pg.tipo), tarefas = m === 'cal' ? ls.filter(ehCali) : ls;
-      if (!ls.length) return secao(m, titulo, 'Ainda não há nenhuma tarefa feita aqui.');
-      return secao(m, titulo, m === 'cal' ? 'Traçado e escrita dos algarismos, incluindo os traçados que aparecem dentro de outras tarefas. Esses erros não entram na Matemática.' : m === 'mat' ? 'Sem as questões de traçado, que ficam em Caligrafia.' : '',
-        resumoDe(ls, f), tarefas.length ? tarefasDe(tarefas, m + '-') : null, painelAnalise(analisa(ls, f), null, m + '-'), painelHorario(ls, m + '-', f)); };
+  }
+  const tituloAdt = (txt, leg) => { const h = el('h1', 'adt', txt); h.dataset.adtpg = '1'; return leg ? [h, el('div', 'leg', leg)] : [h]; };
+  /* Resumo geral: as matérias juntas */
+  function paginaGeral() {
+    adtPag = paginaGeral;
+    const todas = listaAdt(), mats = ['mat', 'por', 'cal'], P = perAtual(todas, mats);
+    paginaAdt(topoVolta(adulto), ...tituloAdt('📊 Resumo geral', verTodos ? 'Todos os logins' : 'Só o meu login'), seletorPer(P, paginaGeral), painelInteligente(todas, P, mats), painelCansaco(coleta(todas, P, ['mat', 'por'])), btn('← Área do adulto', adulto));
+  }
+  /* uma matéria: relatório inteligente do período + as tabelas de antes, também do período */
+  function paginaMateria(m) {
+    adtPag = () => paginaMateria(m);
+    const todas = listaAdt(), P = perAtual(todas, [m]), f = (pg, s) => matDe(pg, s) === m;
+    const ls = todas.filter(s => s.inicio >= P.ini && s.inicio < P.fim && s.pg.some((p, i) => f(tarefaS(s).paginas[i], s)));
+    const tarefas = m === 'cal' ? ls.filter(s => caliIds().has(s.tarefa)) : ls.filter(s => !caliIds().has(s.tarefa)), an = analisa(ls, f);
+    const leg = { mat: 'Sem as questões de traçado, que ficam em Caligrafia.', por: '', cal: 'Traçado e escrita dos algarismos, incluindo os traçados que aparecem dentro de outras tarefas. Esses erros não entram na Matemática.' }[m];
+    paginaAdt(topoVolta(adulto), ...tituloAdt({ mat: '🔢 Matemática', por: '🔤 Português', cal: '✏️ Caligrafia' }[m], leg), seletorPer(P, adtPag), painelInteligente(todas, P, [m]),
+      m !== 'cal' ? painelCansaco(coleta(todas, P, [m])) : null, m === 'mat' && Object.keys(an.nums).length ? painelMapa(an) : null,
+      el('h2', '', 'Detalhes do período'), resumoDe(ls, f), tarefas.length ? tarefasDe(tarefas, m + '-', f) : null, ls.length ? painelAnalise(an, null, m + '-') : null, ls.length ? painelHorario(ls, m + '-', f) : null, btn('← Área do adulto', adulto));
+  }
+  function paginaMercadinho() {
+    adtPag = paginaMercadinho;
+    const pr = (figs().premios || []).slice().reverse(), q = t => new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    paginaAdt(topoVolta(adulto), ...tituloAdt('🛒 Mercadinho'), painelItensLoja(), pr.length ? secao('g-premios', '🎒 Itens do Rafa', 'O que ele comprou ou ganhou. Para usar, ele mostra para um adulto, que segura o botão.', el('ul', 'parados', pr.map(p => { const u = usadoEm(p); return `<li><b>${esc(p.nome)}</b>${p.de ? ` (item de ${esc(p.de)})` : ''}: ${p.missao ? 'prêmio da missão da semana' : p.preco + ' estrelas'}, ${p.missao ? 'ganho' : 'comprado'} em ${q(p.em)}. ${u ? `<span class="tag">Usado em ${q(u.em)}${u.por ? ' (' + esc(u.por) + ')' : ''}</span>` : '<span class="tag on">Na mochila</span>'}</li>`; }).join(''))) : null, btn('← Área do adulto', adulto));
+  }
+  function paginaIdeias() {
+    adtPag = paginaIdeias;
+    paginaAdt(topoVolta(adulto), ...tituloAdt(admin ? '💡 Ideias e sugestões' : '💡 Minhas ideias e sugestões'), painelAtividades(), painelSugestoes(), btn('← Área do adulto', adulto));
+  }
+  /* o menu */
+  function adulto() {
+    S = null; adtPag = null;
+    if (user && verTodos && !outrosOk) carregaOutros().then(() => { if (outrosOk && document.querySelector('[data-adtpg]')) voltaAdt(); });
+    const todas = listaAdt(), P = periodo('mes', todas[0] ? todas[0].inicio : Date.now()), M = coleta(todas, P, ['mat', 'por', 'cal']), mesT = mesN(new Date(P.ini));
+    const quem = el('div', 'seg quem');
+    if (user) quem.append(btn('Geral', async () => { await carregaOutros(); verTodos = true; adulto(); }, verTodos ? 'on' : '', 'Registros de todas as pessoas que usam o Aulinhas'), btn('Meus registros', () => { verTodos = false; adulto(); }, verTodos ? '' : 'on', 'Só o que foi feito com o meu login'));
+    const nota = x => x && x.q ? `${Math.round(x.ok / x.q * 100)}% em ${mesT}${faixa(x.ok, x.q) ? ' · ' + faixa(x.ok, x.q)[1] : ''}` : `Nada em ${mesT}`;
+    const diasMes = Object.keys(M.dd).length, mi = missaoSemana(), naMochila = (figs().premios || []).filter(p => !usadoEm(p)).length, nItens = catalogoLoja().filter(it => !it.fora).length;
+    const card = (ic, tit, sub, fn, tip) => btn(`<span class="mn-ic">${ic}</span><span class="mn-t"><b>${tit}</b><small>${sub}</small></span><span class="chev">${CHEV}</span>`, fn, 'mn-card', tip);
+    const grade = el('div', 'mn-grade');
+    grade.append(...[card('📊', 'Resumo geral', nota(M.tot), paginaGeral, 'As matérias juntas, por semana, mês, 3 meses ou ano'),
+      card('🔢', 'Matemática', nota(M.mats.mat), () => paginaMateria('mat'), 'Relatórios de Matemática'),
+      card('🔤', 'Português', nota(M.mats.por), () => paginaMateria('por'), 'Relatórios de Português'),
+      card('✏️', 'Caligrafia', M.pend ? `${M.pend} ${M.pend === 1 ? 'questão' : 'questões'} para avaliar` : nota(M.mats.cal), () => paginaMateria('cal'), 'Traçado e escrita dos algarismos'),
+      card('📅', 'Constância', `${diasMes} ${diasMes === 1 ? 'dia' : 'dias'} com atividade em ${mesT}`, () => { constRef = null; paginaConstancia(); }, 'Calendário dos dias e minutos'),
+      card('🛒', 'Mercadinho', `${nItens} ${nItens === 1 ? 'item' : 'itens'} · missão ${mi ? 'ligada' : 'desligada'}${naMochila ? ` · ${naMochila} na mochila` : ''}`, paginaMercadinho, 'Itens, promoções, missão da semana e itens do Rafa'),
+      sb && user ? card('💡', admin ? 'Ideias e sugestões' : 'Minhas ideias e sugestões', 'Ideias de atividade e melhorias', paginaIdeias, 'Ideias de atividade e sugestões de melhoria') : null,
+      card('🖨', 'Imprimir tarefa', 'Em preto e branco', escolheImpressao, 'Escolher uma tarefa para imprimir')].filter(Boolean));
     const login = el('div', 'panel');
     if (user) login.append(el('div', '', `Conta: <b>${esc(nomeUser())}</b> (${esc(user.email)}). ${esc(status)}`), el('div', 'linha', ''));
     if (user) login.lastChild.append(btn('Sair da conta', async () => { persist(); await visTermina(); await sb.auth.signOut(); usar(null); entrar(); }, '', 'Sair e entrar com outra conta'));
-    paginaAdt(topoVolta(inicio), el('h1', 'adt', 'Área do adulto'), sb && user && admin ? btn('🛡 Área administrativa', areaAdmin, 'btn-admin', 'Contas, senhas, testes e visitas: só você vê') : null, quem.childNodes.length ? quem : null, el('h2', '', verTodos ? 'Resumo geral (todos os logins)' : 'Meus registros (só o meu login)'), resumo, painelItensLoja(), (figs().premios || []).length ? secao('g-premios', '🎒 Itens do Rafa', 'O que ele comprou ou ganhou. Para usar, ele mostra para um adulto, que segura o botão.', el('ul', 'parados', figs().premios.slice().reverse().map(p => { const u = usadoEm(p), q = t => new Date(t).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); return `<li><b>${esc(p.nome)}</b>${p.de ? ` (item de ${esc(p.de)})` : ''}: ${p.missao ? 'prêmio da missão da semana' : p.preco + ' estrelas'}, ${p.missao ? 'ganho' : 'comprado'} em ${q(p.em)}. ${u ? `<span class="tag">Usado em ${q(u.em)}${u.por ? ' (' + esc(u.por) + ')' : ''}</span>` : '<span class="tag on">Na mochila</span>'}</li>`; }).join(''))) : null, painelParados(lista), materiaBloco('mat', '🔢 Matemática'), materiaBloco('por', '🔤 Português'), materiaBloco('cal', '✏️ Caligrafia'),
-      sb && user ? painelAtividades() : null, sb && user ? painelSugestoes() : null, btn('🖨 Imprimir tarefa em preto e branco', escolheImpressao), login.childNodes.length ? login : null, btn('← Voltar', inicio));
+    paginaAdt(topoVolta(inicio), ...tituloAdt('Área do adulto'), sb && user && admin ? btn('🛡 Área administrativa', areaAdmin, 'btn-admin', 'Contas, senhas, testes e visitas: só você vê') : null, quem.childNodes.length ? quem : null, grade, login.childNodes.length ? login : null, btn('← Voltar', inicio));
   }
   /* itens do Mercadinho (Tulio, 19/12): cada adulto cadastra os seus; o Tulio vê todos, com o nome de quem cadastrou */
   function gravaItemLoja(it) {
@@ -2585,7 +2809,7 @@
       const venceu = it.val === 'hoje' && it.dia !== hojeISO(), usado = it.val === 'uma' && premioComprado(it.id);
       const c = el('div', 'item-cad' + (venceu || usado ? ' apagado' : ''), `<div class="item-cad-ic">${icItem(it) ? `<img src="${esc(icItem(it))}" alt="" draggable="false">` : esc(it.ic || '🎁')}</div><div class="item-cad-txt"><b>${esc(it.nome)}</b><span>${it.preco} estrelas${promoAdulto(it) ? ` · <b class="promo-tag">promoção: ${promoAdulto(it).preco} ${promoAdulto(it).tipo === 'semana' ? 'até domingo' : 'hoje'}</b>` : ''} · <span class="dica-val" data-tip="${esc(VALIDADE_DICA[it.val] || VALIDADE_DICA.sempre)}">${VALIDADE[it.val] || 'Sempre'}</span>${venceu ? ' (já passou)' : usado ? ' (já comprado)' : ''} · ${quem}${admin && it.dono !== 'base' && user && it.dono !== user.id ? ` · cadastrado por ${esc(it.donoNome || '?')}` : ''}</span></div>`);
       const ac = el('div', 'linha');
-      ac.append(btn('✏️ Editar', () => cadastroItem(it), 'sm', 'Mudar nome, ícone, preço ou validade'), btn('🏷️ Promoção', () => cadastroItem(it, null, 'promo'), 'sm', 'Deixar este item mais barato só hoje ou até domingo'), btn('Apagar', () => { if (!confirm(`Apagar "${it.nome}" do Mercadinho? O que o Rafa já comprou continua guardado na mochila e no histórico.`)) return; it.fora = 1; gravaItemLoja(it); adulto(); }, 'sm danger', 'Apagar este item do Mercadinho'));
+      ac.append(btn('✏️ Editar', () => cadastroItem(it), 'sm', 'Mudar nome, ícone, preço ou validade'), btn('🏷️ Promoção', () => cadastroItem(it, null, 'promo'), 'sm', 'Deixar este item mais barato só hoje ou até domingo'), btn('Apagar', () => { if (!confirm(`Apagar "${it.nome}" do Mercadinho? O que o Rafa já comprou continua guardado na mochila e no histórico.`)) return; it.fora = 1; gravaItemLoja(it); voltaAdt(); }, 'sm danger', 'Apagar este item do Mercadinho'));
       c.appendChild(ac); corpo.appendChild(c);
     });
     /* missão da semana: só o Tulio escreve o filme e a meta */
@@ -2594,7 +2818,7 @@
       const m = missaoCfg() || {}, mi = missaoSemana();
       const fn = el('input', 'input'); fn.placeholder = 'Nome do filme deste fim de semana'; fn.value = m.nome || ''; fn.maxLength = 50; fn.setAttribute('aria-label', 'Filme do fim de semana');
       const mt = el('input', 'input'); mt.type = 'number'; mt.min = 10; mt.max = 2000; mt.inputMode = 'numeric'; mt.value = m.meta || 200; mt.setAttribute('aria-label', 'Meta de estrelas na semana');
-      const grava = mis => { lojaMeu = juntaLoja(lojaMeu || loadLoja(), { itens: [], missao: Object.assign(mis, { upd: Date.now() }) }); try { localStorage.setItem(KEYL(), JSON.stringify(lojaMeu)); } catch (e) {} if (user) { nuvem = 'pend'; atualizaNuvem(); clearTimeout(pushT); pushT = setTimeout(sync, 600); } adulto(); };
+      const grava = mis => { lojaMeu = juntaLoja(lojaMeu || loadLoja(), { itens: [], missao: Object.assign(mis, { upd: Date.now() }) }); try { localStorage.setItem(KEYL(), JSON.stringify(lojaMeu)); } catch (e) {} if (user) { nuvem = 'pend'; atualizaNuvem(); clearTimeout(pushT); pushT = setTimeout(sync, 600); } voltaAdt(); };
       missaoBox = el('div', 'panel missao-cad', `<b>⭐ Missão da semana: filme do fim de semana</b> <span class="tag">${mi ? 'Ligada' : 'Desligada'}</span><div class="leg">Contam as estrelas que ele ganha de segunda a domingo. Não gasta estrelas: bateu a meta, o filme fica liberado.${mi ? ` Esta semana: ${mi.tem} de ${mi.meta}.` : ''}</div>`);
       const linha = el('div', 'linha'); [fn, mt, btn(m.nome && !m.fora ? 'Salvar missão' : 'Ligar missão', () => { const nm = fn.value.trim(), me = Math.round(Number(mt.value)); if (!nm) { fn.focus(); return alert('Escreva o nome do filme.'); } if (!(me >= 10)) { mt.focus(); return alert('A meta precisa ser de 10 estrelas ou mais.'); } grava({ nome: nm, meta: me }); }, 'pri sm', 'Salvar o filme e a meta desta semana'), m.nome && !m.fora ? btn('Desligar missão', () => grava({ nome: m.nome, meta: m.meta, fora: 1 }), 'sm danger', 'Desligar: na tela do Rafa fica "Ainda não tem missão"') : null].filter(Boolean).forEach(x => linha.appendChild(x));
       missaoBox.appendChild(linha);
@@ -2658,15 +2882,15 @@
       if (it.val !== 'hoje') delete it.dia;
       if (it._pt !== 'nao') { const pp = Math.round(Number(prPromo.value)); if (!(pp >= 1 && pp < pr)) { prPromo.focus(); return alert('O preço da promoção precisa ser menor que o preço normal.'); } it.promo = { preco: pp, tipo: it._pt, ate: it._pt === 'semana' ? fimDaSemana() : fimDoDia() }; } else delete it.promo;
       delete it._pt;
-      gravaItemLoja(it); adulto();
+      gravaItemLoja(it); voltaAdt();
     };
     /* modelos (Tulio, 19/12): os últimos itens que esta pessoa já cadastrou, para não começar do zero */
     const meus = [lojaMeu || loadLoja()].flatMap(r => r.itens || []).concat(admin || !user ? ITENS_BASE : []).filter(x => !user || x.dono === 'base' || x.dono === user.id).sort((a, b) => (b.criado || 0) - (a.criado || 0));
     const vistosM = new Set(), mods = meus.filter(x => { const k = (x.nome || '').toLowerCase(); if (!k || vistosM.has(k)) return false; vistosM.add(k); return true; }).slice(0, 8);
     const modelos = !orig && mods.length ? el('div', 'panel modelos-cad', '<div class="leg">Começar de um item que você já cadastrou:</div>') : null;
     if (modelos) { const w = el('div', 'pilulas-esc'); mods.forEach(m => w.appendChild(btn(`${icItem(m) ? `<img class="mini-ic" src="${esc(icItem(m))}" alt="">` : ''}${esc(m.nome)} · ${m.preco}`, () => cadastroItem(null, m), 'pil-op', `Preenche com ${m.nome}: ${m.preco} estrelas, ${VALIDADE[m.val] || 'Sempre'}. Depois é só ajustar`))); modelos.appendChild(w); }
-    paginaAdt(topoVolta(adulto), el('h1', 'adt', foco === 'promo' ? 'Promoção: ' + esc(orig.nome) : orig ? 'Editar item do Mercadinho' : 'Novo item do Mercadinho'), modelos,
-      el('div', 'panel cad-item', ''), btn('Salvar', salvar, 'big pri'), btn('Cancelar', adulto, 'big'));
+    paginaAdt(topoVolta(voltaAdt), el('h1', 'adt', foco === 'promo' ? 'Promoção: ' + esc(orig.nome) : orig ? 'Editar item do Mercadinho' : 'Novo item do Mercadinho'), modelos,
+      el('div', 'panel cad-item', ''), btn('Salvar', salvar, 'big pri'), btn('Cancelar', voltaAdt, 'big'));
     const pn = document.querySelector('.cad-item');
     const prW = el('div', 'promo-cad'); prW.append(promoPil, prPromo);
     pn.append(campo('Nome', nome), campo('Ícone', grade), campo('Preço (estrelas)', preco), campo('Vale', pilulas(VALIDADE, 'val', VALIDADE_DICA)), campo('Promoção', prW),
@@ -2715,10 +2939,10 @@
     const lentas = s.pg.map((p, i) => [i, p.s]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
     tempos.append(g, el('div', 'leg', lentas.length ? 'Mais demoradas: ' + lentas.map(([i, x]) => `<span class="tag">${i + 1}. ${esc(tipoDe(t.paginas[i]))} · ${tempo(x)}</span>`).join(' ') : ''));
     const secTempo = secao('r-tempo', 'Tempo por questão', 'Cada barra é uma questão. Altura = tempo; cor = resultado (verde acertou, vermelho errou, lilás aguardando você, cinza não feita). Passe o mouse para ver detalhes.', tempos);
-    paginaAdt(btn('← Área do adulto', adulto), cab, kp, secTempo, painelAnalise(analisa([s]), 'Resumo por tipo de questão'),
+    paginaAdt(btn('← Voltar', voltaAdt), cab, kp, secTempo, painelAnalise(analisa([s]), 'Resumo por tipo de questão'),
       btn('📋 Registro completo: cada questão e como ele respondeu', () => registro(s, 0, 'todas'), 'big pri'),
       el('h2', '', 'Observação geral'), campoNota(s, 'nota', 'notaD', 'Como foi a atividade?'),
-      !s._dono || admin ? btn('Apagar este registro', () => { if (confirm('Apagar este registro?')) { s.apagada = 1; salvar(s); adulto(); } }, 'danger') : null, btn('← Área do adulto', adulto));
+      !s._dono || admin ? btn('Apagar este registro', () => { if (confirm('Apagar este registro?')) { s.apagada = 1; salvar(s); voltaAdt(); } }, 'danger') : null, btn('← Voltar', voltaAdt));
   }
   /* registro completo: questão a questão, 4 por vez */
   function registro(s, pag, filtro) {
