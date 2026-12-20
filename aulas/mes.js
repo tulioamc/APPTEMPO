@@ -37,8 +37,16 @@
     letra('DIAMANTE', [0, 6, 7], ['T', 'D', 'E', 'I', 'N'], '💎'), letra('CAPACETE', [6, 7], ['D', 'T', 'E', 'I', 'A'], '⛑️'),
     letra('MEDALHA', 2, ['T', 'L', 'R', 'D', 'N'], '🏅'), letra('PATINETE', [2, 6], ['D', 'T', 'L', 'N', 'R'], '🛴'),
     letra('CADEADO', [2, 5], ['T', 'L', 'R', 'N', 'D'], '🔒'), letra('PATO', [0, 2], ['B', 'P', 'T', 'D', 'L'], '🦆')
-  ].concat(escreve([['FOTO', '📷'], ['BOTA', '👢'], ['PANDA', '🐼'], ['PEDRA', '🪨'], ['TIGRE', '🐯'], ['TOMADA', '🔌'], ['RODA', '🛞'], ['DOCE', '🍬']], 'TD', 'LB')));
-  const ei = H('E ou I no fim', fim([['CHAVE', '🔑'], ['NEVE', '❄️']]).concat([letra('PONTE', [3, 4], ['D', 'T', 'E', 'I', 'A'], '🌉'), letra('SABONETE', [6, 7], ['E', 'D', 'I', 'T', 'A'], '🧼')]).concat(fim([ ['ALFACE', '🥬'], ['LEQUE', '🪭'], ['KIWI', '🥝'], ['LEITE', '🥛'], ['DENTE', '🦷'], ['TOMATE', '🍅']])) /* MOCHILA, BALEIA e ABELHA terminam em A e saíram (Tulio, 19/12) */
+  ].concat(escreve([['FOTO', '📷'], ['BOTA', '👢'], ['PANDA', '🐼'], ['PEDRA', '🪨'], ['TIGRE', '🐯'], ['TOMADA', '🔌'], ['RODA', '🛞'], ['DOCE', '🍬']], 'TD', 'LB'))
+    /* palavras novas de T e D (Tulio, 20/12: é a troca que ele mais erra) */
+    .concat([letra('DEDO', [0, 2], ['T', 'D', 'B', 'L', 'N'], '☝️'), letra('TAMBOR', 0, ['D', 'T', 'B', 'P', 'L'], '🥁'), letra('DINOSSAURO', 0, ['T', 'D', 'B', 'P', 'N'], '🦕'),
+      letra('TESOURA', 0, ['D', 'T', 'P', 'C', 'L'], '✂️'), letra('TARTARUGA', [0, 3], ['D', 'T', 'R', 'L', 'N'], '🐢'), letra('TUBARÃO', 0, ['D', 'T', 'B', 'P', 'C'], '🦈'),
+      letra('TORTA', [0, 3], ['D', 'T', 'L', 'R', 'P'], '🥧'), letra('TELEFONE', 0, ['D', 'T', 'L', 'P', 'B'], '☎️'), letra('DINHEIRO', 0, ['T', 'D', 'B', 'P', 'N'], '💰'), letra('ESTRELA', 2, ['D', 'T', 'R', 'L', 'N'], '⭐')])
+    .concat(escreve([['DEDO', '☝️'], ['TORTA', '🥧'], ['TAMBOR', '🥁'], ['DINOSSAURO', '🦕'], ['TESOURA', '✂️'], ['TELEFONE', '☎️']], 'TD', 'LB')));
+  const ei = H('E ou I no fim', fim([['CHAVE', '🔑'], ['NEVE', '❄️']]).concat([letra('PONTE', [3, 4], ['D', 'T', 'E', 'I', 'A'], '🌉'), letra('SABONETE', [6, 7], ['E', 'D', 'I', 'T', 'A'], '🧼')]).concat(fim([ ['ALFACE', '🥬'], ['LEQUE', '🪭'], ['LEITE', '🥛'], ['DENTE', '🦷'], ['TOMATE', '🍅']])) /* MOCHILA, BALEIA e ABELHA terminam em A e saíram (Tulio, 19/12) */
+    /* palavras novas (Tulio, 20/12): o erro dele é o E com som de I no fim. KIWI saiu: palavra que termina em I ele nunca troca */
+    .concat(fim([['GENTE', '👨‍👩‍👧'], ['PENTE', '🪮'], ['MONTE', '⛰️'], ['QUENTE', '🥵'], ['NOME', '🏷️'], ['FOME', '🍽️'], ['CARNE', '🥩'], ['PACOTE', '📦'], ['CHICLETE', '🫧'], ['CIDADE', '🏙️'], ['CHOCOLATE', '🍫'], ['SORVETE', '🍦']]))
+    .concat(escreve([['CARNE', '🥩'], ['MONTE', '⛰️'], ['CIDADE', '🏙️'], ['PACOTE', '📦'], ['QUENTE', '🥵'], ['CHICLETE', '🫧']], 'EI', 'A'))
     .concat(escreve([['CHAVE', '🔑'], ['PONTE', '🌉'], ['SETE', '7️⃣'], ['PENTE', '🪮'], ['NOVE', '9️⃣']], 'EI', 'A')));
   const cg = H('C e G', [
     letra('FOCA', 2, ['G', 'C', 'T', 'R', 'P'], '🦭'), letra('CADEIRA', [0, 2], ['G', 'C', 'D', 'T', 'Q'], '🪑'),
@@ -47,7 +55,10 @@
   ].concat(escreve([['COCO', '🥥'], ['GOLFINHO', '🐬'], ['MAGO', '🧙'], ['CAMA', '🛏️']], 'CG', 'T')));
   const mfim = H('M no fim', [
     letra('PUDIM', [2, 4], ['N', 'T', 'M', 'D', 'L'], '🍮'), letra('NUVEM', 4, ['M', 'N', 'S', 'L', 'R'], '☁️'), letra('TREM', 3, ['S', 'N', 'M', 'R', 'L'], '🚆')
-  ].concat(escreve([['PUDIM', '🍮'], ['NUVEM', '☁️'], ['TREM', '🚆']], 'MN', 'S')));
+  ].concat(escreve([['PUDIM', '🍮'], ['NUVEM', '☁️'], ['TREM', '🚆']], 'MN', 'S'))
+    /* palavras novas (Tulio, 20/12) */
+    .concat(['JARDIM:🌷', 'BATOM:💄', 'CAPIM:🌾', 'ATUM:🐟', 'HOMEM:👨', 'VIAGEM:✈️', 'SOM:🔊', 'FIM:🔚'].map((x, k) => { const [w, fig] = x.split(':'); return letra(w, w.length - 1, k % 2 ? ['N', 'M', 'S', 'L', 'R'] : ['M', 'S', 'N', 'R', 'L'], fig); }))
+    .concat(escreve([['JARDIM', '🌷'], ['BATOM', '💄'], ['ATUM', '🐟'], ['HOMEM', '👨'], ['VIAGEM', '✈️']], 'MN', 'S')));
   const bp = H('B e P', [letra('BALÃO', 0, ['P', 'B', 'D', 'M', 'V'], '🎈'), letra('PIZZA', 0, ['B', 'D', 'P', 'M', 'T'], '🍕'), letra('BORBOLETA', 0, ['P', 'M', 'B', 'D', 'V'], '🦋'), letra('PINGUIM', 0, ['B', 'P', 'Q', 'D', 'M'], '🐧')]);
   const fv = H('F e V', [letra('VULCÃO', 0, ['F', 'V', 'B', 'P', 'T'], '🌋'), letra('FLOR', 0, ['V', 'T', 'F', 'P', 'B'], '🌸'), letra('VIOLÃO', 0, ['F', 'B', 'V', 'P', 'M'], '🎸'), letra('FADA', 0, ['V', 'P', 'B', 'F', 'T'], '🧚')]);
   const jx = H('J e X', [letra('JOANINHA', 0, ['X', 'J', 'G', 'C', 'Z'], '🐞'), letra('XÍCARA', 0, ['J', 'C', 'X', 'S', 'Z'], '☕'), letra('XADREZ', 0, ['J', 'S', 'C', 'X', 'Z'], '♟️'), letra('JUDÔ', 0, ['X', 'J', 'G', 'C', 'Z'], '🥋')]);
@@ -61,7 +72,22 @@
     erro([['MALA', '🧳'], ['NEVI', '❄️'], ['DOCE', '🍬']], 1, 'NEVE', ['I', 'A', 'E', 'O', 'U']),
     erro([['FOCA', '🦭'], ['BALEIA', '🐋'], ['DIGRE', '🐯']], 2, 'TIGRE', ['D', 'T', 'P', 'B', 'L']),
     erro([['GAMA', '🛏️'], ['PONTE', '🌉'], ['FADA', '🧚']], 0, 'CAMA', ['G', 'C', 'Q', 'R', 'M']),
-    erro([['SABONETI', '🧼'], ['BALÃO', '🎈'], ['MOCHILA', '🎒']], 0, 'SABONETE', ['A', 'E', 'I', 'O', 'U'])
+    erro([['SABONETI', '🧼'], ['BALÃO', '🎈'], ['MOCHILA', '🎒']], 0, 'SABONETE', ['A', 'E', 'I', 'O', 'U']),
+    /* E com som de I no fim (Tulio, 20/12): só E e I para escolher */
+    erro([['GENTI', '👨‍👩‍👧'], ['BOLA', '⚽'], ['SAPO', '🐸']], 0, 'GENTE', ['I', 'E']),
+    erro([['UVA', '🍇'], ['CARNI', '🥩'], ['LUA', '🌙']], 1, 'CARNE', ['E', 'I']),
+    erro([['PENTE', '🪮'], ['GATO', '🐱'], ['MONTI', '⛰️']], 2, 'MONTE', ['I', 'E']),
+    erro([['PACOTI', '📦'], ['CASA', '🏠'], ['DENTE', '🦷']], 0, 'PACOTE', ['E', 'I']),
+    erro([['FOCA', '🦭'], ['CHICLETI', '🫧'], ['LEITE', '🥛']], 1, 'CHICLETE', ['I', 'E']),
+    erro([['CIDADI', '🏙️'], ['PONTE', '🌉'], ['OVO', '🥚']], 0, 'CIDADE', ['E', 'I']),
+    erro([['NOME', '🏷️'], ['PATO', '🦆'], ['QUENTI', '🥵']], 2, 'QUENTE', ['I', 'E']),
+    erro([['FOMI', '🍽️'], ['CARNE', '🥩'], ['MALA', '🧳']], 0, 'FOME', ['E', 'I']),
+    erro([['SORVETE', '🍦'], ['CHOCOLATI', '🍫'], ['BOLO', '🎂']], 1, 'CHOCOLATE', ['I', 'E']),
+    /* T e D com palavras novas */
+    erro([['TEDO', '☝️'], ['SOL', '☀️'], ['UVA', '🍇']], 0, 'DEDO', ['T', 'D', 'B', 'L', 'N']),
+    erro([['GATO', '🐱'], ['DESOURA', '✂️'], ['LUA', '🌙']], 1, 'TESOURA', ['D', 'T', 'P', 'C', 'L']),
+    erro([['MALA', '🧳'], ['CASA', '🏠'], ['DORTA', '🥧']], 2, 'TORTA', ['D', 'T', 'L', 'R', 'P']),
+    erro([['TINOSSAURO', '🦕'], ['BOLO', '🎂'], ['OVO', '🥚']], 0, 'DINOSSAURO', ['T', 'D', 'B', 'P', 'N'])
   ]);
 
   /* ---------- MATEMÁTICA (75) ---------- */

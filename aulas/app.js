@@ -2594,7 +2594,7 @@
   /* ponto (fundamento) de cada questão: o da questão (hab), o da tarefa ou, nas tarefas antigas, o número que ela treina ou o tipo */
   const TAREFA_HAB = { ptd: 'T e D', phq1: 'T e D', pbp: 'B e P', phq2: 'B e P', pcg: 'C e G', phq3: 'C e G', pfv: 'F e V', phq4: 'F e V', pjx: 'J e X', phq5: 'J e X', pei: 'E ou I no fim', perr: 'Achar o erro', m2: '12, 20 e 21', m3p1: '13 a 19 × 30 a 90', m3p2: '13 a 19 × 30 a 90', m3: '13 a 19 × 30 a 90', m10: 'De 10 em 10', m1em1: 'Contar de 1 em 1', pmn: 'M no fim' };
   const FUND_DICA = {
-    'T e D': 'palavras com T e D sem trocar uma pela outra (ex.: TOMADA, PANDA)', 'E ou I no fim': 'saber se a palavra termina com E ou com I (ex.: CHAVE, KIWI)',
+    'T e D': 'palavras com T e D sem trocar uma pela outra (ex.: TOMADA, PANDA)', 'E ou I no fim': 'saber se a palavra termina com E ou com I (ex.: CHAVE, PENTE: o E com som de I)',
     'C e G': 'palavras com C e G sem trocar uma pela outra', 'M no fim': 'lembrar do M no fim da palavra', 'Achar o erro': 'ver várias palavras e tocar na que está escrita errada',
     'B e P': 'palavras com B e P sem trocar uma pela outra', 'F e V': 'palavras com F e V sem trocar uma pela outra', 'J e X': 'palavras com J e X sem trocar uma pela outra',
     '12, 20 e 21': 'não confundir 12, 20 e 21 (nome e ordem dos algarismos)', '13 a 19 × 30 a 90': 'não confundir 13 com 30, 14 com 40 ... 19 com 90',

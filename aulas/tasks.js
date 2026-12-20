@@ -195,7 +195,7 @@
   /* E ou I no fim da palavra (Tulio, 15/12: ele escreve DENTI no lugar de DENTE) */
   /* só E e I nas opções (Tulio, 19/12: ele não confunde A, a troca é E com I) */
   const mist = (k) => k % 2 ? ['I', 'E'] : ['E', 'I'];
-  const fimEI = [['DENTE', '🦷', 0], ['LEITE', '🥛', 2], ['PEIXE', '🐟', 1], ['TOMATE', '🍅', 3], ['SORVETE', '🍦', 4], ['ABACAXI', '🍍', 1], ['FOGUETE', '🚀', 2], ['CHOCOLATE', '🍫', 0], ['ELEFANTE', '🐘', 3]]
+  const fimEI = [['DENTE', '🦷', 0], ['LEITE', '🥛', 2], ['PEIXE', '🐟', 1], ['TOMATE', '🍅', 3], ['SORVETE', '🍦', 4], ['FOGUETE', '🚀', 2], ['CHOCOLATE', '🍫', 0], ['ELEFANTE', '🐘', 3]]
     .map(([w, fig, k]) => letra(w, w.length - 1, mist(k), fig));
   const escEI = [['DENTE', '🦷'], ['LEITE', '🥛'], ['PEIXE', '🐟'], ['TOMATE', '🍅'], ['SORVETE', '🍦'], ['FOGUETE', '🚀']];
   const ptEI = fimEI.concat(escEI.map(([palavra, fig]) => ({ t: 'Veja a figura e escreva', tipo: 'escreve', palavra, fig, teclas: teclado(escEI.map(x => x[0]), 'EI', 'A') })));
