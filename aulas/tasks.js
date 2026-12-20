@@ -232,7 +232,11 @@
     { id: 'mat', nome: 'MATEMÁTICA', tarefas: [
       /* banco de questões (Tulio, 20/12): cada tarefa é um banco só, sem "Parte 1, 2, 3"; ao começar ele escolhe 10, 20 ou 30 questões.
          Os ids antigos das partes (m1p1…, m3p1…, mq1/mq2, mdp1/mdp2) continuam nos registros, que guardam as próprias questões. */
-      T('m1', 'Soma', 'Atividade completa', 'Simples, com reserva, 3 e 4 números e problemas', soma.concat(turma)),
+      /* Soma separada por assunto (Tulio, 20/12: 109 questões num banco só era demais) */
+      T('m1s', 'Soma simples', 'Atividade completa', 'Sem reserva: 1, 2 e 3 algarismos', []),
+      T('m1r', 'Soma com reserva', 'Atividade completa', 'Vai um: 1 e 2 algarismos', []),
+      T('m1n', 'Somar 3 e 4 números', 'Atividade completa', 'Três e quatro números, com e sem reserva', []),
+      T('m1q', 'Problemas de soma', 'Atividade completa', 'Sonic, Mario, Bluey e a turma do álbum: montar a conta e resolver', []),
       T('s1', 'Subtração', 'Atividade completa', 'Sem pedir emprestado: contas e problemas', sub1),
       T('m2', 'Confunde 12, 20 e 21', 'Atividade completa', 'Contar, pintar, ouvir, ligar, dinheiro e ditado', n),
       T('m3', 'Confunde 13 e 30 até 19 e 90', 'Atividade completa', 'Contar, pintar, escolher, ouvir, ligar, dinheiro e ditado', m),
@@ -276,11 +280,15 @@
       }
     })));
   })();
+  /* em qual tarefa de soma a questão mora: problema, 3 ou mais números, com reserva (soma das unidades passa de 9) ou simples */
+  window.ALVO_SOMA = pg => { if (pg.tipo !== 'sum') return 'm1q'; /* problemas e o "Como se fala?" que vem depois */ const n = pg.itens[0]; if (n.length > 2) return 'm1n';
+    let vai = 0; for (let k = 0; k < 4; k++) { const c = n.reduce((a, x) => a + Math.floor(x / 10 ** k) % 10, 0) + vai; if (c > 9) return 'm1r'; vai = 0; } return 'm1s'; };
+  { const todas = window.MATERIAS[0].tarefas; soma.concat(turma).forEach(pg => todas.find(t => t.id === window.ALVO_SOMA(pg)).paginas.push(pg)); }
   window.TEMAS = {
     mat: [
       { nome: 'Números', icone: '🔢', sub: 'Dezenas, números trocados e leitura', subs: [{ nome: '', ids: ['m2', 'm3', 'm10', 'm1em1', 'md'] }] },
       { nome: 'Caligrafia', icone: '✏️', sub: 'Traçado e escrita dos algarismos', subs: [{ nome: '', ids: ['mtr', 'mq'] }] },
-      { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1'] }, { nome: 'Subtração', ids: ['s1'] }, { nome: 'Multiplicação', ids: [] }] }
+      { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1s', 'm1r', 'm1n', 'm1q'] }, { nome: 'Subtração', ids: ['s1'] }, { nome: 'Multiplicação', ids: [] }] }
     ],
     por: [
       { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, B e P, C e G, F e V, J e X, M no fim', subs: [{ nome: '', ids: ['ptd', 'phq1', 'pbp', 'phq2', 'pcg', 'phq3', 'pfv', 'phq4', 'pjx', 'phq5', 'pmn'] }] },

@@ -152,7 +152,7 @@
     '13 a 19 × 30 a 90': 'm3', '12, 20 e 21': 'm2', 'Soma na ordem certa': 'm1', 'Palavra para número': 'md', 'De 10 em 10': 'm10', 'Contar de 1 em 1': 'm1em1' };
   const todas = MATERIAS.flatMap(m => m.tarefas), daTarefa = id => todas.find(t => t.id === id);
   POR.concat(MAT).forEach(pg => { pg.mes = mes.id;
-    const id = pg.hab === 'Tipo de operação' ? (pg.op === '−' ? 's1' : 'm1') : ONDE[pg.hab], t = daTarefa(id);
+    const id = pg.hab === 'Tipo de operação' ? (pg.op === '−' ? 's1' : 'm1q') : pg.hab === 'Soma na ordem certa' ? ALVO_SOMA(pg) : ONDE[pg.hab], t = daTarefa(id);
     if (t) t.paginas.push(pg); });
   window.TAREFA_MES = mes;
 })();
