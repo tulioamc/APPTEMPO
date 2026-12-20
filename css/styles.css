@@ -6584,3 +6584,13 @@ html.v3 .rm-av-cab > .rm-av-ord:nth-child(3) { justify-self: end; }
 html.v3 .rm-av-cab > .rm-av-ord:nth-child(4) { justify-self: start; }
 html.v3 .rm-av-ord:hover { background: var(--fg); color: var(--surface); }
 html.v3 .rm-av-mat { align-self: flex-start; }
+
+/* V3.05.22 — Avaliação do mês: ordenar em pílulas (plano / mais errada / mais acertada), listas de questões com chevron, colunas mais estreitas no celular */
+html.v3 .rm-av-ordseg { align-self: flex-start; margin: 4px 0 6px; }
+html.v3 .rm-av-qh { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+html.v3 .rm-av-qh:hover .rm-chev { background: var(--fg) !important; color: var(--surface); }
+@media (max-width: 700px) {
+  html.v3 .rm-av-l.rm-av-f { grid-template-columns: minmax(0, 1fr) 4.6em 3.4em 9.4em; gap: 6px; }
+  html.v3 .rm-av-l.rm-av-q { grid-template-columns: minmax(0, 1fr) 4.6em 3.4em; gap: 6px; }
+  html.v3 .rm-av-ordseg { flex-wrap: wrap; }
+}

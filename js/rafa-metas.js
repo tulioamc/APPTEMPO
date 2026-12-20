@@ -18,7 +18,7 @@ const RM_GRUPOS = [['todas', 'Todas'], ['casa', 'Casa'], ['terapias', 'Terapias'
 const RM_TIPOS = { relatorio: 'Relatório', reuniao: 'Reunião', consulta: 'Consulta', conversa: 'Conversa', mensagem: 'Mensagem' };
 const RM_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const RM_FONTES = [0.9, 1, 1.1, 1.2, 1.3, 1.45, 1.6];
-const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', focoAba: 'mes', avAberta: false, avOrdem: '', avMat: '', abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
+const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', focoAba: 'mes', avAberta: false, avOrdem: '', avMat: '', avQ: { erra: false, acerta: false }, abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
 try { const f = Number(localStorage.getItem('rmFonte')); if (RM_FONTES.includes(f)) RM.fonte = f; } catch (e) { /* sem localStorage */ }
 
 const rmDados = () => db.setting('rafaMetas', null);
@@ -275,6 +275,12 @@ async function rmAvCarrega(mes) {
   try { const r = await c.from('aulas_sessoes').select('dados,updated_at').gte('updated_at', mes + '-01'); if (r.error) throw r.error; RMA.sessoes = r.data || []; RMA.erro = ''; }
   catch (e) { RMA.erro = e.message || String(e); RMA.sessoes = []; } finally { RMA.rodando = false; render(); }
 }
+/* Listas de questões da Avaliação: abrem e fecham no chevron (V3.05.22), começam fechadas. */
+function rmAvQHTML(k, titulo, lista, linha, vazio) {
+  const ab = !!RM.avQ[k];
+  return `<div class="rm-av-b"><button type="button" class="rm-av-qh" data-act="rm-av-q" data-v="${k}" aria-expanded="${ab}" data-tip="${ab ? 'Fechar' : 'Abrir'} a lista">${rmChev(ab)}<span class="small muted">${esc(titulo)}</span><span class="small muted mono" data-tip="Questões na lista">${lista.length}</span></button>
+    ${ab ? (lista.length ? lista.map(linha).join('') : `<span class="small muted">${esc(vazio)}</span>`) : ''}</div>`;
+}
 function rmAvaliacaoHTML(pl) {
   if (RMA.mes !== pl.mes && !RMA.rodando) setTimeout(() => rmAvCarrega(pl.mes), 0);
   const pronto = RMA.mes === pl.mes && RMA.sessoes && !RMA.rodando;
@@ -303,10 +309,11 @@ function rmAvaliacaoHTML(pl) {
   const linhaQ = (x) => `<div class="rm-av-l rm-av-q"><span>${esc(x.nome)}${x.hab ? ` <span class="small muted">· ${esc(x.hab)}</span>` : ''}</span><span class="small muted mono" data-tip="Certas de primeira / respostas">${x.ok} de ${x.n}</span><span class="mono">${pct(x)}%</span></div>`;
   return `<div class="rm-av">${cab}
     ${filtroMat}
-    <div class="rm-av-b"><span class="small muted">Nota atual em cada fundamento</span>${cabF}${funds.map(linhaF).join('')}</div>
+    <div class="rm-av-b"><span class="small muted">Nota atual em cada fundamento</span>
+      <div class="seg rm-av-ordseg" role="tablist">${[['', 'Ordem do plano', 'Na ordem do plano do mês'], ['pior', 'Mais errada primeiro', 'Da pior para a melhor nota'], ['melhor', 'Mais acertada primeiro', 'Da melhor para a pior nota']].map(([v, n, t]) => `<button type="button" role="tab" class="${RM.avOrdem === v ? 'on' : ''}" aria-selected="${RM.avOrdem === v}" data-act="rm-av-ord" data-v="${v}" data-tip="${t}; quem ainda não tem respostas fica no fim">${n}</button>`).join('')}</div>${cabF}${funds.map(linhaF).join('')}</div>
     <div class="rm-av-b"><span class="small muted">Pontos que não melhoram</span>${av.parados.filter(x => daMat(x.mat || matF(x.nome))).length ? av.parados.filter(x => daMat(x.mat || matF(x.nome))).map(x => `<div class="rm-av-l rm-av-p"><span><b>${esc(x.nome)}</b> <span class="small muted">· vale repetir antes de passar para o próximo</span></span><span class="small muted mono" data-tip="Acerto nos dias anteriores">antes ${Math.round(x.pa * 100)}%</span><span class="mono" data-tip="Acerto no último dia">${Math.round(x.pu * 100)}%</span><span class="small muted mono">${esc(fmtDate(x.dia))}</span></div>`).join('') : `<span class="small muted">${av.acompanhados ? `Nenhum ponto parado. ${av.acompanhados} ${av.acompanhados === 1 ? 'ponto acompanhado' : 'pontos acompanhados'}.` : 'Ainda não dá para comparar: cada ponto precisa aparecer em 2 dias diferentes.'}</span>`}</div>
-    <div class="rm-av-b"><span class="small muted">Questões que ele mais erra · onde precisa de reforço</span>${av.erra.filter(x => daMat(x.mat)).length ? av.erra.filter(x => daMat(x.mat)).map(linhaQ).join('') : '<span class="small muted">Nenhum erro registrado neste mês.</span>'}</div>
-    <div class="rm-av-b"><span class="small muted">Questões que mais acerta (90% a 100%, com ${RM_AV_MIN} respostas ou mais) · o que pode ir saindo do treino</span>${av.acerta.filter(x => daMat(x.mat)).length ? av.acerta.filter(x => daMat(x.mat)).map(linhaQ).join('') : `<span class="small muted">Ainda não tem questão com ${RM_AV_MIN} respostas ou mais neste mês.</span>`}</div>
+    ${rmAvQHTML('erra', 'Questões que ele mais erra · onde precisa de reforço', av.erra.filter(x => daMat(x.mat)), linhaQ, 'Nenhum erro registrado neste mês.')}
+    ${rmAvQHTML('acerta', `Questões que mais acerta (90% a 100%, com ${RM_AV_MIN} respostas ou mais) · o que pode ir saindo do treino`, av.acerta.filter(x => daMat(x.mat)), linhaQ, `Ainda não tem questão com ${RM_AV_MIN} respostas ou mais neste mês.`)}
     <span class="small faint">Faixas: Ótimo 90% ou mais · Bom 75% · Médio 60% · Precisa melhorar 40% · Bem ruim abaixo de 40%. Conta só as respostas do Rafa neste mês, certas de primeira.</span></div>`;
 }
 function rmResumoHTML(d) {
@@ -396,7 +403,8 @@ ACTIONS['rm-grupo'] = (el) => { RM.grupo = el.dataset.v; render(); };
 ACTIONS['rm-fnota'] = (el) => { RM.nota = RM.nota === el.dataset.v ? '' : el.dataset.v; render(); };
 ACTIONS['rm-limpa'] = () => { RM.q = ''; RM.nota = ''; RM.quem = ''; RM.grupo = 'todas'; render(); };
 ACTIONS['rm-av-mat'] = (el) => { RM.avMat = el.dataset.v || ''; render(); };
-ACTIONS['rm-av-ord'] = () => { RM.avOrdem = RM.avOrdem === '' ? 'pior' : RM.avOrdem === 'pior' ? 'melhor' : ''; render(); };
+ACTIONS['rm-av-ord'] = (el) => { RM.avOrdem = el.dataset.v != null ? el.dataset.v : RM.avOrdem === '' ? 'pior' : RM.avOrdem === 'pior' ? 'melhor' : ''; render(); };
+ACTIONS['rm-av-q'] = (el) => { const k = el.dataset.v; RM.avQ[k] = !RM.avQ[k]; render(); };
 ACTIONS['rm-av'] = () => { RM.avAberta = !RM.avAberta; if (RM.avAberta) RMA.mes = ''; render(); };
 ACTIONS['rm-faba'] = (el) => { RM.focoAba = el.dataset.v === 'mes' ? 'mes' : 'foco'; render(); };
 ACTIONS['rm-fquem'] = (el) => { RM.quem = RM.quem === el.dataset.v ? '' : el.dataset.v; render(); };

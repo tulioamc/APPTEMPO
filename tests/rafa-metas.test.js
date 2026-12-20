@@ -182,3 +182,13 @@ test('filtro por matéria na Avaliação: as matérias vêm dos dados', () => {
   m.RM.avMat = 'Português'; h = m.rmAvaliacaoHTML(pl); assert.match(h, /<span>T e D</); assert.doesNotMatch(h, /<span>Dezenas</); assert.doesNotMatch(h, /Conte: 14/);
   m.RM.avMat = ''; m.RM.avAberta = false;
 });
+
+test('ordenar em pílulas e listas de questões com chevron (fechadas)', () => {
+  const m = setup(EXEMPLO);
+  const sess = { dados: { quem: 'rafael', inicio: Date.parse('2026-12-10T15:00:00Z'), paginas: [{ t: 'Complete', tipo: 'letra', palavra: 'PATO', hab: 'T e D' }], pg: [{ feito: 1, erros: [{}] }] } };
+  Object.assign(m.RMA, { mes: '2026-12', sessoes: [sess], rodando: false, erro: '' }); m.RM.avAberta = true;
+  const pl = { mes: '2026-12', fundamentos: ['T e D'] };
+  let h = m.rmAvaliacaoHTML(pl);
+  assert.match(h, /data-act="rm-av-ord" data-v="pior"[^>]*>Mais errada primeiro/); assert.match(h, /data-act="rm-av-q" data-v="erra"/); assert.doesNotMatch(h, /Complete: PATO/);
+  m.RM.avQ.erra = true; h = m.rmAvaliacaoHTML(pl); assert.match(h, /Complete: PATO/); m.RM.avQ.erra = false; m.RM.avAberta = false;
+});
