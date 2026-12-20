@@ -79,14 +79,15 @@
   ]);
   /* em 7 de 9 problemas ele montou × ou ÷ no lugar de +: 2 de juntar e 2 de tirar.
      Só 4 porque montar a conta leva o dobro do tempo (Tulio, 19/12) */
-  const conta = H('Escolher a conta', [
+  /* nomes dos pontos (Tulio, 20/12): "Escolher a conta" virou "Mais ou menos?" e "Por extenso" virou "Palavra para número" */
+  const conta = H('Mais ou menos?', [
     prob('Bluey tem 4 balões e ganhou mais 3. Quantos balões ela tem agora?', [4, 3], ['bluey-danca']),
     prob('Sonic tinha 8 anéis e perdeu 3. Quantos anéis sobraram?', [8, 3], ['sonic-2'], '−'),
     prob('Rex achou 12 dinossauros de brinquedo e Woody achou 6. Quantos eles acharam juntos?', [12, 6], ['toy-story-rex-1', 'toy-story-woody-1']),
     prob('Bob fez 17 hambúrgueres e vendeu 5. Quantos hambúrgueres sobraram?', [17, 5], ['bob-06'], '−')
   ]);
   const ordem = H('Soma na ordem certa', ['31+15', '42+26', '53+14', '61+28', '17+25', '36+28', '47+16', '124+132', '213+354', '405+163', '25+43', '52+17', '132+215'].map(soma));
-  const extenso = H('Por extenso', [
+  const extenso = H('Palavra para número', [
     ex('Dezenove', 19), ex('Noventa', 90), ex('Quarenta e um', 41), ex('Catorze', 14), ex('Setenta', 70), ex('Dezessete', 17),
     ar('Qual é o dezenove?', 19, 109, 19, 90), ar('Qual é o setenta e um?', 71, 17, 701, 71)
   ]);
@@ -115,7 +116,7 @@
      equilibrando o ponto (hab), a relevância (foco do mês pesa 2, manutenção 1) e o estilo (tipo da questão),
      e não repete questão de um ponto/estilo até todas daquele ponto/estilo terem saído.
      Questões novas de 15 em 15 dias: metade de cada ponto abre no dia 1 e a outra metade no dia 16 (pg.libera). */
-  const MANUT = ['B e P', 'F e V', 'J e X'], EXTRA = ['Soma na ordem certa', 'Por extenso', 'De 10 em 10', 'Contar de 1 em 1'];
+  const MANUT = ['B e P', 'F e V', 'J e X'], EXTRA = ['Soma na ordem certa', 'Palavra para número', 'De 10 em 10', 'Contar de 1 em 1'];
   [POR, MAT].forEach(lista => { const por = {}; lista.forEach(pg => (por[pg.hab] = por[pg.hab] || []).push(pg));
     Object.values(por).forEach(g => g.forEach((pg, i) => { pg.libera = i < Math.ceil(g.length / 2) ? '2026-12-01' : '2026-12-16'; pg.peso = MANUT.includes(pg.hab) || EXTRA.includes(pg.hab) ? 1 : 2; })); });
   /* família: as sessões antigas das Tarefinhas 1 a 6 (dez26t…) contam como já vistas no sorteio */

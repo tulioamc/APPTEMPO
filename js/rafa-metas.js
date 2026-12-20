@@ -232,6 +232,9 @@ function rmPlanoHTML(pl) {
 const RM_TAREFA_HAB = { ptd: 'T e D', phq1: 'T e D', pbp: 'B e P', phq2: 'B e P', pcg: 'C e G', phq3: 'C e G', pfv: 'F e V', phq4: 'F e V', pjx: 'J e X', phq5: 'J e X',
   pei: 'E ou I no fim', perr: 'Achar o erro', m2: '12, 20 e 21', m3p1: '13 a 19 × 30 a 90', m3p2: '13 a 19 × 30 a 90', m10: 'De 10 em 10' };
 const RM_AV_MIN = 5;
+/* Nomes novos dos fundamentos (Tulio, 20/12); as sessões antigas guardaram o nome antigo. */
+const RM_HAB_NOVO = { 'Escolher a conta': 'Mais ou menos?', 'Por extenso': 'Palavra para número' };
+const rmHabNome = (h) => RM_HAB_NOVO[h] || h;
 /* O que cada fundamento treina (dica ao passar o mouse no nome; V3.05.24). */
 const RM_FUND_DICA = {
   'T e D': 'Completar ou escrever palavras com T e D sem trocar uma pela outra (ex.: TOMADA, PANDA)',
@@ -242,9 +245,9 @@ const RM_FUND_DICA = {
   'B e P': 'Palavras com B e P sem trocar (manutenção)', 'F e V': 'Palavras com F e V sem trocar (manutenção)', 'J e X': 'Palavras com J e X sem trocar (manutenção)',
   '13 a 19 × 30 a 90': 'Não confundir os números de 13 a 19 com as dezenas de 30 a 90 (ex.: 14 e 40, 17 e 70)',
   '12, 20 e 21': 'Reconhecer, escrever e contar 12, 20 e 21 sem trocar um pelo outro',
-  'Escolher a conta': 'Ler um probleminha e decidir se a conta é de mais ou de menos (ex.: Sonic tinha 8 anéis e perdeu 3)',
+  'Mais ou menos?': 'Ler um probleminha e decidir se a conta é de mais ou de menos (ex.: Sonic tinha 8 anéis e perdeu 3)',
   'Soma na ordem certa': 'Armar a soma um número em cima do outro, unidade embaixo de unidade, e somar (ex.: 31 + 15)',
-  'Por extenso': 'Ler o número escrito em palavras e escrever em algarismos (ex.: Dezenove = 19), ou escolher o certo entre parecidos',
+  'Palavra para número': 'Ler o número escrito em palavras e escrever em algarismos (ex.: Dezenove = 19), ou escolher o certo entre parecidos',
   'De 10 em 10': 'Completar sequências que andam de 10 em 10 (ex.: 40, 50, __, 70)',
   'Contar de 1 em 1': 'Completar sequências de 1 em 1, inclusive na virada da dezena (ex.: 59, 60, __)'
 };
@@ -301,7 +304,7 @@ function rmAvalia(sessoes, mes) {
     if (mes && quando !== mes) return;
     s.paginas.forEach((pg, i) => {
       const r = s.pg[i]; if (!pg || !r || !r.feito) return;
-      const h = pg.hab || RM_TAREFA_HAB[s.tarefa] || ''; const certo = !(r.erros || []).length; const mat = rmMateriaQ(pg);
+      const h = rmHabNome(pg.hab || RM_TAREFA_HAB[s.tarefa] || ''); const certo = !(r.erros || []).length; const mat = rmMateriaQ(pg);
       /* Conta por ponto (V3.05.23, Tulio): palavra com várias letras faltando conta cada letra no seu ponto, pela primeira tentativa;
          errou o T e acertou o D = 1 erro em T e D... por letra; acertar depois não soma acerto de novo. */
       const pontos = rmPontosDaQuestao(pg, h, r);

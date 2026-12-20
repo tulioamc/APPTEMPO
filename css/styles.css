@@ -6594,3 +6594,10 @@ html.v3 .rm-av-qh:hover .rm-chev { background: var(--fg) !important; color: var(
   html.v3 .rm-av-l.rm-av-q { grid-template-columns: minmax(0, 1fr) 4.6em 3.4em; gap: 6px; }
   html.v3 .rm-av-ordseg { flex-wrap: wrap; }
 }
+
+/* V3.05.25 — no celular, o contador do timesheet (barra de baixo) aparece só na tela principal; no computador nada muda */
+@media (max-width: 860px) {
+  body.mt-fora .mobile-timer { display: none; }
+  body.mt-fora .content { padding-bottom: 32px; }
+  body.mt-fora .toasts { bottom: calc(16px + env(safe-area-inset-bottom,0px)); }
+}
