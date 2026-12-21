@@ -120,6 +120,13 @@
   const dez = H('De 10 em 10', [sq([40, 50, 60, 70, 80], 3), sqe([60, 70, 80, 90], 1), sq([20, 30, 40, 50, 60, 70], 4, 5), sq([80, 70, 60, 50], 1, 2), sq([37, 47, 57, 67, 77], 3)]);
   const umEmUm = H('Contar de 1 em 1', [sq([13, 14, 15, 16, 17], 2), sq([59, 60, 61, 62], 1), sq([28, 29, 30, 31, 32], 2, 3), sq([62, 63, 64, 65], 2), sq([18, 19, 20, 21], 2)]);
 
+  /* palavras cruzadas do mês (Tulio, 20/12): uma por ponto que ele mais erra, com palavras novas. Cada uma vale estrelas em dobro.
+     Posições geradas por script (cruzam certo e sem letras encostando). d 0 = deitada, 1 = em pé */
+  const cruz = (w, h, par, pl) => ({ t: 'Palavras cruzadas', tipo: 'cruzada', dobro: 1, w, h, pl: pl.map(([w, fig, x, y, d]) => ({ w, fig, x, y, d })), teclas: teclado(pl.map(p => p[0]), par, 'AE') });
+  const czTD = H('T e D', [cruz(6, 8, 'TD', [['GOTA', '💧', 2, 1, 0], ['TOURO', '🐂', 3, 0, 1], ['TIJOLO', '🧱', 0, 4, 0], ['MOEDA', '🪙', 5, 3, 1], ['ESCADA', '🪜', 0, 7, 0]])]);
+  const czEI = H('E ou I no fim', [cruz(7, 9, 'EI', [['SEMENTE', '🌱', 0, 6, 0], ['COFRE', '🐖', 1, 2, 1], ['ALFINETE', '📌', 6, 1, 1], ['BILHETE', '🎟️', 3, 0, 1], ['FILHOTE', '🐶', 0, 8, 0]])]);
+  const czM = H('M no fim', [cruz(7, 7, 'MN', [['SIM', '✅', 2, 6, 0], ['GARAGEM', '🚗', 4, 0, 1], ['CORAGEM', '🦁', 0, 0, 0], ['IMAGEM', '🖼️', 1, 4, 0], ['BOM', '👍', 6, 2, 1]])]);
+  td.push(...czTD); ei.push(...czEI); mfim.push(...czM);
   const POR = [].concat(td, ei, cg, mfim, bp, fv, jx, achar), MAT = [].concat(dezTe, doze, conta, ordem, extenso, dez, umEmUm);
   /* a letra que ele troca sempre aparece junto (Tulio, 19/12: em NUVEM o V precisa ter o F para escolher).
      Pares dele: T/D, E/I, C/G, B/P, F/V, J/X e M/N. Vale para as opções do "complete" e para o teclado do "escreva". */

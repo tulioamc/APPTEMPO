@@ -255,7 +255,7 @@
       T('pjx', 'Letras que ele troca', 'J e X', 'Completar a letra, escrever pela figura e a história em quadrinhos', ptJX.concat(hqJX1)),
       T('psep', 'Frases', 'Separar as palavras', 'Tocar entre as letras e pôr o espaço', sep),
       T('pmn', 'Letras que ele troca', 'M no fim', 'Completar a letra e escrever pela figura', []),
-      T('pei', 'E ou I no fim', 'DENTE, LEITE, PEIXE...', 'Completar a última letra e escrever pela figura', ptEI),
+      T('pei', 'Letras que ele troca', 'E e I no fim', 'Completar a última letra e escrever pela figura', ptEI),
       T('perr', 'Achar o erro', 'Qual palavra está errada?', 'Tocar na letra errada e trocar pela certa', perr),
       T('pcz', 'Palavras cruzadas', 'Desafio · estrelas em dobro', '4 cruzadinhas com figuras', pcz)
     ] }
@@ -287,9 +287,8 @@
       { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1s', 'm1r', 'm1n', 'm1q'] }, { nome: 'Subtração', ids: ['s1'] }, { nome: 'Multiplicação', ids: [] }] }
     ],
     por: [
-      { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, B e P, C e G, F e V, J e X, M no fim', subs: [{ nome: '', ids: ['ptd', 'pbp', 'pcg', 'pfv', 'pjx', 'pmn'] }] },
+      { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, E e I no fim, B e P, C e G, F e V, J e X, M no fim', subs: [{ nome: '', ids: ['ptd', 'pei', 'pbp', 'pcg', 'pfv', 'pjx', 'pmn'] }] },
       { nome: 'Frases', icone: '✂️', sub: 'Separar as palavras', subs: [{ nome: '', ids: ['psep'] }] },
-      { nome: 'E ou I no fim', icone: '🦷', sub: 'DENTE e não DENTI', subs: [{ nome: '', ids: ['pei'] }] },
       { nome: 'Achar o erro', icone: '🔎', sub: 'Qual palavra está errada?', subs: [{ nome: '', ids: ['perr'] }] },
       { nome: 'Palavras cruzadas', icone: '🧩', sub: 'Desafio · estrelas em dobro', subs: [{ nome: '', ids: ['pcz'] }] }
     ]
