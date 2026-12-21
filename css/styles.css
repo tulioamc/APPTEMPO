@@ -907,7 +907,7 @@ tr.tot td:first-child { border-top-left-radius: 0; }
 /* Seleção de trechos no resumo: faixa marcada e barra de ação */
 .res-sel-range { position: absolute; top: 0; bottom: 0; background: var(--accent); opacity: .28; outline: 1px solid var(--accent); border-radius: 2px; pointer-events: none; }
 .res-sel-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); margin-bottom: 8px; }
-.res-strip { user-select: none; cursor: crosshair; }
+.res-strip, .res-fstrip { user-select: none; cursor: crosshair; }
 
 /* Trecho movido para outro projeto: lacuna clicável na faixa da sessão */
 .act-strip .act-moved { position: absolute; top: 0; bottom: 0; background: linear-gradient(to bottom, var(--mv, #94A3B8) 0 50%, #CBD5E1 50% 100%); color: #1E293B; font-weight: 600; font-size: 10px; line-height: 26px; padding: 0 4px; white-space: nowrap; overflow: hidden; cursor: pointer; border-radius: 2px; }

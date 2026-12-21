@@ -45,25 +45,50 @@ function actMoveRange(entryId, a, b, pick) {
   return true;
 }
 
+/* V3.05.35: um trecho selecionado pode atravessar várias sessões (Resumo). P = [{ e: id da sessão, a, b }], cada pedaço já expandido
+   para blocos inteiros. Com um pedaço só, tudo funciona como antes. */
+const rgHora = (t) => fmtTime(new Date(t).toISOString());
+const rgTotal = (P) => P.reduce((t, x) => t + (x.b - x.a), 0);
+const rgIntervalo = (P) => {
+  const a = Math.min(...P.map(x => x.a)), b = Math.max(...P.map(x => x.b));
+  return `${P.length > 1 ? `${P.length} sessões · ` : ''}${rgHora(a)}–${rgHora(b)}`;
+};
+/* O que o trecho contém, somado por programa/arquivo (fica curto mesmo com muitas sessões). */
+function rgConteudoHTML(P) {
+  const soma = new Map(); let pausaMs = 0; const pausaPor = new Map();
+  P.forEach(x => {
+    const e = db.get('tempo_time_entries', x.e); if (!e) return;
+    actList(x.e).filter(r => new Date(r.to) > new Date(x.a) && new Date(r.from) < new Date(x.b)).forEach(r => {
+      const k = `${r.app}${r.doc ? ' · ' + r.doc : ''}`; soma.set(k, (soma.get(k) || 0) + (new Date(r.to) - new Date(r.from)));
+    });
+    pauseGapsOf([e]).filter(g => new Date(g.e) > new Date(x.a) && new Date(g.s) < new Date(x.b)).forEach(g => {
+      const k = pauseWhy(g.why), ms = new Date(g.e) - new Date(g.s); pausaMs += ms; pausaPor.set(k, (pausaPor.get(k) || 0) + ms);
+    });
+  });
+  const linhas = [...soma.entries()].sort((a, b) => b[1] - a[1]);
+  const max = 12, resto = linhas.slice(max);
+  const html = linhas.slice(0, max).map(([k, ms]) => `<div class="row between small"><span>${esc(k)}</span><span class="mono">${fmtDur(ms)}</span></div>`).join('')
+    + (resto.length ? `<div class="row between small muted"><span>e mais ${resto.length}</span><span class="mono">${fmtDur(resto.reduce((t, [, ms]) => t + ms, 0))}</span></div>` : '')
+    + [...pausaPor.entries()].map(([k, ms]) => `<div class="row between small"><span>Pausa · ${esc(k)}</span><span class="mono">${fmtDur(ms)}</span></div>`).join('');
+  return html || '<span class="muted small">Trecho sem registros.</span>';
+}
+
 /* Janela do intervalo selecionado: mostra o que ele contém e deixa escolher o destino. */
 function openRangeModal(entryId, a0, b0) {
   const [a, b] = expandRange(entryId, a0, b0);
-  const e = db.get('tempo_time_entries', entryId); if (!e) return;
-  const recs = actList(entryId).filter(r => new Date(r.to) > new Date(a) && new Date(r.from) < new Date(b));
-  const pausas = pauseGapsOf([e]).filter(g => new Date(g.e) > new Date(a) && new Date(g.s) < new Date(b));
-  const workMs = recs.reduce((s, r) => s + (new Date(r.to) - new Date(r.from)), 0);
+  return openRangeModalP([{ e: entryId, a, b }]);
+}
+function openRangeModalP(P) {
+  P = P.filter(x => db.get('tempo_time_entries', x.e)); if (!P.length) return;
+  const total = rgTotal(P), varias = P.length > 1;
   openLayer({
-    render: () => `<div class="dh"><h2>Mover intervalo</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+    render: () => `<div class="dh"><h2>Mover intervalo</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar">${icon('x')}</button></div>
       <div class="db stack" style="gap:10px">
-        <div class="row between"><span class="mono">${fmtTime(new Date(a).toISOString())}–${fmtTime(new Date(b).toISOString())}</span><span class="mono small">${fmtDur(b - a)}</span></div>
-        <div class="stack" style="gap:4px">
-          ${recs.map(r => `<div class="row between small"><span>${esc(r.app)}${r.doc ? ' · ' + esc(r.doc) : ''}</span><span class="mono">${fmtDur(new Date(r.to) - new Date(r.from))}</span></div>`).join('')}
-          ${pausas.map(g => `<div class="row between small"><span>Pausa · ${esc(pauseWhy(g.why))}</span><span class="mono">${fmtDur(new Date(g.e) - new Date(g.s))}</span></div>`).join('')}
-          ${!recs.length && !pausas.length ? '<span class="muted small">Trecho sem registros.</span>' : ''}
-        </div>
+        <div class="row between"><span class="mono">${rgIntervalo(P)}</span><span class="mono small">${fmtDur(total)}</span></div>
+        <div class="stack" style="gap:4px">${rgConteudoHTML(P)}</div>
         <div class="field"><label for="rg-proj">Mover para o projeto</label><select id="rg-proj" class="input"><option value="">Escolha um projeto</option>${tkProjetosOpcoesHTML()}</select></div>
         <div class="field"><label for="rg-task">Tarefa (opcional)</label><select id="rg-task" class="input" disabled><option value="">Sem tarefa</option></select></div>
-        <div class="row"><button class="btn" data-x="rg-move">Mover</button><span class="small muted">Os blocos inteiros saem desta sessão e viram uma sessão nova no projeto escolhido.</span></div>
+        <div class="row"><button class="btn" data-x="rg-move" data-tip="Mover este trecho para o projeto e a tarefa escolhidos">Mover</button><span class="small muted">${varias ? `Os blocos inteiros saem das ${P.length} sessões e viram sessões novas no projeto escolhido (uma para cada sessão de origem).` : 'Os blocos inteiros saem desta sessão e viram uma sessão nova no projeto escolhido.'}</span></div>
       </div>
       <div class="df"><button class="btn" data-act="close-layer">Fechar</button></div>`,
     onMount: (ly) => {
@@ -77,8 +102,10 @@ function openRangeModal(entryId, a0, b0) {
         const btn = ev.target.closest('[data-x="rg-move"]'); if (!btn) return;
         if (!proj.value) return toast('Escolha um projeto.');
         const label = tkProjectLabel(db.get('tempo_projects', proj.value));
-        if (!await confirmBox({ title: 'Mover intervalo?', body: `${fmtDur(b - a)} sai desta sessão e vai para ${label}.`, ok: 'Mover' })) return;
-        if (!actMoveRange(entryId, a, b, { project_id: proj.value, task_id: task.value || null })) return toast('Nada para mover.');
+        if (!await confirmBox({ title: 'Mover intervalo?', body: `${fmtDur(total)} sai ${varias ? `de ${P.length} sessões` : 'desta sessão'} e vai para ${label}.`, ok: 'Mover' })) return;
+        let ok = 0;
+        P.forEach(x => { if (actMoveRange(x.e, x.a, x.b, { project_id: proj.value, task_id: task.value || null })) ok++; });
+        if (!ok) return toast('Nada para mover.');
         toast('Intervalo movido');
         ly.close();
         window.actRedrawHook && window.actRedrawHook();
@@ -168,23 +195,26 @@ function openZoomOf(ents, a, b) {
 }
 
 /* Alterar: o trecho vira uma sessão nova no mesmo projeto e tarefa, com outro tipo de atividade. */
-function openRangeType(entryId, a, b) {
-  const e = db.get('tempo_time_entries', entryId); if (!e) return;
-  if (!e.project_id) return toast('Esta sessão não tem projeto.');
-  const types = workTypes(false);
-  const range = `${fmtTime(new Date(a).toISOString())}–${fmtTime(new Date(b).toISOString())}`;
+function openRangeType(entryId, a, b) { return openRangeTypeP([{ e: entryId, a, b }]); }
+function openRangeTypeP(P) {
+  P = P.filter(x => { const e = db.get('tempo_time_entries', x.e); return e && e.project_id; });
+  if (!P.length) return toast('Esta sessão não tem projeto.');
+  const e0 = db.get('tempo_time_entries', P[0].e);
+  const types = workTypes(false), varias = P.length > 1;
   openLayer({
-    render: () => `<div class="dh"><h2>Alterar tipo de atividade</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+    render: () => `<div class="dh"><h2>Alterar tipo de atividade</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar" data-tip="Fechar">${icon('x')}</button></div>
       <div class="db stack" style="gap:10px">
-        <div class="row between"><span class="mono">${range}</span><span class="mono small">${fmtDur(b - a)}</span></div>
-        <div class="field"><label for="rg-type">Novo tipo</label><select id="rg-type" class="input">${types.map(w => `<option value="${esc(w.id)}" ${w.id === e.work_type_id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select></div>
-        <div class="row"><button class="btn" data-x="rg-type-ok">Alterar</button><span class="small muted">O trecho sai desta sessão e vira uma sessão nova no mesmo projeto e tarefa, com o tipo escolhido.</span></div>
+        <div class="row between"><span class="mono">${rgIntervalo(P)}</span><span class="mono small">${fmtDur(rgTotal(P))}</span></div>
+        <div class="field"><label for="rg-type">Novo tipo</label><select id="rg-type" class="input">${types.map(w => `<option value="${esc(w.id)}" ${w.id === e0.work_type_id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select></div>
+        <div class="row"><button class="btn" data-x="rg-type-ok" data-tip="Aplicar o tipo escolhido a este trecho">Alterar</button><span class="small muted">${varias ? 'O trecho sai de cada sessão e vira uma sessão nova no mesmo projeto e tarefa dela, com o tipo escolhido.' : 'O trecho sai desta sessão e vira uma sessão nova no mesmo projeto e tarefa, com o tipo escolhido.'}</span></div>
       </div>
       <div class="df"><button class="btn" data-act="close-layer">Fechar</button></div>`,
     onMount: (ly) => ly.box.addEventListener('click', (ev) => {
       const btn = ev.target.closest('[data-x="rg-type-ok"]'); if (!btn) return;
       const wt = ly.box.querySelector('#rg-type').value; if (!wt) return;
-      if (!actMoveRange(entryId, a, b, { project_id: e.project_id, task_id: e.task_id || null, work_type_id: wt })) return toast('Nada para alterar.');
+      let ok = 0;
+      P.forEach(x => { const e = db.get('tempo_time_entries', x.e); if (e && actMoveRange(x.e, x.a, x.b, { project_id: e.project_id, task_id: e.task_id || null, work_type_id: wt })) ok++; });
+      if (!ok) return toast('Nada para alterar.');
       toast('Tipo alterado');
       ly.close();
       window.actRedrawHook && window.actRedrawHook();
@@ -193,11 +223,14 @@ function openRangeType(entryId, a, b) {
 }
 
 /* Excluir: pede confirmação duas vezes. */
-async function openRangeDelete(entryId, a, b) {
-  const range = `${fmtTime(new Date(a).toISOString())}–${fmtTime(new Date(b).toISOString())}`;
-  if (!await confirmBox({ title: 'Excluir este intervalo?', body: `${range} (${fmtDur(b - a)}) sai desta sessão e não volta.`, ok: 'Continuar', danger: true })) return;
+function openRangeDelete(entryId, a, b) { return openRangeDeleteP([{ e: entryId, a, b }]); }
+async function openRangeDeleteP(P) {
+  const varias = P.length > 1;
+  if (!await confirmBox({ title: 'Excluir este intervalo?', body: `${rgIntervalo(P)} (${fmtDur(rgTotal(P))}) sai ${varias ? `de ${P.length} sessões` : 'desta sessão'} e não volta.`, ok: 'Continuar', danger: true })) return;
   if (!await confirmBox({ title: 'Tem certeza mesmo?', body: 'Os registros deste trecho serão apagados. Essa ação não tem volta.', ok: 'Excluir', danger: true })) return;
-  if (!actDeleteRange(entryId, a, b)) return toast('Nada para excluir.');
+  let ok = 0;
+  P.forEach(x => { if (actDeleteRange(x.e, x.a, x.b)) ok++; });
+  if (!ok) return toast('Nada para excluir.');
   toast('Intervalo excluído');
   window.actRedrawHook && window.actRedrawHook();
 }
@@ -212,15 +245,16 @@ function corteDoTrecho(entryId, a, b) {
   openCorte({ from: a, to: b, origemId: e.id, titulo: `Cortar bloco · ${fmtTime(new Date(a).toISOString())}–${fmtTime(new Date(b).toISOString())}`, inicial, tudo: true });
 }
 
-/* Menu que abre ao soltar a seleção: Zoom, Transferir, Alterar tipo ou Excluir. */
-function openRangeMenu(entryId, a, b, x, y) {
+/* Menu que abre ao soltar a seleção: Zoom, Transferir, Cortar (uma sessão só), Alterar tipo ou Excluir. */
+function openRangeMenu(entryId, a, b, x, y) { return openRangeMenuP([{ e: entryId, a, b }], x, y); }
+function openRangeMenuP(P, x, y) {
   document.getElementById('rg-menu')?.remove();
   const m = document.createElement('div');
   m.id = 'rg-menu';
-  m.style.cssText = `position:fixed;left:${Math.max(8, Math.min(x, innerWidth - 240))}px;top:${Math.max(8, Math.min(y + 8, innerHeight - 220))}px;z-index:10000;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;min-width:220px;display:flex;flex-direction:column;gap:2px`;
-  const items = [['zoom', 'Zoom'], ['move', 'Transferir para outra tarefa'], ['cut', 'Cortar bloco (dividir este trecho)'], ['type', 'Alterar tipo de atividade'], ['del', 'Excluir']];
-  m.innerHTML = `<div class="small muted" style="padding:4px 10px 6px">${fmtTime(new Date(a).toISOString())}–${fmtTime(new Date(b).toISOString())} · ${fmtDur(b - a)}</div>`
-    + items.map(([k, l]) => `<button type="button" class="btn ghost" data-rg="${k}" style="justify-content:flex-start;width:100%;${k === 'del' ? 'color:#B91C1C' : ''}">${l}</button>`).join('');
+  m.style.cssText = `position:fixed;left:${Math.max(8, Math.min(x, innerWidth - 260))}px;top:${Math.max(8, Math.min(y + 8, innerHeight - 240))}px;z-index:10000;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;min-width:240px;display:flex;flex-direction:column;gap:2px`;
+  const items = [['zoom', 'Zoom'], ['move', 'Transferir para outra tarefa'], ...(P.length === 1 ? [['cut', 'Cortar bloco (dividir este trecho)']] : []), ['type', 'Alterar tipo de atividade'], ['del', 'Excluir']];
+  m.innerHTML = `<div class="small muted" style="padding:4px 10px 6px">${rgIntervalo(P)} · ${fmtDur(rgTotal(P))}</div>`
+    + items.map(([k, l]) => `<button type="button" class="btn ghost" data-rg="${k}" style="justify-content:flex-start;width:100%;${k === 'del' ? 'color:var(--danger)' : ''}">${l}</button>`).join('');
   document.body.appendChild(m);
   const close = () => { m.remove(); document.removeEventListener('mousedown', outside, true); };
   const outside = (ev) => { if (!m.contains(ev.target)) close(); };
@@ -228,12 +262,12 @@ function openRangeMenu(entryId, a, b, x, y) {
   m.addEventListener('click', (ev) => {
     const btn = ev.target.closest('[data-rg]'); if (!btn) return;
     close();
-    const k = btn.dataset.rg;
-    if (k === 'zoom') openRangeZoom(entryId, a, b);
-    else if (k === 'move') openRangeModal(entryId, a, b);
-    else if (k === 'cut') corteDoTrecho(entryId, a, b);
-    else if (k === 'type') openRangeType(entryId, a, b);
-    else if (k === 'del') openRangeDelete(entryId, a, b);
+    const k = btn.dataset.rg, one = P[0];
+    if (k === 'zoom') { if (P.length === 1) openRangeZoom(one.e, one.a, one.b); else openZoomOf(P.map(z => db.get('tempo_time_entries', z.e)).filter(Boolean), Math.min(...P.map(z => z.a)), Math.max(...P.map(z => z.b))); }
+    else if (k === 'move') openRangeModalP(P);
+    else if (k === 'cut') corteDoTrecho(one.e, one.a, one.b);
+    else if (k === 'type') openRangeTypeP(P);
+    else if (k === 'del') openRangeDeleteP(P);
   });
 }
 
@@ -242,9 +276,11 @@ let actDrag = null;
 const actStripX = (strip, ev) => { const r = strip.getBoundingClientRect(); return Math.min(1, Math.max(0, (ev.clientX - r.left) / (r.width || 1))); };
 document.addEventListener('mousedown', (ev) => {
   if (typeof ACT_SEL !== 'undefined' && ACT_SEL) return;   // marcando trechos de um programa: o arraste é dessa marcação
-  const strip = ev.target.closest?.('.res-strip[data-slices], .res-fstrip[data-slices], .act-strip[data-ent], .day-strip[data-report]'); if (!strip || ev.button !== 0) return;
+  const strip = ev.target.closest?.('.res-strip[data-slices], .res-fstrip[data-slices], .res-strip-agl, .act-strip[data-ent], .day-strip[data-report]'); if (!strip || ev.button !== 0) return;
   // V3.04.83: faixa em Aglomerar/Corrido não tem escala de tempo; avisa em vez de não fazer nada
-  if (strip.matches('.act-strip') && !strip.dataset.t0) { if (typeof toast === 'function') toast('Para marcar um trecho, desligue Aglomerar e Corrido.'); return; }
+  if (strip.matches('.res-strip-agl')) { if (typeof toast === 'function') toast('Para marcar um trecho, use o modo Cronológico.'); return; }
+  // V3.05.35: as faixas do Resumo (com fatias por sessão) também são .act-strip e não têm data-t0; o aviso é só para as outras
+  if (strip.matches('.act-strip') && !strip.dataset.t0 && !strip.dataset.slices) { if (typeof toast === 'function') toast('Para marcar um trecho, desligue Aglomerar e Corrido.'); return; }
   const x = actStripX(strip, ev);
   actDrag = { strip, x0: x, x1: x, moved: false, sel: strip.dataset.ent ? `.act-strip[data-ent="${strip.dataset.ent}"][data-mode="${strip.dataset.mode || ''}"]` : null };
   ev.preventDefault();
@@ -275,17 +311,21 @@ document.addEventListener('mouseup', (ev) => {
   const t0 = Number(d.strip.dataset.t0), span = Number(d.strip.dataset.span);
   const a = t0 + lo * span, b = t0 + hi * span;
   if (b - a < 60000) return;   // seleção menor que 1 minuto não vale
-  if (d.strip.dataset.slices) {   // resumo cronológico (Por programa ou Arquivo / site): a seleção fica dentro de uma sessão (fatia)
+  if (d.strip.dataset.slices) {   // resumo cronológico (Programas ou Arquivo / site): a seleção pode atravessar várias sessões (fatias)
     const sl = JSON.parse(d.strip.dataset.slices);
     const lp = lo * 100, hp = hi * 100;
-    const f = sl.find(x => lp >= x.l && lp < x.l + x.w); if (!f) return;
-    const hp2 = Math.min(hp, f.l + f.w);
-    const sa = f.st + (lp - f.l) / f.w * f.span, sb = f.st + (hp2 - f.l) / f.w * f.span;
-    if (sb - sa < 60000) return;
-    if (!db.get('tempo_time_entries', f.e)) return;
-    // mesmo menu da sessão atual: Zoom, Transferir, Alterar tipo, Excluir (blocos inteiros, nunca cortados)
-    const [ea, eb] = expandRange(f.e, sa, sb);
-    return openRangeMenu(f.e, ea, eb, ev.clientX, ev.clientY);
+    const pedacos = [];
+    sl.forEach(f => {
+      const ol = Math.max(lp, f.l), oh = Math.min(hp, f.l + f.w); if (oh <= ol || !f.w) return;
+      const sa = f.st + (ol - f.l) / f.w * f.span, sb = f.st + (oh - f.l) / f.w * f.span;
+      if (!db.get('tempo_time_entries', f.e)) return;
+      pedacos.push({ e: f.e, a: sa, b: sb });
+    });
+    // encostar de leve na sessão vizinha (menos de 1 min) não puxa um bloco dela
+    const P = (pedacos.length > 1 ? pedacos.filter(x => x.b - x.a >= 60000) : pedacos)
+      .map(x => { const [ea, eb] = expandRange(x.e, x.a, x.b); return { e: x.e, a: ea, b: eb }; });   // blocos inteiros, nunca cortados
+    if (!P.length || P.reduce((t, x) => t + (x.b - x.a), 0) < 60000) return;
+    return openRangeMenuP(P, ev.clientX, ev.clientY);
   }
   if (d.strip.dataset.report) {   // relatório do dia: arrastar faz zoom direto
     const ents = (d.strip.dataset.ents || '').split(',').map(id => db.get('tempo_time_entries', id)).filter(Boolean);

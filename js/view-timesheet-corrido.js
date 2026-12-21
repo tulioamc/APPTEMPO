@@ -257,7 +257,7 @@ function resumoBodyHTML(es, opts = {}) {
       off += wS;
     });
     bar = `<div class="act-strip res-strip" data-slices="${esc(JSON.stringify(slices))}" data-mode="program" data-ent="${esc(key)}" style="height:34px">${parts}${actSelOverlays(key, slices)}</div>`;
-    note = 'Cada sessão ocupa uma fatia proporcional à sua duração, na ordem em que aconteceram.<br>Os programas e as pausas ficam no lugar em que aconteceram dentro de cada fatia.';
+    note = 'Cada sessão ocupa uma fatia proporcional à sua duração, na ordem em que aconteceram.<br>Os programas e as pausas ficam no lugar em que aconteceram dentro de cada fatia.<br>Arraste na faixa para marcar um trecho (pode pegar vários programas e sessões) e transferir para outra tarefa, alterar o tipo ou excluir.';
   } else {
     const tot = Math.max(1, actHidePausas() ? totalBruto - totalPausa - actUnspecMs(es) : totalBruto);
     let off = 0, parts = '';
@@ -267,7 +267,7 @@ function resumoBodyHTML(es, opts = {}) {
     if (unMs > 0 && off < 100 && !actHidePausas()) { const w = Math.min(100 - off, unMs / tot * 100); parts += `<span class="seg-b unspec" style="left:${off}%;width:${Math.max(.3, w)}%" data-tip="${esc(ACT_UNSPEC_TIP + '\nTotal: ' + fmtDur(unMs))}"></span>`; off += w; }
     const restMs = Math.max(0, totalBruto - an.groups.reduce((t, g) => t + g.ms, 0) - totalPausa - unMs);
     if (restMs > 1000 && off < 100) parts += `<span class="act-track" style="left:${off}%;width:${100 - off}%"></span>`;
-    bar = `<div class="act-strip" style="height:34px">${parts}</div>`;
+    bar = `<div class="act-strip res-strip-agl" style="height:34px">${parts}</div>`;
     note = 'Tudo junto: cada programa soma o tempo de todas as sessões, e as pausas ficam por categoria. A barra inteira é o bruto.';
   }
   const legendChips = an.groups.filter(g => !g.hidden).map(g => `<button type="button" class="act-chip" data-x="res-prog"${g.id === 'outros' ? ' data-hl="outros"' + actOthMembersAttr(an) : ''} data-g="${esc(g.id)}" data-ms="${g.ms}" data-label="${esc(g.label)}" style="--tb:${g.color}"${g.id === 'outros' ? '' : ` data-tip="${esc(actTip(g) + '\nClique para mover, agrupar ou mudar a cor')}"`}><i></i>${esc(g.label)} <span class="faint">${fmtDur(g.ms)}</span></button>`).join('') + (actHidePausas() ? "" : actUnspecChipHTML(actUnspecMs(es), es));
