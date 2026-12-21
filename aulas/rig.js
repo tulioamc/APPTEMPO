@@ -18,13 +18,15 @@
     ['cabelo', 232, 66, 348, 272, 'cabelo']
   ];
   const IRIS = { e: [330, 298], d: [440, 298] }, TI = 31;
-  const K = { corpo: 0, orelha: -.25, rosto: .35, olho: .75, sobr: .7, nariz: 1, boca: .7, cabelo: .45 };
+  /* profundidade de cada peça (px do desenho): nariz mais perto, orelhas mais longe */
+  const Z = { orelha: -45, rosto: 0, olho: 18, sobr: 22, nariz: 55, boca: 24, cabelo: 40 };
   const CX = 110, CY = 40, W = 580, H = 760; /* recorte visível do desenho */
   window.rafaRig = function (altura) {
     altura = altura || 160; const esc = altura / H;
     const box = document.createElement('div'); box.className = 'rig'; box.style.width = W * esc + 'px'; box.style.height = altura + 'px';
     const pal = document.createElement('div'); pal.className = 'rig-palco'; pal.style.cssText = `width:800px;height:800px;transform:scale(${esc}) translate(${-CX}px,${-CY}px)`; box.appendChild(pal);
-    const camadas = {}, iris = [];
+    const corpo = document.createElement('div'), cab = document.createElement('div'); corpo.className = 'rig-corpo'; cab.className = 'rig-cabeca'; pal.append(corpo, cab);
+    const iris = [];
     const img = (n, x, y, w, h) => { const e = document.createElement('img'); e.src = P + n + '.webp'; e.alt = ''; e.draggable = false; e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; return e; };
     PARTES.forEach(([n, x, y, w, h, c, ex]) => {
       let e;
@@ -35,12 +37,13 @@
         const ir = img('iris-' + lado, IRIS[lado][0] - x, IRIS[lado][1] - y, TI, TI); ir.className = 'rig-iris'; iris.push(ir);
         m.appendChild(ir); e.append(b, m);
       } else e = img(n, x, y, w, h);
-      e.classList.add('rig-p'); if (ex) e.classList.add('rig-' + ex); pal.appendChild(e); (camadas[c] = camadas[c] || []).push(e);
+      e.classList.add('rig-p'); if (ex) e.classList.add('rig-' + ex);
+      if (c === 'corpo') corpo.appendChild(e); else { e.style.transform = `translateZ(${Z[c] || 0}px)`; cab.appendChild(e); }
     });
     let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, vivo = true;
     const passo = () => { cx += (tx - cx) * .12; cy += (ty - cy) * .12;
-      Object.entries(camadas).forEach(([c, l]) => { const k = K[c]; if (!k) return; l.forEach(e => { e.style.transform = `translate(${cx * k * 16}px,${cy * k * 11}px)` + (c === 'cabelo' || c === 'rosto' ? ` rotate(${cx * 1.5}deg)` : ''); }); });
-      iris.forEach(p => { p.style.transform = `translate(${cx * 10}px,${cy * 5}px)`; });
+      cab.style.transform = `rotateY(${cx * 16}deg) rotateX(${-cy * 10}deg) rotateZ(${cx * 1.5}deg)`;
+      iris.forEach(p => { p.style.transform = `translate(${cx * 9}px,${cy * 4}px)`; });
       if (vivo && (Math.abs(tx - cx) > .002 || Math.abs(ty - cy) > .002)) raf = requestAnimationFrame(passo); else raf = 0; };
     const mira = (x, y) => { if (!box.isConnected) { if (box.dataset.ok) box.desliga(); return; } box.dataset.ok = 1; if (document.body.classList.contains('calmo')) return;
       const r = box.getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height * .35;

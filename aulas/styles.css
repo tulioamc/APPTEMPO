@@ -1805,6 +1805,9 @@ body.fundo-inicio .missao-sem.desligada,body.fundo-inicio .mochila-btn.vazia{opa
 /* ---------- Rafa com rig (rig.js) ---------- */
 .rig{position:relative;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .rig-palco{position:absolute;left:0;top:0;transform-origin:0 0}
+.rig-corpo,.rig-cabeca{position:absolute;inset:0}
+.rig-cabeca{transform-style:preserve-3d;transform-origin:400px 520px;perspective:none}
+.rig-palco{perspective:1100px;perspective-origin:400px 330px}
 .rig-p{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none;will-change:transform}
 .rig-masc{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%}
 .rig-masc img{position:absolute}
