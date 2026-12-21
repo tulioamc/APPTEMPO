@@ -1824,3 +1824,8 @@ body.fundo-inicio .missao-sem.desligada,body.fundo-inicio .mochila-btn.vazia{opa
 .rafa-busto{height:160px;overflow:hidden;flex:none;cursor:pointer;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
 .rafa-busto .rig{margin-top:-6px}
 @media (max-width:600px){.rafa-busto{height:120px}.rafa-busto .rig{transform:scale(.8);transform-origin:top right}}
+/* três opções sempre na mesma linha, do mesmo tamanho (Tulio, 20/12: "Português" caía sozinho embaixo no celular) */
+.seg.seg-tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex-wrap:nowrap}
+.seg.seg-tres .btn{padding-left:4px;padding-right:4px;min-width:0;white-space:nowrap}
+@media(max-width:480px){.opcao .seg.seg-tres .btn{font-size:13px;letter-spacing:-.2px}}
+@media(max-width:360px){.opcao .seg.seg-tres .btn{font-size:12px}}

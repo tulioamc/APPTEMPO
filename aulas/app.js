@@ -1692,7 +1692,7 @@
     const grupo = (k, titulo, ops0, dinamico) => {
       const g = el('div', 'opcao'), seg = el('div', 'seg'), exp = el('div', 'expl');
       g.append(el('h3', '', titulo), seg, exp);
-      const desenha = () => { const ops = dinamico ? dinamico() : ops0; if (!ops.some(o => o[0] === op[k])) op[k] = ops[ops.length - 1][0]; seg.innerHTML = ''; exp.innerHTML = ''; ops.forEach(([v, l, x]) => { const b = btn(l, () => { op[k] = v; redesenha.forEach(f => f()); resumo(); if (k === 'quem') comeca.textContent = op.quem === 'adulto' ? 'Começar teste →' : 'Começar →'; }, op[k] === v ? 'on' : ''); seg.appendChild(b); exp.appendChild(el('div', op[k] === v ? 'sel' : '', typeof x === 'function' ? x() : x)); }); };
+      const desenha = () => { const ops = dinamico ? dinamico() : ops0; seg.classList.toggle('seg-tres', ops.length === 3); if (!ops.some(o => o[0] === op[k])) op[k] = ops[ops.length - 1][0]; seg.innerHTML = ''; exp.innerHTML = ''; ops.forEach(([v, l, x]) => { const b = btn(l, () => { op[k] = v; redesenha.forEach(f => f()); resumo(); if (k === 'quem') comeca.textContent = op.quem === 'adulto' ? 'Começar teste →' : 'Começar →'; }, op[k] === v ? 'on' : ''); seg.appendChild(b); exp.appendChild(el('div', op[k] === v ? 'sel' : '', typeof x === 'function' ? x() : x)); }); };
       desenha(); redesenha.push(desenha); return g;
     };
     const FR = { normal: 1, media: .5, curta: .3 }, qtd = (m, tam) => Math.max(1, Math.round(m * (FR[tam] || 1)));
