@@ -1771,7 +1771,7 @@
   /* ---------- notas (Tulio, 20/12) ----------
      Nota de 0 a 10 de cada tarefa = questões dela que o Rafa fez em qualquer lugar: na própria tarefa (partes antigas incluídas),
      na Tarefa do mês, na Revisão e na tarefa montada. A questão é reconhecida pelo conteúdo (chavePg). Acerto vale 1, "em parte" 0,5, erro 0;
-     traçado aguardando avaliação e questão não feita não contam. Semana = desde segunda; mês = desde o dia 1. */
+     traçado aguardando avaliação e questão não feita não contam. Semana = últimos 7 dias; mês = últimos 30 dias, contando hoje (Tulio, 21/12: médias móveis). */
   const VAL_NOTA = { ok: 1, meio: .5, no: 0 };
   const fmtNota = v => v == null ? '–' : v >= 9.95 ? '10' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
   let cacheKs = new WeakMap(), cacheTs = new Map();
@@ -1783,7 +1783,7 @@
     sessoesRafa().forEach(s => { const tt = tarefaS(s), kk = chavesSes(s); let ok = 0, q = 0;
       s.pg.forEach((p, i) => { const pg = tt.paginas[i]; if (!pg || !ks.has(kk[i]) || (filtro && !filtro(pg))) return; const r = resultado(pg, p, s); if (!(r in VAL_NOTA)) return; ok += VAL_NOTA[r]; q++; });
       if (q) pts.push({ d: Number(s.inicio) || Date.parse(s.inicio) || 0, ok, q, s }); });
-    const agora = new Date(), iniM = new Date(agora.getFullYear(), agora.getMonth(), 1).getTime(), iniS = iniSemana();
+    const f = new Date(); f.setHours(0, 0, 0, 0); f.setDate(f.getDate() + 1); const iniS = +f - 7 * 864e5, iniM = +f - 30 * 864e5;
     const junta = l => { const ok = l.reduce((a, x) => a + x.ok, 0), q = l.reduce((a, x) => a + x.q, 0); return { nota: q ? 10 * ok / q : null, q, vezes: l.length }; };
     return { pts, semana: junta(pts.filter(x => x.d >= iniS)), mes: junta(pts.filter(x => x.d >= iniM)), sempre: junta(pts) };
   }
@@ -1791,7 +1791,7 @@
   /* detalhes da nota (abre no chevron): semana, mês e sempre + gráfico da evolução */
   function detalheNota(N, extra) {
     const d = el('div', 'nota-det'), card = (rot, x) => `<div class="nota-card ${corNota(x.nota)}"><small>${rot}</small><b>${fmtNota(x.nota)}</b><span>${x.q ? `${x.q} ${x.q === 1 ? 'questão' : 'questões'}` : 'ainda não fez'}</span></div>`;
-    d.innerHTML = `<div class="nota-cards">${card('Semana', N.semana)}${card('Mês', N.mes)}${card('Sempre', N.sempre)}</div>`;
+    d.innerHTML = `<div class="nota-cards">${card('Semana', N.semana)}${card('Mês', N.mes)}${card('Sempre', N.sempre)}</div><div class="leg">Semana = últimos 7 dias; Mês = últimos 30 dias, contando hoje.</div>`;
     /* gráfico por DIA (Tulio, 20/12): junta todas as questões do dia numa nota só, para uma questão errada sozinha não virar nota 0 */
     const dias = {}; N.pts.forEach(x => { const k = new Date(x.d).toDateString(), y = dias[k] = dias[k] || { d: x.d, ok: 0, q: 0 }; y.ok += x.ok; y.q += x.q; if (x.d > y.d) y.d = x.d; });
     const porDia = Object.values(dias);
