@@ -6636,3 +6636,65 @@ html.v3 .rm-rel-ev circle { fill: var(--fg); stroke: var(--surface); stroke-widt
   html.v3 .rm-rel-d { grid-template-columns: minmax(0, 1fr) 5em 3.4em; } html.v3 .rm-rel-d > :nth-child(2), html.v3 .rm-rel-d > :nth-child(5) { display: none; }
   html.v3 .rm-rel-n { grid-template-columns: 4em 3.4em minmax(0, 1fr); } html.v3 .rm-rel-n > :nth-child(2) { display: none; }
 }
+
+/* V3.05.30 (Tulio, Figma 21/12 "Página Tarefas · lista do projeto"): só na tela de Tarefas (.pd-embed). Linhas de 88,
+   tudo centralizado e numa grade só: nome · status · previsto · trabalhado · (folga) · prazo numa linha · ações.
+   Deadline: "Deadline …" na coluna do status e "Entregue em / Prevista para …" na coluna do prazo.
+   A gaveta do lado (projeto) continua como estava. */
+@media (min-width:861px) {
+  html.v3 .project-drawer.pd-embed { --pe-cols: minmax(0,1fr) 182px 446px minmax(24px,231px) 493px 86px; }
+  html.v3 .project-drawer.pd-embed .tk-l { grid-template-columns: var(--pe-cols) !important; min-height:88px !important; height:auto; padding:0 27px 0 26px !important; align-items:center !important; }
+  html.v3 .project-drawer.pd-embed .tk:not(.sub) > .tk-l, html.v3 .project-drawer.pd-embed .tk.done > .tk-l, html.v3 .project-drawer.pd-embed .tk-reuniao > .tk-l { height:88px !important; min-height:88px !important; max-height:88px !important; grid-template-rows:88px; }
+  html.v3 .project-drawer.pd-embed .tk-l > * { align-self:center !important; margin-top:0 !important; }
+  html.v3 .project-drawer.pd-embed .tk-nome { grid-column:1; margin:0 24px 0 56px !important; min-width:0; }
+  html.v3 .project-drawer.pd-embed .tk.sub .tk-nome { margin-left:115px !important; }
+  html.v3 .project-drawer.pd-embed .tk:not(.tk-reuniao):not(.sub) .tk-nome { margin-left:65px !important; }
+  html.v3 .project-drawer.pd-embed .tk-reuniao .tk-nome { margin-left:62px !important; }
+  html.v3 .project-drawer.pd-embed .tk-st { grid-column:2; }
+  html.v3 .project-drawer.pd-embed .tk-tempo { grid-column:3; }
+  html.v3 .project-drawer.pd-embed .tk:not(.sub) > .tk-l > .tk-tempo:not(.sub-t) { gap:10px !important; }
+  html.v3 .project-drawer.pd-embed .tk-prazo { grid-column:5; }
+  html.v3 .project-drawer.pd-embed .tk-acoes { grid-column:6; gap:10px !important; }
+  html.v3 .project-drawer.pd-embed .tk-acoes .btn { width:38px; height:38px; min-width:38px; min-height:38px; }
+  html.v3 .project-drawer.pd-embed .tk-reuniao .tk-acoes { justify-content:flex-end; }
+  html.v3 .project-drawer.pd-embed .tk:not(.sub) > .tk-l > .tk-row-check { top:25px !important; }
+  html.v3 .project-drawer.pd-embed .tk-reuniao .tk-nome-l .tk-reu-ico { top:25px; }
+  /* prazo numa linha: rótulo em negrito + data em regular, 19px */
+  html.v3 .project-drawer.pd-embed .tk-prazo .tk-data { display:flex; flex-direction:row; align-items:baseline; gap:.32em; white-space:nowrap; }
+  html.v3 .project-drawer.pd-embed .tk-prazo .tk-dv { font:700 19px/normal Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer.pd-embed .tk-prazo .tk-estimativa, html.v3 .project-drawer.pd-embed .tk-prazo .tk-rel { font:400 19px/normal Sora, var(--font-ui), sans-serif; }
+  html.v3 .project-drawer.pd-embed .tk-reuniao .tk-prazo .tk-dv { font:600 19px/normal Sora, var(--font-ui), sans-serif; }
+  /* deadline */
+  html.v3 .project-drawer.pd-embed .tk-entrega { display:grid !important; grid-template-columns: var(--pe-cols) !important; grid-template-rows:88px; column-gap:0 !important; align-items:center; height:88px !important; min-height:88px !important; max-height:88px !important; padding:0 27px 0 26px !important; }
+  html.v3 .project-drawer.pd-embed .tk-entrega > * { grid-row:1; }
+  html.v3 .project-drawer.pd-embed .tk-entrega .tk-ent-chk { top:25px; }
+  html.v3 .project-drawer.pd-embed .tk-entrega .tk-ent-nome { position:static !important; transform:none !important; grid-column:1; width:auto !important; max-width:none !important; min-width:0; margin:0 24px 0 56px !important; }
+  html.v3 .project-drawer.pd-embed .tk-entrega .tk-ent-i2, html.v3 .project-drawer.pd-embed .tk-entrega .tk-ent-i1 { position:static !important; transform:none !important; flex-direction:row; align-items:baseline; gap:.32em; font-size:19px; }
+  html.v3 .project-drawer.pd-embed .tk-entrega .tk-ent-i2 { grid-column:2 / 5; }
+  html.v3 .project-drawer.pd-embed .tk-entrega .tk-ent-i1 { grid-column:5; }
+  html.v3 .project-drawer.pd-embed .tk-entrega b { font-size:19px; }
+  html.v3 .project-drawer.pd-embed .tk-entrega .tk-ent-dv, html.v3 .project-drawer.pd-embed .tk-entrega .tk-ent-v, html.v3 .project-drawer.pd-embed .tk-entrega .tk-ent-v span, html.v3 .project-drawer.pd-embed .tk-entrega .tk-ent-v input.tk-hin { font-size:19px !important; }
+  html.v3 .project-drawer.pd-embed .tk-entrega .tk-ent-bt { position:static !important; grid-column:5 / 7; justify-self:end; }
+  /* nova tarefa / deadline: o "(Enter para adicionar)" começa na coluna do status */
+  html.v3 .project-drawer.pd-embed .tk-novas .tk-nova { padding:12px 27px 12px 26px; }
+  html.v3 .project-drawer.pd-embed .tk-nova-ph { left:82px; right:27px; }
+  html.v3 .project-drawer.pd-embed .tk-nova-ph span + span { left:calc(100% - 1438px); }
+}
+/* V3.05.30 — celular (versão resumida da gaveta, vale para a tela de Tarefas e para a gaveta do projeto):
+   o aviso "não cabe no prazo" tinha o triângulo sem tamanho (ocupava a largura toda); o deadline fica numa linha só;
+   o cabeçalho da gaveta na tela de Tarefas quebra a linha em vez de cortar. */
+@media (max-width:860px) {
+  html.v3 .project-drawer .pd-task-actions { flex-wrap:wrap; }
+  html.v3 .project-drawer .tk-resolver-inline { display:flex !important; flex:1 1 100%; align-items:center; gap:8px !important; min-width:0; max-width:100%; padding:0 !important; background:transparent !important; }
+  html.v3 .project-drawer .tk-resolver-label { flex:1 1 auto; }
+  html.v3 .project-drawer .tk-resolver-label { display:inline-flex; align-items:center; gap:6px; min-width:0; height:38px; padding:0 14px !important; border-radius:999px; background:#fff; color:#E5484D !important; font:400 13px/1 Sora, var(--font-ui), sans-serif !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html.v3 .project-drawer .tk-resolver-label svg, html.v3 .project-drawer .tk-resolver-label .tk-tri { width:16px !important; height:16px !important; flex:none; }
+  html.v3 .project-drawer .tk-resolver-btn { height:38px !important; min-height:38px !important; padding:0 16px !important; border:0 !important; border-radius:999px !important; background:#E5484D !important; color:#fff !important; font:600 13px/1 Sora, var(--font-ui), sans-serif !important; flex:none; }
+  html.v3 .project-drawer .tk-entrega.fechada { background:#000 !important; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-dv { white-space:nowrap; flex-wrap:nowrap !important; }
+  html.v3 .project-drawer .tk-entrega > .tk-ent-i2 b { font-size:14px !important; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-dv, html.v3 .project-drawer .tk-entrega .tk-ent-dv * { font-size:14px !important; }
+  html.v3 .tk-gav-h { flex-wrap:wrap; row-gap:6px; }
+  html.v3 .tk-gav-h .tk-gav-n { flex:1 1 40%; }
+  html.v3 .tk-gav-h > .grow { display:none; }
+}
