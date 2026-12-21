@@ -311,13 +311,20 @@ function rmPontosDaQuestao(pg, h, r) {
   const lt = rmLacunasTentativas(pg, r); if (!lt) return [[h, certo]];
   return lt.ev.map(e => [rmPontoDaLetra(lt.palavra, e.pos, e.esperado, h), e.certo]);
 }
+/* Médias móveis (Tulio, 21/12): o mês atual é os últimos 30 dias, contando hoje; os meses anteriores contam fechados. */
+function rmJanela(mes) {
+  if (!mes || mes !== ymd(new Date()).slice(0, 7)) return null;
+  const f = new Date(); f.setHours(0, 0, 0, 0); f.setDate(f.getDate() + 1); return { ini: +f - 30 * 864e5, fim: +f };
+}
+const rmPeriodoNome = (mes) => rmJanela(mes) ? 'os últimos 30 dias' : rmMesNome(mes);
 function rmAvalia(sessoes, mes) {
+  const jan = rmJanela(mes);
   const hab = {}, q = {}, dias = {}, trocas = {}, hdias = {}, porDia = {}, porTipo = {}, nums = {}, pad = []; let tot = 0, ok = 0, tempo = 0, nses = 0;
   (sessoes || []).forEach(x => {
     const s = x && x.dados ? x.dados : x; if (!s || s.apagada || s.teste || s.quem !== 'rafael' || !Array.isArray(s.paginas) || !Array.isArray(s.pg)) return;
     const dia = s.inicio ? new Date(Number(s.inicio) - 3 * 3600e3).toISOString().slice(0, 10) : String(x.updated_at || '').slice(0, 10);
     const quando = s.inicio ? new Date(Number(s.inicio) - 3 * 3600e3).toISOString().slice(0, 7) : String(x.updated_at || '').slice(0, 7);
-    if (mes && quando !== mes) return;
+    if (jan ? !(Number(s.inicio) >= jan.ini && Number(s.inicio) < jan.fim) : mes && quando !== mes) return;
     nses++; const pd = porDia[dia] = porDia[dia] || { n: 0, ok: 0, ses: 0, tempo: 0 }; pd.ses++;
     s.paginas.forEach((pg, i) => {
       const r = s.pg[i]; if (!pg || !r || !r.feito) return;
@@ -377,7 +384,7 @@ function rmAvaliacaoHTML(pl) {
   const pct = (a) => Math.round(a.ok / a.n * 100);
   const ab = RM.avAberta;
   let cab = `<button type="button" class="rm-av-h" data-act="rm-av" aria-expanded="${ab}" data-tip="${ab ? 'Fechar' : 'Abrir'} a avaliação do mês">${rmChev(ab)}<b>Avaliação</b><span class="muted">Média geral</span>
-    ${media == null ? `<span class="muted">${pronto ? (RMA.erro ? 'não consegui ler o Aulinhas' : 'sem respostas ainda') : 'lendo o Aulinhas…'}</span>` : `<span class="mono" data-tip="${av.ok} de ${av.tot} respostas certas (lacunas contam por tentativa)">${media}%</span>${rmPill(rmPctNota(media))}`}</button>`;
+    ${rmJanela(pl.mes) ? '<span class="small muted" data-tip="O mês atual conta os últimos 30 dias, até hoje; os meses anteriores contam fechados">últimos 30 dias</span>' : ''}${media == null ? `<span class="muted">${pronto ? (RMA.erro ? 'não consegui ler o Aulinhas' : 'sem respostas ainda') : 'lendo o Aulinhas…'}</span>` : `<span class="mono" data-tip="${av.ok} de ${av.tot} respostas certas (lacunas contam por tentativa)">${media}%</span>${rmPill(rmPctNota(media))}`}</button>`;
   const mais = `<button type="button" class="btn sm rm-av-mais" data-act="rm-av-rel" data-v="${pl.mes}" data-tip="Abre o relatório completo de ${rmMesNome(pl.mes)}: por fundamento, por dia, por tipo de questão, por número e as trocas">+ informações</button>`;
   cab = `<div class="rm-av-top">${cab}${mais}</div>`;
   if (!ab) return `<div class="rm-av">${cab}</div>`;
@@ -407,7 +414,7 @@ function rmAvaliacaoHTML(pl) {
     ${rmAvQHTML('trocas', 'Trocas de letras · o que ele escreveu no lugar da letra certa', av.trocas.filter(x => daMat(x.mat)), (x) => `<div class="rm-av-l rm-av-q"><span><b>${esc(x.esperado)} virou ${esc(x.escrito)}</b> <span class="small muted">· ${esc(x.ponto)} · ${esc(Object.keys(x.ex).slice(0, 4).join(', '))}${Object.keys(x.ex).length > 4 ? '…' : ''}</span></span><span class="small muted mono" data-tip="Vezes neste mês (cada lacuna em cada tentativa)">${x.n}×</span><span></span></div>`, 'Nenhuma troca de letra neste mês.')}
     ${rmAvQHTML('erra', 'Questões que ele mais erra · onde precisa de reforço', av.erra.filter(x => daMat(x.mat)), linhaQ, 'Nenhum erro registrado neste mês.')}
     ${rmAvQHTML('acerta', `Questões que mais acerta (90% a 100%, com ${RM_AV_MIN} respostas ou mais) · o que pode ir saindo do treino`, av.acerta.filter(x => daMat(x.mat)), linhaQ, `Ainda não tem questão com ${RM_AV_MIN} respostas ou mais neste mês.`)}
-    <span class="small faint">Faixas: Ótimo 90% ou mais · Bom 75% · Médio 60% · Precisa melhorar 40% · Bem ruim abaixo de 40%. Conta só as respostas do Rafa neste mês. Completar letra: cada lacuna conta em cada tentativa até ficar certa (depois de certa, não conta de novo); as outras questões contam certas de primeira.</span></div>`;
+    <span class="small faint">Faixas: Ótimo 90% ou mais · Bom 75% · Médio 60% · Precisa melhorar 40% · Bem ruim abaixo de 40%. Conta só as respostas do Rafa ${rmJanela(pl.mes) ? 'nos últimos 30 dias' : 'neste mês'}. Completar letra: cada lacuna conta em cada tentativa até ficar certa (depois de certa, não conta de novo); as outras questões contam certas de primeira.</span></div>`;
 }
 /* Uma linha de padrão de erro (Avaliação e relatório completo): nome, termo da pedagogia, explicação, exemplos e o que fazer */
 function rmPadraoLinha(x) {
@@ -796,14 +803,14 @@ function rmEvolucaoSVG(ds) {
 VIEWS.rafaaval = () => {
   const hoje = ymd(new Date()).slice(0, 7); const mes = RM.relMes || RM.mesSel || hoje;
   if (!RMA.mes && !RMA.rodando) setTimeout(() => rmAvCarrega(), 0);
-  const titulo = 'Relatório de ' + rmMesNome(mes);
+  const titulo = rmJanela(mes) ? 'Relatório dos últimos 30 dias' : 'Relatório de ' + rmMesNome(mes);
   const voltar = `<button type="button" class="btn" data-act="go" data-route="rafametas" data-tip="Voltar para as Metas de Rafa">${icon('chevL')} Metas de Rafa</button>`;
   if (!RMA.sessoes || RMA.rodando) return { title: titulo, actions: voltar, html: '<div class="panel"><div class="panel-b muted">Lendo as respostas do Aulinhas…</div></div>' };
   if (RMA.erro) return { title: titulo, actions: voltar, html: `<div class="panel"><div class="panel-b muted">Não consegui ler o Aulinhas: ${esc(RMA.erro)}</div></div>` };
   const av = rmAvalia(RMA.sessoes, mes); const pl = (db.setting('rafaPlanoMes', null) || {})[mes] || {};
   const meses = rmMesesDisponiveis();
   const seletor = meses.length ? `<div class="seg rm-meses" role="tablist">${meses.map(k => `<button type="button" role="tab" class="${k === mes ? 'on' : ''}" aria-selected="${k === mes}" data-act="rm-rel-mes" data-v="${k}" data-tip="Relatório de ${rmMesNome(k)}">${rmMesNome(k).replace(/^./, c => c.toUpperCase())}</button>`).join('')}</div>` : '';
-  if (!av.tot) return { title: titulo, actions: voltar, html: `<div class="stack" style="gap:14px">${seletor}<div class="panel"><div class="panel-b muted">Sem respostas do Rafa no Aulinhas em ${esc(rmMesNome(mes))}.</div></div></div>` };
+  if (!av.tot) return { title: titulo, actions: voltar, html: `<div class="stack" style="gap:14px">${seletor}<div class="panel"><div class="panel-b muted">Sem respostas do Rafa no Aulinhas ${rmJanela(mes) ? 'nos últimos 30 dias' : 'em ' + esc(rmMesNome(mes))}.</div></div></div>` };
   const media = rmPct({ n: av.tot, ok: av.ok }); const dias = Object.keys(av.porDia).sort();
   const kpi = (v, l, tip, extra = '') => `<div class="kpi" data-tip="${esc(tip)}"><div class="k">${l}</div><div class="v">${v}</div>${extra ? `<div class="s">${extra}</div>` : ''}</div>`;
   const resumo = `<div class="rm-rel-kpis">${kpi(`${media}%`, 'Média geral', `${av.ok} de ${av.tot} respostas certas`, rmPill(rmPctNota(media)))}${kpi(av.tot, 'Respostas', 'Cada lacuna de completar letra conta em cada tentativa até ficar certa')}${kpi(av.nses, 'Atividades', 'Vezes que ele fez uma atividade no mês')}${kpi(dias.length, 'Dias de treino', 'Dias com pelo menos uma atividade')}${kpi(rmMin(av.tempo), 'Tempo respondendo', 'Soma do tempo em cada questão')}</div>`;

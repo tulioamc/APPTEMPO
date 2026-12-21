@@ -2644,9 +2644,15 @@
     else if (tipo === 'mes') { ini = new Date(d.getFullYear(), d.getMonth(), 1); fim = new Date(d.getFullYear(), d.getMonth() + 1, 1); nome = mesN(ini, 1); ant = mesN(new Date(d.getFullYear(), d.getMonth() - 1, 1)); antEm = 'em ' + ant; em = 'em'; }
     else if (tipo === 'tri') { ini = new Date(d.getFullYear(), d.getMonth() - 2, 1); fim = new Date(d.getFullYear(), d.getMonth() + 1, 1); nome = `${mesN(ini, ini.getFullYear() !== d.getFullYear())} a ${mesN(d, 1)}`; ant = 'os 3 meses anteriores'; antEm = 'nos 3 meses anteriores'; em = 'de'; }
     else { ini = new Date(d.getFullYear(), 0, 1); fim = new Date(d.getFullYear() + 1, 0, 1); nome = String(d.getFullYear()); ant = 'o ano anterior'; antEm = 'no ano anterior'; em = 'em'; }
+    /* Médias móveis (Tulio, 21/12): a semana e o mês atuais são os últimos 7 e 30 dias, contando hoje; os anteriores são a semana e o mês fechados */
+    if ((tipo === 'semana' || tipo === 'mes') && Date.now() >= +ini && Date.now() < +fim) {
+      const nd = tipo === 'semana' ? 7 : 30, f = new Date(); f.setHours(0, 0, 0, 0); f.setDate(f.getDate() + 1); const i0 = new Date(f); i0.setDate(f.getDate() - nd);
+      return { tipo, movel: nd, ini: +i0, fim: +f, nome: `últimos ${nd} dias`, antNome: `os ${nd} dias anteriores`, antEm: `nos ${nd} dias anteriores`, em: 'nos', ref: +d };
+    }
     return { tipo, ini: +ini, fim: +fim, nome, antNome: ant, antEm, em, ref: +d };
   }
   const perAnt = P => periodo(P.tipo, P.ini - 864e5), perProx = P => periodo(P.tipo, P.fim + 864e5 / 2);
+  const perCmp = P => P.movel ? Object.assign({}, P, { ini: P.ini - P.movel * 864e5, fim: P.ini }) : perAnt(P);   /* móvel: compara com os 7 ou 30 dias antes */
   /* chave do gráfico: dia (semana e mês), semana (3 meses) ou mês (ano) */
   const chaveG = (tipo, ms) => { if (tipo === 'ano') return hojeDe(ms).slice(0, 7); if (tipo === 'tri') { const d = new Date(ms); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return hojeDe(+d); } return hojeDe(ms); };
   const rotG = (tipo, k) => tipo === 'ano' ? new Date(k + '-15T12:00').toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') : dataC(k + 'T12:00');
@@ -2712,7 +2718,7 @@
   const perAtual = (lista, mats) => { if (perRef == null) { const ult = lista.find(s => !s.teste && tarefaS(s) && s.pg.some((p, i) => mats.includes(matDe(tarefaS(s).paginas[i], s)))); perRef = ult ? ult.inicio : Date.now(); } return periodo(perTipo, perRef); };
   /* o painel: resumo, cartões, gráfico, pontos, erros e sugestões */
   function painelInteligente(lista, P, mats) {
-    const M = coleta(lista, P, mats), A = coleta(lista, perAnt(P), mats), Pc = x => Math.round(x * 100) + '%', pc = x => x.ok / x.q, so1 = mats.length === 1, mat1 = mats[0];
+    const M = coleta(lista, P, mats), A = coleta(lista, perCmp(P), mats), Pc = x => Math.round(x * 100) + '%', pc = x => x.ok / x.q, so1 = mats.length === 1, mat1 = mats[0];
     const box = el('div', 'panel rel-int');
     if (!M.tot.q) { box.append(el('h2', '', '📊 Como o Rafa está'), el('div', 'rel-resumo', `Nenhuma resposta ${so1 ? 'de ' + MATN[mat1] + ' ' : ''}${P.em} ${esc(P.nome)}. Use ‹ para ver o período anterior.`)); return box; }
     const delta = (x, a) => { if (!a || a.q < NOTA_MIN) return A.tot.q ? `<small class="leg">${esc(P.antNome.replace(/^./, c => c.toUpperCase()))}: poucas respostas</small>` : ''; const d = Math.round((pc(x) - pc(a)) * 100); return `<small class="${d > 4 ? 'sobe' : d < -4 ? 'desce' : 'igual'}" data-tip="${esc(P.antNome)}: ${Pc(pc(a))}">${d > 4 ? '▲ +' + d : d < -4 ? '▼ ' + d : '= estável'} vs ${esc(P.antNome)}</small>`; };
@@ -2826,7 +2832,7 @@
     const sem = periodo('semana', Date.now()), naSemana = Object.keys(dia).filter(k => k >= hojeDe(sem.ini) && k < hojeDe(sem.fim)).length;
     paginaAdt(topoVolta(adulto), el('h1', 'adt', '📅 Constância'), el('div', 'leg', 'Em que dias o Rafa fez atividade e por quanto tempo (só o tempo nas questões, sem as pausas).'), nav,
       el('div', 'kpis', kpi(noMes.length, noMes.length === 1 ? 'dia com atividade' : 'dias com atividade') + kpi(totMin + ' min', 'no mês') + kpi((noMes.length ? Math.round(totMin / noMes.length) : 0) + ' min', 'por dia com atividade') + kpi(melhor, melhor === 1 ? 'dia seguido (recorde)' : 'dias seguidos (recorde)')),
-      el('div', 'panel', `<div class="leg">Esta semana: <b>${naSemana} de 7 dias</b> com atividade. Quanto mais escuro o dia, mais minutos.</div>`), (() => { const p = el('div', 'panel'); p.appendChild(cal); return p; })(), btn('← Área do adulto', adulto));
+      el('div', 'panel', `<div class="leg">Últimos 7 dias: <b>${naSemana} de 7</b> com atividade. Quanto mais escuro o dia, mais minutos.</div>`), (() => { const p = el('div', 'panel'); p.appendChild(cal); return p; })(), btn('← Área do adulto', adulto));
   }
   /* ---------- Área do adulto em páginas (Tulio, 20/12) ----------
      A Área do adulto virou um menu de botões; cada parte abre a sua página (Resumo geral, Matemática, Português, Caligrafia,
@@ -2889,10 +2895,10 @@
   function adulto() {
     S = null; adtPag = null;
     if (user && verTodos && !outrosOk) carregaOutros().then(() => { if (outrosOk && document.querySelector('[data-adtpg]')) voltaAdt(); });
-    const todas = listaAdt(), P = periodo('mes', todas[0] ? todas[0].inicio : Date.now()), M = coleta(todas, P, ['mat', 'por', 'cal']), mesT = mesN(new Date(P.ini));
+    const todas = listaAdt(), P = periodo('mes', todas[0] ? todas[0].inicio : Date.now()), M = coleta(todas, P, ['mat', 'por', 'cal']), mesT = P.movel ? 'nos últimos 30 dias' : 'em ' + mesN(new Date(P.ini));
     const quem = el('div', 'seg quem');
     if (user) quem.append(btn('Geral', async () => { await carregaOutros(); verTodos = true; adulto(); }, verTodos ? 'on' : '', 'Registros de todas as pessoas que usam o Aulinhas'), btn('Meus registros', () => { verTodos = false; adulto(); }, verTodos ? '' : 'on', 'Só o que foi feito com o meu login'));
-    const nota = x => x && x.q ? `${Math.round(x.ok / x.q * 100)}% em ${mesT}${faixa(x.ok, x.q) ? ' · ' + faixa(x.ok, x.q)[1] : ''}` : `Nada em ${mesT}`;
+    const nota = x => x && x.q ? `${Math.round(x.ok / x.q * 100)}% ${mesT}${faixa(x.ok, x.q) ? ' · ' + faixa(x.ok, x.q)[1] : ''}` : `Nada ${mesT}`;
     const diasMes = Object.keys(M.dd).length, mi = missaoSemana(), naMochila = (figs().premios || []).filter(p => !usadoEm(p)).length, nItens = catalogoLoja().filter(it => !it.fora).length;
     const card = (ic, tit, sub, fn, tip) => btn(`<span class="mn-ic">${ic}</span><span class="mn-t"><b>${tit}</b><small>${sub}</small></span><span class="chev">${CHEV}</span>`, fn, 'mn-card', tip);
     const grade = el('div', 'mn-grade');
@@ -2900,7 +2906,7 @@
       card('🔢', 'Matemática', nota(M.mats.mat), () => paginaMateria('mat'), 'Relatórios de Matemática'),
       card('🔤', 'Português', nota(M.mats.por), () => paginaMateria('por'), 'Relatórios de Português'),
       card('✏️', 'Caligrafia', M.pend ? `${M.pend} ${M.pend === 1 ? 'questão' : 'questões'} para avaliar` : nota(M.mats.cal), () => paginaMateria('cal'), 'Traçado e escrita dos algarismos'),
-      card('📅', 'Constância', `${diasMes} ${diasMes === 1 ? 'dia' : 'dias'} com atividade em ${mesT}`, () => { constRef = null; paginaConstancia(); }, 'Calendário dos dias e minutos'),
+      card('📅', 'Constância', `${diasMes} ${diasMes === 1 ? 'dia' : 'dias'} com atividade ${mesT}`, () => { constRef = null; paginaConstancia(); }, 'Calendário dos dias e minutos'),
       card('🛒', 'Mercadinho', `${nItens} ${nItens === 1 ? 'item' : 'itens'} · missão ${mi ? 'ligada' : 'desligada'}${naMochila ? ` · ${naMochila} na mochila` : ''}`, paginaMercadinho, 'Itens, promoções, missão da semana e itens do Rafa'),
       sb && user ? card('💡', admin ? 'Ideias e sugestões' : 'Minhas ideias e sugestões', 'Ideias de atividade e melhorias', paginaIdeias, 'Ideias de atividade e sugestões de melhoria') : null,
       card('🖨', 'Imprimir tarefa', 'Em preto e branco', escolheImpressao, 'Escolher uma tarefa para imprimir')].filter(Boolean));
