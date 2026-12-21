@@ -619,7 +619,7 @@
   /* ---------- telas ---------- */
   let S = null, limpa = () => {};
   let emInicio = false;
-  function tela(node) { emInicio = false; try { dica.classList.remove('on'); } catch (e) {} document.body.classList.remove('adt'); document.querySelectorAll('.bola-espacial,.fag,.saldo.fixo,.moeda-voa,.termo-box,.termo-fundo,.lj-ganhou,.lj-escolhe').forEach(x => x.remove()); document.body.classList.remove('com-saldo'); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node);
+  function tela(node) { emInicio = false; try { dica.classList.remove('on'); } catch (e) {} document.body.classList.remove('adt', 'fundo-inicio'); document.querySelectorAll('.bola-espacial,.fag,.saldo.fixo,.moeda-voa,.termo-box,.termo-fundo,.lj-ganhou,.lj-escolhe').forEach(x => x.remove()); document.body.classList.remove('com-saldo'); mostraSug(); limpa(); limpa = () => {}; app.innerHTML = ''; app.appendChild(node);
     if (!node.querySelector('.topo-volta')) { const v = [...node.querySelectorAll('button')].find(b => /^←\s+\S/.test(b.textContent.trim())); if (v) node.prepend(topoVolta(() => v.click())); } }
   /* botão voltar fixo no topo (álbum e área do adulto): não precisa rolar até o fim */
   /* voltar no topo (Tulio, 20/12): bolinha igual à do chevron, apontando para a esquerda; toda página com "← Voltar" ganha uma */
@@ -664,7 +664,7 @@
       junta(el('div', 'menu-baixo px'), segura(icMenu('adulto', 'ic-pq') + 'Área do adulto (segure)', adulto),
         /* o botão do Modo calmo saiu da tela inicial (Tulio, 20/12); só aparece se o modo estiver ligado, para dar para desligar */
         ...(cfg.calmo ? [btn(icMenu('calmo', 'ic-pq') + 'Modo calmo: ligado', () => { cfg.calmo = false; salvaCfg(); inicio(); }, 'on', 'Desligar o modo calmo')] : [])));
-    poeSaldo(); emInicio = true;
+    poeSaldo(); emInicio = true; document.body.classList.add('fundo-inicio'); /* degradê laranja → roxo magenta (Tulio, 20/12) */
     /* missão cumprida (Tulio, 19/12): uma vez por semana, festa do comandante e o ingresso vai para a mochila */
     const idM = 'missao-' + iniSemana();
     if (mi && !mi.falta && lojaPronta() && !sand && !(figs().premios || []).some(p => p.id === idM)) {

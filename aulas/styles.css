@@ -1779,3 +1779,7 @@ body.calmo .ft-card,body.calmo .ft-trofeu,body.calmo .tema.completo.ficou{animat
 .menu-baixo.px .btn::before,.menu-baixo.px .btn::after{content:none!important}
 .menu-baixo.px .btn.on{background:#121212!important;color:#fff}
 .menu-baixo.px .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #161616}
+/* fundo da página principal (Tulio, 20/12): degradê laranja → rosa → roxo magenta (diferente do roxo do Mercadinho) */
+body.fundo-inicio,body.fundo-inicio .scroll{background:linear-gradient(180deg,#FF9A4D 0%,#FF6F91 45%,#B232D9 100%) fixed}
+body.fundo-inicio .scroll h1,body.fundo-inicio .seq-dias,body.fundo-inicio .conta-quem{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+body.fundo-inicio .missao-sem.desligada,body.fundo-inicio .mochila-btn.vazia{opacity:.92;background:#fff}
