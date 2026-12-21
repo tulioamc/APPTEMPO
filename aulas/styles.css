@@ -1802,3 +1802,23 @@ body.fundo-inicio .missao-sem.desligada,body.fundo-inicio .mochila-btn.vazia{opa
 
 /* nada pontilhado (Tulio, 20/12): missão sem missão e mochila vazia com contorno cheio */
 .missao-sem.desligada,.mochila-btn.vazia{border-style:solid}
+/* ---------- Rafa com rig (rig.js) ---------- */
+.rig{position:relative;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rig-palco{position:absolute;left:0;top:0;transform-origin:0 0}
+.rig-p{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none;will-change:transform}
+.rig-olho{-webkit-mask-size:100% 100%;mask-size:100% 100%;overflow:hidden}
+.rig-olho img{position:absolute;left:0;top:0;width:51px;height:31px}
+.rig-olho .rig-pupila{width:22px;height:22px;left:14.5px;top:5px}
+.rig-fechado{opacity:0}
+.rig.pisca .rig-fechado{opacity:1}.rig.pisca .rig-olho{opacity:0}
+.rig-grande,.rig-tchau{opacity:0}
+.rig.feliz .rig-grande{opacity:1}.rig.feliz .rig-boca{opacity:0}
+.rig.feliz .rig-tchau{opacity:1;animation:rigTchau .45s ease-in-out infinite alternate;transform-origin:30% 90%}
+.rig.feliz .rig-braco-d{opacity:0}
+@keyframes rigTchau{from{rotate:-12deg}to{rotate:12deg}}
+/* Rafa com rig na página principal (Tulio, 20/12): busto ao lado do título, cabeça segue o mouse */
+.topo-rafa{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;width:100%;max-width:560px;margin:0 auto 4px}
+.topo-rafa h1{margin-bottom:14px}
+.rafa-busto{height:150px;overflow:hidden;flex:none;cursor:pointer;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+.rafa-busto .rig{margin-top:-6px}
+@media (max-width:600px){.rafa-busto{height:120px}.rafa-busto .rig{transform:scale(.8);transform-origin:top right}}
