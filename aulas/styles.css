@@ -1759,3 +1759,23 @@ button.missao-sem{cursor:pointer;font:inherit;color:inherit}
 body.calmo .ft-card,body.calmo .ft-trofeu,body.calmo .tema.completo.ficou{animation:none}
 
 .nota-det .renomear-sm{align-self:flex-start;background:var(--surface-2)}
+/* ---------- botões da página principal no estilo do "Meus itens" (Tulio, 20/12): Sora, cantos 28, contorno preto e sombra embaixo; mesmas cores ---------- */
+.big.px{background:var(--px-cor)!important;border:3px solid #161616;border-radius:28px;box-shadow:0 5px 0 #161616;width:100%;margin:0 0 6px;
+  padding:16px 20px 16px 98px;min-height:96px;font-family:var(--font-ui);font-weight:800;font-size:24px;text-transform:none;letter-spacing:0;line-height:1.15;text-shadow:none;justify-content:center;transition:transform .08s,box-shadow .08s}
+.big.px::before,.big.px::after{content:none!important}
+.big.px:hover{filter:brightness(1.05)}
+.big.px:active{transform:translateY(3px);box-shadow:0 2px 0 #161616}
+.big.px .ic-loja{left:18px;width:64px;height:64px}
+.big.px small{font-weight:600;font-size:15px;opacity:.95}
+.big.px .selo{border-radius:999px;clip-path:none;font-family:var(--font-ui)}
+.big.px.estrelas,.big.px.mes-btn{text-shadow:none}
+@media(max-width:480px){.big.px{padding-left:88px;font-size:22px;min-height:88px}.big.px .ic-loja{left:14px;width:58px;height:58px}.big.px small{font-size:14px}}
+@media(min-width:760px){
+  .menu-grade .big.px{padding:14px 12px 18px;font-size:22px;justify-content:flex-end}
+  .menu-grade .big.px .ic-loja{top:36%;width:46%;height:46%}
+  .menu-grade .big.px:active{transform:translateY(3px)}
+}
+.menu-baixo.px .btn{background:#fff!important;border:3px solid #161616;border-radius:28px;box-shadow:0 5px 0 #161616;font-family:var(--font-ui);font-weight:700;font-size:17px;letter-spacing:0;margin:0 0 6px}
+.menu-baixo.px .btn::before,.menu-baixo.px .btn::after{content:none!important}
+.menu-baixo.px .btn.on{background:#121212!important;color:#fff}
+.menu-baixo.px .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #161616}

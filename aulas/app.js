@@ -655,7 +655,7 @@
       cfg.notasAb = cfg.notasAb || {}; const abre = on => { det.hidden = !on; nb.classList.toggle('aberta', on); nb.setAttribute('aria-expanded', on); };
       abre(!!cfg.notasAb.mes); nb.onclick = () => { const on = det.hidden; abre(on); cfg.notasAb.mes = on; salvaCfg(); };
       mesEl = junta(el('div', 'menu-mes'), b, nb, det); }
-    pagina(el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, seqEl, mesEl, junta(el('div', 'menu-grade'), ...MATERIAS.map((m, i) => { const ic = icMateria(m); return btn((ic ? icMenu(ic) : '') + m.nome, () => materia(m), 'big c' + i + (ic ? ' com-ic px' : '')); }),
+    pagina(el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, seqEl, mesEl, junta(el('div', 'menu-grade'), ...MATERIAS.map((m, i) => { const ic = icMateria(m); return btn((ic ? icMenu(ic) : '') + m.nome.charAt(0) + m.nome.slice(1).toLowerCase(), () => materia(m), 'big c' + i + (ic ? ' com-ic px' : '')); }),
       btn(`${icMenu('album')}Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>${coladas().length} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas com-ic px'),
       btn(`${IC_LOJA}Mercadinho<small>${n >= PRECO1 ? 'Dá para comprar um pacotinho!' : `${faltamE(PRECO1 - n)} para um pacotinho`}</small>`, () => loja(), 'big loja-btn com-ic px', 'Comprar pacotinhos de figurinha com as estrelas')),
       /* missão e mochila depois das aulas (Tulio, 20/12): não podem chamar mais atenção que as aulas */
