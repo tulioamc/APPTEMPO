@@ -340,8 +340,16 @@
   }
 
   /* monta o conteúdo de uma página. A = respostas; muda() grava e redesenha */
+  /* tocar no quadrinho abre ele grande (no celular a conta e o teclado deixam o quadrinho pequeno); tocar de novo fecha */
+  function hqZoom(im, ui) {
+    if (!ui) return; im.classList.add('zoomavel'); im.dataset.tip = 'Toque para ver grande';
+    im.onclick = ev => { ev.stopPropagation(); const z = el('div', 'hq-zoom'), g = el('img'); g.src = im.src; g.alt = im.alt; g.draggable = false;
+      z.append(g, el('div', 'hq-zoom-dica', 'Toque para fechar')); z.onclick = () => z.remove(); document.body.appendChild(z); };
+  }
   function conteudo(pg, A, retrato, ui) {
-    const box = el('div', 'page'), ro = !ui;
+    const box = el('div', 'page'), ro = !ui, box0 = box;
+    const hqProb = (pg, retrato) => { if (!pg.img) return null; const w = el('div', 'hq hq-prob' + (retrato ? ' retrato' : '') + (A.montou ? ' passo2' : '')), im = el('img', 'hq-img'), lado = el('div', 'hq-lado');
+      im.src = pg.img; im.alt = 'História em quadrinhos'; im.draggable = false; hqZoom(im, ui); w.append(im, lado); box.appendChild(w); return lado; };
     const campo = k => { const b = el('button', 'ans', esc(A[k])); b.dataset.k = k; if (ui) b.onclick = () => ui.teclado(k, b); return b; };
     const ouvir = t => btn('🔊 Ouvir', () => falar(t), 'hear', 'Fala o número em voz alta');
     const ouvirP = t => btn('🔊 Ouvir', () => falar(fala(t)), 'hear', 'Fala a palavra em voz alta');
@@ -376,6 +384,8 @@
       box.append(el('div', 'q', esc(pg.q)), el('div', 'q', 'Resposta:'), campo('r'));
     } else if (pg.tipo === 'problem' && !A.montou) {
       /* 1º passo: montar a conta (um número em cima do outro), conferida só no Concluir */
+      /* pg.img: problema contado em história em quadrinhos (aulas/hq, Tulio 20/12): quadrinho à esquerda (em cima no celular) e a conta ao lado */
+      const box = hqProb(pg, retrato) || box0;
       box.append(enun(pg, 'q', ui), el('div', 'q menor', 'Primeiro, monte a conta:'));
       const g = el('div', 'monta');
       pg.itens[0].forEach((n, j) => { const l = el('div', 'mlin'), ult = j === pg.itens[0].length - 1;
@@ -388,6 +398,7 @@
       g.appendChild(el('div', 'traco')); box.appendChild(g);
     } else if (pg.tipo === 'problem') {
       /* 2º passo: resolver na conta armada, com o vai um */
+      const box = hqProb(pg, retrato) || box0;
       box.appendChild(enun(pg, 'q menor', ui));
       const ns = pg.itens[0].map((_, j) => Number(A['o' + j])), arm = conteudo({ tipo: 'sum', op: pg.op, itens: [ns.length ? ns : pg.itens[0]] }, A, retrato, ui);
       [...arm.childNodes].forEach(x => box.appendChild(x));
@@ -449,7 +460,7 @@
       /* completar: figura (ou só o ouvir) e a palavra com a letra vazia; 5 letras para escolher */
       /* pg.img: história em quadrinhos (aulas/hq): imagem à esquerda, pergunta e letras à direita */
       const alvoBox = pg.img ? el('div', 'hq-lado') : box;
-      if (pg.img) { const w = el('div', 'hq' + (retrato ? ' retrato' : '')), im = el('img', 'hq-img'); im.src = pg.img; im.alt = 'História em quadrinhos'; im.draggable = false; w.append(im, alvoBox); box.appendChild(w); alvoBox.appendChild(el('div', 'q', 'Qual letra vai no quadradinho ' + pg.quadro + '?')); }
+      if (pg.img) { const w = el('div', 'hq' + (retrato ? ' retrato' : '')), im = el('img', 'hq-img'); im.src = pg.img; im.alt = 'História em quadrinhos'; im.draggable = false; hqZoom(im, ui); w.append(im, alvoBox); box.appendChild(w); alvoBox.appendChild(el('div', 'q', 'Qual letra vai no quadradinho ' + pg.quadro + '?')); }
       const topo = el('div', 'esc-topo'); if (pg.fig) topo.appendChild(el('div', 'figura', pg.fig)); topo.appendChild(ouvirP(pg.palavra)); alvoBox.appendChild(topo);
       /* palavra comprida (7+ letras) diminui a letra para não quebrar em duas linhas no iPhone (Tulio, 19/12) */
       /* várias lacunas na mesma palavra (Tulio, 19/12: TENDA com T e D): toca na lacuna para escolher qual preencher; a letra vai para a lacuna marcada e passa para a próxima vazia */
@@ -2173,7 +2184,7 @@
     /* teclado ao lado da questão no computador e embaixo no celular, longe do Concluir (Figma, 19/12) */
     const corpoQ = el('div', 'corpo-q' + (pad ? ' com-pad ' + (pad.classList.contains('letras') ? 'pad-l' : 'pad-n') : '')); corpoQ.append(...[area, pad].filter(Boolean));
     wrap.append(...[top, top2, tit, corpoQ, tools, nav].filter(Boolean)); tela(wrap);
-    if (!P.h) P.h = Math.round(pg.img ? (retrato ? 1000 : 580) : pg.tipo === 'cruzada' ? (retrato ? 940 : 620) : pg.tipo === 'achaErro' ? (retrato ? 1000 : 640) : Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : pg.escrito ? 120 * pg.itens[0].length + 140 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
+    if (!P.h) P.h = Math.round(pg.img && pg.tipo === 'problem' ? (retrato ? 580 + (P.a.montou ? 150 * pg.itens[0].length + 240 : 120 * pg.itens[0].length + 330) : Math.max(620, P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520)) : pg.img ? (retrato ? 1000 : 580) : pg.tipo === 'cruzada' ? (retrato ? 940 : 620) : pg.tipo === 'achaErro' ? (retrato ? 1000 : 640) : Math.max(pg.tipo === 'sum' ? 150 * pg.itens[0].length + 260 : pg.tipo === 'problem' ? (P.a.montou ? 150 * pg.itens[0].length + 420 : 120 * pg.itens[0].length + 520) : pg.tipo === 'extenso' ? 600 : pg.escrito ? 120 * pg.itens[0].length + 140 : escreve ? 540 : retrato ? 700 : 560, Math.min(retrato ? 1000 : 900, W * (area.clientHeight - 4) / (area.clientWidth - 8))));
     H = P.h; P.w = W; stage.style.width = W + 'px'; stage.style.height = H + 'px'; cv.width = W; cv.height = H;
     stage.append(conteudo(pg, P.a, retrato, ui), cv); ligaDesenho(cv, P.d, () => ferramenta === 'borracha', st => { salvar(S); if (st) avaliaTraco(st); }, vigia); usa(ferramenta);
     const primeiro = stage.querySelector('.ans.inicio') || stage.querySelector('.ans'); if (primeiro) marca(primeiro.dataset.k);
