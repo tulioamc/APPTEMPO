@@ -15,7 +15,7 @@
     ['sobrancelha-e', 303, 256, 74, 28, 'sobr'], ['sobrancelha-d', 423, 256, 74, 28, 'sobr'],
     ['nariz', 372, 337, 56, 50, 'nariz'],
     ['sorriso', 347, 385, 106, 38, 'boca', 'boca'], ['sorriso-aparelho', 347, 380, 106, 63, 'boca', 'grande'],
-    ['cabelo', 241, 68, 330, 257, 'cabelo']
+    ['cabelo', 232, 66, 348, 272, 'cabelo']
   ];
   const IRIS = { e: [330, 298], d: [440, 298] }, TI = 31;
   const K = { corpo: 0, orelha: -.25, rosto: .35, olho: .75, sobr: .7, nariz: 1, boca: .7, cabelo: .45 };
@@ -39,8 +39,8 @@
     });
     let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0, vivo = true;
     const passo = () => { cx += (tx - cx) * .12; cy += (ty - cy) * .12;
-      Object.entries(camadas).forEach(([c, l]) => { const k = K[c]; if (!k) return; l.forEach(e => { e.style.transform = `translate(${cx * k * 22}px,${cy * k * 14}px)` + (c === 'cabelo' || c === 'rosto' ? ` rotate(${cx * 1.5}deg)` : ''); }); });
-      iris.forEach(p => { p.style.transform = `translate(${cx * 16}px,${cy * 7}px)`; });
+      Object.entries(camadas).forEach(([c, l]) => { const k = K[c]; if (!k) return; l.forEach(e => { e.style.transform = `translate(${cx * k * 16}px,${cy * k * 11}px)` + (c === 'cabelo' || c === 'rosto' ? ` rotate(${cx * 1.5}deg)` : ''); }); });
+      iris.forEach(p => { p.style.transform = `translate(${cx * 10}px,${cy * 5}px)`; });
       if (vivo && (Math.abs(tx - cx) > .002 || Math.abs(ty - cy) > .002)) raf = requestAnimationFrame(passo); else raf = 0; };
     const mira = (x, y) => { if (!box.isConnected) { if (box.dataset.ok) box.desliga(); return; } box.dataset.ok = 1; if (document.body.classList.contains('calmo')) return;
       const r = box.getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height * .35;
