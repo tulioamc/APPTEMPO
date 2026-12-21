@@ -37,12 +37,23 @@
     letra('DIAMANTE', [0, 6, 7], ['T', 'D', 'E', 'I', 'N'], '💎'), letra('CAPACETE', [6, 7], ['D', 'T', 'E', 'I', 'A'], '⛑️'),
     letra('MEDALHA', 2, ['T', 'L', 'R', 'D', 'N'], '🏅'), letra('PATINETE', [2, 6], ['D', 'T', 'L', 'N', 'R'], '🛴'),
     letra('CADEADO', [2, 5], ['T', 'L', 'R', 'N', 'D'], '🔒'), letra('PATO', [0, 2], ['B', 'P', 'T', 'D', 'L'], '🦆')
-  ].concat(escreve([['FOTO', '📷'], ['BOTA', '👢'], ['PANDA', '🐼'], ['PEDRA', '🪨'], ['TIGRE', '🐯'], ['TOMADA', '🔌'], ['RODA', '🛞'], ['DOCE', '🍬']], 'TD', 'LB'))
+  ].concat(escreve([['DADO', '🎲'], ['BOTA', '👢'], ['PANDA', '🐼'], ['PEDRA', '🪨'], ['TIGRE', '🐯'], ['TOMADA', '🔌'], ['PATO', '🦆'], ['DOCE', '🍬']], 'TD', 'LB'))
     /* palavras novas de T e D (Tulio, 20/12: é a troca que ele mais erra) */
     .concat([letra('DEDO', [0, 2], ['T', 'D', 'B', 'L', 'N'], '☝️'), letra('TAMBOR', 0, ['D', 'T', 'B', 'P', 'L'], '🥁'), letra('DINOSSAURO', 0, ['T', 'D', 'B', 'P', 'N'], '🦕'),
       letra('TESOURA', 0, ['D', 'T', 'P', 'C', 'L'], '✂️'), letra('TARTARUGA', [0, 3], ['D', 'T', 'R', 'L', 'N'], '🐢'), letra('TUBARÃO', 0, ['D', 'T', 'B', 'P', 'C'], '🦈'),
       letra('TORTA', [0, 3], ['D', 'T', 'L', 'R', 'P'], '🥧'), letra('TELEFONE', 0, ['D', 'T', 'L', 'P', 'B'], '☎️'), letra('DINHEIRO', 0, ['T', 'D', 'B', 'P', 'N'], '💰'), letra('ESTRELA', 2, ['D', 'T', 'R', 'L', 'N'], '⭐')])
     .concat(escreve([['DEDO', '☝️'], ['TORTA', '🥧'], ['TAMBOR', '🥁'], ['DINOSSAURO', '🦕'], ['TESOURA', '✂️'], ['TELEFONE', '☎️']], 'TD', 'LB')));
+  /* FOTO (📷) e RODA (🛞) saíram do "Veja a figura e escreva" (Tulio, 21/12): ele escrevia CAMERA e PNEU, outra palavra certa para o desenho.
+     E agora, se ele escrever outro nome para a figura, o app não conta erro: a voz diz a palavra certa (padroes.js, outraPalavra). */
+  /* D e T depois do N (Tulio, 21/12): é onde a troca dele se concentra (DENTE → DENDE, PANDA → PANTA, DIAMANTE → DIAMANDE).
+     Nas trocas surdas/sonoras da pedagogia (Zorzi), este é um lugar só: depois do N a voz já vibra e o T e o D soam parecidos. */
+  const ndt = (w, k, fig, j) => letra(w, k, [['T', 'D', 'N', 'L', 'R'], ['D', 'L', 'T', 'N', 'B'], ['N', 'T', 'R', 'D', 'L']][j % 3], fig);
+  const ndnt = H('D e T depois do N', [['PANDA', 3, '🐼'], ['MUNDO', 3, '🌎'], ['VENTO', 3, '🌬️'], ['SANTO', 3, '😇'], ['DENTE', 3, '🦷'], ['ONDA', 2, '🌊'], ['PONTE', 3, '🌉'],
+    ['LINDO', 3, '🌼'], ['GRANDE', 4, '🐘'], ['ELEFANTE', 6, '🐘'], ['MONTANHA', 3, '🏔️'], ['GIGANTE', 5, '🧌'], ['LENTO', 3, '🐌'], ['BANDEIRA', 3, '🚩'], ['PINTOR', 3, '🎨'], ['DIAMANTE', 6, '💎']].map(([w, k, fig], j) => ndt(w, k, fig, j))
+    .concat([erro([['PANTA', '🐼'], ['SOL', '☀️'], ['UVA', '🍇']], 0, 'PANDA', ['T', 'D', 'N', 'L', 'B']), erro([['GATO', '🐱'], ['DENDE', '🦷'], ['LUA', '🌙']], 1, 'DENTE', ['D', 'T', 'N', 'L', 'R']),
+      erro([['MALA', '🧳'], ['CASA', '🏠'], ['VENDO', '🌬️']], 2, 'VENTO', ['D', 'T', 'N', 'L', 'R']), erro([['ONTA', '🌊'], ['BOLO', '🎂'], ['OVO', '🥚']], 0, 'ONDA', ['T', 'D', 'N', 'L', 'B']),
+      erro([['FOCA', '🦭'], ['ELEFANDE', '🐘'], ['PATO', '🦆']], 1, 'ELEFANTE', ['D', 'T', 'N', 'L', 'R'])])
+    .concat(escreve([['PANDA', '🐼'], ['ONDA', '🌊'], ['DENTE', '🦷'], ['ELEFANTE', '🐘'], ['BANDEIRA', '🚩']], 'TD', 'NL')));
   const ei = H('E ou I no fim', fim([['CHAVE', '🔑'], ['NEVE', '❄️']]).concat([letra('PONTE', [3, 4], ['D', 'T', 'E', 'I', 'A'], '🌉'), letra('SABONETE', [6, 7], ['E', 'D', 'I', 'T', 'A'], '🧼')]).concat(fim([ ['ALFACE', '🥬'], ['LEQUE', '🪭'], ['LEITE', '🥛'], ['DENTE', '🦷'], ['TOMATE', '🍅']])) /* MOCHILA, BALEIA e ABELHA terminam em A e saíram (Tulio, 19/12) */
     /* palavras novas (Tulio, 20/12): o erro dele é o E com som de I no fim. KIWI saiu: palavra que termina em I ele nunca troca */
     .concat(fim([['GENTE', '👨‍👩‍👧'], ['PENTE', '🪮'], ['MONTE', '⛰️'], ['QUENTE', '🥵'], ['NOME', '🏷️'], ['FOME', '🍽️'], ['CARNE', '🥩'], ['PACOTE', '📦'], ['CHICLETE', '🫧'], ['CIDADE', '🏙️'], ['CHOCOLATE', '🍫'], ['SORVETE', '🍦']]))
@@ -97,6 +108,14 @@
     ouve(13, 30, 13, 3, 31), ouve(80, 18, 80, 8, 81), ouve(16, 60, 16, 61, 6),
     dita(17), dita(30), dita(90), du(14), ch('Qual é o sessenta?', 60, 16, 60), dita(19), liga([15, 50, 18], [50, 18, 15], { nomes: true }), din(19), din(60)
   ]);
+  /* 13 a 19 com a palavra partida (Tulio, 21/12): no 17 e no 19 ele acerta a unidade e erra a dezena (77, 67, 07, 79, 89).
+     Na transcodificação numérica é um erro léxico: o "dez" do começo não vira o 1 da frente. Aqui a palavra vem partida: DEZ + SETE = 17. */
+  const dezU = (palavra, n) => Object.assign(ex(palavra, n), { t: 'O DEZ do começo é o 1. Escreva o número' });
+  const dezMais = H('DEZ + unidade (13 a 19)', [
+    dezU('DEZ + SETE', 17), dezU('DEZ + NOVE', 19), dezU('DEZ + SEIS', 16), dezU('DEZ + OITO', 18), dezU('DEZ + TRÊS', 13), dezU('DEZ + QUATRO', 14),
+    ar('DEZ + SETE é...', 17, 77, 17, 71), ar('DEZ + NOVE é...', 19, 99, 109, 19), ar('DEZ + OITO é...', 18, 18, 88, 81), ar('DEZ + SEIS é...', 16, 66, 16, 106),
+    ex('Dezessete', 17), ex('Dezenove', 19), ex('Dezoito', 18), dita(17), dita(19)
+  ]);
   const doze = H('12, 20 e 21', [
     du(21), du(12), du(20), pinta(21), pinta(12),
     ch('Qual tem 1 dezena?', 12, 21, 12), ch('Qual é o vinte?', 20, 20, 12), ch('Qual tem 1 unidade?', 21, 12, 21),
@@ -141,7 +160,7 @@
     Object.assign(prob('Leia a história. O Rafa achou 14 moedas e o Zum achou 30. Quantas moedas eles acharam juntos?', [14, 30]), { img: 'hq/dez26-moedas.jpg' })
   ]);
 
-  const POR = [].concat(td, hqTD, ei, hqEI, cg, mfim, hqM, bp, fv, jx, achar), MAT = [].concat(dezTe, doze, conta, hqMat, ordem, extenso, dez, umEmUm);
+  const POR = [].concat(td, ndnt, hqTD, ei, hqEI, cg, mfim, hqM, bp, fv, jx, achar), MAT = [].concat(dezTe, dezMais, doze, conta, hqMat, ordem, extenso, dez, umEmUm);
   /* a letra que ele troca sempre aparece junto (Tulio, 19/12: em NUVEM o V precisa ter o F para escolher).
      Pares dele: T/D, E/I, C/G, B/P, F/V, J/X e M/N. Vale para as opções do "complete" e para o teclado do "escreva". */
   const PAR = { T: 'D', D: 'T', E: 'I', I: 'E', C: 'G', G: 'C', B: 'P', P: 'B', F: 'V', V: 'F', J: 'X', X: 'J', M: 'N', N: 'M' };
@@ -169,7 +188,7 @@
   /* família: as sessões antigas das Tarefinhas 1 a 6 (dez26t…) contam como já vistas no sorteio */
   const mes = { id: 'dez26', familia: 'dez26', grupo: 'Tarefa do mês', nome: 'Começar', sub: 'Português e Matemática, em cima do que ele mais errou no mês', paginas: POR.concat(MAT), mista: true, banco: true, mes: true };
   /* um banco só (Tulio, 20/12): cada questão do mês também mora na tarefa do assunto dela, e a Tarefa do mês fica na página principal */
-  const ONDE = { 'T e D': 'ptd', 'E ou I no fim': 'pei', 'C e G': 'pcg', 'M no fim': 'pmn', 'B e P': 'pbp', 'F e V': 'pfv', 'J e X': 'pjx', 'Achar o erro': 'perr',
+  const ONDE = { 'T e D': 'ptd', 'D e T depois do N': 'ptd', 'DEZ + unidade (13 a 19)': 'm3', 'E ou I no fim': 'pei', 'C e G': 'pcg', 'M no fim': 'pmn', 'B e P': 'pbp', 'F e V': 'pfv', 'J e X': 'pjx', 'Achar o erro': 'perr',
     '13 a 19 × 30 a 90': 'm3', '12, 20 e 21': 'm2', 'Soma na ordem certa': 'm1', 'Palavra para número': 'md', 'De 10 em 10': 'm10', 'Contar de 1 em 1': 'm1em1' };
   const todas = MATERIAS.flatMap(m => m.tarefas), daTarefa = id => todas.find(t => t.id === id);
   POR.concat(MAT).forEach(pg => { pg.mes = mes.id;

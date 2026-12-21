@@ -18,7 +18,7 @@ const RM_GRUPOS = [['todas', 'Todas'], ['casa', 'Casa'], ['terapias', 'Terapias'
 const RM_TIPOS = { relatorio: 'Relatório', reuniao: 'Reunião', consulta: 'Consulta', conversa: 'Conversa', mensagem: 'Mensagem' };
 const RM_MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const RM_FONTES = [0.9, 1, 1.1, 1.2, 1.3, 1.45, 1.6];
-const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', focoAba: 'mes', mesSel: '', avAberta: false, avOrdem: '', avMat: '', avQ: { erra: false, acerta: false, trocas: true }, abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
+const RM = { q: '', rq: '', grupo: 'todas', nota: '', quem: '', focoAba: 'mes', mesSel: '', avAberta: false, avOrdem: '', avMat: '', avQ: { erra: false, acerta: false, trocas: true, padroes: true }, abertas: new Set(), relAbertos: new Set(), areas: new Set(), fonte: 1 };
 try { const f = Number(localStorage.getItem('rmFonte')); if (RM_FONTES.includes(f)) RM.fonte = f; } catch (e) { /* sem localStorage */ }
 
 const rmDados = () => db.setting('rafaMetas', null);
@@ -250,7 +250,9 @@ const RM_HAB_NOVO = { 'Escolher a conta': 'Tipo de operação', 'Mais ou menos?'
 const rmHabNome = (h) => RM_HAB_NOVO[h] || h;
 /* O que cada fundamento treina (dica ao passar o mouse no nome; V3.05.24). */
 const RM_FUND_DICA = {
-  'T e D': 'Completar ou escrever palavras com T e D sem trocar uma pela outra (ex.: TOMADA, PANDA)',
+  'T e D': 'Completar ou escrever palavras com T e D sem trocar uma pela outra (ex.: TOMADA, PEDRA)',
+  'D e T depois do N': 'T ou D logo depois do N, onde ele mais troca (ex.: PANDA, DENTE, VENTO); troca surda/sonora num lugar só',
+  'DEZ + unidade (13 a 19)': 'Números de 13 a 19 com a palavra partida: DEZ + SETE = 17 (o dez do começo é o 1 da frente)',
   'E ou I no fim': 'Saber se a palavra termina com E ou com I (ex.: CHAVE, KIWI)',
   'C e G': 'Completar ou escrever palavras com C e G sem trocar uma pela outra',
   'M no fim': 'Lembrar do M no fim da palavra',
@@ -277,6 +279,7 @@ function rmPontoDaLetra(palavra, pos, letra, h) {
   const L = String(letra || '').toUpperCase(), fim = pos === String(palavra).length - 1;
   if (fim && (L === 'E' || L === 'I')) return 'E ou I no fim';
   if (fim && L === 'M') return 'M no fim';
+  if ((L === 'T' || L === 'D') && String(palavra)[pos - 1] === 'N') return 'D e T depois do N';   /* T/D logo depois do N tem ponto próprio (21/12) */
   const par = { T: 'T e D', D: 'T e D', B: 'B e P', P: 'B e P', C: 'C e G', G: 'C e G', F: 'F e V', V: 'F e V', J: 'J e X', X: 'J e X' }[L];
   return par || h;
 }
@@ -309,7 +312,7 @@ function rmPontosDaQuestao(pg, h, r) {
   return lt.ev.map(e => [rmPontoDaLetra(lt.palavra, e.pos, e.esperado, h), e.certo]);
 }
 function rmAvalia(sessoes, mes) {
-  const hab = {}, q = {}, dias = {}, trocas = {}, hdias = {}, porDia = {}, porTipo = {}, nums = {}; let tot = 0, ok = 0, tempo = 0, nses = 0;
+  const hab = {}, q = {}, dias = {}, trocas = {}, hdias = {}, porDia = {}, porTipo = {}, nums = {}, pad = []; let tot = 0, ok = 0, tempo = 0, nses = 0;
   (sessoes || []).forEach(x => {
     const s = x && x.dados ? x.dados : x; if (!s || s.apagada || s.teste || s.quem !== 'rafael' || !Array.isArray(s.paginas) || !Array.isArray(s.pg)) return;
     const dia = s.inicio ? new Date(Number(s.inicio) - 3 * 3600e3).toISOString().slice(0, 10) : String(x.updated_at || '').slice(0, 10);
@@ -319,6 +322,7 @@ function rmAvalia(sessoes, mes) {
     s.paginas.forEach((pg, i) => {
       const r = s.pg[i]; if (!pg || !r || !r.feito) return;
       const seg = Number(r.s) || 0; tempo += seg; pd.tempo += seg;
+      if ((r.erros || []).length || (r.outras || []).length) pad.push({ pg, dia, erros: (r.erros || []).concat(r.outras || []) });   /* padrões de erro (aulas/padroes.js) */
       { const ty = pg.t || pg.tipo || 'Questão'; const t = porTipo[ty] = porTipo[ty] || { n: 0, ok: 0, tempo: 0 }; t.n++; t.tempo += seg; if (!(r.erros || []).length) t.ok++; }
       /* por número (Matemática): o número que a questão pede e com o que ele confunde */
       { const it = (pg.itens || [])[0]; const alvo = typeof it === 'number' ? it : it && typeof it === 'object' && typeof it.ok === 'number' ? it.ok : null;
@@ -349,7 +353,8 @@ function rmAvalia(sessoes, mes) {
     const pu = u.ok / u.n, pa = ant.ok / ant.n; return pu < .8 && pu <= pa + .05 ? { nome, mat: (hab[nome] || {}).mat || '', pu, pa, dia: ks[ks.length - 1] } : null;
   }).filter(Boolean);
   const acompanhados = Object.values(dias).filter(ds => Object.keys(ds).length >= 2 && Object.values(ds).reduce((a, d) => a + d.n, 0) >= 6).length;
-  return { tot, ok, hab, hdias, porDia, porTipo, nums, tempo, nses, parados, acompanhados, trocas: Object.values(trocas).sort((a, b) => b.n - a.n || a.esperado.localeCompare(b.esperado)), erra: qs.filter(x => x.ok < x.n).sort((a, b) => (b.n - b.ok) - (a.n - a.ok) || a.ok / a.n - b.ok / b.n).slice(0, 8),
+  const padroes = typeof PadroesErro !== 'undefined' ? PadroesErro.analisa(pad) : [];
+  return { tot, ok, hab, hdias, porDia, porTipo, nums, tempo, nses, parados, acompanhados, padroes, trocas: Object.values(trocas).sort((a, b) => b.n - a.n || a.esperado.localeCompare(b.esperado)), erra: qs.filter(x => x.ok < x.n).sort((a, b) => (b.n - b.ok) - (a.n - a.ok) || a.ok / a.n - b.ok / b.n).slice(0, 8),
     acerta: qs.filter(x => x.n >= RM_AV_MIN && x.ok / x.n >= .9).sort((a, b) => b.ok / b.n - a.ok / a.n || b.n - a.n) };
 }
 const RMA = { mes: '', sessoes: null, rodando: false, erro: '' };
@@ -398,10 +403,18 @@ function rmAvaliacaoHTML(pl) {
     <div class="rm-av-b"><span class="small muted">Nota atual em cada fundamento</span>
       <div class="seg rm-av-ordseg" role="tablist">${[['', 'Ordem do plano', 'Na ordem do plano do mês'], ['pior', 'Mais errada primeiro', 'Da pior para a melhor nota'], ['melhor', 'Mais acertada primeiro', 'Da melhor para a pior nota']].map(([v, n, t]) => `<button type="button" role="tab" class="${RM.avOrdem === v ? 'on' : ''}" aria-selected="${RM.avOrdem === v}" data-act="rm-av-ord" data-v="${v}" data-tip="${t}; quem ainda não tem respostas fica no fim">${n}</button>`).join('')}</div>${cabF}${funds.map(linhaF).join('')}</div>
     <div class="rm-av-b"><span class="small muted">Pontos que não melhoram</span>${av.parados.filter(x => daMat(x.mat || matF(x.nome))).length ? av.parados.filter(x => daMat(x.mat || matF(x.nome))).map(x => `<div class="rm-av-l rm-av-p"><span><b>${esc(x.nome)}</b> <span class="small muted">· vale repetir antes de passar para o próximo</span></span><span class="small muted mono" data-tip="Acerto nos dias anteriores">antes ${Math.round(x.pa * 100)}%</span><span class="mono" data-tip="Acerto no último dia">${Math.round(x.pu * 100)}%</span><span class="small muted mono">${esc(fmtDate(x.dia))}</span></div>`).join('') : `<span class="small muted">${av.acompanhados ? `Nenhum ponto parado. ${av.acompanhados} ${av.acompanhados === 1 ? 'ponto acompanhado' : 'pontos acompanhados'}.` : 'Ainda não dá para comparar: cada ponto precisa aparecer em 2 dias diferentes.'}</span>`}</div>
+    ${rmAvQHTML('padroes', 'Padrões de erro · o que se repete, com o nome da pedagogia', av.padroes.filter(x => !RM.avMat || !x.mat || (x.mat === 'por' ? 'Português' : 'Matemática') === RM.avMat), rmPadraoLinha, 'Nenhum padrão se repetiu neste mês.')}
     ${rmAvQHTML('trocas', 'Trocas de letras · o que ele escreveu no lugar da letra certa', av.trocas.filter(x => daMat(x.mat)), (x) => `<div class="rm-av-l rm-av-q"><span><b>${esc(x.esperado)} virou ${esc(x.escrito)}</b> <span class="small muted">· ${esc(x.ponto)} · ${esc(Object.keys(x.ex).slice(0, 4).join(', '))}${Object.keys(x.ex).length > 4 ? '…' : ''}</span></span><span class="small muted mono" data-tip="Vezes neste mês (cada lacuna em cada tentativa)">${x.n}×</span><span></span></div>`, 'Nenhuma troca de letra neste mês.')}
     ${rmAvQHTML('erra', 'Questões que ele mais erra · onde precisa de reforço', av.erra.filter(x => daMat(x.mat)), linhaQ, 'Nenhum erro registrado neste mês.')}
     ${rmAvQHTML('acerta', `Questões que mais acerta (90% a 100%, com ${RM_AV_MIN} respostas ou mais) · o que pode ir saindo do treino`, av.acerta.filter(x => daMat(x.mat)), linhaQ, `Ainda não tem questão com ${RM_AV_MIN} respostas ou mais neste mês.`)}
     <span class="small faint">Faixas: Ótimo 90% ou mais · Bom 75% · Médio 60% · Precisa melhorar 40% · Bem ruim abaixo de 40%. Conta só as respostas do Rafa neste mês. Completar letra: cada lacuna conta em cada tentativa até ficar certa (depois de certa, não conta de novo); as outras questões contam certas de primeira.</span></div>`;
+}
+/* Uma linha de padrão de erro (Avaliação e relatório completo): nome, termo da pedagogia, explicação, exemplos e o que fazer */
+function rmPadraoLinha(x) {
+  return `<div class="rm-av-l rm-av-pad"><span><b>${esc(x.nome)}</b> <span class="small muted">· ${esc(x.termo)}</span>
+    <span class="rm-pad-t small">${esc(x.explica)}${x.direcao ? ' Trocou ' + esc(x.direcao) + '.' : ''}</span>
+    <span class="rm-pad-t small muted">Ex.: ${esc(x.exemplos.join(' · '))}</span>
+    <span class="rm-pad-t small"><b>O que fazer:</b> ${esc(x.sug)}</span></span><span class="small muted mono" data-tip="Vezes neste mês">${x.n}×</span><span></span></div>`;
 }
 function rmResumoHTML(d) {
   const ms = d.metas || []; const pl = rmPlanoMes(); const cont = rmContagem(ms);
@@ -812,6 +825,7 @@ VIEWS.rafaaval = () => {
     <div class="panel"><div class="panel-b">${resumo}</div></div>
     ${sec('Por fundamento', 'Do que ele mais erra para o que mais acerta. Tendência = acerto do último dia menos a média dos dias anteriores.', cabF + funds.map(linhaF).join(''))}
     ${av.parados.length ? sec('Pontos que não melhoram', 'Abaixo de 80% no último dia e sem subir em relação aos dias anteriores.', av.parados.map(x => `<div class="rm-rel-l rm-rel-t"><span><b>${esc(x.nome)}</b></span><span class="small muted mono">antes ${Math.round(x.pa * 100)}%</span><span class="mono">${Math.round(x.pu * 100)}%</span><span class="small muted mono">${esc(fmtDate(x.dia))}</span></div>`).join('')) : ''}
+    ${av.padroes.length ? sec('Padrões de erro', 'O que se repete nos erros dele, com o nome que fono e psicopedagogia usam: classificação de Zorzi para a escrita, erros léxicos e sintáticos para os números. Aparece com 2 vezes ou mais no mês.', av.padroes.map(rmPadraoLinha).join('')) : ''}
     ${av.trocas.length ? sec('Trocas de letras', 'O que ele escreveu no lugar da letra certa, cada direção separada.', av.trocas.map(linhaTr).join('')) : ''}
     ${numsK.length ? sec('Por número', 'Quanto acerta cada número e com o que confunde.', numsK.map(linhaN).join('')) : ''}
     ${sec('Por tipo de questão', 'Do que ele mais erra para o que mais acerta, com o tempo médio por questão.', tipos.map(linhaT).join(''))}

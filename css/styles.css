@@ -6571,6 +6571,10 @@ html.v3 .rm-relbox .rm-det { padding: 0 0 4px 42px; }
 /* V3.05.20 — Avaliação do mês: colunas fixas, alinhadas em todas as linhas (a pílula não empurra mais os números) */
 html.v3 .rm-av-l.rm-av-f { grid-template-columns: minmax(0, 1fr) 6em 4em 10.5em; }
 html.v3 .rm-av-l.rm-av-q { grid-template-columns: minmax(0, 1fr) 6em 4em; }
+/* padrões de erro (21/12): texto em várias linhas, contagem à direita */
+html.v3 .rm-av-l.rm-av-pad { grid-template-columns: minmax(0, 1fr) 4em; align-items: start; padding: 8px 0; }
+html.v3 .rm-av-l.rm-av-pad > span:empty { display: none; }
+html.v3 .rm-pad-t { display: block; margin-top: 3px; }
 html.v3 .rm-av-l.rm-av-p { grid-template-columns: minmax(0, 1fr) 7.5em 4em 6em; }
 html.v3 .rm-av-l > .small.mono, html.v3 .rm-av-l > .mono { text-align: right; }
 html.v3 .rm-av-l.rm-av-f > .tag { justify-self: start; }

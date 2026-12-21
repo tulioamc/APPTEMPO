@@ -13,7 +13,7 @@ const EXEMPLO = {
   relatorios: [{ id: 'r1', data: '2026-12-16', profissional: 'p1', tipo: 'reuniao', titulo: 'Reunião de teste', palavras_chave: ['soma', 'leitura'], resumo: 'Resumo.' }],
 };
 const setup = (dados) => {
-  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmJuntaPeriodos', 'rmSecoes', 'rmPoeNota', 'rmResponsaveis', 'rmPodeMudar', 'rmEnvolvidosHTML', 'rmProfPill', 'rmDocErroCurto', 'rmAvalia', 'rmPontosDaQuestao', 'RMA', 'rmAvaliacaoHTML'],
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'aulas/padroes.js', 'js/rafa-metas.js'], ['db', 'VIEWS', 'RM', 'rmNotaAtual', 'rmMetasFiltradas', 'rmResumoHTML', 'rmRelsHTML', 'rmPeriodos', 'rmJuntaPeriodos', 'rmSecoes', 'rmPoeNota', 'rmResponsaveis', 'rmPodeMudar', 'rmEnvolvidosHTML', 'rmProfPill', 'rmDocErroCurto', 'rmAvalia', 'rmPontosDaQuestao', 'RMA', 'rmAvaliacaoHTML'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {}, toast() {}, render() {}, go() {} });
   m.db.data = m.db.empty(); m.db.loaded = true;
   if (dados) m.db.setSetting('rafaMetas', JSON.parse(JSON.stringify(dados)));
@@ -200,7 +200,7 @@ test('conta por lacuna e tentativa até ficar certa; trocas com direção', () =
   assert.deepEqual(m.rmPontosDaQuestao(toma, 'T e D', { erros: [{ t: 1, v: 'TOMADE' }] }), [['T e D', true], ['T e D', false], ['T e D', true]]);
   const pg = { tipo: 'letra', palavra: 'DIAMANTE', falta: [0, 6, 7], hab: 'T e D' };
   assert.deepEqual(m.rmPontosDaQuestao(pg, 'T e D', { erros: [{ t: 1, v: 'DIAMANTI' }, { t: 2, v: 'DIAMANDI' }, { t: 3, v: 'DIAMANDE' }] }),
-    [['T e D', true], ['T e D', true], ['E ou I no fim', false], ['E ou I no fim', false], ['E ou I no fim', true]]);
+    [['T e D', true], ['D e T depois do N', true], ['E ou I no fim', false], ['E ou I no fim', false], ['E ou I no fim', true]]);   // o T logo depois do N tem ponto próprio (21/12)
   assert.deepEqual(m.rmPontosDaQuestao({ tipo: 'letra', palavra: 'PATO', falta: 2 }, 'T e D', {}), [['T e D', true]]);
   const sess = (pgx, erros) => ({ dados: { quem: 'rafael', inicio: Date.parse('2026-12-10T15:00:00Z'), paginas: [pgx], pg: [{ feito: 1, erros }] } });
   const a = m.rmAvalia([sess(toma, [{ t: 1, v: 'TOMADE' }]), sess({ tipo: 'letra', palavra: 'DADO', falta: [0], hab: 'T e D' }, [{ t: 1, v: 'TADO' }])], '2026-12');
@@ -219,4 +219,16 @@ test('relatório completo do mês e meses anteriores', () => {
   assert.match(h, /Por fundamento/); assert.match(h, /T virou D/); assert.match(h, /Por número/); assert.match(h, /<b>14<\/b>/); assert.match(h, /41/); assert.match(h, /Por dia/);
   assert.match(h, /data-act="rm-rel-mes" data-v="2026-11"/);
   m.RM.relMes = '';
+});
+
+test('padrões de erro entram na avaliação e no relatório', () => {
+  const m = setup(EXEMPLO);
+  const pgs = [{ t: 'Escreva', tipo: 'escreve', palavra: 'PANDA', hab: 'T e D' }, { t: 'Escreva', tipo: 'escreve', palavra: 'DENTE', hab: 'T e D' }, { t: 'Ouça', tipo: 'dictation', itens: [17], hab: '13 a 19 × 30 a 90' }];
+  const ses = { dados: { quem: 'rafael', inicio: Date.parse('2026-12-19T15:00:00Z'), paginas: pgs, pg: [{ feito: 1, erros: [{ e: 'PANDA', v: 'PANTA' }] }, { feito: 1, erros: [{ e: 'DENTE', v: 'DENDE' }] }, { feito: 1, erros: [{ e: 17, v: '77' }, { e: 17, v: '67' }] }] } };
+  const a = m.rmAvalia([ses], '2026-12');
+  assert.deepEqual(a.padroes.map(p => p.id).sort(), ['nd-nt', 'teen-dezena']);
+  Object.assign(m.RMA, { mes: 'tudo', sessoes: [ses], rodando: false, erro: '' }); m.RM.avAberta = true;
+  m.db.setSetting('rafaPlanoMes', { '2026-12': { titulo: 'Metas de dezembro', fundamentos: ['T e D'] } });
+  const h = m.rmAvaliacaoHTML({ mes: '2026-12', fundamentos: ['T e D'] });
+  assert.match(h, /Padrões de erro/); assert.match(h, /D e T depois do N/); assert.match(h, /DEZ \+ SETE/);
 });

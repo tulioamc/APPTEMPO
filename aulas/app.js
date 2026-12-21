@@ -2060,7 +2060,10 @@
         errou(pg.itens[0][j], (A['q' + j + 'D'] || '') + (A['q' + j + 'U'] || ''));
       } else if (pg.tipo === 'cruzada') { const p = pg.pl.find(q => escritaCruz(q, P.a) !== q.w); errou(p.w, escritaCruz(p, P.a)); }
       else if (pg.tipo === 'achaErro') errou(pg.certa, P.a.w !== pg.erro ? 'outra palavra' : trocada(pg, P.a));
-      else errou(resposta(pg) != null ? resposta(pg) : pg.t, escrito());
+      else if (pg.tipo === 'escreve' && window.PadroesErro && PadroesErro.outraPalavra(pg.palavra, escrito())) { /* outro nome certo para a figura (Tulio, 21/12): não conta erro, a voz diz a palavra */
+        (P.outras = P.outras || []).push({ e: pg.palavra, v: escrito(), t: Date.now() }); P.a.r = ''; ui.muda(); salvar(S);
+        avisoDiscreto('Esse nome também combina com o desenho! Aqui a palavra é ' + pg.palavra + '.'); falar('Esse nome também combina com o desenho! Aqui a palavra é ' + fala(pg.palavra) + '.');
+      } else errou(resposta(pg) != null ? resposta(pg) : pg.t, escrito());
     };
     const digita = c => {
       ui.erro = false;
@@ -2332,7 +2335,7 @@
     const tent = (p.erros || []).slice().sort((a, b) => (a.t || 0) - (b.t || 0)).map(e => String(e.v || '').toUpperCase()).concat([palavra]);
     const out = [];
     fs.forEach(pos => { const L = palavra[pos], fim = pos === palavra.length - 1;
-      const hp = fim && (L === 'E' || L === 'I') ? 'E ou I no fim' : fim && L === 'M' ? 'M no fim' : PONTO_LETRA[L] || pg.hab;
+      const hp = fim && (L === 'E' || L === 'I') ? 'E ou I no fim' : fim && L === 'M' ? 'M no fim' : (L === 'T' || L === 'D') && palavra[pos - 1] === 'N' ? 'D e T depois do N' : PONTO_LETRA[L] || pg.hab; /* T/D logo depois do N tem ponto próprio (21/12) */
       for (const w of tent) { const x = w[pos]; if (!x || x === '_' || x === '?') continue; out.push([hp, x === L]); if (x === L) break; } });
     return out.length ? out : [[pg.hab, r === 'ok']];
   }
@@ -2610,7 +2613,8 @@
   /* ponto (fundamento) de cada questão: o da questão (hab), o da tarefa ou, nas tarefas antigas, o número que ela treina ou o tipo */
   const TAREFA_HAB = { ptd: 'T e D', phq1: 'T e D', pbp: 'B e P', phq2: 'B e P', pcg: 'C e G', phq3: 'C e G', pfv: 'F e V', phq4: 'F e V', pjx: 'J e X', phq5: 'J e X', pei: 'E ou I no fim', perr: 'Achar o erro', m2: '12, 20 e 21', m3p1: '13 a 19 × 30 a 90', m3p2: '13 a 19 × 30 a 90', m3: '13 a 19 × 30 a 90', m10: 'De 10 em 10', m1em1: 'Contar de 1 em 1', pmn: 'M no fim' };
   const FUND_DICA = {
-    'T e D': 'palavras com T e D sem trocar uma pela outra (ex.: TOMADA, PANDA)', 'E ou I no fim': 'saber se a palavra termina com E ou com I (ex.: CHAVE, PENTE: o E com som de I)',
+    'T e D': 'palavras com T e D sem trocar uma pela outra (ex.: TOMADA, PEDRA)', 'D e T depois do N': 'T ou D logo depois do N, onde ele mais troca (ex.: PANDA, DENTE, VENTO)',
+    'DEZ + unidade (13 a 19)': 'números de 13 a 19 com a palavra partida: DEZ + SETE = 17 (o dez do começo é o 1 da frente)', 'E ou I no fim': 'saber se a palavra termina com E ou com I (ex.: CHAVE, PENTE: o E com som de I)',
     'C e G': 'palavras com C e G sem trocar uma pela outra', 'M no fim': 'lembrar do M no fim da palavra', 'Achar o erro': 'ver várias palavras e tocar na que está escrita errada',
     'B e P': 'palavras com B e P sem trocar uma pela outra', 'F e V': 'palavras com F e V sem trocar uma pela outra', 'J e X': 'palavras com J e X sem trocar uma pela outra',
     '12, 20 e 21': 'não confundir 12, 20 e 21 (nome e ordem dos algarismos)', '13 a 19 × 30 a 90': 'não confundir 13 com 30, 14 com 40 ... 19 com 90',
@@ -2648,7 +2652,7 @@
   const rotG = (tipo, k) => tipo === 'ano' ? new Date(k + '-15T12:00').toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') : dataC(k + 'T12:00');
   /* junta as respostas do período: matérias, gráfico, dias, pontos, erros, horas e posição na atividade (cansaço) */
   function coleta(lista, P, mats) {
-    const M = { P, mats: {}, g: {}, dd: {}, pontos: {}, erros: [], horas: {}, pos: {}, tam: {}, ses: 0, pend: 0, seg: 0, segS: {} };
+    const M = { P, mats: {}, g: {}, dd: {}, pontos: {}, erros: [], pad: [], horas: {}, pos: {}, tam: {}, ses: 0, pend: 0, seg: 0, segS: {} };
     lista.forEach(s => { if (s.teste || s.inicio < P.ini || s.inicio >= P.fim) return; const t = tarefaS(s); if (!t) return;
       const dia = hojeDe(s.inicio), H = new Date(s.inicio).getHours(), kg = chaveG(P.tipo, s.inicio); let conta1 = false, k = 0;
       s.pg.forEach((p, i) => { const pg = t.paginas[i], m = matDe(pg, s); if (!mats.includes(m)) return; const r = resultado(pg, p, s); if (r === 'pend') M.pend++; if (!['ok', 'no', 'meio'].includes(r)) return;
@@ -2661,6 +2665,7 @@
         const b = Math.min(3, Math.floor(k / 10)); k++; const pb = soma(M.pos[b] = M.pos[b] || { ok: 0, q: 0, seg: 0 }, ok); pb.seg += p.s || 0;
         if (s.tam) soma(M.tam[s.tam] = M.tam[s.tam] || { ok: 0, q: 0 }, ok);
         if (m !== 'cal') porPonto0(Object.assign({}, pg, { hab: pontoDe(pg, s) }), p, r).forEach(([h, c]) => { h = HAB_NOVO[h] || h; const x = soma(M.pontos[h] = M.pontos[h] || { nome: h, m, ok: 0, q: 0, dias: {} }, c); soma(x.dias[dia] = x.dias[dia] || { ok: 0, q: 0 }, c); });
+        if (m !== 'cal' && ((p.erros || []).length || (p.outras || []).length)) M.pad.push({ pg, dia, erros: (p.erros || []).filter(e => !invertidaOk(pg, s, e.v)).concat(p.outras || []) });
         (p.erros || []).forEach(e => { if (m === 'cal' || invertidaOk(pg, s, e.v)) return; const kk = padrao(e.e, e.v, pg); if (kk === 'Outro') return;
           M.erros.push({ k: kk, m, dia, ex: e.e === 'montar a conta' ? nomeV(e.v) : `${e.e} → ${nomeV(e.v) || 'em branco'}` }); });
       });
@@ -2753,10 +2758,17 @@
     if (!mats.every(m => m === 'cal')) {
       box.appendChild(el('div', 'rel-cols', lado('💪 Pontos fortes', '75% de acerto ou mais', fortes, 'Nenhum ponto chegou a 75% ainda.') + lado('🎯 Pedem atenção', 'Abaixo de 75%, do mais difícil para o mais fácil', fracos, 'Nenhum ponto abaixo de 75%. 🎉')));
       if (poucos.length) box.appendChild(el('div', 'leg', `Com poucas respostas ainda (menos de ${PONTO_MIN}): ${poucos.map(x => esc(x.nome) + ` (${x.ok}/${x.q})`).join(', ')}.`));
+      box.appendChild(blocoPadroes(M, so1));
       box.appendChild(el('div', 'rel-bloco', `<h3>🔁 Erros que se repetem</h3><div class="leg">Os tipos de erro que apareceram 2 vezes ou mais no período. "Ainda acontece" = apareceu no último dia em que ele fez ${so1 ? 'esta matéria' : 'aquela matéria'}.</div>${erros}`));
     }
     if (sug.length) box.appendChild(el('div', 'rel-bloco rel-sug', `<h3>💡 Sugestões para os próximos dias</h3><ul>${sug.map(x => `<li>${x}</li>`).join('')}</ul>`));
     return box;
+  }
+  /* Padrões de erro (Tulio, 21/12): o mesmo cálculo da Avaliação do Tempo (aulas/padroes.js), com o nome que a pedagogia usa */
+  function blocoPadroes(M, so1) {
+    const ps = window.PadroesErro ? PadroesErro.analisa(M.pad) : [];
+    const li = x => `<li><span class="rel-en"><b class="num">${x.n}×</b><span><b>${esc(x.nome)}</b><small class="leg">${esc(x.termo)}</small><small>${esc(x.explica)}${x.direcao ? ' Trocou ' + esc(x.direcao) + '.' : ''}</small><small class="leg">${so1 || !x.mat ? '' : (MATN[x.mat] || '') + ' · '}ex.: ${x.exemplos.map(esc).join(' · ')}</small><small><b>O que fazer:</b> ${esc(x.sug)}</small></span></span>${x.ult ? `<span class="tag" data-tip="Último dia em que apareceu">${dataC(x.ult + 'T12:00')}</span>` : ''}</li>`;
+    return el('div', 'rel-bloco', `<h3>🧩 Padrões de erro</h3><div class="leg">O que se repete nos erros dele, com o nome que fono e psicopedagogia usam (classificação de Zorzi para a escrita; erros léxicos e sintáticos para os números). Aparece com 2 vezes ou mais no período.</div>${ps.length ? `<ul class="rel-erros">${ps.map(li).join('')}</ul>` : '<div class="leg">Nenhum padrão se repetiu neste período.</div>'}`);
   }
   /* Cansaço (ideia 1, Tulio 20/12): acerto das questões 1–10, 11–20, 21–30 e 31+ de cada atividade, somando o período */
   function cansaco(M) {
