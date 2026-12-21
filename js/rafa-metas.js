@@ -411,7 +411,7 @@ function rmAvaliacaoHTML(pl) {
 }
 /* Uma linha de padrão de erro (Avaliação e relatório completo): nome, termo da pedagogia, explicação, exemplos e o que fazer */
 function rmPadraoLinha(x) {
-  return `<div class="rm-av-l rm-av-pad"><span><b>${esc(x.nome)}</b> <span class="small muted">· ${esc(x.termo)}</span>
+  return `<div class="rm-av-l rm-av-pad"><span><b>${esc(x.nome)}</b> <span class="small muted">· Na pedagogia: ${esc(x.termo)}</span>
     <span class="rm-pad-t small">${esc(x.explica)}${x.direcao ? ' Trocou ' + esc(x.direcao) + '.' : ''}</span>
     <span class="rm-pad-t small muted">Ex.: ${esc(x.exemplos.join(' · '))}</span>
     <span class="rm-pad-t small"><b>O que fazer:</b> ${esc(x.sug)}</span></span><span class="small muted mono" data-tip="Vezes neste mês">${x.n}×</span><span></span></div>`;
