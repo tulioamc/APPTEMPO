@@ -127,7 +127,21 @@
   const czEI = H('E ou I no fim', [cruz(7, 9, 'EI', [['SEMENTE', '🌱', 0, 6, 0], ['COFRE', '🐖', 1, 2, 1], ['ALFINETE', '📌', 6, 1, 1], ['BILHETE', '🎟️', 3, 0, 1], ['FILHOTE', '🐶', 0, 8, 0]])]);
   const czM = H('M no fim', [cruz(7, 7, 'MN', [['SIM', '✅', 2, 6, 0], ['GARAGEM', '🚗', 4, 0, 1], ['CORAGEM', '🦁', 0, 0, 0], ['IMAGEM', '🖼️', 1, 4, 0], ['BOM', '👍', 6, 2, 1]])]);
   td.push(...czTD); ei.push(...czEI); mfim.push(...czM);
-  const POR = [].concat(td, ei, cg, mfim, bp, fv, jx, achar), MAT = [].concat(dezTe, doze, conta, ordem, extenso, dez, umEmUm);
+  /* histórias em quadrinhos do mês (Tulio, 20/12: 6 por mês, feitas no Magnific com a turma original Zum, Bidu, Teco e Dino + o Rafa).
+     Português: cada quadradinho numerado é uma questão; só palavras que ainda não estavam nas questões.
+     E com som de I no fim (Tulio, 20/12): é aí que ele erra; palavras que terminam em I (KIWI, ABACAXI) não entram.
+     Matemática: o quadrinho conta o problema e ele monta a conta (palavras da professora: ganhou, perdeu, acharam). */
+  const hq = (img, hab, lista) => H(hab, lista.map(([palavra, falta, op], k) => Object.assign(letra(palavra, falta, op), { t: 'Leia a história e complete', img, quadro: k + 1 })));
+  const hqEI = hq('hq/dez26-e-fim.jpg', 'E ou I no fim', [['TOMATE', 5, ['E', 'I']], ['CHICLETE', 7, ['I', 'E']], ['BIGODE', 5, ['E', 'I']], ['PACOTE', 5, ['I', 'E']]]);
+  const hqM = hq('hq/dez26-m-fim.jpg', 'M no fim', [['JARDIM', 5, ['N', 'M', 'S', 'R', 'L']], ['BOMBOM', 5, ['M', 'N', 'L', 'S', 'R']], ['TAMBÉM', 5, ['S', 'N', 'R', 'M', 'L']], ['ASSIM', 4, ['N', 'L', 'M', 'S', 'R']]]);
+  const hqTD = hq('hq/dez26-t-d.jpg', 'T e D', [['RÁPIDO', 4, ['T', 'D', 'B', 'L', 'N']], ['SKATE', 3, ['D', 'L', 'T', 'P', 'N']], ['TATU', 0, ['D', 'T', 'P', 'B', 'L']], ['DEDO', 0, ['T', 'B', 'D', 'P', 'L']]]);
+  const hqMat = H('Tipo de operação', [
+    Object.assign(prob('Leia a história. O Rafa tinha 12 figurinhas e ganhou mais 5. Quantas figurinhas ele tem agora?', [12, 5]), { img: 'hq/dez26-figurinhas.jpg' }),
+    Object.assign(prob('Leia a história. O Bidu pescou 29 peixes e perdeu 8. Quantos peixes sobraram?', [29, 8], null, '−'), { img: 'hq/dez26-peixes.jpg' }),
+    Object.assign(prob('Leia a história. O Rafa achou 14 moedas e o Zum achou 30. Quantas moedas eles acharam juntos?', [14, 30]), { img: 'hq/dez26-moedas.jpg' })
+  ]);
+
+  const POR = [].concat(td, hqTD, ei, hqEI, cg, mfim, hqM, bp, fv, jx, achar), MAT = [].concat(dezTe, doze, conta, hqMat, ordem, extenso, dez, umEmUm);
   /* a letra que ele troca sempre aparece junto (Tulio, 19/12: em NUVEM o V precisa ter o F para escolher).
      Pares dele: T/D, E/I, C/G, B/P, F/V, J/X e M/N. Vale para as opções do "complete" e para o teclado do "escreva". */
   const PAR = { T: 'D', D: 'T', E: 'I', I: 'E', C: 'G', G: 'C', B: 'P', P: 'B', F: 'V', V: 'F', J: 'X', X: 'J', M: 'N', N: 'M' };
