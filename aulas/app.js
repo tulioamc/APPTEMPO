@@ -664,7 +664,7 @@
       junta(el('div', 'menu-baixo px'), segura(icMenu('adulto', 'ic-pq') + 'Área do adulto (segure)', adulto),
         /* o botão do Modo calmo saiu da tela inicial (Tulio, 20/12); só aparece se o modo estiver ligado, para dar para desligar */
         ...(cfg.calmo ? [btn(icMenu('calmo', 'ic-pq') + 'Modo calmo: ligado', () => { cfg.calmo = false; salvaCfg(); inicio(); }, 'on', 'Desligar o modo calmo')] : [])));
-    poeSaldo(); emInicio = true; document.body.classList.add('fundo-inicio'); /* degradê laranja → roxo magenta (Tulio, 20/12) */
+    poeSaldo(); emInicio = true; document.body.classList.add('fundo-inicio'); /* degradê roxo magenta em cima, laranja embaixo (Tulio, 20/12) */
     /* missão cumprida (Tulio, 19/12): uma vez por semana, festa do comandante e o ingresso vai para a mochila */
     const idM = 'missao-' + iniSemana();
     if (mi && !mi.falta && lojaPronta() && !sand && !(figs().premios || []).some(p => p.id === idM)) {
