@@ -51,6 +51,14 @@
     const r = { c, num }; CZ.set(pg, r); return r; };
   const casaCruz = (p, j) => 'c' + (p.x + (p.d ? 0 : j)) + '_' + (p.y + (p.d ? j : 0));
   const escritaCruz = (p, A) => [...p.w].map((_, j) => A[casaCruz(p, j)] || '_').join('');
+  /* casa do cruzamento que já tem letra da outra palavra (Tulio, 21/12): o cursor pula, para ele não escrever por cima (GOTA + TOURO virava GUTA e TURO).
+     Casa vermelha (letra errada) não pula: ele precisa corrigir. */
+  const travadaCruz = (pg, i, j, A, ruins) => { const key = casaCruz(pg.pl[i], j), cc = celsCruz(pg).c[key];
+    if (!A[key] || !cc || (ruins && ruins[key])) return false;
+    /* só trava se a outra palavra já foi escrita (tem outra letra além desta); se a letra é só desta palavra, apagar volta nela normalmente */
+    return cc.ws.some(o => o.i !== i && [...pg.pl[o.i].w].some((_, k) => k !== o.k && A[casaCruz(pg.pl[o.i], k)])); };
+  const livreCruz = (pg, i, A, de, passo, ruins) => { const n = pg.pl[i].w.length; for (let j = de; j >= 0 && j < n; j += passo) if (!travadaCruz(pg, i, j, A, ruins)) return j; return -1; };
+  const inicioCruz = (pg, i, A, ruins) => Math.max(0, livreCruz(pg, i, A, 0, 1, ruins));
   /* achar o erro: a palavra como ficou depois da troca */
   const trocada = (pg, A) => A.w == null ? '' : [...pg.palavras[A.w].w].map((ch, k) => k === A.p ? (A.c || ch) : ch).join('');
   const temLetra = x => typeof x === 'string' && /[A-Za-zÀ-ú]/.test(x);
@@ -498,11 +506,11 @@
         b.type = 'button'; b.dataset.tip = 'Escrever nesta palavra';
         const vermelha = !!ruins[key];
         /* tocar numa palavra: o cursor vai para a primeira letra; numa caixinha vermelha, vai direto nela para corrigir */
-        if (ui) b.onclick = () => { const m = cc.ws.find(o => o.i === ui.sel); if (m) ui.pos = m.k; else { const o = cc.ws.find(o2 => o2.k === 0) || cc.ws[0]; ui.sel = o.i; ui.pos = vermelha ? o.k : 0; if (!vermelha) falar(fala(pg.pl[o.i].w)); } ui.muda(); };
+        if (ui) b.onclick = () => { const m = cc.ws.find(o => o.i === ui.sel); if (m) ui.pos = m.k; else { const o = cc.ws.find(o2 => o2.k === 0) || cc.ws[0]; ui.sel = o.i; ui.pos = vermelha ? o.k : inicioCruz(pg, o.i, A, ruins); if (!vermelha) falar(fala(pg.pl[o.i].w)); } ui.muda(); };
         g.appendChild(b);
       }
       const pistas = el('div', 'cz-pistas');
-      pg.pl.forEach((p, i) => { const ok = [...p.w].some((_, j) => ruins[casaCruz(p, j)]); const b = el('button', 'cz-pista' + (sel === i ? ' sel' : '') + (ok ? ' ruim' : ''), `<b>${num[i]}</b><span class="seta">${p.d ? '↓' : '→'}</span><span class="cz-fig">${p.fig}</span>`); b.type = 'button'; b.dataset.tip = 'Escolher esta palavra (' + p.w.length + ' letras) e ouvir'; if (ui) b.onclick = () => { ui.sel = i; ui.pos = 0; falar(fala(p.w)); ui.muda(); }; pistas.appendChild(b); });
+      pg.pl.forEach((p, i) => { const ok = [...p.w].some((_, j) => ruins[casaCruz(p, j)]); const b = el('button', 'cz-pista' + (sel === i ? ' sel' : '') + (ok ? ' ruim' : ''), `<b>${num[i]}</b><span class="seta">${p.d ? '↓' : '→'}</span><span class="cz-fig">${p.fig}</span>`); b.type = 'button'; b.dataset.tip = 'Escolher esta palavra (' + p.w.length + ' letras) e ouvir'; if (ui) b.onclick = () => { ui.sel = i; ui.pos = inicioCruz(pg, i, A, ruins); falar(fala(p.w)); ui.muda(); }; pistas.appendChild(b); });
       w.append(g, pistas); box.appendChild(w);
     } else if (pg.tipo === 'achaErro') {
       /* 3 palavras, uma está errada: ele toca na letra errada e escolhe a certa */
@@ -2069,8 +2077,9 @@
       ui.erro = false;
       if (pg.tipo === 'cruzada') { /* escreve na palavra escolhida e passa para a próxima caixinha */
         if (ocupado || ui.sel == null) return; const p = pg.pl[ui.sel]; ui.ruins = ui.ruins || {}; delete ui.ruins[casaCruz(p, ui.pos)];
-        if (c === '⌫') { if (P.a[casaCruz(p, ui.pos)]) delete P.a[casaCruz(p, ui.pos)]; else if (ui.pos > 0) { ui.pos--; delete P.a[casaCruz(p, ui.pos)]; delete ui.ruins[casaCruz(p, ui.pos)]; } }
-        else { P.a[casaCruz(p, ui.pos)] = c; if (ui.pos < p.w.length - 1) ui.pos++; }
+        /* avançar e voltar pulam as casas do cruzamento que já têm a letra da outra palavra */
+        if (c === '⌫') { if (P.a[casaCruz(p, ui.pos)]) delete P.a[casaCruz(p, ui.pos)]; else { const j = livreCruz(pg, ui.sel, P.a, ui.pos - 1, -1, ui.ruins); if (j >= 0) { ui.pos = j; delete P.a[casaCruz(p, j)]; delete ui.ruins[casaCruz(p, j)]; } } }
+        else { P.a[casaCruz(p, ui.pos)] = c; const j = livreCruz(pg, ui.sel, P.a, ui.pos + 1, 1, ui.ruins); if (j >= 0) ui.pos = j; }
         return ui.muda();
       }
       if (!campoAtivo || ocupado) return; const du = /[DU]$/.test(campoAtivo); let v = String(P.a[campoAtivo] || '');
@@ -2103,7 +2112,7 @@
       else if (pg.tipo === 'seq' && c !== '⌫' && campoAtivo.endsWith('U')) { const vz = lacunas(pg), j = vz.indexOf(Number(campoAtivo.slice(1, -1))); if (j >= 0 && j + 1 < vz.length) marca('q' + vz[j + 1] + 'D'); }
     };
     const ui = {
-      sel: pg.tipo === 'cruzada' ? 0 : null, pos: 0, erro: false, prova,
+      sel: pg.tipo === 'cruzada' ? 0 : null, pos: pg.tipo === 'cruzada' ? inicioCruz(pg, 0, P.a) : 0, erro: false, prova,
       muda() { salvar(S); stage.querySelector('.page').replaceWith(conteudo(pg, P.a, retrato, ui)); marca(campoAtivo); if (ui.cabe) ui.cabe(); },
       teclado(k) { marca(k); }
     };
