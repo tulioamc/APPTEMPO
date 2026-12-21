@@ -243,7 +243,7 @@ function rmPlanoHTML(pl) {
    Uma resposta = uma página feita; acerto = feita sem nenhum erro antes. Fundamento = a habilidade da questão (hab, nas Tarefinhas do mês)
    ou, nas tarefas antigas, a que o nome da tarefa diz (ex.: "Letras que ele troca · T e D"). */
 const RM_TAREFA_HAB = { ptd: 'T e D', phq1: 'T e D', pbp: 'B e P', phq2: 'B e P', pcg: 'C e G', phq3: 'C e G', pfv: 'F e V', phq4: 'F e V', pjx: 'J e X', phq5: 'J e X',
-  pei: 'E ou I no fim', perr: 'Achar o erro', m2: '12, 20 e 21', m3p1: '13 a 19 × 30 a 90', m3p2: '13 a 19 × 30 a 90', m10: 'De 10 em 10' };
+  pei: 'E ou I no fim', pgu: 'GU e QU', perr: 'Achar o erro', m2: '12, 20 e 21', m3p1: '13 a 19 × 30 a 90', m3p2: '13 a 19 × 30 a 90', m10: 'De 10 em 10' };
 const RM_AV_MIN = 5;
 /* Nomes novos dos fundamentos (Tulio, 20/12); as sessões antigas guardaram o nome antigo. */
 const RM_HAB_NOVO = { 'Escolher a conta': 'Tipo de operação', 'Mais ou menos?': 'Tipo de operação', 'Por extenso': 'Palavra para número' };
@@ -256,6 +256,7 @@ const RM_FUND_DICA = {
   'E ou I no fim': 'Saber se a palavra termina com E ou com I (ex.: CHAVE, KIWI)',
   'C e G': 'Completar ou escrever palavras com C e G sem trocar uma pela outra',
   'M no fim': 'Lembrar do M no fim da palavra',
+  'GU e QU': 'Lembrar do U em GUE, GUI, QUE e QUI (ex.: GUITARRA, QUEIJO) e não pôr U em GE e GI (GELO, GIRAFA)',
   'Achar o erro': 'Ver várias palavras e tocar na que está escrita errada',
   'B e P': 'Palavras com B e P sem trocar (manutenção)', 'F e V': 'Palavras com F e V sem trocar (manutenção)', 'J e X': 'Palavras com J e X sem trocar (manutenção)',
   '13 a 19 × 30 a 90': 'Não confundir os números de 13 a 19 com as dezenas de 30 a 90 (ex.: 14 e 40, 17 e 70)',
@@ -267,7 +268,7 @@ const RM_FUND_DICA = {
   'Contar de 1 em 1': 'Completar sequências de 1 em 1, inclusive na virada da dezena (ex.: 59, 60, __)'
 };
 /* Matéria da questão: a que ela disser (materia) ou, como no Aulinhas, pelo tipo (letra, escrever, separar, cruzada e achar o erro são Português). */
-const RM_TIPOS_PT = ['letra', 'escreve', 'separa', 'cruzada', 'achaErro'];
+const RM_TIPOS_PT = ['letra', 'escreve', 'separa', 'cruzada', 'achaErro', 'pedaco'];
 const rmMateriaQ = (pg) => pg.materia || (RM_TIPOS_PT.includes(pg.tipo) ? 'Português' : 'Matemática');
 const rmPctNota = (p) => p >= 90 ? 'otimo' : p >= 75 ? 'bom' : p >= 60 ? 'medio' : p >= 40 ? 'precisa' : 'ruim';
 function rmQuestaoNome(pg) {

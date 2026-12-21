@@ -73,6 +73,20 @@
   const bp = H('B e P', [letra('BALÃO', 0, ['P', 'B', 'D', 'M', 'V'], '🎈'), letra('PIZZA', 0, ['B', 'D', 'P', 'M', 'T'], '🍕'), letra('BORBOLETA', 0, ['P', 'M', 'B', 'D', 'V'], '🦋'), letra('PINGUIM', 0, ['B', 'P', 'Q', 'D', 'M'], '🐧')]);
   const fv = H('F e V', [letra('VULCÃO', 0, ['F', 'V', 'B', 'P', 'T'], '🌋'), letra('FLOR', 0, ['V', 'T', 'F', 'P', 'B'], '🌸'), letra('VIOLÃO', 0, ['F', 'B', 'V', 'P', 'M'], '🎸'), letra('FADA', 0, ['V', 'P', 'B', 'F', 'T'], '🧚')]);
   const jx = H('J e X', [letra('JOANINHA', 0, ['X', 'J', 'G', 'C', 'Z'], '🐞'), letra('XÍCARA', 0, ['J', 'C', 'X', 'S', 'Z'], '☕'), letra('XADREZ', 0, ['J', 'S', 'C', 'X', 'Z'], '♟️'), letra('JUDÔ', 0, ['X', 'J', 'G', 'C', 'Z'], '🥋')]);
+  /* GU e QU (Tulio, 21/12): ele esquece o U. O G antes de E e I soa J (GELO, GIRAFA); para soar GUE e GUI, vai o U (GUITARRA, FOGUETE).
+     O Q vem sempre com U (QUEIJO). Questões "G ou GU?": a lacuna vale um pedaço da palavra e a regra fica escrita embaixo; ouvir decide.
+     Achar o erro: a palavra vem sem o U; ele toca no G (ou no Q) e troca pelo pedaço certo (GU, QU). */
+  const ped = (palavra, ini, ok, fig, k) => { const q = /^[QC]/.test(ok), op = q ? ['QU', 'Q', 'C'] : ['G', 'GU'];
+    return { t: q ? 'Q ou QU?' : 'G ou GU?', tipo: 'pedaco', palavra, ini, ok, op: op.slice(k % op.length).concat(op.slice(0, k % op.length)), regra: q ? 'q' : 'g', fig }; };
+  const erroU = (lista, k, certa) => Object.assign(erro(lista, k, certa, /Q/.test(certa) ? ['Q', 'QU', 'C', 'G'] : ['G', 'J', 'GU', 'C']), { pedacos: true });
+  const gu = H('GU e QU', [['GUITARRA', 0, 'GU', '🎸'], ['GELO', 0, 'G', '🧊'], ['QUEIJO', 0, 'QU', '🧀'], ['FOGUETE', 2, 'GU', '🚀'], ['GIRAFA', 0, 'G', '🦒'],
+    ['ESQUILO', 2, 'QU', '🐿️'], ['PREGUIÇA', 3, 'GU', '🦥'], ['MÁGICO', 2, 'G', '🪄'], ['MOSQUITO', 3, 'QU', '🦟'], ['ÁGUIA', 1, 'GU', '🦅'], ['GIRASSOL', 0, 'G', '🌻'],
+    ['PERIQUITO', 4, 'QU', '🦜'], ['FOGUEIRA', 2, 'GU', '🔥'], ['TIGELA', 2, 'G', '🥣'], ['RAQUETE', 2, 'QU', '🎾'], ['CARANGUEJO', 5, 'GU', '🦀'], ['GATO', 0, 'G', '🐱'],
+    ['ETIQUETA', 3, 'QU', '🏷️'], ['HAMBÚRGUER', 6, 'GU', '🍔'], ['CAVALO', 0, 'C', '🐴']].map(([w, i, ok, fig], k) => ped(w, i, ok, fig, k))
+    .concat([erroU([['GITARRA', '🎸'], ['GATO', '🐱'], ['LUA', '🌙']], 0, 'GUITARRA'), erroU([['GELO', '🧊'], ['QEIJO', '🧀'], ['BOLO', '🎂']], 1, 'QUEIJO'),
+      erroU([['GIRAFA', '🦒'], ['SOL', '☀️'], ['FOGETE', '🚀']], 2, 'FOGUETE'), erroU([['ESQILO', '🐿️'], ['CASA', '🏠'], ['GELO', '🧊']], 0, 'ESQUILO'),
+      erroU([['UVA', '🍇'], ['PREGIÇA', '🦥'], ['GIRASSOL', '🌻']], 1, 'PREGUIÇA'), erroU([['MÁGICO', '🪄'], ['PATO', '🦆'], ['MOSQITO', '🦟']], 2, 'MOSQUITO')])
+    .concat(escreve([['GUITARRA', '🎸'], ['QUEIJO', '🧀'], ['GELO', '🧊'], ['FOGUETE', '🚀'], ['ESQUILO', '🐿️'], ['GIRAFA', '🦒']], 'GQU', 'C')));
   const achar = H('Achar o erro', [
     erro([['CHAVI', '🔑'], ['GATO', '🐱'], ['LUA', '🌙']], 0, 'CHAVE', ['I', 'E', 'A', 'O', 'U']),
     erro([['BOTA', '👢'], ['MODO', '🏍️'], ['SOL', '☀️']], 1, 'MOTO', ['D', 'T', 'L', 'N', 'P']),
@@ -160,7 +174,7 @@
     Object.assign(prob('Leia a história. O Rafa achou 14 moedas e o Zum achou 30. Quantas moedas eles acharam juntos?', [14, 30]), { img: 'hq/dez26-moedas.jpg' })
   ]);
 
-  const POR = [].concat(td, ndnt, hqTD, ei, hqEI, cg, mfim, hqM, bp, fv, jx, achar), MAT = [].concat(dezTe, dezMais, doze, conta, hqMat, ordem, extenso, dez, umEmUm);
+  const POR = [].concat(td, ndnt, hqTD, ei, hqEI, cg, gu, mfim, hqM, bp, fv, jx, achar), MAT = [].concat(dezTe, dezMais, doze, conta, hqMat, ordem, extenso, dez, umEmUm);
   /* a letra que ele troca sempre aparece junto (Tulio, 19/12: em NUVEM o V precisa ter o F para escolher).
      Pares dele: T/D, E/I, C/G, B/P, F/V, J/X e M/N. Vale para as opções do "complete" e para o teclado do "escreva". */
   const PAR = { T: 'D', D: 'T', E: 'I', I: 'E', C: 'G', G: 'C', B: 'P', P: 'B', F: 'V', V: 'F', J: 'X', X: 'J', M: 'N', N: 'M' };
@@ -188,7 +202,7 @@
   /* família: as sessões antigas das Tarefinhas 1 a 6 (dez26t…) contam como já vistas no sorteio */
   const mes = { id: 'dez26', familia: 'dez26', grupo: 'Tarefa do mês', nome: 'Começar', sub: 'Português e Matemática, em cima do que ele mais errou no mês', paginas: POR.concat(MAT), mista: true, banco: true, mes: true };
   /* um banco só (Tulio, 20/12): cada questão do mês também mora na tarefa do assunto dela, e a Tarefa do mês fica na página principal */
-  const ONDE = { 'T e D': 'ptd', 'D e T depois do N': 'ptd', 'DEZ + unidade (13 a 19)': 'm3', 'E ou I no fim': 'pei', 'C e G': 'pcg', 'M no fim': 'pmn', 'B e P': 'pbp', 'F e V': 'pfv', 'J e X': 'pjx', 'Achar o erro': 'perr',
+  const ONDE = { 'T e D': 'ptd', 'D e T depois do N': 'ptd', 'DEZ + unidade (13 a 19)': 'm3', 'E ou I no fim': 'pei', 'C e G': 'pcg', 'GU e QU': 'pgu', 'M no fim': 'pmn', 'B e P': 'pbp', 'F e V': 'pfv', 'J e X': 'pjx', 'Achar o erro': 'perr',
     '13 a 19 × 30 a 90': 'm3', '12, 20 e 21': 'm2', 'Soma na ordem certa': 'm1', 'Palavra para número': 'md', 'De 10 em 10': 'm10', 'Contar de 1 em 1': 'm1em1' };
   const todas = MATERIAS.flatMap(m => m.tarefas), daTarefa = id => todas.find(t => t.id === id);
   POR.concat(MAT).forEach(pg => { pg.mes = mes.id;

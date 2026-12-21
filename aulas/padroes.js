@@ -5,6 +5,8 @@
      representações múltiplas; trocas de sonoridade na escrita infantil (Cristofolini, Working Papers em Linguística, UFSC, 2011).
    - Matemática: transcodificação numérica (erros léxicos e sintáticos, Orozco e Hederich; justaposição, Orozco), resumidos no capítulo
      "Transcodificação Numérica" do LEDUM/UFC.
+   - GU e QU (Tulio, 21/12): regularidade contextual (Morais, "Ortografia: ensinar e aprender"): o G antes de E e I soa J, e para o som de
+     GUE/GUI vai o U; o Q vem sempre com U. Esquecer o U é omissão de letra; pôr U onde não precisa é generalização de regra (Zorzi).
    - "D e T depois do N" e "outra palavra para a figura" são o que os dados do Rafa mostraram; não achei estudo que fale deles com esse recorte.
    O detector de contexto é genérico: se uma troca se concentra depois de uma letra (ou no começo/fim da palavra), ele mostra isso sozinho. */
 const PadroesErro = (() => {
@@ -24,6 +26,12 @@ const PadroesErro = (() => {
     'm-n-fim': { mat: 'por', nome: 'N no lugar do M no fim', termo: 'Representações múltiplas (Zorzi): o mesmo som com duas letras',
       explica: 'O som nasal do fim pode ser M ou N, e só a regra decide. No fim da palavra é M (TREM, PUDIM).',
       sug: 'Regra curta: no fim da palavra, o nasal é M.' },
+    'gu-qu': { mat: 'por', nome: 'Esqueceu o U do GU e do QU', termo: 'Omissão de letra numa regularidade contextual (Morais): GUE/GUI e QUE/QUI levam U',
+      explica: 'O G antes de E e I tem som de J (GELO, GIRAFA). Para soar GUE e GUI, precisa do U (GUITARRA, FOGUETE). O Q vem sempre com U (QUEIJO). Ele escreve só o som que ouve e o U, que não se fala, fica de fora.',
+      sug: 'Ler em voz alta como ficou sem o U (GITARRA soa JITARRA) e comparar com a palavra certa. Banco "GU e QU" no Aulinhas.' },
+    'gu-sobra': { mat: 'por', nome: 'Pôs U onde não precisa (GUELO)', termo: 'Generalização de regra (Zorzi): usa a regra nova onde ela não vale',
+      explica: 'Ele aprendeu que GUE e GUI levam U e passou a pôr o U também onde o G tem som de J (GELO, GIRAFA).',
+      sug: 'Separar os dois sons: GE e GI soam JE e JI, sem U; GUE e GUI soam GUE e GUI, com U.' },
     'outra-palavra': { mat: 'por', nome: 'Escreveu outro nome para a figura', termo: 'Não é erro de escrita: ele deu outro nome certo para o desenho',
       explica: 'Ele reconheceu o desenho e escreveu outra palavra (FOTO virou CAMERA, RODA virou PNEU). Isso mede a figura, não a ortografia.',
       sug: 'A figura foi trocada ou a voz passa a dizer a palavra. Essas respostas não contam como erro de escrita.' },
@@ -54,6 +62,13 @@ const PadroesErro = (() => {
     const a = sem(certa), b = sem(escrita); if (b.length < 3 || !a || repetida(b)) return false;
     return lcs(a, b) / Math.max(a.length, b.length) < .4;
   }
+  /* GU e QU: a palavra escrita é a certa sem um U do GU (antes de E/I) ou do QU; ou o contrário, um U a mais depois do G */
+  function semU(certa, escrita) {
+    const a = sem(certa), b = sem(escrita); if (!a || b.length !== a.length - 1) return false;
+    for (let k = 1; k < a.length; k++) if (a[k] === 'U' && (a[k - 1] === 'Q' || (a[k - 1] === 'G' && 'EI'.includes(a[k + 1] || ''))) && a.slice(0, k) + a.slice(k + 1) === b) return true;
+    return false;
+  }
+  const uAMais = (certa, escrita) => semU(escrita, certa);
   const lugar = (w, k) => k === 0 ? 'no começo' : k === w.length - 1 ? 'no fim' : 'depois do ' + w[k - 1];
   /* Erros de Português: cada letra trocada, com o que vem antes (só quando a palavra escrita tem o mesmo tamanho) */
   function letras(e, v) {
@@ -68,6 +83,8 @@ const PadroesErro = (() => {
     if (repetida(v)) return [['tecla', `${e} → ${v}`]];
     if (typeof e === 'string' && /^[A-ZÀ-ÚÇ]+$/.test(e)) {
       if (tipo === 'achaErro' && v === 'outra palavra') return out;
+      if (semU(e, v)) return [['gu-qu', `${e} → ${String(v).toUpperCase()}`]];
+      if (uAMais(e, v)) return [['gu-sobra', `${e} → ${String(v).toUpperCase()}`]];
       if (['escreve', 'cruzada'].includes(tipo) && outraPalavra(e, v)) return [['outra-palavra', `${e} → ${v}`]];
       letras(e, v).forEach(x => {
         const ex = `${x.w} → ${String(v).toUpperCase()}`;
@@ -116,6 +133,6 @@ const PadroesErro = (() => {
       const { sonorizou: a, dessonorizou: b } = p.dir; p.direcao = a && b ? `nos dois sentidos: ${a}× trocou a surda pela sonora (ex.: T por D) e ${b}× o contrário` : a ? 'sempre a surda pela sonora (ex.: T por D)' : 'sempre a sonora pela surda (ex.: D por T)'; } });
     return lista.sort((a, b) => b.n - a.n);
   }
-  return { CAT, analisa, classifica, outraPalavra, repetida };
+  return { CAT, analisa, classifica, outraPalavra, repetida, semU };
 })();
 if (typeof window !== 'undefined') window.PadroesErro = PadroesErro;

@@ -41,3 +41,12 @@ test('contexto genérico só na escrita livre', () => {
   const ps2 = P.analisa([q('escreve', 'TOMADA', [['TOMADA', 'TOMATA']]), q('escreve', 'SALADA', [['SALADA', 'SALATA']]), q('escreve', 'ESPADA', [['ESPADA', 'ESPATA']]), q('escreve', 'DOCE', [['DOCE', 'TOCE']])]);
   const c = ps2.find(p => p.id.startsWith('ctx-')); assert.ok(c); assert.equal(c.nome, 'Trocas surdas/sonoras depois do A'); assert.equal(c.n, 3);
 });
+test('GU e QU: esqueceu o U e pôs U onde não precisa (21/12)', () => {
+  const ps = P.analisa([q('pedaco', 'GUITARRA', [['GUITARRA', 'GITARRA']]), q('achaErro', 'QUEIJO', [['QUEIJO', 'QEIJO']]), q('escreve', 'FOGUETE', [['FOGUETE', 'FOGETE']]),
+    q('pedaco', 'GELO', [['GELO', 'GUELO']]), q('pedaco', 'GIRAFA', [['GIRAFA', 'GUIRAFA']]), q('escreve', 'GATO', [['GATO', 'GAT']])]);
+  const id = Object.fromEntries(ps.map(p => [p.id, p]));
+  assert.equal(id['gu-qu'].n, 3);
+  assert.equal(id['gu-sobra'].n, 2);
+  assert.equal(P.semU('AGUA', 'AGA'), false);   // GU antes de A não é a regra do U mudo
+  assert.match(id['gu-qu'].termo, /Morais/);
+});

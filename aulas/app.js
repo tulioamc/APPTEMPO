@@ -41,7 +41,7 @@
   /* conta da página: soma ou subtração (pg.op = '−') */
   const calc = (ns, op) => op === '−' ? ns.slice(1).reduce((a, b) => a - b, ns[0]) : ns.reduce((a, b) => a + b);
   /* Português (15/12): letra, escreve e separa respondem com a palavra ou a frase */
-  const PT = ['letra', 'escreve', 'separa', 'cruzada', 'achaErro'];
+  const PT = ['letra', 'escreve', 'separa', 'cruzada', 'achaErro', 'pedaco'];
   const resposta = pg => pg.tipo === 'sum' || pg.tipo === 'problem' ? calc(pg.itens[0], pg.op) : pg.tipo === 'cruzada' ? pg.pl.map(p => p.w) : pg.tipo === 'achaErro' ? pg.certa : PT.includes(pg.tipo) ? (pg.palavra || pg.frase) : alvo(pg);
   /* palavras cruzadas: casas (c + x _ y) com a letra certa, as palavras de cada casa e o número da pista */
   const CZ = new WeakMap();
@@ -61,6 +61,9 @@
   const inicioCruz = (pg, i, A, ruins) => Math.max(0, livreCruz(pg, i, A, 0, 1, ruins));
   /* achar o erro: a palavra como ficou depois da troca */
   const trocada = (pg, A) => A.w == null ? '' : [...pg.palavras[A.w].w].map((ch, k) => k === A.p ? (A.c || ch) : ch).join('');
+  /* G ou GU, C ou QU (Tulio, 21/12): a palavra como ficou com o pedaço que ele escolheu (GU, G, QU, C) */
+  const comPedaco = (pg, A) => pg.palavra.slice(0, pg.ini) + (A.c || '_') + pg.palavra.slice(pg.ini + pg.ok.length);
+  const REGRA_GU = { g: 'GE e GI soam JE e JI. Para soar GUE e GUI, vai o U.', q: 'Para soar QUE e QUI, é QU. O Q sempre vem com o U.' };
   const temLetra = x => typeof x === 'string' && /[A-Za-zÀ-ú]/.test(x);
   const fala = t => String(t).toLowerCase();
   /* quem faz as tarefas é sempre o Rafa: estrelas somam os registros de todas as contas (o teste do adulto nunca entra na lista) */
@@ -486,6 +489,15 @@
           delete A['c' + j]; A.vg = j; ui.muda();
         }; r.appendChild(ap); }
       alvoBox.appendChild(r);
+    } else if (pg.tipo === 'pedaco') {
+      /* G ou GU, C ou QU (Tulio, 21/12: ele esquece o U). A lacuna vale um pedaço da palavra e tem sempre o mesmo tamanho, para não entregar se é G ou GU.
+         Ouvir a palavra é o que decide: GELO soa JE, GUITARRA soa GUI. A regra fica escrita embaixo. */
+      const topo = el('div', 'esc-topo'); if (pg.fig) topo.appendChild(el('div', 'figura', pg.fig)); topo.appendChild(ouvirP(pg.palavra)); box.appendChild(topo);
+      const plL = el('div', 'palavra pal-letra', esc(pg.palavra.slice(0, pg.ini)) + `<span class="vaga pedaco${A.c ? ' tem' : ''}">${esc(A.c || '')}</span>` + esc(pg.palavra.slice(pg.ini + pg.ok.length)));
+      const tam = pg.palavra.length - pg.ok.length + 2; if (tam >= 7) plL.style.setProperty('--k', (6.4 / tam).toFixed(3));
+      box.appendChild(plL);
+      const r = el('div', 'row letras-op'); pg.op.forEach(v => r.appendChild(card(v, 'c'))); box.appendChild(r);
+      box.appendChild(el('div', 'q menor regra-gu', REGRA_GU[pg.regra] || ''));
     } else if (pg.tipo === 'escreve') {
       /* vê a figura, pode ouvir, e escreve no teclado de letras (embaixo) */
       const topo = el('div', 'esc-topo'); topo.append(el('div', 'figura', pg.fig), ouvirP(pg.palavra)); box.appendChild(topo);
@@ -518,11 +530,11 @@
       const w = el('div', 'acha' + (retrato ? ' retrato' : ''));
       pg.palavras.forEach((p, i) => { const c = el('div', 'acha-pal' + (A.w === i ? ' sel' : '')); c.appendChild(el('div', 'figura', p.fig));
         const L = el('div', 'acha-letras'); L.style.fontSize = Math.round(tam * .78) + 'px';
-        [...p.w].forEach((ch, k) => { const m = A.w === i && A.p === k; const b = el('button', 'al' + (m ? ' marcada' : '') + (m && A.c ? ' trocada' : ''), esc(m && A.c ? A.c : ch)); b.type = 'button'; b.style.width = tam + 'px'; b.style.height = Math.round(tam * 1.15) + 'px'; b.dataset.tip = 'Esta letra está errada'; if (ui) b.onclick = () => { A.w = i; A.p = k; delete A.c; ui.muda(); }; L.appendChild(b); });
+        [...p.w].forEach((ch, k) => { const m = A.w === i && A.p === k; const b = el('button', 'al' + (m ? ' marcada' : '') + (m && A.c ? ' trocada' : ''), esc(m && A.c ? A.c : ch)); b.type = 'button'; b.style.width = (m && A.c && A.c.length > 1 ? tam * 1.6 : tam) + 'px'; /* GU e QU (21/12): a letra vira um pedaço de 2 */ b.style.height = Math.round(tam * 1.15) + 'px'; b.dataset.tip = 'Esta letra está errada'; if (ui) b.onclick = () => { A.w = i; A.p = k; delete A.c; ui.muda(); }; L.appendChild(b); });
         c.appendChild(L); w.appendChild(c); });
       box.appendChild(w);
-      if (A.w != null) { box.appendChild(el('div', 'q menor', 'Qual é a letra certa?')); const r = el('div', 'row letras-op'); pg.op.forEach(v => r.appendChild(card(v, 'c'))); box.appendChild(r); }
-      else box.appendChild(el('div', 'q menor', 'Toque na letra que está errada'));
+      if (A.w != null) { box.appendChild(el('div', 'q menor', pg.pedacos ? 'O que vai no lugar?' : 'Qual é a letra certa?')); const r = el('div', 'row letras-op'); pg.op.forEach(v => r.appendChild(card(v, 'c'))); box.appendChild(r); }
+      else box.appendChild(el('div', 'q menor', pg.pedacos ? 'Toque onde está o erro' : 'Toque na letra que está errada'));
     } else if (pg.tipo === 'separa') {
       /* frase toda junta: toca entre as letras (cursor) e aperta ESPAÇO; tocar num espaço e apertar de novo tira */
       const letras = pg.frase.replace(/ /g, '').split(''), w = el('div', 'separa'), sel = ui ? ui.sel : null;
@@ -549,6 +561,7 @@
     if (pg.tipo === 'sum') return pg.itens.every((ns, i) => Number(A['s' + i]) === calc(ns, pg.op));
     if (pg.tipo === 'problem') return Number(A.montou ? A.s0 : A.r) === calc(pg.itens[0], pg.op);
     if (pg.tipo === 'letra') return faltas(pg).every((k, j) => letraEm(pg, A, j) === pg.palavra[k]);
+    if (pg.tipo === 'pedaco') return A.c === pg.ok;
     if (pg.tipo === 'escreve') return String(A.r || '').trim().toUpperCase() === pg.palavra;
     if (pg.tipo === 'separa') return separada(pg, A) === pg.frase;
     if (pg.tipo === 'cruzada') return pg.pl.every(p => escritaCruz(p, A) === p.w);
@@ -566,7 +579,7 @@
   }
 
   /* ---------- classificação das questões e dos erros ---------- */
-  const TIPOS = { sum: 'Somas', problem: 'Problemas', du: 'Contar e escrever (D/U)', paint: 'Montar o número (pintar)', choose: 'Escolher o certo', hear: 'Ouvir e tocar', link: 'Ligar', money: 'Dinheiro', dictation: 'Ditado (ouvir e escrever)', seq: 'Completar a sequência', extenso: 'Ler por extenso e escrever', trace: 'Traçado', letra: 'Completar a letra', escreve: 'Escrever pela figura', separa: 'Separar as palavras', cruzada: 'Palavras cruzadas', achaErro: 'Achar e corrigir o erro' };
+  const TIPOS = { sum: 'Somas', problem: 'Problemas', du: 'Contar e escrever (D/U)', paint: 'Montar o número (pintar)', choose: 'Escolher o certo', hear: 'Ouvir e tocar', link: 'Ligar', money: 'Dinheiro', dictation: 'Ditado (ouvir e escrever)', seq: 'Completar a sequência', extenso: 'Ler por extenso e escrever', trace: 'Traçado', letra: 'Completar a letra', escreve: 'Escrever pela figura', separa: 'Separar as palavras', cruzada: 'Palavras cruzadas', achaErro: 'Achar e corrigir o erro', pedaco: 'G ou GU, C ou QU' };
   const tipoDe = pg => pg.tipo === 'sum' && pg.op === '−' ? 'Subtração' : pg.porNome ? 'Como se fala o número' : pg.tipo === 'sum' ? 'Somas · ' + pg.t.replace(/^Somar ?/, '').replace(/^./, c => c.toUpperCase()).replace(/^$/, 'Simples') : TIPOS[pg.tipo] || pg.tipo;
   const precisaLapis = pg => pg.tipo === 'trace';
   const precisaAdulto = pg => pg.tipo === 'trace';
@@ -1994,13 +2007,14 @@
       if (pg.tipo === 'paint') return Object.keys(A).some(k => A[k]);
       if (pg.tipo === 'trace') return P.d.length > 0;
       if (pg.tipo === 'letra') return faltas(pg).every((_, j) => letraEm(pg, P.a, j) != null);
+      if (pg.tipo === 'pedaco') return P.a.c != null;
       if (pg.tipo === 'escreve') return cheio('r');
       if (pg.tipo === 'separa') return Object.keys(A).some(k => /^g\d/.test(k) && A[k]);
       if (pg.tipo === 'cruzada') return Object.keys(celsCruz(pg).c).every(k => cheio(k));
       if (pg.tipo === 'achaErro') return A.w != null && A.c != null;
       return true;
     };
-    const escrito = () => { const A = P.a; if (pg.tipo === 'letra') return [...pg.palavra].map((c, k) => { const j = faltas(pg).indexOf(k); return j < 0 ? c : (letraEm(pg, A, j) || '_'); }).join(''); if (pg.tipo === 'escreve') return String(A.r || '').toUpperCase(); if (pg.tipo === 'separa') return separada(pg, A); if (pg.tipo === 'cruzada') return pg.pl.map(p => escritaCruz(p, A)).join(' '); if (pg.tipo === 'achaErro') return trocada(pg, A); if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' && A.montou) return A.s0; if (pg.tipo === 'problem' && !A.r) return pg.itens[0].map((_, j) => A['o' + j] || '?').join(' ' + (A.op || '?') + ' '); if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; if (pg.tipo === 'seq') return lacunas(pg).map(j => (A['q' + j + 'D'] || '') + (A['q' + j + 'U'] || '') || '?').join(' '); const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
+    const escrito = () => { const A = P.a; if (pg.tipo === 'letra') return [...pg.palavra].map((c, k) => { const j = faltas(pg).indexOf(k); return j < 0 ? c : (letraEm(pg, A, j) || '_'); }).join(''); if (pg.tipo === 'escreve') return String(A.r || '').toUpperCase(); if (pg.tipo === 'pedaco') return comPedaco(pg, A); if (pg.tipo === 'separa') return separada(pg, A); if (pg.tipo === 'cruzada') return pg.pl.map(p => escritaCruz(p, A)).join(' '); if (pg.tipo === 'achaErro') return trocada(pg, A); if (pg.tipo === 'sum') return A.s0; if (pg.tipo === 'problem' && A.montou) return A.s0; if (pg.tipo === 'problem' && !A.r) return pg.itens[0].map((_, j) => A['o' + j] || '?').join(' ' + (A.op || '?') + ' '); if (pg.tipo === 'problem' || pg.tipo === 'extenso') return A.r; if (pg.tipo === 'seq') return lacunas(pg).map(j => (A['q' + j + 'D'] || '') + (A['q' + j + 'U'] || '') || '?').join(' '); const p = { du: 'd0', money: 'm', dictation: 't0' }[pg.tipo]; if (p) return (A[p + 'D'] || '') + (A[p + 'U'] || ''); if (pg.tipo === 'choose') return A.c; if (pg.tipo === 'hear') return A.h0; if (pg.tipo === 'link') return pg.itens[0].map(v => v + '→' + (A['l' + v] || '?')).join(' '); if (pg.tipo === 'paint') { let v = 0; for (let j = 0; j < (pg.barras || 4); j++) v += A['b' + j] ? 10 : 0; for (let j = 0; j < 9; j++) v += A['u' + j] ? 1 : 0; return v; } return ''; };
     const acertou = () => {
       P.ok = 1; P.feito = 1; ocupado = true; stage.querySelectorAll('.card.pick').forEach(c => c.classList.add('certa'));
       /* combo (Tulio, 15/12): 5 acertos de primeira seguidos liga o X2; daí cada acerto vale 2 estrelas até ele errar.
@@ -2209,7 +2223,7 @@
     const cabe = () => { const pe = stage.querySelector('.page'); if (!pe) return; const jc = pe.style.justifyContent; pe.style.justifyContent = 'flex-start'; const nh = pe.scrollHeight; pe.style.justifyContent = jc;
       if (nh > H + 1) { H = P.h = Math.ceil(nh) + 16; stage.style.height = H + 'px'; cv.height = H; pintar(cv, P.d); ajusta(); } };
     cabe(); requestAnimationFrame(cabe); ui.cabe = cabe;
-    const tecla = e => { if (sugAberta) return; if (['escreve', 'cruzada'].includes(pg.tipo) && e.key.length === 1 && pg.teclas.includes(e.key.toUpperCase())) digita(e.key.toUpperCase()); else if (!['escreve', 'cruzada', 'achaErro', 'letra', 'separa'].includes(pg.tipo) && /^\d$/.test(e.key)) digita(e.key); else if (e.key === 'Backspace') digita('⌫'); else if (e.key === 'Enter') concluir(); };
+    const tecla = e => { if (sugAberta) return; if (['escreve', 'cruzada'].includes(pg.tipo) && e.key.length === 1 && pg.teclas.includes(e.key.toUpperCase())) digita(e.key.toUpperCase()); else if (!['escreve', 'cruzada', 'achaErro', 'letra', 'separa', 'pedaco'].includes(pg.tipo) && /^\d$/.test(e.key)) digita(e.key); else if (e.key === 'Backspace') digita('⌫'); else if (e.key === 'Enter') concluir(); };
     let ult = Date.now(), n = 0;
     const timer = setInterval(() => { const a = Date.now(); if (!document.hidden && !pausado) P.s += (a - ult) / 1000; ult = a; relogio.textContent = tempo(P.s); if (++n % 10 === 0) { S.updated = a; persist(); } }, 1000);
     addEventListener('resize', ajusta); addEventListener('keydown', tecla);
@@ -2224,10 +2238,10 @@
     if (pg.tipo === 'hear' || pg.tipo === 'dictation') return extenso(pg.tipo === 'hear' ? pg.itens[0].ok : pg.itens[0]);
     if (pg.tipo === 'paint') return pg.t + '. O número é ' + extenso(pg.itens[0]);
     if (pg.tipo === 'trace') return pg.t + '. ' + pg.itens.map(x => extenso(Number(x))).join(', ');
-    if (pg.tipo === 'letra' || pg.tipo === 'escreve') return fala(pg.palavra);
+    if (pg.tipo === 'letra' || pg.tipo === 'escreve' || pg.tipo === 'pedaco') return fala(pg.palavra);
     if (pg.tipo === 'separa') return 'Separe as palavras: ' + fala(pg.frase);
     if (pg.tipo === 'cruzada') return 'Palavras cruzadas. Toque numa figura ou numa palavra e escreva.';
-    if (pg.tipo === 'achaErro') return 'Uma palavra está errada. Toque na letra errada e escolha a letra certa.';
+    if (pg.tipo === 'achaErro') return pg.pedacos ? 'Uma palavra está errada. Leia cada uma em voz alta. Toque onde está o erro e escolha o certo.' : 'Uma palavra está errada. Toque na letra errada e escolha a letra certa.';
     if (pg.tipo === 'seq') return seqFala(pg) + '. ' + pg.itens[0].map((v, j) => lacunas(pg).includes(j) ? 'qual?' : extenso(v)).join(', ');
     return pg.t;
   }
@@ -2620,11 +2634,11 @@
   const faixa = (ok, q, min) => q >= (min || NOTA_MIN) ? NOTAS_F.find(f => ok / q * 100 >= f[0]) : null;
   const pilNota = (ok, q, min) => { const f = faixa(ok, q, min); return f ? `<span class="nota-f" style="background:${f[2]};color:${f[3]}" data-tip="${f[1]}: ${f[0] ? f[0] + '% de acerto ou mais' : 'abaixo de 40%'}">${f[1]}</span>` : `<span class="nota-f na" data-tip="Precisa de pelo menos ${min || NOTA_MIN} respostas no período">Não avaliado</span>`; };
   /* ponto (fundamento) de cada questão: o da questão (hab), o da tarefa ou, nas tarefas antigas, o número que ela treina ou o tipo */
-  const TAREFA_HAB = { ptd: 'T e D', phq1: 'T e D', pbp: 'B e P', phq2: 'B e P', pcg: 'C e G', phq3: 'C e G', pfv: 'F e V', phq4: 'F e V', pjx: 'J e X', phq5: 'J e X', pei: 'E ou I no fim', perr: 'Achar o erro', m2: '12, 20 e 21', m3p1: '13 a 19 × 30 a 90', m3p2: '13 a 19 × 30 a 90', m3: '13 a 19 × 30 a 90', m10: 'De 10 em 10', m1em1: 'Contar de 1 em 1', pmn: 'M no fim' };
+  const TAREFA_HAB = { ptd: 'T e D', phq1: 'T e D', pbp: 'B e P', phq2: 'B e P', pcg: 'C e G', phq3: 'C e G', pfv: 'F e V', phq4: 'F e V', pjx: 'J e X', phq5: 'J e X', pei: 'E ou I no fim', pgu: 'GU e QU', perr: 'Achar o erro', m2: '12, 20 e 21', m3p1: '13 a 19 × 30 a 90', m3p2: '13 a 19 × 30 a 90', m3: '13 a 19 × 30 a 90', m10: 'De 10 em 10', m1em1: 'Contar de 1 em 1', pmn: 'M no fim' };
   const FUND_DICA = {
     'T e D': 'palavras com T e D sem trocar uma pela outra (ex.: TOMADA, PEDRA)', 'D e T depois do N': 'T ou D logo depois do N, onde ele mais troca (ex.: PANDA, DENTE, VENTO)',
     'DEZ + unidade (13 a 19)': 'números de 13 a 19 com a palavra partida: DEZ + SETE = 17 (o dez do começo é o 1 da frente)', 'E ou I no fim': 'saber se a palavra termina com E ou com I (ex.: CHAVE, PENTE: o E com som de I)',
-    'C e G': 'palavras com C e G sem trocar uma pela outra', 'M no fim': 'lembrar do M no fim da palavra', 'Achar o erro': 'ver várias palavras e tocar na que está escrita errada',
+    'C e G': 'palavras com C e G sem trocar uma pela outra', 'M no fim': 'lembrar do M no fim da palavra', 'GU e QU': 'lembrar do U em GUE, GUI, QUE e QUI (ex.: GUITARRA, QUEIJO) e não pôr U em GE e GI (GELO)', 'Achar o erro': 'ver várias palavras e tocar na que está escrita errada',
     'B e P': 'palavras com B e P sem trocar uma pela outra', 'F e V': 'palavras com F e V sem trocar uma pela outra', 'J e X': 'palavras com J e X sem trocar uma pela outra',
     '12, 20 e 21': 'não confundir 12, 20 e 21 (nome e ordem dos algarismos)', '13 a 19 × 30 a 90': 'não confundir 13 com 30, 14 com 40 ... 19 com 90',
     'Tipo de operação': 'ler o problema e escolher se a conta é de mais ou de menos', 'Palavra para número': 'ler o número escrito em palavras e escrever em algarismos (ex.: Dezenove = 19)',

@@ -994,6 +994,9 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .pal-letra .vaga.tem{background:var(--v3-manteiga);border-style:solid}
 .pal-letra .vaga[data-j]{cursor:pointer}
 .pal-letra .vaga.sel{border-style:solid;box-shadow:0 0 0 5px #7824FF}
+/* G ou GU, C ou QU (21/12): a lacuna vale um pedaço; mesmo tamanho para G e GU, para não entregar a resposta */
+.pal-letra .vaga.pedaco{min-width:1.55em}
+.q.menor.regra-gu{font-size:30px;font-weight:700;margin-top:6px;padding:10px 22px;border-radius:20px;background:#F2F2EE;color:#121212;text-align:center;max-width:860px}
 .letras-op{gap:14px;justify-content:center;flex-wrap:wrap}
 .letras-op .card{min-width:130px;min-height:150px;font-size:84px}
 .esc-topo{display:flex;align-items:center;justify-content:center;gap:40px}
