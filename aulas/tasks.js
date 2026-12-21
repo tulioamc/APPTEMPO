@@ -227,6 +227,7 @@
 
   /* Cada atividade tem no máximo 30 questões. As maiores foram divididas em partes.
      grupo = nome da tarefa na tela; nome = parte. Ids novos: os relatórios antigos usam legado.js. */
+  /* as histórias em quadrinhos ficam dentro da tarefa da letra (Tulio, 20/12) */
   const T = (id, grupo, nome, sub, paginas) => ({ id, grupo, nome, sub, paginas });
   window.MATERIAS = [
     { id: 'mat', nome: 'MATEMÁTICA', tarefas: [
@@ -247,16 +248,11 @@
       T('md', 'Desafio · cascas de banana', 'Atividade completa', 'Ler e escrever: 9, 6, 2, 5, 69, 96, 16, 61, 13, 31, 25, 52 e mais', des)
     ] },
     { id: 'por', nome: 'PORTUGUÊS', tarefas: [
-      T('ptd', 'Letras que ele troca', 'T e D', 'Completar a letra e escrever pela figura', ptTD),
-      T('pbp', 'Letras que ele troca', 'B e P', 'Completar a letra e escrever pela figura', ptBP),
-      T('pcg', 'Letras que ele troca', 'C e G', 'Completar a letra e escrever pela figura', ptCG),
-      T('pfv', 'Letras que ele troca', 'F e V', 'Completar a letra e escrever pela figura', ptFV),
-      T('pjx', 'Letras que ele troca', 'J e X', 'Completar a letra e escrever pela figura', ptJX),
-      T('phq1', 'Letras que ele troca', 'História em quadrinhos · T e D', 'O gato e o cachorro policial: complete os balões', hqTD1),
-      T('phq2', 'Letras que ele troca', 'História em quadrinhos · B e P', 'O bolo da festa: complete os balões', hqBP1),
-      T('phq3', 'Letras que ele troca', 'História em quadrinhos · C e G', 'O gato fugiu: complete os balões', hqCG1),
-      T('phq4', 'Letras que ele troca', 'História em quadrinhos · F e V', 'Confusão na fazenda: complete os balões', hqFV1),
-      T('phq5', 'Letras que ele troca', 'História em quadrinhos · J e X', 'O jogo de bola: complete os balões', hqJX1),
+      T('ptd', 'Letras que ele troca', 'T e D', 'Completar a letra, escrever pela figura e a história em quadrinhos', ptTD.concat(hqTD1)),
+      T('pbp', 'Letras que ele troca', 'B e P', 'Completar a letra, escrever pela figura e a história em quadrinhos', ptBP.concat(hqBP1)),
+      T('pcg', 'Letras que ele troca', 'C e G', 'Completar a letra, escrever pela figura e a história em quadrinhos', ptCG.concat(hqCG1)),
+      T('pfv', 'Letras que ele troca', 'F e V', 'Completar a letra, escrever pela figura e a história em quadrinhos', ptFV.concat(hqFV1)),
+      T('pjx', 'Letras que ele troca', 'J e X', 'Completar a letra, escrever pela figura e a história em quadrinhos', ptJX.concat(hqJX1)),
       T('psep', 'Frases', 'Separar as palavras', 'Tocar entre as letras e pôr o espaço', sep),
       T('pmn', 'Letras que ele troca', 'M no fim', 'Completar a letra e escrever pela figura', []),
       T('pei', 'E ou I no fim', 'DENTE, LEITE, PEIXE...', 'Completar a última letra e escrever pela figura', ptEI),
@@ -291,7 +287,7 @@
       { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1s', 'm1r', 'm1n', 'm1q'] }, { nome: 'Subtração', ids: ['s1'] }, { nome: 'Multiplicação', ids: [] }] }
     ],
     por: [
-      { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, B e P, C e G, F e V, J e X, M no fim', subs: [{ nome: '', ids: ['ptd', 'phq1', 'pbp', 'phq2', 'pcg', 'phq3', 'pfv', 'phq4', 'pjx', 'phq5', 'pmn'] }] },
+      { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, B e P, C e G, F e V, J e X, M no fim', subs: [{ nome: '', ids: ['ptd', 'pbp', 'pcg', 'pfv', 'pjx', 'pmn'] }] },
       { nome: 'Frases', icone: '✂️', sub: 'Separar as palavras', subs: [{ nome: '', ids: ['psep'] }] },
       { nome: 'E ou I no fim', icone: '🦷', sub: 'DENTE e não DENTI', subs: [{ nome: '', ids: ['pei'] }] },
       { nome: 'Achar o erro', icone: '🔎', sub: 'Qual palavra está errada?', subs: [{ nome: '', ids: ['perr'] }] },
