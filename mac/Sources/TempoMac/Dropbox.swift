@@ -23,9 +23,9 @@ enum Dropbox {
             UserDefaults.standard.set([url64(Data(b)), String(Date().timeIntervalSince1970)], forKey: "dropboxPar")
         }
         trava.lock(); motivo = ""; trava.unlock()
-        // as permissões vêm do app no Dropbox (só Individual Scopes). Sem "scope" aqui: com ele o Dropbox recusava o código (invalid code verifier)
+        // as permissões vêm do app no Dropbox (só Individual Scopes).
         var c = URLComponents(string: "https://www.dropbox.com/oauth2/authorize")!
-        c.queryItems = [("client_id", app), ("response_type", "code"), ("token_access_type", "offline"),
+        c.queryItems = [("client_id", app), ("response_type", "code"), ("token_access_type", "offline"), ("code_challenge_method", "S256"),
                         ("code_challenge", url64(Data(SHA256.hash(data: Data(verificador.utf8)))))].map { URLQueryItem(name: $0.0, value: $0.1) }
         NSWorkspace.shared.open(c.url!)
     }
