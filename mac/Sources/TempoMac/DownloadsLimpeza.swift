@@ -96,10 +96,13 @@ struct DownloadsLimpeza {
         var dentro: [(de: String, para: String)] = []      // um arquivo da Downloads que usa outro
         for (arq, ls) in links {
             let doArq = Self.chave(arq), ehDaqui = itens[doArq] != nil
+            var st = stat()
+            let salvo = stat(arq, &st) == 0 ? datas(arq).mudou ?? agora : agora
             for l in ls {
-                let k = Self.chave(l)
-                // o After liga a pasta inteira numa sequência de imagens
-                let alvos = itens[k] != nil ? [k] : itens.keys.filter { $0.hasPrefix(k + "/") }
+                let k = Self.chave(l.hasSuffix("/") ? String(l.dropLast()) : l)
+                // Sequência de imagens: o After guarda só a pasta, que pode ser a própria Downloads. Valem as imagens soltas nela
+                // que já estavam lá quando o arquivo foi salvo pela última vez (as que chegaram depois não podem ser da sequência).
+                let alvos = itens[k] != nil ? [k] : itens.filter { ($0.key as NSString).deletingLastPathComponent == k && $0.value.tipo == "imagem" && $0.value.chegou <= salvo }.map { $0.key }
                 for a in alvos where a != doArq { if ehDaqui { dentro.append((doArq, a)) } else { fora[a, default: []].append(arq) } }
             }
         }
@@ -110,7 +113,8 @@ struct DownloadsLimpeza {
             for (de, para) in dentro {
                 guard let a = itens[de], let b = itens[para] else { continue }
                 if a.ultimo > b.ultimo { itens[para]!.ultimo = a.ultimo; mudou = true }
-                if let quem = fora[de], fora[para] == nil { fora[para] = quem; mudou = true }
+                let faltam = (fora[de] ?? []).filter { !(fora[para] ?? []).contains($0) }
+                if !faltam.isEmpty { fora[para, default: []] += faltam; mudou = true }
             }
         }
         r.comLink = fora.count
@@ -131,7 +135,8 @@ struct DownloadsLimpeza {
         }
         r.candidatos.sort { ($0.ultimo, $0.path) < ($1.ultimo, $1.path) }
         let corteUso = agora.addingTimeInterval(-Double(diasUso) * 86400)
-        r.uso = fora.compactMap { k, por in itens[k].flatMap { $0.chegou < corteUso ? Uso(path: $0.path, chegou: $0.chegou, por: Array(Set(por)).sorted()) : nil } }.sorted { $0.path < $1.path }
+        // salvamento automático protege da Lixeira, mas não conta como trabalho para organizar
+        r.uso = fora.mapValues { $0.filter { !$0.lowercased().contains("auto-save") } }.filter { !$0.value.isEmpty }.compactMap { k, por in itens[k].flatMap { $0.chegou < corteUso ? Uso(path: $0.path, chegou: $0.chegou, por: Array(Set(por)).sorted()) : nil } }.sorted { $0.path < $1.path }
 
         // 4. só sai o que estava na lista mostrada e continua parado agora
         if !limpar.isEmpty {
