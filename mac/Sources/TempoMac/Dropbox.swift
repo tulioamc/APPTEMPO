@@ -11,27 +11,36 @@ enum Dropbox {
     private static let app = "t5alhf8yan1ycai"
     private static let servico = "com.tulio.tempomac.dropbox"
     private static let trava = NSRecursiveLock()
-    private static var verificador = "", acesso = "", venceEm = Date.distantPast, guardado: String?, raizNaNuvem = "", motivo = ""
+    private static var acesso = "", venceEm = Date.distantPast, guardado: String?, raizNaNuvem = "", motivo = ""
 
     // MARK: - Ligar
 
     /// Abre o Dropbox no navegador. Ele mostra um código, que o Tulio cola no Tempo.
     static func autorizar() {
-        var b = [UInt8](repeating: 0, count: 48); _ = SecRandomCopyBytes(kSecRandomDefault, b.count, &b)
-        verificador = url64(Data(b))
+        // o mesmo par vale por 30 min: clicar de novo em Conectar, ou o app reabrir, não invalida um código já mostrado
+        if verificador.isEmpty {
+            var b = [UInt8](repeating: 0, count: 48); _ = SecRandomCopyBytes(kSecRandomDefault, b.count, &b)
+            UserDefaults.standard.set([url64(Data(b)), String(Date().timeIntervalSince1970)], forKey: "dropboxPar")
+        }
+        trava.lock(); motivo = ""; trava.unlock()
         var c = URLComponents(string: "https://www.dropbox.com/oauth2/authorize")!
         c.queryItems = [("client_id", app), ("response_type", "code"), ("token_access_type", "offline"),
                         ("scope", "account_info.read files.metadata.read files.content.read files.content.write"),   // só a conta do Tulio, nunca a equipe inteira ("code_challenge_method", "S256"),
                         ("code_challenge", url64(Data(SHA256.hash(data: Data(verificador.utf8)))))].map { URLQueryItem(name: $0.0, value: $0.1) }
         NSWorkspace.shared.open(c.url!)
     }
+    private static var verificador: String {
+        let v = UserDefaults.standard.stringArray(forKey: "dropboxPar") ?? []
+        return v.count == 2 && Date().timeIntervalSince1970 - (Double(v[1]) ?? 0) < 1800 ? v[0] : ""
+    }
     /// Troca o código pelo acesso. Devolve o estado para o painel.
     static func ligar(codigo: String) -> [String: Any] {
         guard !verificador.isEmpty else { return ["ligado": false, "erro": "Clique em Conectar de novo para gerar outro código."] }
-        guard let j = formulario(["grant_type": "authorization_code", "code": codigo.trimmingCharacters(in: .whitespacesAndNewlines), "client_id": app, "code_verifier": verificador]),
-              let r = j["refresh_token"] as? String else { return ["ligado": false, "erro": "O Dropbox não aceitou o código. Clique em Conectar e tente com um novo."] }
+        guard let j = formulario(["grant_type": "authorization_code", "code": codigo.filter { !$0.isWhitespace }, "client_id": app, "code_verifier": verificador]),
+              let r = j["refresh_token"] as? String else { return ["ligado": false, "erro": "O código não passou. Clique em Conectar e tente com um novo. " + explicar()] }
         guard guardar(r) else { return ["ligado": false, "erro": "Não consegui guardar o acesso nas Chaves do Mac."] }
-        trava.lock(); guardado = r; acesso = ""; raizNaNuvem = ""; verificador = ""; trava.unlock()
+        trava.lock(); guardado = r; acesso = ""; raizNaNuvem = ""; trava.unlock()
+        UserDefaults.standard.removeObject(forKey: "dropboxPar")
         return estado()
     }
     static func desligar() {
