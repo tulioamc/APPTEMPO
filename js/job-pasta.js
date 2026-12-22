@@ -59,7 +59,8 @@ function jobPastaSugestao(p) {
 /* ---------- projeto novo: pergunta e monta a pasta (V3.05.43) ---------- */
 /* Regra do Tulio (22/12): vale só para projetos criados daqui para frente. Nos antigos o Tempo não pergunta, não cria
    nem move nada; dá para ligar uma pasta à mão na Visão geral, e ela é só seguida.
-   Estrutura: _Saída (renders e previews; dentro, _arquivado) e uma pasta numerada por frente, com _links e _arquivado. */
+   Estrutura: _Saída (renders e previews; dentro, _arquivado) e uma pasta numerada por frente, com _links e _arquivado.
+   Opcional: _Arquivos do Cliente, ao lado da _Saída, para o que o cliente mandou. */
 const JOB_NOVOS_DESDE = '2026-12-22T20:15:00.000Z';
 const jobPastaMonta = () => jobPastaMac() && !!window.TempoMacJobFrentes;   // app do Mac antigo não sabe montar a pasta
 const jobNovo = (p) => !!p && !p.imported_from && !!p.created_at && new Date(p.created_at) >= new Date(JOB_NOVOS_DESDE);
@@ -95,18 +96,18 @@ async function jobPastaMontar(p) {
   try {
     const q = confirmBox({
       title: 'Onde fica a pasta deste job?',
-      body: `<div class="stack jp-corpo"><b>${esc(p.name)}</b><div class="field"><label for="jp-frentes">Frentes do job, uma por linha</label><textarea id="jp-frentes" class="input" rows="4">${esc(jobFrentesSugeridas(p).join('\n'))}</textarea></div><span class="small muted">O Tempo cria a _Saída e uma pasta numerada para cada frente, com _links e _arquivado dentro. Se você mover ou renomear a pasta depois, ele continua achando.</span><div class="jp-sug"><span>Já criou a pasta? O Tempo só acrescenta o que faltar nela.</span><button type="button" class="btn sm" data-x="existente" data-tip="Escolhe a pasta do job que já existe. Nada do que está nela é movido nem apagado">Usar pasta que já existe</button></div></div>`,
+      body: `<div class="stack jp-corpo"><b>${esc(p.name)}</b><div class="field"><label for="jp-frentes">Frentes do job, uma por linha</label><textarea id="jp-frentes" class="input" rows="4">${esc(jobFrentesSugeridas(p).join('\n'))}</textarea></div><label class="check" data-tip="Fica ao lado da _Saída, para o que o cliente mandar"><input type="checkbox" id="jp-cliente"> Criar também a pasta _Arquivos do Cliente</label><span class="small muted">O Tempo cria a _Saída e uma pasta numerada para cada frente, com _links e _arquivado dentro. Se você mover ou renomear a pasta depois, ele continua achando.</span><div class="jp-sug"><span>Já criou a pasta? O Tempo só acrescenta o que faltar nela.</span><button type="button" class="btn sm" data-x="existente" data-tip="Escolhe a pasta do job que já existe. Nada do que está nela é movido nem apagado">Usar pasta que já existe</button></div></div>`,
       ok: 'Criar pasta', no: 'Agora não',
       extra: [['sem', 'Não tem pasta', 'Não pergunta mais neste projeto. Dá para escolher depois, na Visão geral do projeto']]
     });
-    const campo = $('#jp-frentes');
+    const campo = $('#jp-frentes'), doCliente = $('#jp-cliente');
     const r = await q;
     if (r === 'sem') { if (!jobPastaDe(p.id)) jobPastaGrava(p.id, { sem: true }); return; }
     if (r === false) { if (!jobPastaDe(p.id)) jobPastaGrava(p.id, { adiada: ymd(new Date()) }); return; }
     const frentes = jobFrentesLer(campo?.value);
     // cancelar o seletor do Mac vale como "agora não"; a resposta com a pasta escreve por cima
     if (!jobPastaDe(p.id)) jobPastaGrava(p.id, { adiada: ymd(new Date()), frentes });
-    jobPastaPost({ acao: 'montar', pid: p.id, nome: p.name, existente: r === 'existente', frentes, inicio: (r === 'existente' && jobPastaDe(p.id)?.path) || jobPastaInicioNova(p) });
+    jobPastaPost({ acao: 'montar', pid: p.id, nome: p.name, existente: r === 'existente', frentes, cliente: !!doCliente?.checked, inicio: (r === 'existente' && jobPastaDe(p.id)?.path) || jobPastaInicioNova(p) });
   } finally { jobPastaPergunta.aberta = false; }
 }
 /* Projeto novo ainda sem pasta: pergunta logo depois de criado (também o criado no celular, quando o Mac abrir).

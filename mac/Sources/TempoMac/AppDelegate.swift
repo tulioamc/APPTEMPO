@@ -326,6 +326,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             let existente = (d["existente"] as? Bool) ?? false
             let nome = JobPastas.nomeDePasta((d["nome"] as? String) ?? "")
             let frentes = (d["frentes"] as? [String]) ?? []
+            let cliente = (d["cliente"] as? Bool) ?? false
             let painel = NSOpenPanel()
             painel.canChooseDirectories = true
             painel.canChooseFiles = false
@@ -346,7 +347,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                         self?.jobPastaResponde(pid, ["erro": "Já existe “\(nome)” nesse lugar. Use “Usar pasta que já existe”."]); return
                     }
                 }
-                self?.jobPastaResponde(pid, JobPastas.montar(em: destino, frentes: frentes))
+                self?.jobPastaResponde(pid, JobPastas.montar(em: destino, frentes: frentes, cliente: cliente))
             }
         case "usar":
             guard !pid.isEmpty, path.hasPrefix("/") else { return }

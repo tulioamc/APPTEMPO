@@ -62,12 +62,12 @@ test('frentes: uma por linha, sem número, sem barra e sem repetir', () => {
 test('projeto recém-criado: pergunta uma vez e pede ao Mac para montar', async () => {
   const t = setup(); const pedidas = [];
   t.ctx.confirmBox = async (o) => { pedidas.push(o.title); return true; };
-  t.ctx.$ = () => ({ value: 'Roteiro\nAnimação' });
+  t.ctx.$ = () => ({ value: 'Roteiro\nAnimação', checked: true });
   t.jobPastaVigia(); assert.equal(pedidas.length, 0);   // só há projetos antigos
   novo(t); t.jobPastaVigia(); t.jobPastaVigia(); await new Promise(r => setImmediate(r)); t.jobPastaVigia();
   assert.equal(pedidas.length, 1);
   const m = t.msgs.find(x => x.acao === 'montar');
-  assert.equal(m.pid, 'n1'); assert.equal(m.existente, false); assert.deepEqual([...m.frentes], ['Roteiro', 'Animação']);
+  assert.equal(m.pid, 'n1'); assert.equal(m.existente, false); assert.equal(m.cliente, true); assert.deepEqual([...m.frentes], ['Roteiro', 'Animação']);
   await t.jobPastaEscolhida('n1', { path: '/j/Reels Natal', ino: '5', vol: 'V', frentes: ['1. Roteiro', '2. Animação'] });
   assert.deepEqual([...t.jobPastaDe('n1').frentes], ['1. Roteiro', '2. Animação']);
   t.jobPastasConferidas([{ pid: 'n1', de: '/j/Reels Natal', estado: 'ok', path: '/k/Reels', ino: '5', vol: 'V' }]);
