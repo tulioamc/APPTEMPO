@@ -281,7 +281,7 @@ extension DownloadsLimpeza {
         soltarDaNuvem()
         let lidos = (try? Data(contentsOf: URL(fileURLWithPath: cacheDoMac))).flatMap { try? JSONDecoder().decode([String: Lido].self, from: $0) } ?? [:]
         var n = 0
-        for (p, _) in paraBaixar(pastas, limite: Nuvem.resta(), naNuvem: { LinksDoJob.estado($0) == .nuvem && !(lidos[$0]?.v == leitura && lidos[$0]?.marca == LinksCopia.marcaDe($0)) }) {
+        for (p, _) in paraBaixar(pastas, limite: Nuvem.resta(), naNuvem: { Nuvem.baixavel($0) && !(lidos[$0]?.v == leitura && lidos[$0]?.marca == LinksCopia.marcaDe($0)) }) {
             guard Nuvem.trazer(p) else { break }
             n += 1
         }

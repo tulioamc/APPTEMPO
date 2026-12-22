@@ -14,9 +14,13 @@ enum Nuvem {
     }
     private static func dia() -> Int { Int(Date().timeIntervalSince1970 / 86400) }
 
+    /// Só na nuvem e o sistema baixa quando alguém lê (Google Drive, iCloud, Dropbox em CloudStorage). O Dropbox antigo, em ~/… Dropbox,
+    /// só baixa pelo Finder ("Make available offline"): ali o arquivo espera.
+    static func baixavel(_ path: String) -> Bool { LinksDoJob.estado(path) == .nuvem && LinksDoJob.tamanhoNoDropbox(path) == nil }
+
     /// Ler um byte faz a nuvem trazer o arquivo inteiro. false = passou do limite, disco cheio ou sem internet.
     static func trazer(_ path: String) -> Bool {
-        guard LinksDoJob.estado(path) == .nuvem else { return LinksDoJob.estado(path) == .ok }
+        guard baixavel(path) else { return LinksDoJob.estado(path) == .ok }
         fila.lock(); defer { fila.unlock() }
         let tam = ((try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? NSNumber)?.intValue ?? 0, antes = resta()
         let livre = ((try? FileManager.default.attributesOfFileSystem(forPath: path))?[.systemFreeSize] as? NSNumber)?.intValue ?? 0
