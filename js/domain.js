@@ -625,8 +625,10 @@ function applyRetroPauses(e, fromMs, toMs) {
   return ps.length;
 }
 /* startMs: começou antes (esqueci de iniciar). O início nunca cai dentro de outra sessão, e a atividade do log desde então entra na sessão. */
-function startEntry(sel, startMs = null) {
-  if (activeEntry()) return null; // impede sessão duplicada
+/* comPausada: aceita outra sessão aberta e parada (reunião que entra no meio do trabalho); com uma rodando, nunca. */
+function startEntry(sel, startMs = null, { comPausada = false } = {}) {
+  const aberta = activeEntry();
+  if (aberta && !(comPausada && aberta.state === 'paused')) return null; // impede sessão duplicada
   const work_type_id = sel.work_type_id || lastWorkType(sel.project_id) || null;
   const now = Date.now();
   const ini = startMs != null && startMs < now ? Math.min(freeStartFrom(startMs), now) : now;

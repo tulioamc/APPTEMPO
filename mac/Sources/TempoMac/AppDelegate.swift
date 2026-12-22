@@ -645,8 +645,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         completionHandler()
     }
 
+    /// Fecha e reabre com a versão nova. No meio de uma chamada, espera ela acabar (fechar ali cortava a reunião).
+    private func reabrir(_ appPath: String, manual: Bool) {
+        if monitor.naChamada && !manual {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 60) { self.reabrir(appPath, manual: manual) }
+            return
+        }
+        showNotice("Tempo atualizado", "Reabrindo com a versão nova.")
+        let relaunch = Process(); relaunch.executableURL = URL(fileURLWithPath: "/bin/bash")
+        relaunch.arguments = ["-c", "sleep 1; open \"\(appPath)\""]
+        try? relaunch.run()
+        NSApp.terminate(nil)
+    }
+
+    func applicationWillTerminate(_ notification: Notification) { monitor.encerrar() }
+
     /// Atualiza pelo ~/APPTEMPO/mac/update.sh (git pull + build). Se mudou, reabre a versão nova.
     func runUpdate(manual: Bool) {
+        if monitor.naChamada && !manual { return }   // em reunião: fica para a próxima conferência
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         let script = home + "/APPTEMPO/mac/update.sh"
         guard FileManager.default.fileExists(atPath: script) else {
@@ -662,12 +678,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 if p.terminationStatus != 0 {
                     self.showNotice("Tempo: atualização falhou", "Abra o Terminal e rode ~/APPTEMPO/mac/update.sh para ver o erro.")
                 } else if text.contains("ATUALIZADO") {
-                    self.showNotice("Tempo atualizado", "Reabrindo com a versão nova.")
-                    let appPath = home + "/Applications/Tempo.app"
-                    let relaunch = Process(); relaunch.executableURL = URL(fileURLWithPath: "/bin/bash")
-                    relaunch.arguments = ["-c", "sleep 1; open \"\(appPath)\""]
-                    try? relaunch.run()
-                    NSApp.terminate(nil)
+                    self.reabrir(home + "/Applications/Tempo.app", manual: manual)
                 } else if manual {
                     self.showNotice("Tempo", "Já está na versão mais nova.")
                 }

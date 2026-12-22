@@ -61,7 +61,12 @@ final class ActivityMonitor {
         onGapAtLaunch?(from, max(to, from), dormiu)
     }
 
+    /// O app vai fechar (atualização ou Sair): grava o trecho que estava aberto, senão ele se perde.
+    func encerrar() { if idleStart == nil { closeSegment(at: Date()) } }
+
     func start() {
+        let ultimo = defaults.double(forKey: lastActiveKey)
+        if ultimo > 0 { usoAntesDeAbrir = Date(timeIntervalSince1970: ultimo) }
         reportLaunchGap()
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
             self?.tick()
@@ -103,7 +108,9 @@ final class ActivityMonitor {
     private var emReuniao = false
     /// Apps que são a própria chamada (com microfone ligado, estar aberto já é reunião).
     private static let appsDeChamada: Set<String> = ["us.zoom.xos", "com.microsoft.teams", "com.microsoft.teams2", "com.apple.FaceTime"]
-    private var naChamada = false
+    private(set) var naChamada = false
+    /// Ao abrir: último uso antes de o app fechar. Se a chamada acabou com o app fechado, a reunião encerra nesse horário.
+    private var usoAntesDeAbrir: Date? = nil
     private var chamadaSim = 0, chamadaNao = 0
     private var chamadaDesde: Date? = nil
 
@@ -120,6 +127,8 @@ final class ActivityMonitor {
         if !naChamada && chamadaSim >= 2 { naChamada = true; onReuniao?(true, chamadaDesde ?? now) }          // 2 leituras seguidas (~20 s)
         if naChamada && chamadaNao >= 6 { naChamada = false; onReuniao?(false, now.addingTimeInterval(-60)); chamadaDesde = nil }   // 1 min sem chamada
         if !chamadaAgora && !naChamada { chamadaDesde = nil }
+        if naChamada { usoAntesDeAbrir = nil }
+        if let fim = usoAntesDeAbrir, chamadaNao >= 6 { usoAntesDeAbrir = nil; onReuniao?(false, fim) }   // só encerra se havia reunião gravando
         emReuniao = naChamada || (mic && (idle >= idleLimit || Self.appsDeReuniao.contains(frente)))
         if mic { idle = 0 }
         if now.timeIntervalSince(lastSaved) >= 60 {   // grava o último uso no máximo uma vez por minuto

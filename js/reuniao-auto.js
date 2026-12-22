@@ -5,7 +5,16 @@
    Terminou: encerra a sessão da reunião e retoma a que estava rodando antes. Liga/desliga em db.setting('reuniaoAuto'). */
 const reuniaoAutoLigada = () => db.setting('reuniaoAuto', true) !== false;
 
-/* Projeto do evento da agenda que está acontecendo agora (nome do projeto ou do cliente aparece no título). */
+/* Quanto do nome do projeto aparece no título do evento, de 0 a 1, aceitando palavra abreviada
+   ("Promo 20 anos Bem Brasil" = "Promoção 20 Anos"). Números precisam ser iguais. */
+function reuniaoNomeParecido(titulo, nome) {
+  const pal = (x) => x.split(/[^a-z0-9]+/).filter(w => w.length > 2 || /^\d+$/.test(w));
+  const t = pal(titulo), n = pal(nome); if (!n.length) return 0;
+  const bate = (a, b) => a === b || (!/\d/.test(a + b) && Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
+  return n.filter(w => t.some(x => bate(w, x))).length / n.length;
+}
+/* Projeto do evento da agenda que está acontecendo agora: nome do projeto no título; senão, o do cliente citado com o nome
+   mais parecido; senão, o da sessão aberta, se for desse cliente; senão, o primeiro do cliente. */
 function reuniaoProjetoDaAgenda(agora = Date.now()) {
   if (typeof agendaTodosEventos !== 'function') return null;
   const evs = agendaTodosEventos().filter(ev => !ev.diaTodo && new Date(ev.ini).getTime() <= agora + 15 * 60e3 && new Date(ev.fim).getTime() >= agora);
@@ -13,8 +22,14 @@ function reuniaoProjetoDaAgenda(agora = Date.now()) {
   const ativos = projects().filter(p => !['done', 'cancelled'].includes(statusCat(p.status_id)));
   for (const ev of evs) {
     const t = norm(ev.titulo);
-    const p = ativos.find(p => p.name && t.includes(norm(p.name))) || ativos.find(p => { const c = clientOf(p); return c && c.name && c.name.length > 2 && t.includes(norm(c.name)); });
-    if (p) return p;
+    const exato = ativos.find(p => p.name && t.includes(norm(p.name)));
+    if (exato) return exato;
+    const doCliente = ativos.filter(p => { const c = clientOf(p); return c && c.name && c.name.length > 2 && t.includes(norm(c.name)); });
+    if (!doCliente.length) continue;
+    const melhor = doCliente.map(p => ({ p, v: reuniaoNomeParecido(t, norm(p.name)) })).sort((a, b) => b.v - a.v)[0];
+    if (melhor.v >= 0.6) return melhor.p;
+    const aberta = activeEntry();
+    return doCliente.find(p => aberta && p.id === aberta.project_id) || doCliente[0];
   }
   return null;
 }
@@ -33,7 +48,8 @@ function reuniaoComecou(quandoISO) {
   const p = reuniaoProjetoDaAgenda() || reuniaoProjetoPadrao();
   if (!p) { toast('Reunião detectada, mas não sei de qual projeto. Inicie o registro e escolha o projeto.', { ms: 9000 }); return; }
   const e = reuniaoIniciar(p, quando, 'Reunião (detectada pelo Mac)');
-  db.setSetting('reuniaoAutoId', e ? e.id : null);
+  if (!e) { toast('Reunião detectada, mas não consegui gravar. Inicie o registro à mão.', { ms: 9000 }); return; }
+  db.setSetting('reuniaoAutoId', e.id);
   toast(`Reunião detectada: gravando em ${esc(p.name)} › Reuniões`, { ms: 10000, actions: [{ label: 'Trocar projeto', run: () => ACTIONS['ts-switch']() }] });
 }
 /* Começa a sessão de reunião no projeto p (tarefa fixa "Reuniões", tipo Reunião), desde `quando`. A sessão que estava rodando
@@ -47,9 +63,12 @@ function reuniaoIniciar(p, quando, nota) {
   const wt = wtR ? wtR.id : (tk.work_type_id || null);
   if (wtR && tk.work_type_id !== wtR.id) db.update('tempo_tasks', tk.id, { work_type_id: wtR.id }, true);
   db.setSetting('reuniaoAntes', cur ? cur.id : null);
-  if (cur) pauseEntry(cur, null, { to: p.id });
+  if (cur) {   // para no início da reunião (não na hora do aviso), para o trecho não ficar nas duas
+    const ini = new Date(cur.segments?.[cur.segments.length - 1]?.s || 0).getTime();
+    pauseEntry(cur, quando > ini && quando < Date.now() ? new Date(quando).toISOString() : null, { to: p.id });
+  }
   const c = clientOf(p);
-  const e = startEntry({ agency_id: c?.agency_id || null, client_id: c?.id || null, project_id: p.id, task_id: tk.id, work_type_id: wt, revision_id: null, notes: nota || 'Reunião' }, quando);
+  const e = startEntry({ agency_id: c?.agency_id || null, client_id: c?.id || null, project_id: p.id, task_id: tk.id, work_type_id: wt, revision_id: null, notes: nota || 'Reunião' }, quando, { comPausada: true });
   db.emit();
   return e;
 }
