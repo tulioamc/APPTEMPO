@@ -5,7 +5,7 @@
    são registradas para sempre e aparecem na aba Avisos, ordenadas por data.
    ===================================================================== */
 
-const NOTICE_KINDS = { pasta: ['Pasta do job', 'folder'], downloads: ['Downloads', 'folder'], longo: ['Cronômetro esquecido?', 'clock'], semreg: ['Dia sem registro', 'clock'], sessao: ['Sessão aberta', 'clock'], conta: ['Conta a pagar', 'money'], pause: ['Pausa', 'alert'], prazo: ['Prazo', 'clock'], cobranca: ['Cobrança', 'money'], orcamento: ['Orçamento', 'doc'], reminder: ['Lembrete', 'bell'], todo: ['To-do', 'check'], vacina: ['Vacina', 'bell'], reembolso: ['Reembolso', 'money'], nfse: ['Nota ou comprovante', 'money'], semana: ['Resumo da semana', 'clock'], horas: ['Horas do projeto', 'clock'], ferias: ['Férias', 'cal'], behance: ['Behance', 'target'], exame: ['Exame repetido', 'doc'], bomdia: ['Bom dia', 'calendar'] };
+const NOTICE_KINDS = { pasta: ['Pasta do job', 'folder'], linksjob: ['Links do job', 'folder'], downloads: ['Downloads', 'folder'], longo: ['Cronômetro esquecido?', 'clock'], semreg: ['Dia sem registro', 'clock'], sessao: ['Sessão aberta', 'clock'], conta: ['Conta a pagar', 'money'], pause: ['Pausa', 'alert'], prazo: ['Prazo', 'clock'], cobranca: ['Cobrança', 'money'], orcamento: ['Orçamento', 'doc'], reminder: ['Lembrete', 'bell'], todo: ['To-do', 'check'], vacina: ['Vacina', 'bell'], reembolso: ['Reembolso', 'money'], nfse: ['Nota ou comprovante', 'money'], semana: ['Resumo da semana', 'clock'], horas: ['Horas do projeto', 'clock'], ferias: ['Férias', 'cal'], behance: ['Behance', 'target'], exame: ['Exame repetido', 'doc'], bomdia: ['Bom dia', 'calendar'] };
 const noticeKind = (k) => NOTICE_KINDS[k] || [k, 'bell'];
 /* V3.04.98 (Tulio): todo aviso sai sozinho quando o que o gerou deixa de valer. Cada tipo diz aqui COMO:
    'varredura' — scanAlerts gera a chave de novo a cada passada enquanto a condição vale (a mesma conta que cria o aviso);
@@ -18,7 +18,7 @@ const noticeKind = (k) => NOTICE_KINDS[k] || [k, 'bell'];
 const NOTICE_SAIDA = {
   prazo: 'varredura', cobranca: 'varredura', orcamento: 'varredura', conta: 'varredura', wa: 'varredura', aprovacao: 'varredura', horas: 'varredura',
   pause: 'regra', start: 'regra', activity: 'regra', longo: 'regra', semreg: 'regra', sessao: 'regra', alice: 'regra', nfse: 'regra', reembolso: 'regra',
-  semana: 'regra', bomdia: 'regra', ferias: 'regra', behance: 'regra', vacina: 'regra', exame: 'regra', local: 'regra', salvar: 'regra', pasta: 'regra', downloads: 'regra',
+  semana: 'regra', bomdia: 'regra', ferias: 'regra', behance: 'regra', vacina: 'regra', exame: 'regra', local: 'regra', salvar: 'regra', pasta: 'regra', linksjob: 'regra', downloads: 'regra',
   reminder: 'info',
 };
 const NOTICE_INFO_DIAS = 2;
@@ -74,6 +74,7 @@ const noticeBtnsBase = (n) => {
   if (n.kind === 'pause') return `<div class="row gap-s"><button class="btn sm primary" data-act="notice-accept" data-id="${n.id}">Aceitar</button><button class="btn sm" data-act="notice-ignore" data-id="${n.id}">Ignorar</button></div>`;
   if (n.kind === 'activity') return `<div class="row gap-s"><button class="btn sm primary" data-act="notice-accept" data-id="${n.id}">Adicionar à nota</button><button class="btn sm" data-act="notice-ignore" data-id="${n.id}">Ignorar</button></div>`;
   if (n.kind === 'pasta') return `<div class="row gap-s"><button class="btn sm primary" data-act="jp-aviso" data-id="${n.id}" data-tip="Abre o seletor para dizer onde a pasta está">Escolher pasta</button></div>`;
+  if (n.kind === 'linksjob') return `<div class="row gap-s"><button class="btn sm primary" data-act="lc-aviso" data-id="${n.id}" data-tip="Quais são e o que fazer com cada um">Ver links</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}" data-tip="Só tira o aviso; os links continuam na Visão geral do projeto">Ok</button></div>`;
   if (n.kind === 'downloads') return `<div class="row gap-s">${n.data?.lista ? `<button class="btn sm primary" data-act="dl-lista" data-tip="O que vai para a Lixeira e o que manter">Ver lista</button>` : n.data?.uso ? `<button class="btn sm primary" data-act="dl-uso" data-tip="Quais são e que arquivos usam cada um">Ver quais</button>` : ''}<button class="btn sm" data-act="notice-ack" data-id="${n.id}" data-tip="${n.data?.lista ? 'Só tira o aviso daqui; os arquivos saem na data' : 'Só tira o aviso da lista'}">Ok</button></div>`;
   if (n.kind === 'exame') return `<div class="row gap-s"><button class="btn sm primary" data-act="exm-dup-ver" data-id="${n.id}" data-tip="Mostra os exames iguais a este, para você comparar e apagar o que sobrar">Ver o que já tem registrado</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}">Ok</button></div>`;
   if (n.kind === 'todo') return '';
@@ -587,6 +588,7 @@ function avisoDesatualizado(n, d, today, temSessoes) {
   if (n.kind === 'reembolso' && /^plano-alice:/.test(k) && d.ym && d.despesa && (db.all('tempo_expenses') || []).some(x => x.month === d.ym && x.name === d.despesa)) return 'a despesa do mês já existe';
   /* pasta do job que tinha sumido (js/job-pasta.js) */
   if (n.kind === 'pasta' && typeof jobPastaAvisoResolvido === 'function') { const r = jobPastaAvisoResolvido(d.pasta_pid); if (r) return r; }
+  if (n.kind === 'linksjob' && typeof lcAvisoResolvido === 'function') { const r = lcAvisoResolvido(d.links_pid); if (r) return r; }
   /* limpeza da Downloads (js/downloads-limpeza.js) */
   if (n.kind === 'downloads' && typeof dlAvisoResolvido === 'function') { const r = dlAvisoResolvido(d); if (r) return r; }
   /* sugestão de pausa / atividade de uma sessão que já acabou */

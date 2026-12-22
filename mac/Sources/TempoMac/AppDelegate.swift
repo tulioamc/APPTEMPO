@@ -314,7 +314,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             painel.allowsMultipleSelection = false
             painel.canCreateDirectories = true
             painel.prompt = "Usar esta pasta"
-            painel.message = "Pasta do job: \((d["nome"] as? String) ?? "")"
+            painel.message = (d["titulo"] as? String) ?? "Pasta do job: \((d["nome"] as? String) ?? "")"
             painel.directoryURL = JobPastas.inicio((d["inicio"] as? String) ?? "")
             painel.beginSheetModal(for: window) { [weak self] resp in
                 guard resp == .OK, let url = painel.url else { return }
@@ -400,6 +400,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     // MARK: - Troca de links (js/links-troca.js)
 
     private var linksOcupado = false
+    private var copiaOcupada = false
     private func handleLinks(_ d: [String: Any]) {
         switch d["acao"] as? String {
         case "testar":
@@ -419,6 +420,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                         guard let json = self.jsonString(r) else { return }
                         self.web.evaluateJavaScript("window.TempoBridge && window.TempoBridge.linksTestado && window.TempoBridge.linksTestado(\(json)); true", completionHandler: nil)
                     }
+                }
+            }
+        case "copiar":   // confere os jobs novos e copia para a _links o que os arquivos usam de fora (js/links-copia.js)
+            guard !copiaOcupada else { return }
+            copiaOcupada = true
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                let r = LinksRegistro.responder(d)
+                DispatchQueue.main.async {
+                    guard let self = self else { return }
+                    self.copiaOcupada = false
+                    guard let json = self.jsonString(r) else { return }
+                    self.web.evaluateJavaScript("window.TempoBridge && window.TempoBridge.linksCopiados && window.TempoBridge.linksCopiados(\(json)); true", completionHandler: nil)
                 }
             }
         case "mostrar":
@@ -728,7 +741,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         // avisa o site que o aviso de salvar é feito aqui no Mac (o site deixa de fazer o dele, que só via o registro depois)
-        web.evaluateJavaScript("window.TempoMacSalvar = true; window.TempoMacJobPasta = true; window.TempoMacJobFrentes = true; window.TempoMacDownloads = true; window.TempoMacLinks = true; true", completionHandler: nil)
+        web.evaluateJavaScript("window.TempoMacSalvar = true; window.TempoMacJobPasta = true; window.TempoMacJobFrentes = true; window.TempoMacDownloads = true; window.TempoMacLinks = true; window.TempoMacLinksCopia = true; true", completionHandler: nil)
         flush()
     }
 

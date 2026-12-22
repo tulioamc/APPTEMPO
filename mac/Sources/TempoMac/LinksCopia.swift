@@ -23,6 +23,7 @@ struct LinksCopia {
         var trocado = false             // o link do arquivo já aponta para a cópia (etapa 4)
         var usadoPor: [String] = []
         var serie: LinksDoJob.Serie?    // sequência de imagens: só estes quadros da pasta
+        var dispensado: Bool?           // o Tulio mandou deixar como está: não pergunta mais (opcional para ler registros antigos)
     }
     struct Resumo: Equatable { var copiados: [String] = [], atualizados: [String] = [], naoLidos: [String] = [] }
 
@@ -31,6 +32,7 @@ struct LinksCopia {
     var marca: String?                  // pasta de marca do cliente: fica de fora da cópia
     var limite = 500 * 1_000_000
     var itens: [Item] = []
+    private(set) var vistos = Set<Int>()   // itens que algum arquivo ainda usava na última varredura
     private let fm = FileManager.default
 
     init(raiz: String, frentes: [String], marca: String? = nil, itens: [Item] = []) {
@@ -41,6 +43,7 @@ struct LinksCopia {
 
     mutating func sincronizar() -> Resumo {
         var r = Resumo()
+        vistos = []
         for f in frentes {
             let pasta = raiz + "/" + f
             var dir: ObjCBool = false
@@ -56,6 +59,7 @@ struct LinksCopia {
             for k in ordem {
                 let (l, por) = usos[k]!
                 let i = itens.firstIndex { $0.frente == f && Self.chave($0.origem) == Self.chave(l.path) && $0.serie == l.serie } ?? { itens.append(Item(origem: l.path, frente: f, serie: l.serie)); return itens.count - 1 }()
+                vistos.insert(i)
                 itens[i].usadoPor = por
                 itens[i].serie = l.serie   // a lista de quadros pode ter mudado
                 tratar(i, l.estado, &r)
