@@ -1,0 +1,252 @@
+import Foundation
+
+/// Links usados por um arquivo de criação, lidos sem abrir o programa. Só leitura: nada é gravado aqui.
+/// PSD/PSB (objetos inteligentes vinculados), AI e INDD (lista de links do XMP), AEP, PRPROJ e C4D.
+enum LinksDoJob {
+    struct Link { let path: String; let de: String; let nivel: Int; let estado: Estado }
+    /// pasta = sequência de imagens (o After liga a pasta inteira); nuvem = existe, mas não está baixado neste Mac.
+    enum Estado: String { case ok, pasta, nuvem, sumiu, fora }
+
+    static let extensoes: Set<String> = ["psd", "psb", "ai", "indd", "aep", "prproj", "c4d"]
+
+    // MARK: - Varredura em todos os níveis
+
+    /// Desce em todos os níveis (um PSD dentro de um AI dentro de um AEP). Cada arquivo é lido uma vez só, então link em círculo não trava.
+    static func varrer(_ arquivos: [String], limite: Int = 5000) -> (links: [Link], naoLidos: [String]) {
+        var fila = arquivos.map { ($0, 1) }
+        var lidos = Set(arquivos.map(chave)), saida: [Link] = [], naoLidos: [String] = []
+        var i = 0
+        while i < fila.count, saida.count < limite {
+            let (arq, nivel) = fila[i]; i += 1
+            guard estado(arq) == .ok, let achados = links(em: arq) else { naoLidos.append(arq); continue }
+            for p in achados {
+                let e = estado(p)
+                saida.append(Link(path: p, de: arq, nivel: nivel, estado: e))
+                if e == .ok, extensoes.contains(ext(p)), lidos.insert(chave(p)).inserted { fila.append((p, nivel + 1)) }
+            }
+        }
+        return (saida, naoLidos)
+    }
+
+    static func estado(_ path: String) -> Estado {
+        var st = stat()
+        guard stat(path, &st) == 0 else {
+            let partes = path.split(separator: "/")
+            if partes.first == "Volumes", partes.count > 1, !FileManager.default.fileExists(atPath: "/Volumes/\(partes[1])") { return .fora }
+            return .sumiu
+        }
+        if (st.st_mode & S_IFMT) == S_IFDIR { return .pasta }
+        // ler um arquivo que só está na nuvem faria o Mac baixar: fica para quando ele for baixado
+        return st.st_size > 0 && st.st_blocks == 0 ? .nuvem : .ok
+    }
+
+    private static func ext(_ p: String) -> String { (p as NSString).pathExtension.lowercased() }
+    private static func chave(_ p: String) -> String { p.precomposedStringWithCanonicalMapping.lowercased() }
+
+    // MARK: - Um arquivo
+
+    /// Caminhos dos links diretos do arquivo, sem repetir. nil = não deu para ler.
+    static func links(em path: String) -> [String]? {
+        guard let d = try? Data(contentsOf: URL(fileURLWithPath: path), options: .mappedIfSafe) else { return nil }
+        let brutos: [String]?
+        switch ext(path) {
+        case "psd", "psb": brutos = psd(d)
+        case "ai": brutos = xmp(d) + documentFiles(d)
+        case "indd": brutos = xmp(d)
+        case "aep": brutos = aep(d)
+        case "prproj": brutos = premiere(path)
+        case "c4d": brutos = c4d(d, pasta: (path as NSString).deletingLastPathComponent)
+        default: brutos = nil
+        }
+        guard let lista = brutos else { return nil }
+        var vistos: Set<String> = [chave(path)], r: [String] = []
+        for b in lista {
+            guard let p = limpar(b), vistos.insert(chave(p)).inserted else { continue }
+            r.append(p)
+        }
+        return r
+    }
+
+    /// Caminho absoluto do Mac, ou nil para o que não é arquivo (biblioteca da Adobe, temporário do programa).
+    static func limpar(_ bruto: String) -> String? {
+        var p = bruto.trimmingCharacters(in: CharacterSet(charactersIn: "\0\r\n "))
+        if p.hasPrefix("file:") {
+            p = String(p.dropFirst(5))
+            p = p.removingPercentEncoding ?? p
+            if p.hasPrefix("//localhost/") { p = String(p.dropFirst(11)) }
+        }
+        guard p.hasPrefix("/") else { return nil }
+        while p.hasPrefix("//") { p.removeFirst() }
+        if p.contains("/TemporaryItems/") || p.contains("/var/folders/") { return nil }
+        return p
+    }
+
+    // MARK: - Bytes
+
+    private static func achar(_ alvo: String, _ b: UnsafeRawBufferPointer, de: Int = 0, ate: Int? = nil) -> Int? {
+        let a = Array(alvo.utf8), fim = (ate ?? b.count) - a.count
+        guard let base = b.baseAddress, !a.isEmpty else { return nil }
+        var i = de
+        while i <= fim {
+            guard let q = memchr(base + i, Int32(a[0]), fim - i + 1) else { return nil }
+            let k = base.distance(to: UnsafeRawPointer(q))
+            if memcmp(base + k, a, a.count) == 0 { return k }
+            i = k + 1
+        }
+        return nil
+    }
+    private static func u32(_ b: UnsafeRawBufferPointer, _ i: Int) -> Int? {
+        guard i >= 0, i + 4 <= b.count else { return nil }
+        return Int(b[i]) << 24 | Int(b[i + 1]) << 16 | Int(b[i + 2]) << 8 | Int(b[i + 3])
+    }
+    private static func u64(_ b: UnsafeRawBufferPointer, _ i: Int) -> Int? {
+        guard let a = u32(b, i), let c = u32(b, i + 4), a < 0x7fff_ffff else { return nil }
+        return a << 32 | c
+    }
+    private static func texto(_ b: UnsafeRawBufferPointer, _ i: Int, _ n: Int, _ e: String.Encoding = .utf8) -> String? {
+        guard i >= 0, n >= 0, i + n <= b.count else { return nil }
+        return String(data: Data(b[i..<(i + n)]), encoding: e)
+    }
+
+    // MARK: - Photoshop
+
+    /// Anda pela estrutura do arquivo até o bloco lnkE (objetos inteligentes vinculados), sem passar pelos pixels.
+    private static func psd(_ d: Data) -> [String]? {
+        d.withUnsafeBytes { b -> [String]? in
+            guard texto(b, 0, 4, .isoLatin1) == "8BPS", b.count > 34 else { return nil }
+            let grande = b[5] == 2
+            func tam(_ i: Int) -> Int? { grande ? u64(b, i) : u32(b, i) }
+            let L = grande ? 8 : 4
+            var i = 26
+            for _ in 0..<2 { guard let n = u32(b, i) else { return nil }; i += 4 + n }
+            guard let secao = tam(i) else { return nil }
+            i += L
+            let fim = min(b.count, i + secao)
+            guard secao > 0 else { return [] }
+            guard let camadas = tam(i) else { return nil }
+            i += L + camadas
+            guard let mascara = u32(b, i) else { return [] }
+            i += 4 + mascara
+            let longos: Set<String> = ["LMsk", "Lr16", "Lr32", "Layr", "Mt16", "Mt32", "Mtrn", "Alph", "FMsk", "lnk2", "FEid", "FXid", "PxSD", "lnkE", "lnkD", "lnk3"]
+            var r: [String] = []
+            while i + 12 <= fim {
+                guard let sig = texto(b, i, 4, .isoLatin1), sig == "8BIM" || sig == "8B64", let k = texto(b, i + 4, 4, .isoLatin1) else {
+                    i += 1; continue   // sobra de alinhamento entre os blocos
+                }
+                let longo = sig == "8B64" || (grande && longos.contains(k))
+                guard let n = longo ? u64(b, i + 8) : u32(b, i + 8) else { break }
+                let ini = i + (longo ? 16 : 12), f = ini + n
+                guard f <= b.count else { break }
+                if k == "lnkE" { r += vinculados(b, ini, f) }
+                i = f
+            }
+            return r
+        }
+    }
+    private static func vinculados(_ b: UnsafeRawBufferPointer, _ ini: Int, _ fim: Int) -> [String] {
+        var i = ini, r: [String] = []
+        while i + 12 <= fim, let n = u64(b, i), n > 0, i + 8 + n <= fim {
+            let f = i + 8 + n
+            for campo in ["fullPathTEXT", "originalPathTEXT"] {
+                guard let k = achar(campo, b, de: i, ate: f), let c = u32(b, k + campo.utf8.count), c > 0, k + campo.utf8.count + 4 + c * 2 <= f,
+                      let s = texto(b, k + campo.utf8.count + 4, c * 2, .utf16BigEndian), limpar(s) != nil else { continue }
+                r.append(s); break
+            }
+            i = f + (4 - n % 4) % 4
+        }
+        return r
+    }
+
+    // MARK: - Illustrator e InDesign
+
+    /// A lista de links do XMP (xmpMM:Manifest). Os incorporados não entram nela.
+    private static func xmp(_ d: Data) -> [String] {
+        let trecho: String? = d.withUnsafeBytes { b in
+            var ultimo: (Int, Int)?, i = 0   // o InDesign guarda versões antigas do XMP: vale a última
+            while let a = achar("<xmpMM:Manifest>", b, de: i), let f = achar("</xmpMM:Manifest>", b, de: a) { ultimo = (a, f); i = f }
+            guard let (a, f) = ultimo else { return nil }
+            return String(decoding: b[a..<f], as: UTF8.self)
+        }
+        guard let t = trecho else { return [] }
+        return capturar("stRef:(?:filePath|lastURL)(?:=\"([^\"]*)\"|>([^<]*)<)", t).map(semEntidades)
+    }
+    private static func documentFiles(_ d: Data) -> [String] {
+        d.withUnsafeBytes { b in
+            guard let a = achar("%%DocumentFiles:", b) else { return [] }
+            var r: [String] = [], i = a + 16
+            while i < b.count {
+                var f = i
+                while f < b.count, b[f] != 13, b[f] != 10 { f += 1 }
+                if let s = texto(b, i, f - i) ?? texto(b, i, f - i, .isoLatin1) { r.append(s) }
+                while f < b.count, b[f] == 13 || b[f] == 10 { f += 1 }
+                guard texto(b, f, 3, .isoLatin1) == "%%+" else { break }
+                i = f + 3
+            }
+            return r
+        }
+    }
+
+    // MARK: - After Effects, Premiere e Cinema 4D
+
+    private static func aep(_ d: Data) -> [String]? {
+        d.withUnsafeBytes { b -> [String]? in
+            guard texto(b, 0, 4, .isoLatin1) == "RIFX" else { return nil }
+            var r: [String] = [], i = 0
+            while let k = achar("alas", b, de: i) {
+                i = k + 4
+                guard let n = u32(b, k + 4), n > 2, n < 65536, k + 8 + n <= b.count, b[k + 8] == 123 else { continue }   // 123 = {
+                var f = k + 8 + n
+                while f > k + 8, b[f - 1] == 0 { f -= 1 }
+                if let j = try? JSONSerialization.jsonObject(with: Data(b[(k + 8)..<f])) as? [String: Any], let p = j["fullpath"] as? String { r.append(p) }
+                i = k + 8 + n
+            }
+            return r
+        }
+    }
+
+    /// Projeto do Premiere = XML compactado com gzip.
+    private static func premiere(_ path: String) -> [String]? {
+        let p = Process(), saida = Pipe()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/gunzip")
+        p.arguments = ["-c"]
+        guard let f = FileHandle(forReadingAtPath: path) else { return nil }
+        p.standardInput = f; p.standardOutput = saida; p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return nil }
+        let d = saida.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        guard p.terminationStatus == 0 else { return nil }
+        return capturar("<(?:ActualMediaFilePath|FilePath)>([^<]*)<", String(decoding: d, as: UTF8.self)).map(semEntidades)
+    }
+
+    /// Textos do C4D: tipo (0x82 texto, 0x83 arquivo), tamanho em bytes e UTF-16. Nome solto fica na pasta do projeto ou em tex.
+    private static let midias: Set<String> = ["png", "jpg", "jpeg", "tif", "tiff", "exr", "hdr", "psd", "psb", "tga", "bmp", "mp4", "mov", "abc", "fbx", "obj", "c4d", "vdb", "ai", "svg", "wav", "aif", "mp3"]
+    private static func c4d(_ d: Data, pasta: String) -> [String]? {
+        d.withUnsafeBytes { b -> [String]? in
+            guard achar("C4D", b, de: 0, ate: min(b.count, 16)) != nil else { return nil }
+            var r: [String] = [], i = 0
+            while i + 5 < b.count {
+                guard b[i] == 0x82 || b[i] == 0x83, b[i + 1] == 0, b[i + 2] == 0, let n = u32(b, i + 1), n >= 10, n <= 4096, n % 2 == 0, i + 5 + n <= b.count,
+                      let s = texto(b, i + 5, n, .utf16BigEndian), midias.contains(ext(s)), !s.contains("://") else { i += 1; continue }
+                i += 5 + n
+                if s.hasPrefix("/") { r.append(s); continue }
+                let nome = s.replacingOccurrences(of: "\\", with: "/")
+                let opcoes = ["\(pasta)/tex/\(nome)", "\(pasta)/\(nome)"]
+                r.append(opcoes.first { FileManager.default.fileExists(atPath: $0) } ?? opcoes[0])
+            }
+            return r
+        }
+    }
+
+    // MARK: - Texto
+
+    private static func capturar(_ padrao: String, _ t: String) -> [String] {
+        guard let re = try? NSRegularExpression(pattern: padrao) else { return [] }
+        let ns = t as NSString
+        return re.matches(in: t, range: NSRange(location: 0, length: ns.length)).compactMap { m in
+            (1..<m.numberOfRanges).map { m.range(at: $0) }.first { $0.location != NSNotFound }.map { ns.substring(with: $0) }
+        }
+    }
+    private static func semEntidades(_ s: String) -> String {
+        [("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&apos;", "'"), ("&#39;", "'"), ("&amp;", "&")].reduce(s) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+    }
+}
