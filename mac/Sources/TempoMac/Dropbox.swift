@@ -11,7 +11,7 @@ enum Dropbox {
     private static let app = "t5alhf8yan1ycai"
     private static let servico = "com.tulio.tempomac.dropbox"
     private static let trava = NSRecursiveLock()
-    private static var acesso = "", venceEm = Date.distantPast, guardado: String?, raizNaNuvem = "", motivo = ""
+    private static var acesso = "", venceEm = Date.distantPast, guardado: String?, raizNaNuvem = "", motivo = "", ultimaFalha = ""
 
     // MARK: - Ligar
 
@@ -53,7 +53,8 @@ enum Dropbox {
         guard UserDefaults.standard.bool(forKey: "dropboxLigado") else { return ["ligado": false] }
         guard let c = conta() else { return ["ligado": true, "erro": explicar()] }
         instalar()
-        return ["ligado": true, "nome": c.nome, "pasta": pastaNoMac() ?? ""]
+        trava.lock(); let f = ultimaFalha; trava.unlock()
+        return ["ligado": true, "nome": c.nome, "pasta": pastaNoMac() ?? "", "falha": f]
     }
     /// O que o Dropbox respondeu de errado na última conversa, em português quando dá.
     private static func explicar() -> String {
@@ -79,15 +80,19 @@ enum Dropbox {
         q.timeoutInterval = 120
         var rev: String?
         let fim = DispatchSemaphore(value: 0)
-        let tarefa = URLSession.shared.downloadTask(with: q) { u, r, _ in
+        var falha = ""
+        let tarefa = URLSession.shared.downloadTask(with: q) { u, r, e in
             defer { fim.signal() }
+            let c = (r as? HTTPURLResponse)?.statusCode ?? 0
+            falha = c == 200 ? "o conteúdo baixado não conferiu" : "\(c) " + (e?.localizedDescription ?? String(u.flatMap { try? String(contentsOf: $0, encoding: .utf8) }?.prefix(300) ?? ""))
             guard let u = u, let h = r as? HTTPURLResponse, h.statusCode == 200, let x = h.value(forHTTPHeaderField: "Dropbox-API-Result"),
                   let j = (try? JSONSerialization.jsonObject(with: Data(x.utf8))) as? [String: Any], let hash = j["content_hash"] as? String, digital(u.path) == hash,
                   (try? FileManager.default.moveItem(at: u, to: URL(fileURLWithPath: para))) != nil else { return }
             rev = j["rev"] as? String
         }
         tarefa.resume()
-        if fim.wait(timeout: .now() + 1800) != .success { tarefa.cancel(); return nil }
+        if fim.wait(timeout: .now() + 1800) != .success { tarefa.cancel(); falha = "sem resposta" }
+        if rev == nil { NSLog("Tempo: Dropbox não baixou: %@", falha); trava.lock(); ultimaFalha = falha; trava.unlock() }
         return rev
     }
     /// Cópia dentro da nuvem, sem baixar. Nunca escreve por cima.
@@ -119,7 +124,11 @@ enum Dropbox {
     /// Pasta do Dropbox neste Mac (o próprio Dropbox grava em ~/.dropbox/info.json).
     private static func pastaNoMac() -> String? {
         guard let d = FileManager.default.contents(atPath: NSHomeDirectory() + "/.dropbox/info.json"), let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: [String: Any]] else { return nil }
-        return (j["business"] ?? j["personal"])?["path"] as? String
+        guard let c = j["business"] ?? j["personal"], let p = c["path"] as? String else { return nil }
+        // conta de equipe: "path" é a pasta da pessoa (~/BAQUER Dropbox/Tulio Couceiro) e a nuvem conta a partir da pasta da equipe, uma acima
+        if let r = c["root_path"] as? String { return r }
+        let acima = (p as NSString).deletingLastPathComponent
+        return j["business"] != nil && acima != NSHomeDirectory() && acima.hasPrefix(NSHomeDirectory() + "/") ? acima : p
     }
     private static func naNuvem(_ path: String) -> String? {
         guard let b = pastaNoMac() else { return nil }
