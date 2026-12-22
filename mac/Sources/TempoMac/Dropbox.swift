@@ -20,7 +20,8 @@ enum Dropbox {
         var b = [UInt8](repeating: 0, count: 48); _ = SecRandomCopyBytes(kSecRandomDefault, b.count, &b)
         verificador = url64(Data(b))
         var c = URLComponents(string: "https://www.dropbox.com/oauth2/authorize")!
-        c.queryItems = [("client_id", app), ("response_type", "code"), ("token_access_type", "offline"), ("code_challenge_method", "S256"),
+        c.queryItems = [("client_id", app), ("response_type", "code"), ("token_access_type", "offline"),
+                        ("scope", "account_info.read files.metadata.read files.content.read files.content.write"),   // só a conta do Tulio, nunca a equipe inteira ("code_challenge_method", "S256"),
                         ("code_challenge", url64(Data(SHA256.hash(data: Data(verificador.utf8)))))].map { URLQueryItem(name: $0.0, value: $0.1) }
         NSWorkspace.shared.open(c.url!)
     }
@@ -49,6 +50,7 @@ enum Dropbox {
     private static func explicar() -> String {
         trava.lock(); let m = motivo; trava.unlock()
         if m.contains("account_info.read") { return "Falta uma permissão no app do Dropbox: em Permissions, marque account_info.read, clique em Submit e conecte de novo." }
+        if m.contains("Dropbox Business team") { return "O acesso saiu para a equipe inteira. No app do Dropbox, em Permissions, desmarque tudo em Team Scopes e clique em Submit. Depois desconecte e conecte de novo aqui." }
         if m.contains("missing_scope") || m.contains("required scope") { return "Falta uma permissão no app do Dropbox. " + m }
         return m.isEmpty ? "O Dropbox não respondeu. Se continuar, conecte de novo." : "O Dropbox recusou: " + m
     }
