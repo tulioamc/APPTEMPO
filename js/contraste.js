@@ -2,7 +2,9 @@
    Rede de segurança: confere cada botão visível e, se o texto não aparece contra o fundo, troca a cor do texto na hora
    (preto sobre fundo claro, branco sobre fundo escuro). Os estilos do app continuam valendo; isto só entra quando algum falha. */
 (function () {
-  const rgba = (s) => { const m = String(s || '').match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+  const rgba = (s) => { const k = String(s || '').match(/^color\(srgb ([^)]+)\)/);   // V3.05.44: color-mix() vem neste formato; sem ler, o botão preto com o mouse em cima ganhava texto preto
+    if (k) { const p = k[1].split(/[ /]+/).filter(Boolean).map(Number); return { r: p[0] * 255, g: p[1] * 255, b: p[2] * 255, a: p.length > 3 ? p[3] : 1 }; }
+    const m = String(s || '').match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
   const lum = (c) => { const f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c.r) + .7152 * f(c.g) + .0722 * f(c.b); };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
   function fundo(el) {

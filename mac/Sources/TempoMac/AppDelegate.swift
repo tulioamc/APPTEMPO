@@ -371,6 +371,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     }
 
     /// Modo foco: o site manda até quando (ou nada para desligar) e as listas de apps e sites de distração.
+    // MARK: - Limpeza da Downloads (js/downloads-limpeza.js)
+
+    private var downloadsOcupado = false
+
+    /// acao: "varrer" (confere e, com "limpar", manda para a Lixeira o que já foi mostrado) ou "mostrar" (Finder).
+    private func handleDownloads(_ d: [String: Any]) {
+        switch d["acao"] as? String {
+        case "varrer":
+            guard !downloadsOcupado else { return }
+            downloadsOcupado = true
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                let r = DownloadsLimpeza.responder(d)
+                DispatchQueue.main.async {
+                    guard let self = self else { return }
+                    self.downloadsOcupado = false
+                    guard let json = self.jsonString(r) else { return }
+                    self.web.evaluateJavaScript("window.TempoBridge && window.TempoBridge.downloadsVarridos && window.TempoBridge.downloadsVarridos(\(json)); true", completionHandler: nil)
+                }
+            }
+        case "mostrar":
+            guard let p = d["path"] as? String, FileManager.default.fileExists(atPath: p) else { showNotice("Tempo", "Esse arquivo não está mais na Downloads."); return }
+            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)])
+        default: break
+        }
+    }
+
     private func handleFoco(_ d: [String: Any]) {
         var ate: Date?
         if let s = d["ate"] as? String {
@@ -473,6 +499,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         case "pdfRenomear": handlePDFRenomear(d); return
         case "foco": handleFoco(d); return
         case "jobPasta": handleJobPasta(d); return
+        case "downloads": handleDownloads(d); return
         case "focoRevogar": foco.revogar(); return
         case "salvar": salvar.pasta = d["pasta"] as? String; return   // pasta do projeto atual, para o Salvar como
         case "nfReler": notas.reler(); return
@@ -669,7 +696,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         // avisa o site que o aviso de salvar é feito aqui no Mac (o site deixa de fazer o dele, que só via o registro depois)
-        web.evaluateJavaScript("window.TempoMacSalvar = true; window.TempoMacJobPasta = true; window.TempoMacJobFrentes = true; true", completionHandler: nil)
+        web.evaluateJavaScript("window.TempoMacSalvar = true; window.TempoMacJobPasta = true; window.TempoMacJobFrentes = true; window.TempoMacDownloads = true; true", completionHandler: nil)
         flush()
     }
 
