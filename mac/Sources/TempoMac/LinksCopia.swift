@@ -57,6 +57,7 @@ struct LinksCopia {
                 let (l, por) = usos[k]!
                 let i = itens.firstIndex { $0.frente == f && Self.chave($0.origem) == Self.chave(l.path) && $0.serie == l.serie } ?? { itens.append(Item(origem: l.path, frente: f, serie: l.serie)); return itens.count - 1 }()
                 itens[i].usadoPor = por
+                itens[i].serie = l.serie   // a lista de quadros pode ter mudado
                 tratar(i, l.estado, &r)
             }
         }

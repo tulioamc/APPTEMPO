@@ -8,7 +8,20 @@ enum LinksDoJob {
     /// A pasta pode ser a Downloads inteira: só os quadros da série são o link, nunca o resto da pasta.
     struct Serie: Codable, Hashable {
         let inicio: String, fim: String
+        var nomes: [String]? = nil   // numeração com falhas: o After guarda o nome de cada quadro, e valem só esses
+        static func == (a: Serie, b: Serie) -> Bool { a.inicio == b.inicio && a.fim == b.fim }   // quadro a mais ou a menos não vira outra série
+        func hash(into h: inout Hasher) { h.combine(inicio); h.combine(fim) }
+        /// Série a partir da lista de quadros. nil se a lista estiver vazia.
+        init?(lista: [String]) {
+            guard let n = lista.first else { return nil }
+            let e = (n as NSString).pathExtension
+            var base = Substring((n as NSString).deletingPathExtension)
+            while let c = base.last, ("0"..."9").contains(c) { base = base.dropLast() }
+            self.init(inicio: String(base), fim: e.isEmpty ? "" : "." + e, nomes: lista.map(LinksDoJob.chave))
+        }
+        init(inicio: String, fim: String, nomes: [String]? = nil) { self.inicio = inicio; self.fim = fim; self.nomes = nomes }
         func tem(_ nome: String) -> Bool {
+            if let l = nomes { return l.contains(LinksDoJob.chave(nome)) }
             let n = nome.precomposedStringWithCanonicalMapping.lowercased(), a = inicio.precomposedStringWithCanonicalMapping.lowercased(), z = fim.precomposedStringWithCanonicalMapping.lowercased()
             guard n.count > a.count + z.count, n.hasPrefix(a), n.hasSuffix(z) else { return false }
             return n.dropFirst(a.count).dropLast(z.count).allSatisfy { ("0"..."9").contains($0) }
@@ -51,7 +64,7 @@ enum LinksDoJob {
     }
 
     private static func ext(_ p: String) -> String { (p as NSString).pathExtension.lowercased() }
-    private static func chave(_ p: String) -> String { p.precomposedStringWithCanonicalMapping.lowercased() }
+    fileprivate static func chave(_ p: String) -> String { p.precomposedStringWithCanonicalMapping.lowercased() }
 
     // MARK: - Um arquivo
 
@@ -208,28 +221,41 @@ enum LinksDoJob {
     private static func aep(_ d: Data) -> [(String, Serie?)]? {
         d.withUnsafeBytes { b -> [(String, Serie?)]? in
             guard texto(b, 0, 4, .isoLatin1) == "RIFX" else { return nil }
-            var r: [(String, Serie?)] = [], i = 0
-            while let k = achar("alas", b, de: i) {
-                i = k + 4
-                guard let n = u32(b, k + 4), n > 2, n < 65536, k + 8 + n <= b.count, b[k + 8] == 123 else { continue }   // 123 = {
-                var f = k + 8 + n
-                while f > k + 8, b[f - 1] == 0 { f -= 1 }
-                if let j = try? JSONSerialization.jsonObject(with: Data(b[(k + 8)..<f])) as? [String: Any], let p = j["fullpath"] as? String {
-                    // logo depois do caminho vêm dois textos: começo e fim do nome dos quadros (vazios quando não é sequência)
-                    var serie: Serie?
-                    if j["target_is_folder"] as? Bool == true, let (ini, q) = utf8(b, k + 8 + n + n % 2), let (fim, _) = utf8(b, q), !fim.isEmpty { serie = Serie(inicio: ini, fim: fim) }
-                    r.append((p, serie))
+            // Árvore de blocos: "LIST", tamanho, tipo e os blocos de dentro. Cada arquivo importado é um "Pin ".
+            // A fila de render também guarda caminhos (em "LOm "): é a pasta de saída, não um link.
+            var r: [(String, Serie?)] = []
+            func filhos(_ ini: Int, _ fim: Int, _ ver: (_ nome: String, _ ini: Int, _ fim: Int, _ lista: Bool) -> Void) {
+                var i = ini
+                while i + 8 <= fim, let nome = texto(b, i, 4, .isoLatin1), let n = u32(b, i + 4), i + 8 + n <= fim {
+                    if nome == "LIST", n >= 4, let tipo = texto(b, i + 8, 4, .isoLatin1) { ver(tipo, i + 12, i + 8 + n, true) } else { ver(nome, i + 8, i + 8 + n, false) }
+                    i += 8 + n + n % 2
                 }
-                i = k + 8 + n
             }
+            func importado(_ ini: Int, _ fim: Int) {
+                var caminho: String?, pasta = false, textos: [String] = [], quadros: [String] = []
+                filhos(ini, fim) { nome, a, z, lista in
+                    if nome == "Als2", lista {
+                        filhos(a, z) { n, x, y, _ in
+                            guard n == "alas", let t = texto(b, x, y - x)?.trimmingCharacters(in: CharacterSet(charactersIn: "\0")),
+                                  let j = try? JSONSerialization.jsonObject(with: Data(t.utf8)) as? [String: Any] else { return }
+                            caminho = j["fullpath"] as? String; pasta = j["target_is_folder"] as? Bool ?? false
+                        }
+                    } else if caminho != nil, nome == "Utf8", textos.count < 2 { textos.append(texto(b, a, z - a) ?? "") }
+                    else if nome == "StVc", lista { filhos(a, z) { n, x, y, _ in if n == "Utf8", let t = texto(b, x, y - x) { quadros.append(t) } } }
+                }
+                guard let c = caminho else { return }
+                // sequência: a lista dos quadros, ou só o começo e o fim do nome quando a numeração não tem falhas
+                r.append((c, !pasta ? nil : Serie(lista: quadros) ?? (textos.count == 2 && !textos[1].isEmpty ? Serie(inicio: textos[0], fim: textos[1]) : nil)))
+            }
+            func descer(_ ini: Int, _ fim: Int, _ nivel: Int) {
+                filhos(ini, fim) { nome, a, z, lista in
+                    guard lista, nome != "btdk", nivel < 200 else { return }   // btdk = texto, não segue a árvore
+                    if nome == "Pin " { importado(a, z) } else { descer(a, z, nivel + 1) }
+                }
+            }
+            descer(12, min(b.count, 8 + (u32(b, 4) ?? 0)), 0)
             return r
         }
-    }
-
-    /// Bloco Utf8 do AEP que começa em i: o texto e onde começa o bloco seguinte.
-    private static func utf8(_ b: UnsafeRawBufferPointer, _ i: Int) -> (String, Int)? {
-        guard texto(b, i, 4, .isoLatin1) == "Utf8", let n = u32(b, i + 4), n < 4096, let s = texto(b, i + 8, n) else { return nil }
-        return (s, i + 8 + n + n % 2)
     }
 
     /// Projeto do Premiere = XML compactado com gzip.
