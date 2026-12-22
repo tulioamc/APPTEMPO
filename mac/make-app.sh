@@ -23,7 +23,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleVersion</key><string>1</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSAppleEventsUsageDescription</key><string>O Tempo cria lembretes no app Lembretes e mostra avisos.</string>
+<key>NSAppleEventsUsageDescription</key><string>O Tempo cria lembretes no app Lembretes, mostra avisos e troca links no Photoshop, Illustrator e After.</string>
 <key>NSDownloadsFolderUsageDescription</key><string>O Tempo confere o que está parado na Downloads há mais de 45 dias e avisa antes de mandar para a Lixeira.</string>
 <key>NSCalendarsUsageDescription</key><string>O Tempo mostra os compromissos do Calendário no planejamento.</string>
 <key>NSCalendarsFullAccessUsageDescription</key><string>O Tempo mostra os compromissos do Calendário no planejamento.</string>

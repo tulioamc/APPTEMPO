@@ -397,6 +397,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         }
     }
 
+    // MARK: - Troca de links (js/links-troca.js)
+
+    private var linksOcupado = false
+    private func handleLinks(_ d: [String: Any]) {
+        switch d["acao"] as? String {
+        case "testar":
+            guard !linksOcupado else { return }
+            let painel = NSOpenPanel()
+            painel.canChooseFiles = true; painel.canChooseDirectories = false; painel.allowsMultipleSelection = false
+            painel.prompt = "Testar"
+            painel.message = "Escolha um arquivo do Photoshop, Illustrator ou After. Ele só é copiado."
+            painel.beginSheetModal(for: window) { [weak self] resp in
+                guard resp == .OK, let url = painel.url, let self = self, !self.linksOcupado else { return }
+                self.linksOcupado = true
+                self.web.evaluateJavaScript("window.TempoBridge && window.TempoBridge.linksTestando && window.TempoBridge.linksTestando(); true", completionHandler: nil)
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let r = LinksTrocaMac.testar(url.path)
+                    DispatchQueue.main.async {
+                        self.linksOcupado = false
+                        guard let json = self.jsonString(r) else { return }
+                        self.web.evaluateJavaScript("window.TempoBridge && window.TempoBridge.linksTestado && window.TempoBridge.linksTestado(\(json)); true", completionHandler: nil)
+                    }
+                }
+            }
+        case "mostrar":
+            guard let p = d["path"] as? String, FileManager.default.fileExists(atPath: p) else { return }
+            NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: p)])
+        default: break
+        }
+    }
+
     private func handleFoco(_ d: [String: Any]) {
         var ate: Date?
         if let s = d["ate"] as? String {
@@ -500,6 +531,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         case "foco": handleFoco(d); return
         case "jobPasta": handleJobPasta(d); return
         case "downloads": handleDownloads(d); return
+        case "links": handleLinks(d); return
         case "focoRevogar": foco.revogar(); return
         case "salvar": salvar.pasta = d["pasta"] as? String; return   // pasta do projeto atual, para o Salvar como
         case "nfReler": notas.reler(); return
@@ -696,7 +728,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         // avisa o site que o aviso de salvar é feito aqui no Mac (o site deixa de fazer o dele, que só via o registro depois)
-        web.evaluateJavaScript("window.TempoMacSalvar = true; window.TempoMacJobPasta = true; window.TempoMacJobFrentes = true; window.TempoMacDownloads = true; true", completionHandler: nil)
+        web.evaluateJavaScript("window.TempoMacSalvar = true; window.TempoMacJobPasta = true; window.TempoMacJobFrentes = true; window.TempoMacDownloads = true; window.TempoMacLinks = true; true", completionHandler: nil)
         flush()
     }
 
