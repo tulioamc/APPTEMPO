@@ -54,9 +54,10 @@ enum LinksDoJob {
     /// Links de um arquivo que está no Mac ou, com o Dropbox ligado, só na nuvem: aí lê uma cópia temporária, uma vez por versão.
     static func ler(_ path: String) -> [(path: String, serie: Serie?)]? {
         if estado(path) == .ok { return detalhes(em: path) }
-        guard Nuvem.remota(path), Nuvem.valeLer(path, tamanhoNoDropbox(path) ?? 0), ext(path) != "c4d", let versao = atributoDoDropbox(path)?.map({ String(format: "%02x", $0) }).joined() else { return nil }   // o C4D liga pelo nome, a partir da pasta dele
+        guard Nuvem.remota(path), ext(path) != "c4d", let versao = atributoDoDropbox(path)?.map({ String(format: "%02x", $0) }).joined() else { return nil }   // o C4D liga pelo nome, a partir da pasta dele
         var guardados = (try? Data(contentsOf: URL(fileURLWithPath: daNuvem))).flatMap { try? JSONDecoder().decode([String: DaNuvem].self, from: $0) } ?? [:]
         if let g = guardados[path], g.versao == versao { return g.links.map { ($0.path, $0.serie) } }
+        guard let tam = Nuvem.tamanho(path), Nuvem.valeLer(path, tam) else { return nil }
         let t = Nuvem.temporaria(), x = t + "/" + (path as NSString).lastPathComponent
         defer { try? FileManager.default.removeItem(atPath: t) }
         guard Nuvem.baixarDoDropbox(path, para: x) != nil, let l = detalhes(em: x) else { return nil }
@@ -77,15 +78,12 @@ enum LinksDoJob {
         }
         if (st.st_mode & S_IFMT) == S_IFDIR { return .pasta }
         // ler um arquivo que só está na nuvem faria o Mac baixar: fica para quando ele for baixado
-        return (st.st_size > 0 && st.st_blocks == 0) || (st.st_size == 0 && tamanhoNoDropbox(path) != nil) ? .nuvem : .ok
+        return (st.st_size > 0 && st.st_blocks == 0) || (st.st_size == 0 && soNoDropbox(path)) ? .nuvem : .ok
     }
 
-    /// Dropbox em ~/… Dropbox (sem ser em CloudStorage): o arquivo "somente online" fica no Mac com 0 bytes e este atributo, que
-    /// traz o tamanho de verdade. Ler devolve vazio, sem erro e sem baixar. nil = não é um desses.
-    static func tamanhoNoDropbox(_ path: String) -> Int? {
-        guard let b = atributoDoDropbox(path) else { return nil }
-        return b.count < 12 ? 0 : (0..<8).reduce(0) { $0 | Int(b[4 + $1] & ($1 == 7 ? 0x7f : 0xff)) << (8 * $1) }
-    }
+    /// Dropbox em ~/… Dropbox (sem ser em CloudStorage): o arquivo "somente online" fica no Mac com 0 bytes e este atributo. Ler
+    /// devolve vazio, sem erro e sem baixar. O atributo NÃO traz o tamanho (o número dentro dele é o da conta): quem sabe é Nuvem.tamanho.
+    static func soNoDropbox(_ path: String) -> Bool { atributoDoDropbox(path) != nil }
     private static func atributoDoDropbox(_ path: String) -> [UInt8]? {
         var b = [UInt8](repeating: 0, count: 256)
         #if os(macOS)

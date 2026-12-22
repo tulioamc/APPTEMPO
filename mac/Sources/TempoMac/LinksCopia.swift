@@ -249,8 +249,14 @@ struct LinksCopia {
         return r.sorted { $0.0 < $1.0 }
     }
     static func tamanho(_ p: String, _ s: LinksDoJob.Serie? = nil) -> Int? {
-        if let c = conteudo(p, s) { return c.reduce(0) { $0 + ($1.1 == 0 ? LinksDoJob.tamanhoNoDropbox(p + "/" + $1.0) ?? 0 : $1.1) } }
-        if let t = LinksDoJob.tamanhoNoDropbox(p) { return t }
+        if let c = conteudo(p, s) {
+            // quadros "somente online": pergunta à nuvem o tamanho de até 8, espalhados, e estima o resto pela média
+            let longe = c.filter { $0.1 == 0 && LinksDoJob.soNoDropbox(p + "/" + $0.0) }, passo = max(1, longe.count / 8)
+            let vistos = stride(from: 0, to: longe.count, by: passo).map { Nuvem.tamanho(p + "/" + longe[$0].0) }
+            if vistos.contains(where: { $0 == nil }) { return nil }
+            return c.reduce(0) { $0 + $1.1 } + (vistos.isEmpty ? 0 : vistos.reduce(0) { $0 + ($1 ?? 0) } / vistos.count * longe.count)
+        }
+        if LinksDoJob.soNoDropbox(p), LinksDoJob.estado(p) == .nuvem { return Nuvem.tamanho(p) }
         return ((try? FileManager.default.attributesOfItem(atPath: p))?[.size] as? NSNumber)?.intValue
     }
     /// Tamanho e data: conferência rápida, para só calcular a impressão digital quando algo parece ter mudado.

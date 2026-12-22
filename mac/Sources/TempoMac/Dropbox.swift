@@ -67,11 +67,15 @@ enum Dropbox {
     /// Liga ou desliga o caminho pela nuvem no resto do app.
     static func instalar() {
         guard UserDefaults.standard.bool(forKey: "dropboxLigado") else { Nuvem.remoto = nil; return }
-        Nuvem.remoto = Nuvem.Remoto(baixar: baixar, guardar: copiar, enviar: enviar)
+        Nuvem.remoto = Nuvem.Remoto(tamanho: tamanho, baixar: baixar, guardar: copiar, enviar: enviar)
     }
 
     // MARK: - Arquivos
 
+    private static func tamanho(_ path: String) -> Int? {
+        guard let p = naNuvem(path) else { return nil }
+        return (chamar("files/get_metadata", ["path": p])?["size"] as? NSNumber)?.intValue
+    }
     /// Baixa para um arquivo temporário e confere o conteúdo. Devolve a versão (rev) que baixou.
     private static func baixar(_ path: String, _ para: String) -> String? {
         guard let p = naNuvem(path), let t = token(), let arg = json(["path": p]) else { return nil }

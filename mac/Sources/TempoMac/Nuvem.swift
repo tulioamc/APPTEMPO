@@ -16,6 +16,7 @@ enum Nuvem {
 
     /// Dropbox ligado (Dropbox.swift): fala direto com a nuvem. nil = não está ligado, e o "somente online" espera.
     struct Remoto {
+        var tamanho: (_ path: String) -> Int?                        // o Mac não sabe: só a nuvem
         var baixar: (_ path: String, _ para: String) -> String?      // devolve a versão que baixou
         var guardar: (_ de: String, _ para: String) -> Bool          // cópia dentro da nuvem
         var enviar: (_ local: String, _ path: String, _ versao: String) -> Bool   // por cima, só se a versão ainda for aquela
@@ -23,7 +24,9 @@ enum Nuvem {
     static var remoto: Remoto?
 
     /// "Somente online" do Dropbox que o Tempo alcança pela nuvem.
-    static func remota(_ path: String) -> Bool { remoto != nil && LinksDoJob.estado(path) == .nuvem && LinksDoJob.tamanhoNoDropbox(path) != nil }
+    static func remota(_ path: String) -> Bool { remoto != nil && LinksDoJob.estado(path) == .nuvem && LinksDoJob.soNoDropbox(path) }
+    /// Tamanho de verdade de um "somente online" do Dropbox. nil = a nuvem não respondeu.
+    static func tamanho(_ path: String) -> Int? { remota(path) ? remoto?.tamanho(path) : nil }
     private static func cabe(_ tam: Int, _ path: String) -> Bool {
         let livre = ((try? FileManager.default.attributesOfFileSystem(forPath: path))?[.systemFreeSize] as? NSNumber)?.intValue ?? 0
         return tam <= resta() && livre > tam + sobraNoDisco
@@ -33,7 +36,7 @@ enum Nuvem {
     /// Baixa uma cópia temporária do Dropbox. O arquivo no Mac continua "somente online".
     static func baixarDoDropbox(_ path: String, para: String) -> String? {
         fila.lock(); defer { fila.unlock() }
-        guard remota(path), let r = remoto, let tam = LinksDoJob.tamanhoNoDropbox(path), cabe(tam, path), let v = r.baixar(path, para) else { return nil }
+        guard remota(path), let r = remoto, let tam = r.tamanho(path), cabe(tam, path), let v = r.baixar(path, para) else { return nil }
         somar(tam)
         return v
     }
@@ -57,7 +60,7 @@ enum Nuvem {
 
     /// Só na nuvem e o sistema baixa quando alguém lê (Google Drive, iCloud, Dropbox em CloudStorage). O Dropbox antigo, em ~/… Dropbox,
     /// só baixa pelo Finder ou pela conta ligada (remota).
-    static func baixavel(_ path: String) -> Bool { LinksDoJob.estado(path) == .nuvem && LinksDoJob.tamanhoNoDropbox(path) == nil }
+    static func baixavel(_ path: String) -> Bool { LinksDoJob.estado(path) == .nuvem && !LinksDoJob.soNoDropbox(path) }
 
     /// Ler um byte faz a nuvem trazer o arquivo inteiro. false = passou do limite, disco cheio ou sem internet.
     static func trazer(_ path: String) -> Bool {
