@@ -275,6 +275,7 @@ function pdOverview(p, areaHtml = '') {
     <div class="pd-ov-l"><span class="k" data-tip="Muda também as tarefas que herdam o status">Status</span><div>${comboBtn('work', p.status_id, 'proj-status', p.id, { ent: { project: p } })}</div></div>
     <div class="pd-ov-l"><span class="k">Pagamento</span><div>${comboBtn('payment', p.payment_status_id, 'proj-pay', p.id)}</div></div>
     <div class="pd-ov-l"><span class="k" data-tip="As tarefas herdam; mudar uma tarefa não muda o projeto">Tipo de trabalho</span><div>${comboBtn('wt', p.work_type_id, 'proj-wt', p.id)}</div></div>
+    ${typeof jobPastaLinhaHTML === 'function' ? jobPastaLinhaHTML(p) : ''}
     <div class="pd-ov-l"><span class="k">Prazo</span><div class="row" data-dias-wrap><input type="date" class="input sm" value="${p.deadline || ''}" data-pd="deadline" aria-label="Prazo">${p.deadline ? emDiasHTML(false) : ''}${pdPrazoTag(p)}</div></div>
     ${p.deadline_original && p.deadline_original !== p.deadline ? `<div class="pd-ov-l"><span class="k">Prazo original</span><div class="row"><input type="date" class="input sm" value="${p.deadline_original}" data-pd="orig" aria-label="Prazo original">${changes.length ? `<span class="tag pill">${changes.length} ${changes.length > 1 ? 'adiamentos' : 'adiamento'}</span>` : ''}</div></div>` : ''}
     ${p.sent_at ? `<div class="pd-ov-l"><span class="k">Entrega</span><div class="row"><span>${fmtDateTime(p.sent_at)}</span>${del ? (del.late ? `<span class="tag c-red">${del.days} dia(s) de atraso</span>` : `<span class="tag c-green">no prazo</span>`) : ''}</div></div>` : ''}
@@ -624,6 +625,7 @@ function bindProjectDrawer(ly, id, st) {
       const editor = pdAreaEd(); if (!editor) return;
       pdAreaFormat(editor, pdAreaRange, b.dataset.format); pdAreaSync(); editor.dispatchEvent(new Event('input', { bubbles: true })); return;
     }
+    if (typeof jobPastaClique === 'function' && jobPastaClique(x, id)) return;
     if (x === 'track') { const pr = p(); const c = clientOf(pr); openStartModal({ agency_id: c?.agency_id || '__none', client_id: pr.client_id, project_id: pr.id }); }
     if (x === 'tk-stop') { ACTIONS['ts-stop'](); return; }
     if (x === 'track-task') { const t = db.get('tempo_tasks', bid); const pr = p(); const c = clientOf(pr); openStartModal({ agency_id: c?.agency_id || '__none', client_id: pr.client_id, project_id: pr.id, task_id: t.parent_id || t.id, sub_id: t.parent_id ? t.id : '' }); }

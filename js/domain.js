@@ -636,6 +636,7 @@ function startEntry(sel, startMs = null) {
   db.setSetting('lastSeen', Date.now());
   if (ini < now - 60e3) { const n = applyRetroPauses(e, ini, now); if (n) setTimeout(() => toast(`${n} pausa(s) desse período entraram pelo log (WhatsApp, parado…).`, { ms: 5000 }), 300); }
   if (typeof perguntarAjusteAoIniciar === 'function') setTimeout(() => perguntarAjusteAoIniciar(e.id), 400);
+  if (typeof jobPastaAoIniciar === 'function') setTimeout(() => jobPastaAoIniciar(e.id), 900);
   return e;
 }
 // troca: o tempo de agora até a volta vai para o projeto "to" (fica como "Trabalho em …", sem pausa)
