@@ -1,6 +1,6 @@
 /* Pasta do job (V3.05.41, etapa 1).
-   Ao começar um job no app do Mac, o Tempo pergunta qual é a pasta dele e guarda, no ajuste 'jobPastas',
-   { [projeto]: { path, ino, vol, volNome, estado, em } }. Quem acha a pasta é o Mac (JobPastas.swift): pelo número dela
+   Ao criar um projeto, o app do Mac pergunta onde fica a pasta dele, monta a estrutura e guarda, no ajuste 'jobPastas',
+   { [projeto]: { path, ino, vol, volNome, estado, em, frentes? } } (frentes: nomes das pastas, só nos projetos novos). Quem acha a pasta é o Mac (JobPastas.swift): pelo número dela
    no disco (ino + vol), que não muda quando a pasta é movida ou renomeada. O site só pergunta, guarda e mostra.
    estado: 'ok' · 'fora' (o HD dela está desligado) · 'lixeira' · 'sumiu'.
    Sem pasta: { sem: true } (não perguntar mais) ou { adiada: 'AAAA-MM-DD' } (perguntar de novo em outro dia). */
@@ -56,52 +56,71 @@ function jobPastaSugestao(p) {
   return s && !Object.entries(jobPastasTodas()).some(([id, x]) => id !== p.id && x.path === s) ? s : null;   // já é de outro job: não sugere
 }
 
-/* ---------- pergunta ao começar ---------- */
-function jobPastaPerguntar(e) {
-  if (!jobPastaMac() || !e || e.state === 'done' || !e.project_id) return null;
-  const p = db.get('tempo_projects', e.project_id);
-  if (!p || projContinuo(p)) return null;   // Contínuo (fee, reunião de pauta) não é job
+/* ---------- projeto novo: pergunta e monta a pasta (V3.05.43) ---------- */
+/* Regra do Tulio (22/12): vale só para projetos criados daqui para frente. Nos antigos o Tempo não pergunta, não cria
+   nem move nada; dá para ligar uma pasta à mão na Visão geral, e ela é só seguida.
+   Estrutura: _Saída (renders e previews; dentro, _arquivado) e uma pasta numerada por frente, com _links e _arquivado. */
+const JOB_NOVOS_DESDE = '2026-12-22T20:15:00.000Z';
+const jobPastaMonta = () => jobPastaMac() && !!window.TempoMacJobFrentes;   // app do Mac antigo não sabe montar a pasta
+const jobNovo = (p) => !!p && !p.imported_from && !!p.created_at && new Date(p.created_at) >= new Date(JOB_NOVOS_DESDE);
+function jobPastaPerguntar(p) {
+  if (!jobPastaMonta() || !jobNovo(p) || p.archived || projContinuo(p) || ['done', 'cancelled'].includes(statusCat(p.status_id))) return false;
   const x = jobPastasTodas()[p.id];
-  if (x && (x.path || x.sem || x.adiada === ymd(new Date()))) return null;
-  return p;
+  return !(x && (x.path || x.sem || x.adiada === ymd(new Date())));
+}
+/* Frentes sugeridas: as que o projeto já tem; vídeo e mascote têm as deles; o resto começa com o tipo de trabalho. */
+function jobFrentesSugeridas(p) {
+  const x = jobPastasTodas()[p.id]; if (x?.frentes?.length) return x.frentes.map(f => f.replace(/^\d+\.\s*/, ''));
+  if (/mascote/i.test(p.name)) return ['Ilustração', 'Animação'];
+  if (typeof isVideoProject === 'function' && isVideoProject(p)) return ['Roteiro', 'Concept', 'Storyboard', 'Animação'];
+  return [workTypes(true).find(w => w.id === p.work_type_id)?.name || 'Design'];
+}
+/* Texto do campo (uma frente por linha) → nomes limpos, sem número (o Mac numera) e sem repetir. */
+function jobFrentesLer(txt) {
+  const vistas = new Set();
+  return String(txt || '').split('\n').map(l => l.replace(/^\s*\d+\s*[.)-]\s*/, '').replace(/[/:\\]/g, '-').replace(/^[.\s]+/, '').trim().slice(0, 80)).filter(l => {
+    const k = l.normalize('NFC').toLowerCase(); if (!l || vistas.has(k)) return false; vistas.add(k); return true;
+  }).slice(0, 20);
+}
+/* Onde o seletor abre: ao lado da última pasta de job do mesmo cliente; sem ela, da última montada. */
+function jobPastaInicioNova(p) {
+  const l = Object.entries(jobPastasTodas()).filter(([id, x]) => id !== p.id && x.path).sort((a, b) => String(b[1].em || '').localeCompare(String(a[1].em || '')));
+  const x = (l.find(([id]) => db.get('tempo_projects', id)?.client_id === p.client_id) || l[0])?.[1];
+  return x ? x.path.split('/').slice(0, -1).join('/') : '';
 }
 const jobPastaPergunta = { aberta: false };
-async function jobPastaAoIniciar(entryId, tentativas = 40) {
-  const p = jobPastaPerguntar(db.get('tempo_time_entries', entryId));
-  if (!p || jobPastaPergunta.aberta) return;
-  // outra pergunta na tela (ex.: "Este tempo é ajuste?"): espera ela fechar; se demorar, pergunta no próximo começo
-  if (layers.some(l => l.box.classList.contains('modal'))) { if (tentativas > 0) setTimeout(() => jobPastaAoIniciar(entryId, tentativas - 1), 1500); return; }
+async function jobPastaMontar(p) {
+  if (jobPastaPergunta.aberta) return;
   jobPastaPergunta.aberta = true;
   try {
-    const sug = jobPastaSugestao(p);
-    const r = await confirmBox({
-      title: 'Qual é a pasta deste job?',
-      body: `<div class="stack jp-corpo"><b>${esc(p.name)}</b>${sug
-        ? `<div class="jp-sug"><span class="small muted">Parece ser esta, pelos arquivos que você já abriu:</span><b>${esc(jobPastaNome(sug))}</b><span class="small muted">${esc(jobPastaCurta(sug))}</span><button type="button" class="btn sm" data-x="outra" data-tip="Abre o seletor para escolher outra pasta">Escolher outra</button></div>`
-        : '<span>Escolha a pasta principal do job, a que tem 01_ABERTOS, 02_LINKS, 03_PREVIEW e 04_FINAL dentro.</span>'}<span class="small muted">Se você mover ou renomear a pasta depois, o Tempo continua achando.</span></div>`,
-      ok: sug ? 'Usar esta pasta' : 'Escolher pasta', no: 'Agora não',
+    const q = confirmBox({
+      title: 'Onde fica a pasta deste job?',
+      body: `<div class="stack jp-corpo"><b>${esc(p.name)}</b><div class="field"><label for="jp-frentes">Frentes do job, uma por linha</label><textarea id="jp-frentes" class="input" rows="4">${esc(jobFrentesSugeridas(p).join('\n'))}</textarea></div><span class="small muted">O Tempo cria a _Saída e uma pasta numerada para cada frente, com _links e _arquivado dentro. Se você mover ou renomear a pasta depois, ele continua achando.</span><div class="jp-sug"><span>Já criou a pasta? O Tempo só acrescenta o que faltar nela.</span><button type="button" class="btn sm" data-x="existente" data-tip="Escolhe a pasta do job que já existe. Nada do que está nela é movido nem apagado">Usar pasta que já existe</button></div></div>`,
+      ok: 'Criar pasta', no: 'Agora não',
       extra: [['sem', 'Não tem pasta', 'Não pergunta mais neste projeto. Dá para escolher depois, na Visão geral do projeto']]
     });
-    if (r === 'sem') jobPastaGrava(p.id, { sem: true });
-    else if (r === false) jobPastaGrava(p.id, { adiada: ymd(new Date()) });
-    else if (r === true && sug) jobPastaPost({ acao: 'usar', pid: p.id, path: sug });
-    else jobPastaEscolher(p.id);
+    const campo = $('#jp-frentes');
+    const r = await q;
+    if (r === 'sem') { if (!jobPastaDe(p.id)) jobPastaGrava(p.id, { sem: true }); return; }
+    if (r === false) { if (!jobPastaDe(p.id)) jobPastaGrava(p.id, { adiada: ymd(new Date()) }); return; }
+    const frentes = jobFrentesLer(campo?.value);
+    // cancelar o seletor do Mac vale como "agora não"; a resposta com a pasta escreve por cima
+    if (!jobPastaDe(p.id)) jobPastaGrava(p.id, { adiada: ymd(new Date()), frentes });
+    jobPastaPost({ acao: 'montar', pid: p.id, nome: p.name, existente: r === 'existente', frentes, inicio: (r === 'existente' && jobPastaDe(p.id)?.path) || jobPastaInicioNova(p) });
   } finally { jobPastaPergunta.aberta = false; }
 }
-/* Começou um job: sessão rodando com um projeto. Vale para o play, para "Trocar de projeto" e para a sessão avulsa que
-   ganhou projeto depois (o jeito mais comum quando o Tempo detecta o Photoshop sozinho). */
-let _jobVisto = '';
+/* Projeto novo ainda sem pasta: pergunta logo depois de criado (também o criado no celular, quando o Mac abrir).
+   Espera qualquer janela aberta fechar, para não cobrir outra pergunta. */
 function jobPastaVigia() {
-  if (!db.loaded || !jobPastaMac()) return;
-  const e = activeEntry(); const k = e && e.state === 'running' && e.project_id ? `${e.id}:${e.project_id}` : '';
-  if (k === _jobVisto) return;
-  _jobVisto = k;
-  if (k) setTimeout(() => jobPastaAoIniciar(e.id), 900);
+  if (!db.loaded || !jobPastaMonta() || jobPastaPergunta.aberta || layers.some(l => l.box.classList.contains('modal'))) return;
+  const p = db.where('tempo_projects', jobPastaPerguntar).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+  if (p) jobPastaMontar(p);
 }
 setInterval(jobPastaVigia, 2000);
 function jobPastaEscolher(pid) {
   if (!jobPastaMac()) return toast('A pasta do job é escolhida no app do Mac.');
   const p = db.get('tempo_projects', pid); if (!p) return;
+  if (jobNovo(p) && jobPastaMonta()) return jobPastaMontar(p);
   const x = jobPastaDe(pid);
   // abre o seletor perto de onde a pasta deve estar: a atual, a sugerida, o último arquivo usado ou a do job escolhido por último
   const ult = Object.values(jobPastasTodas()).filter(y => y.path).sort((a, b) => String(b.em || '').localeCompare(String(a.em || '')))[0];
@@ -110,16 +129,16 @@ function jobPastaEscolher(pid) {
 }
 
 /* ---------- respostas do Mac ---------- */
-/* Escolhida no seletor ou aceita na sugestão. r: { path, ino, vol, volNome } ou { erro }. */
+/* Escolhida no seletor ou montada. r: { path, ino, vol, volNome, frentes? } ou { erro }. */
 async function jobPastaEscolhida(pid, r) {
   const p = db.get('tempo_projects', pid); if (!p || !r) return;
   if (r.erro) { toast(r.erro); return; }
   const outros = Object.entries(jobPastasTodas()).filter(([id, x]) => id !== pid && x.path && ((x.ino && x.ino === r.ino && x.vol === r.vol) || x.path === r.path)).map(([id]) => db.get('tempo_projects', id)?.name).filter(Boolean);
   if (outros.length && !await confirmBox({ title: 'Esta pasta já é de outro job', body: `“${esc(jobPastaNome(r.path))}” já está ligada a <b>${outros.map(esc).join(', ')}</b>. Usar também em <b>${esc(p.name)}</b>?`, ok: 'Usar nos dois' })) return;
   const antes = jobPastaDe(pid);
-  jobPastaGrava(pid, { path: r.path, ino: r.ino || '', vol: r.vol || '', volNome: r.volNome || '', estado: 'ok', em: nowISO() });
+  jobPastaGrava(pid, { path: r.path, ino: r.ino || '', vol: r.vol || '', volNome: r.volNome || '', estado: 'ok', em: nowISO(), ...(r.frentes ? { frentes: r.frentes } : {}) });
   if (!antes || antes.path !== r.path) logEvent('project', pid, 'pasta', `Pasta do job: ${jobPastaNome(r.path)}`, antes?.path || null, r.path);
-  toast(`Pasta do job: ${jobPastaNome(r.path)}`);
+  toast(r.frentes ? `Pasta pronta: ${jobPastaNome(r.path)}` : `Pasta do job: ${jobPastaNome(r.path)}`);
 }
 /* Conferência: o Mac devolve onde cada pasta está agora. Só grava o que mudou. */
 function jobPastasConferidas(lista) {

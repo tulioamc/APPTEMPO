@@ -2,7 +2,7 @@ import AppKit
 
 /// Pasta do job: escolher, seguir e abrir. A pasta é reconhecida pelo número dela no disco (inode) mais o disco (UUID),
 /// que não mudam quando ela é movida ou renomeada dentro do mesmo disco. O site guarda esses dados (js/job-pasta.js).
-/// Aqui nada é movido, renomeado nem apagado: só leitura.
+/// Aqui nada é movido, renomeado nem apagado: só leitura, e pastas vazias criadas em montar() para projetos novos.
 enum JobPastas {
     struct Achada { let path: String; let ino: String; let vol: String; let volNome: String
         var dados: [String: Any] { ["path": path, "ino": ino, "vol": vol, "volNome": volNome] }
@@ -121,6 +121,46 @@ enum JobPastas {
     static func raiz(_ url: URL) -> URL {
         let n = url.lastPathComponent.uppercased()
         return ["01_ABERTOS", "02_LINKS", "03_PREVIEW", "04_FINAL"].contains(n) ? url.deletingLastPathComponent() : url
+    }
+
+    /// Monta a pasta de um projeto novo: _Saída/_arquivado e, por frente, "1. Nome" com _links e _arquivado.
+    /// Só cria pasta que falta; numa pasta que já existe, a frente com o mesmo nome (com ou sem número) é aproveitada.
+    static func montar(em url: URL, frentes: [String]) -> [String: Any] {
+        let fm = FileManager.default
+        func criar(_ u: URL) throws { try fm.createDirectory(at: u, withIntermediateDirectories: true) }
+        func chave(_ s: String) -> String {
+            s.replacingOccurrences(of: "^\\s*\\d+\\s*[.)-]\\s*", with: "", options: .regularExpression)
+                .precomposedStringWithCanonicalMapping.lowercased().trimmingCharacters(in: .whitespaces)
+        }
+        func numero(_ s: String) -> Int { Int(s.prefix { $0.isNumber }) ?? 0 }
+        do {
+            try criar(url)
+            let pastas = try fm.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isDirectoryKey])
+                .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true }.map { $0.lastPathComponent }
+            try criar(url.appendingPathComponent("_Saída").appendingPathComponent("_arquivado"))
+            var proximo = (pastas.filter { $0.range(of: "^\\d+\\s*[.)-]", options: .regularExpression) != nil }.map(numero).max() ?? 0) + 1
+            var nomes: [String] = []
+            for f in frentes {
+                let limpo = nomeDePasta(f)
+                guard !limpo.isEmpty else { continue }
+                var nome = pastas.first { chave($0) == chave(limpo) } ?? ""
+                if nome.isEmpty { nome = "\(proximo). \(limpo)"; proximo += 1 }
+                let pasta = url.appendingPathComponent(nome)
+                try criar(pasta.appendingPathComponent("_links"))
+                try criar(pasta.appendingPathComponent("_arquivado"))
+                nomes.append(nome)
+            }
+            guard let a = ler(url.path) else { return ["erro": "Não consegui abrir a pasta criada."] }
+            return a.dados.merging(["frentes": nomes]) { velho, _ in velho }
+        } catch {
+            return ["erro": "Não consegui criar a pasta aqui: \(error.localizedDescription)"]
+        }
+    }
+
+    static func nomeDePasta(_ s: String) -> String {
+        let t = s.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+            .components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        return String(t.drop { $0 == "." }.prefix(120)).trimmingCharacters(in: .whitespaces)
     }
 
     static func dadosPara(_ escolhida: URL) -> [String: Any] {

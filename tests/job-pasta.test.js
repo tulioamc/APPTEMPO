@@ -1,17 +1,18 @@
-// Pasta do job: sugestão, pergunta ao começar e o que o Mac devolve ao seguir a pasta.
+// Pasta do job: sugestão, pergunta ao criar o projeto e o que o Mac devolve ao seguir a pasta.
 const test = require('node:test'), assert = require('node:assert');
 const { load } = require('./helpers');
 
 function setup() {
   const msgs = [];
-  const m = load(['js/store.js', 'js/domain.js', 'js/notices.js', 'js/job-pasta.js'], ['db', 'jobPastaSugerir', 'jobPastaPerguntar', 'jobPastaGrava', 'jobPastaDe', 'jobPastaEscolhida', 'jobPastasConferidas', 'jobPastasConferir', 'jobPastaCurta', 'avisosResolvidosSozinhos', 'jobPastaVigia'],
+  const m = load(['js/store.js', 'js/domain.js', 'js/notices.js', 'js/job-pasta.js'], ['db', 'jobPastaSugerir', 'jobPastaPerguntar', 'jobPastaGrava', 'jobPastaDe', 'jobPastaEscolhida', 'jobPastasConferidas', 'jobPastasConferir', 'jobPastaCurta', 'avisosResolvidosSozinhos', 'jobPastaVigia', 'jobFrentesLer', 'jobFrentesSugeridas'],
     { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, layers: [], toast() {}, render() {}, icon: () => '', esc: (s) => String(s), $: () => null, $$: () => [], FERIAS_HOJE: false, SCAN_SEEN: null, SCAN_CHANGED: false,
       isMacApp: () => true, confirmBox: async () => true, DESIGN_APP_RE: /photoshop/i, actList: () => [] });
   m.ctx.window.webkit = { messageHandlers: { tempo: { postMessage: (x) => msgs.push(x) } } };
-  m.ctx.window.TempoMacJobPasta = true;
+  m.ctx.window.TempoMacJobPasta = true; m.ctx.window.TempoMacJobFrentes = true;
+  m.ctx.statusCat = (id) => m.db.get('tempo_status_options', id)?.category;   // vem de view-timesheet.js
   m.db.data = m.db.empty(); m.db.loaded = true;
-  m.db.insert('tempo_projects', { id: 'p1', name: 'Redes Sociais Dez 2026' }, true);
-  m.db.insert('tempo_projects', { id: 'p2', name: 'Catálogo' }, true);
+  m.db.insert('tempo_projects', { id: 'p1', name: 'Redes Sociais Dez 2026', created_at: '2026-12-01T12:00:00Z' }, true);
+  m.db.insert('tempo_projects', { id: 'p2', name: 'Catálogo', created_at: '2026-12-01T12:00:00Z' }, true);
   return { ...m, msgs };
 }
 
@@ -31,23 +32,46 @@ test('sugestão: Downloads, Lixeira e temporários nunca entram', () => {
   assert.equal(t.jobPastaSugerir(['/Users/t/Downloads/Catálogo', '/private/var/folders/zn/Catálogo', '/Users/t/.Trash/Catálogo'], 'Catálogo'), null);
 });
 
-test('pergunta uma vez: não repete com pasta, com "não tem pasta" nem no mesmo dia do "agora não"', () => {
-  const t = setup(); const e = { project_id: 'p1', state: 'running' };
-  assert.equal(t.jobPastaPerguntar(e).id, 'p1');
-  const hoje = new Date(); const d = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
-  t.jobPastaGrava('p1', { adiada: d }); assert.equal(t.jobPastaPerguntar(e), null);
-  t.jobPastaGrava('p1', { adiada: '2020-01-01' }); assert.equal(t.jobPastaPerguntar(e).id, 'p1');
-  t.jobPastaGrava('p1', { sem: true }); assert.equal(t.jobPastaPerguntar(e), null);
-  t.jobPastaGrava('p1', { path: '/x' }); assert.equal(t.jobPastaPerguntar(e), null);
+const hojeYmd = () => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`; };
+const novo = (t, o = {}) => t.db.insert('tempo_projects', { id: 'n1', name: 'Reels Natal', client_id: 'c1', created_at: '2027-01-10T12:00:00Z', ...o }, true);
+
+test('projeto novo: pergunta até ter pasta, "não tem pasta" ou "agora não" no mesmo dia', () => {
+  const t = setup(); const p = novo(t);
+  assert.equal(t.jobPastaPerguntar(p), true);
+  t.jobPastaGrava('n1', { adiada: hojeYmd() }); assert.equal(t.jobPastaPerguntar(p), false);
+  t.jobPastaGrava('n1', { adiada: '2020-01-01' }); assert.equal(t.jobPastaPerguntar(p), true);
+  t.jobPastaGrava('n1', { sem: true }); assert.equal(t.jobPastaPerguntar(p), false);
+  t.jobPastaGrava('n1', { path: '/x' }); assert.equal(t.jobPastaPerguntar(p), false);
 });
-test('não pergunta sem projeto, em projeto Contínuo nem no app do Mac antigo', () => {
+test('nunca pergunta em projeto antigo, importado, Contínuo, concluído nem no app do Mac antigo', () => {
   const t = setup();
-  assert.equal(t.jobPastaPerguntar({ project_id: null, state: 'running' }), null);
   t.db.insert('tempo_status_options', { id: 'c', kind: 'work', name: 'Contínuo', category: 'active' }, true);
-  t.db.update('tempo_projects', 'p1', { status_id: 'c' }, true);
-  assert.equal(t.jobPastaPerguntar({ project_id: 'p1', state: 'running' }), null);
-  t.ctx.window.TempoMacJobPasta = false;
-  assert.equal(t.jobPastaPerguntar({ project_id: 'p2', state: 'running' }), null);
+  t.db.insert('tempo_status_options', { id: 'd', kind: 'work', name: 'Concluído', category: 'done' }, true);
+  assert.equal(t.jobPastaPerguntar(novo(t, { id: 'a', created_at: '2026-12-22T19:00:00Z' })), false);
+  assert.equal(t.jobPastaPerguntar(novo(t, { id: 'b', imported_from: 'notion' })), false);
+  assert.equal(t.jobPastaPerguntar(novo(t, { id: 'c1', status_id: 'c' })), false);
+  assert.equal(t.jobPastaPerguntar(novo(t, { id: 'd1', status_id: 'd' })), false);
+  const p = novo(t); t.ctx.window.TempoMacJobFrentes = false;
+  assert.equal(t.jobPastaPerguntar(p), false);
+});
+test('frentes: uma por linha, sem número, sem barra e sem repetir', () => {
+  const t = setup();
+  assert.deepEqual([...t.jobFrentesLer('1. Roteiro\n 2) Concept \n\nroteiro\nFoto/Vídeo\n.oculta')], ['Roteiro', 'Concept', 'Foto-Vídeo', 'oculta']);
+  assert.deepEqual([...t.jobFrentesSugeridas(novo(t, { id: 'm', name: 'Mascote Tutu' }))], ['Ilustração', 'Animação']);
+});
+test('projeto recém-criado: pergunta uma vez e pede ao Mac para montar', async () => {
+  const t = setup(); const pedidas = [];
+  t.ctx.confirmBox = async (o) => { pedidas.push(o.title); return true; };
+  t.ctx.$ = () => ({ value: 'Roteiro\nAnimação' });
+  t.jobPastaVigia(); assert.equal(pedidas.length, 0);   // só há projetos antigos
+  novo(t); t.jobPastaVigia(); t.jobPastaVigia(); await new Promise(r => setImmediate(r)); t.jobPastaVigia();
+  assert.equal(pedidas.length, 1);
+  const m = t.msgs.find(x => x.acao === 'montar');
+  assert.equal(m.pid, 'n1'); assert.equal(m.existente, false); assert.deepEqual([...m.frentes], ['Roteiro', 'Animação']);
+  await t.jobPastaEscolhida('n1', { path: '/j/Reels Natal', ino: '5', vol: 'V', frentes: ['1. Roteiro', '2. Animação'] });
+  assert.deepEqual([...t.jobPastaDe('n1').frentes], ['1. Roteiro', '2. Animação']);
+  t.jobPastasConferidas([{ pid: 'n1', de: '/j/Reels Natal', estado: 'ok', path: '/k/Reels', ino: '5', vol: 'V' }]);
+  assert.equal(t.jobPastaDe('n1').frentes.length, 2);   // seguir a pasta não perde as frentes
 });
 
 test('segue a pasta movida ou renomeada e guarda o caminho novo', async () => {
@@ -77,14 +101,4 @@ test('sem mudança, a conferência não grava nada', async () => {
   const rev = t.db.setRev;
   t.jobPastasConferidas([{ pid: 'p1', de: '/a/JOB', estado: 'ok', path: '/a/JOB', ino: '10', vol: 'V', volNome: 'HD' }]);
   assert.equal(t.db.setRev, rev);
-});
-test('sessão avulsa que ganha projeto depois também pergunta, uma vez só', async () => {
-  const t = setup(); const pedidas = [];
-  t.ctx.confirmBox = async (o) => { pedidas.push(o.title); return false; };
-  t.ctx.setTimeout = (fn) => { fn(); };
-  t.db.insert('tempo_time_entries', { id: 's1', project_id: null, state: 'running', segments: [{ s: new Date().toISOString(), e: null }] }, true);
-  t.jobPastaVigia(); assert.equal(pedidas.length, 0);
-  t.db.update('tempo_time_entries', 's1', { project_id: 'p2' }, true);
-  t.jobPastaVigia(); t.jobPastaVigia(); await new Promise(r => setImmediate(r));
-  assert.equal(pedidas.length, 1);
 });

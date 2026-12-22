@@ -33,7 +33,7 @@ async function ctxConfirm(title, body) { return confirmBox({ title, body, ok: 'E
 function duplicateProject(id) {
   const p = db.get('tempo_projects', id); if (!p) return;
   const { id: _pid, ...rest } = p;
-  const np = db.insert('tempo_projects', { ...rest, name: `${p.name} (cópia)`, status_id: ctxTodo()?.id || p.status_id, payment_status_id: ctxNoFat()?.id || p.payment_status_id, archived: false }, true);
+  const np = db.insert('tempo_projects', { ...rest, name: `${p.name} (cópia)`, status_id: ctxTodo()?.id || p.status_id, payment_status_id: ctxNoFat()?.id || p.payment_status_id, archived: false, created_at: nowISO() }, true);
   const map = {};
   const tasks = db.where('tempo_tasks', t => t.project_id === id);
   const copyTask = (t) => {

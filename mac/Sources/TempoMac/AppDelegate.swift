@@ -320,6 +320,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 guard resp == .OK, let url = painel.url else { return }
                 self?.jobPastaResponde(pid, JobPastas.dadosPara(url))
             }
+        case "montar":   // projeto novo: cria a pasta dele (ou completa a que já existe) com a _Saída e as frentes
+            guard !pid.isEmpty else { return }
+            let existente = (d["existente"] as? Bool) ?? false
+            let nome = JobPastas.nomeDePasta((d["nome"] as? String) ?? "")
+            let frentes = (d["frentes"] as? [String]) ?? []
+            let painel = NSOpenPanel()
+            painel.canChooseDirectories = true
+            painel.canChooseFiles = false
+            painel.allowsMultipleSelection = false
+            painel.canCreateDirectories = true
+            painel.prompt = existente ? "Usar esta pasta" : "Criar aqui"
+            painel.message = existente ? "Pasta do job: \(nome)" : "Escolha onde criar a pasta “\(nome)”"
+            painel.directoryURL = JobPastas.inicio((d["inicio"] as? String) ?? "")
+            painel.beginSheetModal(for: window) { [weak self] resp in
+                guard resp == .OK, let url = painel.url else { return }
+                var destino = url
+                if existente {
+                    if let motivo = JobPastas.motivoRecusa(url) { self?.jobPastaResponde(pid, ["erro": motivo]); return }
+                } else {
+                    guard !nome.isEmpty else { self?.jobPastaResponde(pid, ["erro": "O projeto está sem nome."]); return }
+                    destino = url.appendingPathComponent(nome)
+                    if FileManager.default.fileExists(atPath: destino.path) {
+                        self?.jobPastaResponde(pid, ["erro": "Já existe “\(nome)” nesse lugar. Use “Usar pasta que já existe”."]); return
+                    }
+                }
+                self?.jobPastaResponde(pid, JobPastas.montar(em: destino, frentes: frentes))
+            }
         case "usar":
             guard !pid.isEmpty, path.hasPrefix("/") else { return }
             jobPastaResponde(pid, JobPastas.dadosPara(URL(fileURLWithPath: path)))
@@ -642,7 +669,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         // avisa o site que o aviso de salvar é feito aqui no Mac (o site deixa de fazer o dele, que só via o registro depois)
-        web.evaluateJavaScript("window.TempoMacSalvar = true; window.TempoMacJobPasta = true; true", completionHandler: nil)
+        web.evaluateJavaScript("window.TempoMacSalvar = true; window.TempoMacJobPasta = true; window.TempoMacJobFrentes = true; true", completionHandler: nil)
         flush()
     }
 
