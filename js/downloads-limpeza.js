@@ -32,9 +32,10 @@ function dlDoTempo() {
 }
 function dlVarrer(limpar = []) {
   if (!db.loaded || !dlMac()) return false;
-  const jobs = typeof jobPastasTodas === 'function' ? Object.values(jobPastasTodas()).filter(x => x.path && (!x.estado || x.estado === 'ok')).map(x => x.path) : [];
+  const pastas = typeof jobPastasTodas === 'function' ? Object.values(jobPastasTodas()).filter(x => x.path && (!x.estado || x.estado === 'ok')) : [];
+  const jobs = pastas.map(x => x.path), novos = pastas.filter(x => x.frentes?.length).map(x => x.path);   // novos: o Mac baixa da nuvem o que faltar (Tulio 22/12)
   DL.pedido = Date.now(); DL.limpou = limpar.length > 0;
-  try { window.webkit.messageHandlers.tempo.postMessage({ type: 'downloads', acao: 'varrer', jobs, ...dlDoTempo(), limpar: limpar.map(x => ({ path: x.path, ino: x.ino })) }); return true; } catch (e) { return false; }
+  try { window.webkit.messageHandlers.tempo.postMessage({ type: 'downloads', acao: 'varrer', jobs, novos, ...dlDoTempo(), limpar: limpar.map(x => ({ path: x.path, ino: x.ino })) }); return true; } catch (e) { return false; }
 }
 /* Uma vez por dia. Chegou o dia de sair: a mesma conferência já leva o que a lista mostrou. */
 function dlVigia() {

@@ -166,6 +166,25 @@ struct DownloadsLimpeza {
         return r
     }
 
+    /// Arquivos de criação que só estão na nuvem, nas pastas dos projetos novos: baixar é o único jeito de ler os links deles.
+    /// Do menor para o maior, até o limite. _arquivado e auto-save não entram.
+    static func paraBaixar(_ pastas: [String], limite: Int, naNuvem: (String) -> Bool = { LinksDoJob.estado($0) == .nuvem }) -> [(path: String, tamanho: Int)] {
+        var r: [(path: String, tamanho: Int)] = []
+        for p in pastas {
+            guard let e = FileManager.default.enumerator(atPath: p) else { continue }
+            while let rel = e.nextObject() as? String {
+                let nome = (rel as NSString).lastPathComponent
+                if e.fileAttributes?[.type] as? FileAttributeType == .typeDirectory {
+                    if nome == "_arquivado" || nome.hasPrefix(".") || nome.lowercased().contains("auto-save") { e.skipDescendants() }
+                } else if !nome.hasPrefix("."), !nome.hasPrefix("~"), LinksDoJob.extensoes.contains((nome as NSString).pathExtension.lowercased()), naNuvem(p + "/" + rel) {
+                    r.append((p + "/" + rel, (e.fileAttributes?[.size] as? NSNumber)?.intValue ?? 0))
+                }
+            }
+        }
+        var soma = 0
+        return r.sorted { ($0.tamanho, $0.path) < ($1.tamanho, $1.path) }.filter { soma += $0.tamanho; return soma <= limite }
+    }
+
     /// Links para dentro da Downloads. Guarda o que já leu: só relê o arquivo que mudou, e lembra dos que agora só estão na nuvem.
     private func lerLinks(_ todos: [String], _ r: inout Resultado) -> ([String: [String]], [(path: String, mudou: Date)]) {
         let antes = (try? Data(contentsOf: URL(fileURLWithPath: cache))).flatMap { try? JSONDecoder().decode([String: Lido].self, from: $0) } ?? [:]
@@ -255,6 +274,27 @@ extension DownloadsLimpeza {
         return r
     }
 
+    private static let porDia = 3_000_000_000, sobraNoDisco = 30_000_000_000
+    /// Baixa o que falta nos projetos novos. Ler um byte faz a nuvem trazer o arquivo inteiro; sem internet, desiste no primeiro.
+    private static func baixar(_ pastas: [String]) -> Int {
+        let hoje = Int(Date().timeIntervalSince1970 / 86400), chave = "downloadsBaixado"
+        let antes = UserDefaults.standard.array(forKey: chave) as? [Int] ?? []
+        var usado = antes.count == 2 && antes[0] == hoje ? antes[1] : 0, n = 0
+        for (p, tam) in paraBaixar(pastas, limite: porDia - usado) {
+            let livre = (try? FileManager.default.attributesOfFileSystem(forPath: p))?[.systemFreeSize] as? NSNumber
+            guard (livre?.intValue ?? 0) > tam + sobraNoDisco else { break }
+            let fim = DispatchSemaphore(value: 0)
+            DispatchQueue.global(qos: .utility).async {
+                if let f = FileHandle(forReadingAtPath: p) { _ = try? f.read(upToCount: 1); try? f.close() }
+                fim.signal()
+            }
+            guard fim.wait(timeout: .now() + 600) == .success, LinksDoJob.estado(p) == .ok else { break }
+            usado += tam; n += 1
+            UserDefaults.standard.set([hoje, usado], forKey: chave)
+        }
+        return n
+    }
+
     /// Resposta para o site (TempoBridge.downloadsVarridos).
     static func responder(_ d: [String: Any]) -> [String: Any] {
         let iso = ISO8601DateFormatter(); iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -263,9 +303,10 @@ extension DownloadsLimpeza {
             guard let p = x["path"] as? String, let i = x["ino"] as? String else { return nil }
             return (p, i)
         }
+        let baixados = baixar((d["novos"] as? [String]) ?? [])
         let r = doMac(jobs: (d["jobs"] as? [String]) ?? [], pastas: (d["pastas"] as? [String]) ?? []).varrer(usados: usados, limpar: limpar)
         if let e = r.erro { return ["erro": e] }
-        var s: [String: Any] = ["candidatos": r.candidatos.prefix(1500).map { $0.dados }, "conferidos": r.conferidos, "comLink": r.comLink, "lidos": r.lidos,
+        var s: [String: Any] = ["candidatos": r.candidatos.prefix(1500).map { $0.dados }, "conferidos": r.conferidos, "comLink": r.comLink, "lidos": r.lidos, "baixados": baixados,
                                 "pendentes": r.pendentes.count, "pendentesEx": Array(r.pendentes.prefix(20)), "segurados": r.segurados,
                                 "feitos": r.feitos.map { $0.dados }, "falhas": r.falhas,
                                 "uso": r.uso.prefix(500).map { ["path": $0.path, "chegou": $0.chegou.timeIntervalSince1970 * 1000, "por": Array($0.por.prefix(5))] as [String: Any] }]
