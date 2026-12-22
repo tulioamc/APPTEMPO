@@ -449,8 +449,9 @@
       w.append(dz, un); box.appendChild(w);
     } else if (pg.tipo === 'choose') {
       const it = pg.itens[0]; box.appendChild(el('div', 'q', it.q)); if (pg.porNome) box.appendChild(el('div', 'num', cor(it.ok)));
-      const r = el('div', 'row'); r.style.justifyContent = 'space-around'; r.style.width = '100%'; if (retrato) r.style.flexDirection = 'column';
-      it.op.forEach(v => { const c = card(v, 'c', pg.blocos); if (retrato) { c.style.width = '420px'; c.style.flexWrap = 'wrap'; c.style.minHeight = pg.porNome ? '150px' : '240px'; c.style.fontSize = pg.porNome ? '80px' : '96px'; c.style.gap = '40px'; } r.appendChild(c); }); box.appendChild(r);
+      const r = el('div', 'row'); r.style.justifyContent = 'space-around'; r.style.width = '100%'; const grade2 = retrato && it.op.length > 3 && !pg.blocos; /* 4 opções no celular (Tulio, 22/12: 17, 71, 77, 107): duas por linha, para não sair da tela */
+      if (grade2) { r.style.flexWrap = 'wrap'; r.style.gap = '24px'; r.style.justifyContent = 'center'; } else if (retrato) r.style.flexDirection = 'column';
+      it.op.forEach(v => { const c = card(v, 'c', pg.blocos); if (grade2) { c.style.width = '255px'; c.style.minHeight = '190px'; c.style.fontSize = '84px'; } else if (retrato) { c.style.width = '420px'; c.style.flexWrap = 'wrap'; c.style.minHeight = pg.porNome ? '150px' : '240px'; c.style.fontSize = pg.porNome ? '80px' : '96px'; c.style.gap = '40px'; } r.appendChild(c); }); box.appendChild(r);
     } else if (pg.tipo === 'hear') {
       const it = pg.itens[0], r = el('div', 'row'); r.style.justifyContent = 'center'; it.op.forEach(v => r.appendChild(card(v, 'h0'))); box.append(ouvir(it.ok), r);
     } else if (pg.tipo === 'link') {
@@ -1839,21 +1840,51 @@
      Grupo = ponto (hab) + estilo (tipo). Os grupos de foco (peso 2) entram duas vezes em cada rodada, a manutenção uma vez.
      Dentro do grupo sai primeiro a questão que saiu menos vezes: não repete até todas do grupo terem saído.
      Os grupos menos vistos começam a rodada; no fim as questões do mesmo ponto ficam juntas (o teclado é o mesmo). */
+  /* Plano da semana (Tulio, 22/12): a mistura da tarefinha é montada uma vez por semana (na segunda, ou quando o adulto pede "Remontar"),
+     pelas respostas da semana que passou, e não muda a cada questão nova. Cada ponto ganha um peso:
+     pede atenção (abaixo de 75% ou não melhorou) 3, ficou para trás (sem respostas na semana) 2, novo (menos de 5 respostas na vida) 2,
+     indo bem (75% a 84%) 2, já domina (85% ou mais) 0,5, com no máximo 2 questões por vez, só para conferir se voltou a errar. */
+  const PLANO_PESO = { atencao: 3, atras: 2, novo: 2, bom: 2, domina: .5 };
+  const PLANO_ROT = { atencao: 'Pede atenção', atras: 'Ficou para trás', novo: 'Novo, ainda medindo', bom: 'Indo bem', domina: 'Já domina' };
+  const PLANO_DICA = { atencao: 'Abaixo de 75% na semana que passou, ou não melhorou em relação à semana anterior: entra mais vezes',
+    atras: 'Ele já fez antes, mas quase nada na semana que passou: volta a entrar para ver como está', novo: 'Ponto novo, com menos de 5 respostas: entra para medir',
+    bom: 'De 75% a 84% na semana que passou e melhorando: entra normalmente', domina: '85% ou mais na semana que passou: entram poucas (até 2 por vez), só para conferir se voltou a errar' };
+  function planoSemana() {
+    const seg = iniSemana(), fim = cfg.planoBase && cfg.planoBase >= seg ? cfg.planoBase : seg, ini = fim - 7 * 864e5, ini2 = ini - 7 * 864e5;
+    const pts = {};
+    sessoesRafa().forEach(s => { const t0 = Number(s.inicio) || 0; if (t0 >= fim) return; const tt = tarefaS(s);
+      s.pg.forEach((p, i) => { const pg = tt.paginas[i]; if (!pg || matDe(pg, s) === 'cal') return; const r = resultado(pg, p, s); if (!['ok', 'no', 'meio'].includes(r)) return;
+        porPonto0(Object.assign({}, pg, { hab: pontoDe(pg, s) }), p, r).forEach(([h, c]) => { h = HAB_NOVO[h] || h; if (!h) return;
+          const x = pts[h] = pts[h] || { w: { ok: 0, q: 0 }, w2: { ok: 0, q: 0 }, tot: { ok: 0, q: 0 } }, add = o => { o.q++; if (c) o.ok++; };
+          add(x.tot); if (t0 >= ini) add(x.w); else if (t0 >= ini2) add(x.w2); }); }); });
+    const cat = h => { const x = pts[h]; if (!x || x.tot.q < 5) return 'novo'; if (x.w.q < 3) return 'atras';
+      const pw = x.w.ok / x.w.q; if (pw >= .85 && x.w.q >= 6) return 'domina';
+      const naoMelhorou = x.w2.q >= 3 && pw - x.w2.ok / x.w2.q <= .05;
+      return pw < .75 || naoMelhorou ? 'atencao' : 'bom'; };
+    return { fim, ini, ini2, pts, cat, peso: h => PLANO_PESO[cat(h)], remontado: fim !== seg };
+  }
+  /* sorteio da tarefinha (Tulio, 19/12; por ponto desde 22/12): metade de cada matéria, Português primeiro.
+     Cada ponto (hab) entra pelo peso do plano da semana; todo ponto entra pelo menos uma vez quando cabe.
+     Dentro do ponto os estilos (tipo) se alternam, e sai primeiro a questão que saiu menos vezes (não repete até todas terem saído).
+     No fim as questões do mesmo ponto ficam juntas (o teclado é o mesmo). */
   function sorteiaMes(pool, n, vistas) {
     const mistura = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
     const vv = pg => ((vistas || {})[chavePg(pg)] || {}).n || 0, ul = pg => ((vistas || {})[chavePg(pg)] || {}).ult || 0;
     const vistos = new Set(), unicos = pool.filter(pg => { const k = chavePg(pg); if (vistos.has(k)) return false; vistos.add(k); return true; });
+    const P = planoSemana();
     const escolhe = (lista, k) => {
-      const gr = {}; lista.forEach(pg => { const g = (pg.hab || '') + '|' + pg.tipo; (gr[g] = gr[g] || []).push(pg); });
-      const ordemBanco = Object.keys(gr), uso = g => gr[g].reduce((a, pg) => a + vv(pg), 0) / gr[g].length;
-      /* alterna (Tulio, 19/12): primeiro a que saiu menos vezes; empate, a que saiu há mais tempo */
-      const filas = {}; ordemBanco.forEach(g => { filas[g] = mistura(gr[g]).sort((a, b) => vv(a) - vv(b) || ul(a) - ul(b)); });
-      const rodada = mistura(ordemBanco).sort((a, b) => uso(a) - uso(b) || (gr[b][0].peso || 1) - (gr[a][0].peso || 1));
-      const out = []; let resta = true;
-      while (out.length < k && resta) { resta = false;
-        for (const g of rodada) for (let r = 0; r < (gr[g][0].peso || 1); r++) { if (out.length >= k) break; if (filas[g].length) { out.push(filas[g].shift()); resta = true; } } }
-      const habs = [...new Set(lista.map(pg => pg.hab))];
-      return out.sort((a, b) => habs.indexOf(a.hab) - habs.indexOf(b.hab) || (a.tipo < b.tipo ? -1 : a.tipo > b.tipo ? 1 : 0)); };
+      const porHab = {}; lista.forEach(pg => (porHab[pg.hab || ''] = porHab[pg.hab || ''] || []).push(pg));
+      const fila = h => { const tp = {}; porHab[h].forEach(pg => (tp[pg.tipo] = tp[pg.tipo] || []).push(pg));
+        const qs = mistura(Object.values(tp).map(l => mistura(l).sort((a, b) => vv(a) - vv(b) || ul(a) - ul(b)))).sort((a, b) => vv(a[0]) - vv(b[0]));
+        const out = []; while (qs.some(q => q.length)) qs.forEach(q => { if (q.length) out.push(q.shift()); }); return out; };
+      const habs = mistura(Object.keys(porHab)), w = h => P.peso(h), filas = {}, cont = {}, cred = {}; habs.forEach(h => { filas[h] = fila(h); cont[h] = 0; cred[h] = 0; });
+      const out = [], poe = h => { out.push(filas[h].shift()); cont[h]++; };
+      if (k >= habs.length) habs.slice().sort((a, b) => w(b) - w(a)).forEach(poe);
+      while (out.length < k) { /* rodízio por peso: cada ponto ganha crédito pelo peso e sai o de maior crédito */
+        let viv = habs.filter(h => filas[h].length && !(P.cat(h) === 'domina' && cont[h] >= 2)); if (!viv.length) viv = habs.filter(h => filas[h].length); if (!viv.length) break;
+        const T = viv.reduce((a, h) => a + w(h), 0); viv.forEach(h => { cred[h] += w(h); }); const h = viv.reduce((a, b) => cred[b] > cred[a] ? b : a); cred[h] -= T; poe(h); }
+      const ordem = [...new Set(lista.map(pg => pg.hab))];
+      return out.sort((a, b) => ordem.indexOf(a.hab) - ordem.indexOf(b.hab) || (a.tipo < b.tipo ? -1 : a.tipo > b.tipo ? 1 : 0)); };
     const por = unicos.filter(pg => PT.includes(pg.tipo)), mat = unicos.filter(pg => !PT.includes(pg.tipo));
     const kp = Math.min(por.length, Math.ceil(n / 2)), km = Math.min(mat.length, n - kp);
     return escolhe(por, kp + Math.max(0, n - kp - km)).concat(escolhe(mat, km));
@@ -2839,6 +2870,20 @@
   }
   /* Constância (ideia 5, Tulio 20/12): calendário do mês com os minutos de cada dia */
   let constRef = null;
+  /* Plano da semana na Área do adulto (Tulio, 22/12): como cada ponto entra na tarefinha desta semana e por quê, com botão para remontar */
+  function paginaPlano() {
+    adtPag = paginaPlano;
+    const P = planoSemana(), B = window.BANCO_MES || { por: [], mat: [] }, ORD = ['atencao', 'atras', 'novo', 'bom', 'domina'];
+    const pct = o => o.q ? Math.round(o.ok / o.q * 100) + '%' : '–', d = ms => dataC(ms);
+    const linhas = m => [...new Set((m === 'por' ? B.por : B.mat).map(pg => HAB_NOVO[pg.hab] || pg.hab))].filter(Boolean).map(h => ({ h, c: P.cat(h), x: P.pts[h] || { w: { ok: 0, q: 0 }, w2: { ok: 0, q: 0 }, tot: { ok: 0, q: 0 } } }))
+      .sort((a, b) => ORD.indexOf(a.c) - ORD.indexOf(b.c) || a.h.localeCompare(b.h));
+    const vez = c => c === 'atencao' ? 'Mais vezes' : c === 'domina' ? 'Poucas, para conferir' : 'Normal';
+    const tab = m => `<table><tr><th>Ponto</th><th>Como está</th><th class="r" data-tip="Acerto na semana que passou (${d(P.ini)} a ${d(P.fim - 864e5)})">Semana passada</th><th class="r" data-tip="Acerto na semana anterior (${d(P.ini2)} a ${d(P.ini - 864e5)})">Semana anterior</th><th>Na tarefinha</th></tr>${linhas(m).map(l => `<tr><td><b>${esc(l.h)}</b></td><td><span class="tag" data-tip="${esc(PLANO_DICA[l.c])}">${PLANO_ROT[l.c]}</span></td><td class="r num" data-tip="${l.x.w.ok} certas em ${l.x.w.q} respostas">${pct(l.x.w)}</td><td class="r num" data-tip="${l.x.w2.ok} certas em ${l.x.w2.q} respostas">${pct(l.x.w2)}</td><td>${vez(l.c)}</td></tr>`).join('')}</table>`;
+    const remonta = btn('🔄 Remontar agora', () => { cfg.planoBase = Date.now(); salvaCfg(); paginaPlano(); }, 'pri', 'Monta o plano de novo com os 7 dias até agora. Vale neste aparelho até a próxima segunda, quando ele se monta sozinho');
+    paginaAdt(topoVolta(adulto), ...tituloAdt('🗓️ Plano da semana', `Montado ${P.remontado ? 'agora há pouco, a seu pedido,' : 'na segunda'} com as respostas de ${d(P.ini)} a ${d(P.fim - 864e5)}. Ele não muda a cada questão nova: fica igual até a próxima segunda ou até você remontar.`),
+      el('div', 'panel', `<h3>Português</h3><div class="tabela">${tab('por')}</div>`), el('div', 'panel', `<h3>Matemática</h3><div class="tabela">${tab('mat')}</div>`),
+      el('div', 'leg', 'Pede atenção: abaixo de 75% ou não melhorou. Ficou para trás: quase nada na semana. Novo: menos de 5 respostas. Indo bem: 75% a 84% e melhorando. Já domina: 85% ou mais (entram até 2 por vez).'), remonta, btn('← Área do adulto', adulto));
+  }
   function paginaConstancia() {
     adtPag = paginaConstancia;
     const lista = listaAdt().filter(s => !s.teste), ref = new Date(constRef || (lista[0] ? lista[0].inicio : Date.now())), ini = new Date(ref.getFullYear(), ref.getMonth(), 1), fim = new Date(ref.getFullYear(), ref.getMonth() + 1, 1);
@@ -2934,6 +2979,7 @@
       card('🔢', 'Matemática', nota(M.mats.mat), () => paginaMateria('mat'), 'Relatórios de Matemática'),
       card('🔤', 'Português', nota(M.mats.por), () => paginaMateria('por'), 'Relatórios de Português'),
       card('✏️', 'Caligrafia', M.pend ? `${M.pend} ${M.pend === 1 ? 'questão' : 'questões'} para avaliar` : nota(M.mats.cal), () => paginaMateria('cal'), 'Traçado e escrita dos algarismos'),
+      card('🗓️', 'Plano da semana', 'O que entra mais e menos na tarefinha', paginaPlano, 'Como cada ponto entra na tarefinha desta semana, pelas respostas da semana que passou'),
       card('📅', 'Constância', `${diasMes} ${diasMes === 1 ? 'dia' : 'dias'} com atividade ${mesT}`, () => { constRef = null; paginaConstancia(); }, 'Calendário dos dias e minutos'),
       card('🛒', 'Mercadinho', `${nItens} ${nItens === 1 ? 'item' : 'itens'} · missão ${mi ? 'ligada' : 'desligada'}${naMochila ? ` · ${naMochila} na mochila` : ''}`, paginaMercadinho, 'Itens, promoções, missão da semana e itens do Rafa'),
       sb && user ? card('💡', admin ? 'Ideias e sugestões' : 'Minhas ideias e sugestões', 'Ideias de atividade e melhorias', paginaIdeias, 'Ideias de atividade e sugestões de melhoria') : null,

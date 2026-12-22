@@ -127,7 +127,9 @@
   const dezU = (palavra, n) => Object.assign(ex(palavra, n), { t: 'O DEZ do começo é o 1. Escreva o número' });
   const dezMais = H('DEZ + unidade (13 a 19)', [
     dezU('DEZ + SETE', 17), dezU('DEZ + NOVE', 19), dezU('DEZ + SEIS', 16), dezU('DEZ + OITO', 18), dezU('DEZ + TRÊS', 13), dezU('DEZ + QUATRO', 14),
-    ar('DEZ + SETE é...', 17, 77, 17, 71), ar('DEZ + NOVE é...', 19, 99, 109, 19), ar('DEZ + OITO é...', 18, 18, 88, 81), ar('DEZ + SEIS é...', 16, 66, 16, 106),
+    /* opções (Tulio, 22/12): o certo, o invertido, a unidade repetida e o "10 + unidade" (107), para ver se ele confunde com qualquer um deles */
+    ...[[17, 'SETE'], [19, 'NOVE'], [18, 'OITO'], [16, 'SEIS'], [13, 'TRÊS'], [14, 'QUATRO']].map(([n, u], k) => { const d = n % 10, op = [n, d * 10 + 1, d * 11, 100 + d];
+      return ar(`DEZ + ${u} é...`, n, ...op.slice(k % 4).concat(op.slice(0, k % 4))); }),
     ex('Dezessete', 17), ex('Dezenove', 19), ex('Dezoito', 18), dita(17), dita(19)
   ]);
   const doze = H('12, 20 e 21', [
