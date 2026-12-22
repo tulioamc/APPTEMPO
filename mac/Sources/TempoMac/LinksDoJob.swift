@@ -3,7 +3,17 @@ import Foundation
 /// Links usados por um arquivo de criação, lidos sem abrir o programa. Só leitura: nada é gravado aqui.
 /// PSD/PSB (objetos inteligentes vinculados), AI e INDD (lista de links do XMP), AEP, PRPROJ e C4D.
 enum LinksDoJob {
-    struct Link { let path: String; let de: String; let nivel: Int; let estado: Estado }
+    struct Link { let path: String; let de: String; let nivel: Int; let estado: Estado; var serie: Serie? = nil }
+    /// Sequência de imagens: o After guarda a pasta e o começo e o fim do nome dos quadros (o meio é o número).
+    /// A pasta pode ser a Downloads inteira: só os quadros da série são o link, nunca o resto da pasta.
+    struct Serie: Codable, Hashable {
+        let inicio: String, fim: String
+        func tem(_ nome: String) -> Bool {
+            let n = nome.precomposedStringWithCanonicalMapping.lowercased(), a = inicio.precomposedStringWithCanonicalMapping.lowercased(), z = fim.precomposedStringWithCanonicalMapping.lowercased()
+            guard n.count > a.count + z.count, n.hasPrefix(a), n.hasSuffix(z) else { return false }
+            return n.dropFirst(a.count).dropLast(z.count).allSatisfy { ("0"..."9").contains($0) }
+        }
+    }
     /// pasta = sequência de imagens (o After liga a pasta inteira); nuvem = existe, mas não está baixado neste Mac.
     enum Estado: String { case ok, pasta, nuvem, sumiu, fora }
 
@@ -18,10 +28,10 @@ enum LinksDoJob {
         var i = 0
         while i < fila.count, saida.count < limite {
             let (arq, nivel) = fila[i]; i += 1
-            guard estado(arq) == .ok, let achados = links(em: arq) else { naoLidos.append(arq); continue }
-            for p in achados {
+            guard estado(arq) == .ok, let achados = detalhes(em: arq) else { naoLidos.append(arq); continue }
+            for (p, serie) in achados {
                 let e = estado(p)
-                saida.append(Link(path: p, de: arq, nivel: nivel, estado: e))
+                saida.append(Link(path: p, de: arq, nivel: nivel, estado: e, serie: serie))
                 if e == .ok, extensoes.contains(ext(p)), lidos.insert(chave(p)).inserted { fila.append((p, nivel + 1)) }
             }
         }
@@ -47,22 +57,29 @@ enum LinksDoJob {
 
     /// Caminhos dos links diretos do arquivo, sem repetir. nil = não deu para ler.
     static func links(em path: String) -> [String]? {
+        var vistos = Set<String>()
+        return detalhes(em: path)?.map { $0.path }.filter { vistos.insert(chave($0)).inserted }
+    }
+
+    /// Como links(em:), com a série de cada sequência de imagens. A mesma pasta aparece uma vez por série.
+    static func detalhes(em path: String) -> [(path: String, serie: Serie?)]? {
         guard let d = try? Data(contentsOf: URL(fileURLWithPath: path), options: .mappedIfSafe) else { return nil }
-        let brutos: [String]?
+        var brutos: [String]?, series: [Serie?] = []
         switch ext(path) {
         case "psd", "psb": brutos = psd(d)
         case "ai": brutos = xmp(d) + documentFiles(d)
         case "indd": brutos = xmp(d)
-        case "aep": brutos = aep(d)
+        case "aep": if let r = aep(d) { brutos = r.map { $0.0 }; series = r.map { $0.1 } }
         case "prproj": brutos = premiere(path)
         case "c4d": brutos = c4d(d, pasta: (path as NSString).deletingLastPathComponent)
         default: brutos = nil
         }
         guard let lista = brutos else { return nil }
-        var vistos: Set<String> = [chave(path)], r: [String] = []
-        for b in lista {
-            guard let p = limpar(b), vistos.insert(chave(p)).inserted else { continue }
-            r.append(p)
+        var vistos: Set<String> = [chave(path)], r: [(path: String, serie: Serie?)] = []
+        for (n, b) in lista.enumerated() {
+            let serie = n < series.count ? series[n] : nil
+            guard let p = limpar(b), vistos.insert(chave(p) + (serie.map { "\0\($0.inicio)\0\($0.fim)" } ?? "")).inserted else { continue }
+            r.append((p, serie))
         }
         return r
     }
@@ -188,20 +205,31 @@ enum LinksDoJob {
 
     // MARK: - After Effects, Premiere e Cinema 4D
 
-    private static func aep(_ d: Data) -> [String]? {
-        d.withUnsafeBytes { b -> [String]? in
+    private static func aep(_ d: Data) -> [(String, Serie?)]? {
+        d.withUnsafeBytes { b -> [(String, Serie?)]? in
             guard texto(b, 0, 4, .isoLatin1) == "RIFX" else { return nil }
-            var r: [String] = [], i = 0
+            var r: [(String, Serie?)] = [], i = 0
             while let k = achar("alas", b, de: i) {
                 i = k + 4
                 guard let n = u32(b, k + 4), n > 2, n < 65536, k + 8 + n <= b.count, b[k + 8] == 123 else { continue }   // 123 = {
                 var f = k + 8 + n
                 while f > k + 8, b[f - 1] == 0 { f -= 1 }
-                if let j = try? JSONSerialization.jsonObject(with: Data(b[(k + 8)..<f])) as? [String: Any], let p = j["fullpath"] as? String { r.append(p) }
+                if let j = try? JSONSerialization.jsonObject(with: Data(b[(k + 8)..<f])) as? [String: Any], let p = j["fullpath"] as? String {
+                    // logo depois do caminho vêm dois textos: começo e fim do nome dos quadros (vazios quando não é sequência)
+                    var serie: Serie?
+                    if j["target_is_folder"] as? Bool == true, let (ini, q) = utf8(b, k + 8 + n + n % 2), let (fim, _) = utf8(b, q), !fim.isEmpty { serie = Serie(inicio: ini, fim: fim) }
+                    r.append((p, serie))
+                }
                 i = k + 8 + n
             }
             return r
         }
+    }
+
+    /// Bloco Utf8 do AEP que começa em i: o texto e onde começa o bloco seguinte.
+    private static func utf8(_ b: UnsafeRawBufferPointer, _ i: Int) -> (String, Int)? {
+        guard texto(b, i, 4, .isoLatin1) == "Utf8", let n = u32(b, i + 4), n < 4096, let s = texto(b, i + 8, n) else { return nil }
+        return (s, i + 8 + n + n % 2)
     }
 
     /// Projeto do Premiere = XML compactado com gzip.
