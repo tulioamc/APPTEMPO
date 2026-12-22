@@ -64,6 +64,11 @@
   /* G ou GU, C ou QU (Tulio, 21/12): a palavra como ficou com o pedaço que ele escolheu (GU, G, QU, C) */
   const comPedaco = (pg, A) => pg.palavra.slice(0, pg.ini) + (A.c || '_') + pg.palavra.slice(pg.ini + pg.ok.length);
   const REGRA_GU = { g: 'GE e GI soam JE e JI. Para soar GUE e GUI, vai o U.', q: 'Para soar QUE e QUI, é QU. O Q sempre vem com o U.' };
+  /* GU e QU (Tulio, 22/12): se ele tocar na vogal depois do G ou do Q (o E de QEIJO, o I de GITARRA), as opções viram UE e UI, para corrigir por ali também */
+  const opsAcha = (pg, A) => { if (!pg.pedacos || A.w == null || A.p == null) return pg.op;
+    const w = pg.palavras[A.w].w, L = w[A.p], antes = w[A.p - 1];
+    if ('EI'.includes(L) && 'GQ'.includes(antes || '-')) { const o = L === 'E' ? 'I' : 'E', ops = [L, 'U' + L, o, 'U' + o]; return A.p % 2 ? ops : ops.slice(2).concat(ops.slice(0, 2)); }
+    return pg.op; };
   const temLetra = x => typeof x === 'string' && /[A-Za-zÀ-ú]/.test(x);
   const fala = t => String(t).toLowerCase();
   /* quem faz as tarefas é sempre o Rafa: estrelas somam os registros de todas as contas (o teste do adulto nunca entra na lista) */
@@ -533,7 +538,7 @@
         [...p.w].forEach((ch, k) => { const m = A.w === i && A.p === k; const b = el('button', 'al' + (m ? ' marcada' : '') + (m && A.c ? ' trocada' : ''), esc(m && A.c ? A.c : ch)); b.type = 'button'; b.style.width = (m && A.c && A.c.length > 1 ? tam * 1.6 : tam) + 'px'; /* GU e QU (21/12): a letra vira um pedaço de 2 */ b.style.height = Math.round(tam * 1.15) + 'px'; b.dataset.tip = 'Esta letra está errada'; if (ui) b.onclick = () => { A.w = i; A.p = k; delete A.c; ui.muda(); }; L.appendChild(b); });
         c.appendChild(L); w.appendChild(c); });
       box.appendChild(w);
-      if (A.w != null) { box.appendChild(el('div', 'q menor', pg.pedacos ? 'O que vai no lugar?' : 'Qual é a letra certa?')); const r = el('div', 'row letras-op'); pg.op.forEach(v => r.appendChild(card(v, 'c'))); box.appendChild(r); }
+      if (A.w != null) { box.appendChild(el('div', 'q menor', pg.pedacos ? 'O que vai no lugar?' : 'Qual é a letra certa?')); const r = el('div', 'row letras-op'); opsAcha(pg, A).forEach(v => r.appendChild(card(v, 'c'))); box.appendChild(r); }
       else box.appendChild(el('div', 'q menor', pg.pedacos ? 'Toque onde está o erro' : 'Toque na letra que está errada'));
     } else if (pg.tipo === 'separa') {
       /* frase toda junta: toca entre as letras (cursor) e aperta ESPAÇO; tocar num espaço e apertar de novo tira */
