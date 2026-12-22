@@ -26,7 +26,7 @@ struct LinksTroca {
         case pulou(String)      // precisa do Tulio (versão antiga, fonte faltando, programa sem suporte)
         case erro(String)       // tentou, não ficou certo e desistiu; o arquivo continua como estava
     }
-    enum Resposta { case texto(String), semResposta, semPermissao, falhou(String) }
+    enum Resposta { case texto(String), semResposta, semPermissao, semEscrita, falhou(String) }
 
     /// Roda um script no programa e devolve o texto dele. O segundo valor é o arquivo que decide a versão do programa.
     var rodar: (Programa, String, String) -> Resposta
@@ -252,13 +252,14 @@ struct LinksTroca {
         case "aberto": return .esperar("Foi aberto no meio da troca.")
         case "ocupado": return .esperar("O programa já estava com um arquivo aberto.")
         case "bloqueado": return .pulou("Não consegui mexer na camada de \(x).")
-        default: return .erro("O programa deu erro: \(x.isEmpty ? "sem detalhe" : x).")
+        default: return .erro("O programa deu erro: \(x.isEmpty ? String(p.joined(separator: "|").prefix(200)) : x).")
         }
     }
     private static func semTexto(_ r: Resposta, _ p: Programa) -> Fim {
         switch r {
         case .semResposta: return .pulou("O \(p.nome) parou numa janela pedindo resposta.")
         case .semPermissao: return .pulou("Falta deixar o Tempo controlar o \(p.nome).")
+        case .semEscrita: return .pulou("Ligue no After: Preferences › Scripting & Expressions › Allow Scripts to Write Files. Sem isso ele não me responde.")
         case .falhou(let m): return .erro("O \(p.nome) não respondeu: \(m)")
         case .texto: return .erro("")
         }
