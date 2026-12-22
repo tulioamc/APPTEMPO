@@ -294,6 +294,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         }
     }
 
+    // MARK: - Pasta do job (js/job-pasta.js)
+
+    private func jobPastaResponde(_ pid: String, _ r: [String: Any]) {
+        guard let json = jsonString([pid, r] as [Any]) else { return }
+        web.evaluateJavaScript("(function(a){ var b = window.TempoBridge; b && b.jobPastaEscolhida && b.jobPastaEscolhida(a[0], a[1]); })(\(json)); true", completionHandler: nil)
+    }
+
+    /// acao: "escolher" (seletor), "usar" (sugestão aceita), "conferir" (onde cada pasta está agora) ou "abrir" (Finder).
+    private func handleJobPasta(_ d: [String: Any]) {
+        let pid = (d["pid"] as? String) ?? ""
+        let path = (d["path"] as? String) ?? ""
+        switch d["acao"] as? String {
+        case "escolher":
+            guard !pid.isEmpty else { return }
+            let painel = NSOpenPanel()
+            painel.canChooseDirectories = true
+            painel.canChooseFiles = false
+            painel.allowsMultipleSelection = false
+            painel.canCreateDirectories = true
+            painel.prompt = "Usar esta pasta"
+            painel.message = "Pasta do job: \((d["nome"] as? String) ?? "")"
+            painel.directoryURL = JobPastas.inicio((d["inicio"] as? String) ?? "")
+            painel.beginSheetModal(for: window) { [weak self] resp in
+                guard resp == .OK, let url = painel.url else { return }
+                self?.jobPastaResponde(pid, JobPastas.dadosPara(url))
+            }
+        case "usar":
+            guard !pid.isEmpty, path.hasPrefix("/") else { return }
+            jobPastaResponde(pid, JobPastas.dadosPara(URL(fileURLWithPath: path)))
+        case "conferir":
+            guard let lista = d["lista"] as? [[String: Any]] else { return }
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                let r = JobPastas.conferir(lista)
+                DispatchQueue.main.async {
+                    guard let self = self, let json = self.jsonString(r) else { return }
+                    self.web.evaluateJavaScript("window.TempoBridge && window.TempoBridge.jobPastasConferidas && window.TempoBridge.jobPastasConferidas(\(json)); true", completionHandler: nil)
+                }
+            }
+        case "abrir":
+            switch JobPastas.seguir(path: path, ino: (d["ino"] as? String) ?? "", vol: (d["vol"] as? String) ?? "") {
+            case .ok(let a): NSWorkspace.shared.open(URL(fileURLWithPath: a.path))
+            case .fora: showNotice("Tempo", "O disco dessa pasta está desligado.")
+            case .lixeira: showNotice("Tempo", "Essa pasta está na Lixeira.")
+            case .sumiu: showNotice("Tempo", "Não encontrei essa pasta. Escolha de novo na Visão geral do projeto.")
+            }
+        default: break
+        }
+    }
+
     /// Modo foco: o site manda até quando (ou nada para desligar) e as listas de apps e sites de distração.
     private func handleFoco(_ d: [String: Any]) {
         var ate: Date?
@@ -396,6 +445,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         case "pdf": handlePDF(d); return
         case "pdfRenomear": handlePDFRenomear(d); return
         case "foco": handleFoco(d); return
+        case "jobPasta": handleJobPasta(d); return
         case "focoRevogar": foco.revogar(); return
         case "salvar": salvar.pasta = d["pasta"] as? String; return   // pasta do projeto atual, para o Salvar como
         case "nfReler": notas.reler(); return
@@ -592,7 +642,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         // avisa o site que o aviso de salvar é feito aqui no Mac (o site deixa de fazer o dele, que só via o registro depois)
-        web.evaluateJavaScript("window.TempoMacSalvar = true; true", completionHandler: nil)
+        web.evaluateJavaScript("window.TempoMacSalvar = true; window.TempoMacJobPasta = true; true", completionHandler: nil)
         flush()
     }
 
