@@ -6761,3 +6761,8 @@ html.v3 .dl-b { text-align:right; }
 html.v3 .dl-i > .btn { justify-self:end; }
 html.v3 .dl-i.fica .dl-t, html.v3 .dl-i.fica .mono { opacity:.5; }
 @media (max-width:640px) { html.v3 .dl-i { grid-template-columns:minmax(0,1fr) auto; } html.v3 .dl-i > .mono { display:none; } }
+/* V3.05.47 — links do job para resolver (js/links-copia.js) */
+html.v3 .lc-i { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:12px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); }
+html.v3 .lc-i:last-child { border-bottom:0; }
+html.v3 .lc-i .lc-p { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width:640px) { html.v3 .lc-i { grid-template-columns:minmax(0,1fr) auto; } html.v3 .lc-i > .row { grid-column:1 / -1; } }

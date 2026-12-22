@@ -139,6 +139,62 @@ final class LinksTrocaMac {
                 "sem": copia.itens.filter { $0.estado != .copiado }.map { ["nome": ($0.origem as NSString).lastPathComponent, "estado": $0.estado.rawValue] }]
     }
 
+    // MARK: - Troca automática
+
+    /// O que não deu certo, para não insistir nem avisar de novo enquanto o arquivo for o mesmo (tenta outra vez em 7 dias).
+    private struct Tentativa: Codable { var marca: String; var em: Double }
+
+    /// Uma rodada: { jobs: [{ pid, path, ino, vol }], parado: minutos } → { agora: false } se ainda não é hora, ou o que foi feito.
+    /// Um arquivo por vez. Mexeu no mouse ou no teclado: termina o do momento e para.
+    static func rodada(_ d: [String: Any]) -> [String: Any] {
+        func ocioso() -> TimeInterval { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!) }
+        let minimo = ((d["parado"] as? NSNumber)?.doubleValue ?? 20) * 60, comeco = Date()
+        guard ocioso() >= minimo, !ActivityMonitor.microfoneEmUso() else { return ["agora": false] }
+        func livre() -> Bool { ocioso() >= Date().timeIntervalSince(comeco) }
+
+        let guarda = "linksTentativas"
+        var falhas = UserDefaults.standard.data(forKey: guarda).flatMap { try? JSONDecoder().decode([String: Tentativa].self, from: $0) } ?? [:]
+        let mac = LinksTrocaMac()
+        defer {
+            mac.fecharTudo()
+            // o que foi baixado e ajustado volta a ficar só na nuvem assim que subir; enquanto sobe, a nuvem recusa
+            for min in [5.0, 30, 120] { DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + min * 60) { DownloadsLimpeza.soltarDaNuvem() } }
+        }
+        let troca = mac.troca()
+        var linhas: [[String: Any]] = [], parou = false, esperando = 0, fora: [String] = []
+        jobs: for x in (d["jobs"] as? [[String: Any]]) ?? [] {
+            guard let pid = x["pid"] as? String, let p = x["path"] as? String else { continue }
+            guard case .ok(let a) = JobPastas.seguir(path: p, ino: (x["ino"] as? String) ?? "", vol: (x["vol"] as? String) ?? "") else { fora.append(pid); continue }
+            let raiz = a.path, frentes = LinksRegistro.frentes(raiz)
+            guard !frentes.isEmpty else { continue }
+            let mudou = LinksTroca.mudouDeLugar(raiz: raiz, frentes: frentes, arquivos: LinksTroca.arquivos(raiz: raiz, frentes: frentes))
+            // registro de quando a pasta estava em outro lugar: a cópia do dia atualiza primeiro
+            let job = LinksRegistro.ler().jobs[pid], itens = job?.raiz == raiz ? job?.itens ?? [] : []
+            for t in mudou + LinksTroca.plano(raiz: raiz, frentes: frentes, itens: itens) {
+                guard livre() else { parou = true; break jobs }
+                if let f = falhas[t.arquivo], f.marca == LinksCopia.marcaDe(t.arquivo), Date().timeIntervalSince1970 - f.em < 7 * 86400 { continue }
+                for c in [t.arquivo] + t.trocas.map({ $0.copia }) where LinksDoJob.estado(c) == .nuvem { if !Nuvem.trazer(c) { break } }
+                guard livre() else { parou = true; break jobs }
+                // dentro do registro: a cópia do dia não mexe na _links enquanto um arquivo dela está sendo trocado
+                let f: LinksTroca.Fim = LinksRegistro.mudar(pid) { j in
+                    let f = troca.trocar(t)
+                    if case .trocado = f, j.raiz == raiz { LinksTroca.anotar(&j.itens, raiz: raiz, frentes: frentes, tarefa: t) }
+                    return f
+                } ?? .erro("Não consegui gravar o registro dos links.")
+                switch f {
+                case .esperar: esperando += 1
+                case .trocado(0): falhas[t.arquivo] = nil
+                case .trocado: falhas[t.arquivo] = nil; Nuvem.pronto(t.arquivo); linhas.append(dados(t, f).merging(["pid": pid]) { a, _ in a })
+                case .pulou, .erro:
+                    falhas[t.arquivo] = Tentativa(marca: LinksCopia.marcaDe(t.arquivo), em: Date().timeIntervalSince1970)
+                    linhas.append(dados(t, f).merging(["pid": pid]) { a, _ in a })
+                }
+                UserDefaults.standard.set(try? JSONEncoder().encode(falhas), forKey: guarda)
+            }
+        }
+        return ["agora": true, "parou": parou, "linhas": linhas, "esperando": esperando, "fora": fora]
+    }
+
     static func dados(_ x: LinksTroca.Tarefa, _ f: LinksTroca.Fim) -> [String: Any] {
         var d: [String: Any] = ["path": x.arquivo, "nome": (x.arquivo as NSString).lastPathComponent]
         switch f {

@@ -131,6 +131,7 @@ function jobPastaEscolher(pid) {
 /* ---------- respostas do Mac ---------- */
 /* Escolhida no seletor ou montada. r: { path, ino, vol, volNome, frentes? } ou { erro }. */
 async function jobPastaEscolhida(pid, r) {
+  if (String(pid).startsWith('marca:')) return lcMarcaEscolhida(pid.slice(6), r);   // pasta de marca do cliente (js/links-copia.js)
   const p = db.get('tempo_projects', pid); if (!p || !r) return;
   if (r.erro) { toast(r.erro); return; }
   const outros = Object.entries(jobPastasTodas()).filter(([id, x]) => id !== pid && x.path && ((x.ino && x.ino === r.ino && x.vol === r.vol) || x.path === r.path)).map(([id]) => db.get('tempo_projects', id)?.name).filter(Boolean);

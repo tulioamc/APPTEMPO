@@ -207,6 +207,21 @@ struct LinksTroca {
         }
     }
 
+    /// Arquivos de criação de um job que podem ter link para dentro dele: os das frentes e as cópias da _links.
+    static func arquivos(raiz: String, frentes: [String]) -> [String] {
+        frentes.flatMap { f -> [String] in
+            guard let e = FileManager.default.enumerator(atPath: raiz + "/" + f) else { return [] }
+            var r: [String] = []
+            while let rel = e.nextObject() as? String {
+                let nome = (rel as NSString).lastPathComponent
+                if e.fileAttributes?[.type] as? FileAttributeType == .typeDirectory {
+                    if (nome.hasPrefix("_") && nome != "_links") || nome.hasPrefix(".") || nome.lowercased().contains("auto-save") { e.skipDescendants() }
+                } else if !nome.hasPrefix("."), !nome.hasPrefix("~"), Programa.de(nome) != nil { r.append(raiz + "/" + f + "/" + rel) }
+            }
+            return r.sorted { ($0.contains("/_links/") ? 0 : 1, $0) < ($1.contains("/_links/") ? 0 : 1, $1) }
+        }
+    }
+
     // MARK: - Miúdos
 
     private static func dentro(_ p: String, _ pasta: String) -> Bool { LinksCopia.chave(p).hasPrefix(LinksCopia.chave(pasta) + "/") }
@@ -427,6 +442,7 @@ struct LinksTroca {
       var a = ler(it.mainSource), m = medida(it), n = it.name;
       if (t.ini) it.replaceWithSequence(new File(t.para), false); else it.replace(new File(t.para));
       por(it.mainSource, a);
+      if (t.ini && difere(m, medida(it))) { it.replaceWithSequence(new File(t.para), true); por(it.mainSource, a); }   // numeração com falhas: em ordem de nome
       if (difere(m, medida(it))) throw erro('tamanho', nome);
       if (n !== nome && it.name !== n) it.name = n;
     }

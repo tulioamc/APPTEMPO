@@ -24,7 +24,7 @@ struct DownloadsLimpeza {
     }
     /// links: caminho, ou caminho + começo e fim do nome dos quadros (separados por \0) numa sequência de imagens.
     private struct Lido: Codable { var marca: String; var links: [String]; var v: Int? }
-    private static let leitura = 2   // sobe quando a leitura dos links muda: relê tudo uma vez
+    private static let leitura = 3   // sobe quando a leitura dos links muda: relê tudo uma vez
 
     let downloads: String
     let cache: String
@@ -232,9 +232,10 @@ struct DownloadsLimpeza {
 #if os(macOS)
 extension DownloadsLimpeza {
     /// pastas: as dos jobs (olhadas por inteiro) e as usadas nas últimas sessões; o resto do Mac vem da busca do Spotlight.
+    private static let cacheDoMac = NSHomeDirectory() + "/Library/Application Support/Tempo/downloads-links.json"
     static func doMac(jobs: [String], pastas: [String]) -> DownloadsLimpeza {
         let casa = FileManager.default.homeDirectoryForCurrentUser.path
-        return DownloadsLimpeza(downloads: casa + "/Downloads", cache: casa + "/Library/Application Support/Tempo/downloads-links.json",
+        return DownloadsLimpeza(downloads: casa + "/Downloads", cache: cacheDoMac,
                                 criacao: { procurar(jobs: jobs, pastas: pastas) }, datas: datasDoMac, lixeira: { p in
             (try? FileManager.default.trashItem(at: URL(fileURLWithPath: p), resultingItemURL: nil)) != nil
         })
@@ -274,23 +275,15 @@ extension DownloadsLimpeza {
         return r
     }
 
-    private static let porDia = 3_000_000_000, sobraNoDisco = 30_000_000_000
-    /// Baixa o que falta nos projetos novos. Ler um byte faz a nuvem trazer o arquivo inteiro; sem internet, desiste no primeiro.
+    static func soltarDaNuvem() { Nuvem.soltar { datasDoMac($0).aberto?.timeIntervalSince1970 } }
+    /// Nos projetos novos, traz da nuvem o que ainda não foi lido. Para no primeiro que não vier (sem internet, limite do dia).
     private static func baixar(_ pastas: [String]) -> Int {
-        let hoje = Int(Date().timeIntervalSince1970 / 86400), chave = "downloadsBaixado"
-        let antes = UserDefaults.standard.array(forKey: chave) as? [Int] ?? []
-        var usado = antes.count == 2 && antes[0] == hoje ? antes[1] : 0, n = 0
-        for (p, tam) in paraBaixar(pastas, limite: porDia - usado) {
-            let livre = (try? FileManager.default.attributesOfFileSystem(forPath: p))?[.systemFreeSize] as? NSNumber
-            guard (livre?.intValue ?? 0) > tam + sobraNoDisco else { break }
-            let fim = DispatchSemaphore(value: 0)
-            DispatchQueue.global(qos: .utility).async {
-                if let f = FileHandle(forReadingAtPath: p) { _ = try? f.read(upToCount: 1); try? f.close() }
-                fim.signal()
-            }
-            guard fim.wait(timeout: .now() + 600) == .success, LinksDoJob.estado(p) == .ok else { break }
-            usado += tam; n += 1
-            UserDefaults.standard.set([hoje, usado], forKey: chave)
+        soltarDaNuvem()
+        let lidos = (try? Data(contentsOf: URL(fileURLWithPath: cacheDoMac))).flatMap { try? JSONDecoder().decode([String: Lido].self, from: $0) } ?? [:]
+        var n = 0
+        for (p, _) in paraBaixar(pastas, limite: Nuvem.resta(), naNuvem: { LinksDoJob.estado($0) == .nuvem && !(lidos[$0]?.v == leitura && lidos[$0]?.marca == LinksCopia.marcaDe($0)) }) {
+            guard Nuvem.trazer(p) else { break }
+            n += 1
         }
         return n
     }
