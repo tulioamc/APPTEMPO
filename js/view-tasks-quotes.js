@@ -51,11 +51,16 @@ VIEWS.tasks = () => {
    As gavetas abertas ficam guardadas (setting tkGavAbertas). "Tabela" volta à lista antiga. */
 const TK_GAV_ST = {};
 ACTIONS['tk-modo'] = (el) => { db.setSetting('tkModo', el.dataset.v); render(); };
-ACTIONS['tk-gav'] = (el) => { const id = el.dataset.id; const l = db.setting('tkGavAbertas', []) || []; db.setSetting('tkGavAbertas', l.includes(id) ? l.filter(x => x !== id) : [...l, id]); render(); };
+/* V3.05.37 (Tulio, 22/12): só uma gaveta aberta por vez; abrir outra fecha a que estava aberta. A gaveta aberta volta ao alcance da vista. */
+ACTIONS['tk-gav'] = (el) => {
+  const id = el.dataset.id; const l = db.setting('tkGavAbertas', []) || [];
+  db.setSetting('tkGavAbertas', l.includes(id) ? [] : [id]); render();
+  if (!l.includes(id)) setTimeout(() => document.querySelector(`.tk-gav[data-gav="${id}"] > .tk-gav-h`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30);
+};
 function tkGavetasHTML(rows, f, q, modoSeg) {
   const porProj = new Map();
   rows.forEach(([t, sub, m]) => { if (!m) return; const k = t.project_id; if (!porProj.has(k)) porProj.set(k, []); porProj.get(k).push(t); });
-  const abertas = new Set(db.setting('tkGavAbertas', []) || []);
+  const abertas = new Set((db.setting('tkGavAbertas', []) || []).slice(-1));   // V3.05.37: uma só
   const hoje = ymd(new Date());
   const lista = [...porProj.entries()].map(([pid, tks]) => ({ p: db.get('tempo_projects', pid), tks })).filter(x => x.p)
     .sort((a, b) => (projContinuo(a.p) - projContinuo(b.p)) || (a.p.deadline || '9999').localeCompare(b.p.deadline || '9999') || a.p.name.localeCompare(b.p.name));
