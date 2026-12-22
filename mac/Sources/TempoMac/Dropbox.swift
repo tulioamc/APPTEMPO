@@ -11,7 +11,7 @@ enum Dropbox {
     private static let app = "t5alhf8yan1ycai"
     private static let servico = "com.tulio.tempomac.dropbox"
     private static let trava = NSRecursiveLock()
-    private static var verificador = "", acesso = "", venceEm = Date.distantPast, guardado: String?, raizNaNuvem = ""
+    private static var verificador = "", acesso = "", venceEm = Date.distantPast, guardado: String?, raizNaNuvem = "", motivo = ""
 
     // MARK: - Ligar
 
@@ -41,9 +41,16 @@ enum Dropbox {
     }
     static func estado() -> [String: Any] {
         guard UserDefaults.standard.bool(forKey: "dropboxLigado") else { return ["ligado": false] }
-        guard let c = conta() else { return ["ligado": true, "erro": "O Dropbox não respondeu. Se continuar, conecte de novo."] }
+        guard let c = conta() else { return ["ligado": true, "erro": explicar()] }
         instalar()
         return ["ligado": true, "nome": c.nome, "pasta": pastaNoMac() ?? ""]
+    }
+    /// O que o Dropbox respondeu de errado na última conversa, em português quando dá.
+    private static func explicar() -> String {
+        trava.lock(); let m = motivo; trava.unlock()
+        if m.contains("account_info.read") { return "Falta uma permissão no app do Dropbox: em Permissions, marque account_info.read, clique em Submit e conecte de novo." }
+        if m.contains("missing_scope") || m.contains("required scope") { return "Falta uma permissão no app do Dropbox. " + m }
+        return m.isEmpty ? "O Dropbox não respondeu. Se continuar, conecte de novo." : "O Dropbox recusou: " + m
     }
     /// Liga ou desliga o caminho pela nuvem no resto do app.
     static func instalar() {
@@ -151,14 +158,17 @@ enum Dropbox {
         q.setValue(tipo, forHTTPHeaderField: "Content-Type")
         if let a = arg { q.setValue(a, forHTTPHeaderField: "Dropbox-API-Arg") }
         if raiz { porRaiz(&q) }
-        var s: [String: Any]?
+        var s: [String: Any]?, falha = ""
         let fim = DispatchSemaphore(value: 0)
-        let tarefa = URLSession.shared.uploadTask(with: q, from: corpo) { d, r, _ in
-            if (r as? HTTPURLResponse)?.statusCode == 200 { s = d.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:] }
+        let tarefa = URLSession.shared.uploadTask(with: q, from: corpo) { d, r, e in
+            let codigo = (r as? HTTPURLResponse)?.statusCode ?? 0
+            if codigo != 200 { falha = "\(codigo) " + (e?.localizedDescription ?? String(String(decoding: d ?? Data(), as: UTF8.self).prefix(300))) }
+            if codigo == 200 { s = d.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:] }
             fim.signal()
         }
         tarefa.resume()
-        if fim.wait(timeout: .now() + tempo + 30) != .success { tarefa.cancel(); return nil }
+        if fim.wait(timeout: .now() + tempo + 30) != .success { tarefa.cancel(); falha = "sem resposta" }
+        if !falha.isEmpty { trava.lock(); motivo = falha; trava.unlock(); return nil }   // nunca dentro da resposta: quem espera pode estar com a trava
         return s
     }
     private static func formulario(_ d: [String: String]) -> [String: Any]? {
