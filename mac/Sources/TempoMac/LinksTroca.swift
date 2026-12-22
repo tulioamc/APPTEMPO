@@ -73,7 +73,7 @@ struct LinksTroca {
     /// A pasta do job mudou de lugar: links que apontavam para uma frente dela e hoje não existem, mas existem no lugar novo.
     static func mudouDeLugar(raiz: String, frentes: [String], arquivos: [String]) -> [Tarefa] {
         arquivos.compactMap { arq in
-            guard LinksDoJob.estado(arq) == .ok, let frente = frentes.first(where: { dentro(arq, raiz + "/" + $0) }), let ls = LinksDoJob.detalhes(em: arq) else { return nil }
+            guard let frente = frentes.first(where: { dentro(arq, raiz + "/" + $0) }), let ls = LinksDoJob.ler(arq) else { return nil }
             let trocas: [Troca] = ls.compactMap { l in
                 guard !dentro(l.path, raiz), [.sumiu, .fora].contains(LinksDoJob.estado(l.path)) else { return nil }
                 for f in frentes {
@@ -94,14 +94,21 @@ struct LinksTroca {
         guard let prog = Programa.de(arq) else { return .pulou("O Tempo só troca links de Photoshop, Illustrator e After.") }
         if let r = Self.conflito(nome) { return .pulou(r) }
         if aberto(prog) { return .esperar("O \(prog.nome) está aberto.") }
+        // só na nuvem, com o Dropbox ligado: ajusta uma cópia baixada e envia por cima. No Mac ele continua "somente online".
+        var lido = arq, versaoNaNuvem: String?, baixado: String?
+        defer { if let b = baixado { try? fm.removeItem(atPath: b) } }
         switch LinksDoJob.estado(arq) {
         case .ok: break
+        case .nuvem where Nuvem.remota(arq):
+            let t = Nuvem.temporaria(); baixado = t; lido = t + "/" + nome
+            guard let v = Nuvem.baixarDoDropbox(arq, para: lido) else { return .esperar("Não consegui baixar do Dropbox agora.") }
+            versaoNaNuvem = v
         case .nuvem: return .esperar("Está só na nuvem.")
         case .fora: return .esperar("O HD está desligado.")
         default: return .esperar("O arquivo não está mais na pasta.")
         }
         if sincronizando(arq) || agora().timeIntervalSince(Self.mudou(arq)) < descanso { return .esperar("Foi salvo há pouco ou está sincronizando.") }
-        guard let antes = LinksDoJob.detalhes(em: arq) else { return .pulou("Não consegui ler os links.") }
+        guard let antes = LinksDoJob.detalhes(em: lido) else { return .pulou("Não consegui ler os links.") }
         let trocas = t.trocas.filter { x in antes.contains { Self.mesmo($0.path, $0.serie, x.origem, x.serie) } }
         if trocas.isEmpty { return .trocado(0) }
         var pedidos: [[String: Any]] = []
@@ -118,7 +125,7 @@ struct LinksTroca {
         let instaladas = versoes(prog)
         guard !instaladas.isEmpty else { return .pulou("O \(prog.nome) não está instalado.") }
         if prog != .photoshop {   // salvar numa versão mais nova impediria de abrir na antiga; o PSD é o mesmo em todas
-            guard let v = Self.versao(arq, prog) else { return .pulou("Não consegui ver em que versão do \(prog.nome) foi salvo.") }
+            guard let v = Self.versao(lido, prog) else { return .pulou("Não consegui ver em que versão do \(prog.nome) foi salvo.") }
             guard instaladas.contains(v) else { return .pulou(v < instaladas.max()! ? "Foi salvo numa versão antiga do \(prog.nome). Abra e salve na atual." : "Foi salvo numa versão mais nova do \(prog.nome).") }
         }
 
@@ -126,13 +133,13 @@ struct LinksTroca {
         // na mesma pasta do original, para os caminhos relativos do programa saírem certos
         let copia = pasta + "/.tempo-" + UUID().uuidString.prefix(8) + " " + nome
         let marca = Self.marca(arq)
-        guard let h = LinksCopia.digital(arq) else { return .esperar("Não consegui ler o arquivo inteiro.") }
+        guard let h = LinksCopia.digital(lido) else { return .esperar("Não consegui ler o arquivo inteiro.") }
         defer { try? fm.removeItem(atPath: copia) }   // só a cópia de trabalho
-        do { try fm.copyItem(atPath: arq, toPath: copia) } catch { return .erro("Não consegui fazer a cópia de trabalho.") }
+        do { try fm.copyItem(atPath: lido, toPath: copia) } catch { return .erro("Não consegui fazer a cópia de trabalho.") }
 
-        let fontes = prog == .illustrator ? Self.fontes(arq) : []
+        let fontes = prog == .illustrator ? Self.fontes(lido) : []
         var contas = ""
-        switch rodar(prog, Self.script(prog, "trocar", ["arq": Self.uri(copia), "trocas": pedidos, "fontes": fontes]), arq) {
+        switch rodar(prog, Self.script(prog, "trocar", ["arq": Self.uri(copia), "trocas": pedidos, "fontes": fontes]), lido) {
         case .texto(let r):
             let p = r.components(separatedBy: "|")
             guard p.count >= 3, p[0] == "ok" else { return Self.motivo(p) }
@@ -149,15 +156,19 @@ struct LinksTroca {
             guard depois.contains(where: { Self.mesmo(a.path, a.serie, $0.path, $0.serie) }) else { return .erro("Outro link mudou sem querer: \((a.path as NSString).lastPathComponent).") }
         }
         // abre de novo: tem que ter a mesma quantidade de coisas e nenhum link faltando a mais
-        switch rodar(prog, Self.script(prog, "conferir", ["arq": Self.uri(copia), "original": Self.formas(nome)]), arq) {
+        switch rodar(prog, Self.script(prog, "conferir", ["arq": Self.uri(copia), "original": Self.formas(nome)]), lido) {
         case .texto(let r):
             let p = r.components(separatedBy: "|")
             guard p.count >= 3, p[0] == "ok" else { return Self.motivo(p) }
             guard p[1] + "|" + p[2] == contas else { return .erro("A cópia reaberta não bateu com o original.") }
         case let r: return Self.semTexto(r, prog)
         }
-        guard Self.marca(arq) == marca, LinksCopia.digital(arq) == h else { return .esperar("Foi aberto ou salvo no meio da troca.") }
+        guard Self.marca(arq) == marca, LinksCopia.digital(lido) == h else { return .esperar("Foi aberto ou salvo no meio da troca.") }
 
+        if let v = versaoNaNuvem, let r = Nuvem.remoto {   // a versão de antes é copiada dentro da nuvem; o envio só entra se ninguém mexeu
+            guard let alvo = lugarDaReserva(arq, em: t.pasta + "/_arquivado"), r.guardar(arq, alvo) else { return .erro("Não consegui guardar a versão de antes no Dropbox.") }
+            return r.enviar(copia, arq, v) ? .trocado(trocas.count) : .erro("O Dropbox não aceitou o arquivo novo. O de antes continua lá.")
+        }
         guard let reserva = guardar(arq, em: t.pasta + "/_arquivado"), LinksCopia.digital(reserva) == h else { return .erro("Não consegui guardar a versão de antes.") }
         let hc = LinksCopia.digital(copia)
         // última olhada, logo antes de trocar
@@ -172,13 +183,16 @@ struct LinksTroca {
     }
 
     private func guardar(_ arq: String, em pasta: String) -> String? {
+        lugarDaReserva(arq, em: pasta).flatMap { (try? fm.copyItem(atPath: arq, toPath: $0)) != nil ? $0 : nil }
+    }
+    private func lugarDaReserva(_ arq: String, em pasta: String) -> String? {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd HH'h'mm"
         let nome = (arq as NSString).lastPathComponent, e = (nome as NSString).pathExtension
         let base = (nome as NSString).deletingPathExtension + " (antes da troca de links " + f.string(from: agora()) + ")"
         try? fm.createDirectory(atPath: pasta, withIntermediateDirectories: true)
         for n in 1...99 {
             let alvo = pasta + "/" + base + (n > 1 ? " \(n)" : "") + "." + e
-            if !fm.fileExists(atPath: alvo) { return (try? fm.copyItem(atPath: arq, toPath: alvo)) != nil ? alvo : nil }
+            if !fm.fileExists(atPath: alvo) { return alvo }
         }
         return nil
     }
@@ -195,12 +209,12 @@ struct LinksTroca {
     static func anotar(_ itens: inout [LinksCopia.Item], raiz: String, frentes: [String], tarefa: Tarefa) {
         for i in itens.indices where !itens[i].copia.isEmpty {
             let c = raiz + "/" + itens[i].frente + "/_links/" + itens[i].copia
-            if LinksCopia.chave(c) == LinksCopia.chave(tarefa.arquivo), let h = LinksCopia.digital(c) { itens[i].digital = h; itens[i].copiaMarca = LinksCopia.marcaDe(c) }
+            if LinksCopia.chave(c) == LinksCopia.chave(tarefa.arquivo), LinksDoJob.estado(c) == .ok, let h = LinksCopia.digital(c) { itens[i].digital = h; itens[i].copiaMarca = LinksCopia.marcaDe(c) }
         }
         let mexidos = itens.indices.filter { i in !itens[i].trocado && tarefa.trocas.contains { LinksCopia.chave($0.origem) == LinksCopia.chave(itens[i].origem) && $0.serie == itens[i].serie } }
         for i in mexidos {
             let it = itens[i], abertas = plano(raiz: raiz, frentes: [it.frente], itens: itens).filter { t in t.trocas.contains { LinksCopia.chave($0.origem) == LinksCopia.chave(it.origem) && $0.serie == it.serie } }
-            let falta = abertas.contains { t in LinksDoJob.detalhes(em: t.arquivo)?.contains { mesmo($0.path, $0.serie, it.origem, it.serie) } ?? true }
+            let falta = abertas.contains { t in LinksDoJob.ler(t.arquivo)?.contains { mesmo($0.path, $0.serie, it.origem, it.serie) } ?? true }
             // um usuário que ainda não tem cópia no job continua no original
             let semCopia = it.usadoPor.contains { p in !dentro(p, raiz) && !itens.contains { $0.frente == it.frente && !$0.copia.isEmpty && LinksCopia.chave($0.origem) == LinksCopia.chave(p) } }
             if !falta && !semCopia { itens[i].trocado = true }

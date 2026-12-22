@@ -41,15 +41,32 @@ enum LinksDoJob {
         var i = 0
         while i < fila.count, saida.count < limite {
             let (arq, nivel) = fila[i]; i += 1
-            guard estado(arq) == .ok, let achados = detalhes(em: arq) else { naoLidos.append(arq); continue }
+            guard let achados = ler(arq) else { naoLidos.append(arq); continue }
             for (p, serie) in achados {
                 let e = estado(p)
                 saida.append(Link(path: p, de: arq, nivel: nivel, estado: e, serie: serie))
-                if e == .ok, extensoes.contains(ext(p)), lidos.insert(chave(p)).inserted { fila.append((p, nivel + 1)) }
+                if e == .ok || (e == .nuvem && Nuvem.remota(p)), extensoes.contains(ext(p)), lidos.insert(chave(p)).inserted { fila.append((p, nivel + 1)) }
             }
         }
         return (saida, naoLidos)
     }
+
+    /// Links de um arquivo que está no Mac ou, com o Dropbox ligado, só na nuvem: aí lê uma cópia temporária, uma vez por versão.
+    static func ler(_ path: String) -> [(path: String, serie: Serie?)]? {
+        if estado(path) == .ok { return detalhes(em: path) }
+        guard Nuvem.remota(path), ext(path) != "c4d", let versao = atributoDoDropbox(path)?.map({ String(format: "%02x", $0) }).joined() else { return nil }   // o C4D liga pelo nome, a partir da pasta dele
+        var guardados = (try? Data(contentsOf: URL(fileURLWithPath: daNuvem))).flatMap { try? JSONDecoder().decode([String: DaNuvem].self, from: $0) } ?? [:]
+        if let g = guardados[path], g.versao == versao { return g.links.map { ($0.path, $0.serie) } }
+        let t = Nuvem.temporaria(), x = t + "/" + (path as NSString).lastPathComponent
+        defer { try? FileManager.default.removeItem(atPath: t) }
+        guard Nuvem.baixarDoDropbox(path, para: x) != nil, let l = detalhes(em: x) else { return nil }
+        guardados[path] = DaNuvem(versao: versao, links: l.map { DaNuvem.L(path: $0.path, serie: $0.serie) })
+        try? FileManager.default.createDirectory(atPath: (daNuvem as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+        try? JSONEncoder().encode(guardados).write(to: URL(fileURLWithPath: daNuvem), options: .atomic)
+        return l
+    }
+    private struct DaNuvem: Codable { struct L: Codable { var path: String; var serie: Serie? }; var versao: String; var links: [L] }
+    static var daNuvem = NSHomeDirectory() + "/Library/Application Support/Tempo/links-da-nuvem.json"
 
     static func estado(_ path: String) -> Estado {
         var st = stat()
@@ -66,14 +83,17 @@ enum LinksDoJob {
     /// Dropbox em ~/… Dropbox (sem ser em CloudStorage): o arquivo "somente online" fica no Mac com 0 bytes e este atributo, que
     /// traz o tamanho de verdade. Ler devolve vazio, sem erro e sem baixar. nil = não é um desses.
     static func tamanhoNoDropbox(_ path: String) -> Int? {
+        guard let b = atributoDoDropbox(path) else { return nil }
+        return b.count < 12 ? 0 : (0..<8).reduce(0) { $0 | Int(b[4 + $1] & ($1 == 7 ? 0x7f : 0xff)) << (8 * $1) }
+    }
+    private static func atributoDoDropbox(_ path: String) -> [UInt8]? {
         var b = [UInt8](repeating: 0, count: 256)
         #if os(macOS)
         let n = getxattr(path, "com.dropbox.placeholder", &b, b.count, 0, 0)
         #else
         let n = getxattr(path, "user.com.dropbox.placeholder", &b, b.count)
         #endif
-        guard n >= 0 else { return nil }
-        return n < 12 ? 0 : (0..<8).reduce(0) { $0 | Int(b[4 + $1] & ($1 == 7 ? 0x7f : 0xff)) << (8 * $1) }
+        return n >= 0 ? Array(b[0..<n]) : nil
     }
 
     private static func ext(_ p: String) -> String { (p as NSString).pathExtension.lowercased() }

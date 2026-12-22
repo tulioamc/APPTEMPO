@@ -14,24 +14,62 @@ enum Nuvem {
     }
     private static func dia() -> Int { Int(Date().timeIntervalSince1970 / 86400) }
 
+    /// Dropbox ligado (Dropbox.swift): fala direto com a nuvem. nil = não está ligado, e o "somente online" espera.
+    struct Remoto {
+        var baixar: (_ path: String, _ para: String) -> String?      // devolve a versão que baixou
+        var guardar: (_ de: String, _ para: String) -> Bool          // cópia dentro da nuvem
+        var enviar: (_ local: String, _ path: String, _ versao: String) -> Bool   // por cima, só se a versão ainda for aquela
+    }
+    static var remoto: Remoto?
+
+    /// "Somente online" do Dropbox que o Tempo alcança pela nuvem.
+    static func remota(_ path: String) -> Bool { remoto != nil && LinksDoJob.estado(path) == .nuvem && LinksDoJob.tamanhoNoDropbox(path) != nil }
+    private static func cabe(_ tam: Int, _ path: String) -> Bool {
+        let livre = ((try? FileManager.default.attributesOfFileSystem(forPath: path))?[.systemFreeSize] as? NSNumber)?.intValue ?? 0
+        return tam <= resta() && livre > tam + sobraNoDisco
+    }
+    private static func somar(_ tam: Int) { UserDefaults.standard.set([dia(), porDia - resta() + tam], forKey: "nuvemHoje") }
+
+    /// Baixa uma cópia temporária do Dropbox. O arquivo no Mac continua "somente online".
+    static func baixarDoDropbox(_ path: String, para: String) -> String? {
+        fila.lock(); defer { fila.unlock() }
+        guard remota(path), let r = remoto, let tam = LinksDoJob.tamanhoNoDropbox(path), cabe(tam, path), let v = r.baixar(path, para) else { return nil }
+        somar(tam)
+        return v
+    }
+    /// Pasta temporária para um arquivo; quem pede apaga.
+    static func temporaria() -> String {
+        let p = NSTemporaryDirectory() + "tempo-nuvem-" + UUID().uuidString
+        try? FileManager.default.createDirectory(atPath: p, withIntermediateDirectories: true)
+        return p
+    }
+    /// Traz de vez para o Mac um link que o programa precisa abrir. Mesmo conteúdo: para o Dropbox nada mudou.
+    private static func trazerDoDropbox(_ path: String) -> Bool {
+        let marca = LinksCopia.marcaDe(path), t = temporaria(), x = (path as NSString).deletingLastPathComponent + "/.tempo-" + UUID().uuidString.prefix(8)
+        defer { try? FileManager.default.removeItem(atPath: t); try? FileManager.default.removeItem(atPath: x) }
+        guard baixarDoDropbox(path, para: t + "/a") != nil, (try? FileManager.default.copyItem(atPath: t + "/a", toPath: x)) != nil,
+              LinksDoJob.estado(path) == .nuvem, LinksCopia.marcaDe(path) == marca else { return false }
+        return rename(x, path) == 0
+    }
+
     /// Só na nuvem e o sistema baixa quando alguém lê (Google Drive, iCloud, Dropbox em CloudStorage). O Dropbox antigo, em ~/… Dropbox,
-    /// só baixa pelo Finder ("Make available offline"): ali o arquivo espera.
+    /// só baixa pelo Finder ou pela conta ligada (remota).
     static func baixavel(_ path: String) -> Bool { LinksDoJob.estado(path) == .nuvem && LinksDoJob.tamanhoNoDropbox(path) == nil }
 
     /// Ler um byte faz a nuvem trazer o arquivo inteiro. false = passou do limite, disco cheio ou sem internet.
     static func trazer(_ path: String) -> Bool {
+        if remota(path) { return trazerDoDropbox(path) }
         guard baixavel(path) else { return LinksDoJob.estado(path) == .ok }
         fila.lock(); defer { fila.unlock() }
-        let tam = ((try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? NSNumber)?.intValue ?? 0, antes = resta()
-        let livre = ((try? FileManager.default.attributesOfFileSystem(forPath: path))?[.systemFreeSize] as? NSNumber)?.intValue ?? 0
-        guard tam <= antes, livre > tam + sobraNoDisco else { return false }
+        let tam = ((try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? NSNumber)?.intValue ?? 0
+        guard cabe(tam, path) else { return false }
         let fim = DispatchSemaphore(value: 0)
         DispatchQueue.global(qos: .utility).async {
             if let f = FileHandle(forReadingAtPath: path) { _ = try? f.read(upToCount: 1); try? f.close() }
             fim.signal()
         }
         guard fim.wait(timeout: .now() + espera) == .success, LinksDoJob.estado(path) == .ok else { return false }
-        UserDefaults.standard.set([dia(), porDia - antes + tam], forKey: "nuvemHoje")
+        somar(tam)
         guardar(trazidos().filter { $0.path != path } + [Trazido(path: path, em: Date().timeIntervalSince1970, marca: LinksCopia.marcaDe(path))])
         return true
     }

@@ -71,6 +71,7 @@ struct LinksCopia {
     private mutating func tratar(_ i: Int, _ e: LinksDoJob.Estado, _ r: inout Resumo) {
         let it = itens[i], destino = caminhoDaCopia(it)
         let temCopia = !it.copia.isEmpty && fm.fileExists(atPath: destino)
+        if e == .nuvem, !temCopia, Nuvem.remota(it.origem) { copiar(i, &r); if itens[i].estado == .erro { itens[i].estado = .nuvem }; return }
         guard e == .ok || e == .pasta else {
             // com a cópia pronta, o original sumir não atrapalha
             if !temCopia { itens[i].estado = e == .nuvem ? .nuvem : e == .fora ? .fora : .sumiu }
@@ -79,7 +80,12 @@ struct LinksCopia {
         if e == .pasta, !temCopia {
             guard let s = it.serie else { itens[i].estado = .pasta; return }
             guard let q = Self.conteudo(it.origem, s), !q.isEmpty else { itens[i].estado = .sumiu; return }
-            if q.contains(where: { LinksDoJob.estado(it.origem + "/" + $0.0) == .nuvem }) { itens[i].estado = .nuvem; return }
+            let longe = q.map { it.origem + "/" + $0.0 }.filter { LinksDoJob.estado($0) == .nuvem }
+            if !longe.isEmpty {
+                itens[i].estado = .nuvem
+                if longe.allSatisfy(Nuvem.remota) { copiar(i, &r); if itens[i].estado == .erro { itens[i].estado = .nuvem } }
+                return
+            }
         }
         guard temCopia else { copiar(i, &r); return }
         if it.trocado { return }   // já editado na cópia: o original virou sobra
@@ -115,16 +121,23 @@ struct LinksCopia {
             try fm.createDirectory(atPath: pasta, withIntermediateDirectories: true)
             if let livre = (try? fm.attributesOfFileSystem(forPath: pasta))?[.systemFreeSize] as? NSNumber, livre.int64Value < Int64(tam) + 2_000_000_000 { return }
             let antes = Self.marcaDe(origem, it.serie)
-            guard let h = Self.digital(origem, it.serie) else { return }
+            // "somente online" do Dropbox: baixa direto para a cópia, já conferida; o original continua só na nuvem
+            let daNuvem = it.serie == nil ? Nuvem.remota(origem) : (Self.conteudo(origem, it.serie) ?? []).contains { Nuvem.remota(origem + "/" + $0.0) }
+            var h = ""
+            if !daNuvem { guard let x = Self.digital(origem, it.serie) else { return }; h = x }
             defer { try? fm.removeItem(atPath: temp) }   // só a cópia provisória, se algo falhar no meio
             // a data vai junto: é ela que decide qual repetido é o antigo
-            func levar(_ de: String, _ para: String) throws { try fm.copyItem(atPath: de, toPath: para); try? fm.setAttributes([.modificationDate: Self.data(de)], ofItemAtPath: para) }
+            func levar(_ de: String, _ para: String) throws {
+                if Nuvem.remota(de) { guard Nuvem.baixarDoDropbox(de, para: para) != nil else { throw CocoaError(.fileReadUnknown) } } else { try fm.copyItem(atPath: de, toPath: para) }
+                try? fm.setAttributes([.modificationDate: Self.data(de)], ofItemAtPath: para)
+            }
             if let s = it.serie {
                 try fm.createDirectory(atPath: temp, withIntermediateDirectories: false)
                 for (q, _, _) in Self.conteudo(origem, s) ?? [] { try levar(origem + "/" + q, temp + "/" + q) }
             } else { try levar(origem, temp) }
             // o original mudou durante a cópia (ainda salvando ou sincronizando): fica para a próxima varredura
-            guard Self.marcaDe(origem, it.serie) == antes, Self.digital(temp) == h else { return }
+            guard Self.marcaDe(origem, it.serie) == antes, let ht = Self.digital(temp), daNuvem || ht == h else { return }
+            h = ht
             let final = reservar(nome ?? nomeDaCopia(it), pasta: pasta, digital: h, data: Self.data(origem, it.serie))
             let destino = pasta + "/" + final.nome
             if !final.igual { try fm.moveItem(atPath: temp, toPath: destino) }
@@ -236,7 +249,8 @@ struct LinksCopia {
         return r.sorted { $0.0 < $1.0 }
     }
     static func tamanho(_ p: String, _ s: LinksDoJob.Serie? = nil) -> Int? {
-        if let c = conteudo(p, s) { return c.reduce(0) { $0 + $1.1 } }
+        if let c = conteudo(p, s) { return c.reduce(0) { $0 + ($1.1 == 0 ? LinksDoJob.tamanhoNoDropbox(p + "/" + $1.0) ?? 0 : $1.1) } }
+        if let t = LinksDoJob.tamanhoNoDropbox(p) { return t }
         return ((try? FileManager.default.attributesOfItem(atPath: p))?[.size] as? NSNumber)?.intValue
     }
     /// Tamanho e data: conferência rápida, para só calcular a impressão digital quando algo parece ter mudado.

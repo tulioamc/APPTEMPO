@@ -291,7 +291,7 @@ const PLANNED = [
 function prefIntegrations() {
   /* V3.04.35: os cartões "etapa futura" saíram das Preferências */
   const cards = '' && PLANNED.map(([t, d]) => `<div class="panel"><div class="panel-h"><h3>${esc(t)}</h3><span class="tag c-gray">etapa futura</span></div><div class="panel-b small">${esc(d)}</div></div>`).join('');
-  return prefIntegrationsBase() + (typeof dlPainelHTML === 'function' ? dlPainelHTML() : '') + (typeof ltPainelHTML === 'function' ? ltPainelHTML() : '') + (typeof localPainelHTML === 'function' ? localPainelHTML() : '');
+  return prefIntegrationsBase() + (typeof dlPainelHTML === 'function' ? dlPainelHTML() : '') + (typeof ltPainelHTML === 'function' ? ltPainelHTML() + dbxPainelHTML() : '') + (typeof localPainelHTML === 'function' ? localPainelHTML() : '');
 }
 
 /* ---------- temas: destaque, fundo e texto + fonte própria, salvos com nome ---------- */

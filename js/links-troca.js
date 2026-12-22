@@ -82,6 +82,23 @@ function ltPainelHTML() {
     <div class="row" style="gap:8px;flex-wrap:wrap">${ltMac() ? `<button class="btn sm" data-act="lt-testar" ${LT.rodando ? 'disabled' : ''} data-tip="Copia o arquivo e os links para uma pasta à parte e troca lá. O programa dele precisa estar fechado">Testar numa cópia</button>` : '<span class="faint">Precisa do app do Mac atualizado.</span>'}${t?.pasta && ltMac() && !LT.rodando ? '<button class="btn sm" data-act="lt-mostrar" data-tip="Mostrar a pasta de teste no Finder">Ver no Finder</button>' : ''}</div>
   </div></div>`;
 }
+/* ---------- Dropbox (Dropbox.swift): alcança o "somente online" sem baixar para a pasta ---------- */
+const DBX = { estado: null, codigo: false, pediu: false };   // estado: resposta do Mac { ligado, nome, erro }
+const dbxPost = (msg) => { try { window.webkit.messageHandlers.tempo.postMessage({ type: 'dropbox', ...msg }); return true; } catch (e) { return false; } };
+function dbxPainelHTML() {
+  const mac = isMacApp() && !!window.TempoMacDropbox, e = DBX.estado;
+  if (mac && !DBX.pediu) { DBX.pediu = true; setTimeout(() => dbxPost({ acao: 'estado' }), 0); }
+  return `<div class="panel" id="dbx-painel"><div class="panel-h"><h3>Dropbox</h3><span class="small muted">app do Mac</span></div><div class="panel-b stack small">
+    <div class="muted">Para arquivos “somente online” dos projetos novos: o Tempo baixa uma cópia temporária, ajusta e envia de volta. No Mac o arquivo continua “somente online”, e a versão de antes fica na _arquivado.</div>
+    ${!mac ? '<span class="faint">Precisa do app do Mac atualizado.</span>' : !e ? '<span class="faint">Conferindo.</span>' : e.ligado ? `<div class="row between"><span>${e.erro ? `<span class="tag c-red">sem resposta</span> <span class="muted">${esc(e.erro)}</span>` : `<span class="tag c-green">conectado</span> ${esc(e.nome || '')}`}</span><button class="btn sm" data-act="dbx-desligar" data-tip="Apaga o acesso guardado neste Mac">Desconectar</button></div>` : ''}
+    ${mac && e && (!e.ligado || e.erro) ? `${e.erro && !e.ligado ? `<span class="muted">${esc(e.erro)}</span>` : ''}<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm ${DBX.codigo ? '' : 'primary'}" data-act="dbx-conectar" data-tip="Abre o Dropbox no navegador para você autorizar">Conectar Dropbox</button>${DBX.codigo ? '<input class="input sm grow" id="dbx-codigo" type="text" autocomplete="off" spellcheck="false" placeholder="Cole aqui o código que o Dropbox mostrou" aria-label="Código do Dropbox"><button class="btn sm primary" data-act="dbx-codigo">Confirmar</button>' : ''}</div>` : ''}
+  </div></div>`;
+}
+function dbxPinta() { const p = document.getElementById('dbx-painel'); if (p) p.outerHTML = dbxPainelHTML(); }
+ACTIONS['dbx-conectar'] = () => { if (dbxPost({ acao: 'conectar' })) { DBX.codigo = true; dbxPinta(); } };
+ACTIONS['dbx-codigo'] = () => { const c = (document.getElementById('dbx-codigo')?.value || '').trim(); if (!c) return toast('Cole o código do Dropbox primeiro.'); if (dbxPost({ acao: 'codigo', codigo: c })) { DBX.codigo = false; DBX.estado = null; dbxPinta(); } };
+ACTIONS['dbx-desligar'] = async () => { if (await confirmBox({ title: 'Desconectar o Dropbox?', body: 'Os arquivos “somente online” voltam a esperar você baixar pelo Finder. Nada é apagado.', ok: 'Desconectar' })) { dbxPost({ acao: 'desligar' }); DBX.estado = null; dbxPinta(); } };
+
 function ltPinta() { const p = document.getElementById('lt-painel'); if (p) p.outerHTML = ltPainelHTML(); }
 ACTIONS['lt-modo'] = (el) => { const d = { ...ltDados() }; if (el.dataset.m) d.modo = el.dataset.m; else delete d.modo; if (d.modo === 'hora' && !d.hora) d.hora = '02:00'; LT.pedido = 0; ltGrava(d); ltPinta(); };
 CHANGES['lt-hora'] = (el) => { const h = horaNorm(el.value); if (h) ltGrava({ ...ltDados(), hora: h }); ltPinta(); };
@@ -89,6 +106,7 @@ ACTIONS['lt-ver'] = () => openLayer({ wide: true, render: ltListaHTML });
 ACTIONS['lt-testar'] = () => { if (LT.trocando) return toast('A troca automática está rodando. Tente daqui a pouco.'); if (!LT.rodando) ltPost({ acao: 'testar' }); };
 ACTIONS['lt-mostrar'] = () => { const p = ltDados().teste?.pasta; if (p) ltPost({ acao: 'mostrar', path: p }); };
 if (window.TempoBridge) {
+  window.TempoBridge.dropboxEstado = (r) => { DBX.estado = r || { ligado: false }; if (r?.ligado) DBX.codigo = false; dbxPinta(); };
   window.TempoBridge.linksTestando = () => { LT.rodando = true; ltPinta(); };
   window.TempoBridge.linksTestado = (r) => { LT.rodando = false; ltGrava({ ...ltDados(), teste: r || { erro: 'O Mac não respondeu.' } }); ltPinta(); };
   window.TempoBridge.linksTrocados = (r) => { try { ltTrocados(r); } catch (e) { console.warn('linksTroca', e); } };

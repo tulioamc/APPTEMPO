@@ -27,6 +27,7 @@ struct DownloadsLimpeza {
     private static let leitura = 3   // sobe quando a leitura dos links muda: relê tudo uma vez
 
     let downloads: String
+    var novos: [String] = []   // pastas dos projetos novos: ali vale ler também o que só está no Dropbox
     let cache: String
     var dias = 45
     var diasUso = 30
@@ -196,7 +197,7 @@ struct DownloadsLimpeza {
                 guard stat(p, &st) == 0 else { return }
                 let marca = LinksCopia.marcaDe(p)
                 if let a = antes[p], a.marca == marca, a.v == Self.leitura { depois[p] = a; links[p] = a.links; return }
-                if LinksDoJob.estado(p) == .ok, let ls = LinksDoJob.detalhes(em: p) {
+                if LinksDoJob.estado(p) == .ok || novos.contains(where: { p.hasPrefix($0 + "/") }), let ls = LinksDoJob.ler(p) {
                     let meus = ls.filter { let k = Self.chave($0.path); return k == raiz || k.hasPrefix(raiz + "/") }.map { x in x.serie.map { x.path + "\0" + $0.inicio + "\0" + $0.fim } ?? x.path }
                     depois[p] = Lido(marca: marca, links: meus, v: Self.leitura); links[p] = meus; r.lidos += 1
                     return
@@ -233,12 +234,14 @@ struct DownloadsLimpeza {
 extension DownloadsLimpeza {
     /// pastas: as dos jobs (olhadas por inteiro) e as usadas nas últimas sessões; o resto do Mac vem da busca do Spotlight.
     private static let cacheDoMac = NSHomeDirectory() + "/Library/Application Support/Tempo/downloads-links.json"
-    static func doMac(jobs: [String], pastas: [String]) -> DownloadsLimpeza {
+    static func doMac(jobs: [String], pastas: [String], novos: [String] = []) -> DownloadsLimpeza {
         let casa = FileManager.default.homeDirectoryForCurrentUser.path
-        return DownloadsLimpeza(downloads: casa + "/Downloads", cache: cacheDoMac,
+        var l = DownloadsLimpeza(downloads: casa + "/Downloads", cache: cacheDoMac,
                                 criacao: { procurar(jobs: jobs, pastas: pastas) }, datas: datasDoMac, lixeira: { p in
             (try? FileManager.default.trashItem(at: URL(fileURLWithPath: p), resultingItemURL: nil)) != nil
         })
+        l.novos = novos
+        return l
     }
 
     private static func datasDoMac(_ p: String) -> Datas {
@@ -297,7 +300,7 @@ extension DownloadsLimpeza {
             return (p, i)
         }
         let baixados = baixar((d["novos"] as? [String]) ?? [])
-        let r = doMac(jobs: (d["jobs"] as? [String]) ?? [], pastas: (d["pastas"] as? [String]) ?? []).varrer(usados: usados, limpar: limpar)
+        let r = doMac(jobs: (d["jobs"] as? [String]) ?? [], pastas: (d["pastas"] as? [String]) ?? [], novos: (d["novos"] as? [String]) ?? []).varrer(usados: usados, limpar: limpar)
         if let e = r.erro { return ["erro": e] }
         var s: [String: Any] = ["candidatos": r.candidatos.prefix(1500).map { $0.dados }, "conferidos": r.conferidos, "comLink": r.comLink, "lidos": r.lidos, "baixados": baixados,
                                 "pendentes": r.pendentes.count, "pendentesEx": Array(r.pendentes.prefix(20)), "segurados": r.segurados,

@@ -102,6 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             if parado >= 300 { self?.runUpdate(manual: false) }
         }
         barTicker = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.refreshBar() }
+        Dropbox.instalar()
         monitor.start()
         setupWhatsApp()
         setupNotas()
@@ -397,6 +398,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         }
     }
 
+    // MARK: - Dropbox (js/links-troca.js)
+
+    private func handleDropbox(_ d: [String: Any]) {
+        let acao = d["acao"] as? String
+        if acao == "conectar" { Dropbox.autorizar(); return }
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            if acao == "desligar" { Dropbox.desligar() }
+            let r = acao == "codigo" ? Dropbox.ligar(codigo: (d["codigo"] as? String) ?? "") : Dropbox.estado()
+            DispatchQueue.main.async {
+                guard let self = self, let json = self.jsonString(r) else { return }
+                self.web.evaluateJavaScript("window.TempoBridge && window.TempoBridge.dropboxEstado && window.TempoBridge.dropboxEstado(\(json)); true", completionHandler: nil)
+            }
+        }
+    }
+
     // MARK: - Troca de links (js/links-troca.js)
 
     private var linksOcupado = false
@@ -557,6 +573,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         case "jobPasta": handleJobPasta(d); return
         case "downloads": handleDownloads(d); return
         case "links": handleLinks(d); return
+        case "dropbox": handleDropbox(d); return
         case "focoRevogar": foco.revogar(); return
         case "salvar": salvar.pasta = d["pasta"] as? String; return   // pasta do projeto atual, para o Salvar como
         case "nfReler": notas.reler(); return
@@ -764,7 +781,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         // avisa o site que o aviso de salvar é feito aqui no Mac (o site deixa de fazer o dele, que só via o registro depois)
-        web.evaluateJavaScript("window.TempoMacSalvar = true; window.TempoMacJobPasta = true; window.TempoMacJobFrentes = true; window.TempoMacDownloads = true; window.TempoMacLinks = true; window.TempoMacLinksTroca = true; window.TempoMacLinksCopia = true; true", completionHandler: nil)
+        web.evaluateJavaScript("window.TempoMacSalvar = true; window.TempoMacJobPasta = true; window.TempoMacJobFrentes = true; window.TempoMacDownloads = true; window.TempoMacLinks = true; window.TempoMacLinksTroca = true; window.TempoMacDropbox = true; window.TempoMacLinksCopia = true; true", completionHandler: nil)
         flush()
     }
 

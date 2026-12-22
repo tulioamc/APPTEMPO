@@ -173,7 +173,7 @@ final class LinksTrocaMac {
             for t in mudou + LinksTroca.plano(raiz: raiz, frentes: frentes, itens: itens) {
                 guard livre() else { parou = true; break jobs }
                 if let f = falhas[t.arquivo], f.marca == LinksCopia.marcaDe(t.arquivo), Date().timeIntervalSince1970 - f.em < 7 * 86400 { continue }
-                for c in [t.arquivo] + t.trocas.map({ $0.copia }) where LinksDoJob.estado(c) == .nuvem { if !Nuvem.trazer(c) { break } }
+                for c in [t.arquivo] + t.trocas.map({ $0.copia }) where LinksDoJob.estado(c) == .nuvem && !(c == t.arquivo && Nuvem.remota(c)) { if !Nuvem.trazer(c) { break } }
                 guard livre() else { parou = true; break jobs }
                 // dentro do registro: a cópia do dia não mexe na _links enquanto um arquivo dela está sendo trocado
                 let f: LinksTroca.Fim = LinksRegistro.mudar(pid) { j in
