@@ -7,12 +7,22 @@ final class LinksTrocaMac {
         .illustrator: ["com.adobe.illustrator", "com.adobe.illustratorBeta"],
         .after: ["com.adobe.AfterEffects.application", "com.adobe.AfterEffects", "com.adobe.AfterEffectsBeta.application"],
     ]
-    private var meus: [LinksTroca.Programa: NSRunningApplication] = [:]
+    /// Os que abrimos. O número do processo fica guardado: se o Tempo reiniciar no meio, ele reconhece e fecha o que sobrou.
+    private var meus: [LinksTroca.Programa: NSRunningApplication] = [:] {
+        didSet { UserDefaults.standard.set(Dictionary(uniqueKeysWithValues: meus.map { ($0.key.rawValue, ["pid": Double($0.value.processIdentifier), "em": $0.value.launchDate?.timeIntervalSince1970 ?? 0]) }), forKey: "linksProgramas") }
+    }
     private let limite: TimeInterval = 900
     private var acordado: NSObjectProtocol?
 
     /// Tudo roda fora da tela principal. O Mac não dorme enquanto isso (a tela pode apagar).
-    init() { acordado = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Trocando links dos arquivos de criação") }
+    init() {
+        for (k, v) in UserDefaults.standard.dictionary(forKey: "linksProgramas") as? [String: [String: Double]] ?? [:] {
+            guard let p = LinksTroca.Programa(rawValue: k), let pid = v["pid"], let a = NSRunningApplication(processIdentifier: pid_t(pid)), Self.ids[p]?.contains(a.bundleIdentifier ?? "") == true,
+                  abs((a.launchDate?.timeIntervalSince1970 ?? 0) - (v["em"] ?? -1)) < 2 else { continue }
+            meus[p] = a
+        }
+        acordado = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Trocando links dos arquivos de criação")
+    }
 
     func troca() -> LinksTroca {
         var t = LinksTroca(rodar: { [unowned self] in self.rodar($0, $1, $2) }, versoes: { p in Self.instalados(p).map { $0.versao } })
@@ -61,6 +71,10 @@ final class LinksTrocaMac {
 
     private func executar(_ p: LinksTroca.Programa, _ app: String, _ script: String, _ limite: TimeInterval) -> LinksTroca.Resposta {
         let jsx = NSTemporaryDirectory() + "tempo-links-" + UUID().uuidString + ".jsx"
+        // o After não devolve o resultado do script para quem chamou: ele grava num arquivo
+        let resposta = jsx + ".txt"
+        let script = p != .after ? script : "var tempoR = " + script + "try { var tempoF = new File('\(resposta)'); tempoF.encoding = 'UTF-8'; if (tempoF.open('w')) { tempoF.write(tempoR); tempoF.close(); } } catch (e) {}\ntempoR;\n"
+        defer { try? FileManager.default.removeItem(atPath: resposta) }
         guard (try? script.write(toFile: jsx, atomically: true, encoding: .utf8)) != nil else { return .falhou("sem espaço") }
         defer { try? FileManager.default.removeItem(atPath: jsx) }
         let verbo = p == .after ? "DoScript" : "do javascript"
@@ -73,7 +87,10 @@ final class LinksTrocaMac {
         guard fim.wait(timeout: .now() + limite + 10) == .success else { o.terminate(); return .semResposta }
         let t = String(decoding: saida.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         let e = String(decoding: erro.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        if o.terminationStatus == 0 { return .texto(t) }
+        if o.terminationStatus == 0 {
+            if p == .after { return (try? String(contentsOfFile: resposta, encoding: .utf8)).map { .texto($0.trimmingCharacters(in: .whitespacesAndNewlines)) } ?? (t.isEmpty ? .semEscrita : .texto(t)) }
+            return .texto(t)
+        }
         return e.contains("-1743") ? .semPermissao : e.contains("-1712") ? .semResposta : .falhou(String(e.suffix(300)).trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
