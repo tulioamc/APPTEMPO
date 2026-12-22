@@ -183,7 +183,7 @@ struct DownloadsLimpeza {
             }
         }
         var soma = 0
-        return r.sorted { ($0.tamanho, $0.path) < ($1.tamanho, $1.path) }.filter { soma += $0.tamanho; return soma <= limite }
+        return r.filter { Nuvem.valeLer($0.path, $0.tamanho) }.sorted { ($0.tamanho, $0.path) < ($1.tamanho, $1.path) }.filter { soma += $0.tamanho; return soma <= limite }
     }
 
     /// Links para dentro da Downloads. Guarda o que já leu: só relê o arquivo que mudou, e lembra dos que agora só estão na nuvem.

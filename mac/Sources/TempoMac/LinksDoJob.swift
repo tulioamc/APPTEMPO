@@ -54,7 +54,7 @@ enum LinksDoJob {
     /// Links de um arquivo que está no Mac ou, com o Dropbox ligado, só na nuvem: aí lê uma cópia temporária, uma vez por versão.
     static func ler(_ path: String) -> [(path: String, serie: Serie?)]? {
         if estado(path) == .ok { return detalhes(em: path) }
-        guard Nuvem.remota(path), ext(path) != "c4d", let versao = atributoDoDropbox(path)?.map({ String(format: "%02x", $0) }).joined() else { return nil }   // o C4D liga pelo nome, a partir da pasta dele
+        guard Nuvem.remota(path), Nuvem.valeLer(path, tamanhoNoDropbox(path) ?? 0), ext(path) != "c4d", let versao = atributoDoDropbox(path)?.map({ String(format: "%02x", $0) }).joined() else { return nil }   // o C4D liga pelo nome, a partir da pasta dele
         var guardados = (try? Data(contentsOf: URL(fileURLWithPath: daNuvem))).flatMap { try? JSONDecoder().decode([String: DaNuvem].self, from: $0) } ?? [:]
         if let g = guardados[path], g.versao == versao { return g.links.map { ($0.path, $0.serie) } }
         let t = Nuvem.temporaria(), x = t + "/" + (path as NSString).lastPathComponent

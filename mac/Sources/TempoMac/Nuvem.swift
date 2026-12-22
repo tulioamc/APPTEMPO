@@ -52,6 +52,9 @@ enum Nuvem {
         return rename(x, path) == 0
     }
 
+    /// Vale baixar só para ler os links? PSD raramente tem link (Tulio, 22/12): acima de 100 MB não baixa.
+    static func valeLer(_ path: String, _ tam: Int) -> Bool { tam <= 100_000_000 || !["psd", "psb"].contains((path as NSString).pathExtension.lowercased()) }
+
     /// Só na nuvem e o sistema baixa quando alguém lê (Google Drive, iCloud, Dropbox em CloudStorage). O Dropbox antigo, em ~/… Dropbox,
     /// só baixa pelo Finder ou pela conta ligada (remota).
     static func baixavel(_ path: String) -> Bool { LinksDoJob.estado(path) == .nuvem && LinksDoJob.tamanhoNoDropbox(path) == nil }
