@@ -124,8 +124,9 @@ enum JobPastas {
     }
 
     /// Monta a pasta de um projeto novo: _Saída/_arquivado e, por frente, "1. Nome" com _links e _arquivado.
+    /// Com `cliente`, também a _Arquivos do Cliente, ao lado da _Saída.
     /// Só cria pasta que falta; numa pasta que já existe, a frente com o mesmo nome (com ou sem número) é aproveitada.
-    static func montar(em url: URL, frentes: [String]) -> [String: Any] {
+    static func montar(em url: URL, frentes: [String], cliente: Bool = false) -> [String: Any] {
         let fm = FileManager.default
         func criar(_ u: URL) throws { try fm.createDirectory(at: u, withIntermediateDirectories: true) }
         func chave(_ s: String) -> String {
@@ -138,6 +139,7 @@ enum JobPastas {
             let pastas = try fm.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isDirectoryKey])
                 .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true }.map { $0.lastPathComponent }
             try criar(url.appendingPathComponent("_Saída").appendingPathComponent("_arquivado"))
+            if cliente { try criar(url.appendingPathComponent("_Arquivos do Cliente")) }
             var proximo = (pastas.filter { $0.range(of: "^\\d+\\s*[.)-]", options: .regularExpression) != nil }.map(numero).max() ?? 0) + 1
             var nomes: [String] = []
             for f in frentes {
