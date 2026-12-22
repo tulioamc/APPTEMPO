@@ -22,7 +22,9 @@ struct DownloadsLimpeza {
         var feitos: [Item] = [], falhas: [String] = []
         var erro: String?
     }
-    private struct Lido: Codable { var marca: String; var links: [String] }
+    /// links: caminho, ou caminho + começo e fim do nome dos quadros (separados por \0) numa sequência de imagens.
+    private struct Lido: Codable { var marca: String; var links: [String]; var v: Int? }
+    private static let leitura = 2   // sobe quando a leitura dos links muda: relê tudo uma vez
 
     let downloads: String
     let cache: String
@@ -99,10 +101,15 @@ struct DownloadsLimpeza {
             var st = stat()
             let salvo = stat(arq, &st) == 0 ? datas(arq).mudou ?? agora : agora
             for l in ls {
+                let partes = l.components(separatedBy: "\0"), l = partes[0]
+                let serie = partes.count == 3 ? LinksDoJob.Serie(inicio: partes[1], fim: partes[2]) : nil
                 let k = Self.chave(l.hasSuffix("/") ? String(l.dropLast()) : l)
-                // Sequência de imagens: o After guarda só a pasta, que pode ser a própria Downloads. Valem as imagens soltas nela
-                // que já estavam lá quando o arquivo foi salvo pela última vez (as que chegaram depois não podem ser da sequência).
-                let alvos = itens[k] != nil ? [k] : itens.filter { ($0.key as NSString).deletingLastPathComponent == k && $0.value.tipo == "imagem" && $0.value.chegou <= salvo }.map { $0.key }
+                // Sequência de imagens: o After guarda só a pasta, que pode ser a própria Downloads. Valem os quadros da
+                // série; sem o nome dela, as imagens soltas que já estavam lá quando o arquivo foi salvo pela última vez.
+                let alvos = itens[k] != nil ? [k] : itens.filter { q, it in
+                    guard (q as NSString).deletingLastPathComponent == k else { return false }
+                    return serie?.tem((it.path as NSString).lastPathComponent) ?? (it.tipo == "imagem" && it.chegou <= salvo)
+                }.map { $0.key }
                 for a in alvos where a != doArq { if ehDaqui { dentro.append((doArq, a)) } else { fora[a, default: []].append(arq) } }
             }
         }
@@ -169,10 +176,10 @@ struct DownloadsLimpeza {
                 var st = stat()
                 guard stat(p, &st) == 0 else { return }
                 let marca = LinksCopia.marcaDe(p)
-                if let a = antes[p], a.marca == marca { depois[p] = a; links[p] = a.links; return }
-                if LinksDoJob.estado(p) == .ok, let ls = LinksDoJob.links(em: p) {
-                    let meus = ls.filter { let k = Self.chave($0); return k == raiz || k.hasPrefix(raiz + "/") }
-                    depois[p] = Lido(marca: marca, links: meus); links[p] = meus; r.lidos += 1
+                if let a = antes[p], a.marca == marca, a.v == Self.leitura { depois[p] = a; links[p] = a.links; return }
+                if LinksDoJob.estado(p) == .ok, let ls = LinksDoJob.detalhes(em: p) {
+                    let meus = ls.filter { let k = Self.chave($0.path); return k == raiz || k.hasPrefix(raiz + "/") }.map { x in x.serie.map { x.path + "\0" + $0.inicio + "\0" + $0.fim } ?? x.path }
+                    depois[p] = Lido(marca: marca, links: meus, v: Self.leitura); links[p] = meus; r.lidos += 1
                     return
                 }
                 // não leu: vale o que ele usava antes; se foi aberto neste Mac, os links de agora são desconhecidos
