@@ -83,6 +83,8 @@ struct LinksCopia {
         }
         guard temCopia else { copiar(i, &r); return }
         if it.trocado { return }   // já editado na cópia: o original virou sobra
+        // cópia só na nuvem ("somente online"): não dá para comparar o conteúdo, e ela continua valendo
+        if LinksDoJob.estado(destino) == .nuvem || (Self.conteudo(destino) ?? []).contains(where: { LinksDoJob.estado(destino + "/" + $0.0) == .nuvem }) { itens[i].estado = .copiado; return }
         let mo = Self.marcaDe(it.origem, it.serie), mc = Self.marcaDe(destino)
         if mo == it.origemMarca && mc == it.copiaMarca { itens[i].estado = .copiado; return }
         guard let ho = mo == it.origemMarca ? it.origemDigital : Self.digital(it.origem, it.serie), let hc = mc == it.copiaMarca ? it.digital : Self.digital(destino) else { return }

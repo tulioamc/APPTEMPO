@@ -60,7 +60,20 @@ enum LinksDoJob {
         }
         if (st.st_mode & S_IFMT) == S_IFDIR { return .pasta }
         // ler um arquivo que só está na nuvem faria o Mac baixar: fica para quando ele for baixado
-        return st.st_size > 0 && st.st_blocks == 0 ? .nuvem : .ok
+        return (st.st_size > 0 && st.st_blocks == 0) || (st.st_size == 0 && tamanhoNoDropbox(path) != nil) ? .nuvem : .ok
+    }
+
+    /// Dropbox em ~/… Dropbox (sem ser em CloudStorage): o arquivo "somente online" fica no Mac com 0 bytes e este atributo, que
+    /// traz o tamanho de verdade. Ler devolve vazio, sem erro e sem baixar. nil = não é um desses.
+    static func tamanhoNoDropbox(_ path: String) -> Int? {
+        var b = [UInt8](repeating: 0, count: 256)
+        #if os(macOS)
+        let n = getxattr(path, "com.dropbox.placeholder", &b, b.count, 0, 0)
+        #else
+        let n = getxattr(path, "user.com.dropbox.placeholder", &b, b.count)
+        #endif
+        guard n >= 0 else { return nil }
+        return n < 12 ? 0 : (0..<8).reduce(0) { $0 | Int(b[4 + $1] & ($1 == 7 ? 0x7f : 0xff)) << (8 * $1) }
     }
 
     private static func ext(_ p: String) -> String { (p as NSString).pathExtension.lowercased() }
