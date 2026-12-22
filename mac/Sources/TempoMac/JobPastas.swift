@@ -35,7 +35,7 @@ enum JobPastas {
         // MNT_NOWAIT: um disco de rede que não responde não pode segurar o Tempo
         let n = getfsstat(nil, 0, MNT_NOWAIT)
         guard n > 0 else { return nil }
-        var lista = [statfs](repeating: statfs(), count: Int(n) + 4)
+        var lista: [statfs] = Array(repeating: statfs(), count: Int(n) + 4)
         let lidos = getfsstat(&lista, Int32(lista.count * MemoryLayout<statfs>.stride), MNT_NOWAIT)
         guard lidos > 0 else { return nil }
         for fs in lista.prefix(Int(lidos)) {

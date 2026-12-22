@@ -13,7 +13,8 @@ if [ "$atual" = "$carimbo" ] && [ -x .build/release/TempoMac ]; then
   if [ ! -d "$HOME/Applications/Tempo.app" ]; then bash ./make-app.sh >/dev/null; fi
   echo "SEM_MUDANCA"; exit 0
 fi
-swift build -c release -q
+# O resultado da compilação fica em .build/ultima-compilacao.log (o app só avisa que falhou; o motivo está aí).
+if ! swift build -c release -q > .build/ultima-compilacao.log 2>&1; then cat .build/ultima-compilacao.log; echo "ERRO_COMPILACAO"; exit 1; fi
 bash ./make-app.sh >/dev/null
 echo "$atual" > .build/built-mac
 echo "ATUALIZADO"

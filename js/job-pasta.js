@@ -88,6 +88,17 @@ async function jobPastaAoIniciar(entryId, tentativas = 40) {
     else jobPastaEscolher(p.id);
   } finally { jobPastaPergunta.aberta = false; }
 }
+/* Começou um job: sessão rodando com um projeto. Vale para o play, para "Trocar de projeto" e para a sessão avulsa que
+   ganhou projeto depois (o jeito mais comum quando o Tempo detecta o Photoshop sozinho). */
+let _jobVisto = '';
+function jobPastaVigia() {
+  if (!db.loaded || !jobPastaMac()) return;
+  const e = activeEntry(); const k = e && e.state === 'running' && e.project_id ? `${e.id}:${e.project_id}` : '';
+  if (k === _jobVisto) return;
+  _jobVisto = k;
+  if (k) setTimeout(() => jobPastaAoIniciar(e.id), 900);
+}
+setInterval(jobPastaVigia, 2000);
 function jobPastaEscolher(pid) {
   if (!jobPastaMac()) return toast('A pasta do job é escolhida no app do Mac.');
   const p = db.get('tempo_projects', pid); if (!p) return;

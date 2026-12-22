@@ -4,7 +4,7 @@ const { load } = require('./helpers');
 
 function setup() {
   const msgs = [];
-  const m = load(['js/store.js', 'js/domain.js', 'js/notices.js', 'js/job-pasta.js'], ['db', 'jobPastaSugerir', 'jobPastaPerguntar', 'jobPastaGrava', 'jobPastaDe', 'jobPastaEscolhida', 'jobPastasConferidas', 'jobPastasConferir', 'jobPastaCurta', 'avisosResolvidosSozinhos', 'layers'],
+  const m = load(['js/store.js', 'js/domain.js', 'js/notices.js', 'js/job-pasta.js'], ['db', 'jobPastaSugerir', 'jobPastaPerguntar', 'jobPastaGrava', 'jobPastaDe', 'jobPastaEscolhida', 'jobPastasConferidas', 'jobPastasConferir', 'jobPastaCurta', 'avisosResolvidosSozinhos', 'jobPastaVigia'],
     { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, layers: [], toast() {}, render() {}, icon: () => '', esc: (s) => String(s), $: () => null, $$: () => [], FERIAS_HOJE: false, SCAN_SEEN: null, SCAN_CHANGED: false,
       isMacApp: () => true, confirmBox: async () => true, DESIGN_APP_RE: /photoshop/i, actList: () => [] });
   m.ctx.window.webkit = { messageHandlers: { tempo: { postMessage: (x) => msgs.push(x) } } };
@@ -77,4 +77,14 @@ test('sem mudança, a conferência não grava nada', async () => {
   const rev = t.db.setRev;
   t.jobPastasConferidas([{ pid: 'p1', de: '/a/JOB', estado: 'ok', path: '/a/JOB', ino: '10', vol: 'V', volNome: 'HD' }]);
   assert.equal(t.db.setRev, rev);
+});
+test('sessão avulsa que ganha projeto depois também pergunta, uma vez só', async () => {
+  const t = setup(); const pedidas = [];
+  t.ctx.confirmBox = async (o) => { pedidas.push(o.title); return false; };
+  t.ctx.setTimeout = (fn) => { fn(); };
+  t.db.insert('tempo_time_entries', { id: 's1', project_id: null, state: 'running', segments: [{ s: new Date().toISOString(), e: null }] }, true);
+  t.jobPastaVigia(); assert.equal(pedidas.length, 0);
+  t.db.update('tempo_time_entries', 's1', { project_id: 'p2' }, true);
+  t.jobPastaVigia(); t.jobPastaVigia(); await new Promise(r => setImmediate(r));
+  assert.equal(pedidas.length, 1);
 });
