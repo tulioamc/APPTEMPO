@@ -6700,3 +6700,23 @@ html.v3 .rm-rel-ev circle { fill: var(--fg); stroke: var(--surface); stroke-widt
   html.v3 .tk-gav-h .tk-gav-n { flex:1 1 40%; }
   html.v3 .tk-gav-h > .grow { display:none; }
 }
+
+/* V3.05.36 (Tulio, Figma 22/12 "Página Tarefas · lista do projeto"): pílula "+ Ajuste" na linha de toda tarefa, no fim
+   da coluna do nome (antes do status). Cria o próximo ajuste do trabalho, até a partir de um ajuste.
+   Texto roxo (gaveta do projeto); fundo branco na linha verde/cinza e cinza na linha branca; hover inverte para preto. */
+html.v3 .project-drawer .tk-nome-l .tk-aj-linha {
+  flex:none; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;
+  height:30px; margin-left:16px; padding:0 14px; border:0; border-radius:999px; cursor:pointer; white-space:nowrap;
+  background:#dadde3; color:#7824ff; font:500 16px/1 Sora, var(--font-ui), sans-serif;
+}
+html.v3 .project-drawer .tk.done .tk-nome-l .tk-aj-linha, html.v3 .project-drawer .tk.outro .tk-nome-l .tk-aj-linha { background:#fff; }
+html.v3 .project-drawer .tk-nome-l .tk-aj-linha:hover { background:#121212; color:#fff; }
+html.v3 .project-drawer .tk-nome-l .tk-aj-linha:active { background:#000; color:#fff; }
+html.v3 .project-drawer .tk-nome-l .tk-aj-linha:focus-visible { outline:2px solid #7824ff; outline-offset:2px; }
+@media (min-width:861px) {
+  /* tela de Tarefas: mesma altura e letra da pílula de status (46px, 22px) */
+  html.v3 .project-drawer.pd-embed .tk:not(.sub) .tk-nome-l .tk-aj-linha { height:46px; margin-left:20px; padding:0 20px; font:500 22px/1 Sora, var(--font-ui), sans-serif; }
+}
+@media (max-width:860px) {
+  html.v3 .project-drawer .tk-nome-l .tk-aj-linha { height:26px; margin-left:8px; padding:0 10px; font-size:12px; }
+}

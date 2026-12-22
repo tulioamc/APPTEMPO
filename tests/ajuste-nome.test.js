@@ -2,12 +2,13 @@
 const test = require('node:test'), assert = require('node:assert');
 const { load } = require('./helpers');
 test('ajuste vira "nome (Ajuste NN)" e conta os anteriores, inclusive no formato antigo', () => {
-  const m = load(['js/store.js', 'js/domain.js'], ['db', 'createAdjustTask', 'ADJUST_RE'], { logEvent() {} });
+  const m = load(['js/store.js', 'js/domain.js'], ['db', 'createAdjustTask', 'ADJUST_RE', 'ajusteProximoNome'], { logEvent() {} });
   m.db.data = m.db.empty(); m.db.loaded = true;
   m.db.data.tempo_status_options = [{ id: 's-todo', kind: 'work', category: 'todo', name: 'A fazer' }];
   const t = m.db.insert('tempo_tasks', { project_id: 'p1', name: 'Bolsa Térmica', status_id: 's-todo' }, true);
   const a1 = m.createAdjustTask(t, null, '');
   assert.equal(a1.name, 'Bolsa Térmica (Ajuste 01)');
+  assert.equal(m.ajusteProximoNome(a1), 'Bolsa Térmica (Ajuste 02)');   // "+ Ajuste" a partir do próprio ajuste conta na original
   const a2 = m.createAdjustTask(a1, null, '');
   assert.equal(a2.name, 'Bolsa Térmica (Ajuste 02)');
   m.db.insert('tempo_tasks', { project_id: 'p1', name: 'Ajuste 03: Bolsa Térmica', status_id: 's-todo' }, true);

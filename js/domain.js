@@ -474,10 +474,14 @@ const ADJUST_RE = /^(?:\[Ajuste \d+\]|Ajuste \d+:)\s*|\s*\(Ajuste \d+\)$/;
    "este tempo é ajuste?" ao gravar, "Novo pedido" na aba Ajustes) passa por aqui e cria os dois lados ligados:
    o pedido (tempo_revisions, aba Ajustes) e a tarefa "nome (Ajuste NN)" (tempo_tasks.revision_id). O tempo gravado na
    tarefa recebe o revision_id sozinho (store.insert). Relatórios leem por entryEhAjuste(). */
+/* V3.05.36: número do próximo ajuste de um trabalho (conta os ajustes que já existem da tarefa original). */
+const ajusteProximoNum = (pid, base) => db.where('tempo_tasks', x => x.project_id === pid && x.name.replace(ADJUST_RE, '') === base && ADJUST_RE.test(x.name)).length + 1;
+/* Nome que o "+ Ajuste" vai criar a partir desta tarefa (original ou um ajuste dela): "nome original (Ajuste NN)". */
+const ajusteProximoNome = (t) => { const base = t.name.replace(ADJUST_RE, ''); return `${base} (Ajuste ${String(ajusteProximoNum(t.project_id, base)).padStart(2, '0')})`; };
 function criarAjuste({ t = null, project_id, descricao = '', quem = '', quando = null, newDate = null, reason = '', revId = null }) {
   const pid = t ? t.project_id : project_id;
   const base = t ? t.name.replace(ADJUST_RE, '') : (String(descricao).trim().split('\n')[0].slice(0, 50) || 'Ajuste');
-  const n = db.where('tempo_tasks', x => x.project_id === pid && x.name.replace(ADJUST_RE, '') === base && ADJUST_RE.test(x.name)).length + 1;
+  const n = ajusteProximoNum(pid, base);
   const todo = db.where('tempo_status_options', s => s.kind === 'work' && s.category === 'todo')[0];
   const pr0 = db.get('tempo_projects', pid);
   const nt = db.insert('tempo_tasks', { project_id: pid, parent_id: t?.parent_id || null, name: `${base} (Ajuste ${String(n).padStart(2, '0')})`, status_id: todo?.id || t?.status_id || null, status_inherited: false, deadline: newDate, notes: reason || descricao || '', order: Math.max(99, ...db.where('tempo_tasks', x => x.project_id === pid && (x.parent_id || null) === (t?.parent_id || null)).map(x => Number(x.order) || 0)) + 1, work_type_id: t?.work_type_id || pr0?.work_type_id || null }, true);
