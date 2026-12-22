@@ -10,6 +10,7 @@ struct LinksCopia {
         case copiado, conflito          // conflito: o original e a cópia mudaram; o Tulio escolhe
         case grande                     // acima do limite: pergunta antes
         case nuvem, sumiu, fora, erro   // ainda sem cópia
+        case pasta                      // pasta sem a lista de quadros: não copia, para não levar uma pasta inteira
     }
     struct Item: Codable, Equatable {
         var origem: String, frente: String
@@ -21,6 +22,7 @@ struct LinksCopia {
         var liberado = false            // o Tulio deixou copiar mesmo sendo grande
         var trocado = false             // o link do arquivo já aponta para a cópia (etapa 4)
         var usadoPor: [String] = []
+        var serie: LinksDoJob.Serie?    // sequência de imagens: só estes quadros da pasta
     }
     struct Resumo: Equatable { var copiados: [String] = [], atualizados: [String] = [], naoLidos: [String] = [] }
 
@@ -46,14 +48,14 @@ struct LinksCopia {
             let (links, naoLidos) = LinksDoJob.varrer(abertos(pasta))
             r.naoLidos += naoLidos
             var usos: [String: (LinksDoJob.Link, [String])] = [:], ordem: [String] = []
-            for l in links where !dentro(l.path, raiz) && !dentro(raiz, l.path) && !(marca.map { dentro(l.path, $0) } ?? false) {
-                let k = Self.chave(l.path)
+            for l in links where !dentro(l.path, raiz) && (l.serie != nil || !dentro(raiz, l.path)) && !(marca.map { dentro(l.path, $0) } ?? false) {
+                let k = Self.chave(l.path) + (l.serie.map { "\0\($0.inicio)\0\($0.fim)" } ?? "")
                 if usos[k] == nil { usos[k] = (l, []); ordem.append(k) }
                 usos[k]!.1.append(l.de)
             }
             for k in ordem {
                 let (l, por) = usos[k]!
-                let i = itens.firstIndex { $0.frente == f && Self.chave($0.origem) == k } ?? { itens.append(Item(origem: l.path, frente: f)); return itens.count - 1 }()
+                let i = itens.firstIndex { $0.frente == f && Self.chave($0.origem) == Self.chave(l.path) && $0.serie == l.serie } ?? { itens.append(Item(origem: l.path, frente: f, serie: l.serie)); return itens.count - 1 }()
                 itens[i].usadoPor = por
                 tratar(i, l.estado, &r)
             }
@@ -69,11 +71,16 @@ struct LinksCopia {
             if !temCopia { itens[i].estado = e == .nuvem ? .nuvem : e == .fora ? .fora : .sumiu }
             return
         }
+        if e == .pasta, !temCopia {
+            guard let s = it.serie else { itens[i].estado = .pasta; return }
+            guard let q = Self.conteudo(it.origem, s), !q.isEmpty else { itens[i].estado = .sumiu; return }
+            if q.contains(where: { LinksDoJob.estado(it.origem + "/" + $0.0) == .nuvem }) { itens[i].estado = .nuvem; return }
+        }
         guard temCopia else { copiar(i, &r); return }
         if it.trocado { return }   // já editado na cópia: o original virou sobra
-        let mo = Self.marcaDe(it.origem), mc = Self.marcaDe(destino)
+        let mo = Self.marcaDe(it.origem, it.serie), mc = Self.marcaDe(destino)
         if mo == it.origemMarca && mc == it.copiaMarca { itens[i].estado = .copiado; return }
-        guard let ho = mo == it.origemMarca ? it.origemDigital : Self.digital(it.origem), let hc = mc == it.copiaMarca ? it.digital : Self.digital(destino) else { return }
+        guard let ho = mo == it.origemMarca ? it.origemDigital : Self.digital(it.origem, it.serie), let hc = mc == it.copiaMarca ? it.digital : Self.digital(destino) else { return }
         let origemMudou = ho != it.origemDigital, copiaMudou = hc != it.digital
         switch (origemMudou, copiaMudou) {
         case (true, true) where ho != hc: itens[i].estado = .conflito
@@ -91,7 +98,7 @@ struct LinksCopia {
 
     private mutating func copiar(_ i: Int, _ r: inout Resumo, nome: String? = nil) {
         let it = itens[i], origem = it.origem
-        guard let tam = Self.tamanho(origem) else { itens[i].estado = .erro; return }
+        guard let tam = Self.tamanho(origem, it.serie) else { itens[i].estado = .erro; return }
         itens[i].tamanho = tam
         if tam > limite && !it.liberado { itens[i].estado = .grande; return }
         let pasta = raiz + "/" + it.frente + "/_links"
@@ -100,14 +107,18 @@ struct LinksCopia {
         do {
             try fm.createDirectory(atPath: pasta, withIntermediateDirectories: true)
             if let livre = (try? fm.attributesOfFileSystem(forPath: pasta))?[.systemFreeSize] as? NSNumber, livre.int64Value < Int64(tam) + 2_000_000_000 { return }
-            let antes = Self.marcaDe(origem)
-            guard let h = Self.digital(origem) else { return }
+            let antes = Self.marcaDe(origem, it.serie)
+            guard let h = Self.digital(origem, it.serie) else { return }
             defer { try? fm.removeItem(atPath: temp) }   // só a cópia provisória, se algo falhar no meio
-            try fm.copyItem(atPath: origem, toPath: temp)
-            try? fm.setAttributes([.modificationDate: Self.data(origem)], ofItemAtPath: temp)   // a data decide qual repetido é o antigo
+            // a data vai junto: é ela que decide qual repetido é o antigo
+            func levar(_ de: String, _ para: String) throws { try fm.copyItem(atPath: de, toPath: para); try? fm.setAttributes([.modificationDate: Self.data(de)], ofItemAtPath: para) }
+            if let s = it.serie {
+                try fm.createDirectory(atPath: temp, withIntermediateDirectories: false)
+                for (q, _, _) in Self.conteudo(origem, s) ?? [] { try levar(origem + "/" + q, temp + "/" + q) }
+            } else { try levar(origem, temp) }
             // o original mudou durante a cópia (ainda salvando ou sincronizando): fica para a próxima varredura
-            guard Self.marcaDe(origem) == antes, Self.digital(temp) == h else { return }
-            let final = reservar(nome ?? (origem as NSString).lastPathComponent, pasta: pasta, digital: h, data: Self.data(origem))
+            guard Self.marcaDe(origem, it.serie) == antes, Self.digital(temp) == h else { return }
+            let final = reservar(nome ?? nomeDaCopia(it), pasta: pasta, digital: h, data: Self.data(origem, it.serie))
             let destino = pasta + "/" + final.nome
             if !final.igual { try fm.moveItem(atPath: temp, toPath: destino) }
             var st = stat(); stat(origem, &st)
@@ -115,6 +126,14 @@ struct LinksCopia {
             itens[i].ino = String(st.st_ino); itens[i].em = ISO8601DateFormatter().string(from: Date()); itens[i].estado = .copiado
             if nome == nil { r.copiados.append(final.nome) } else { r.atualizados.append(final.nome) }
         } catch { itens[i].estado = .erro }
+    }
+
+    /// Sequência: o nome da pasta dela, se ela só tem os quadros; numa pasta com outras coisas (Downloads), o começo do nome dos quadros.
+    private func nomeDaCopia(_ it: Item) -> String {
+        let nome = (it.origem as NSString).lastPathComponent
+        guard let s = it.serie, let soltos = try? fm.contentsOfDirectory(atPath: it.origem), soltos.contains(where: { !$0.hasPrefix(".") && !s.tem($0) }) else { return nome }
+        let n = s.inicio.trimmingCharacters(in: CharacterSet(charactersIn: " _-."))
+        return n.isEmpty ? "Sequência" : n
     }
 
     /// Nome livre na _links. Conteúdo igual: usa o que já está lá. Diferente: o mais recente fica com o nome e o antigo ganha
@@ -154,8 +173,8 @@ struct LinksCopia {
     }
 
     /// Resposta do Tulio quando os dois lados mudaram. A versão que perde vai para a _arquivado, nunca é apagada.
-    mutating func resolver(origem: String, frente: String, valeOriginal: Bool) {
-        guard let i = itens.firstIndex(where: { $0.frente == frente && $0.origem == origem && $0.estado == .conflito }) else { return }
+    mutating func resolver(origem: String, frente: String, serie: LinksDoJob.Serie? = nil, valeOriginal: Bool) {
+        guard let i = itens.firstIndex(where: { $0.frente == frente && $0.origem == origem && $0.serie == serie && $0.estado == .conflito }) else { return }
         let it = itens[i], destino = caminhoDaCopia(it)
         if valeOriginal {
             guard arquivar(destino, frente: frente) else { return }
@@ -163,9 +182,9 @@ struct LinksCopia {
             var r = Resumo(); copiar(i, &r, nome: it.copia)
         } else {
             // vale a cópia: os dois lados como estão agora viram o ponto de partida
-            guard let hc = Self.digital(destino), let ho = Self.digital(origem) else { return }
+            guard let hc = Self.digital(destino), let ho = Self.digital(origem, serie) else { return }
             itens[i].digital = hc; itens[i].origemDigital = ho
-            itens[i].copiaMarca = Self.marcaDe(destino); itens[i].origemMarca = Self.marcaDe(origem); itens[i].estado = .copiado
+            itens[i].copiaMarca = Self.marcaDe(destino); itens[i].origemMarca = Self.marcaDe(origem, serie); itens[i].estado = .copiado
         }
     }
 
@@ -189,33 +208,40 @@ struct LinksCopia {
     private func dentro(_ p: String, _ pasta: String) -> Bool { let a = Self.chave(p), b = Self.chave(pasta); return a == b || a.hasPrefix(b + "/") }
     static func chave(_ p: String) -> String { p.precomposedStringWithCanonicalMapping.lowercased() }
 
-    private static func data(_ p: String) -> Date { (try? FileManager.default.attributesOfItem(atPath: p))?[.modificationDate] as? Date ?? .distantPast }
+    private static func data(_ p: String, _ s: LinksDoJob.Serie? = nil) -> Date {
+        if let c = conteudo(p, s) { return Date(timeIntervalSince1970: Double(c.map { $0.2 }.max() ?? 0)) }
+        return (try? FileManager.default.attributesOfItem(atPath: p))?[.modificationDate] as? Date ?? .distantPast
+    }
 
-    /// Conteúdo de uma pasta (sequência de imagens), em ordem: caminho relativo e tamanho. nil se não for pasta.
-    private static func conteudo(_ p: String) -> [(String, Int, Int)]? {
+    /// Conteúdo de uma pasta, em ordem: caminho relativo, tamanho e data. Com série, só os quadros soltos dela. nil se não for pasta.
+    private static func conteudo(_ p: String, _ s: LinksDoJob.Serie? = nil) -> [(String, Int, Int)]? {
         var dir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: p, isDirectory: &dir), dir.boolValue, let e = FileManager.default.enumerator(atPath: p) else { return nil }
         var r: [(String, Int, Int)] = []
         while let rel = e.nextObject() as? String {
+            if let s = s {   // não desce nas subpastas: a Downloads pode ter milhares de arquivos
+                if e.fileAttributes?[.type] as? FileAttributeType == .typeDirectory { e.skipDescendants(); continue }
+                guard s.tem(rel) else { continue }
+            }
             guard let a = e.fileAttributes, a[.type] as? FileAttributeType == .typeRegular, (rel as NSString).lastPathComponent != ".DS_Store" else { continue }
             r.append((rel, (a[.size] as? NSNumber)?.intValue ?? 0, Int((a[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)))
         }
         return r.sorted { $0.0 < $1.0 }
     }
-    static func tamanho(_ p: String) -> Int? {
-        if let c = conteudo(p) { return c.reduce(0) { $0 + $1.1 } }
+    static func tamanho(_ p: String, _ s: LinksDoJob.Serie? = nil) -> Int? {
+        if let c = conteudo(p, s) { return c.reduce(0) { $0 + $1.1 } }
         return ((try? FileManager.default.attributesOfItem(atPath: p))?[.size] as? NSNumber)?.intValue
     }
     /// Tamanho e data: conferência rápida, para só calcular a impressão digital quando algo parece ter mudado.
-    static func marcaDe(_ p: String) -> String {
-        if let c = conteudo(p) { return "\(c.count):\(c.reduce(0) { $0 + $1.1 }):\(c.map { $0.2 }.max() ?? 0)" }
+    static func marcaDe(_ p: String, _ s: LinksDoJob.Serie? = nil) -> String {
+        if let c = conteudo(p, s) { return "\(c.count):\(c.reduce(0) { $0 + $1.1 }):\(c.map { $0.2 }.max() ?? 0)" }
         guard let a = try? FileManager.default.attributesOfItem(atPath: p) else { return "" }
         return "\((a[.size] as? NSNumber)?.intValue ?? 0):\(Int(((a[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0) * 1000))"
     }
     /// SHA-256 do conteúdo. nil se não deu para ler tudo.
-    static func digital(_ p: String) -> String? {
+    static func digital(_ p: String, _ s: LinksDoJob.Serie? = nil) -> String? {
         var h = SHA256()
-        if let c = conteudo(p) {
+        if let c = conteudo(p, s) {
             for (rel, _, _) in c { h.update(data: Data((rel.precomposedStringWithCanonicalMapping + "\0").utf8)); guard somar(p + "/" + rel, &h) else { return nil } }
         } else if !somar(p, &h) { return nil }
         return h.finalize().map { String(format: "%02x", $0) }.joined()
