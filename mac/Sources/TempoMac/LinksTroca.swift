@@ -56,7 +56,7 @@ struct LinksTroca {
             }
             for it in daFrente where it.estado == .copiado && !it.copia.isEmpty && !it.trocado {
                 for p in it.usadoPor {
-                    guard let arq = real(p) else { continue }
+                    guard let arq = real(p), LinksDoJob.estado(arq) != .sumiu else { continue }   // arquivo apagado: não há o que trocar
                     let k = LinksCopia.chave(arq), t = Troca(origem: it.origem, serie: it.serie, copia: copia(it))
                     if tarefas[k] == nil { tarefas[k] = Tarefa(arquivo: arq, pasta: pasta, trocas: []); ordem.append(k) }
                     if !tarefas[k]!.trocas.contains(t) { tarefas[k]!.trocas.append(t) }

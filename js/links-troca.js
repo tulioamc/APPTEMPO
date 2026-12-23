@@ -4,9 +4,10 @@
    Automática: só nos jobs com pasta montada pelo Tempo, com o Mac parado há 20 min ou a partir de um horário. Cada rodada para se ele
    voltar a mexer no Mac e continua na próxima parada; quando chega ao fim, sai um aviso só.
    Ajuste 'linksTroca': { modo: 'ocioso' | 'hora' (sem = desligada), hora, em: último ciclo completo, desde, linhas: [ainda sem aviso],
-   ultima: { em, linhas, esperando, fora }, teste: resposta do Mac { nome, pasta, linhas, copiados, sem } ou { erro } }. */
+   tentar: quando voltar ao que ficou esperando,
+   ultima: { em, linhas, esperando, espera: [{ nome, motivo }], fora }, teste: resposta do Mac { nome, pasta, linhas, copiados, sem } ou { erro } }. */
 const LT = { rodando: false, trocando: 0, pedido: 0, ciclo: '' };
-const LT_PARADO = 20, LT_PARADO_HORA = 5, LT_JANELA = 240;   // minutos: parado, parado no horário escolhido, e por quanto tempo ele tenta
+const LT_PARADO = 20, LT_PARADO_HORA = 5, LT_JANELA = 240, LT_ESPERA = 60;   // minutos: parado, parado no horário escolhido, por quanto tempo ele tenta, e quando volta ao que ficou esperando
 const ltDados = () => db.setting('linksTroca', {}) || {};
 const ltGrava = (d) => db.setSetting('linksTroca', d);
 const ltMac = () => isMacApp() && !!window.TempoMacLinks;
@@ -36,7 +37,7 @@ function ltCiclo(d, agora = new Date()) {
     dia = new Date(agora.getTime() - passou * 60e3);
   }
   const c = ymd(dia);
-  return d.em === c ? null : c;
+  return d.em === c && !(d.tentar && +agora >= d.tentar) ? null : c;
 }
 /* De 5 em 5 minutos pergunta ao Mac se já dá: quem sabe se ele está parado é o Mac. */
 function ltVigia() {
@@ -44,7 +45,10 @@ function ltVigia() {
   if (LT.trocando && Date.now() - LT.trocando < 6 * 36e5) return;
   const d = ltDados(), ciclo = ltCiclo(d);
   if (!ciclo || Date.now() - LT.pedido < 5 * 60e3) return;
-  const jobs = Object.keys(jobPastasTodas()).filter(lcVale).map(pid => { const x = jobPastaDe(pid); return { pid, path: x.path, ino: x.ino || '', vol: x.vol || '' }; });
+  const pids = Object.keys(jobPastasTodas()).filter(lcVale);
+  // a conferência do dia (links-copia.js) vai primeiro: é ela que acha o que tem para trocar
+  if (LC.rodando || (Date.now() - LC.pedido >= 36e5 && pids.some(p => lcDe(p)?.em !== ymd(new Date())))) return;
+  const jobs = pids.map(pid => { const x = jobPastaDe(pid); return { pid, path: x.path, ino: x.ino || '', vol: x.vol || '' }; });
   LT.pedido = Date.now();
   if (jobs.length && ltPost({ acao: 'trocar', jobs, parado: d.modo === 'hora' ? LT_PARADO_HORA : LT_PARADO })) { LT.trocando = Date.now(); LT.ciclo = ciclo; }
 }
@@ -54,10 +58,10 @@ function ltTrocados(r) {
   const d = { ...ltDados() }, sobra = d.linhas?.length && d.desde < ciclo;
   if (!r?.agora && !sobra) return;
   const linhas = [...(d.linhas || []), ...(r?.linhas || [])], fim = r?.agora && !r.parou;
-  if (fim) d.em = ciclo;
+  if (fim) { d.em = ciclo; delete d.tentar; if (r.esperando) d.tentar = Date.now() + LT_ESPERA * 60e3; }   // o que esperou (programa aberto, sincronizando) tenta de novo no mesmo dia
   if (!fim && !sobra) { if (linhas.length) { d.linhas = linhas; d.desde = d.desde || ciclo; } ltGrava(d); return; }
   delete d.linhas; delete d.desde;
-  if (linhas.length || fim) d.ultima = { em: ciclo, linhas: linhas.length ? linhas : [], esperando: r?.esperando || 0, fora: r?.fora || [] };
+  if (linhas.length || fim) d.ultima = { em: ciclo, linhas: [...(d.ultima?.em === ciclo ? d.ultima.linhas : []), ...linhas], esperando: r?.esperando || 0, espera: r?.espera || [], fora: r?.fora || [] };
   ltGrava(d);
   if (linhas.length) {
     const n = (f) => linhas.filter(x => x.fim === f).length, t = n('trocado'), p = n('pulou'), e = n('erro');
@@ -69,7 +73,7 @@ function ltListaHTML() {
   const u = ltDados().ultima, l = u?.linhas || [], grupos = [...new Set(l.map(x => x.pid))];
   return `<div class="dh"><h2>Troca de links</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div><div class="db stack small">${u ? `<span class="muted">Rodada de ${fmtDate(u.em)}. O arquivo de antes fica na _arquivado da frente. O que foi pulado ou deu erro ficou como estava.</span>` : ''}
     ${grupos.map(g => `<b>${esc(db.get('tempo_projects', g)?.name || 'Projeto')}</b>${l.filter(x => x.pid === g).map(ltLinhaHTML).join('')}`).join('') || '<span class="faint">Nada foi trocado.</span>'}
-    ${u?.esperando ? `<span class="muted">${u.esperando} esperando: programa aberto, só na nuvem ou sincronizando.</span>` : ''}${u?.fora?.length ? `<span class="muted">Fora do ar (HD desligado ou pasta não encontrada): ${esc(u.fora.map(x => db.get('tempo_projects', x)?.name || 'projeto').join(', '))}.</span>` : ''}</div>`;
+    ${u?.espera?.length ? `<b>Esperando</b>${u.espera.map(x => ltLinhaHTML({ ...x, fim: 'esperar' })).join('')}` : u?.esperando ? `<span class="muted">${u.esperando} esperando: programa aberto, só na nuvem ou sincronizando.</span>` : ''}${u?.fora?.length ? `<span class="muted">Fora do ar (HD desligado ou pasta não encontrada): ${esc(u.fora.map(x => db.get('tempo_projects', x)?.name || 'projeto').join(', '))}.</span>` : ''}</div>`;
 }
 function ltPainelHTML() {
   const d = ltDados(), t = d.teste, u = d.ultima, modo = d.modo || '';

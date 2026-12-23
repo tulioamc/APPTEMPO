@@ -5,7 +5,7 @@ function setup(modo = { modo: 'ocioso' }) {
   const msgs = [];
   const m = load(['js/store.js', 'js/domain.js', 'js/notices.js', 'js/links-troca.js'], ['db', 'LT', 'ltVigia', 'ltTrocados', 'ltDados', 'ltGrava', 'ltCiclo', 'ltPainelHTML', 'ltListaHTML', 'ymd'],
     { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, layers: [], toast() {}, render() {}, icon: () => '', esc: (s) => String(s), $: () => null, $$: () => [], document: { getElementById: () => null, addEventListener() {} }, FERIAS_HOJE: false, SCAN_SEEN: null, SCAN_CHANGED: false, todoAlarmSync() {}, isMacApp: () => true, notifyNative() {},
-      jobPastasTodas: () => ({ p1: {}, p2: {} }), lcVale: (p) => p === 'p1', jobPastaDe: () => ({ path: '/J', ino: '1', vol: 'v' }) });
+      jobPastasTodas: () => ({ p1: {}, p2: {} }), lcVale: (p) => p === 'p1', jobPastaDe: () => ({ path: '/J', ino: '1', vol: 'v' }), LC: { rodando: false, pedido: Date.now() }, lcDe: () => null });
   m.db.data = m.db.empty(); m.db.loaded = true; m.ctx.window.TempoMacLinksTroca = true; m.ctx.window.TempoMacLinks = true;
   m.ctx.window.webkit = { messageHandlers: { tempo: { postMessage: (x) => msgs.push(JSON.parse(JSON.stringify(x))) } } };
   m.ltGrava(modo);
@@ -24,6 +24,19 @@ test('Mac em uso: pergunta de novo depois; rodada completa só uma vez por dia',
   t.ltTrocados({ agora: true, parou: false, linhas: [], esperando: 1, fora: [] });
   assert.equal(t.ltDados().em, t.ymd(new Date())); assert.equal(t.avisos().length, 0);
   t.LT.pedido = 0; t.ltVigia(); assert.equal(t.msgs.length, 2);
+});
+test('o que ficou esperando tenta de novo uma hora depois, no mesmo dia', () => {
+  const t = setup(); t.ltVigia(); t.ltTrocados({ agora: true, parou: false, linhas: [linha('a.aep')], esperando: 1, espera: [{ nome: 'b.ai', motivo: 'O Illustrator está aberto.' }] });
+  assert.match(t.ltListaHTML(), /b\.ai[\s\S]*Illustrator está aberto/);
+  t.ltGrava({ ...t.ltDados(), tentar: Date.now() - 1 }); t.LT.pedido = 0; t.ltVigia(); assert.equal(t.msgs.length, 2);
+  t.ltTrocados({ agora: true, parou: false, linhas: [linha('b.ai')], esperando: 0, espera: [] });
+  assert.equal(t.ltDados().ultima.linhas.map(x => x.nome).join(), 'a.aep,b.ai'); assert.equal(t.ltDados().tentar, undefined); assert.equal(t.avisos().length, 2);
+  t.LT.pedido = 0; t.ltVigia(); assert.equal(t.msgs.length, 2);
+});
+test('espera a conferência dos links do dia terminar', () => {
+  const t = setup(); t.ctx.LC.rodando = true; t.ltVigia(); assert.equal(t.msgs.length, 0);
+  t.ctx.LC.rodando = false; t.ctx.LC.pedido = 0; t.ltVigia(); assert.equal(t.msgs.length, 0);
+  t.ctx.LC.pedido = Date.now(); t.ltVigia(); assert.equal(t.msgs.length, 1);
 });
 test('rodada interrompida junta com a próxima num aviso só', () => {
   const t = setup(); t.ltVigia(); t.ltTrocados({ agora: true, parou: true, linhas: [linha('a.psd')] });

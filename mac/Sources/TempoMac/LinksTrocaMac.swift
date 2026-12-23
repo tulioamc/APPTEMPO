@@ -161,7 +161,7 @@ final class LinksTrocaMac {
             for min in [5.0, 30, 120] { DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + min * 60) { DownloadsLimpeza.soltarDaNuvem() } }
         }
         let troca = mac.troca()
-        var linhas: [[String: Any]] = [], parou = false, esperando = 0, fora: [String] = []
+        var linhas: [[String: Any]] = [], parou = false, espera: [[String: Any]] = [], fora: [String] = []
         jobs: for x in (d["jobs"] as? [[String: Any]]) ?? [] {
             guard let pid = x["pid"] as? String, let p = x["path"] as? String else { continue }
             guard case .ok(let a) = JobPastas.seguir(path: p, ino: (x["ino"] as? String) ?? "", vol: (x["vol"] as? String) ?? "") else { fora.append(pid); continue }
@@ -182,7 +182,7 @@ final class LinksTrocaMac {
                     return f
                 } ?? .erro("Não consegui gravar o registro dos links.")
                 switch f {
-                case .esperar: esperando += 1
+                case .esperar: espera.append(dados(t, f).merging(["pid": pid]) { a, _ in a })
                 case .trocado(0): falhas[t.arquivo] = nil
                 case .trocado: falhas[t.arquivo] = nil; Nuvem.pronto(t.arquivo); linhas.append(dados(t, f).merging(["pid": pid]) { a, _ in a })
                 case .pulou, .erro:
@@ -192,7 +192,7 @@ final class LinksTrocaMac {
                 UserDefaults.standard.set(try? JSONEncoder().encode(falhas), forKey: guarda)
             }
         }
-        return ["agora": true, "parou": parou, "linhas": linhas, "esperando": esperando, "fora": fora]
+        return ["agora": true, "parou": parou, "linhas": linhas, "esperando": espera.count, "espera": espera, "fora": fora]
     }
 
     static func dados(_ x: LinksTroca.Tarefa, _ f: LinksTroca.Fim) -> [String: Any] {
