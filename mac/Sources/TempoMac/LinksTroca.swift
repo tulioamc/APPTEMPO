@@ -54,7 +54,7 @@ struct LinksTroca {
                 if dentro(p, raiz) { return p }
                 return daFrente.first { $0.serie == nil && !$0.copia.isEmpty && LinksCopia.chave($0.origem) == LinksCopia.chave(p) }.map(copia)
             }
-            for it in daFrente where it.estado == .copiado && !it.copia.isEmpty && !it.trocado {
+            for it in daFrente where it.estado == .copiado && !it.copia.isEmpty {   // trocado também: um arquivo novo pode ter chegado usando o mesmo original
                 for p in it.usadoPor {
                     guard let arq = real(p), LinksDoJob.estado(arq) != .sumiu else { continue }   // arquivo apagado: não há o que trocar
                     let k = LinksCopia.chave(arq), t = Troca(origem: it.origem, serie: it.serie, copia: copia(it))
@@ -211,13 +211,13 @@ struct LinksTroca {
             let c = raiz + "/" + itens[i].frente + "/_links/" + itens[i].copia
             if LinksCopia.chave(c) == LinksCopia.chave(tarefa.arquivo), LinksDoJob.estado(c) == .ok, let h = LinksCopia.digital(c) { itens[i].digital = h; itens[i].copiaMarca = LinksCopia.marcaDe(c) }
         }
-        let mexidos = itens.indices.filter { i in !itens[i].trocado && tarefa.trocas.contains { LinksCopia.chave($0.origem) == LinksCopia.chave(itens[i].origem) && $0.serie == itens[i].serie } }
+        let mexidos = itens.indices.filter { i in tarefa.trocas.contains { LinksCopia.chave($0.origem) == LinksCopia.chave(itens[i].origem) && $0.serie == itens[i].serie } }
         for i in mexidos {
             let it = itens[i], abertas = plano(raiz: raiz, frentes: [it.frente], itens: itens).filter { t in t.trocas.contains { LinksCopia.chave($0.origem) == LinksCopia.chave(it.origem) && $0.serie == it.serie } }
             let falta = abertas.contains { t in LinksDoJob.ler(t.arquivo)?.contains { mesmo($0.path, $0.serie, it.origem, it.serie) } ?? true }
             // um usuário que ainda não tem cópia no job continua no original
             let semCopia = it.usadoPor.contains { p in !dentro(p, raiz) && !itens.contains { $0.frente == it.frente && !$0.copia.isEmpty && LinksCopia.chave($0.origem) == LinksCopia.chave(p) } }
-            if !falta && !semCopia { itens[i].trocado = true }
+            if !falta && !semCopia { itens[i].trocado = true; itens[i].usadoPor = [] }   // a próxima varredura preenche de novo se alguém ainda usar o original
         }
     }
 

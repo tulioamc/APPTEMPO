@@ -994,3 +994,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - Vercel (23/12) — ramos `claude/*` não geram mais prévia, no Tempo e no Aulinhas, porque gastavam o limite diário de publicações. Para religar: tirar o bloco `git` de vercel.json e aulas/vercel.json.
 - V3.05.59 — Projeto em Aprovação (e nos outros status parados: Enviado, Aguardando, Stand by, Contínuo) não aparece mais como atrasado: card do Time Sheet, listas de Projetos e Tarefas, gaveta e próximos prazos mostram só a data, sem vermelho. Regra única: prazoParado() em domain.js.
 - V3.05.60 — Troca de links: o que ficou esperando (programa aberto, sincronizando) tenta de novo uma hora depois, no mesmo dia, e a lista diz o motivo; a conferência do dia roda antes da troca; arquivo apagado não conta como esperando.
+- V3.05.61 — Troca de links: arquivo que chega depois usando um original já trocado também entra na troca.
