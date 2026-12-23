@@ -49,18 +49,44 @@ function decideNotice(n, status, decision, extra) {
   db.update('tempo_notices', n.id, { status, decision: decision || '', decided_at: nowISO(), snooze_until: null, ...(extra || {}) }, true);
 }
 /* Avisos ligados a um projeto ganham o play "Começar" (abre o Iniciar registro já no projeto). */
-const noticeButtons = (n) => {
+const noticeButtons = (n) => noticeIcones(noticeOrdem(noticeBtnsTexto(n)));
+const noticeBtnsTexto = (n) => {
   let base = noticeExtras(noticeBtnsBase(n), n);
   // "Resolver": leva até onde o aviso se resolve (projeto, orçamento, despesa ou a sessão da pausa)
   const temDestino = (n.entity === 'project' && n.entity_id) || n.entity === 'quote' || n.entity === 'expense' || n.entity === 'reimb';
   if (base && temDestino && !base.includes('data-act="notice-open"')) base = base.replace('<div class="row gap-s">', `<div class="row gap-s"><button class="btn sm primary" data-act="notice-open" data-id="${n.id}" data-tip="Ir até o item para resolver">Resolver</button>`);
   // V3.04.93 (Tulio): todo aviso tem um "Ok" que só tira o aviso da lista, salvo os que já têm Ok ou Ignorar
-  if (base && !NOTICE_SEM_OK.includes(n.kind) && !/>Ok(, visto)?<\/button>/.test(base) && !base.includes('data-act="notice-ignore"')) base = base.replace('</button>', `</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}" data-tip="Só tira o aviso da lista, sem fazer nada">Ok</button>`);
+  if (base && !NOTICE_SEM_OK.includes(n.kind) && !base.includes('data-act="notice-ack"') && !base.includes('data-act="notice-ignore"')) base = base.replace('</button>', `</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}" data-tip="Só tira o aviso da lista, sem fazer nada">Ok</button>`);
   // V3.04.43: a IA explica o aviso e sugere o que fazer (faísca ao lado do texto, regra do Tulio)
   if (base && typeof iaPerguntarAviso === 'function' && n.kind !== 'activity') base = base.replace(/<\/div>$/, `<button class="btn sm ghost ia-aviso-btn" data-act="notice-ia" data-id="${n.id}" data-tip="A IA explica este aviso e sugere o que fazer">Perguntar ${icon('faisca')}</button></div>`);
   if (!base || !n.data?.project_id) return base;
   return base.replace(/<\/div>$/, `<button class="btn sm icon ghost" data-act="notice-play" data-id="${n.id}" data-tip="Começar registro" aria-label="Começar registro">${icon('play')}</button></div>`);
 };
+/* V3.05.62 (Tulio): no computador os botões dos avisos são só o ícone (o nome vem na dica); no celular, onde não há dica, continua o texto.
+   Dois botões do mesmo aviso nunca usam o mesmo ícone (tests/avisos-pilha.test.js confere). Ação sem ícone aqui continua com texto. */
+const NOTICE_ICONE = {
+  'notice-ack': 'joinha', 'notice-accept': 'ok', 'notice-ignore': 'x', 'notice-deny': 'x', 'notice-open': 'abrir', 'notice-todo': 'listaMais', 'vac-aviso-todo': 'listaMais',
+  'notice-snooze': 'relogioSeta', 'aprov-adiar': 'relogioSeta', 'notice-ia': 'faisca', 'notice-cut': 'scissors', 'notice-join': 'arrowIn', 'notice-pick': 'pastaLupa',
+  'jp-aviso': 'pastaLupa', 'lc-aviso': 'abrir', 'lt-ver': 'abrir', 'dl-lista': 'abrir', 'dl-uso': 'abrir', 'exm-dup-ver': 'abrir',
+  'tempo-pg-usar': 'ok', 'nfse-entrada-usar': 'ok', 'nfse-usar': 'ok', 'rodx-cobrar': 'money', 'aprov-ok': 'ok', 'bh-sim': 'estrela', 'bh-nao': 'x',
+  'ajlivre-sim': 'calOk', 'ajlivre-nao': 'sinoMais', 'alice-sim': 'calOk', 'alice-nao': 'x', 'sem-proxima': 'avancar', 'ferias-prazo': 'calendar',
+  'wa-abrir': 'pessoaMais', 'ts-manual': 'relogioMais', 'local-encerrar': 'stop', 'local-iniciar': 'play'
+};
+/* Ordem fixa (Tulio): Ok (preto), Resolver / Ver (preto), concluir ou pagar (verde), o resto como está e o X por último. */
+function noticeOrdem(html) {
+  const bts = String(html || '').match(/<button[\s\S]*?<\/button>/g); if (!bts) return html || '';
+  const act = (b) => (/data-act="([^"]*)"/.exec(b) || [])[1];
+  const pos = (b) => act(b) === 'notice-ack' ? 0 : NOTICE_ICONE[act(b)] === 'abrir' ? 1 : /class="btn sm ok"/.test(b) ? 2 : NOTICE_ICONE[act(b)] === 'x' ? 4 : 3;
+  const preto = (b) => pos(b) < 2 ? b.replace(/class="btn sm(?: ghost| primary)?"/, 'class="btn sm primary"') : b;
+  return `<div class="row gap-s">${bts.map((b, i) => [pos(b), i, preto(b)]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).join('')}</div>`;
+}
+function noticeIcones(html) {
+  return String(html || '').replace(/<button class="([^"]*)" data-act="([^"]*)"((?:\s[\w-]+="[^"]*")*)>(.*?)<\/button>/g, (tudo, cls, act, attrs, dentro) => {
+    const ic = NOTICE_ICONE[act]; const nome = dentro.replace(/<svg.*?<\/svg>/g, '').replace(/…$/, '').trim(); if (!ic || !nome) return tudo;
+    const dica = (/ data-tip="([^"]*)"/.exec(attrs) || [])[1];
+    return `<button class="${cls} nt-ic" data-act="${act}"${attrs.replace(/ data-tip="[^"]*"/, '')} aria-label="${nome}" data-tip="${nome}${dica ? '\n' + dica : ''}">${icon(ic, 'nt-i')}<span class="nt-l">${dentro}</span></button>`;
+  });
+}
 ACTIONS['notice-play'] = (el) => {
   const n = db.get('tempo_notices', el.dataset.id); const p = n?.data?.project_id ? db.get('tempo_projects', n.data.project_id) : null;
   if (!p) return openStartModal({});
@@ -79,9 +105,9 @@ const noticeBtnsBase = (n) => {
   if (n.kind === 'downloads') return `<div class="row gap-s">${n.data?.lista ? `<button class="btn sm primary" data-act="dl-lista" data-tip="O que vai para a Lixeira e o que manter">Ver lista</button>` : n.data?.uso ? `<button class="btn sm primary" data-act="dl-uso" data-tip="Quais são e que arquivos usam cada um">Ver quais</button>` : ''}<button class="btn sm" data-act="notice-ack" data-id="${n.id}" data-tip="${n.data?.lista ? 'Só tira o aviso daqui; os arquivos saem na data' : 'Só tira o aviso da lista'}">Ok</button></div>`;
   if (n.kind === 'exame') return `<div class="row gap-s"><button class="btn sm primary" data-act="exm-dup-ver" data-id="${n.id}" data-tip="Mostra os exames iguais a este, para você comparar e apagar o que sobrar">Ver o que já tem registrado</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}">Ok</button></div>`;
   if (n.kind === 'todo') return '';
-  if (n.kind === 'nfse' && n.data?.saida) return `<div class="row gap-s">${n.data.linha ? `<button class="btn sm primary" data-act="tempo-pg-usar" data-id="${n.id}" data-tip="Marca a despesa como Paga, usa o valor do comprovante e deixa o link do arquivo na Anotação">Marcar como Pago</button>` : ''}<button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}" data-tip="Não é desta despesa: descarta o aviso">Ignorar</button></div>`;
-  if (n.kind === 'nfse' && n.data?.entrada) return `<div class="row gap-s">${n.data.linha ? `<button class="btn sm primary" data-act="nfse-entrada-usar" data-id="${n.id}" data-tip="Marca a linha de Entradas como Recebido, usa o valor do comprovante e deixa o link do arquivo na Anotação">Ligar à entrada</button>` : ''}<button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}" data-tip="Não é desta entrada: descarta o aviso">Ignorar</button></div>`;
-  if (n.kind === 'nfse') return `<div class="row gap-s"><button class="btn sm primary" data-act="nfse-usar" data-id="${n.id}">${n.data?.tipo === 'comprovante' ? 'Marcar como Pago' : 'Usar valor da nota'}</button><button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}">Ignorar</button></div>`;
+  if (n.kind === 'nfse' && n.data?.saida) return `<div class="row gap-s">${n.data.linha ? `<button class="btn sm ok" data-act="tempo-pg-usar" data-id="${n.id}" data-tip="Marca a despesa como Paga, usa o valor do comprovante e deixa o link do arquivo na Anotação">${icon('ok')} Marcar como Pago</button>` : ''}<button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}" data-tip="Não é desta despesa: descarta o aviso">Ignorar</button></div>`;
+  if (n.kind === 'nfse' && n.data?.entrada) return `<div class="row gap-s">${n.data.linha ? `<button class="btn sm ok" data-act="nfse-entrada-usar" data-id="${n.id}" data-tip="Marca a linha de Entradas como Recebido, usa o valor do comprovante e deixa o link do arquivo na Anotação">${icon('ok')} Ligar à entrada</button>` : ''}<button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}" data-tip="Não é desta entrada: descarta o aviso">Ignorar</button></div>`;
+  if (n.kind === 'nfse') return `<div class="row gap-s"><button class="btn sm ok" data-act="nfse-usar" data-id="${n.id}">${icon('ok')} ${n.data?.tipo === 'comprovante' ? 'Marcar como Pago' : 'Usar valor da nota'}</button><button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}">Ignorar</button></div>`;
   if (n.kind === 'aprovacao' && n.data?.pid) return `<div class="row gap-s"><button class="btn sm ok" data-act="aprov-ok" data-id="${n.id}" data-tip="Marca o projeto como Concluído">${icon('ok')} Ok, concluir</button><button class="btn sm" data-act="aprov-adiar" data-id="${n.id}" data-tip="Continua em Aprovação e pergunta de novo daqui a 7 dias">Adiar mais uma semana</button></div>`;
   if (n.kind === 'behance' && n.data?.origem) return `<div class="row gap-s"><button class="btn sm primary" data-act="bh-sim" data-id="${n.id}" data-tip="Coloca o projeto na lista de cases a fazer (Metas → Portfólio). Não cria tarefa">Sim, vira case</button><button class="btn sm" data-act="bh-nao" data-id="${n.id}" data-tip="Não pergunta mais deste projeto">Não</button></div>`;
   if (n.kind === 'orcamento' && n.data?.rodx) return `<div class="row gap-s"><button class="btn sm primary" data-act="rodx-cobrar" data-id="${n.id}" data-tip="Cria a proposta do ajuste extra, pronta para mandar ao cliente">Cobrar a extra</button><button class="btn sm" data-act="notice-ignore" data-id="${n.id}" data-tip="Este ajuste fica sem cobrança">Não cobrar</button></div>`;
@@ -90,7 +116,6 @@ const noticeBtnsBase = (n) => {
   if (n.kind === 'ferias' && (n.data?.prazos || []).length) return `<div class="row gap-s"><button class="btn sm primary" data-act="ferias-prazo" data-id="${n.id}" data-tip="Cria um to-do por projeto que vence nas férias, para pedir mais prazo ao cliente">Pedir mais prazo</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}">Ok, visto</button></div>`;
   if (n.kind === 'vacina') return `<div class="row gap-s"><button class="btn sm primary" data-act="vac-aviso-todo" data-id="${n.id}" data-tip="Cria um to-do para hoje e tira o aviso da lista">Criar to-do</button><button class="btn sm ghost" data-act="notice-snooze" data-id="${n.id}" data-tip="Escolher em quantos dias ou em que data o aviso volta">Adiar</button><button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}" data-tip="Tira o aviso da lista">Ignorar</button></div>`;
   if (n.kind === 'local' && typeof localBtns === 'function') return localBtns(n);
-  if (n.kind === 'bomdia' && n.data?.sug && n.status === 'pending') return `<div class="row gap-s"><button class="btn sm primary" data-act="pl-sug-melhor" data-id="${n.id}" data-tip="Fixa o bloco no seu melhor horário hoje; o resto do plano se reorganiza">Mover para o melhor horário</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}" data-tip="Deixa o plano como está">Ok</button></div>`;
   if (n.kind === 'alice') return `<div class="row gap-s"><button class="btn sm primary" data-act="alice-sim" data-id="${n.id}">Sim</button><button class="btn sm" data-act="alice-nao" data-id="${n.id}">Não</button></div>`;
   if (n.kind === 'wa') return `<div class="row gap-s"><button class="btn sm primary" data-act="wa-abrir">Classificar agora</button><button class="btn sm ghost" data-act="notice-snooze" data-id="${n.id}" data-tip="Escolher em quantos dias ou em que data o aviso volta">Adiar…</button></div>`;
   if (n.kind === 'sessao') return `<div class="row gap-s"><button class="btn sm primary" data-act="notice-cut" data-id="${n.id}">Cortar às ${fmtTime(n.data?.cut)}</button><button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}">Manter aberta</button></div>`;
@@ -553,7 +578,7 @@ function scanAlerts() {
   try { scanTrechoLongo(); scanDiaSemRegistro(today); } catch (e) { /* aviso extra não pode travar a varredura */ }
   avisosResolvidosSozinhos();
   try { if (typeof integScan === 'function') integScan(today); } catch (e) { console.warn('integrações', e); }
-  try { if (typeof planoBomDia === 'function') planoBomDia(today); } catch (e) { console.warn('bom dia', e); }
+  try { if (typeof planoFotoDaManha === 'function') planoFotoDaManha(today); } catch (e) { console.warn('foto do plano', e); }
   SCAN_SEEN = null;
   db.all('tempo_notices').filter(n => n.status === 'snoozed' && n.snooze_until && n.snooze_until <= today).forEach(n => db.update('tempo_notices', n.id, { status: 'pending', snooze_until: null }, true));
   if (SCAN_CHANGED) db.emit(); // só avisa a tela se algo mudou (evita laço)
@@ -625,11 +650,8 @@ function avisoDesatualizado(n, d, today, temSessoes) {
   if (n.kind === 'horas' && /^fee:/.test(k)) { const ym = (/:(\d{4}-\d{2}):/.exec(k) || [])[1]; if (ym && ym < today.slice(0, 7)) return 'o mês do fee acabou'; }
   /* resumo da semana: vale até a semana seguinte começar */
   if (n.kind === 'semana') { const dia = diaDaChave(k); if (dia && daysBetween(dia, today) >= 3) return 'a semana já virou'; }
-  /* bom dia: é só do próprio dia; a sugestão sai quando o bloco já está no melhor horário */
-  if (n.kind === 'bomdia') {
-    const dia = diaDaChave(k); if (dia && dia < today) return 'era o resumo de outro dia';
-    const s = d.sug; if (s && typeof planoPins === 'function' && planoPins().some(p => p.dia === s.dia && p.pid === s.pid && Number(p.ini) === Number(s.para))) return 'o bloco já está no melhor horário';
-  }
+  /* bom dia: o resumo da manhã acabou na V3.05.62; o que ficou pendente sai sozinho */
+  if (n.kind === 'bomdia') return 'o resumo da manhã não existe mais';
   /* férias: a lista de antes some quando as férias começam; a retomada, 3 dias depois da volta */
   if (n.kind === 'ferias') {
     if (/^preferias:/.test(k) && d.inicio && today >= d.inicio) return 'as férias já começaram';
@@ -1056,16 +1078,48 @@ VIEWS.todo = () => {
 /* Concluídas hoje (pela hora em que foram marcadas), na ordem em que foram feitas: ficam no fim da lista, riscadas. */
 const todoFeitasHoje = (todos) => todos.filter(t => t.status === 'done' && t.decided_at && ymd(new Date(t.decided_at)) === todoToday() && t.decision !== 'Dispensado')
   .sort((a, b) => String(a.decided_at).localeCompare(String(b.decided_at)));
+/* Avisos pendentes (V3.05.62, Tulio): empilhados, com o mais novo na frente e as bordas dos outros atrás; "Expandir" mostra todos.
+   No computador ficam num toast no canto de baixo, em qualquer tela (avisosToast); no celular, no cartão da tela inicial. */
+const avisosPendentes = () => db.all('tempo_notices').filter(n => n.status === 'pending' && n.kind !== 'reminder').sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+function avisosLateralHTML(pend, toast) {
+  const varios = pend.length > 1, aberto = varios && !!S.avisosAbertos;
+  const caixa = (n) => `<div class="side-notice" data-act="notice-open" data-id="${n.id}" style="cursor:pointer" data-tip="Ir até o item para resolver"><div class="small"><b>${esc(n.title)}</b>${n.kind === 'pause' ? '' : `<div class="faint nt-corpo">${esc(n.body || '')}</div>`}</div>${noticeButtons(n)}</div>`;
+  const outros = pend.length - 1;
+  const lista = !pend.length ? '<span class="faint small">Sem avisos pendentes.</span>'
+    : !varios || aberto ? pend.map(caixa).join('')
+    : `<div class="nt-pilha">${caixa(pend[0])}<button type="button" class="nt-atras" data-act="avisos-expandir" aria-label="Mostrar mais ${outros} aviso${outros === 1 ? '' : 's'}" data-tip="Mais ${outros} aviso${outros === 1 ? '' : 's'}: clique para ver todos"><i></i>${outros > 1 ? '<i></i>' : ''}</button></div>`;
+  return `<div class="card nt-card"><div class="row between"><span class="row gap-s"><b>Avisos</b>${pend.length ? `<span class="nt-qtd">${pend.length}</span>` : ''}</span><span class="row gap-s">${varios ? `<button class="btn sm ghost" data-act="avisos-expandir" aria-expanded="${aberto}" data-tip="${aberto ? 'Volta a empilhar os avisos' : 'Mostra todos os avisos pendentes aqui'}">${aberto ? 'Recolher' : 'Expandir'}</button>` : ''}<button class="btn sm ghost" data-act="go" data-route="notices" data-tip="Abre a tela Avisos, com o histórico">Ver todos</button>${toast ? `<button class="btn sm icon ghost" data-act="avisos-guardar" aria-label="Guardar avisos" data-tip="Recolhe para o sino; abre de novo quando chegar outro aviso">${icon('chevD')}</button>` : ''}</span></div>
+      ${lista}
+    </div>`;
+}
+ACTIONS['avisos-expandir'] = () => { S.avisosAbertos = !S.avisosAbertos; render(); avisosToast(); };
+/* Toast dos avisos (computador). Guardado = só o sino com a quantidade, até chegar um aviso que ainda não estava lá. Na tela Avisos ele não aparece. */
+const AV_GUARDADOS = 'tempo.avisosGuardados';
+const avisosGuardados = () => { try { return JSON.parse(localStorage.getItem(AV_GUARDADOS) || '[]'); } catch (e) { return []; } };
+function avisosGuardar(ids) { try { localStorage.setItem(AV_GUARDADOS, JSON.stringify(ids)); } catch (e) { /* sem espaço: só não lembra */ } avisosToast(); }
+function avisosToastHTML(pend, guardados) {
+  if (!pend.length) return '';
+  if (pend.every(n => guardados.includes(n.id))) return `<button class="nt-sino" data-act="avisos-abrir" aria-label="Mostrar ${pend.length} aviso${pend.length === 1 ? '' : 's'}" data-tip="Mostrar os avisos">${icon('bell')}<span class="nt-qtd">${pend.length}</span></button>`;
+  return avisosLateralHTML(pend, true);
+}
+function avisosToast() {
+  if (!document.body) return;
+  let host = document.getElementById('avisos-toast');
+  const html = S.route === 'notices' ? '' : avisosToastHTML(avisosPendentes(), avisosGuardados());
+  if (!host) { if (!html) return; host = document.createElement('aside'); host.id = 'avisos-toast'; host.className = 'side-panel nt-toast'; host.setAttribute('aria-label', 'Avisos'); document.body.appendChild(host); }
+  if (host._html !== html) { host._html = html; host.innerHTML = html; }   // igual: não mexe (não perde rolagem nem foco)
+  document.body.style.setProperty('--nt-alt', html ? host.offsetHeight + 12 + 'px' : '0px');   // os outros toasts sobem para não cobrir
+}
+ACTIONS['avisos-guardar'] = () => { S.avisosAbertos = false; avisosGuardar(avisosPendentes().map(n => n.id)); };
+ACTIONS['avisos-abrir'] = () => avisosGuardar([]);
 /* Painel lateral da tela inicial (Time Sheet): to-do + avisos pendentes. */
 function sidePanelHTML() {
   todoCarry(); todoFixedApply(); todoSyncLinked();
   const todos = db.all('tempo_notices').filter(n => n.kind === 'todo').sort((a, b) => (a.status === 'done') - (b.status === 'done') || (a.data?.due || '\uffff').localeCompare(b.data?.due || '\uffff') || (a.created_at || '').localeCompare(b.created_at || ''));
-  const pend = db.all('tempo_notices').filter(n => n.status === 'pending' && n.kind !== 'reminder').sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 6);
+  const pend = avisosPendentes();
   return `<aside class="side-panel">
     ${pixSideHTML()}
-    <div class="card"><div class="row between"><b>Avisos</b><button class="btn sm ghost" data-act="go" data-route="notices">Ver todos</button></div>
-      ${pend.length ? pend.map(n => `<div class="side-notice" data-act="notice-open" data-id="${n.id}" style="cursor:pointer" data-tip="Ir até o item para resolver"><div class="small"><b>${esc(n.title)}</b>${n.kind === 'pause' ? '' : `<div class="faint">${esc(n.body || '')}</div>`}</div>${noticeButtons(n)}</div>`).join('') : '<span class="faint small">Sem avisos pendentes.</span>'}
-    </div>
+    ${avisosLateralHTML(pend)}
     <div class="card"><div class="row between"><b>To-do</b><span class="row gap-s"><span class="faint small">${todos.filter(t => t.status !== 'done').length} abertas</span><button class="btn sm ghost" data-act="go" data-route="todo">Ver todos</button></span></div>
       <form class="row gap-s" onsubmit="event.preventDefault();ACTIONS['todo-add']()"><input id="todo-new" class="input grow" placeholder="Ex.: Pegar Rafa às 16h" autocomplete="off" oninput="todoAlarmPeek(this)"><label id="todo-alarm-wrap" class="row gap-s small" style="display:none;align-items:center;white-space:nowrap"><input type="checkbox" id="todo-alarm"> Alarme</label><button class="btn sm" data-act="todo-add">Adicionar</button></form>
       <div class="todo-list">${todoSelBarHTML()}${todoGroupsHTML(todos.filter(t => t.status !== 'done'))}${todoFeitasHoje(todos).map(todoItemHTML).join('')}</div>

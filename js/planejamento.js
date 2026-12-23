@@ -1664,59 +1664,12 @@ if (typeof document !== 'undefined') {
   }, true);
 }
 
-/* Bom dia às 9h (dias úteis, só de manhã): o plano de hoje, prazos do dia e, se sobrar tempo livre, sugestão de projeto pessoal (case do Behance).
-   Também tira a foto do plano do dia, para o resumo da sexta funcionar mesmo sem abrir o Calendário. */
-function planoBomDia(today) {
-  const n = new Date(); if (n.getHours() < 9 || n.getHours() >= 12 || !planoDiaUtil(today) || (typeof emFerias === 'function' && emFerias(today))) return;
-  if (db.all('tempo_notices').some(x => x.key === 'bomdia:' + today)) return;
-  let porDia = {}; try { porDia = planejar(planoProjetos(), new Date(), 14).porDia || {}; planoFotoDoDia(porDia); } catch (e) { console.warn('bom dia', e); }
-  const hh = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
-  const bl = porDia[today]?.blocos || []; const porP = {}; bl.forEach(b => { porP[b.pid] = (porP[b.pid] || 0) + (b.fim - b.ini); });
-  const plan = Object.entries(porP).sort((a, b) => b[1] - a[1]).map(([pid, h]) => `${db.get('tempo_projects', pid)?.name || 'Projeto'} ${hh(h)}`);
-  const prazos = projects().filter(p => !p.archived && p.deadline === today && ['todo', 'active'].includes(statusCat(p.status_id))).map(p => p.name);
-  const tarefas = db.all('tempo_tasks').filter(t => t.deadline === today && !['done', 'cancelled'].includes(statusCat(t.status_id))).map(t => t.name);
-  const livre = planoLivres(today, porDia).reduce((t, [a, b]) => t + (b - a), 0);
-  /* um aviso só de manhã (28/11): o que antes vinha em avisos soltos entra aqui */
-  const mh = typeof melhorHorario === 'function' ? melhorHorario() : null;
-  const evs = mh ? planoEventos(today).filter(e => !e.diaTodo && e.ini < mh.fim && e.fim > mh.ini) : [];
-  const todosHoje = db.all('tempo_notices').filter(n => n.kind === 'todo' && n.status !== 'done' && (n.data?.due || '').slice(0, 10) === today).map(n => n.title);
-  const das = typeof nfDasProximo === 'function' ? nfDasProximo(today) : null; const dasF = das && !das.pago ? daysBetween(today, das.vence) : null;
-  const horasAv = db.all('tempo_notices').filter(n => n.kind === 'horas' && n.status === 'pending');
-  const cobr = db.all('tempo_notices').filter(n => n.kind === 'cobranca' && n.status === 'pending').length;
-  const partes = [plan.length ? `Plano de hoje: ${plan.join(' · ')}.` : 'Nada planejado para hoje.'];
-  if (prazos.length || tarefas.length) partes.push(`Vence hoje: ${[...prazos, ...tarefas].slice(0, 6).join(', ')}.`);
-  if (mh) partes.push(`Melhor horário: ${mh.ini}h–${mh.fim}h${evs.length ? ` (atenção: ${evs.map(e => e.titulo).slice(0, 3).join(', ')} cai nele; dá para mudar?)` : ', livre para criação'}.`);
-  /* V3.04.46: só sugestão (o Tulio decide): o projeto de prazo mais perto vai para o melhor horário, se houver espaço lá */
-  let sug = null; try { sug = planoSugestaoMelhor(today, porDia); } catch (e) { sug = null; }
-  if (sug) partes.push(`Sugestão: ${sug.nome} (prazo ${fmtDate(sug.prazo)}) está às ${hh(sug.de)}; caberia ${hh(sug.h)} no seu melhor horário, às ${hh(sug.para)}. Nada muda sem você mandar.`);
-  if (todosHoje.length) partes.push(`To-dos de hoje: ${todosHoje.slice(0, 5).join(', ')}${todosHoje.length > 5 ? '…' : ''}.`);
-  if (horasAv.length) partes.push(horasAv.map(n => n.title).slice(0, 4).join('; ') + '.');
-  if (dasF != null && dasF >= 0 && dasF <= 7) partes.push(`DAS vence ${dasF === 0 ? 'hoje' : dasF === 1 ? 'amanhã' : 'em ' + dasF + ' dias'} (${fmtMoney0(das.valor)}${das.estimado ? ', estimado' : ''}).`);
-  if (cobr) partes.push(`${cobr} cobrança(s) em aberto nos Avisos.`);
-  if (livre >= 2) { const prox = (typeof bhCases === 'function' ? bhCases() : []).find(c => !c.publicado_em && !c.feito && !c.recusado);
-    partes.push(`Sobram ${hh(livre)} livres: bom momento para um projeto pessoal.`); }
-  horasAv.forEach(n => decideNotice(n, 'accepted', 'Resumido no Bom dia'));
-  addNotice({ kind: 'bomdia', key: 'bomdia:' + today, title: `Bom dia! ${plan.length ? hh(Object.values(porP).reduce((a, b) => a + b, 0)) + ' planejadas hoje' : 'Dia livre no plano'}`, body: partes.join(' '), data: sug ? { sug } : {} }, true);
+/* Foto do plano do dia, tirada de manhã (dias úteis, 9h às 12h) mesmo sem abrir o Calendário: é o que o resumo da sexta compara com o que foi feito.
+   V3.05.62 (Tulio): o aviso "Bom dia!", que saía junto com o resumo do dia, foi retirado. */
+function planoFotoDaManha(today) {
+  const h = new Date().getHours(); if (h < 9 || h >= 12 || !planoDiaUtil(today) || (typeof emFerias === 'function' && emFerias(today)) || planoFotos()[today]) return;
+  planoFotoDoDia(planejar(planoProjetos(), new Date(), 14).porDia || {});
 }
-/* Melhor horário como sugestão (V3.04.46): o bloco do projeto de prazo mais perto que ficou FORA do melhor horário,
-   e o espaço livre dentro dele. Devolve { pid, tid, nome, prazo, dia, de, para, h } ou null. Não grava nada. */
-function planoSugestaoMelhor(dia, porDia) {
-  const mh = typeof melhorHorario === 'function' ? melhorHorario() : null; if (!mh) return null;
-  const bl = (porDia[dia]?.blocos || []).filter(b => !b.pin);
-  const fora = bl.slice().sort((x, y) => planoPrazoDe(x).localeCompare(planoPrazoDe(y)) || x.ini - y.ini)[0];   // o mais urgente do dia
-  if (!fora || (fora.ini < mh.fim && fora.fim > mh.ini)) return null;   // já está no melhor horário
-  const livre = planoLivres(dia, porDia).map(([a, b]) => [Math.max(a, mh.ini), Math.min(b, mh.fim)]).filter(([a, b]) => b - a >= 1).sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0];
-  if (!livre) return null;
-  const p = db.get('tempo_projects', fora.pid); const t = fora.tid ? db.get('tempo_tasks', fora.tid) : null; if (!p) return null;
-  return { pid: p.id, tid: t ? t.id : null, nome: t ? `${t.name} (${p.name})` : p.name, prazo: planoPrazoDe(fora) || null, dia, de: fora.ini, para: livre[0], h: Math.min(fora.fim - fora.ini, livre[1] - livre[0]) };
-}
-const planoPrazoDe = (b) => { const t = b.tid && db.get('tempo_tasks', b.tid); const p = db.get('tempo_projects', b.pid); return (t && t.deadline) || (p && p.deadline) || '9999-12-31'; };
-/* "Mover para o melhor horário": vira um bloco fixado (desfazível no Calendário) só quando você aperta. */
-ACTIONS['pl-sug-melhor'] = (el) => {
-  const n = db.get('tempo_notices', el.dataset.id); const s = n && n.data && n.data.sug; if (!s) return;
-  planoMudar('Bloco no melhor horário', () => planoPinsSalvar([...planoPins(), { id: uid(), dia: s.dia, pid: s.pid, tid: s.tid, ini: s.para, h: s.h }]));
-  decideNotice(n, 'accepted', 'Bloco movido para o melhor horário'); toast('Bloco fixado no melhor horário. Dá para desfazer no Calendário.');
-};
 
 /* ---------- Rotinas por período ---------- */
 function planoRotPeriodosTxt(a) { const ps = (a.periodos || []).filter(p => p.inicio && p.fim); return ps.length ? ps.map(p => `${fmtDate(p.inicio)} a ${fmtDate(p.fim)}`).join(' · ') : 'sem período (guardada)'; }

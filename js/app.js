@@ -226,6 +226,7 @@ function render(opts) {
   const toque = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   pintaSeMudou($('.content'), _html, fresh, so || toque);
   pintaSeMudou($('.mobile-timer'), mobileTimerHTML(), false, so);
+  if (typeof avisosToast === 'function') avisosToast();
   document.body.classList.toggle('mt-fora', S.route !== 'timesheet');   // V3.05.25: no celular, o contador fica só na tela principal
   restoreScroll(scrollKeep);
   document.title = 'Tempo';

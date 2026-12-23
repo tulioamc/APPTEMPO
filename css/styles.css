@@ -6896,3 +6896,37 @@ html.v3 .pl-mais-al svg { width: 18px; height: 18px; }
 @media (max-width: 760px) { html.v3 .pl-mais-m .ctxi { min-height: 44px; } }
 html.v3 .pl-mais-m .ctxi small { display: block; font-size: 11px; color: var(--fg-2); margin-top: 1px; }
 html.v3 .pl-mais-m .ctxi { padding-block: 7px; }
+
+/* V3.05.62 — Avisos: pilha na lateral (mais novo na frente) e botões só com ícone no computador */
+html.v3 .nt-qtd { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--fg); color: var(--surface); font-size: 12px; font-weight: 600; }
+html.v3 .nt-pilha { min-width: 0; }
+html.v3 .nt-pilha .side-notice { position: relative; z-index: 2; margin-top: 0; background: color-mix(in srgb, var(--surface) 62%, var(--v3-ceu)); box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+html.v3 .nt-pilha .nt-corpo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+html.v3 .nt-atras { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+html.v3 .nt-atras i { display: block; position: relative; z-index: 1; height: 32px; margin: -22px 12px 0; border-radius: 0 0 20px 20px; background: color-mix(in srgb, var(--surface) 42%, var(--v3-ceu)); box-shadow: 0 2px 5px rgba(0,0,0,.08); }
+html.v3 .nt-atras i + i { z-index: 0; margin: -22px 24px 0; background: color-mix(in srgb, var(--surface) 24%, var(--v3-ceu)); }
+html.v3 .nt-atras:hover i { background: var(--surface); }
+html.v3 .nt-atras:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; border-radius: 20px; }
+html.v3 .nt-ic .nt-i { display: none; }
+html.v3 .nt-ic .nt-l { display: contents; }
+@media (min-width: 861px) {
+  html.v3 .nt-ic .nt-l { display: none; }
+  html.v3 .nt-ic .nt-i { display: block; width: 16px; height: 16px; flex: none; }
+  html.v3 .btn.sm.nt-ic { width: 30px; height: 30px; min-width: 30px; min-height: 30px; padding: 0; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+  html.v3 .notice-row .btn.sm.ghost { background: var(--surface-2); }
+  html.v3 .notice-row .btn.sm.ghost:hover { background: var(--fg); color: var(--surface); }
+}
+/* V3.05.62 — Avisos em toast no computador (canto de baixo, em qualquer tela); no celular continuam no cartão da tela inicial */
+.nt-toast { display: none; }
+@media (min-width: 861px) {
+  html.v3 .home-grid .nt-card { display: none; }
+  html.v3 .nt-toast { display: block; position: fixed; top: auto; right: 42px; bottom: 34px; z-index: 70; width: 340px; max-height: none; padding: 0; overflow: visible; }
+  html.v3 .nt-toast:empty { display: none; }
+  html.v3 .nt-toast:has(> .nt-sino) { width: auto; }
+  html.v3 .nt-toast > .card { max-height: min(70vh, 640px); overflow-y: auto; overscroll-behavior: contain; border-radius: 28px; box-shadow: 0 24px 48px -16px rgba(15,15,16,.4), 0 4px 12px rgba(15,15,16,.1); animation: pop .18s ease; }
+  html.v3 .nt-sino { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 12px 0 14px; border: 0; border-radius: 999px; background: var(--v3-ceu); color: var(--fg); cursor: pointer; box-shadow: 0 12px 28px -10px rgba(15,15,16,.4); }
+  html.v3 .nt-sino:hover { background: var(--fg); color: var(--surface); }
+  html.v3 .nt-sino:hover .nt-qtd { background: var(--surface); color: var(--fg); }
+  html.v3 .nt-sino svg { width: 20px; height: 20px; }
+  html.v3 .toasts { bottom: calc(16px + var(--nt-alt, 0px)); }
+}
