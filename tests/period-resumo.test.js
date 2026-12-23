@@ -5,7 +5,7 @@ test('resumo do dia mostra só o planejado e alterna com o relatório', () => {
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: { tsDay: '2026-11-30' }, toast() {}, render() {}, go() {}, isMacApp: () => false });
   m.db.data = m.db.empty(); m.db.loaded = true;
   const h0 = m.reportPanelHTML(new Date('2026-11-30T12:00:00'));
-  assert.ok(h0.includes('Resumo do dia') && h0.includes('Relatório') && h0.includes('rep-hero'));
+  assert.ok(h0.includes('>Resumo</button>') && h0.includes('Relatório') && h0.includes('rep-hero'));
   m.db.setSetting('tsModo', 'resumo');
   const h = m.reportPanelHTML(new Date('2026-12-07T12:00:00'));
   assert.ok(h.includes('Nada planejado para este dia.') && h.includes('data-modo="relatorio"'));

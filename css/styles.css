@@ -6861,3 +6861,12 @@ html.v3 .panel-h:has(> .date-nav) :is(.ts-manual-b, .date-nav > .btn) { height: 
 html.v3 .seg.ts-ver { margin-right: 0 !important; }
 html.v3 .seg.ts-ver > button.on { background: #121212; color: #fff; }
 @container (max-width: 300px) { html.v3 .btn.sm.rep-wk-d { font-size: 11px !important; } html.v3 .rep-wk-d b { font-size: 10px; } }
+/* V3.05.58 — Relatório: "Relatório | Resumo" e a data na mesma linha, mesmo na coluna estreita do Mac */
+html.v3 .seg.rep-modo { display: flex; flex-wrap: nowrap; gap: 0; margin-right: 0; }
+html.v3 .report-panel > .panel-h { gap: 8px; justify-content: space-between; }
+html.v3 .report-panel > .panel-h > .grow { display: none; }
+html.v3 .report-panel > .panel-h > .dia-nav { margin-right: 0; }
+html.v3 .report-panel .dia-nav-d { padding: 0 4px; }
+html.v3 .report-panel .seg.dia-nav-per { padding: 0 10px; }
+html.v3 .report-panel { container: relatorio / inline-size; }
+@container relatorio (max-width: 312px) { html.v3 .report-panel > .panel-h { gap: 6px; } html.v3 .report-panel .seg.rep-modo > button { padding: 6px !important; } html.v3 .report-panel .dia-nav-d { padding: 0 2px; } }
