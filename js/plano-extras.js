@@ -18,7 +18,7 @@ ACTIONS['pl-manual'] = () => { db.setSetting('planoManual', !planoManual()); ren
 function planoMaisEstado() { let l = []; try { l = planoDiagnostico(); } catch (e) { console.error('Diagnóstico:', e); }
   const av = l.filter(x => x.nivel !== 'info'); return { av: av.length, dicas: l.length - av.length, erro: av.some(x => x.nivel === 'erro') }; }
 const planoMaisBtn = () => { const e = planoMaisEstado(); const dica = e.av ? `${e.av} aviso${e.av > 1 ? 's' : ''} no plano` : 'Bloqueio, estado do plano e encaixe automático';
-  return `<button type="button" class="btn sm icon pl-control pl-mais" data-act="pl-mais" aria-haspopup="menu" aria-label="Mais opções do calendário" data-tip="${dica}">${icon('dots')}${e.av ? `<span class="pl-mais-pt${e.erro ? ' erro' : ''}"></span>` : ''}</button>`; };
+  return `<button type="button" class="btn sm icon pl-control pl-mais" data-act="pl-opcoes" aria-haspopup="menu" aria-label="Mais opções do calendário" data-tip="${dica}">${icon('dots')}${e.av ? `<span class="pl-mais-pt${e.erro ? ' erro' : ''}"></span>` : ''}</button>`; };
 const planoMaisItens = () => { const e = planoMaisEstado(), man = planoManual();
   const plano = e.av ? `${e.av} aviso${e.av > 1 ? 's' : ''} no plano` : `Tudo em ordem${e.dicas ? ` · ${e.dicas} dica${e.dicas > 1 ? 's' : ''}` : ''}`;
   return `<button type="button" class="ctxi" role="menuitem" data-m="pl-bloq">${icon('cadeado')}<span>Bloqueio</span></button>
@@ -26,12 +26,13 @@ const planoMaisItens = () => { const e = planoMaisEstado(), man = planoManual();
     <button type="button" class="ctxi" role="menuitemcheckbox" aria-checked="${!man}" data-m="pl-manual">${icon('blocos')}<span>Encaixe automático: <b>${man ? 'desligado' : 'ligado'}</b><small>${man ? 'Tarefa nova espera você puxar' : 'O app dá horário às tarefas sozinho'}</small></span></button>`; };
 let planoMaisAberto = false;
 document.addEventListener('mousedown', () => { planoMaisAberto = !!document.querySelector('.ctxmenu.pl-mais-m'); }, true);
-ACTIONS['pl-mais'] = (el) => {
+ACTIONS['pl-opcoes'] = (el) => {
   if (planoMaisAberto) { planoMaisAberto = false; ctxClose(); return; }   // segundo clique no "…" fecha
   ctxClose(); const m = document.createElement('div'); m.className = 'ctxmenu pl-mais-m'; m.setAttribute('role', 'menu'); m.innerHTML = planoMaisItens(); document.body.appendChild(m);
   const r = el.getBoundingClientRect(), baixo = r.bottom + 6 + m.offsetHeight <= innerHeight - 8;
   m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + 'px';
   m.style.top = Math.max(8, baixo ? r.bottom + 6 : r.top - 6 - m.offsetHeight) + 'px';
+  m._ancora = { sel: '.pl-mais', top: r.top };
   m.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; const k = b.dataset.m;
     if (k === 'pl-manual') { ACTIONS[k](b); m.innerHTML = planoMaisItens(); return; }   // liga/desliga sem fechar, para ver o estado novo
     ctxClose(); ACTIONS[k](b); });

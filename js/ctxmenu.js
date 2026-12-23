@@ -176,4 +176,8 @@ document.addEventListener('contextmenu', (e) => {
 });
 document.addEventListener('mousedown', (e) => { if (!e.target.closest?.('.ctxmenu')) ctxClose(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') ctxClose(); });
-window.addEventListener('scroll', ctxClose, true);
+window.addEventListener('scroll', () => {   // V3.05.58: menu preso a um botão só fecha se o botão saiu do lugar (a grade do Calendário rola sozinha ao se redesenhar)
+  const m = document.querySelector('.ctxmenu'), a = m && m._ancora; if (!m) return;
+  const b = a && document.querySelector(a.sel); if (b && Math.abs(b.getBoundingClientRect().top - a.top) < 2) return;
+  ctxClose();
+}, true);
