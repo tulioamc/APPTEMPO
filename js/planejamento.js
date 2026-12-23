@@ -744,18 +744,32 @@ const PL_FILTROS = [['alice', 'Alice'], ['rafa', 'Rafa'], ['registrado', 'Regist
 // 'Não rolou' (planejado que não aconteceu) começa desligado; os outros começam ligados
 const PL_FILTRO_PADRAO = { naofeito: false, corcli: false, planejado: false };   // Planejado desligado: o planejado que já passou some; ligado, aparece tudo (passado, atual e futuro)
 const planoMostra = (k) => { const f = db.setting('planoMesFiltro', {}) || {}; let v = f[k]; if (v === undefined && k === 'registrado') v = f.trabalho; return v === undefined ? PL_FILTRO_PADRAO[k] !== false : v !== false; };
-/* Filtros sempre à vista: um botão por tipo (ligado = aparece), no padrão dos seletores do app. */
+/* V3.05.55 (Tulio 23/12): cada filtro é só o ícone; o nome abre ao passar o mouse, no filtro em destaque (roxo) e, no celular,
+   por 1,5 s depois do toque. A largura do nome vem pronta (--w) para a animação ser exata, e a caixa de fora (.pl-filtros-cx) tem
+   largura fixa: abrir um nome não mexe no resto da tela nem recalcula o calendário. */
+const PL_FILTRO_UI = { alice: ['coracao', 32], rafa: ['foguete', 28], registrado: ['playCirc', 68], planejado: ['mapa', 61], todos: ['okCirc', 44], rotina: ['cafe', 41], naofeito: ['proibido', 61], agendas: ['agendas', 55] };
+const planoFiltroBtn = (k, nome, cls, attrs, w = PL_FILTRO_UI[k][1]) => { const n = PLANO.filtroNome; const aberto = n && n.k === k && n.ate > Date.now();
+  return `<button type="button" class="pl-fb${cls}${aberto ? ' aberto' : ''}" ${attrs} data-k="${k}" style="--w:${w}px">${icon(PL_FILTRO_UI[k][0])}<span class="pl-fn">${nome}</span></button>`; };
 function planoFiltroHTML() {
-  return `<div class="seg pl-filtros" role="group" aria-label="Mostrar no calendário"><span class="pl-filtros-l">Mostrar</span>${PL_FILTROS.map(([k, l]) => { const on = planoMostra(k), iso = on && planoIsolados().includes(k); return `<button type="button" class="${on ? 'on' : ''}${iso ? ' iso' : ''}" data-act="pl-filtro" data-k="${k}" aria-pressed="${on}" data-tip="${iso ? `${l} em destaque: o resto fica esmaecido. Clique para esconder` : on ? `Clique de novo para destacar só ${l} (o resto esmaece)` : `Clique para mostrar ${l}`}">${l}</button>`; }).join('')}<button type="button" class="pl-nr-btn${planoMostra('naofeito') ? ' on' : ''}" data-act="pl-filtro" data-k="naofeito" aria-pressed="${planoMostra('naofeito')}" data-tip="Não rolou: esmaece o calendário e mostra o plano da manhã por cima. Verde = rolou, amarelo = não rolou mas foi ajustado, vermelho = não rolou e não foi feito.">Não rolou</button>${(() => { const cs = agendaContas(); const vis = cs.filter(c => !agendaContasOff()[c]).length; const erro = typeof AGG !== 'undefined' && (AGG.erro || (AGG.errosContas || []).length);
-    return `<button type="button" class="${vis ? 'on' : ''}${erro ? ' erro' : ''}" data-act="pl-agendas" data-tip="${esc(erro ? 'Google Agenda com erro. Clique para ver.' : 'Escolher quais agendas aparecem; Google: sincronizar e contas')}">${icon('calendar')} Agendas${cs.length ? ` ${vis}/${cs.length}` : ''}${erro ? ' ⚠' : ''}</button>`; })()}</div>`;
+  const isos = planoIsolados(); const cs = agendaContas(); const vis = cs.filter(c => !agendaContasOff()[c]).length; const erro = typeof AGG !== 'undefined' && (AGG.erro || (AGG.errosContas || []).length);
+  const ag = `Agendas${cs.length ? ` ${vis}/${cs.length}` : ''}${erro ? ' ⚠' : ''}`;
+  const larg = 4 + 8 * 26 + 7 * 2 + isos.reduce((t, k) => t + PL_FILTRO_UI[k][1] + 12, 0);
+  const filtros = PL_FILTROS.map(([k, l]) => { const on = planoMostra(k), iso = isos.includes(k);
+    return planoFiltroBtn(k, l, `${on ? ' on' : ''}${iso ? ' iso' : ''}`, `data-act="pl-filtro" aria-pressed="${on}" data-tip="${iso ? `${l} em destaque: o resto fica esmaecido. Clique para esconder` : on ? `Clique de novo para destacar só ${l} (o resto esmaece)` : `Clique para mostrar ${l}`}"`); }).join('');
+  const nr = planoMostra('naofeito');
+  return `<div class="pl-filtros-cx" style="--cx:${larg}px"><div class="seg pl-filtros" role="group" aria-label="Mostrar no calendário">${filtros}${planoFiltroBtn('naofeito', 'Não rolou', ` pl-nr-btn${nr ? ' on' : ''}`, `data-act="pl-filtro" aria-pressed="${nr}" data-tip="Não rolou: esmaece o calendário e mostra o plano da manhã por cima. Verde = rolou, amarelo = não rolou mas foi ajustado, vermelho = não rolou e não foi feito."`)}${planoFiltroBtn('agendas', ag, `${vis ? ' on' : ''}${erro ? ' erro' : ''}`, `data-act="pl-agendas" data-tip="${esc(erro ? 'Google Agenda com erro. Clique para ver.' : 'Escolher quais agendas aparecem; Google: sincronizar e contas')}"`, 55 + (ag.length - 7) * 8)}</div></div>`;
 }
+/* Celular (sem mouse): o toque mostra o nome por 1,5 s e recolhe. */
+function planoFiltroToque(k) { if (!matchMedia('(hover: none)').matches) return;
+  PLANO.filtroNome = { k, ate: Date.now() + 1500 }; clearTimeout(PLANO.filtroNomeT);
+  PLANO.filtroNomeT = setTimeout(() => { PLANO.filtroNome = null; $$('.pl-fb.aberto').forEach(b => b.classList.remove('aberto')); }, 1500); }
 /* V3.04.60 (Tulio 10/12): terceiro estado nos botões de Mostrar. Desligado → ligado (branco) → isolado (roxo: a categoria vem para
    cima, inteira, e o resto do calendário esmaece, como no hover de um registro) → desligado. Guardado em planoIsolar [k]. */
 const PL_ISOLAVEL = PL_FILTROS.map(([k]) => k);
 const planoIsolados = () => (db.setting('planoIsolar', []) || []).filter(k => PL_ISOLAVEL.includes(k) && planoMostra(k));
 const planoCatDe = (x) => x.k === 'fixo' ? (x.m?.rafaCal ? 'rafa' : 'rotina') : x.k === 'evento' ? (x.e?.origem === 'rafa' ? 'rafa' : ['bloqueio', 'desloc'].includes(x.e?.origem) ? 'todos' : 'agenda')   /* compromisso e o deslocamento dele vêm dos to-dos */
   : ({ todo: 'todos', todos: 'todos', feito: 'registrado', plano: 'planejado', fantasma: 'planejado', prazo: 'planejado', naofeito: 'naofeito' })[x.k] || '';
-ACTIONS['pl-filtro'] = (el) => { const k = el.dataset.k; const f = { ...(db.setting('planoMesFiltro', {}) || {}) }; const iso = (db.setting('planoIsolar', []) || []).filter(x => x !== k);
+ACTIONS['pl-filtro'] = (el) => { const k = el.dataset.k; planoFiltroToque(k); const f = { ...(db.setting('planoMesFiltro', {}) || {}) }; const iso = (db.setting('planoIsolar', []) || []).filter(x => x !== k);
   if (!planoMostra(k)) f[k] = true;
   else if (PL_ISOLAVEL.includes(k) && !planoIsolados().includes(k)) iso.push(k);
   else f[k] = false;
@@ -990,7 +1004,7 @@ VIEWS.plano = () => {
   }
   const nota = `Planejado = suas tarefas abertas de todos os projetos, uma por vez, pela entrega mais perto e pelas dependências, com o tempo previsto de cada uma (até ${cfg.horasDia} h por dia útil). Cheio = planejado (mais claro = colocado pelo app; fixado à mão fica forte) · chip com bolinha = registrado · cinza = rotina · tracejado = compromisso (do app ou do Google Agenda). Arraste ou puxe as bordas do que não é registro; a janelinha mostra o horário novo.${semEst.length ? ` ${semEst.length} projeto(s) ativo(s) sem horas estimadas não entram.` : ''}`;
   const html = `${PLANO.erroMotor ? `<div class="banner danger small row" style="margin:0 0 8px">${icon('alert')} Não consegui recalcular o plano agora; estou mostrando o último que funcionou. <span class="grow"></span><button class="btn sm" data-act="pl-saude">Ver</button></div>` : ''}${estouro.length ? `<div class="panel" style="border-color:var(--warn)"><div class="panel-b small"><b>Não cabe no prazo:</b> ${estouro.map(x => `${esc(x.p.name)} (faltam ${fmtH(x.horas * 36e5)} até ${fmtDate(x.p.deadline)})`).join(' · ')}. Estique algum dia (+) ou mude o prazo.</div></div>` : ''}
-    <div class="panel"><div class="panel-h">${seg}${nav}${titulo ? `<h3${modo === 'tarefas' ? ' data-plg-titulo' : ''}>${esc(titulo)}</h3>` : ''}<span class="grow"></span>${planoBandejaBtn(modo)}${planoSaudeHTML()}${planoDesfazerHTML()}${planoFiltroHTML()}<button class="btn sm pl-control" data-act="pl-bloq">${icon('plus')} Bloqueio</button></div>
+    <div class="panel"><div class="panel-h">${seg}${nav}${titulo ? `<h3${modo === 'tarefas' ? ' data-plg-titulo' : ''}>${esc(titulo)}</h3>` : ''}${planoFiltroHTML()}<span class="grow"></span>${planoBandejaBtn(modo)}${planoSaudeHTML()}${planoDesfazerHTML()}<button class="btn sm pl-control" data-act="pl-bloq">${icon('plus')} Bloqueio</button></div>
       <div class="panel-b"><div class="pl-corpo"><div class="pl-corpo-main">${corpo}<div class="small muted" style="margin-top:8px">${nota}</div></div>${modo === 'dia' || modo === 'semana' ? planoBandejaHTML(modo) : ''}</div></div></div>
     ${planoRotinaHTML()}`;
   // restaura a rolagem logo depois de desenhar (antes de o navegador mandar qualquer evento de rolagem da troca)
