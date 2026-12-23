@@ -6172,14 +6172,12 @@ html.v3 .report-panel .panel-b { container-type: inline-size; }
 html.v3 .rep-li > b, html.v3 .rep-li > .faint { white-space: nowrap; }
 html.v3 .rep-li > .act-chip { max-width: 100%; min-width: 0; overflow: hidden; }
 
-/* V3.04.65 — Relatório do Time Sheet: no painel estreito os dias da semana
-   não cabem em 7 colunas (cada pílula ficava com 32px e o texto vazava).
-   Até 420px de largura, os dias vão em 4 colunas (Seg–Qui, Sex–Dom) com
-   pílulas mais altas para nome e horas caberem inteiros. */
-@container (max-width: 420px) {
-  html.v3 .rep-wk { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  html.v3 .rep-wk-d { height: auto; min-height: 40px; padding: 5px 4px; white-space: nowrap; }
-}
+/* V3.05.57 — Dias da semana sempre numa linha só (7 colunas), com o dia em cima e as horas em 00:00 embaixo */
+html.v3 .rep-wk { gap: 6px; }
+html.v3 .btn.sm.rep-wk-d { height: 52px; padding: 0 !important; gap: 4px; border-radius: 12px; justify-content: center; white-space: nowrap; }
+html.v3 .rep-wk-d span { font-weight: 400; }
+html.v3 .rep-wk-d b { font-size: 11px; letter-spacing: -.01em; }
+@container (max-width: 420px) { html.v3 .rep-wk { gap: 4px; } }
 
 /* V3.04.66 — Gastos do Rafa (refeito): navegação do mês, tabela com chave Dividido/Só eu, sugestões e mês a mês. */
 html.v3 .gr { display: flex; flex-direction: column; gap: 14px; }
@@ -6829,3 +6827,37 @@ html.v3 .pl-fb.aberto > .pl-fn { animation: pl-fn-abre .28s cubic-bezier(.25, .8
 }
 @media (prefers-reduced-motion: reduce) { html.v3 .pl-fn { transition: none; animation: none !important; } }
 @media (max-width: 760px) { html.v3 .panel-h:has(> .pl-filtros-cx) > .grow { display: none; } }
+/* V3.05.57 — Períodos com ícone (Calendário e relatório do Time Sheet): um nome aberto por vez */
+html.v3 .per-cx { --b: 26px; --g: 2px; flex: none; max-width: 100%; width: calc(var(--n) * var(--b) + 2 * var(--g) + var(--m)); height: calc(var(--b) + 2 * var(--g)); contain: layout size style; }
+html.v3 .per-cx.per-ts { --b: 30px; --g: 4px; }
+html.v3 .per-cx > .seg.per-seg { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; width: max-content; height: 100%; margin: 0; padding: var(--g); border-radius: 999px; box-sizing: border-box; }
+html.v3 .seg.per-seg > .per-b { display: flex; gap: 0; align-items: center; justify-content: flex-start; flex: none; box-sizing: border-box; height: var(--b); min-height: var(--b) !important; min-width: var(--b); padding: 0 calc((var(--b) - 17px) / 2) !important; border: 0; border-radius: 999px; background: transparent; color: var(--fg); white-space: nowrap; transition: none; }
+html.v3 .seg.per-seg > .per-b > svg { width: 17px; height: 17px; flex: none; overflow: visible; font-family: Sora, var(--font-ui), sans-serif; }
+html.v3 .seg.per-seg > .per-b.on { background: #121212; color: #fff; }
+html.v3 .per-b:is(.on, :focus-visible) > .pl-fn { width: calc(var(--w) + 12px); opacity: 1; }
+@media (hover: hover) {
+  html.v3 .per-seg:has(> .per-b:hover) > .per-b:not(:hover) > .pl-fn { width: 0; opacity: 0; }
+  html.v3 .per-seg > .per-b:hover > .pl-fn { width: calc(var(--w) + 12px); opacity: 1; }
+  html.v3 .seg.per-seg > .per-b:not(.on):hover { background: var(--surface-3); color: var(--fg); }
+}
+@media (max-width: 760px) {
+  html.v3 .per-cx, html.v3 .per-cx.per-ts { --b: 32px; --g: 3px; }
+  html.v3 .content .per-cx > .seg.per-seg { overflow: visible; max-width: none; }
+}
+/* V3.05.57 — Time Sheet: seletor de dia único (‹ 23/12 ›) com a mesma altura dos seletores ao lado (38 px) */
+html.v3 .seg.dia-nav { display: inline-flex; flex: none; flex-wrap: nowrap; align-items: center; gap: 0; height: 38px; margin: 0; padding: 4px; border-radius: 999px; box-sizing: border-box; font-size: 12px; font-weight: 500; }
+html.v3 .seg.dia-nav > .dia-nav-b { display: grid; place-items: center; flex: none; width: 30px; height: 30px; min-height: 30px !important; padding: 0 !important; border: 0; border-radius: 50%; background: var(--surface); color: var(--fg); }
+html.v3 .seg.dia-nav > .dia-nav-b > svg { width: 15px; height: 15px; }
+html.v3 .seg.dia-nav > .dia-nav-b:hover { background: var(--fg); color: var(--surface); }
+html.v3 .dia-nav-d { position: relative; display: grid; place-items: center; height: 30px; padding: 0 8px; border-radius: 999px; cursor: pointer; font-variant-numeric: tabular-nums; white-space: nowrap; }
+html.v3 .dia-nav-d > input { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; }   /* 16px: o iPhone não dá zoom */
+html.v3 .dia-nav-d:hover { background: var(--surface-3); }
+html.v3 .dia-nav-d:focus-within { box-shadow: inset 0 0 0 2px var(--fg); }
+html.v3 .seg.dia-nav-per { padding: 0 14px; }
+html.v3 .report-panel > .panel-h > .seg, html.v3 .seg.ts-ver { height: 38px; box-sizing: border-box; align-items: center; }
+html.v3 .seg.ts-ver > button { height: 30px; min-height: 30px !important; }
+html.v3 .panel-h:has(> .date-nav) :is(.ts-manual-b, .date-nav > .btn) { height: 38px; min-height: 38px; }
+@media (max-width: 760px) { html.v3 .content .seg.dia-nav { overflow: visible; } html.v3 .content .report-panel .panel-h > .seg:first-child { gap: 0 !important; } html.v3 .content .dia-nav-d { padding: 0 6px; } }
+html.v3 .seg.ts-ver { margin-right: 0 !important; }
+html.v3 .seg.ts-ver > button.on { background: #121212; color: #fff; }
+@container (max-width: 300px) { html.v3 .btn.sm.rep-wk-d { font-size: 11px !important; } html.v3 .rep-wk-d b { font-size: 10px; } }

@@ -1,8 +1,8 @@
 /* Relatório do Time Sheet (caixa principal da tela inicial): o dia de hoje e o resumo de semana, 15 dias ou mês
    no mesmo painel. Abas: Tudo (projetos e pausas), Projetos (só os registrados), Tipos, Pausas, Programas e Arquivos (rosca + lista). Arrastar sobre a linha do tempo faz zoom. */
 
-const TS_PERIODS = [['dia', 'Dia'], ['semana', 'Semana'], ['q15', '15 dias'], ['mes', 'Mês']];
-/* Períodos do botão "+": 3 meses e 6 meses terminam no dia aberto, Ano é o ano do dia aberto, "custom" é de um dia a outro. */
+const TS_PERIODS = [['dia', 'Dia'], ['semana', 'Semana'], ['q15', '15 dias'], ['mes', 'Mês'], ['ano', 'Ano']];
+/* Períodos da janela do botão Período (antes "+"): 3 meses e 6 meses terminam no dia aberto, Ano é o ano do dia aberto, "custom" é de um dia a outro. */
 const TS_PERIODS_MAIS = [['m3', '3 meses'], ['m6', '6 meses'], ['ano', 'Ano']];
 /* Períodos longos: as barras somam por semana ou por mês (de um dia a outro: dias até 31 dias, semanas até 200, depois meses). */
 const tsBucket = (p, a, b) => { if (p === 'm3' || p === 'm6') return 'semana'; if (p === 'ano') return 'mes'; if (p !== 'custom') return null; const n = Math.round((b - a) / 864e5) + 1; return n <= 31 ? null : n <= 200 ? 'semana' : 'mes'; };
@@ -100,6 +100,11 @@ function pauseBucketsOf(items) {
 const pauseBucketChip = (b) => `<span class="act-chip act-chip-total" data-hl="pk:${b.kind}" style="--tb:${b.color}" data-tip="${esc((b.kind === 'whatsapp' && (b.detail || []).length ? 'Conversas que mais tomaram tempo\n' : '') + (b.detail || []).join('\n'))}"><i></i>${b.kind === 'other' ? `Pausa <span class="act-more">+${b.n}</span>` : esc(b.label)} <span class="faint">${fmtDur(b.ms)}</span></span>`;
 
 /* Seletor do topo da caixa: Relatório (como era) ou Resumo do dia. Fica salvo em 'tsModo'. */
+/* V3.05.57 (Tulio 23/12): um só seletor de dia no Time Sheet (Relatório, Resumo do dia e lista de sessões): ‹ 23/12 ›, sem o ano
+   (o ano só aparece quando não é o atual). O campo de data fica por cima do texto, transparente: tocar na data abre o calendário. */
+const diaSemAno = (d) => (String(d).slice(0, 4) === String(new Date().getFullYear()) ? fmtDateShort(d) : fmtDate(d));
+const diaNavHTML = (dia, id = '') => `<div class="seg dia-nav" role="group" aria-label="Dia mostrado"><button type="button" class="dia-nav-b" data-act="ts-shift" data-d="-1" aria-label="Dia anterior" data-tip="Dia anterior">${icon('chevL')}</button><label class="dia-nav-d" data-tip="Escolher o dia"><span>${diaSemAno(dia)}</span><input type="date"${id ? ` id="${id}"` : ''} value="${dia}" data-on="ts-date" aria-label="Escolher o dia"></label><button type="button" class="dia-nav-b" data-act="ts-shift" data-d="1" aria-label="Próximo dia" data-tip="Próximo dia">${icon('chevR')}</button></div>`;
+const horaCurta = (ms) => { const m = Math.round(ms / 6e4); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
 const repModoSeg = (cur) => `<div class="seg" style="display:flex;gap:6px;flex-wrap:wrap">${[['relatorio', 'Relatório', 'Gráficos e listas do período: projetos, tipos, pausas, programas e arquivos'], ['resumo', 'Resumo do dia', 'O dia escolhido em poucas linhas: trabalho, projetos, tarefas, to-dos e compromissos']].map(([k, l, tp]) => `<button type="button" class="btn sm ${cur === k ? 'primary' : ''}" data-act="ts-modo" data-modo="${k}" data-tip="${esc(tp)}">${l}</button>`).join('')}</div>`;
 ACTIONS['ts-modo'] = (el) => { db.setSetting('tsModo', el.dataset.modo === 'resumo' ? 'resumo' : 'relatorio'); db.emit(); };
 
@@ -189,9 +194,7 @@ function resumoDiaPanelHTML(day) {
   return `<div class="panel report-panel">
     <div class="panel-h">
       ${repModoSeg('resumo')}<span class="grow"></span>
-      <button class="btn sm icon" data-act="ts-shift" data-d="-1" aria-label="Dia anterior" data-tip="Dia anterior">${icon('chevL')}</button>
-      <span class="small muted" data-tip="Dia mostrado">${fmtDate(dia)}</span>
-      <button class="btn sm icon" data-act="ts-shift" data-d="1" aria-label="Próximo dia" data-tip="Próximo dia">${icon('chevR')}</button>
+      ${diaNavHTML(dia)}
     </div>
     <div class="panel-b stack" style="gap:16px">
       <div class="stack" style="gap:4px"><div data-tip="Só o que estava planejado para este dia. O que foi registrado fica no Relatório.">${esc(frase)}</div>${faltou ? `<div class="small" style="font-weight:600">${esc(faltou)}</div>` : ''}</div>
@@ -257,14 +260,16 @@ function reportPanelHTML(day) {
     .sort((x, y) => y.ms - x.ms).map(f => ({ label: f.label, ms: f.ms, color: actColorMap()['a:' + `${f.app}|${f.doc || ''}`] || toolColor(toolAlias(f.app)) }));
 
   const seg = (list, cur, attr, tips = {}) => `<div class="seg" style="display:flex;gap:6px;flex-wrap:wrap">${list.map(([k, l]) => `<button class="btn sm ${cur === k ? 'primary' : ''}" ${attr}="${k}"${tips[k] ? ` data-tip="${esc(tips[k])}"` : ''}>${l}</button>`).join('')}</div>`;
-  const extra = p === 'custom' ? [['custom', `${fmtDate(ymd(a))} a ${fmtDate(ymd(b))}`]] : TS_PERIODS_MAIS.filter(x => x[0] === p);
-  const periodos = [...TS_PERIODS, ...extra];
+  const perOutro = !TS_PERIODS.some(x => x[0] === p);   // 3 meses, 6 meses ou de um dia a outro: quem fica aceso é o botão Período
+  const perDica = p === 'custom' ? `${fmtDate(ymd(a))} a ${fmtDate(ymd(b))}. Clique para trocar` : 'Escolher outro período: 3 meses, 6 meses ou de um dia a outro';
+  const perBarra = perSeg([...TS_PERIODS.map(([k, nome]) => ({ k, nome, on: p === k, attrs: `data-tsp="${k}"` })),
+    { k: 'custom', nome: (TS_PERIODS_MAIS.find(x => x[0] === p) || [0, 'Período'])[1], on: perOutro, attrs: `data-act="ts-periodo-mais" data-tip="${esc(perDica)}"` }], 'Período do relatório', 'per-ts');
   const stripHTML = p === 'dia' ? (['tudo', 'projetos', 'tipos'].includes(v) ? dayStrip(es, day) : reportStrip(es, day, v)) : '';
 
   // semana (modo dia): sete botões com o total de cada dia; nos outros períodos, as barras dos dias como antes
   const metaH = Number(db.setting('metaDia', 6)) || 6;
   const dayTip = (x) => esc(`${WEEKDAYS[x.d.getDay()]} ${fmtDate(ymd(x.d))}\nTrabalho: ${fmtDur(x.ms)}\n${Math.round(x.ms / (metaH * 36e5) * 100)}% da meta do dia (${metaH} h)\nClique para abrir o dia`);
-  const weekHTML = `<div class="rep-wk" aria-label="Semana">${chart.map(x => { const on = ymd(x.d) === S.tsDay; return `<button class="btn sm rep-wk-d${on ? ' primary' : ''}" data-act="ts-day" data-day="${ymd(x.d)}" data-tip="${dayTip(x)}"><span>${WEEKDAYS[x.d.getDay()]}</span><b>${x.ms > 0 ? fmtDur(x.ms) : '–'}</b></button>`; }).join('')}</div>`;
+  const weekHTML = `<div class="rep-wk" aria-label="Semana">${chart.map(x => { const on = ymd(x.d) === S.tsDay; return `<button class="btn sm rep-wk-d${on ? ' primary' : ''}" data-act="ts-day" data-day="${ymd(x.d)}" data-tip="${dayTip(x)}"><span>${WEEKDAYS[x.d.getDay()]}</span><b>${x.ms > 0 ? horaCurta(x.ms) : '–'}</b></button>`; }).join('')}</div>`;
   const chartHTML = () => `<div class="stack" style="gap:6px">
       <div class="row between"><span class="lbl">${bucket === 'mes' ? 'Meses do período' : bucket ? 'Semanas do período' : 'Dias do período'}</span><span class="mono small" data-tip="${esc(`Total ${fmtDur(chartSum)}\nTrabalho somado ${bucket === 'mes' ? 'dos meses' : bucket ? 'das semanas' : 'dos dias'} mostrados.\nMédia por ${bucket === 'mes' ? 'mês' : bucket ? 'semana' : 'dia'} com registro: ${fmtDur(chartSum / Math.max(1, chart.filter(x => x.ms > 0).length))}`)}">${fmtDur(chartSum)}</span></div>
       <div style="display:grid;grid-template-columns:repeat(${chart.length},1fr);gap:${chart.length > 8 ? 3 : 6}px;align-items:end;height:70px">
@@ -297,12 +302,10 @@ function reportPanelHTML(day) {
   return `<div class="panel report-panel">
     <div class="panel-h">
       ${repModoSeg('relatorio')}<span class="grow"></span>
-      ${p === 'dia' ? `<button class="btn sm icon" data-act="ts-shift" data-d="-1" aria-label="Dia anterior" data-tip="Dia anterior">${icon('chevL')}</button>` : ''}
-      <span class="small muted" data-tip="Período mostrado">${fmtDate(ymd(a))}${ymd(a) !== ymd(b) ? ' a ' + fmtDate(ymd(b)) : ''}</span>
-      ${p === 'dia' ? `<button class="btn sm icon" data-act="ts-shift" data-d="1" aria-label="Próximo dia" data-tip="Próximo dia">${icon('chevR')}</button>` : ''}
+      ${p === 'dia' ? diaNavHTML(S.tsDay) : `<span class="seg dia-nav dia-nav-per" data-tip="Período mostrado">${p === 'ano' ? a.getFullYear() : `${diaSemAno(ymd(a))} a ${diaSemAno(ymd(b))}`}</span>`}
     </div>
     <div class="panel-b stack" style="gap:16px">
-      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">${seg(periodos, p, 'data-tsp')}<button class="btn icon" data-act="ts-periodo-mais" aria-label="Mais períodos" data-tip="Mais períodos: 3 meses, 6 meses, ano ou de um dia a outro">${icon('plus')}</button></div>
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">${perBarra}</div>
       <div class="rep-hero">
         <div data-tip="Trabalho do período (líquido, sem pausas)"><div class="rep-hl">Trabalho</div><div class="rep-big mono" ${p === 'dia' ? `data-tick-day="${S.tsDay}"` : ''}>${fmtDur(net)}</div></div>
         <div class="rep-sub">
@@ -370,7 +373,7 @@ document.addEventListener('click', (ev) => {
   if (v) { db.setSetting('tsReportView', v.dataset.tsv); db.emit(); }
 });
 
-/* Botão "+": janela com 3 meses, 6 meses, ano ou de um dia a outro. */
+/* Botão Período: janela com 3 meses, 6 meses, ano ou de um dia a outro. */
 ACTIONS['ts-periodo-mais'] = () => {
   const [a, b] = tsPeriodRange(parseYmd(S.tsDay), db.setting('tsPeriod', 'dia'));
   const l = openLayer({

@@ -121,9 +121,9 @@ VIEWS.timesheet = () => {
   ${activeProjectsHTML(a)}
   <div class="panel">
     <div class="panel-h">
-      <div class="date-nav"><button class="btn sm icon" data-act="ts-shift" data-d="-1" aria-label="Dia anterior">${icon('chevL')}</button><input type="date" id="ts-date" class="input sm" value="${S.tsDay}" data-on="ts-date"><button class="btn sm icon" data-act="ts-shift" data-d="1" aria-label="Próximo dia">${icon('chevR')}</button>${!isToday(day) ? `<button class="btn sm" data-act="ts-day" data-day="${ymd(new Date())}">Hoje</button>` : ''}</div>
-      <span class="grow"></span><div class="row" style="gap:6px"><button class="btn sm ${corridoOn() ? '' : 'primary'}" data-act="ts-view" data-v="dia">Dia</button><button class="btn sm ${corridoOn() ? 'primary' : ''}" data-act="ts-view" data-v="corrido">Recentes</button></div><span class="muted small">${corridoOn() ? 'projetos mais recentes' : entries.length + ' sessão(ões)'}</span>
-      <button class="btn sm" data-act="ts-manual">${icon('plus')} Apontamento manual</button>
+      <div class="date-nav">${diaNavHTML(S.tsDay, 'ts-date')}${!isToday(day) ? `<button class="btn sm" data-act="ts-day" data-day="${ymd(new Date())}">Hoje</button>` : ''}</div>
+      <span class="grow"></span><div class="seg ts-ver"><button type="button" class="${corridoOn() ? '' : 'on'}" data-act="ts-view" data-v="dia">Dia</button><button type="button" class="${corridoOn() ? 'on' : ''}" data-act="ts-view" data-v="corrido">Recentes</button></div><span class="muted small">${corridoOn() ? 'projetos mais recentes' : entries.length + (entries.length === 1 ? ' sessão' : ' sessões')}</span>
+      <button class="btn sm ts-manual-b" data-act="ts-manual">${icon('plus')} Apontamento manual</button>
     </div>
     <div class="panel-b tight">
       ${corridoOn() ? corridoHTML() : entries.length ? entryHeadHTML() + groupedRowsHTML(entries) : `<div class="empty">${icon('clock')}<b>Nenhum registro em ${isToday(day) ? 'hoje' : fmtDate(S.tsDay)}</b><span>Inicie o cronômetro ou lance um apontamento manual se esqueceu de registrar.</span></div>`}
