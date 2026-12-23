@@ -1608,8 +1608,6 @@ input[type=checkbox]:disabled { opacity: .5; cursor: default; }
 .pl-mc-in { align-content: start; align-items: start; height: auto; }
 /* filtros sempre à vista */
 .seg.pl-filtros { align-items: center; margin-left: 0; gap: 2px; }
-.pl-filtros-l { font-size: 12px; color: var(--fg-3); padding: 0 6px 0 8px; }
-.seg.pl-filtros button:not(.on) { color: var(--fg-3); text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--fg-3) 50%, transparent); }
 /* Dia: sem hachura no fim de semana */
 .pl-um .pl-dia.off .pl-grade, .pl-diaview .pl-dia.off .pl-grade { background-image: linear-gradient(to bottom, color-mix(in oklab, var(--line) 80%, transparent) 1px, transparent 1px) !important; background-size: 100% calc(100% / 24) !important; background-color: var(--surface-1, #fff) !important; }
 /* sem hachura em nenhum dia (Semana e Dia): fim de semana/feriado só um fundo levemente cinza, com as linhas das horas */
@@ -1962,7 +1960,6 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid var(--li
 .pl-grade > .pl-naofeito.nr-ok { background: color-mix(in oklab, #22a559 32%, transparent); border: 1.5px solid #22a559 !important; color: var(--fg); }
 .pl-grade > .pl-naofeito.nr-ajustado { background: color-mix(in oklab, #e8b100 34%, transparent); border: 1.5px solid #e8b100 !important; color: var(--fg); }
 .pl-grade > .pl-naofeito.nr-falhou { background: color-mix(in oklab, #e5484d 32%, transparent); border: 1.5px solid #e5484d !important; color: var(--fg); }
-.seg.pl-filtros .pl-nr-btn { margin-left: 6px; border-left: 1px solid var(--line); border-radius: 0 var(--radius-sm, 6px) var(--radius-sm, 6px) 0; text-decoration: none !important; }
 .seg.pl-filtros .pl-nr-btn.on { background: #e5484d; color: #fff; }
 /* Rotina fixa: pin = inegociável; sem pin = maleável (o plano pode passar por cima) — 24/11 */
 .pl-fx-bt button svg { width: 11px; height: 11px; vertical-align: middle; }
@@ -6806,3 +6803,28 @@ html.v3 .project-drawer.pd-embed { --mais-z: var(--pd-embed-z, .4); }
 html.v3 svg path.ico-mais.ico-mais.ico-mais.ico-mais { vector-effect: non-scaling-stroke; stroke-width: calc(2px / var(--mais-z, 1)) !important; }
 @media (min-width: 861px) { html.v3 .project-drawer:not(.pd-embed) [data-x="tk-reuniao"] svg { width: 26px !important; height: 26px !important; } }
 @media (max-width: 860px) { html.v3 .project-drawer, html.v3 .project-drawer.pd-embed { --mais-z: 1; } }
+/* V3.05.55 — Calendário: filtros só com ícone; o nome abre com o mouse, no destaque roxo e no toque (celular) */
+html.v3 .pl-filtros-cx { flex: none; width: var(--cx); height: 30px; margin-right: 84px; position: relative; z-index: 1; contain: layout size style; }   /* 84 = espaço para o nome abrir sem empurrar nada */
+html.v3 .pl-filtros-cx .seg.pl-filtros { display: flex; flex-wrap: nowrap; gap: 2px; width: max-content; height: 30px; margin: 0; padding: 2px; border-radius: 999px; box-sizing: border-box; }
+html.v3 .seg.pl-filtros > .pl-fb { display: flex; align-items: center; justify-content: flex-start; flex: none; gap: 0; height: 26px; min-height: 26px !important; min-width: 26px; padding: 0 5.5px !important; border: 0; border-radius: 999px; color: var(--fg); white-space: nowrap; transition: none; }   /* sem transição de cor: contraste.js confere a cor 190 ms depois e pegaria o meio do caminho */
+html.v3 .seg.pl-filtros > .pl-fb > svg { width: 15px; height: 15px; flex: none; }
+html.v3 .seg.pl-filtros > .pl-fb:not(.on) { color: var(--fg-3); }
+html.v3 .seg.pl-filtros > .pl-fb.erro { color: var(--danger); }
+html.v3 .seg.pl-filtros > .pl-fb.iso, html.v3 .seg.pl-filtros > .pl-nr-btn.on { color: #fff; }
+html.v3 .seg.pl-filtros > .pl-nr-btn.on { background: var(--danger); }
+html.v3 .pl-fn { display: block; box-sizing: border-box; width: 0; text-indent: 6px; overflow: hidden; opacity: 0; text-align: left; clip-path: inset(0); transition: width .28s cubic-bezier(.25, .8, .25, 1), opacity .2s ease; }
+html.v3 .pl-fb:is(.iso, .aberto, :focus-visible) > .pl-fn { width: calc(var(--w) + 12px); opacity: 1; }
+@media (hover: hover) {
+  html.v3 .pl-fb:hover > .pl-fn { width: calc(var(--w) + 12px); opacity: 1; }
+  html.v3 .seg.pl-filtros > .pl-fb:not(.iso):not(.pl-nr-btn.on):hover { background: var(--surface-3); color: var(--fg); }
+}
+@keyframes pl-fn-abre { from { width: 0; opacity: 0; } }
+html.v3 .pl-fb.aberto > .pl-fn { animation: pl-fn-abre .28s cubic-bezier(.25, .8, .25, 1); }
+@media (max-width: 760px) {
+  html.v3 .pl-filtros-cx { flex: 1 0 100%; width: 100%; height: 36px; margin-right: 0; }
+  html.v3 .content .pl-filtros-cx .seg.pl-filtros { height: 36px; max-width: 100%; gap: 0; }
+  html.v3 .content .seg.pl-filtros > .pl-fb { height: 32px; min-height: 32px !important; min-width: 32px; padding: 0 8px !important; }
+  html.v3 .seg.pl-filtros > .pl-fb > svg { width: 16px; height: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { html.v3 .pl-fn { transition: none; animation: none !important; } }
+@media (max-width: 760px) { html.v3 .panel-h:has(> .pl-filtros-cx) > .grow { display: none; } }
