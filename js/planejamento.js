@@ -966,7 +966,7 @@ function planoGanttRolar() { const sc = document.querySelector('.plg-dir'); if (
 ACTIONS['plg-tg'] = (el) => { const f = PLANO.ganttFech || (PLANO.ganttFech = new Set()); f.has(el.dataset.id) ? f.delete(el.dataset.id) : f.add(el.dataset.id); render(); };
 ACTIONS['plg-nav'] = (el) => { const d = Number(el.dataset.d); const sc = document.querySelector('.plg-dir'); if (!sc) return;
   if (d) sc.scrollBy({ left: d * 7 * PLG_W, behavior: 'smooth' }); else sc.scrollTo({ left: Math.max(0, (PLG_ATRAS - 1) * PLG_W), behavior: 'smooth' }); };
-const planoGanttTitulo = (x) => { const d = planoDiaMais(planoGanttIni(), Math.max(0, Math.floor((x ?? PLANO.ganttX ?? planoGanttX0()) / PLG_W))); return new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase()); };
+const planoGanttTitulo = (x) => { const d = planoDiaMais(planoGanttIni(), Math.max(0, Math.floor((x ?? PLANO.ganttX ?? planoGanttX0()) / PLG_W))); return new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'long', ...(d.slice(0, 4) === ymd(new Date()).slice(0, 4) ? {} : { year: 'numeric' }) }).replace(/^./, c => c.toUpperCase()); };
 /* Arrastar barra do Gantt: muda o prazo da tarefa em dias inteiros. */
 (function () {
   let drag = null;
@@ -988,23 +988,26 @@ VIEWS.plano = () => {
   const semEst = projects().filter(p => ['todo', 'active'].includes(statusCat(p.status_id)) && !(Number(p.estimated_hours) > 0));
   const seg = perSeg([['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['tarefas', 'Tarefas']].map(([k, l]) => ({ k, nome: l, on: modo === k, attrs: `data-act="pl-modo" data-m="${k}"` })), 'Visão do calendário');
   let titulo, nav, corpo;
+  /* V3.05.58 (Tulio 23/12): sempre nesta ordem: Hoje ‹ data ›, com a data dentro do mesmo seletor do Time Sheet */
+  const navData = (act, un) => { const [ant, prox] = un === 'dia' ? ['Dia anterior', 'Próximo dia'] : ['Semana anterior', 'Próxima semana'];
+    return `<button class="btn sm ghost pl-control" data-act="${act}" data-d="0">Hoje</button><div class="seg dia-nav pl-nav-data pl-nav-${modo}" role="group" aria-label="Data mostrada"><button type="button" class="dia-nav-b" data-act="${act}" data-d="-1" aria-label="${ant}" data-tip="${ant}">${icon('chevL')}</button><h3${modo === 'tarefas' ? ' data-plg-titulo' : ''}>${esc(titulo)}</h3><button type="button" class="dia-nav-b" data-act="${act}" data-d="1" aria-label="${prox}" data-tip="${prox}">${icon('chevR')}</button></div>`; };
   if (modo === 'dia') {
     titulo = new Date(dia + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
-    nav = `<button class="btn sm icon pl-control" data-act="pl-nav" data-d="-1" aria-label="Dia anterior" data-tip="Dia anterior">${icon('chevL')}</button><button class="btn sm icon pl-control" data-act="pl-nav" data-d="1" aria-label="Próximo dia" data-tip="Próximo dia">${icon('chevR')}</button>${dia !== hoje ? '<button class="btn sm ghost pl-control" data-act="pl-nav" data-d="0">Hoje</button>' : ''}`;
+    nav = navData('pl-nav', 'dia');
     corpo = planoDiaHTML(dia, porDia);
   } else if (modo === 'tarefas') {
     corpo = planoGanttHTML(); titulo = planoGanttTitulo();
-    nav = `<button class="btn sm icon pl-control" data-act="plg-nav" data-d="-1" aria-label="Semana anterior" data-tip="Semana anterior">${icon('chevL')}</button><button class="btn sm icon pl-control" data-act="plg-nav" data-d="1" aria-label="Próxima semana" data-tip="Próxima semana">${icon('chevR')}</button><button class="btn sm ghost pl-control" data-act="plg-nav" data-d="0">Hoje</button>`;
+    nav = navData('plg-nav', 'semana');
   } else if (modo === 'mes') {
     titulo = ''; nav = `<button class="btn sm ghost pl-control" data-act="pl-mes-hoje">Hoje</button>`;
     corpo = planoMesHTML(porDia);
   } else {
-    titulo = (() => { const seg = PLANO.semIni || planoSegunda(new Date()); const dom = planoDiaMais(seg, 6); return `${fmtDate(seg).slice(0, 5)} – ${fmtDate(dom)}`; })(); nav = `<button class="btn sm icon pl-control" data-act="pl-sem" data-d="-1" aria-label="Semana anterior" data-tip="Semana anterior">${icon('chevL')}</button><button class="btn sm icon pl-control" data-act="pl-sem" data-d="1" aria-label="Próxima semana" data-tip="Próxima semana">${icon('chevR')}</button><button class="btn sm ghost pl-control" data-act="pl-sem" data-d="0">Hoje</button>`;
+    titulo = (() => { const seg = PLANO.semIni || planoSegunda(new Date()); const dom = planoDiaMais(seg, 6), a = ymd(new Date()).slice(0, 4); return `${fmtDateShort(seg)} – ${[seg, dom].some(d => d.slice(0, 4) === a) ? fmtDateShort(dom) : fmtDate(dom)}`; })(); nav = navData('pl-sem', 'semana');
     corpo = planoSemanaHTML(porDia);
   }
   const nota = `Planejado = suas tarefas abertas de todos os projetos, uma por vez, pela entrega mais perto e pelas dependências, com o tempo previsto de cada uma (até ${cfg.horasDia} h por dia útil). Cheio = planejado (mais claro = colocado pelo app; fixado à mão fica forte) · chip com bolinha = registrado · cinza = rotina · tracejado = compromisso (do app ou do Google Agenda). Arraste ou puxe as bordas do que não é registro; a janelinha mostra o horário novo.${semEst.length ? ` ${semEst.length} projeto(s) ativo(s) sem horas estimadas não entram.` : ''}`;
   const html = `${PLANO.erroMotor ? `<div class="banner danger small row" style="margin:0 0 8px">${icon('alert')} Não consegui recalcular o plano agora; estou mostrando o último que funcionou. <span class="grow"></span><button class="btn sm" data-act="pl-saude">Ver</button></div>` : ''}${estouro.length ? `<div class="panel" style="border-color:var(--warn)"><div class="panel-b small"><b>Não cabe no prazo:</b> ${estouro.map(x => `${esc(x.p.name)} (faltam ${fmtH(x.horas * 36e5)} até ${fmtDate(x.p.deadline)})`).join(' · ')}. Estique algum dia (+) ou mude o prazo.</div></div>` : ''}
-    <div class="panel"><div class="panel-h">${seg}${nav}${titulo ? `<h3${modo === 'tarefas' ? ' data-plg-titulo' : ''}>${esc(titulo)}</h3>` : ''}${planoFiltroHTML()}<span class="grow"></span>${planoBandejaBtn(modo)}${planoSaudeHTML()}${planoDesfazerHTML()}<button class="btn sm pl-control" data-act="pl-bloq">${icon('plus')} Bloqueio</button></div>
+    <div class="panel"><div class="panel-h">${seg}${nav}${planoFiltroHTML()}<span class="grow"></span>${planoBandejaBtn(modo)}${planoSaudeHTML()}${planoDesfazerHTML()}<button class="btn sm pl-control" data-act="pl-bloq">${icon('plus')} Bloqueio</button></div>
       <div class="panel-b"><div class="pl-corpo"><div class="pl-corpo-main">${corpo}<div class="small muted" style="margin-top:8px">${nota}</div></div>${modo === 'dia' || modo === 'semana' ? planoBandejaHTML(modo) : ''}</div></div></div>
     ${planoRotinaHTML()}`;
   // restaura a rolagem logo depois de desenhar (antes de o navegador mandar qualquer evento de rolagem da troca)
