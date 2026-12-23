@@ -6797,3 +6797,11 @@ html.v3 .rc-circ svg { width: 16px; height: 16px; }
 .pl-scroll { overflow-anchor: none; }
 /* Calendário: compromisso do Rafa que também está na agenda = um bloco só, preenchido */
 html.v3 .pl-evento.do-rafa, html.v3 .pl-evento.todo.do-rafa.feito { background: var(--v3-lilas) !important; opacity: 1; }
+
+/* V3.05.54 — "+" da gaveta: a gaveta é desenhada no dobro e encolhida, então traço fino ficava com menos de 2 px na tela
+   (linhas lavadas e só o cruzamento cheio). Traço grosso o bastante para as linhas ficarem da mesma cor do centro. */
+@media (min-width: 861px) {
+  html.v3 .project-drawer:not(.pd-embed) [data-x="tk-reuniao"] svg { width: 26px !important; height: 26px !important; }
+  html.v3 .project-drawer:not(.pd-embed) [data-x="tk-reuniao"] svg * { stroke-width: 3.6 !important; }
+}
+@media (max-width: 860px) { html.v3 .project-drawer .tk-nova-i svg path { stroke-width: 3; } }
