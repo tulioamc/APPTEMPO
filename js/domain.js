@@ -367,6 +367,18 @@ function projPrazoSincronizar(pid) {
   logEvent('project', pid, 'deadline', alvo.deadline ? `Prazo segue o último deadline: ${fmtDate(alvo.deadline)}${alvo.deadline_time ? ' ' + alvo.deadline_time : ''}` : 'Sem prazo: há tarefa depois do último deadline', p.deadline || null, alvo.deadline);
   return true;
 }
+/* V3.05.53 (Tulio: "mudei o prazo e ele fica voltando"): o prazo do projeto segue o último deadline da lista, então mudar o
+   prazo na Visão geral, na tabela ou no formulário muda esse deadline; se há tarefa depois dele, cria um deadline no fim.
+   hora: undefined = não mexe na hora. */
+function projPrazoNaLista(pid, dia, hora) {
+  const ents = projEntregas(pid); if (!ents.length) return false;
+  const seq = projSequencia(pid).filter(x => x.tipo === 'entrega' || (!ehReuniaoTk(x.t) && db.get('tempo_status_options', x.t.status_id)?.category !== 'cancelled'));
+  const u = seq[seq.length - 1]; if (!u) return false;
+  if (u.tipo === 'entrega') { projEntregasSalvar(pid, ents.map(e => e.id === u.e.id ? { ...e, dia: dia || null, ...(hora !== undefined ? { hora: hora || null } : {}) } : e)); return true; }
+  if (!dia) return false;   // já está sem prazo: há tarefa depois do último deadline
+  projEntregasSalvar(pid, [...ents, { id: uid(), nome: `ENTREGA ${String(ents.length + 1).padStart(2, '0')}`, dia, hora: hora || '19:00', depois: u.t.id }]);
+  return true;
+}
 function projPrazosSincronizar() {
   let mudou = false;
   Object.keys(db.setting('projEntregas', {}) || {}).forEach(pid => { if (projPrazoSincronizar(pid)) mudou = true; });
@@ -449,6 +461,7 @@ function changeDeadline(p, newDate, reason) {
   const patch = { deadline: newDate || null };
   if (!p.deadline_original && newDate) patch.deadline_original = newDate;
   db.update('tempo_projects', p.id, patch, true);
+  projPrazoNaLista(p.id, newDate || null);
   if (from) {
     db.insert('tempo_deadline_changes', { project_id: p.id, from, to: newDate, reason: reason || '', at: nowISO() }, true);
     logEvent('project', p.id, 'deadline', `Prazo: ${fmtDate(from)} → ${newDate ? fmtDate(newDate) : 'sem prazo'}${reason ? ' — ' + reason : ''}`, from, newDate);

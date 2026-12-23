@@ -57,8 +57,8 @@ function rmPill(nota, extra = '') {
   return `<span class="tag pill tg rm-nota" style="${rmCor(n.id)}" ${extra}>${esc(n.nome)}</span>`;
 }
 /* Pílula de pessoa: mesma cor em todo o app; em fundo escuro a letra é branca (pedido do Tulio, 19/12: AT, Aloma, Clau, Dra. Adélia…).
-   Escuro = luminância abaixo de 0,4 (contraste com o preto menor que 9). */
-const rmCorPessoa = (c) => { const h = hexOf(c); return typeof contrastOf === 'function' && contrastOf(h, '#000000') < 9 ? `--tb:${h};--tt:#FFFFFF` : cssTb(h); };
+   Só pastel bem claro (contraste com o preto de 14 ou mais) fica com letra preta; V3.05.53: turquesa, verde e laranja também usam branca. */
+const rmCorPessoa = (c) => { const h = hexOf(c); return typeof contrastOf === 'function' && contrastOf(h, '#000000') < 14 ? `--tb:${h};--tt:#FFFFFF` : cssTb(h); };
 const rmProfPill = (p) => p.nome ? `<span class="tag pill tg rm-pessoa" style="${rmCorPessoa(p.cor)}" data-tip="${esc(p.papel)}">${esc(p.nome)}</span>` : '';
 /* Quem está envolvido em cada meta (coluna depois do texto): a lista "envolvidos" da meta, se houver (lugares ou pessoas);
    senão, o lugar que o título já diz ("Reduzir telas: casa da Amanda" → Casa da Amanda); senão, a pessoa/terapeuta da meta. */
@@ -73,10 +73,10 @@ function rmEnvolvidos(m, d) {
   return [...new Set(ks.map(k => RM_FAMILIA.test(k) ? 'familia' : k))];
 }
 const rmLugarPill = (t) => `<span class="tag pill tg rm-lugar" style="${cssTb('#E6E6E3')}" data-tip="Onde ou com quem esta meta acontece">${esc(t)}</span>`;
-const rmFamiliaPill = (d) => `<span class="tag pill tg rm-pessoa" style="${rmCorPessoa(rmProf(d, 'familia').cor || '#9a6b4b')}" data-tip="Túlio, Amanda e avó (casa e família)">Família</span>`;
+const rmFamiliaPill = (d) => `<span class="tag pill tg rm-pessoa" style="${rmCorPessoa(rmProf(d, 'familia').cor || '#77DB89')}" data-tip="Túlio, Amanda e avó (casa e família)">Família</span>`;
 function rmEnvolvidosHTML(m, d) { return rmEnvolvidos(m, d).map(k => k === 'familia' ? rmFamiliaPill(d) : k.startsWith('l:') ? rmLugarPill(k.slice(2)) : rmProfPill(rmProf(d, k))).join(''); }
 const rmQuemNome = (d, k) => k === 'familia' ? 'Família' : k.startsWith('l:') ? k.slice(2) : rmProf(d, k).nome || k;
-const rmQuemCor = (d, k) => k === 'familia' ? rmCorPessoa(rmProf(d, 'familia').cor || '#9a6b4b') : k.startsWith('l:') ? cssTb('#E6E6E3') : rmCorPessoa(rmProf(d, k).cor);
+const rmQuemCor = (d, k) => k === 'familia' ? rmCorPessoa(rmProf(d, 'familia').cor || '#77DB89') : k.startsWith('l:') ? cssTb('#E6E6E3') : rmCorPessoa(rmProf(d, k).cor);
 /* Nota clicável: abre a lista com as 6 notas (componente de lista suspensa do app).
    A mais recente vira uma nota nova com a data de hoje: direto se for deste mês, com confirmação se for de outro mês.
    Nota antiga do histórico (não a mais recente) é trocada no lugar, sempre com confirmação (regra do Tulio, 19/12). */

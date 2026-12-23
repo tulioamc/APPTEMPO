@@ -657,10 +657,15 @@ function pickerHTML(sel, q = '') {
   const opt = (x, key, cur) => `<button type="button" class="popt ${cur === x.id ? 'on' : ''}" data-act="pk" data-k="${key}" data-v="${x.id}">${x.color ? `<span class="cdot fill" style="--tb:${hexOf(x.color)}"></span>` : ''}<span class="n">${esc(x.name)}</span></button>`;
   // 27/11: no topo de Agência, Cliente e Projeto, os usados no último mês (mais recente primeiro); depois uma linha e todos em ordem alfabética
   const usoRec = (() => { const lim = Date.now() - 31 * 864e5, u = {}; db.all('tempo_time_entries').forEach(e => { const t = new Date(e.segments?.[0]?.s || 0).getTime(); if (t < lim) return; ['agency_id', 'client_id', 'project_id'].forEach(k => { if (e[k] && (!u[e[k]] || u[e[k]] < t)) u[e[k]] = t; }); }); return u; })();
+  /* V3.05.53 (Tulio): tarefa e subtarefa abertas em cima, concluídas embaixo; dentro de cada grupo, a ordem das etapas */
+  const abertasAntes = (items, key, cur) => {
+    const feita = (x) => statusCat(x.status_id) === 'done'; const ab = items.filter(x => !feita(x)), fe = items.filter(feita);
+    return ab.map(x => opt(x, key, cur)).join('') + (fe.length ? `${ab.length ? '<span class="pcol-sep" aria-hidden="true"></span>' : ''}<span class="pcol-sub">Concluídas</span>${fe.map(x => opt(x, key, cur)).join('')}` : '');
+  };
   const col = (title, items, key, cur, extra = '', depois = '') => {
     const alfa = ['agency_id', 'client_id', 'project_id'].includes(key) ? items.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR')) : items;   // tarefas mantêm a ordem das etapas
     const rec = ['agency_id', 'client_id', 'project_id'].includes(key) ? items.filter(x => usoRec[x.id]).sort((a, b) => usoRec[b.id] - usoRec[a.id]) : [];
-    const lista = rec.length && rec.length < items.length ? `<span class="pcol-sub">Recentes</span>${rec.map(x => opt(x, key, cur)).join('')}<span class="pcol-sep" aria-hidden="true"></span>${alfa.map(x => opt(x, key, cur)).join('')}` : alfa.map(x => opt(x, key, cur)).join('');
+    const lista = rec.length && rec.length < items.length ? `<span class="pcol-sub">Recentes</span>${rec.map(x => opt(x, key, cur)).join('')}<span class="pcol-sep" aria-hidden="true"></span>${alfa.map(x => opt(x, key, cur)).join('')}` : ['task_id', 'sub_id'].includes(key) ? abertasAntes(items, key, cur) : alfa.map(x => opt(x, key, cur)).join('');
     return `<div class="pcol"><div class="pcol-h">${title}</div><div class="pcol-b">${extra}${items.length ? lista : `<span class="faint small" style="padding:6px 8px">${x_empty(key, sel)}</span>`}${depois}</div></div>`;
   };
   const ags = agencies();

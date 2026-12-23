@@ -181,7 +181,7 @@ function planoDiagnostico(agora = new Date()) {
 function planoSaudeHTML() {
   let l = []; try { l = planoDiagnostico(); } catch (e) { console.error('Diagnóstico:', e); }
   const av = l.filter(x => x.nivel !== 'info');
-  if (!av.length) return `<span class="pl-saude ok" data-tip="${esc(l.length ? 'O plano está em ordem. Há dicas (tarefas sem tempo previsto): clique para ver.' : 'O plano está em ordem: nada fixado sobrando, sem choque, dependências e prazos conferidos.')}"${l.length ? ' data-act="pl-saude"' : ''}>${icon('check')} Plano em ordem${l.length ? ` · ${l.length} dica${l.length > 1 ? 's' : ''}` : ''}</span>`;
+  if (!av.length) return `<span class="pl-saude ok" data-tip="${esc(l.length ? 'O plano está em ordem. Há dicas (tarefas sem tempo previsto): clique para ver.' : 'O plano está em ordem: nada fixado sobrando, sem choque, dependências e prazos conferidos.')}"${l.length ? ' data-act="pl-saude"' : ''}>${icon('ok')} Plano em ordem${l.length ? ` · ${l.length} dica${l.length > 1 ? 's' : ''}` : ''}</span>`;
   const erro = av.some(x => x.nivel === 'erro');
   return `<button class="pl-saude ${erro ? 'erro' : 'aviso'}" data-act="pl-saude" data-tip="Clique para ver o que está estranho no plano e consertar">${icon('alert')} ${av.length} aviso${av.length > 1 ? 's' : ''}</button>`;
 }

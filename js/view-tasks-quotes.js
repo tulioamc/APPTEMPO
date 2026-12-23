@@ -57,13 +57,25 @@ ACTIONS['tk-gav'] = (el) => {
   db.setSetting('tkGavAbertas', l.includes(id) ? [] : [id]); render();
   if (!l.includes(id)) setTimeout(() => document.querySelector(`.tk-gav[data-gav="${id}"] > .tk-gav-h`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30);
 };
+ACTIONS['tk-gav-rec'] = () => { db.setSetting('tkGavRec', db.setting('tkGavRec', true) === false); render(); };
 function tkGavetasHTML(rows, f, q, modoSeg) {
   const porProj = new Map();
   rows.forEach(([t, sub, m]) => { if (!m) return; const k = t.project_id; if (!porProj.has(k)) porProj.set(k, []); porProj.get(k).push(t); });
   const abertas = new Set((db.setting('tkGavAbertas', []) || []).slice(-1));   // V3.05.37: uma só
   const hoje = ymd(new Date());
+  const ordem = (a, b) => (projContinuo(a.p) - projContinuo(b.p)) || (a.p.deadline || '9999').localeCompare(b.p.deadline || '9999') || a.p.name.localeCompare(b.p.name);
   const lista = [...porProj.entries()].map(([pid, tks]) => ({ p: db.get('tempo_projects', pid), tks })).filter(x => x.p)
-    .sort((a, b) => (projContinuo(a.p) - projContinuo(b.p)) || (a.p.deadline || '9999').localeCompare(b.p.deadline || '9999') || a.p.name.localeCompare(b.p.name));
+    .sort(ordem);
+  const cli = (p) => !q || [p.name, clientOf(p)?.name].some(x => (x || '').toLowerCase().includes(q));
+  const vale = (p) => p && !p.archived && (!f.project || p.id === f.project) && (!f.status || p.status_id === f.status) && cli(p);
+  // V3.05.53 (Tulio): em Ativas e Todas, projeto ativo aparece mesmo sem tarefa em aberto
+  if (f.mine !== 'done') { const tem = new Set(lista.map(x => x.p.id)); projects().filter(p => !tem.has(p.id) && vale(p) && !['done', 'cancelled'].includes(statusCat(p.status_id))).forEach(p => lista.push({ p, tks: [] })); lista.sort(ordem); }
+  // V3.05.53 (Tulio): projetos concluídos há pouco (14 dias) em cima, para achar rápido os que voltam
+  const quando = (p) => p.completed_at || p.updated_at || '';
+  const recentes = projects().filter(p => vale(p) && statusCat(p.status_id) === 'done' && quando(p) && Date.now() - new Date(quando(p)) < 14 * 864e5)
+    .sort((a, b) => String(quando(b)).localeCompare(String(quando(a)))).slice(0, 8);
+  const idsRec = new Set(recentes.map(p => p.id)); const resto = lista.filter(x => !idsRec.has(x.p.id));
+  const recAberto = db.setting('tkGavRec', true) !== false;
   const gaveta = ({ p, tks }) => {
     const aberta = abertas.has(p.id) || (q && lista.length <= 3) || !!f.project;
     const late = p.deadline && p.deadline < hoje && !['done', 'cancelled'].includes(statusCat(p.status_id));
@@ -71,13 +83,11 @@ function tkGavetasHTML(rows, f, q, modoSeg) {
     return `<div class="tk-gav${aberta ? ' aberta' : ''}" data-gav="${p.id}">
       <div class="tk-gav-h" data-act="tk-gav" data-id="${p.id}" data-tip="${aberta ? 'Fechar a gaveta' : 'Abrir as tarefas deste projeto'}">
         <span class="tk-gav-tg">${icon(aberta ? 'chevD' : 'chevR')}</span>
-        <span class="row" style="gap:6px;flex-wrap:nowrap">${clientTag(clientOf(p))}</span>
-        <b class="tk-gav-n">${esc(p.name)}</b>
-        ${statusTag(p.status_id, true, { project: p })}
-        <span class="grow"></span>
-        <span class="small muted">${tks.length} tarefa${tks.length === 1 ? '' : 's'}</span>
-        ${ms ? `<span class="small mono" data-tip="Tempo registrado nessas tarefas">${fmtDur(ms)}</span>` : ''}
-        ${p.deadline ? `<span class="small mono" style="${late ? 'color:var(--danger);font-weight:600' : ''}" data-tip="Prazo do projeto">${fmtDate(p.deadline)}</span>` : ''}
+        <span class="tk-gav-quem"><span class="row" style="gap:6px;flex-wrap:nowrap">${clientTag(clientOf(p))}</span><b class="tk-gav-n">${esc(p.name)}</b></span>
+        <span class="tk-gav-st">${statusTag(p.status_id, true, { project: p })}</span>
+        <span class="small muted tk-gav-c">${tks.length ? `${tks.length} tarefa${tks.length === 1 ? '' : 's'}` : f.mine === 'open' ? 'nada em aberto' : 'sem tarefas'}</span>
+        <span class="small mono tk-gav-c"${ms ? ` data-tip="Tempo registrado nessas tarefas">${fmtDur(ms)}` : '>'}</span>
+        <span class="small mono tk-gav-c"${p.deadline ? ` style="${late ? 'color:var(--danger);font-weight:600' : ''}" data-tip="Prazo do projeto">${fmtDate(p.deadline)}` : '>'}</span>
         <button type="button" class="btn sm" data-act="proj-open" data-id="${p.id}" data-tab="tasks" data-tip="Abrir a gaveta completa do projeto">Abrir projeto</button>
       </div>
       ${aberta ? `<div class="tk-gav-b"><div class="project-drawer pd-embed" data-pd-embed="${p.id}"><div class="db">${pdTasks(p)}</div></div></div>` : ''}
@@ -91,7 +101,9 @@ function tkGavetasHTML(rows, f, q, modoSeg) {
       <select id="tk-p" class="input" data-on="tk" data-k="project" aria-label="Projeto">${options(projects().sort((a, b) => a.name.localeCompare(b.name)), f.project, { empty: true, emptyLabel: 'Todos os projetos', label: p => `${clientOf(p)?.name || ''} · ${p.name}` })}</select>
       <select id="tk-s" class="input" data-on="tk" data-k="status" aria-label="Status">${options(statuses('work'), f.status, { empty: true, emptyLabel: 'Todos os status' })}</select>
     </div>
-    <div class="panel-b tk-gav-lista">${lista.length ? lista.map(gaveta).join('') : `<div class="empty">${icon('check')}<b>Nenhuma tarefa com esses filtros</b><span>Tarefas são criadas dentro de cada projeto.</span></div>`}</div>
+    ${recentes.length ? `<div class="tk-gav-rec"><button type="button" class="tk-gav-rec-h" data-act="tk-gav-rec" aria-expanded="${recAberto}" data-tip="${recAberto ? 'Esconder' : 'Mostrar'} os projetos concluídos nos últimos 14 dias"><span class="tk-gav-tg">${icon(recAberto ? 'chevD' : 'chevR')}</span><b>Concluídos recentemente</b><span class="small muted">${recentes.length} nos últimos 14 dias</span></button>
+      ${recAberto ? `<div class="tk-gav-lista">${recentes.map(p => gaveta({ p, tks: tasksOf(p.id) })).join('')}</div>` : ''}</div>` : ''}
+    <div class="panel-b tk-gav-lista">${resto.length ? resto.map(gaveta).join('') : recentes.length ? '<div class="empty small">Nenhum outro projeto com esses filtros.</div>' : `<div class="empty">${icon('check')}<b>Nenhuma tarefa com esses filtros</b><span>Tarefas são criadas dentro de cada projeto.</span></div>`}</div>
   </div>`;
 }
 /* Liga as gavetas abertas às mesmas ações da gaveta do projeto (bindProjectDrawer), com uma "camada" falsa:

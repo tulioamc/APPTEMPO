@@ -343,12 +343,13 @@ function openProjectForm(id, clientId, onCreated) {
     const data = { name: f.name.trim(), client_id: f.client_id, work_type_id: f.work_type_id || (p ? p.work_type_id : null) || null, project_type: p ? (p.project_type || null) : null, budget: numIn(f.budget), estimated_hours: (v => v ? Math.round(v * 4) / 4 : v)(numIn(f.estimated_hours)), revisions_included: numIn(f.revisions_included), notes: f.notes, description: f.description, deadline_time: f.deadline ? (dlHora || null) : null };   // sem prazo final, sem hora
     const payId = feePayId(f.payment_status_id, l.box);
     if (p) {
-      const wtAntes = p.work_type_id || null;
+      const wtAntes = p.work_type_id || null; const horaAntes = p.deadline_time || null;
       db.update('tempo_projects', p.id, data, true);
       if ((f.work_type_id || null) !== wtAntes) projSetWorkType(p, f.work_type_id || null, wtAntes);
       if (f.status_id !== p.status_id) setProjectStatus(p, f.status_id);
       if (payId !== p.payment_status_id) setPaymentStatus(p, payId);
       if ((f.deadline || '') !== (p.deadline || '')) changeDeadline(p, f.deadline, $('[data-x="sem-prazo"]', l.box)?.checked ? 'Sem prazo final' : 'Editado no formulário');
+      if (f.deadline && (data.deadline_time || null) !== horaAntes) projPrazoNaLista(p.id, f.deadline, data.deadline_time);   // a hora também fica no último deadline da lista
       if ($('[data-x="sem-prazo"]', l.box)?.checked) db.update('tempo_projects', p.id, { deadline: null, deadline_original: null, deadline_time: null }, true);   // some também o prazo original
       db.emit(); toast('Projeto atualizado');
     } else {

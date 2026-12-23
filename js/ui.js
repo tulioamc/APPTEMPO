@@ -376,6 +376,25 @@ if (typeof document !== 'undefined') {
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches && e.target.matches('input.hora')) horaFix(e.target); }, true);
 }
 
+/* V3.05.53 (Tulio: "não consigo mudar o tempo previsto"): quando a máscara reescreve o campo (200 → 2:00), o Mac não dispara
+   o "change" ao sair, e o valor digitado se perdia. Aqui o campo que foi digitado e não avisou ninguém avisa ao sair ou no Enter. */
+if (typeof document !== 'undefined') {
+  const CM = 'input.tk-prev, input.hora'; const ehCM = (t) => !!(t && t.matches && t.matches(CM));
+  const avisa = (t) => { if (t._porSalvar) { t._porSalvar = false; t.dispatchEvent(new Event('change', { bubbles: true })); } };
+  document.addEventListener('input', (e) => { if (ehCM(e.target)) e.target._porSalvar = true; }, true);
+  document.addEventListener('change', (e) => { if (ehCM(e.target)) e.target._porSalvar = false; }, true);
+  document.addEventListener('focusout', (e) => { if (ehCM(e.target)) avisa(e.target); }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches && e.target.matches('input.tk-prev') && e.target._porSalvar) { e.preventDefault(); avisa(e.target); } }, true);
+}
+
+/* V3.05.53: link da web que abre em outra aba (target=_blank) não abria no app do Mac, porque a janela do app não cria abas.
+   No Mac ele vai para o navegador padrão; no navegador e no celular segue como sempre. */
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
+  if (e.defaultPrevented || typeof isMacApp !== 'function' || !isMacApp()) return;
+  const a = e.target.closest && e.target.closest('a[target="_blank"][href]'); if (!a || !/^https?:/i.test(a.href)) return;
+  try { window.webkit.messageHandlers.tempo.postMessage({ type: 'open', url: a.href }); e.preventDefault(); } catch (err) { /* segue o caminho normal */ }
+});
+
 /* Campo de data: clicar em qualquer lugar dele abre o calendariozinho (antes só abria no ícone; na tabela de Projetos nem aparecia) */
 if (typeof document !== 'undefined') {
   const abrePicker = (ev) => { const el = ev.target; if (!el || el.tagName !== 'INPUT' || !/^(date|datetime-local|month|time)$/.test(el.type) || el.disabled || el.readOnly) return; try { el.showPicker && el.showPicker(); } catch (e) { /* sem gesto do usuário: ignora */ } };

@@ -269,7 +269,7 @@ function pdOverview(p, areaHtml = '') {
     <div class="kpi" data-tip="Conversas com contatos de trabalho deste projeto fora do cronômetro (dentro dele já estão nas horas)"><span class="k">WhatsApp</span><span class="v">${waMs ? fmtH(waMs) : '—'}</span><span class="s">${waMs ? `total com horas: ${fmtH(ms + waMs)}` : 'nada fora do cronômetro'}</span></div>
     <div class="kpi"><span class="k">R$/hora efetivo</span><span class="v">${rate ? fmtMoney(rate) : '—'}</span><span class="s">${margemAoVivoHTML(p, rate) || (waMs && rateWa ? `com WhatsApp: ${fmtMoney(rateWa)}` : 'orçamento ÷ horas reais')}</span></div>
     <div class="kpi"><span class="k">Recebido</span><span class="v">${fmtMoney0(paidOf(p))}</span><span class="s">${p.budget ? 'de ' + fmtMoney(p.budget) : 'sem orçamento'}</span></div>
-    <div class="kpi"><span class="k">Ajustes</span><span class="v">${revs}</span><span class="s">${p.revisions_included ?? 0} incluídas${revs > (p.revisions_included ?? 0) ? ` · <b style="color:var(--warn)">${revs - (p.revisions_included ?? 0)} extra</b>` : ''}</span></div>
+    <div class="kpi"><span class="k">Ajustes</span><span class="v">${revs}</span><span class="s">${p.revisions_included ?? 0} incluídas${revs > (p.revisions_included ?? 0) && !ajustesLivres(p) ? ` · <b style="color:var(--warn)">${revs - (p.revisions_included ?? 0)} extra</b>` : ''}</span></div>
   </div>
   <div class="panel pd-ov-dados"><div class="panel-b">
     <div class="pd-ov-l"><span class="k" data-tip="Muda também as tarefas que herdam o status">Status</span><div>${comboBtn('work', p.status_id, 'proj-status', p.id, { ent: { project: p } })}</div></div>
@@ -352,7 +352,7 @@ function pdTasks(p) {
       ${isSub ? `<div class="tk-tempo sub-t">${liq >= 6e4 ? `<b data-tip="Tempo trabalhado na subtarefa">${fmtDur(liq)}</b>` : ''}</div>` : tkTempoHTML(t, liq, fila)}
       ${isSub && !concluida ? '<div class="tk-prazo"></div>' : tkPrazoHTML(t, concluida, estimativa, fila[t.id], rel)}
       <span class="tk-acoes"><button class="btn sm icon ghost${!isSub && sugMs ? ' tem-sug' : ''}" data-x="tk-abrir" data-id="${t.id}"${!(!isSub && sugMs) ? ` data-tip="${aberto ? 'Fechar os detalhes' : 'Abrir os detalhes: nome, prazo, subtarefas, histórico e apagar'}"` : ''} aria-label="${aberto ? 'Fechar os detalhes' : 'Abrir os detalhes'}" aria-expanded="${aberto}"${!isSub && sugMs ? ` data-tip="${esc(`Sugestão por programa
-${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? PD_ICO.cu : PD_ICO.cd}</button>${souEu(t.owner) ? (rec ? `<button type="button" class="btn sm icon ghost tk-stop" data-x="tk-stop" data-id="${t.id}" aria-label="Encerrar o registro" data-tip="Encerrar o registro desta tarefa">${PD_ICO.stop}</button>` : `<button class="btn sm icon ghost" data-x="track-task" data-id="${t.id}" aria-label="Registrar tempo" data-tip="Começar a registrar o tempo desta tarefa">${PD_ICO.play}</button>`) : ''}</span>
+${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? PD_ICO.cu : PD_ICO.cd}</button>${souEu(t.owner) ? (rec ? `<button type="button" class="btn sm icon ghost tk-stop" data-x="tk-stop" data-id="${t.id}" aria-label="Encerrar o registro" data-tip="Encerrar o registro desta tarefa">${PD_ICO.stop}</button>` : `<button class="btn sm icon ghost" data-x="track-task" data-id="${t.id}" aria-label="Registrar tempo" data-tip="Começar a registrar o tempo desta tarefa">${PD_ICO.play}</button>`) : ''}${isSub ? `<button type="button" class="btn sm icon ghost tk-sub-del" data-x="del-task" data-id="${t.id}" aria-label="Excluir subtarefa" data-tip="Excluir esta subtarefa">${icon('trash')}</button>` : ''}</span>
     </div>
     ${aberto ? (isSub ? `<div class="tk-mais-p"><div class="tk-op-grupos">
       <div class="tk-op"><span class="tk-op-l">Status</span><label class="check small tk-op-c" data-tip="Ligado: mudar o status do projeto muda o desta tarefa também. Desligado: a tarefa tem o status dela e não acompanha o projeto"><input type="checkbox" data-x-chk="tk-herda" data-id="${t.id}" ${t.status_inherited !== false ? 'checked' : ''}> Segue o projeto</label>
@@ -450,7 +450,7 @@ function pdRevisions(p) {
   const rs = db.where('tempo_revisions', r => r.project_id === p.id).sort((a, b) => a.number - b.number);
   const inc = p.revisions_included ?? 0;
   return `<div class="row small muted">${inc} ajuste(s) incluído(s) no orçamento · ${rs.length} registrada(s) · ${fmtH(revisionMs(p.id))} gastas em ajustes</div>
-  ${rs.map(r => { const ms = db.where('tempo_time_entries', e => entryRevisionId(e) === r.id).reduce((s, e) => s + entryMs(e), 0); return `<div class="panel"><div class="panel-h"><h3>Ajuste ${r.number}</h3>${r.number > inc ? '<span class="tag c-orange">extra</span>' : ''}${r.resent_at ? `<span class="tag c-green">reenviada ${fmtDate(r.resent_at)}</span>` : '<span class="tag c-yellow">em ajuste</span>'}<span class="grow"></span><span class="mono small">${fmtDur(ms)}</span></div>
+  ${rs.map(r => { const ms = db.where('tempo_time_entries', e => entryRevisionId(e) === r.id).reduce((s, e) => s + entryMs(e), 0); return `<div class="panel"><div class="panel-h"><h3>Ajuste ${r.number}</h3>${r.number > inc && !ajustesLivres(p) ? '<span class="tag c-orange">extra</span>' : ''}${r.resent_at ? `<span class="tag c-green">reenviada ${fmtDate(r.resent_at)}</span>` : '<span class="tag c-yellow">em ajuste</span>'}<span class="grow"></span><span class="mono small">${fmtDur(ms)}</span></div>
     <div class="panel-b stack" style="gap:8px"><div>${esc(r.description)}</div><div class="small muted">Pedido em ${fmtDateTime(r.requested_at)}${r.requested_by ? ' por ' + esc(r.requested_by) : ''}</div>
     ${(() => { const tks = db.where('tempo_tasks', x => x.revision_id === r.id); return tks.length ? `<div class="small muted">${tks.length > 1 ? 'Tarefas' : 'Tarefa'} na gaveta:</div>` + tks.map(tk => `<div class="small muted">• <b>${esc(tk.name)}</b> · ${esc(statusName(tk.status_id))}${tk.deadline ? ' · prazo ' + fmtDate(tk.deadline) : ''}</div>`).join('') : ''; })()}
     <div class="row">${r.resent_at ? '' : `<button class="btn sm" data-x="rev-resent" data-id="${r.id}">Marcar reenvio agora</button>`}<button class="btn sm" data-x="rev-track" data-id="${r.id}">${icon('play')} Registrar tempo neste ajuste</button><button class="btn sm ghost danger" data-x="rev-del" data-tip="Excluir revisão" data-id="${r.id}">${icon('trash')}</button></div></div></div>`; }).join('')}
@@ -642,8 +642,8 @@ function bindProjectDrawer(ly, id, st) {
     if (x === 'add-adjust') { const t = db.get('tempo_tasks', bid); let revId = null; const ab = pedidosAbertos(t.project_id);
       if (ab.length) { const r0 = ab[0]; if (await confirmBox({ title: 'Faz parte de qual pedido?', body: `O projeto já tem o <b>Ajuste ${r0.number}</b> em aberto: ${esc(r0.description)}. Este ajuste é do mesmo pedido do cliente?`, ok: `Sim, no Ajuste ${r0.number}`, no: 'Não, é outro pedido' })) revId = r0.id; }
       const nt = createAdjustTask(t, null, 'Registrado manualmente', revId);
-      TK_ABERTAS.clear(); TK_ABERTAS.add(nt.id); ly.refresh(true); toast(`“${nt.name}” criado`);   // V3.05.36: abre os detalhes do ajuste novo para pôr o prazo
-      setTimeout(() => { const ins = $$('[data-pd="tdl"]', ly.box).find(i => i.dataset.id === nt.id); ins?.closest('.tk')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); }
+      ly.refresh(true); toast(`“${nt.name}” criado`);   // V3.05.53 (Tulio): entra fechado; nenhum detalhe abre sozinho
+      setTimeout(() => { const ins = $$('[data-pd="tname"]', ly.box).find(i => i.dataset.id === nt.id); ins?.closest('.tk')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); }
     if (x === 'ms-add') { const r = ly.box.querySelector(`.pd-ms[data-ms="${b.dataset.k}"]`); if (r) { r.hidden = false; b.remove(); r.querySelector('.dh-d')?.focus(); } return; }
     if (x === 'ms-limpar') { db.update('tempo_projects', id, { [b.dataset.k]: null }); return ly.refresh(); }
     if (x === 'del-change') { if (!await confirmBox({ title: 'Apagar esta alteração?', body: 'Remove só a linha do histórico de prazo. O prazo atual não muda.', ok: 'Apagar', danger: true })) return; db.remove('tempo_deadline_changes', bid, true); ly.refresh(); toast('Alteração apagada'); }
@@ -673,7 +673,7 @@ function bindProjectDrawer(ly, id, st) {
     if (x === 'add-sub') { const t = db.get('tempo_tasks', bid); db.insert('tempo_tasks', { project_id: id, parent_id: t.id, name: 'Nova subtarefa', status_id: t.status_id, status_inherited: true, deadline: null, notes: '', order: subtasksOf(t.id).length }); setTimeout(() => { const ins = $$('[data-pd="tname"]', ly.box); const last = ins.find(i => db.get('tempo_tasks', i.dataset.id)?.name === 'Nova subtarefa'); last?.select(); }, 30); }
     if (x === 'del-task') {
       const t = db.get('tempo_tasks', bid); const subs = subtasksOf(t.id);
-      if (!await confirmBox({ title: 'Excluir tarefa?', body: `“${esc(t.name)}”${subs.length ? ` e ${subs.length} subtarefa(s)` : ''} serão removidas. As sessões de tempo continuam no projeto, sem a tarefa.`, ok: 'Excluir', danger: true })) return;
+      if (!await confirmBox({ title: t.parent_id ? 'Excluir subtarefa?' : 'Excluir tarefa?', body: `“${esc(t.name)}”${subs.length ? ` e ${subs.length} subtarefa(s)` : ''} serão removidas. As sessões de tempo continuam no projeto, sem a tarefa.`, ok: 'Excluir', danger: true })) return;
       [t, ...subs].forEach(k => { db.where('tempo_time_entries', e => e.task_id === k.id).forEach(e => db.update('tempo_time_entries', e.id, { task_id: null }, true)); db.remove('tempo_tasks', k.id, true); });
       logEvent('task', t.id, 'deleted', `Tarefa “${t.name}” excluída`, null, null, { project_id: id }); db.emit();
     }
@@ -715,8 +715,9 @@ function bindProjectDrawer(ly, id, st) {
     if (kind === 'add-ent') {
       const lista = projEntregas(id); const tk = tasksOf(id); const ult = tk[tk.length - 1];
       const ref = ult?.deadline || db.get('tempo_projects', id)?.deadline || null;
-      const nome = f.name.trim() || `ENTREGA ${String(lista.length + 1).padStart(2, '0')}`;
-      projEntregasSalvar(id, [...lista, { id: uid(), nome, dia: ref, hora: ult?.deadline_time || '19:00', depois: ult?.id || null }]);
+      const lido = entregaLer(f.name);   // V3.05.53: "Post fim do ano hoje 19h" → nome "Post fim do ano", hoje, 19:00
+      const nome = lido.nome || `ENTREGA ${String(lista.length + 1).padStart(2, '0')}`;
+      projEntregasSalvar(id, [...lista, { id: uid(), nome, dia: lido.dia || ref, hora: lido.hora || ult?.deadline_time || '19:00', depois: ult?.id || null }]);
       db.emit(); setTimeout(() => ly.box.querySelector('[data-form="add-ent"] input')?.focus(), 30); return;
     }
     if (kind === 'add-task') { if (!f.name.trim()) { form.querySelector('input')?.focus(); return; } const pr = p(); db.insert('tempo_tasks', { project_id: id, parent_id: null, name: f.name.trim(), status_id: newTaskStatusId(id), status_inherited: true, ...ultimoPrazoDoProjeto(id), notes: '', order: tasksOf(id).length, work_type_id: null }); reopenProjectIfDone(id); logEvent('task', id, 'created', `Tarefa “${f.name.trim()}” criada`, null, null, { project_id: id }); setTimeout(() => ly.box.querySelector('[data-form="add-task"] input')?.focus(), 30); }
@@ -753,7 +754,9 @@ function bindProjectDrawer(ly, id, st) {
     const el = e.target.closest('[data-ent-f]'); if (!el) return; const eid = el.closest('[data-ent]')?.dataset.ent || el.closest('[data-ent-det]')?.dataset.entDet;
     let v = el.dataset.entF === 'nome' ? el.value.trim() : el.value || null;
     if (el.dataset.entF === 'hora') { const h = horaLer(el.value); if (h === null) { toast('Não entendi a hora. Use 18, 18h30 ou 18:30.'); render(); return; } v = h || null; }
-    projEntregasSalvar(id, projEntregas(id).map(x => x.id === eid ? { ...x, [el.dataset.entF]: v } : x)); db.emit();
+    let novo = { [el.dataset.entF]: v };
+    if (el.dataset.entF === 'nome' && v) { const lido = entregaLer(v); novo = { nome: lido.nome || v, ...(lido.dia ? { dia: lido.dia } : {}), ...(lido.hora ? { hora: lido.hora } : {}) }; el.value = novo.nome; }
+    projEntregasSalvar(id, projEntregas(id).map(x => x.id === eid ? { ...x, ...novo } : x)); db.emit();
   });
   // seguir (ou não) o status do projeto
   ly.box.addEventListener('change', (e) => { const c = e.target.closest?.('[data-x-chk="tk-herda"]'); if (!c) return; const t = db.get('tempo_tasks', c.dataset.id); if (!t) return;

@@ -374,7 +374,22 @@ function planoItensDoDia(dia, porDia) {
   const tipoFiltro = { fantasma: 'planejado', fixo: 'rotina', todo: 'todos', todos: 'todos', feito: 'registrado', plano: 'planejado', prazo: 'planejado' };
   /* Planejado = tudo (passado, atual e futuro). Só Registrado ligado: o planejado de hoje e do futuro continua, o que já passou some. */
   const verP = planoMostra('planejado'), verR = planoMostra('registrado'), hojeF = ymd(new Date());
-  return it.filter(x => x.b > x.a && (!tipoFiltro[x.k] || (tipoFiltro[x.k] === 'planejado' ? (verP || (verR && dia >= hojeF)) : planoMostra(x.k === 'fixo' && x.m?.rafaCal ? 'rafa' : tipoFiltro[x.k]))));   /* V3.04.08: o que é do Tulio no Calendário do Rafa liga/desliga com o botão Rafa */
+  return planoJuntaRafa(it.filter(x => x.b > x.a && (!tipoFiltro[x.k] || (tipoFiltro[x.k] === 'planejado' ? (verP || (verR && dia >= hojeF)) : planoMostra(x.k === 'fixo' && x.m?.rafaCal ? 'rafa' : tipoFiltro[x.k])))));   /* V3.04.08: o que é do Tulio no Calendário do Rafa liga/desliga com o botão Rafa */
+}
+/* V3.05.53 (Tulio: "esses dois são a mesma coisa"): compromisso do Rafa que também está na agenda como to-do ou compromisso
+   (mesmo horário, até 15 min de diferença, e um nome contido no outro) vira um bloco só: fica o da agenda, preenchido. */
+const planoPalavras = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !['rafa', 'rafael', 'com', 'para', 'reuniao', 'consulta', 'terapia', 'sessao', 'das', 'dos', 'compromisso'].includes(w));
+function planoMesmaCoisa(a, b) {
+  const x = planoPalavras(a), y = planoPalavras(b); if (!x.length || !y.length) return false;
+  const [m, M] = x.length <= y.length ? [x, y] : [y, x]; return m.every(w => M.includes(w));
+}
+function planoJuntaRafa(itens) {
+  const soltos = itens.filter(x => x.k === 'todo' || (x.k === 'evento' && ['bloqueio', 'google'].includes(x.e?.origem)));
+  return itens.filter(x => {
+    if (x.k !== 'fixo' || !x.m?.rafaCal) return true;
+    const par = soltos.find(s => Math.abs(s.a - x.a) <= 0.2501 && Math.abs(s.b - x.b) <= 0.2501 && planoMesmaCoisa(s.e.titulo, x.n)); if (!par) return true;
+    par._rafa = true; return false;
+  });
 }
 /* Lado a lado: itens que se sobrepõem dividem a largura (colunas por grupo de sobreposição). */
 /* Compromisso da agenda (Google/Apple) que aconteceu enquanto você registrava trabalho vira uma coisa só com o registro:
@@ -576,10 +591,10 @@ function planoItemHTML(x, dia, { alt, unico, auto }) {
   if (x.k === 'evento' && x.e.origem === 'desloc') { const e = x.e;
     return `<div class="pl-evento desloc ${e.lado}" style="${pos}" data-tip="${esc(`Deslocamento ${e.lado === 'antes' ? 'antes de' : 'depois de'}: ${e.titulo}\n${todoDurFmt(e.min)} (${planoHora(e.ini)}–${planoHora(e.fim)})\nOcupa o horário; edite no compromisso`)}"><span class="pl-tx"><b>${curto ? '' : 'desloc. '}${todoDurFmt(e.min)}</b></span></div>`; }
   if (x.k === 'evento') { const e = x.e; const bloq = e.origem === 'bloqueio';
-    return `<div class="pl-evento ${e.origem}${e.feito ? ' feito' : ''}"${bloq ? ` data-dg="bloq" data-act="${e.todo ? 'todo-modal' : 'pl-bloq-edit'}"${e.todo ? ' data-todo="1"' : ''} data-dia="${dia}" data-id="${e.id}" data-ini="${x.a}" data-fim="${x.b}"` : ''} style="${pos}${e.origem === 'rafa' && e.cor ? `;background:${e.cor};color:${e.corTx || '#fff'}` : ''}" data-tip="${esc(`${e.origem === 'google' ? 'Google Agenda' + (e.agenda ? ' · ' + e.agenda : '') : e.origem === 'rafa' ? 'Calendário Rafa · com ' + (e.quemNome || 'ninguém ainda') + ' (não ocupa o seu horário)' : 'Compromisso'}\n${e.titulo}\n${planoHora(e.ini)}–${planoHora(e.fim)}`)}">${e.todo ? `<button type="button" class="pl-todo-ck${e.feito ? ' on' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'}">${e.feito ? icon('ok') : ''}</button>` : icon(e.origem === 'google' || e.origem === 'rafa' ? 'calendar' : 'clock')}<span class="pl-tx"><b>${esc(e.titulo)}</b>${curto ? '' : `<em>${planoHora(e.ini)}–${planoHora(e.fim)}</em>`}</span>${bloq ? PL_PUX : ''}</div>`; }
+    return `<div class="pl-evento ${e.origem}${x._rafa ? ' do-rafa' : ''}${e.feito ? ' feito' : ''}"${bloq ? ` data-dg="bloq" data-act="${e.todo ? 'todo-modal' : 'pl-bloq-edit'}"${e.todo ? ' data-todo="1"' : ''} data-dia="${dia}" data-id="${e.id}" data-ini="${x.a}" data-fim="${x.b}"` : ''} style="${pos}${e.origem === 'rafa' && e.cor ? `;background:${e.cor};color:${e.corTx || '#fff'}` : ''}" data-tip="${esc(`${e.origem === 'google' ? 'Google Agenda' + (e.agenda ? ' · ' + e.agenda : '') : e.origem === 'rafa' ? 'Calendário Rafa · com ' + (e.quemNome || 'ninguém ainda') + ' (não ocupa o seu horário)' : 'Compromisso'}\n${e.titulo}\n${planoHora(e.ini)}–${planoHora(e.fim)}`)}">${e.todo ? `<button type="button" class="pl-todo-ck${e.feito ? ' on' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'}">${e.feito ? icon('ok') : ''}</button>` : icon(e.origem === 'google' || e.origem === 'rafa' ? 'calendar' : 'clock')}<span class="pl-tx"><b>${esc(e.titulo)}</b>${curto ? '' : `<em>${planoHora(e.ini)}–${planoHora(e.fim)}</em>`}</span>${bloq ? PL_PUX : ''}</div>`; }
   if (x.k === 'todo') { const e = x.e;
     const atras = !e.feito && new Date(new Date(dia + 'T00:00:00').getTime() + e.fim * 36e5) < new Date();
-    return `<div class="pl-evento todo${e.feito ? ' feito' : ''}${atras ? ' atrasado' : ''}"${e.feito ? '' : ` data-dg="todo" data-dia="${dia}" data-id="${e.id}" data-ini="${x.a}" data-fim="${x.b}"`} style="${pos}" data-act="todo-modal" data-id="${e.id}" data-tip="${esc(`To-do: ${e.titulo}\n${planoHora(e.ini)}–${planoHora(e.fim)}${e.feito ? '\nFeito' : '\nArraste para mudar a hora ou o dia; puxe as bordas para mudar a duração'}${atras ? '\nPassou do horário e está em aberto' : ''}`)}"><button type="button" class="pl-todo-ck${e.feito ? ' on' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'}">${e.feito ? icon('ok') : ''}</button><span class="pl-tx"><b>${esc(e.titulo)}</b></span>${e.feito ? '' : PL_PUX}</div>`; }
+    return `<div class="pl-evento todo${x._rafa ? ' do-rafa' : ''}${e.feito ? ' feito' : ''}${atras ? ' atrasado' : ''}"${e.feito ? '' : ` data-dg="todo" data-dia="${dia}" data-id="${e.id}" data-ini="${x.a}" data-fim="${x.b}"`} style="${pos}" data-act="todo-modal" data-id="${e.id}" data-tip="${esc(`To-do: ${e.titulo}\n${planoHora(e.ini)}–${planoHora(e.fim)}${e.feito ? '\nFeito' : '\nArraste para mudar a hora ou o dia; puxe as bordas para mudar a duração'}${atras ? '\nPassou do horário e está em aberto' : ''}`)}"><button type="button" class="pl-todo-ck${e.feito ? ' on' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'}">${e.feito ? icon('ok') : ''}</button><span class="pl-tx"><b>${esc(e.titulo)}</b></span>${e.feito ? '' : PL_PUX}</div>`; }
   if (x.k === 'fantasma') { const f = x.f; const p = db.get('tempo_projects', f.pid), tk = f.tid ? db.get('tempo_tasks', f.tid) : null;
     const por = /^antes:/.test(f.motivo || '') ? `espera “${String(f.motivo).slice(6)}” terminar` : ({ terceiro: 'é de outra pessoa', parada: 'está parada', fora: 'não está mais no plano' }[f.motivo] || 'o plano não usa');
     return `<div class="pl-fantasma" data-dg="plano" data-dia="${dia}" data-pid="${f.pid}" data-tid="${f.tid || ''}" data-pin="${f.pin}" data-ini="${f.ini}" data-fim="${f.fim}" style="${pos};--fc:${planoCor(f.pid)}" data-tip="${esc(`Não vale: ${tk ? tk.name + ' · ' : ''}${p?.name || ''}\nNão foi feito porque ${por}.\nO horário fica segurado, mas sem uso. Arraste para outro lugar ou solte no ×.`)}"><span class="pl-tx"><b>${esc(tk ? tk.name : p?.name || '')}</b>${curto ? '' : `<em>não vale: ${esc(por)}</em>`}</span><button class="pl-unpin" data-act="pl-unpin" data-id="${f.pin}" data-tip="Soltar este bloco" aria-label="Soltar bloco">×</button></div>`; }
@@ -982,11 +997,21 @@ VIEWS.plano = () => {
   const rolar = () => (modo === 'tarefas' ? planoGanttRolar() : modo === 'mes' ? planoMesRolar() : planoGradeRolar(modo === 'semana'));
   return { title: 'Calendário', actions: '', html, after: rolar };
 };
+/* V3.05.53 (Tulio): no computador, ao abrir o Calendário (Semana ou Dia), a página já desce até a linha dos dias e a grade começa
+   às 3h30. Só na entrada da tela: os redesenhos seguintes não mexem na rolagem. */
+function planoEntrar() {
+  if (typeof document === 'undefined' || !document.querySelector || !(window.innerWidth > 900)) return;
+  const sc = document.querySelector('[data-pl-scroll]'); const alvo = document.querySelector('.pl-corpo'); if (!sc || !alvo) return;
+  PLANO.gradeTop = 3.5 * PL_ALT; sc.scrollTop = PLANO.gradeTop;
+  const topo = document.querySelector('.topbar'); const fixo = topo && ['sticky', 'fixed'].includes(getComputedStyle(topo).position) ? topo.getBoundingClientRect().height : 0;
+  window.scrollTo(0, Math.max(0, alvo.getBoundingClientRect().top + window.scrollY - fixo - 8));
+}
 /* Grade de 24 h: abre perto das 5h (ou 1 h antes de agora) e guarda a rolagem; na semana, abre na semana de hoje. */
 function planoGradeRolar(semana = false, irHoje = false) {
   const sc = typeof document !== 'undefined' && document.querySelector && document.querySelector('[data-pl-scroll]'); if (!sc) return;
   if (PLANO.gradeTop == null) { const n = new Date(); PLANO.gradeTop = Math.max(0, Math.min(5, n.getHours() - 1)) * PL_ALT; }
   sc.scrollTop = PLANO.gradeTop;
+  if (typeof window !== 'undefined' && window.plCabIguala) window.plCabIguala();
   if (semana) {
     const regua0 = sc.querySelector('.pl-regua-col')?.offsetWidth || 44;
     sc.style.setProperty('--plw', Math.max(90, Math.floor((sc.clientWidth - regua0 - 8) / 7) - 6) + 'px');
@@ -1510,7 +1535,7 @@ function planoCriarMenu(dia, a, b, fim) {
       <div class="field"><label for="pn-t">Nome</label><input id="pn-t" class="input" placeholder="Para compromisso ou to-do" autocomplete="off"></div>
       <div class="field"><label for="pn-p">Projeto (para bloco de trabalho)</label><select id="pn-p" class="input"><option value="">—</option>${projs.map(p => `<option value="${p.id}">${esc(p.name)}${clientOf(p) ? ' · ' + esc(clientOf(p).name) : ''}</option>`).join('')}</select></div>
     </div>
-    <div class="df"><button class="btn" data-pn="bloq" data-tip="To-do com hora marcada que aparece como bloco próprio no calendário">${icon('clock')} Compromisso</button><button class="btn" data-pn="todo">${icon('check')} To-do</button><button class="btn" data-pn="entrega" data-tip="Marca a entrega (deadline) do projeto escolhido neste dia e hora">${icon('flag')} Entrega</button><button class="btn primary" data-pn="proj">Bloco de projeto</button></div>`,
+    <div class="df"><button class="btn" data-pn="bloq" data-tip="To-do com hora marcada que aparece como bloco próprio no calendário">${icon('clock')} Compromisso</button><button class="btn" data-pn="todo">${icon('ok')} To-do</button><button class="btn" data-pn="entrega" data-tip="Marca a entrega (deadline) do projeto escolhido neste dia e hora">${icon('flag')} Entrega</button><button class="btn primary" data-pn="proj">Bloco de projeto</button></div>`,
     onClose: fim,
   });
   setTimeout(() => l.box.querySelector('#pn-t')?.focus(), 30);
@@ -1598,6 +1623,7 @@ if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') 
   const agenda = () => { if (raf) return; raf = requestAnimationFrame(() => { if (document.body && document.body.classList.contains('pl-arrastando')) { raf = 0; setTimeout(agenda, 120); return; } igualar(); }); };
   new MutationObserver((rs) => { if (rs.some(r => (r.target.nodeType === 1 && r.target.closest('.pl-scroll')) || [...r.addedNodes].some(toca))) agenda(); }).observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener('resize', agenda);
+  window.plCabIguala = agenda;   // V3.05.53: o redesenho limpava a altura e o topo do dia aparecia cortado
 })();
 
 /* Hover num registro: esmaece o que não é do mesmo projeto e mostra o texto dos blocos repetidos dele */

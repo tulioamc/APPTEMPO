@@ -108,6 +108,7 @@ function go(route) {
   S.route = route; S.navOpen = false; $('.app')?.classList.remove('nav-open'); $$('.colorpop,.combo-pop,.colmenu').forEach(x => x.remove());
   try { history.replaceState(null, '', '#' + route); } catch (e) {}
   render(); window.scrollTo(0, 0);
+  if (route === 'plano' && typeof planoEntrar === 'function') planoEntrar();
   if (typeof iaTelaMudou === 'function') setTimeout(iaTelaMudou, 60);   // janela flutuante da IA acompanha a tela
 }
 ACTIONS.go = (el) => go(el.dataset.route);
@@ -714,6 +715,7 @@ async function boot() {
   try { reunioesVincular(); } catch (e) { /* reuniões sem tarefa entram na tarefa fixa do projeto */ }
   if (db.setting('idleDetect', false)) startIdleDetection(false);
   render();
+  if (S.route === 'plano' && typeof planoEntrar === 'function') planoEntrar();
   checkAppVersion();
   setInterval(checkAppVersion, 30 * 60 * 1000);
   todoAlarmSync();   // alarmes de to-do ainda não criados no app Lembretes (app do Mac)

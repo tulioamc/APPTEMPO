@@ -82,9 +82,10 @@ const noticeBtnsBase = (n) => {
   if (n.kind === 'nfse' && n.data?.saida) return `<div class="row gap-s">${n.data.linha ? `<button class="btn sm primary" data-act="tempo-pg-usar" data-id="${n.id}" data-tip="Marca a despesa como Paga, usa o valor do comprovante e deixa o link do arquivo na Anotação">Marcar como Pago</button>` : ''}<button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}" data-tip="Não é desta despesa: descarta o aviso">Ignorar</button></div>`;
   if (n.kind === 'nfse' && n.data?.entrada) return `<div class="row gap-s">${n.data.linha ? `<button class="btn sm primary" data-act="nfse-entrada-usar" data-id="${n.id}" data-tip="Marca a linha de Entradas como Recebido, usa o valor do comprovante e deixa o link do arquivo na Anotação">Ligar à entrada</button>` : ''}<button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}" data-tip="Não é desta entrada: descarta o aviso">Ignorar</button></div>`;
   if (n.kind === 'nfse') return `<div class="row gap-s"><button class="btn sm primary" data-act="nfse-usar" data-id="${n.id}">${n.data?.tipo === 'comprovante' ? 'Marcar como Pago' : 'Usar valor da nota'}</button><button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}">Ignorar</button></div>`;
-  if (n.kind === 'aprovacao' && n.data?.pid) return `<div class="row gap-s"><button class="btn sm ok" data-act="aprov-ok" data-id="${n.id}" data-tip="Marca o projeto como Concluído">${icon('check')} Ok, concluir</button><button class="btn sm" data-act="aprov-adiar" data-id="${n.id}" data-tip="Continua em Aprovação e pergunta de novo daqui a 7 dias">Adiar mais uma semana</button></div>`;
+  if (n.kind === 'aprovacao' && n.data?.pid) return `<div class="row gap-s"><button class="btn sm ok" data-act="aprov-ok" data-id="${n.id}" data-tip="Marca o projeto como Concluído">${icon('ok')} Ok, concluir</button><button class="btn sm" data-act="aprov-adiar" data-id="${n.id}" data-tip="Continua em Aprovação e pergunta de novo daqui a 7 dias">Adiar mais uma semana</button></div>`;
   if (n.kind === 'behance' && n.data?.origem) return `<div class="row gap-s"><button class="btn sm primary" data-act="bh-sim" data-id="${n.id}" data-tip="Coloca o projeto na lista de cases a fazer (Metas → Portfólio). Não cria tarefa">Sim, vira case</button><button class="btn sm" data-act="bh-nao" data-id="${n.id}" data-tip="Não pergunta mais deste projeto">Não</button></div>`;
   if (n.kind === 'orcamento' && n.data?.rodx) return `<div class="row gap-s"><button class="btn sm primary" data-act="rodx-cobrar" data-id="${n.id}" data-tip="Cria a proposta do ajuste extra, pronta para mandar ao cliente">Cobrar a extra</button><button class="btn sm" data-act="notice-ignore" data-id="${n.id}" data-tip="Este ajuste fica sem cobrança">Não cobrar</button></div>`;
+  if (n.kind === 'orcamento' && n.data?.ajLivre) return `<div class="row gap-s"><button class="btn sm primary" data-act="ajlivre-sim" data-id="${n.id}" data-tip="Continua sem aviso de ajuste a mais por 3 meses e pergunta de novo">Sim, mais 3 meses</button><button class="btn sm" data-act="ajlivre-nao" data-id="${n.id}" data-tip="Volta a avisar quando passar dos ajustes incluídos">Não, voltar a avisar</button></div>`;
   if (n.kind === 'semana') return `<div class="row gap-s"><button class="btn sm primary" data-act="sem-proxima" data-id="${n.id}" data-tip="Abre o Calendário na próxima semana: o que não rolou já está replanejado lá">Ver a próxima semana</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}">Ok, visto</button></div>`;
   if (n.kind === 'ferias' && (n.data?.prazos || []).length) return `<div class="row gap-s"><button class="btn sm primary" data-act="ferias-prazo" data-id="${n.id}" data-tip="Cria um to-do por projeto que vence nas férias, para pedir mais prazo ao cliente">Pedir mais prazo</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}">Ok, visto</button></div>`;
   if (n.kind === 'vacina') return `<div class="row gap-s"><button class="btn sm primary" data-act="vac-aviso-todo" data-id="${n.id}" data-tip="Cria um to-do para hoje e tira o aviso da lista">Criar to-do</button><button class="btn sm ghost" data-act="notice-snooze" data-id="${n.id}" data-tip="Escolher em quantos dias ou em que data o aviso volta">Adiar</button><button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}" data-tip="Tira o aviso da lista">Ignorar</button></div>`;
@@ -237,7 +238,7 @@ ACTIONS['notice-open'] = (el) => {
   const l = openLayer({ html: `<div class="dh"><h2>${esc(n.title)}</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack" style="gap:8px"><span class="small muted">O que você quer fazer com este aviso?</span>
       <button class="btn" data-nopt="abrir" data-tip="Abre a despesa para você corrigir a data, o valor ou o status">${icon('edit')} Abrir a despesa</button>
-      <button class="btn" data-nopt="todo" data-tip="Cria um to-do com este texto e tira o aviso da lista">${icon('check')} Gerar to-do</button>
+      <button class="btn" data-nopt="todo" data-tip="Cria um to-do com este texto e tira o aviso da lista">${icon('ok')} Gerar to-do</button>
       <button class="btn" data-nopt="adiar" data-tip="Tira o aviso agora e ele volta em quantos dias você escolher">${icon('clock')} Adiar aviso (avisar de novo em X dias)</button></div>` });
   l.box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-nopt]'); if (!b) return; l.close();
@@ -309,7 +310,12 @@ function parseTodoText(text) {
   const h = hh === null ? 20 : hh, m = hh === null ? 0 : mi;
   // duração com horário de início vira o fim ("de 1 h às 14h" → 14h às 15h), se couber no mesmo dia
   if (!end && dur && hh !== null) { const fim = hh * 60 + mi + dur; if (fim < 24 * 60) end = `${pad(Math.floor(fim / 60))}:${pad(fim % 60)}`; }
-  return { title, due: `${ymd(d)}T${pad(h)}:${pad(m)}`, deadline: deadline && !end, end, dur, semHora: hh === null };
+  return { title, due: `${ymd(d)}T${pad(h)}:${pad(m)}`, deadline: deadline && !end, end, dur, semHora: hh === null, ...(day ? {} : { semDia: true }) };
+}
+/* V3.05.53: o deadline da lista entende data e hora no nome, com a mesma leitura do to-do. { nome, dia, hora } (dia/hora só se foram ditos). */
+function entregaLer(texto) {
+  const s = String(texto || '').trim(); const r = s ? parseTodoText(s) : null; if (!r || !r.due) return { nome: s, dia: null, hora: null };
+  return { nome: r.title === s ? '' : r.title, dia: r.semDia ? null : r.due.slice(0, 10), hora: r.semHora ? null : (r.end || r.due.slice(11, 16)) };
 }
 function todoDueLabel(data) {
   const [ds, ts] = data.due.split('T'); const [h, m] = ts.split(':').map(Number);
@@ -437,6 +443,21 @@ function prazoAvisoVale(p) {
   if (['done', 'cancelled'].includes(statusCat(p.status_id))) return false;
   return !(typeof projContinuo === 'function' && projContinuo(p));
 }
+/* V3.05.53 (Tulio): até o fim de janeiro, projeto da Brenda não tem aviso nem marca de ajuste a mais. Na data, o app pergunta se
+   prossegue; enquanto não responder, continua sem aviso. Guardado em ajustesLivres { nome, ate } (ate null = desligado). */
+const ajustesLivresCfg = () => ({ nome: 'Brenda', ate: '2027-01-31', ...(db.setting('ajustesLivres', null) || {}) });
+function ajustesLivres(p) {
+  const l = ajustesLivresCfg(); if (!p || !l.ate) return false;
+  const c = clientOf(p); const a = c && db.get('tempo_agencies', c.agency_id); const alvo = l.nome.trim().toLowerCase();
+  return [a?.name, c?.name].some(n => String(n || '').trim().toLowerCase() === alvo);
+}
+ACTIONS['ajlivre-sim'] = (el) => {
+  const n = db.get('tempo_notices', el.dataset.id); const d = new Date(); d.setMonth(d.getMonth() + 3); const ate = ymd(d);
+  db.setSetting('ajustesLivres', { ...ajustesLivresCfg(), ate }); decideNotice(n, 'accepted', 'Prossegue'); db.emit(); toast(`Sem aviso de ajuste a mais até ${fmtDate(ate)}`);
+};
+ACTIONS['ajlivre-nao'] = (el) => {
+  db.setSetting('ajustesLivres', { ...ajustesLivresCfg(), ate: null }); decideNotice(db.get('tempo_notices', el.dataset.id), 'accepted', 'Volta a avisar'); db.emit(); toast('Os avisos de ajuste a mais voltaram');
+};
 function scanAlerts() {
   const today = ymd(new Date());
   FERIAS_HOJE = emFerias(today);
@@ -455,8 +476,10 @@ function scanAlerts() {
     }); } catch (e) { console.warn('hora mínima', e); }
   try { aprovacaoAvisos(today); } catch (e) { console.warn('aprovação', e); }
   try { if (typeof feriasAvisos === 'function') feriasAvisos(today); if (typeof behanceAvisos === 'function') behanceAvisos(today); if (typeof vacinaAvisos === 'function') vacinaAvisos(today); } catch (e) { console.warn('férias/behance', e); }
+  /* V3.05.53: cliente com ajustes livres: ao chegar na data, pergunta se continua assim */
+  { const l = ajustesLivresCfg(); if (l.ate && today >= l.ate) addNotice({ kind: 'orcamento', key: `ajlivre:${l.ate}`, title: `${l.nome}: continuar sem limite de ajustes?`, body: `Até ${fmtDate(l.ate)} os projetos da ${l.nome} ficaram sem aviso de ajuste a mais. Prosseguir assim?`, data: { ajLivre: l.ate } }, true); }
   /* Rodada de alteração além das incluídas no projeto: pergunta se cobra a extra (uma vez por rodada) */
-  db.all('tempo_projects').filter(p => !p.archived && p.revisions_included != null && statusCat(p.status_id) !== 'cancelled').forEach(p => {
+  db.all('tempo_projects').filter(p => !p.archived && p.revisions_included != null && !ajustesLivres(p) && statusCat(p.status_id) !== 'cancelled').forEach(p => {
     const revs = db.where('tempo_revisions', r => r.project_id === p.id).sort((a, b) => (a.number || 0) - (b.number || 0)); const inc = Number(p.revisions_included) || 0;
     if (revs.length <= inc) return; const ult = revs[revs.length - 1]; if (!ult.requested_at || daysBetween(ymd(new Date(ult.requested_at)), today) > 30) return;   /* só rodada recente (até 30 dias) */
     const n = revs.length; const q = p.quote_id ? db.get('tempo_quotes', p.quote_id) : null; const preco = Number(q?.extra_revision_price) || 0;

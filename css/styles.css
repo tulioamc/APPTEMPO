@@ -6766,3 +6766,34 @@ html.v3 .lc-i { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap
 html.v3 .lc-i:last-child { border-bottom:0; }
 html.v3 .lc-i .lc-p { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (max-width:640px) { html.v3 .lc-i { grid-template-columns:minmax(0,1fr) auto; } html.v3 .lc-i > .row { grid-column:1 / -1; } }
+
+/* V3.05.53 — Tarefas por projeto: status, quantidade, horas e prazo na mesma coluna em todas as gavetas; "Concluídos recentemente" em cima */
+html.v3 .tk-gav-quem { display: flex; align-items: center; gap: 10px; min-width: 0; }
+html.v3 .tk-gav-c { white-space: nowrap; text-align: right; }
+@media (min-width: 861px) {
+  html.v3 .tk-gav-h { display: grid; grid-template-columns: 30px minmax(0, 1fr) 180px 104px 64px 88px auto; }
+  html.v3 .tk-gav-st { display: flex; min-width: 0; }
+}
+html.v3 .tk-gav-rec { padding: 16px; border-bottom: 1px solid var(--line); }
+html.v3 .tk-gav-h .btn.sm { background: #fff !important; }
+html.v3 .tk-gav-h .btn.sm:hover { background: var(--fg) !important; color: var(--surface) !important; }
+html.v3 .tk-gav-rec > .tk-gav-lista { padding: 12px 0 0; }
+html.v3 .tk-gav-rec-h { display: inline-flex; align-items: center; gap: 10px; min-height: 38px; padding: 4px 14px 4px 4px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--fg); font: inherit; cursor: pointer; }
+html.v3 .tk-gav-rec-h:hover { background: var(--surface-3); }
+@media (max-width: 860px) {
+  html.v3 .tk-gav-h .tk-gav-quem { flex: 1 1 calc(100% - 44px); max-width: calc(100% - 40px); flex-wrap: wrap; gap: 6px 10px; }
+  html.v3 .tk-gav-h .tk-gav-quem .tk-gav-n { flex: 0 1 auto; max-width: 100%; }
+  html.v3 .tk-gav-c:empty { display: none; }
+  html.v3 .tk-gav-rec-h .small { display: none; }
+}
+/* Subtarefa: lixeira na própria linha, à esquerda do chevron (as setas continuam na mesma coluna das tarefas) */
+@media (min-width: 861px) { html.v3 .project-drawer .tk.sub .tk-acoes .tk-sub-del { order: -1; margin-left: -50px; position: relative; z-index: 2; } }
+html.v3 .project-drawer .tk.sub .tk-acoes .tk-sub-del svg { width: 22px !important; height: 22px !important; }
+html.v3 .project-drawer .tk.sub .tk-acoes .tk-sub-del:hover { background: #E5484D !important; color: #fff !important; }
+/* Calendário do Rafa: todos os botões do topo com a mesma altura e ícones do app */
+html.v3 .btn.sm.rc-pill { height: 34px !important; min-height: 34px !important; }
+html.v3 .rc-circ svg { width: 16px; height: 16px; }
+/* Calendário: o cabeçalho que muda de altura não empurra a hora mostrada */
+.pl-scroll { overflow-anchor: none; }
+/* Calendário: compromisso do Rafa que também está na agenda = um bloco só, preenchido */
+html.v3 .pl-evento.do-rafa, html.v3 .pl-evento.todo.do-rafa.feito { background: var(--v3-lilas) !important; opacity: 1; }
