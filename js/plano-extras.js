@@ -11,9 +11,31 @@ function planoBandejaLista() {
     .sort((a, b) => String(a.blocos?.[0] ? a.blocos[0].dia + (Number(a.blocos[0].ini) || 0).toFixed(3).padStart(7, '0') : 'z').localeCompare(String(b.blocos?.[0] ? b.blocos[0].dia + (Number(b.blocos[0].ini) || 0).toFixed(3).padStart(7, '0') : 'z'))).map(x => ({ tid: x.t.id, pid: x.pid, nome: x.t.name, h: Math.max(0.25, Math.min(8, Math.round(x.resto / 15) / 4)) }));
 }
 const planoBandejaBtn = (modo) => { if (modo !== 'dia' && modo !== 'semana') return ''; const n = planoBandejaLista().length;
-  return `<button class="btn sm${PLANO.bandeja ? ' primary' : ''}" data-act="pl-bandeja" data-tip="${PLANO.bandeja ? 'Fecha a lista de tarefas pendentes' : 'Abre a lista das tarefas que ainda não têm horário: puxe cada uma até o horário que quiser'}">${icon('plus')} ${PLANO.bandeja ? 'Fechar' : 'Abrir'} tarefas pendentes${n ? ` (${n})` : ''}</button>`
-    + `<button class="btn sm ghost${planoManual() ? '' : ' on'}" data-act="pl-manual" data-tip="${planoManual() ? 'Desligado: tarefa nova só ganha horário quando você puxa. Clique para o app voltar a encaixar sozinho.' : 'Ligado: o app encaixa as tarefas sozinho. Clique para desligar e montar o dia na mão.'}">${icon('clock')} Encaixe automático: ${planoManual() ? 'desligado' : 'ligado'}</button>`; };
+  return `<button class="btn sm${PLANO.bandeja ? ' primary' : ''}" data-act="pl-bandeja" data-tip="${PLANO.bandeja ? 'Fecha a lista de tarefas pendentes' : 'Abre a lista das tarefas que ainda não têm horário: puxe cada uma até o horário que quiser'}">${icon('plus')} ${PLANO.bandeja ? 'Fechar' : 'Abrir'} tarefas pendentes${n ? ` (${n})` : ''}</button>`; };
 ACTIONS['pl-manual'] = () => { db.setSetting('planoManual', !planoManual()); render(); };
+/* V3.05.58 (Tulio 23/12): menu "…" no fim do topo do Calendário: Bloqueio, estado do plano e Encaixe automático.
+   Se o plano tiver aviso, o botão ganha um ponto na cor do aviso, para não ficar escondido. */
+function planoMaisEstado() { let l = []; try { l = planoDiagnostico(); } catch (e) { console.error('Diagnóstico:', e); }
+  const av = l.filter(x => x.nivel !== 'info'); return { av: av.length, dicas: l.length - av.length, erro: av.some(x => x.nivel === 'erro') }; }
+const planoMaisBtn = () => { const e = planoMaisEstado(); const dica = e.av ? `${e.av} aviso${e.av > 1 ? 's' : ''} no plano` : 'Bloqueio, estado do plano e encaixe automático';
+  return `<button type="button" class="btn sm icon pl-control pl-mais" data-act="pl-mais" aria-haspopup="menu" aria-label="Mais opções do calendário" data-tip="${dica}">${icon('dots')}${e.av ? `<span class="pl-mais-pt${e.erro ? ' erro' : ''}"></span>` : ''}</button>`; };
+const planoMaisItens = () => { const e = planoMaisEstado(), man = planoManual();
+  const plano = e.av ? `${e.av} aviso${e.av > 1 ? 's' : ''} no plano` : `Tudo em ordem${e.dicas ? ` · ${e.dicas} dica${e.dicas > 1 ? 's' : ''}` : ''}`;
+  return `<button type="button" class="ctxi" role="menuitem" data-m="pl-bloq">${icon('cadeado')}<span>Bloqueio</span></button>
+    <button type="button" class="ctxi" role="menuitem" data-m="pl-saude">${e.av ? `<span class="pl-mais-al${e.erro ? ' erro' : ''}">${icon('alert')}</span>` : `<span class="pl-mais-ok">${icon('ok')}</span>`}<span>${plano}</span></button>
+    <button type="button" class="ctxi" role="menuitemcheckbox" aria-checked="${!man}" data-m="pl-manual">${icon('blocos')}<span>Encaixe automático: <b>${man ? 'desligado' : 'ligado'}</b><small>${man ? 'Tarefa nova espera você puxar' : 'O app dá horário às tarefas sozinho'}</small></span></button>`; };
+let planoMaisAberto = false;
+document.addEventListener('mousedown', () => { planoMaisAberto = !!document.querySelector('.ctxmenu.pl-mais-m'); }, true);
+ACTIONS['pl-mais'] = (el) => {
+  if (planoMaisAberto) { planoMaisAberto = false; ctxClose(); return; }   // segundo clique no "…" fecha
+  ctxClose(); const m = document.createElement('div'); m.className = 'ctxmenu pl-mais-m'; m.setAttribute('role', 'menu'); m.innerHTML = planoMaisItens(); document.body.appendChild(m);
+  const r = el.getBoundingClientRect(), baixo = r.bottom + 6 + m.offsetHeight <= innerHeight - 8;
+  m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.top = Math.max(8, baixo ? r.bottom + 6 : r.top - 6 - m.offsetHeight) + 'px';
+  m.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; const k = b.dataset.m;
+    if (k === 'pl-manual') { ACTIONS[k](b); m.innerHTML = planoMaisItens(); return; }   // liga/desliga sem fechar, para ver o estado novo
+    ctxClose(); ACTIONS[k](b); });
+};
 /* Filtros das tarefas pendentes (1/12): cliente, agência, projeto, prazo e tamanho. Ficam só na tela (PLANO.bf). */
 const PL_BJ_PRAZO = [['atrasada', 'Atrasadas'], ['semana', 'Esta semana'], ['sem', 'Sem prazo']];
 const PL_BJ_TAM = [['p', 'Até 1h'], ['m', '1 a 3h'], ['g', 'Mais de 3h']];

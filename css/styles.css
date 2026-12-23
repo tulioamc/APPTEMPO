@@ -6876,3 +6876,23 @@ html.v3 .seg.pl-nav-data > .dia-nav-b { width: 26px; height: 26px; min-height: 2
 html.v3 .panel-h .seg.pl-nav-data > h3 { margin: 0; padding: 0 6px; min-width: 104px; text-align: center; font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 html.v3 .panel-h .seg.pl-nav-dia > h3 { min-width: 236px; }
 @media (max-width: 760px) { html.v3 .content .seg.pl-nav-data { height: 38px; padding: 4px; } html.v3 .content .seg.pl-nav-data > .dia-nav-b { width: 30px; height: 30px; } html.v3 .panel-h .seg.pl-nav-dia > h3 { min-width: 0; } }
+/* V3.05.58 — Calendário: menu "…" (Bloqueio, plano, encaixe automático) */
+html.v3 .pl-mais { position: relative; }
+html.v3 .pl-mais-pt { position: absolute; top: -1px; right: -1px; width: 9px; height: 9px; aspect-ratio: 1; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2px var(--surface); }
+html.v3 .pl-mais-pt.erro { background: var(--danger); }
+html.v3 .ctxmenu.pl-mais-m { padding: 6px; min-width: 236px; }
+html.v3 .pl-mais-m .ctxi { display: flex; align-items: center; gap: 10px; min-height: 38px; font-size: 13px; white-space: nowrap; }
+html.v3 .pl-mais-m .ctxi > svg { width: 18px; height: 18px; flex: none; }
+html.v3 .pl-mais-m .ctxi b { font-weight: 600; }
+html.v3 .pl-mais-ok, html.v3 .pl-mais-al { display: grid; place-items: center; flex: none; width: 18px; height: 18px; aspect-ratio: 1; border-radius: 50%; }
+html.v3 .pl-mais-ok { background: var(--ok); color: var(--ok-on); }
+html.v3 .pl-mais-ok svg { width: 12px; height: 12px; stroke-width: 2.6; }
+html.v3 .pl-mais-al { color: var(--warn); }
+html.v3 .pl-mais-al.erro { color: var(--danger); }
+html.v3 .pl-mais-al svg { width: 18px; height: 18px; }
+.ico-solto { transition: transform .3s cubic-bezier(.25, .8, .25, 1); }
+.ctxi:hover .ico-solto { transform: translate(-4px, 4px); }
+@media (prefers-reduced-motion: reduce) { .ico-solto { transition: none; } }
+@media (max-width: 760px) { html.v3 .pl-mais-m .ctxi { min-height: 44px; } }
+html.v3 .pl-mais-m .ctxi small { display: block; font-size: 11px; color: var(--fg-2); margin-top: 1px; }
+html.v3 .pl-mais-m .ctxi { padding-block: 7px; }
