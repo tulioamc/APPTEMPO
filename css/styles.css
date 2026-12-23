@@ -6798,11 +6798,12 @@ html.v3 .rc-circ svg { width: 16px; height: 16px; }
 /* Calendário: compromisso do Rafa que também está na agenda = um bloco só, preenchido */
 html.v3 .pl-evento.do-rafa, html.v3 .pl-evento.todo.do-rafa.feito { background: var(--v3-lilas) !important; opacity: 1; }
 
-/* V3.05.54 (Tulio): o "+" tem sempre 2pt de traço NA TELA (4 px no Retina), em qualquer tamanho de ícone. A gaveta do projeto é
+/* V3.05.55 (Tulio): o "+" tem sempre 1pt de traço NA TELA (2 px no Retina), em qualquer tamanho de ícone. Sem suavização
+   (crispEdges): linha fina suavizada saía lavada e só o cruzamento ficava cheio. A gaveta do projeto é
    desenhada grande e encolhida com zoom, então o traço é dividido pela escala dela (--mais-z). */
 html.v3 .project-drawer { --mais-z: var(--project-drawer-scale, .5161); }
 html.v3 .project-drawer.pd-embed { --mais-z: var(--pd-embed-z, .4); }
 @media (min-width: 861px) { html.v3 .project-drawer .pd-ajustes { --mais-z: calc(var(--project-drawer-scale, .5161) * 2); } }
-html.v3 svg path.ico-mais.ico-mais.ico-mais.ico-mais { vector-effect: non-scaling-stroke; stroke-width: calc(2px / var(--mais-z, 1)) !important; }
-@media (min-width: 861px) { html.v3 .project-drawer:not(.pd-embed) [data-x="tk-reuniao"] svg { width: 26px !important; height: 26px !important; } }
+html.v3 svg path.ico-mais.ico-mais.ico-mais.ico-mais { vector-effect: non-scaling-stroke; shape-rendering: crispEdges; stroke-linecap: butt; stroke-width: calc(1.005px / var(--mais-z, 1)) !important; }   /* 1.005: abaixo de 1 px o navegador volta a suavizar */
+@media (min-width: 861px) { html.v3 .project-drawer [data-x="tk-reuniao"] svg { width: calc(13px / var(--mais-z, 1)) !important; height: calc(13px / var(--mais-z, 1)) !important; } }
 @media (max-width: 860px) { html.v3 .project-drawer, html.v3 .project-drawer.pd-embed { --mais-z: 1; } }
