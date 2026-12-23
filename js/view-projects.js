@@ -44,7 +44,7 @@ function projConcluidoEm(p) {
 const DEFAULT_PHIDDEN = ['hours','wa','est','rate','ratewa','created','recent'];
 function deadlineCell(p) {
   if (!p.deadline) return '';
-  const done = ['done', 'cancelled'].includes(statusCat(p.status_id));
+  const done = ['done', 'cancelled'].includes(statusCat(p.status_id)) || prazoParado(p);
   const d = daysBetween(ymd(new Date()), p.deadline);
   const late = !done && d < 0; const soon = !done && d >= 0 && d <= 3;
   const n = deadlineChanges(p.id).length;

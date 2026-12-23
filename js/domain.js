@@ -325,6 +325,9 @@ const STATUS_PARADO_RE = /aguardando|enviado|aprova|stand ?by|pausad|cont[íi]nu
    Conta como ativo (dá para registrar tempo), mas fica por último nas listas, não entra no planejamento nem atrasa e não muda sozinho. */
 const projContinuo = (p) => /^cont[íi]nuo$/i.test(db.get('tempo_status_options', p?.status_id)?.name || '');
 function statusParado(id) { const s = db.get('tempo_status_options', id); return !!s && s.category === 'active' && STATUS_PARADO_RE.test(s.name || ''); }
+/* V3.05.59 (Tulio): "se está em Aprovação, não está atrasado". Vale para projeto e tarefa (pelo status dela ou do projeto):
+   parado, a data aparece normal, sem vermelho, sem "Xd atrasado" e sem contagem. Toda tela que marca atraso usa isto. */
+const prazoParado = (x) => !!x && (statusParado(x.status_id) || (!!x.project_id && statusParado(db.get('tempo_projects', x.project_id)?.status_id)));
 /* Entregas (deadlines) do projeto: marcos entre as tarefas. Cada uma fica depois de uma tarefa (depois = id da tarefa;
    null = no topo) e vale para o bloco de tarefas acima dela, até a entrega anterior: essas tarefas não podem passar da
    data e hora da entrega. Guardado em projEntregas { pid: [{ id, nome, dia, hora, depois }] }. */

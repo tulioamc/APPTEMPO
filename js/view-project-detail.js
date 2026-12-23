@@ -423,7 +423,7 @@ const tkSubFechada = (id) => ((db.setting('tkSubFechadas', []) || []).includes(i
 /* Quanto falta para o prazo da tarefa: "Hoje, em 03h21" / "Amanhã" / "2 dias" / "Atrasada 1 dia". */
 function tkPrazoRel(t) {
   if (!t.deadline || ['done', 'cancelled'].includes(statusCat(t.status_id))) return null;
-  if (typeof statusParado === 'function' && statusParado(t.status_id)) return { txt: db.get('tempo_status_options', t.status_id)?.name || 'Parado', c: '' };
+  if (prazoParado(t)) return { txt: db.get('tempo_status_options', statusParado(t.status_id) ? t.status_id : db.get('tempo_projects', t.project_id)?.status_id)?.name || 'Parado', c: '' };
   const hoje = ymd(new Date()); const n = Math.round((new Date(t.deadline + 'T12:00:00') - new Date(hoje + 'T12:00:00')) / 864e5);
   if (n < 0) return { txt: `Atrasada ${-n} dia${n < -1 ? 's' : ''}`, c: 'late' };
   if (n === 0) {

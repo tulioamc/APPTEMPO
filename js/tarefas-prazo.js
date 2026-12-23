@@ -557,7 +557,7 @@ function tkConcluidaEm(t) {
   return t.updated_at ? new Date(t.updated_at) : null;
 }
 function tkPrazoHTML(t, concluida, estimativa, r, rel) {
-  const ativa = !['done', 'cancelled'].includes(statusCat(t.status_id));
+  const ativa = !['done', 'cancelled'].includes(statusCat(t.status_id)) && !prazoParado(t);
   let l1 = '', l2 = '', late = false, tip = '';
   if (concluida) { const d = tkConcluidaEm(t); l1 = 'Entregue em'; l2 = tkDHora(d); tip = 'Quando a tarefa foi concluída'; }
   else if (t.deadline) {

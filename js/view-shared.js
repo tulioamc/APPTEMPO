@@ -12,7 +12,7 @@ function pjcDados(p) {
 function pjcPrazoHTML(p) {
   if (!p.deadline) return '';
   const d = daysBetween(ymd(new Date()), p.deadline);
-  if (statusCat(p.status_id) === 'done') return `<span class="pjc-meta">${icon('flag')}${fmtDate(p.deadline).slice(0, 5)}</span>`;   // concluído não fica "atrasado"
+  if (statusCat(p.status_id) === 'done' || prazoParado(p)) return `<span class="pjc-meta">${icon('flag')}${fmtDate(p.deadline).slice(0, 5)}</span>`;   // concluído ou parado (Aprovação, Enviado...) não fica "atrasado"
   const txt = d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : d < 0 ? `${-d}d atrasado` : fmtDate(p.deadline).slice(0, 5);
   return `<span class="pjc-meta${d < 0 ? ' late' : d <= 1 ? ' perto' : ''}">${icon('flag')}${txt}</span>`;
 }
@@ -29,7 +29,7 @@ function pjcHTML(p, { extra = '' } = {}) {
     <div class="pjc-cab"><button class="pjc-nome grande" data-act="pjc-abrir" data-id="${p.id}" data-tip="Abrir o projeto">${esc(p.name)}</button><button class="btn sm" data-act="ap-resumo" data-id="${p.id}">Resumo</button><button class="btn sm icon ghost" data-act="pjc" data-id="${p.id}" aria-label="Recolher">${icon('chevU')}</button></div>
     <div class="pjc-l1"><span class="pjc-meta">${feitas} de ${tks.length}</span>${barra}</div>
     <div class="pjc-tks">${lista || '<div class="small muted">Sem tarefas.</div>'}</div>
-    <div class="pjc-props"><span class="pjc-meta">${icon('clock')}Status</span>${comboBtn('work', p.status_id, 'proj-status', p.id, { ent: { project: p } })}${p.deadline ? `<span class="pjc-meta">${icon('flag')}Prazo</span><span class="small">${fmtDate(p.deadline)} ${pjcPrazoHTML(p)}</span>` : ''}${c ? `<span class="pjc-meta">Cliente</span><span>${clientTag(c)}</span>` : ''}</div>${extra}</div>`;
+    <div class="pjc-props"><span class="pjc-meta">${icon('clock')}Status</span>${comboBtn('work', p.status_id, 'proj-status', p.id, { ent: { project: p } })}${p.deadline ? `<span class="pjc-meta">${icon('flag')}Prazo</span><span class="small">${fmtDate(p.deadline)}${prazoParado(p) ? '' : ' ' + pjcPrazoHTML(p)}</span>` : ''}${c ? `<span class="pjc-meta">Cliente</span><span>${clientTag(c)}</span>` : ''}</div>${extra}</div>`;
 }
 ACTIONS['pjc'] = (el) => { const id = el.dataset.id; PJC_ABERTOS.has(id) ? PJC_ABERTOS.delete(id) : PJC_ABERTOS.add(id); db.emit(); };
 ACTIONS['pjc-abrir'] = (el) => openProject(el.dataset.id, 'tasks');

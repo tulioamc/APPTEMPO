@@ -29,7 +29,7 @@ function feriasAvisos(today) {
       const ab = fbAtivos(); const fimT = parseYmd(f.fim).getTime() + 864e5, iniT = parseYmd(f.inicio).getTime();
       const mexidos = new Set(db.all('tempo_time_entries').filter(e => { const s = entryStart(e); const t = s ? new Date(s).getTime() : 0; return t >= iniT && t < fimT; }).map(e => e.project_id));
       const parados = ab.filter(p => !mexidos.has(p.id));
-      const proximos = ab.filter(p => p.deadline).sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 4);
+      const proximos = ab.filter(p => p.deadline && !(p.deadline < today && prazoParado(p))).sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 4);
       const pagar = projects().filter(p => !p.archived && (remainingOf(p) || 0) > 0);
       const todos = db.all('tempo_notices').filter(n => n.kind === 'todo' && n.status !== 'done' && n.status !== 'ignored').length;
       const partes = [];
