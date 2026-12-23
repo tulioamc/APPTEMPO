@@ -6874,7 +6874,7 @@ html.v3 .report-panel { container: relatorio / inline-size; }
 html.v3 .seg.pl-nav-data { height: 30px; padding: 2px; margin: 0; }
 html.v3 .seg.pl-nav-data > .dia-nav-b { width: 26px; height: 26px; min-height: 26px !important; }
 html.v3 .panel-h .seg.pl-nav-data > h3 { margin: 0; padding: 0 6px; min-width: 104px; text-align: center; font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-html.v3 .panel-h .seg.pl-nav-dia > h3 { min-width: 236px; }
+html.v3 .panel-h .seg.pl-nav-dia > h3 { min-width: 112px; }
 @media (max-width: 760px) { html.v3 .content .seg.pl-nav-data { height: 38px; padding: 4px; } html.v3 .content .seg.pl-nav-data > .dia-nav-b { width: 30px; height: 30px; } html.v3 .panel-h .seg.pl-nav-dia > h3 { min-width: 0; } }
 /* V3.05.58 — Calendário: menu "…" (Bloqueio, plano, encaixe automático) */
 html.v3 .pl-mais { position: relative; }

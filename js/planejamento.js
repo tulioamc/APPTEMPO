@@ -992,7 +992,7 @@ VIEWS.plano = () => {
   const navData = (act, un) => { const [ant, prox] = un === 'dia' ? ['Dia anterior', 'Próximo dia'] : ['Semana anterior', 'Próxima semana'];
     return `<button class="btn sm ghost pl-control" data-act="${act}" data-d="0">Hoje</button><div class="seg dia-nav pl-nav-data pl-nav-${modo}" role="group" aria-label="Data mostrada"><button type="button" class="dia-nav-b" data-act="${act}" data-d="-1" aria-label="${ant}" data-tip="${ant}">${icon('chevL')}</button><h3${modo === 'tarefas' ? ' data-plg-titulo' : ''}>${esc(titulo)}</h3><button type="button" class="dia-nav-b" data-act="${act}" data-d="1" aria-label="${prox}" data-tip="${prox}">${icon('chevR')}</button></div>`; };
   if (modo === 'dia') {
-    titulo = new Date(dia + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
+    titulo = `${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date(dia + 'T12:00:00').getDay()]}, ${dia.slice(0, 4) === ymd(new Date()).slice(0, 4) ? fmtDateShort(dia) : fmtDate(dia)}`;   // V3.05.58: curto, para o menu "…" ficar na mesma linha
     nav = navData('pl-nav', 'dia');
     corpo = planoDiaHTML(dia, porDia);
   } else if (modo === 'tarefas') {
