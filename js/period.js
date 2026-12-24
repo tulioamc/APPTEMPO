@@ -259,7 +259,6 @@ function reportPanelHTML(day) {
   const fileItems = [...files.values()].filter(f => f.doc && !f.app.toLowerCase().includes(f.doc.toLowerCase()) && !isChromeSite(f.app, f.doc))
     .sort((x, y) => y.ms - x.ms).map(f => ({ label: f.label, ms: f.ms, color: actColorMap()['a:' + `${f.app}|${f.doc || ''}`] || toolColor(toolAlias(f.app)) }));
 
-  const seg = (list, cur, attr, tips = {}) => `<div class="seg" style="display:flex;gap:6px;flex-wrap:wrap">${list.map(([k, l]) => `<button class="btn sm ${cur === k ? 'primary' : ''}" ${attr}="${k}"${tips[k] ? ` data-tip="${esc(tips[k])}"` : ''}>${l}</button>`).join('')}</div>`;
   const perOutro = !TS_PERIODS.some(x => x[0] === p);   // 3 meses, 6 meses ou de um dia a outro: quem fica aceso é o botão Período
   const perDica = p === 'custom' ? `${fmtDate(ymd(a))} a ${fmtDate(ymd(b))}. Clique para trocar` : 'Escolher outro período: 3 meses, 6 meses ou de um dia a outro';
   const perBarra = perSeg([...TS_PERIODS.map(([k, nome]) => ({ k, nome, on: p === k, attrs: `data-tsp="${k}"` })),
@@ -315,7 +314,7 @@ function reportPanelHTML(day) {
       </div>
       ${p === 'dia' ? weekHTML : chartHTML()}
       ${stripHTML}
-      <div class="stack" style="gap:12px">${seg(TS_VIEWS, v, 'data-tsv', TS_VIEW_TIP)}${abaHTML}</div>
+      <div class="stack" style="gap:12px">${perSeg(TS_VIEWS.map(([k, nome]) => ({ k, nome, on: v === k, attrs: `data-tsv="${k}" data-tip="${esc(TS_VIEW_TIP[k])}"` })), 'O que o gráfico mostra', 'per-ts')}${abaHTML}</div>
     </div>
   </div>`;
 }

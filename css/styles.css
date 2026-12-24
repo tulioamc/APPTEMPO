@@ -6845,6 +6845,7 @@ html.v3 .per-b:is(.on, :focus-visible) > .pl-fn { width: calc(var(--w) + 12px); 
   html.v3 .per-cx, html.v3 .per-cx.per-ts { --b: 32px; --g: 3px; }
   html.v3 .content .per-cx > .seg.per-seg { overflow: visible; max-width: none; }
 }
+@container (max-width: 280px) { html.v3 .per-cx.per-ts { --b: 27px; --g: 3px; } } /* V3.05.63: cabe com "Programas" aberto na janela de 1280 */
 /* V3.05.57 — Time Sheet: seletor de dia único (‹ 23/12 ›) com a mesma altura dos seletores ao lado (38 px) */
 html.v3 .seg.dia-nav { display: inline-flex; flex: none; flex-wrap: nowrap; align-items: center; gap: 0; height: 38px; margin: 0; padding: 4px; border-radius: 999px; box-sizing: border-box; font-size: 12px; font-weight: 500; }
 html.v3 .seg.dia-nav > .dia-nav-b { display: grid; place-items: center; flex: none; width: 30px; height: 30px; min-height: 30px !important; padding: 0 !important; border: 0; border-radius: 50%; background: var(--surface); color: var(--fg); }

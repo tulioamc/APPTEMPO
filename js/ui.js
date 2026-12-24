@@ -90,11 +90,14 @@ const icon = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="non
 /* V3.05.57 (Tulio 23/12): períodos com ícone. Folha de calendário com o número de dias (1, 7, 15, 31), Ano = 12 com uma folha atrás,
    Período = seta dos dois lados. O escolhido fica com o nome aberto; com o mouse em outro, o nome dele abre e o do escolhido recolhe
    (um aberto por vez). PER_W = largura do nome em px: a caixa tem largura fixa (--cx) e nada em volta se mexe. */
-const PER_W = { dia: 23, semana: 53, q15: 45, mes: 31, ano: 30, custom: 51, tarefas: 49 };
+const PER_W = { dia: 23, semana: 53, q15: 45, mes: 31, ano: 30, custom: 51, tarefas: 49,
+  tudo: 32, projetos: 53, tipos: 34, pausas: 43, programas: 67, arquivos: 56 };   // abas do relatório do Time Sheet (V3.05.63)
 const perIcon = (k) => { const T = (t, x, y, z) => `<text x="${x}" y="${y + z * .36}" text-anchor="middle" font-size="${z}" font-weight="700" fill="currentColor" stroke="none">${t}</text>`;
   const folha = '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M8 2v3M16 2v3"/>';
   const d = { dia: folha + T('1', 12, 13, 11), semana: folha + T('7', 12, 13, 11), q15: folha + T('15', 12, 13, 10), mes: folha + T('31', 12, 13, 10),
-    ano: '<rect x="2" y="7" width="16" height="15" rx="3"/><path d="M6.5 3H19a3 3 0 0 1 3 3v11.5"/>' + T('12', 10, 14.5, 10), custom: folha + '<path d="M7.5 13.5h9M10 11l-2.5 2.5L10 16M14 11l2.5 2.5L14 16"/>', tarefas: ICONS.list }[k];
+    ano: '<rect x="2" y="7" width="16" height="15" rx="3"/><path d="M6.5 3H19a3 3 0 0 1 3 3v11.5"/>' + T('12', 10, 14.5, 10), custom: folha + '<path d="M7.5 13.5h9M10 11l-2.5 2.5L10 16M14 11l2.5 2.5L14 16"/>', tarefas: ICONS.list,
+    tudo: '<path d="M21 12a9 9 0 1 1-9-9"/><path d="M16 3.5A9 9 0 0 1 20.5 8H16z"/>', projetos: ICONS.folder, tipos: ICONS.tag, pausas: ICONS.pause,
+    programas: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M6.5 6.5h.01M9.5 6.5h.01"/>', arquivos: ICONS.doc }[k];
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`; };
 /* itens = [{ k, nome, on, attrs }] */
 const perSeg = (itens, rotulo, cls = '') => `<div class="per-cx ${cls}" style="--n:${itens.length};--m:${Math.max(...itens.map(i => PER_W[i.k])) + 12}px"><div class="seg per-seg" role="group" aria-label="${esc(rotulo)}">${itens.map(i => `<button type="button" class="per-b${i.on ? ' on' : ''}" aria-pressed="${!!i.on}" ${i.attrs} style="--w:${PER_W[i.k]}px">${perIcon(i.k)}<span class="pl-fn">${esc(i.nome)}</span></button>`).join('')}</div></div>`;
