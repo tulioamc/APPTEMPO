@@ -117,9 +117,10 @@ if (window.TempoBridge) {
 ACTIONS['foco-ligar'] = (el) => focoLigar(Number(el.dataset.min) || FOCO_PADRAO);
 ACTIONS['foco-desligar'] = () => focoDesligar('manual');
 /* Botão da tela inicial, do mesmo tamanho do "Iniciar registro". */
-function focoBtnHTML() {
+function focoBtnHTML(cartao = false) {
   const f = focoAtual();
-  if (!f) return `<button class="btn" data-act="foco-abrir" data-tip="WhatsApp, Claude e distrações escondidos; cliente ainda avisa">${icon('target')} Modo foco</button>`;
+  if (!f && cartao) return tcBtn('Foco', 'target', 34, 'data-act="foco-abrir"', 'WhatsApp, Claude e distrações escondidos; cliente ainda avisa');
+  if (!f) return `<button class="btn" data-act="foco-abrir" data-tip="WhatsApp, Claude e distrações escondidos; cliente ainda avisa">${icon('target')} Foco</button>`;
   const resta = Math.ceil((new Date(f.ate).getTime() - Date.now()) / 6e4);
   if (f.pausadoEm) return `<button class="btn foco-on" data-act="foco-abrir" data-tip="Foco em pausa: nenhum registro rodando. Volte a registrar em até 1 h e ele continua de onde parou. Clique para encerrar.">${icon('target')} <span data-foco-resta>Foco pausado</span></button>`;
   return `<button class="btn foco-on" data-act="foco-abrir" data-tip="Foco até ${fmtTime(f.ate)}. Clique para encerrar.">${icon('target')} <span data-foco-resta>Foco · ${resta} min</span></button>`;
@@ -143,7 +144,7 @@ ACTIONS['foco-abrir'] = async () => {
   const f = focoAtual();
   if (f) { focoEditar(f); return; }
   const rodando = db.all('tempo_time_entries').find(e => e.state === 'running');
-  const l = openLayer({ html: `<div class="dh">${icon('target')}<h2>Modo foco</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+  const l = openLayer({ html: `<div class="dh">${icon('target')}<h2>Foco</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack"><div class="small muted">Marque o que fica escondido durante o foco; mensagem de cliente ainda avisa.</div>
       ${focoSelecaoHTML(null)}
       <div class="small muted">Por quanto tempo? <span class="faint">(vale o que você escolheu ou digitou por último)</span></div>

@@ -88,12 +88,14 @@ VIEWS.timesheet = () => {
       <div class="timer-actions grade">
         ${a.state === 'running' ? `<button class="btn" data-act="ts-pause" data-tip="Pausa o cronômetro">${icon('pause')} Pausar</button>` : `<button class="btn primary" data-act="ts-resume" data-tip="Retoma o cronômetro">${icon('play')} Retomar</button>`}
         <button class="btn danger" data-act="ts-stop" data-tip="Encerra a sessão">${icon('stop')} Encerrar</button>
-        ${typeof etapaMae === 'function' && etapaMae(a) ? `<button class="btn" data-act="etapa-fim" data-id="${a.id}" data-tip="Marca o fim de uma etapa: diz qual terminou e qual é a próxima. O tempo desde a última marca fica marcado nessa subtarefa (continua na sessão); o cronômetro segue">${icon('flag')} Terminei uma etapa</button>` : ''}
-        <button class="btn" data-act="ts-switch" data-tip="Encerra e começa em outro projeto">Trocar de projeto</button>
-        <button class="btn" data-act="corte-sessao" data-id="${a.id}" data-tip="Cortar, mover e trocar a tarefa dos trechos da sessão">${icon('scissors')} Ajustar tempo</button>
-        <button class="btn" data-act="ts-log-start" data-id="${a.id}" data-tip="Puxa o início da sessão para trás, usando a atividade do log">Início pelo log</button>
-        ${focoBtnHTML()}
-        <button class="btn" data-act="ts-edit" data-id="${a.id}" data-tip="Abre a janela completa da sessão">${icon('edit')} Sessão atual</button>
+        ${tcLinhas([
+          typeof etapaMae === 'function' && etapaMae(a) ? tcBtn('Terminei uma etapa', 'flag', 126, `data-act="etapa-fim" data-id="${a.id}"`, 'Marca o fim de uma etapa: diz qual terminou e qual é a próxima. O tempo desde a última marca fica marcado nessa subtarefa (continua na sessão); o cronômetro segue') : '',
+          tcBtn('Trocar de projeto', 'trocar', 114, 'data-act="ts-switch"', 'Encerra e começa em outro projeto'),
+          tcBtn('Ajustar tempo', 'scissors', 94, `data-act="corte-sessao" data-id="${a.id}"`, 'Cortar, mover e trocar a tarefa dos trechos da sessão'),
+          tcBtn('Início pelo log', 'logRelogio', 94, `data-act="ts-log-start" data-id="${a.id}"`, 'Puxa o início da sessão para trás, usando a atividade do log'),
+          focoBtnHTML(true),
+          tcBtn('Sessão atual', 'edit', 82, `data-act="ts-edit" data-id="${a.id}"`, 'Abre a janela completa da sessão')
+        ])}
       </div>
       ${typeof etapasHTML === 'function' ? etapasHTML(a) : ''}
       ${sessionSumHTML(a)}
@@ -104,7 +106,7 @@ VIEWS.timesheet = () => {
     timer = `<div class="timer-card">
       <span class="timer-state"><span class="dot"></span>Sem sessão ativa</span>
       <div class="timer-digits faint">00:00<span class="sec">:00</span></div>
-      <div class="timer-actions linha1"><button class="btn primary" data-act="ts-start">${icon('play')} Iniciar registro</button>${focoBtnHTML()}<button class="btn" data-act="ts-forgot">${icon('plus')} Esqueci de iniciar</button></div>
+      <div class="timer-actions linha1"><button class="btn primary" data-act="ts-start">${icon('play')} Iniciar</button>${focoBtnHTML(true)}${tcBtn('Esqueci de iniciar', 'relogioEx', 116, 'data-act="ts-forgot"', 'Começa o registro na hora em que você realmente começou')}</div>
       ${rec.length ? `<div class="stack" style="gap:6px"><span class="lbl">Continuar de onde parou</span><div class="recent">${rec.map((r, i) => `<button class="btn sm" data-act="ts-quick" data-i="${i}" data-tip="${esc(selPath(r.sel).join(' › '))}">${icon('play')} ${esc(r.label)}</button>`).join('')}</div></div>` : ''}
     </div>`;
   }
@@ -129,7 +131,7 @@ VIEWS.timesheet = () => {
       ${corridoOn() ? corridoHTML() : entries.length ? entryHeadHTML() + groupedRowsHTML(entries) : `<div class="empty">${icon('clock')}<b>Nenhum registro em ${isToday(day) ? 'hoje' : fmtDate(S.tsDay)}</b><span>Inicie o cronômetro ou lance um apontamento manual se esqueceu de registrar.</span></div>`}
     </div>
   </div>`;
-  return { title: 'Time Sheet', actions: `${focoBtnHTML()}${a ? '' : `<button class="btn primary" data-act="ts-start">${icon('play')} Iniciar registro</button>`}`, html: `<div class="home-grid"><div class="home-main">${html}</div>${sidePanelHTML()}</div>` };
+  return { title: 'Time Sheet', actions: `${focoBtnHTML()}${a ? '' : `<button class="btn primary" data-act="ts-start">${icon('play')} Iniciar</button>`}`, html: `<div class="home-grid"><div class="home-main">${html}</div>${sidePanelHTML()}</div>` };
 };
 
 /* Janela da linha do dia: da hora cheia antes do primeiro registro até a hora cheia depois do último (mínimo de 4 h). Sem registro: 8h às 18h. */

@@ -2,6 +2,10 @@
    INFRA DE INTERFACE — ícones, modais, toasts, confirmação, ações
    ===================================================================== */
 const ICONS = {
+  /* V3.05.64: botões do cronômetro (escolhidos pelo Tulio em 24/12) */
+  relogioEx: '<path d="M13 21a9 9 0 1 1 8-9"/><path d="M12 7v5l3 2M19 15.5v3.5M19 22h.01"/>',
+  trocar: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
+  logRelogio: '<path d="M4 6h9M4 12h5M4 18h5"/><circle cx="16.5" cy="15.5" r="5"/><path d="M16.5 13v2.7l1.8 1.1"/>',
   cadeado: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   blocos: '<path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2"/><rect class="ico-solto" x="14" y="2" width="8" height="8" rx="1"/>',   // o bloco solto encaixa ao passar o mouse (CSS)
   relogioSeta: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
@@ -87,6 +91,11 @@ const ICONS = {
 };
 const icon = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
+/* V3.05.64 (Tulio 24/12): botão do cartão do cronômetro. No computador é um círculo com o ícone, e o nome abre ao passar o mouse;
+   no celular aparece o nome. w = largura do nome em px. */
+const tcBtn = (nome, ic, w, attrs, dica) => `<button class="btn tc-ic" ${attrs} aria-label="${esc(nome)}" data-tip="${esc(typeof focoAtual === 'function' && focoAtual() ? `${nome}\n${dica}` : dica)}" style="--w:${w}px">${icon(ic)}<span class="pl-fn">${esc(nome)}</span></button>`;
+/* As linhas de ícones do cronômetro: até 5 numa linha; com 6 (Terminei uma etapa), duas de 3, para o nome aberto sempre caber. */
+const tcLinhas = (bs) => { const l = bs.filter(Boolean); const n = l.length > 5 ? 3 : 5; let h = ''; for (let i = 0; i < l.length; i += n) h += `<div class="tc-linha">${l.slice(i, i + n).join('')}</div>`; return h; };
 /* V3.05.57 (Tulio 23/12): períodos com ícone. Folha de calendário com o número de dias (1, 7, 15, 31), Ano = 12 com uma folha atrás,
    Período = seta dos dois lados. O escolhido fica com o nome aberto; com o mouse em outro, o nome dele abre e o do escolhido recolhe
    (um aberto por vez). PER_W = largura do nome em px: a caixa tem largura fixa (--cx) e nada em volta se mexe. */

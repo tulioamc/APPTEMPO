@@ -151,7 +151,7 @@ function sidebarHTML() {
 function topTimerHTML() {
   const a = activeEntry();
   if (!a) return '';   // sem sessão: iniciar fica só na tela inicial ("Iniciar registro"), sem o botão de setinha aqui
-  const trocar = S.route !== 'timesheet' ? '' : `<button class="btn icon" data-act="ts-switch" aria-label="Trocar de projeto" data-tip="Trocar de projeto sem pausar">${icon('switchplay')}</button>`;
+  const trocar = S.route !== 'timesheet' ? '' : `<button class="btn icon" data-act="ts-switch" aria-label="Trocar de projeto" data-tip="Trocar de projeto sem pausar">${icon('trocar')}</button>`;
   return (a.state === 'running'
     ? `<button class="btn icon" data-act="ts-pause" aria-label="Pausar" data-tip="Pausar">${icon('pause')}</button>`
     : `<button class="btn icon" data-act="ts-resume" aria-label="Retomar" data-tip="Retomar">${icon('play')}</button>`) + trocar;

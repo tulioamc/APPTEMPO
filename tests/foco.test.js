@@ -26,7 +26,7 @@ test('ligar e encerrar: estado, aviso ao Mac e registro do foco', () => {
   assert.equal(t.msgs.at(-1).ate, null, 'Mac recebe o desligar');
   const log = t.db.setting('focoLog', []);
   assert.equal(log.length, 1); assert.equal(log[0].motivo, 'manual'); assert.equal(log[0].aberturas.length, 1);
-  assert.match(t.focoBtnHTML(), /Modo foco/);
+  assert.match(t.focoBtnHTML(), /Foco/);
 });
 test('mensagem de cliente avisa uma vez; amigo e mensagem já respondida não avisam', () => {
   const t = setup();
