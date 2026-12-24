@@ -6916,10 +6916,9 @@ html.v3 .nt-ic .nt-l { display: contents; }
   html.v3 .notice-row .btn.sm.ghost { background: var(--surface-2); }
   html.v3 .notice-row .btn.sm.ghost:hover { background: var(--fg); color: var(--surface); }
 }
-/* V3.05.62 — Avisos em toast no computador (canto de baixo, em qualquer tela); no celular continuam no cartão da tela inicial */
+/* V3.05.62 — Avisos em toast no computador, fora do Time Sheet (lá ficam no cartão da lateral, alinhado com o To-do) */
 .nt-toast { display: none; }
 @media (min-width: 861px) {
-  html.v3 .home-grid .nt-card { display: none; }
   html.v3 .nt-toast { display: block; position: fixed; top: auto; right: 42px; bottom: 34px; z-index: 70; width: 340px; max-height: none; padding: 0; overflow: visible; }
   html.v3 .nt-toast:empty { display: none; }
   html.v3 .nt-toast:has(> .nt-sino) { width: auto; }

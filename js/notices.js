@@ -1079,7 +1079,7 @@ VIEWS.todo = () => {
 const todoFeitasHoje = (todos) => todos.filter(t => t.status === 'done' && t.decided_at && ymd(new Date(t.decided_at)) === todoToday() && t.decision !== 'Dispensado')
   .sort((a, b) => String(a.decided_at).localeCompare(String(b.decided_at)));
 /* Avisos pendentes (V3.05.62, Tulio): empilhados, com o mais novo na frente e as bordas dos outros atrás; "Expandir" mostra todos.
-   No computador ficam num toast no canto de baixo, em qualquer tela (avisosToast); no celular, no cartão da tela inicial. */
+   No Time Sheet ficam no cartão da lateral, alinhado com o To-do; nas outras telas do computador, num toast no canto de baixo (avisosToast). */
 const avisosPendentes = () => db.all('tempo_notices').filter(n => n.status === 'pending' && n.kind !== 'reminder').sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
 function avisosLateralHTML(pend, toast) {
   const varios = pend.length > 1, aberto = varios && !!S.avisosAbertos;
@@ -1093,7 +1093,7 @@ function avisosLateralHTML(pend, toast) {
     </div>`;
 }
 ACTIONS['avisos-expandir'] = () => { S.avisosAbertos = !S.avisosAbertos; render(); avisosToast(); };
-/* Toast dos avisos (computador). Guardado = só o sino com a quantidade, até chegar um aviso que ainda não estava lá. Na tela Avisos ele não aparece. */
+/* Toast dos avisos (computador). Guardado = só o sino com a quantidade, até chegar um aviso que ainda não estava lá. No Time Sheet e na tela Avisos ele não aparece: os avisos já estão lá. */
 const AV_GUARDADOS = 'tempo.avisosGuardados';
 const avisosGuardados = () => { try { return JSON.parse(localStorage.getItem(AV_GUARDADOS) || '[]'); } catch (e) { return []; } };
 function avisosGuardar(ids) { try { localStorage.setItem(AV_GUARDADOS, JSON.stringify(ids)); } catch (e) { /* sem espaço: só não lembra */ } avisosToast(); }
@@ -1105,7 +1105,7 @@ function avisosToastHTML(pend, guardados) {
 function avisosToast() {
   if (!document.body) return;
   let host = document.getElementById('avisos-toast');
-  const html = S.route === 'notices' ? '' : avisosToastHTML(avisosPendentes(), avisosGuardados());
+  const html = ['notices', 'timesheet'].includes(S.route) ? '' : avisosToastHTML(avisosPendentes(), avisosGuardados());
   if (!host) { if (!html) return; host = document.createElement('aside'); host.id = 'avisos-toast'; host.className = 'side-panel nt-toast'; host.setAttribute('aria-label', 'Avisos'); document.body.appendChild(host); }
   if (host._html !== html) { host._html = html; host.innerHTML = html; }   // igual: não mexe (não perde rolagem nem foco)
   document.body.style.setProperty('--nt-alt', html ? host.offsetHeight + 12 + 'px' : '0px');   // os outros toasts sobem para não cobrir
