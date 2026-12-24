@@ -6164,7 +6164,8 @@ html.v3 .ia-anx-f span { white-space: nowrap; overflow: hidden; text-overflow: e
 /* V3.04.64 — Relatório do Time Sheet: com o painel estreito (Mac 1440 e menores), o disco fica em cima e a lista embaixo,
    em largura total (antes a lista espremida ao lado quebrava "1h 35" e cortava a porcentagem) */
 html.v3 .report-panel .panel-b { container-type: inline-size; }
-@container (max-width: 520px) {
+@container (min-width: 441px) and (max-width: 560px) { html.v3 .rep-aba { grid-template-columns: 172px minmax(0, 1fr); gap: 20px; } } /* V3.05.63: a lista vai para a direita assim que cabe */
+@container (max-width: 440px) {
   html.v3 .rep-aba { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 16px; }
   html.v3 .rep-ring { max-width: 200px; }
   html.v3 .rep-list { width: 100%; }
