@@ -6932,7 +6932,7 @@ html.v3 .nt-ic .nt-l { display: contents; }
   html.v3 .toasts { bottom: calc(16px + var(--nt-alt, 0px)); }
 }
 
-/* V3.05.64 — Cronômetro: no computador, Pausar/Encerrar (ou Iniciar registro) com nome e os outros em círculos que abrem o nome */
+/* V3.05.64/.65 — Cronômetro: no computador os botões são círculos que abrem o nome; só o Iniciar fica grande, com nome */
 html.v3 .tc-linha { display: contents; }
 @media (max-width: 860px) { html.v3 .timer-card .tc-ic > svg { display: none; } html.v3 .tc-ic > .pl-fn { width: auto; opacity: 1; text-indent: 0; clip-path: none; } }
 @media (min-width: 861px) {
@@ -6945,8 +6945,8 @@ html.v3 .tc-linha { display: contents; }
   html.v3 .tc-ic:focus-visible > .pl-fn { width: calc(var(--w) + 12px); opacity: 1; }
   html.v3 .timer-actions:has(.foco-on) .tc-ic > .pl-fn { width: 0 !important; opacity: 0 !important; }   /* o foco ligado já ocupa a linha: o nome vai na dica */
 }
-@media (min-width: 861px) and (hover: hover) { html.v3 .tc-ic:hover > .pl-fn { width: calc(var(--w) + 12px); opacity: 1; } html.v3 .timer-card .timer-actions .btn.tc-ic:hover { background: var(--fg) !important; color: var(--surface) !important; } }
+@media (min-width: 861px) and (hover: hover) { html.v3 .tc-ic:hover > .pl-fn { width: calc(var(--w) + 12px); opacity: 1; } html.v3 .timer-card .timer-actions .btn.tc-ic:hover { background: var(--fg) !important; color: var(--surface) !important; } html.v3 .timer-card .timer-actions .btn.tc-ic.danger:hover { background: var(--danger) !important; color: #fff !important; } }
 @media (min-width: 861px) { @container (max-width: 349px) {   /* cartão estreito (janela de 1280): círculos menores para o nome aberto caber na linha */
-  html.v3 .timer-card .tc-linha { gap: 2px; }
+  html.v3 .timer-card .tc-linha { gap: 4px; }
   html.v3 .timer-card .timer-actions .tc-linha > .btn.tc-ic { min-width: 30px; height: 30px; min-height: 30px; padding: 0 5px; }
 } }
