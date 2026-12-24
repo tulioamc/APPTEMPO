@@ -5,7 +5,7 @@ const { load } = require('./helpers');
 function setup(txns) {
   const m = load(['js/config.js', 'js/store.js', 'js/domain.js', 'js/view-expenses.js', 'js/view-reimb.js', 'js/finance-bank.js'], ['BANK', 'bankSeriesMes', 'bankTrendChartHTML', 'bankFamily', 'FIN_INICIO_YM'],
     { ymd: (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), fmtMoney0: (v) => 'R$ ' + Math.round(v), esc: (s) => String(s), rbLabel: (m) => m,
-      pfMonthLabel: (m) => m, ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, TABLE_DEFS: {}, toast() {}, render() {}, icon: () => '' });
+      pfMonthLabel: (m) => m, ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, TABLE_DEFS: {}, toast() {}, render() {}, icon: () => '', perTx: (l) => l.map(x => x[1]).join(' ') });
   m.BANK.every = txns; m.BANK.all = { pf: txns, pj: [] };
   return m;
 }

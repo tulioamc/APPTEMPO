@@ -1156,7 +1156,6 @@ tr.tot td:first-child { border-top-left-radius: 0; }
 .cmp-mes-bar span { width: 100%; display: block; border-radius: 2px 2px 0 0; }
 
 /* Análises (relatórios da semana, mês, 3 e 6 meses e ano) */
-.an-abas { display: flex; gap: 6px; flex-wrap: wrap; }
 .an-rel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .an-capa { color: var(--fg); border-bottom: 1px solid var(--line); }
 .an-capa .tag { font-size: .72em; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-3); }
@@ -3558,7 +3557,6 @@ html.v3 .pl-grade > .pl-frente:not(.pl-prazo) { z-index: 80 !important; }
 .bh-chip.pub { background: var(--v3-menta, #BFE6CF); cursor: default; }
 .bh-chip svg { width: 12px; height: 12px; }
 /* Análises: abas calculadas na hora (V3.00.34) */
-.an-abas-sep { display: inline-block; width: 1px; height: 20px; background: var(--surface-2, #E6E8EC); margin: 0 6px; vertical-align: middle; }
 .ax-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .ax-campo { display: flex; flex-direction: column; gap: 4px; }
 .ax-campo input { width: 100%; }
@@ -6837,7 +6835,7 @@ html.v3 .seg.per-seg > .per-b > svg { width: 17px; height: 17px; flex: none; ove
 html.v3 .seg.per-seg > .per-b.on { background: #121212; color: #fff; }
 html.v3 .per-b:is(.on, :focus-visible) > .pl-fn { width: calc(var(--w) + 12px); opacity: 1; }
 @media (hover: hover) {
-  html.v3 .per-seg:has(> .per-b:hover) > .per-b:not(:hover) > .pl-fn { width: 0; opacity: 0; }
+  html.v3 .per-cx:hover .per-b:not(:hover) > .pl-fn { width: 0; opacity: 0; }   /* a caixa (largura fixa) e não o botão: senão, ao fechar o nome escolhido, o mouse cai no vão e fica piscando */
   html.v3 .per-seg > .per-b:hover > .pl-fn { width: calc(var(--w) + 12px); opacity: 1; }
   html.v3 .seg.per-seg > .per-b:not(.on):hover { background: var(--surface-3); color: var(--fg); }
 }
@@ -6950,3 +6948,12 @@ html.v3 .tc-linha { display: contents; }
   html.v3 .timer-card .tc-linha { gap: 4px; }
   html.v3 .timer-card .timer-actions .tc-linha > .btn.tc-ic { min-width: 30px; height: 30px; min-height: 30px; padding: 0 5px; }
 } }
+/* V3.05.66 — Botões em ícone no Financeiro, Projetos, Receita, Análises e Uso do app (perTx em ui.js); no celular seguem em texto */
+html.v3 .per-sep { flex: none; width: 1px; height: 18px; margin: 0 6px; background: var(--line-strong); }
+@media (max-width: 760px) {
+  html.v3 .per-cx.per-ts.per-tx { width: auto; height: auto; contain: none; }
+  html.v3 .content .per-tx > .seg.per-seg { display: inline-flex; width: auto; height: auto; max-width: 100%; padding: 4px; gap: 2px; overflow-x: auto; }
+  html.v3 .content .per-tx > .seg.per-seg > .per-b { height: 30px; padding: 5px 10px !important; }
+  html.v3 .per-tx .per-b > svg { display: none; }
+  html.v3 .per-tx > .seg.per-seg > .per-b > .pl-fn { width: auto !important; opacity: 1 !important; text-indent: 0; }
+}

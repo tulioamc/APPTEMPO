@@ -201,10 +201,12 @@ VIEWS.reports = () => {
   const cycle = INTERVALS.map(([a, b, lab]) => { const v = d.projs.map(p => daysBetween(p[a], p[b])).filter(x => x !== null && x >= 0); return [lab, v.length ? v.reduce((s, x) => s + x, 0) / v.length : null, v.length]; });
   const revByClient = {}; d.projs.forEach(p => { const n = db.where('tempo_revisions', x => x.project_id === p.id).length; if (!n) return; const c = clientOf(p); (revByClient[c.id] ||= { c, n: 0, ms: 0 }); revByClient[c.id].n += n; revByClient[c.id].ms += revisionMs(p.id); });
   const revRows = Object.values(revByClient).sort((a, b) => b.n - a.n);
-  const periods = [['week', 'Semana'], ['month', 'Mês'], ['lastmonth', 'Mês passado'], ['90', '90 dias'], ['year', 'Ano'], ['all', 'Tudo'], ['custom', 'Período']];
+  const periods = [['week', 'Semana', 'semana'], ['month', 'Mês', 'mes'], ['lastmonth', 'Mês passado', 'mesant'], ['90', '90 dias', 'd90'], ['year', 'Ano', 'ano'], ['all', 'Tudo', 'sempre'], ['custom', 'Período', 'custom']];
+  const repSeg = (k, pares, rotulo) => perSeg(pares.map(([v, nome, ic]) => ({ k: ic, nome, on: r[k] === v, attrs: `data-act="rep-set" data-k="${k}" data-v="${v}"` })), rotulo, 'per-ts per-tx');
+  const GRUPO_ICONE = { agency: 'agencia', client: 'cliente', project: 'projetos', task: 'tarefa', type: 'tipos' };
 
   const html = `<div class="panel"><div class="filters">
-    <div class="seg">${periods.map(([k, l]) => `<button class="${r.period === k ? 'on' : ''}" data-act="rep-set" data-k="period" data-v="${k}">${l}</button>`).join('')}</div>
+    ${repSeg('period', periods, 'Período')}
     ${r.period === 'custom' ? `<span class="row" style="gap:4px"><input id="rp-from" type="date" class="input" value="${r.from}" data-on="rep" data-k="from" aria-label="De"><span class="faint">–</span><input id="rp-to" type="date" class="input" value="${r.to}" data-on="rep" data-k="to" aria-label="Até"></span>` : `<span class="small muted">${fmtDate(d.from)} – ${fmtDate(d.to)}</span>`}
     <span class="grow"></span>
     <select id="rp-ag" class="input" data-on="rep" data-k="agency" aria-label="Agência">${options(agencies(), r.agency, { empty: true, emptyLabel: 'Todas as agências' })}<option value="__none" ${r.agency === '__none' ? 'selected' : ''}>Sem agência (direto)</option></select>
@@ -219,7 +221,7 @@ VIEWS.reports = () => {
     <div class="kpi"><span class="k">Reuniões</span><span class="v">${fmtH(d.entries.filter(e => db.get('tempo_work_types', e.work_type_id)?.name === 'Reunião').reduce((s, e) => s + entryMs(e), 0))}</span><span class="s">tipo “Reunião”</span></div>
   </div>
 
-  <div class="panel"><div class="panel-h"><h3>Onde o tempo foi</h3><span class="grow"></span><div class="seg">${Object.entries(GROUPS).map(([k, [l]]) => `<button class="${r.group === k ? 'on' : ''}" data-act="rep-set" data-k="group" data-v="${k}">${l}</button>`).join('')}</div></div>
+  <div class="panel"><div class="panel-h"><h3>Onde o tempo foi</h3>${repSeg('group', Object.entries(GROUPS).map(([k, [l]]) => [k, l, GRUPO_ICONE[k]]), 'Agrupar por')}<span class="grow"></span></div>
     <div class="panel-b">${rows.length ? `<div class="bars">${rows.map(x => `<div class="bar-row"><span class="lab" data-tip="${esc(x.n)}">${esc(x.n)}</span><div class="bar-track"><div class="bar-fill fill" style="--tb:${corGraf(hexOf(x.c || 'gray'))};width:${x.ms / maxG * 100}%"></div></div><span class="val">${fmtDur(x.ms)} <span class="faint">· ${Math.round(x.ms / tot * 100)}%</span></span></div>`).join('')}</div>` : '<div class="muted small">Sem dados no período.</div>'}</div></div>
 
   <div class="panel"><div class="panel-h"><h3>Rentabilidade por projeto</h3><span class="small muted">horas totais do projeto (todas as datas)</span><span class="grow"></span>${colsBtn('profit')}<button class="btn sm" data-act="csv-copy" data-kind="profit">${icon('copy')} Copiar CSV</button></div><div class="panel-b tight">

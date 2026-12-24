@@ -126,7 +126,7 @@ VIEWS.projects = () => {
   const f = S.proj;
   let list = filterProjects(f);
   if (f.rec) list = [...list].sort((a, b) => (projContinuo(a) - projContinuo(b)) || projRecente(b).localeCompare(projRecente(a)));
-  const views = [['table', 'Tabela', 'table'], ['board', 'Quadro', 'board'], ['list', 'Lista', 'list'], ['cal', 'Calendário', 'cal']];
+  const views = [['table', 'Tabela', 'tabela'], ['board', 'Quadro', 'quadro'], ['list', 'Lista', 'lista'], ['cal', 'Calendário', 'cal']];
   let body = '';
   if (!projects().length) body = `<div class="empty">${icon('folder')}<b>Nenhum projeto ainda</b><span>Cadastre um projeto ou importe sua base do Notion.</span><div class="row"><button class="btn primary" data-act="proj-new">${icon('plus')} Novo projeto</button><button class="btn" data-act="go" data-route="import">${icon('upload')} Importar do Notion</button></div></div>`;
   else if (f.situ === 'recentes') body = projectRecentes(list);
@@ -135,7 +135,7 @@ VIEWS.projects = () => {
   else if (f.view === 'list') body = projectList(list);
   else body = projectCalendar(list);
   const html = `<div class="panel">
-    <div class="panel-h"><div class="seg" role="tablist">${views.map(([v, l, i]) => `<button class="${f.view === v ? 'on' : ''}" data-act="proj-view" data-v="${v}" role="tab">${icon(i)}<span>${l}</span></button>`).join('')}</div>
+    <div class="panel-h">${perTx(views, f.view, 'proj-view', 'Ver projetos em')}
     <div class="seg">${SITU_OPTS.map(([v, l]) => `<button class="${f.situ === v ? 'on' : ''}" data-act="flt-set" data-ns="proj" data-k="situ" data-v="${v}" data-tip="${SITU_TIP[v]}">${l}</button>`).join('')}</div>
     <span class="grow"></span>${f.view === 'table' ? colsBtn('projects') : ''}</div>
     ${projSemTipoBannerHTML()}${filterBar(f, 'proj', { situ: true, extra: `<button class="btn sm ${f.rec ? 'on' : ''}" data-act="proj-rec" aria-pressed="${f.rec ? 'true' : 'false'}" data-tip="${f.rec ? 'Voltar à ordem normal' : 'Em cima os projetos com sessão registrada ou alteração mais recente'}">${icon('clock')} Mais recentes</button>` })}

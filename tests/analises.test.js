@@ -18,7 +18,7 @@ const AMOSTRA = {
 };
 function setup() {
   const m = load(['js/store.js', 'js/domain.js', 'js/view-analises.js'], ['db', 'anCorpoHTML', 'anChartSVG', 'anPdfHTML', 'anLista', 'VIEWS', 'AN_TIPOS', 'AN'],
-    { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, toast() {}, render() {}, icon: () => '', isMacApp: () => false, fmtH: (ms) => String(ms), usePctTxt: (p) => p + '%' });
+    { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, toast() {}, render() {}, icon: () => '', perSeg: (l) => l.map(i => `<button ${i.attrs}>${i.nome}</button>`).join(''), isMacApp: () => false, fmtH: (ms) => String(ms), usePctTxt: (p) => p + '%' });
   m.db.data = m.db.empty(); m.db.loaded = true;
   return m;
 }

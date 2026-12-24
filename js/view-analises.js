@@ -445,7 +445,10 @@ if (window.TempoBridge) window.TempoBridge.pdfDone = (ok) => toast(ok ? 'PDF sal
 VIEWS.analises = () => {
   const extra = typeof AX_ABAS !== 'undefined' ? AX_ABAS : [];
   const abaX = extra.find(x => x.id === AN.tipo);
-  const abas = `<div class="an-abas" role="tablist">${AN_TIPOS.map(x => `<button class="btn sm ${x.id === AN.tipo || (!abaX && x.id === anAtual().t.id) ? '' : 'ghost'}" role="tab" aria-selected="${x.id === AN.tipo}" data-act="an-tipo" data-tipo="${x.id}">${x.label}</button>`).join('')}<span class="an-abas-sep"></span>${extra.map(x => `<button class="btn sm ${x.id === AN.tipo ? '' : 'ghost'}" role="tab" aria-selected="${x.id === AN.tipo}" data-act="an-tipo" data-tipo="${x.id}" data-tip="Calculado na hora com os seus dados">${x.label}</button>`).join('')}</div>`;
+  const anAba = (x, on, k, sep) => ({ k, nome: x.label, on, sep, attrs: `data-act="an-tipo" data-tipo="${x.id}"` });
+  const AN_ICONE = { semana: 'semana', mes: 'mes', tri: 'm3', sem: 'm6', ano: 'ano' };
+  const abas = perSeg([...AN_TIPOS.map(x => anAba(x, x.id === AN.tipo || (!abaX && x.id === anAtual().t.id), AN_ICONE[x.id])),
+    ...extra.map((x, i) => anAba(x, x.id === AN.tipo, x.id, i === 0))], 'Tipo de análise', 'per-ts per-tx');
   if (abaX) { clearTimeout(AN.timer); return { title: 'Análises', actions: '', html: `<div class="stack" style="gap:14px">${abas}${abaX.html()}</div>` }; }
   const { t, lista, item } = anAtual();
   const periodo = lista.length ? `<select class="input sm" data-on="an-periodo" aria-label="Período">${lista.map(x => `<option value="${esc(x.key)}" ${item && x.key === item.key ? 'selected' : ''}>${esc(anData(anIni(x.v)))} a ${esc(anData(anFim(x.v)))}</option>`).join('')}</select>` : '';

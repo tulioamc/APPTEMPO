@@ -7,7 +7,7 @@ const USO = { rows: null, carregando: false, periodo: 'semana', aparelho: 'todos
 const USO_ALIAS = { relatorios: 'productivity' };
 const usoAparelho = () => { try { let a = localStorage.getItem('tempo-aparelho'); if (!a) { a = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).slice(0, 12); localStorage.setItem('tempo-aparelho', a); } return a; } catch (e) { return 'sem-storage'; } };
 const usoDisp = () => (typeof isMacApp === 'function' && isMacApp()) ? 'mac' : (/iPhone|iPad|Android|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) ? 'celular' : 'navegador');
-const USO_DISPS = [['todos', 'Todos'], ['mac', 'Mac'], ['celular', 'Celular'], ['navegador', 'Navegador']];
+const USO_DISPS = [['todos', 'Todos', 'tudo'], ['mac', 'Mac', 'mac'], ['celular', 'Celular', 'celular'], ['navegador', 'Navegador', 'navegador']];
 const usoChave = (dia) => 'tempo-uso:' + dia;
 function usoLeLocal(dia) { if (USO.local[dia]) return USO.local[dia]; let o = {}; try { o = JSON.parse(localStorage.getItem(usoChave(dia)) || '{}') || {}; } catch (e) { o = {}; } return (USO.local[dia] = o); }
 function usoSalvaLocal(dia) { try { localStorage.setItem(usoChave(dia), JSON.stringify(USO.local[dia] || {})); } catch (e) { /* sem espaço: só perde o rascunho local */ } }
@@ -67,18 +67,17 @@ function usoListaHTML(rows, limite = 0) {
     return `<div class="uso-lin${r.existe ? '' : ' velha'}" data-tip="${esc(tip)}"><span class="uso-pill" style="${r.existe ? `background:${usoCor(r.id)}` : ''}">${esc(r.nome)}</span><span class="uso-bar"><i style="width:${Math.max(2, r.s / max * 100).toFixed(1)}%${r.existe ? `;background:${usoCor(r.id)}` : ''}"></i></span><span class="uso-t mono">${usoDur(r.s)}</span><span class="uso-n small muted">${r.a}×</span></div>`;
   }).join('')}</div>`;
 }
-const USO_PER = [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano'], ['sempre', 'Sempre']];
+const USO_PER = [['dia', 'Dia', 'dia'], ['semana', 'Semana', 'semana'], ['mes', 'Mês', 'mes'], ['ano', 'Ano', 'ano'], ['sempre', 'Sempre', 'sempre']];
 VIEWS.usoapp = () => {
   if (USO.rows === null) usoCarrega();
   usoEnvia();
   const [de, ate] = usoIntervalo(USO.periodo), rows = usoSoma(de, ate, USO.aparelho);
   const tot = rows.reduce((s, r) => s + r.s, 0), ab = rows.reduce((s, r) => s + r.a, 0);
-  const seg = (lista, cur, act) => `<div class="seg" style="display:flex;gap:6px;flex-wrap:wrap">${lista.map(([k, l]) => `<button class="btn sm ${cur === k ? 'primary' : ''}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
   return {
     title: 'Uso do app',
     actions: '',
     html: `<div class="stack" style="gap:14px">
-      <div class="uso-filtros"><div class="uso-grupo"><span class="uso-rot" data-tip="Quanto tempo olhar para trás">Período</span>${seg(USO_PER, USO.periodo, 'uso-per')}</div><span class="uso-sep" aria-hidden="true"></span><div class="uso-grupo"><span class="uso-rot" data-tip="De qual aparelho contar o uso">Aparelho</span>${seg(USO_DISPS, USO.aparelho, 'uso-disp')}</div></div>
+      <div class="uso-filtros"><div class="uso-grupo"><span class="uso-rot" data-tip="Quanto tempo olhar para trás">Período</span>${perTx(USO_PER, USO.periodo, 'uso-per', 'Período')}</div><span class="uso-sep" aria-hidden="true"></span><div class="uso-grupo"><span class="uso-rot" data-tip="De qual aparelho contar o uso">Aparelho</span>${perTx(USO_DISPS, USO.aparelho, 'uso-disp', 'Aparelho')}</div></div>
       <section class="card stack" style="gap:10px">
         <div class="row small muted" style="gap:14px;flex-wrap:wrap"><span data-tip="Tempo com a tela aberta e a janela à frente">Tempo no app: <b class="mono">${usoDur(tot)}</b></span><span data-tip="Quantas vezes você entrou em alguma tela">Aberturas: <b>${ab}</b></span>${USO.rows === null ? '<span>Carregando…</span>' : ''}</div>
         ${usoListaHTML(rows)}
