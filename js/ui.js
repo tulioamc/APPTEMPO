@@ -94,8 +94,8 @@ const icon = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="non
 /* V3.05.64 (Tulio 24/12): botão do cartão do cronômetro. No computador é um círculo com o ícone, e o nome abre ao passar o mouse;
    no celular aparece o nome. w = largura do nome em px. */
 const tcBtn = (nome, ic, w, attrs, dica, cls = '') => `<button class="btn tc-ic ${cls}" ${attrs} aria-label="${esc(nome)}" data-tip="${esc(typeof focoAtual === 'function' && focoAtual() ? `${nome}\n${dica}` : dica)}" style="--w:${w}px">${icon(ic)}<span class="pl-fn">${esc(nome)}</span></button>`;
-/* As linhas de ícones do cronômetro: até 4 por linha, para o nome aberto sempre caber sem empurrar ninguém para baixo. */
-const tcLinhas = (bs) => { const l = bs.filter(Boolean); const n = 4; let h = ''; for (let i = 0; i < l.length; i += n) h += `<div class="tc-linha">${l.slice(i, i + n).join('')}</div>`; return h; };
+/* Os ícones do cronômetro, centralizados: 5 cabem numa linha com o nome aberto; com 6 (quando há "Terminei uma etapa"), 3 e 3. */
+const tcLinhas = (bs) => { const l = bs.filter(Boolean); const n = l.length > 5 ? 3 : 5; let h = ''; for (let i = 0; i < l.length; i += n) h += `<div class="tc-linha">${l.slice(i, i + n).join('')}</div>`; return h; };
 /* V3.05.57 (Tulio 23/12): períodos com ícone. Folha de calendário com o número de dias (1, 7, 15, 31), Ano = 12 com uma folha atrás,
    Período = seta dos dois lados. O escolhido fica com o nome aberto; com o mouse em outro, o nome dele abre e o do escolhido recolhe
    (um aberto por vez). PER_W = largura do nome em px: a caixa tem largura fixa (--cx) e nada em volta se mexe. */

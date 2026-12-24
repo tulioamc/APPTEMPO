@@ -86,9 +86,9 @@ VIEWS.timesheet = () => {
       <div class="timer-digits" data-tick="${a.id}" data-fmt="big">${bigClock(entryMs(a))}</div>
       <div class="timer-path">${timerPathHTML(sel)}</div>${timerTarefaHTML(sel)}${hjProximaLinha(a)}
       <div class="timer-actions grade">
+        ${a.state === 'running' ? `<button class="btn tc-g" data-act="ts-pause" data-tip="Pausa o cronômetro">${icon('pause')} Pausar</button>` : `<button class="btn primary tc-g" data-act="ts-resume" data-tip="Retoma o cronômetro">${icon('play')} Retomar</button>`}
+        <button class="btn danger tc-g" data-act="ts-stop" data-tip="Encerra a sessão">${icon('stop')} Encerrar</button>
         ${tcLinhas([
-          a.state === 'running' ? tcBtn('Pausar', 'pause', 44, 'data-act="ts-pause"', 'Pausa o cronômetro') : tcBtn('Retomar', 'play', 57, 'data-act="ts-resume"', 'Retoma o cronômetro', 'primary'),
-          tcBtn('Encerrar', 'stop', 56, 'data-act="ts-stop"', 'Encerra a sessão', 'danger'),
           typeof etapaMae === 'function' && etapaMae(a) ? tcBtn('Terminei uma etapa', 'flag', 130, `data-act="etapa-fim" data-id="${a.id}"`, 'Marca o fim de uma etapa: diz qual terminou e qual é a próxima. O tempo desde a última marca fica marcado nessa subtarefa (continua na sessão); o cronômetro segue') : '',
           tcBtn('Trocar de projeto', 'trocar', 114, 'data-act="ts-switch"', 'Encerra e começa em outro projeto'),
           tcBtn('Ajustar tempo', 'scissors', 94, `data-act="corte-sessao" data-id="${a.id}"`, 'Cortar, mover e trocar a tarefa dos trechos da sessão'),
