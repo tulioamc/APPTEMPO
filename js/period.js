@@ -263,7 +263,8 @@ function reportPanelHTML(day) {
   const perDica = p === 'custom' ? `${fmtDate(ymd(a))} a ${fmtDate(ymd(b))}. Clique para trocar` : 'Escolher outro período: 3 meses, 6 meses ou de um dia a outro';
   const perBarra = perSeg([...TS_PERIODS.map(([k, nome]) => ({ k, nome, on: p === k, attrs: `data-tsp="${k}"` })),
     { k: 'custom', nome: (TS_PERIODS_MAIS.find(x => x[0] === p) || [0, 'Período'])[1], on: perOutro, attrs: `data-act="ts-periodo-mais" data-tip="${esc(perDica)}"` }], 'Período do relatório', 'per-ts');
-  const stripHTML = p === 'dia' ? (['tudo', 'projetos', 'tipos'].includes(v) ? dayStrip(es, day) : reportStrip(es, day, v)) : '';
+  const tipos = gtTipos(p, days.length, bucket), tipo = gtAtual(p, tipos), classico = tipo === 'rosca';   // graficos-tempo.js
+  const stripHTML = !classico ? '' : p === 'dia' ? (['tudo', 'projetos', 'tipos'].includes(v) ? dayStrip(es, day) : reportStrip(es, day, v)) : '';
 
   // semana (modo dia): sete botões com o total de cada dia; nos outros períodos, as barras dos dias como antes
   const metaH = Number(db.setting('metaDia', 6)) || 6;
@@ -295,7 +296,7 @@ function reportPanelHTML(day) {
     list = v === 'projetos' ? projItems.filter(i => i.registrado) : { tipos: typeItems, pausas: pauseItems, programas: progItems, arquivos: fileItems }[v] || [];
     cLbl = (TS_VIEWS.find(x => x[0] === v) || [, ''])[1]; cVal = list.reduce((t, i) => t + i.ms, 0);
   }
-  abaHTML = repAbaHTML(list, cLbl, cVal, cSub);
+  abaHTML = classico ? repAbaHTML(list, cLbl, cVal, cSub) : gtCorpoHTML(tipo, { p, v, es, dayList, day, bucket });
   const pausaMs = Math.max(0, bruto - net);
 
   return `<div class="panel report-panel">
@@ -304,7 +305,7 @@ function reportPanelHTML(day) {
       ${p === 'dia' ? diaNavHTML(S.tsDay) : `<span class="seg dia-nav dia-nav-per" data-tip="Período mostrado">${p === 'ano' ? a.getFullYear() : `${diaSemAno(ymd(a))} a ${diaSemAno(ymd(b))}`}</span>`}
     </div>
     <div class="panel-b stack" style="gap:16px">
-      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">${perBarra}</div>
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">${perBarra}${gtSegHTML(tipos, tipo)}</div>
       <div class="rep-hero">
         <div data-tip="Trabalho do período (líquido, sem pausas)"><div class="rep-hl">Trabalho</div><div class="rep-big mono" ${p === 'dia' ? `data-tick-day="${S.tsDay}"` : ''}>${fmtDur(net)}</div></div>
         <div class="rep-sub">
@@ -312,7 +313,7 @@ function reportPanelHTML(day) {
           <div data-tip="${esc(`Pausas ${fmtDur(pausaMs)} · ${bruto > 0 ? Math.round(pausaMs / bruto * 100) : 0}% do bruto\nParado, tela bloqueada, Mac dormindo, WhatsApp e pausas manuais. Pausa nunca é trabalho.`)}"><div class="rep-hl">Pausas</div><b class="mono">${fmtDur(pausaMs)}</b></div>
         </div>
       </div>
-      ${p === 'dia' ? weekHTML : chartHTML()}
+      ${p === 'dia' ? weekHTML : classico ? chartHTML() : ''}
       ${stripHTML}
       <div class="stack" style="gap:12px">${perSeg(TS_VIEWS.map(([k, nome]) => ({ k, nome, on: v === k, attrs: `data-tsv="${k}" data-tip="${esc(TS_VIEW_TIP[k])}"` })), 'O que o gráfico mostra', 'per-ts')}${abaHTML}</div>
     </div>

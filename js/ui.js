@@ -123,6 +123,10 @@ const perIcon = (k) => { const T = (t, x, y, z) => `<text x="${x}" y="${y + z * 
     sempre: '<path d="M12 12c-1.8-2.6-3.3-4-5.2-4a4 4 0 0 0 0 8c1.9 0 3.4-1.4 5.2-4 1.8-2.6 3.3-4 5.2-4a4 4 0 0 1 0 8c-1.9 0-3.4-1.4-5.2-4z"/>',
     ese: '<path d="M12 20v-6M12 14C12 9 5 11 5 4M12 14c0-5 7-3 7-10M2.500 6.500L5 4l2.500 2.500M16.500 6.500L19 4l2.500 2.500"/>',
     horarios: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+    // tipos de gráfico do relatório (graficos-tempo.js)
+    'g-rosca': '<path d="M21 12a1 1 0 0 0 1-1 10 10 0 0 0-9-9 1 1 0 0 0-1 1v8a1 1 0 0 0 1 1z"/><path d="M21.200 15.900A10 10 0 1 1 8 2.800"/>',
+    'g-linhas': '<path d="M3 6h9M8 12h11M5 18h7M16.500 18H21"/>', 'g-colunas': '<path d="M5 20v-7M12 20V4M19 20V9"/>',
+    'g-calendario': [4, 10, 16].flatMap(y => [4, 10, 16].map(x => `<rect x="${x}" y="${y}" width="4" height="4" rx="1.2" fill="currentColor" stroke="none"/>`)).join(''),
     retro: '<path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/>',
     mac: '<rect x="4.500" y="5" width="15" height="10.500" rx="2"/><path d="M2 19h20"/>',
     celular: '<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M11 18.500h2"/>',
