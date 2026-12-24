@@ -897,11 +897,12 @@
     } catch (e) { return null; }
   };
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  let saida = null; /* para onde vão as notas; a música do acerto usa uma saída só dela, para poder parar */
   function tom(m, t, d, tipo, vol) {
     const a = audio(); if (!a) return; const t0 = a.currentTime + .03 + t, o = a.createOscillator(), g = a.createGain();
     o.type = tipo || 'triangle'; o.frequency.value = hz(m);
     g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol || .16, t0 + .012); g.gain.exponentialRampToValueAtTime(.0008, t0 + d);
-    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + d + .05);
+    o.connect(g); g.connect(saida || master); o.start(t0); o.stop(t0 + d + .05);
   }
   /* erro: um "pêeeem" suave e curtinho (onda senoidal, desce um pouco), para não assustar */
   function somErro() {
@@ -1903,7 +1904,7 @@
     pagina(el('h1', '', '☕ Pausa'), el('div', 'q', 'Respire com a bolinha'), el('div', 'respira', '<span></span>'), el('div', 'q menor', 'Cresce: puxe o ar · Diminui: solte o ar'), el('div', 'q menor', ideia), btn('Continuar a tarefa →', depois, 'big pri'));
     falar('Hora da pausa. Respire com a bolinha. ' + ideia);
   }
-  /* elogio (Tulio, 19/12): acerto rápido = fala a resposta + "tadã!" com um somzinho de vitória;
+  /* elogio (Tulio, 19/12): acerto rápido = fala a resposta + música de vitória (sem voz falando "tadã", 24/12);
      o "Muito bem" (variado) fica para quando ele demorou mais de ELOGIO_SEG segundos na questão */
   const ELOGIO_SEG = 30; /* Tulio, 19/12: mediana do Rafa ~14 s; acima de 30 s ~1 em cada 6 acertos */
   /* Tulio, 19/12: o elogio só vem quando ele demora o dobro da média (mediana ~14 s nos acertos de primeira), sempre com o nome dele */
@@ -1923,15 +1924,30 @@
     [[48, 0, 4], [55, 4, 4], [60, 8, 8]].forEach(([m, t, d]) => tom(m, t * b, d * b + .15, 'triangle', .18));
     [88, 91].forEach(m => tom(m, 10.1 * b, .8, 'square', .03));
   }
-  function somTada() { if (cfg.calmo) return; [[67, 0, .09], [72, .09, .09], [76, .18, .09], [79, .27, .34]].forEach(([n, t, d]) => tom(n, t, d, 'square', .05)); }
-  /* acerto: primeiro fala a resposta, depois o tadã ou o parabéns; só então segue */
+  /* música do acerto (Tulio, 24/12): no lugar do "tadã" falado. Três fanfarras próprias de ~2 s que se revezam; devolve a função que para a música */
+  const MUSICAS_ACERTO = [
+    { b: .12, mel: [[67, 0, 1], [67, 1, 1], [67, 2, 1], [72, 3, 2], [76, 5, 1], [74, 6, 1], [76, 7, 1], [79, 8, 6]], baixo: [[48, 0, 3], [52, 3, 3], [55, 6, 2], [48, 8, 6]], fim: [84, 88, 91] },
+    { b: .12, mel: [[72, 0, 1], [76, 1, 1], [79, 2, 2], [77, 4, 1], [81, 5, 1], [79, 6, 2], [83, 8, 1], [84, 9, 6]], baixo: [[48, 0, 4], [53, 4, 2], [55, 6, 3], [48, 9, 6]], fim: [88, 91, 96] },
+    { b: .13, mel: [[79, 0, 1], [76, 1, 1], [79, 2, 1], [84, 3, 2], [81, 5, 1], [83, 6, 1], [84, 7, 6]], baixo: [[48, 0, 3], [53, 3, 2], [55, 5, 2], [48, 7, 6]], fim: [91, 96, 100] }
+  ];
+  function somAcerto() {
+    const a = audio(); if (!a) return () => {};
+    const k = (cfg.musAcerto || 0) % MUSICAS_ACERTO.length, { b, mel, baixo, fim } = MUSICAS_ACERTO[k], g = a.createGain(); cfg.musAcerto = k + 1; salvaCfg();
+    g.connect(master); saida = g;
+    mel.forEach(([m, t, d]) => { tom(m, t * b, d * b + .12, 'square', .045); tom(m, t * b, d * b + .15, 'triangle', .15); });
+    baixo.forEach(([m, t, d]) => tom(m, t * b, d * b + .18, 'triangle', .19));
+    const u = mel[mel.length - 1][1] * b; fim.forEach((m, j) => tom(m, u + .05 + j * .07, .4, 'sine', .04));
+    saida = null;
+    return () => { g.gain.setValueAtTime(1, a.currentTime); g.gain.linearRampToValueAtTime(0, a.currentTime + .15); };
+  }
+  /* acerto: primeiro fala a resposta, depois a música ou o parabéns; só então segue */
   const FRASES_SUPER = ['Parabéns!', 'Mandou bem!', 'Isso aí!', 'Muito bem!', 'Show!', 'Arrasou!']; /* modo Super Rafa: fica como era (Tulio, 19/12) */
   function festa(wrap, numero, depois, demorou, superRafa) {
     const k0 = cfg.festa || 0; cfg.festa = k0 + 1;
-    let frase = 'Tadã!';
+    let frase = '';
     if (superRafa) { frase = FRASES_SUPER[k0 % FRASES_SUPER.length]; demorou = true; }
     else if (demorou) { let j = Math.floor(Math.random() * FRASES.length); if (FRASES[j] === cfg.ultFrase) j = (j + 1) % FRASES.length; frase = FRASES[j]; cfg.ultFrase = frase; }
-    salvaCfg(); if (superRafa) somSuper(); else if (!demorou) somTada();
+    salvaCfg(); if (superRafa) somSuper();
     /* só aparecem figurinhas que ele já ganhou, sempre no modo normal (sem efeito de rara: saía quebrado, pedido do Tulio 14/12); sem nenhuma ainda, sorteia qualquer uma */
     const minhas = posicoes(figs().tem).map(i => ({ i, t: null }));
     const esc2 = minhas.length ? minhas[Math.floor(Math.random() * minhas.length)] : { i: Math.floor(Math.random() * Math.max(1, MASCOTES.total)), t: null };
@@ -1948,15 +1964,17 @@
       salvaCfg();
     } else o = el('div', 'festa', `<div class="cena">${MOEDA.replace('class="moeda"', 'class="estrela moeda-festa"')}<div class="mascote${esc2.t ? ' rara ' + esc2.t : ''}">${comFx(k, esc2.t)}</div><div class="balao">${numero != null ? `<b${[].concat(numero).length > 1 ? ' class="varios"' : ''}>${[].concat(numero).map(x => temLetra(x) ? esc(x) : cor(x)).join(' · ')}</b>` : ''}<span>${frase}</span></div></div>`);
     o.dataset.tip = 'Toque para continuar';
-    let foi = false, t0 = Date.now(), tm;
-    const segue = () => { if (foi) return; foi = true; clearTimeout(tm); depois(); };
+    let foi = false, t0 = Date.now(), tm, paraMusica = null;
+    const segue = () => { if (foi) return; foi = true; clearTimeout(tm); if (paraMusica) paraMusica(); depois(); };
+    const musica = () => { if (!foi && !demorou && !paraMusica) paraMusica = somAcerto(); }; /* só no acerto rápido; o demorado e o Super Rafa têm voz */
     const MIN = 6800; /* a comemoração dura uns 5 s a mais; o botão Próximo fecha antes */
     o.onclick = segue; o.appendChild(btn('Próximo →', e => { if (e && e.stopPropagation) e.stopPropagation(); segue(); }, 'pri proximo-festa', 'Fechar e ir para a próxima')); wrap.appendChild(o);
     if (diverte()) setTimeout(() => { const b = o.querySelector('.balao b, .ra-txt b'); if (b) b.classList.add('brilha'); explosaoDe(b || o.querySelector('.estrela, .ra-rafa')); }, 420);
-    if (cfg.calmo || !window.speechSynthesis) { tm = setTimeout(segue, MIN); return; }
-    const fim = () => { const resto = Math.max(400, MIN - (Date.now() - t0)); clearTimeout(tm); tm = setTimeout(segue, resto); };
-    falar((numero != null ? [].concat(numero).map(x => temLetra(x) ? fala(x) : extenso(x)).join(', ') + (demorou ? '! ' : ', ') : '') + frase, fim);
+    if (cfg.calmo || !window.speechSynthesis) { musica(); tm = setTimeout(segue, MIN); return; }
+    const fim = () => { if (foi) return; musica(); const resto = Math.max(400, MIN - (Date.now() - t0)); clearTimeout(tm); tm = setTimeout(segue, resto); };
     tm = setTimeout(segue, 12000);
+    const voz = [numero != null ? [].concat(numero).map(x => temLetra(x) ? fala(x) : extenso(x)).join(', ') + (demorou ? '!' : '.') : '', frase].filter(Boolean).join(' ');
+    if (voz) falar(voz, fim); else fim();
   }
 
   /* termômetro contínuo (Tulio, 17/12): os acertos seguidos e o 2x passam de uma tarefa para a outra.
