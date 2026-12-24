@@ -306,4 +306,7 @@ function resumoEmbedHTML(es) {
 }
 
 /* Setinha do grupo: abre/fecha a lista (botão dentro do <summary> não abre sozinho). */
-ACTIONS['grp-caret'] = (el) => { const d = el.closest('details'); if (d) d.open = !d.open; };
+ACTIONS['grp-caret'] = (el) => {
+  const d = el.closest('details'); if (!d) return;
+  abreFecha({ bloco: d, giro: [0, 180], aberto: d.open, seta: () => el, troca: () => { d.open = !d.open; } });
+};

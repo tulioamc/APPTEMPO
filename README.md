@@ -18,6 +18,7 @@ js/                     código, carregado na ordem do index.html:
   db-columns.js         colunas de cada tabela (o que não está aqui não é salvo)
   domain.js             regras de negócio, cálculos e dados fictícios
   ui.js · combo.js · table.js   componentes (camadas, dropdown com busca, tabela)
+  abre-fecha.js         animação do chevron e do bloco ao abrir e fechar (Time Sheet)
   morph.js              atualiza a tela mexendo só no que mudou (preserva foco e digitação)
   app.js                navegação, cronômetro, inatividade, lembretes
   notices.js            avisos e to-dos

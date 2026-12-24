@@ -513,7 +513,7 @@ ACTIONS['hj-feita'] = (el) => {
   db.emit(); toast(`“${t.name}” concluída · agora em “${nt.name}”`);
 };
 ACTIONS['hj-reabrir'] = (el) => { const t = db.get('tempo_tasks', el.dataset.tid); const st = statuses('work').find(x => x.category === 'todo'); if (t && st) setTaskStatus(t, st.id); };
-ACTIONS['hj-toggle'] = () => db.setSetting('hjFechado', !db.setting('hjFechado', false));
+ACTIONS['hj-toggle'] = (el) => painelAbreFecha(el, 'hjFechado');
 ACTIONS['hj-cal'] = () => { if (typeof PLANO !== 'undefined') { PLANO.modo = 'dia'; PLANO.dia = null; } go('plano'); };
 ACTIONS['hj-play'] = (el) => {
   const pr = db.get('tempo_projects', el.dataset.pid); if (!pr) return; const c = clientOf(pr); const t = el.dataset.tid ? db.get('tempo_tasks', el.dataset.tid) : null;
@@ -539,7 +539,7 @@ function activeProjectsHTML(cur) {
   }).join('');
   return `<div class="panel${fechado ? ' fechado' : ''}"><div class="panel-h"><button class="btn sm icon ghost" data-act="ap-toggle" aria-expanded="${!fechado}" data-tip="${fechado ? 'Mostrar' : 'Esconder'}">${icon(fechado ? 'chevR' : 'chevD')}</button><h3 data-act="ap-toggle" style="cursor:pointer">Projetos ativos</h3><span class="small muted">${base.length}</span></div>${fechado ? '' : `<div class="panel-b"><div class="ap-grid">${cards}</div></div>`}</div>`;
 }
-ACTIONS['ap-toggle'] = () => db.setSetting('apFechado', !db.setting('apFechado', false));
+ACTIONS['ap-toggle'] = (el) => painelAbreFecha(el, 'apFechado');
 ACTIONS['ap-resumo'] = (el) => openProject(el.dataset.id, 'overview');
 ACTIONS['ap-card'] = (el) => openProject(el.dataset.id, 'tasks');
 ACTIONS['ap-pin'] = (el) => {
