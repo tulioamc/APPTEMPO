@@ -3432,7 +3432,9 @@
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const a = e.target.closest && (e.target.closest('[data-dica],body.adt [data-tip]') || [e.target.closest('[data-tip]')].find(b => b && b.dataset.tip && soIcone(b))); if (!a) { if (!dica.classList.contains('forte')) { clearTimeout(dicaT); dica.classList.remove('on'); } return; } avisa(a, a.dataset.dica || a.dataset.tip, 2500); });
   addEventListener('scroll', () => dica.classList.remove('on'), true);
   addEventListener('pagehide', persist);
-  if (!sb) { usar(null); inicio(); } // sem internet: funciona só no aparelho
+  const pvQ = new URLSearchParams(location.search).get('previa'); /* SÓ NA PRÉVIA: abre direto uma questão, sem login */
+  if (pvQ) { usar(null); const [tid, qi] = pvQ.split(':'); const t = tarefaDe(tid) || (tid === 'dez26' && window.TAREFA_MES); S = { id: uid(), tarefa: t.id, nome: t.nome, grupo: t.grupo || '', sub: t.sub || '', paginas: t.paginas, modo: 'aula', quem: 'rafael', inicio: Date.now(), at: +qi || 0, pg: t.paginas.map(() => ({ a: {}, d: [], s: 0 })), teste: 1, nota: '', notaD: [] }; aula(); }
+  else if (!sb) { usar(null); inicio(); } // sem internet: funciona só no aparelho
   else {
     sb.auth.getSession().then(r => { const u = r.data.session && r.data.session.user; if (u) abre(u); else entrar(); }, () => { usar(null); inicio(); });
     app.innerHTML = '<div class="q menor" style="text-align:center;margin-top:40vh">Carregando...</div>';
