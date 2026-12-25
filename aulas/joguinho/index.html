@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Corrida do Rafa</title>
+<link rel="stylesheet" href="jogo.css">
+</head>
+<body>
+<div id="jogo">
+  <canvas id="tela" aria-label="O Rafa correndo pela rua até o Mercadinho"></canvas>
+
+  <div id="hud" hidden>
+    <div class="linha">
+      <button class="bt ic" id="b-pausa" aria-label="Pausar" data-dica="Pausar"><svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg></button>
+      <div class="caixa trilha" role="img" aria-label="Caminho até o Mercadinho"><i id="feito"></i><img id="cabeca" alt=""><img id="chegada" alt=""></div>
+      <div class="caixa conta"><img class="est" alt=""><b id="n-est">0</b></div>
+    </div>
+    <div class="caixa forca" id="forca"><div class="barras" id="barras"></div><span id="t-forca">DETONA</span></div>
+  </div>
+
+  <div id="aviso" aria-live="polite"></div>
+  <button class="bt azul" id="b-acao" hidden>PULAR</button>
+
+  <section class="painel" id="inicio">
+    <h1><span>CORRIDA</span><span>DO RAFA</span></h1>
+    <p class="fala">Pule os monstros e chegue ao Mercadinho!</p>
+    <div class="modos" id="modos" role="group" aria-label="Velocidade">
+      <button class="bt" data-m="ajuda">Com ajuda</button>
+      <button class="bt" data-m="devagar">Devagar</button>
+      <button class="bt" data-m="rapido">Rápido</button>
+    </div>
+    <p class="expl" id="expl"></p>
+    <button class="bt laranja grande" id="b-jogar">JOGAR</button>
+  </section>
+
+  <section class="painel" id="pausa" hidden>
+    <h2>PAUSA</h2>
+    <button class="bt laranja grande" id="b-continuar">CONTINUAR</button>
+    <button class="bt" id="b-som"></button>
+    <button class="bt" id="b-sair">Voltar ao começo</button>
+  </section>
+
+  <section id="detona" hidden aria-label="Detona Rafa"><div class="raios"></div><div class="letras"><span>DETONA</span><span>RAFA</span></div><canvas id="heroi" width="336" height="360"></canvas></section>
+
+  <section class="painel fim" id="fim" hidden>
+    <h2>VOCÊ CHEGOU!</h2>
+    <div class="placar"><img class="est" alt="estrelas"><b id="f-est">0</b></div>
+    <p class="fala" id="f-mon"></p>
+    <button class="bt laranja grande" id="b-denovo">JOGAR DE NOVO</button>
+    <button class="bt" id="b-comeco">Voltar ao começo</button>
+  </section>
+</div>
+<script src="jogo.js"></script>
+</body>
+</html>
