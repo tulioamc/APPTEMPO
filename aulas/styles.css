@@ -1502,6 +1502,27 @@ body.calmo .lj-ceu{display:none}
 @keyframes fdGira{to{transform:rotate(360deg)}}
 @keyframes fdPula{from{transform:scale(.92)}to{transform:scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.festa-desejo .fd-luz,.festa-desejo .fd-item{animation:none}}
+/* novidade no Mercadinho (Tulio, 25/12): o item novo aparece grande e depois voa para o lugar dele */
+.novidade{position:fixed;inset:0;z-index:135;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;overflow:hidden;cursor:pointer;outline:0;animation:nvEntra .3s ease-out}
+.novidade::before{content:"";position:absolute;inset:0;background:rgba(22,22,22,.72);transition:opacity .6s}
+.novidade>*{position:relative;transition:opacity .3s}
+.novidade .nv-luz{position:absolute;left:50%;top:50%;width:min(720px,130vw);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(circle,rgba(255,210,63,.75) 0,rgba(255,210,63,.25) 45%,transparent 70%)}
+.novidade .nv-tit{font-size:clamp(38px,10vw,64px);font-weight:800;line-height:1.1;color:#FFD23F;text-align:center;text-shadow:0 3px 0 #161616}
+.novidade .nv-itens{display:flex;justify-content:center;gap:14px;z-index:1;max-width:100%}
+.novidade .nv-item{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;width:min(300px,76vw);background:#fff;border:3px solid #161616;border-radius:28px;padding:18px 16px;text-align:center}
+.novidade .nv-item img{height:min(190px,26vh);max-width:100%;object-fit:contain}
+.novidade .nv-item b{font-size:28px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.novidade .n2 .nv-item,.novidade .n3 .nv-item{width:min(230px,42vw);padding:14px 8px}
+@media(max-width:600px){.novidade .n3{flex-wrap:wrap}.novidade .n3 img{height:15vh}.novidade:has(.n3) .nv-robo{height:17vh}}
+@media(max-height:480px){.novidade{gap:8px;padding:10px}.novidade .nv-tit{font-size:36px}.novidade .nv-item{padding:10px 16px}}
+.novidade .n2 b,.novidade .n3 b{font-size:clamp(17px,4.4vw,24px)}
+.novidade .n2 img,.novidade .n3 img{height:min(130px,20vh)}
+.novidade .nv-robo{height:min(210px,24vh);width:auto}
+.novidade:not(.calmo) .nv-itens{animation:nvPula .6s cubic-bezier(.3,1.5,.5,1)}
+.novidade.sai::before,.novidade.sai>:not(.nv-itens),.novidade.calmo.sai .nv-itens{opacity:0}
+.lj-item.chegou{outline:5px solid #6F2DF5;outline-offset:4px}
+@keyframes nvEntra{from{opacity:0}to{opacity:1}}
+@keyframes nvPula{from{transform:scale(.4)}to{transform:none}}
 /* tela da missão: sala de comando (fundo), telão com listras que somem e o robô comandante na frente; cada camada entra separada.
    O telão é desenhado em 400x250 e o app o inclina (matrix3d) para encaixar nos cantos da tela do fundo. */
 button.missao-sem{cursor:pointer;font:inherit;color:inherit}

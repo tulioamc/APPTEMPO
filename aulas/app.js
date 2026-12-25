@@ -1249,7 +1249,7 @@
       return c;
     };
     const vis = itensVisiveis().sort((a, b) => (a.dono === 'base') - (b.dono === 'base') ? ((b.dono === 'base') - (a.dono === 'base')) : (a.criado || 0) - (b.criado || 0));
-    vis.forEach(it => itens.append(itemPremio(it)));
+    vis.forEach(it => { const c = itemPremio(it); c.dataset.item = it.id; itens.append(c); });
     function compraPremio(it, card) {
       if (comprando) return;
       if (!lojaPronta()) return diz(soTeste ? 'Esta conta é só de teste. Aqui não dá para comprar.' : 'Espere um pouquinho, estou contando suas estrelas.');
@@ -1313,12 +1313,49 @@
     if (girou) return; /* só girou a tela: não cumprimenta de novo */
     const s0 = saldo(), livres = MASCOTES.total - temN();
     /* itens novos (Tulio, 19/12): quando um adulto cadastra um item, o robô avisa na próxima visita */
-    const KV = 'aulas.lojaVista' + (user ? '.' + user.id : ''), vista = Number(localStorage.getItem(KV) || 0), novos = vis.filter(it => it.dono !== 'base' && (it.criado || 0) > vista);
-    try { localStorage.setItem(KV, String(Date.now())); } catch (e) {}
+    const novos = novidadesLoja(vis);
     const ph = promoHoje(), itPh = ph && vis.find(x => x.id === ph.id);
     const fPromo = itPh ? `Hoje tem promoção: ${itPh.nome} por ${ph.preco} estrelas, só hoje!` : '';
-    if (novos.length || fPromo) { setTimeout(() => { if (!robo.isConnected) return; const fNovo = novos.length === 1 ? `Hoje temos um item novo: ${novos[0].nome}!` : novos.length ? 'Hoje temos itens novos!' : ''; diz('Olá! ' + [fNovo, fPromo].filter(Boolean).join(' '), null, 'animado'); }, 450); return; }
+    if (novos.length) { pose('animado'); mostraNovidade(novos, () => { if (fPromo && robo.isConnected) diz(fPromo, null, 'animado'); else if (robo.isConnected) pose('feliz'); }); return; }
+    if (fPromo) { setTimeout(() => { if (robo.isConnected) diz('Olá! ' + fPromo, null, 'animado'); }, 450); return; }
     setTimeout(() => { if (!robo.isConnected) return; diz(FALA_ROBO.ola, () => { if (robo.isConnected && lojaPronta() && livres >= 3 && s0 < PRECO3) setTimeout(() => { if (robo.isConnected && vez === 1) diz(FALA_ROBO.preco); }, 400); }); }, 450);
+  }
+  /* novidade no Mercadinho (Tulio, 25/12): ao abrir a loja, o item novo aparece grande com "Tem novidade!" e depois voa para o lugar dele na lista.
+     Guarda os itens já mostrados neste aparelho, por conta (a chave antiga, lojaVista, só tinha a data da última visita). */
+  function novidadesLoja(vis) {
+    const suf = user ? '.' + user.id : '', K = 'aulas.lojaVistos' + suf, meus = vis.filter(it => it.dono !== 'base');
+    let vistos = null; try { vistos = JSON.parse(localStorage.getItem(K)); } catch (e) {}
+    if (!Array.isArray(vistos)) { /* primeira vez: vale a data da última visita ou, em aparelho novo, só o que é da última semana */
+      const desde = Number(localStorage.getItem('aulas.lojaVista' + suf) || 0) || Date.now() - 7 * 864e5;
+      vistos = meus.filter(it => (it.criado || 0) <= desde).map(it => it.id);
+    }
+    const novos = meus.filter(it => !vistos.includes(it.id));
+    if (!sand) try { localStorage.setItem(K, JSON.stringify(vistos.concat(novos.map(it => it.id)))); } catch (e) {}
+    return novos;
+  }
+  function mostraNovidade(novos, depois) {
+    const calmo = cfg.calmo || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), mostra = novos.slice(-3), um = novos.length === 1; /* no máximo 3 na tela, os mais novos */
+    const w = el('div', 'novidade' + (calmo ? ' calmo' : ''), `<div class="nv-luz"></div><div class="nv-tit">Tem novidade!</div><div class="nv-itens n${mostra.length}">${mostra.map(it => `<div class="nv-item" data-item="${esc(it.id)}">${icItem(it) ? `<img src="${esc(icItem(it))}" alt="" draggable="false">` : `<span class="lj-emoji">${esc(it.ic || '🎁')}</span>`}<b>${esc(it.nome)}</b></div>`).join('')}</div><img class="nv-robo" src="${ROBO.animado}" alt="Robô do Mercadinho" draggable="false">`);
+    w.setAttribute('role', 'button'); w.setAttribute('aria-label', 'Tem novidade no Mercadinho: ' + mostra.map(it => it.nome).join(', ') + '. Toque para continuar'); w.tabIndex = 0;
+    document.body.appendChild(w); w.focus({ preventScroll: true });
+    somEspecial('holo'); if (diverte() && !calmo) setTimeout(() => explosaoDe(w.querySelector('.nv-item')), 500);
+    const cartao = id => [...document.querySelectorAll('.lj-item[data-item]')].find(c => c.dataset.item === id);
+    let foi = false;
+    const vai = () => {
+      if (foi) return; foi = true;
+      const c0 = cartao(mostra[0].id); if (c0) c0.scrollIntoView({ block: 'center' }); /* a lista pode estar mais embaixo na tela */
+      w.classList.add('sai');
+      if (!calmo) w.querySelectorAll('.nv-item').forEach(n => {
+        const c = cartao(n.dataset.item), alvo = c && c.querySelector('.lj-esp-l'); if (!alvo) return;
+        const a = n.getBoundingClientRect(), b = alvo.getBoundingClientRect(), k = Math.min(1, b.width / a.width);
+        n.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .85 }, { transform: `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(${k})`, opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'forwards' });
+      });
+      setTimeout(() => { w.remove(); mostra.forEach(it => { const c = cartao(it.id); if (c) { c.classList.add('chegou'); setTimeout(() => c.classList.remove('chegou'), 3000); } }); depois(); }, calmo ? 300 : 900);
+    };
+    w.onclick = vai; w.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); vai(); } };
+    const t0 = Date.now(); /* fica pelo menos uns 4 s, mesmo se a voz acabar antes */
+    falar(`Tem novidade no Mercadinho! ${um ? novos[0].nome + '!' : 'Chegaram itens novos!'}`, () => setTimeout(vai, Math.max(600, 4000 - (Date.now() - t0))));
+    setTimeout(vai, 9000); /* segurança, se a voz não terminar */
   }
   /* tela da missão da semana (Tulio, 19/12): o robô capitão diante do telão; as listras da tela somem e aparece a missão.
      Sem missão (desligada), o telão fica só com as listras e "Ainda não tem missão". */
