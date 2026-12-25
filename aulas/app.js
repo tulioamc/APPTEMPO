@@ -65,7 +65,7 @@
   const comPedaco = (pg, A) => pg.palavra.slice(0, pg.ini) + (A.c || '_') + pg.palavra.slice(pg.ini + pg.ok.length);
   /* M ou N · guiada (Tulio, 25/12): antes da letra, "A sua boca fechou?" (Sim/Não). A resposta não conta erro; vem a dica e ele escolhe M ou N.
      fim = M no fim; pb = M antes de P e B (no P e no B a boca fecha); n = N antes das outras letras (a boca fica aberta). */
-  const guiaPerg = pg => 'A sua boca fechou ' + (pg.guiada === 'fim' ? 'no final?' : 'na letra que falta?');
+  const guiaPerg = pg => pg.guiada === 'fim' ? 'A sua boca fechou no final?' : 'A boca fechou no quadradinho?';
   const guiaDica = (pg, boca) => {
     const k = [].concat(pg.falta)[0], fecha = pg.palavra[k] === 'M', certo = (boca === 'sim') === fecha, dep = pg.palavra[k + 1];
     const l = pg.guiada === 'fim' ? (certo ? ['Isso! No final a boca fecha.'] : ['Fale de novo, bem devagar.', 'No final a boca fecha.'])
