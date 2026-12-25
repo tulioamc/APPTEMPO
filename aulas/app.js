@@ -63,6 +63,18 @@
   const trocada = (pg, A) => A.w == null ? '' : [...pg.palavras[A.w].w].map((ch, k) => k === A.p ? (A.c || ch) : ch).join('');
   /* G ou GU, C ou QU (Tulio, 21/12): a palavra como ficou com o pedaço que ele escolheu (GU, G, QU, C) */
   const comPedaco = (pg, A) => pg.palavra.slice(0, pg.ini) + (A.c || '_') + pg.palavra.slice(pg.ini + pg.ok.length);
+  /* M ou N · guiada (Tulio, 25/12): antes da letra, "A sua boca fechou?" (Sim/Não). A resposta não conta erro; vem a dica e ele escolhe M ou N.
+     fim = M no fim; pb = M antes de P e B (no P e no B a boca fecha); n = N antes das outras letras (a boca fica aberta). */
+  const guiaPerg = pg => pg.guiada === 'fim' ? 'A sua boca fechou no final?' : 'A boca fechou no quadradinho?';
+  const guiaDica = (pg, boca) => {
+    const k = [].concat(pg.falta)[0], fecha = pg.palavra[k] === 'M', certo = (boca === 'sim') === fecha, dep = pg.palavra[k + 1];
+    const l = pg.guiada === 'fim' ? (certo ? ['Isso! No final a boca fecha.'] : ['Fale de novo, bem devagar.', 'No final a boca fecha.'])
+      : pg.guiada === 'pb' ? [(certo ? 'Isso! Depois vem o ' : 'Olhe: depois vem o ') + dep + '.', 'No ' + dep + ' a boca fecha.']
+      : (certo ? ['Isso! A boca ficou aberta.'] : ['Fale de novo, bem devagar.', 'Aqui a boca fica aberta.']);
+    const regra = fecha ? 'Boca fechou, é M.' : 'Boca aberta, é N.';
+    const fala = l.concat(regra).join(' ').replace(/é M\./, 'é eme.').replace(/é N\./, 'é ene.').replace(/\b(o|No) P\b/g, '$1 pê').replace(/\b(o|No) B\b/g, '$1 bê');
+    return { l, regra, fala, certo };
+  };
   const REGRA_GU = { g: 'GE e GI soam JE e JI. Para soar GUE e GUI, vai o U.', q: 'Para soar QUE e QUI, é QU. O Q sempre vem com o U.' };
   /* GU e QU (Tulio, 22/12): se ele tocar na vogal depois do G ou do Q (o E de QEIJO, o I de GITARRA), as opções viram UE e UI, para corrigir por ali também */
   const opsAcha = (pg, A) => { if (!pg.pedacos || A.w == null || A.p == null) return pg.op;
@@ -489,6 +501,19 @@
       if (pg.palavra.length >= 7) plL.style.setProperty('--k', (6.4 / pg.palavra.length).toFixed(3));
       if (multi && ui) plL.querySelectorAll('.vaga').forEach(vg => { vg.onclick = () => { const j = +vg.dataset.j; A.vg = j; delete A['c' + j]; ui.muda(); }; });
       alvoBox.appendChild(plL);
+      /* guiada: primeiro "A sua boca fechou?"; as letras só aparecem depois da resposta, junto com a dica */
+      const esperaBoca = pg.guiada && ui && !A.boca;
+      if (pg.guiada) {
+        const gb = el('div', 'guia');
+        if (!A.boca) {
+          gb.appendChild(el('div', 'q guia-q', esc(guiaPerg(pg))));
+          const ops = el('div', 'row guia-ops');
+          [['sim', '👄', 'Sim', 'Sim, a boca fechou'], ['nao', '😮', 'Não', 'Não, a boca ficou aberta']].forEach(([v, ic, txt, tip]) => { const b = el('button', 'card guia-op', `<span class="guia-ic">${ic}</span><b>${txt}</b>`); b.type = 'button'; b.dataset.tip = tip;
+            if (ui) b.onclick = () => { A.boca = v; falar(guiaDica(pg, v).fala); ui.muda(); }; ops.appendChild(b); });
+          gb.appendChild(ops);
+        } else { const d = guiaDica(pg, A.boca); gb.appendChild(el('div', 'guia-dica', d.l.map(x => `<div>${esc(x)}</div>`).join('') + `<div class="guia-regra">${esc(d.regra)}</div>`)); }
+        alvoBox.appendChild(gb);
+      }
       const r = el('div', 'row letras-op');
       pg.op.forEach(v => { if (!multi) return r.appendChild(card(v, 'c')); const b = el('button', 'card', `<b>${esc(v)}</b>`); if (ui) b.onclick = () => { const j = vagaSel(pg, A); A['c' + j] = v; const prox = fl.findIndex((_, q) => q > j && !A['c' + q]); A.vg = prox >= 0 ? prox : fl.findIndex((_, q) => !A['c' + q]); if (A.vg < 0) A.vg = j; ui.muda(); }; r.appendChild(b); });
       /* apagar (Tulio, 19/12): limpa a lacuna marcada; tocar na lacuna e trocar a letra continua igual */
@@ -497,7 +522,7 @@
           let j = vagaSel(pg, A); if (!A['c' + j]) { for (let q = fl.length - 1; q >= 0; q--) if (A['c' + q]) { j = q; break; } }
           delete A['c' + j]; A.vg = j; ui.muda();
         }; r.appendChild(ap); }
-      alvoBox.appendChild(r);
+      if (!esperaBoca) alvoBox.appendChild(r);
     } else if (pg.tipo === 'pedaco') {
       /* G ou GU, C ou QU (Tulio, 21/12: ele esquece o U). A lacuna vale um pedaço da palavra e tem sempre o mesmo tamanho, para não entregar se é G ou GU.
          Ouvir a palavra é o que decide: GELO soa JE, GUITARRA soa GUI. A regra fica escrita embaixo. */
@@ -1966,7 +1991,7 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
     const seg = iniSemana(), fim = cfg.planoBase && cfg.planoBase >= seg ? cfg.planoBase : seg, ini = fim - 7 * 864e5, ini2 = ini - 7 * 864e5;
     const pts = {};
     sessoesRafa().forEach(s => { const t0 = Number(s.inicio) || 0; if (t0 >= fim) return; const tt = tarefaS(s);
-      s.pg.forEach((p, i) => { const pg = tt.paginas[i]; if (!pg || matDe(pg, s) === 'cal') return; const r = resultado(pg, p, s); if (!['ok', 'no', 'meio'].includes(r)) return;
+      s.pg.forEach((p, i) => { const pg = tt.paginas[i]; if (!pg || matDe(pg, s) === 'cal' || pg.guiada) return; /* M ou N guiada é aula especial: fica fora do plano da semana (Tulio, 25/12) */ const r = resultado(pg, p, s); if (!['ok', 'no', 'meio'].includes(r)) return;
         porPonto0(Object.assign({}, pg, { hab: pontoDe(pg, s) }), p, r).forEach(([h, c]) => { h = HAB_NOVO[h] || h; if (!h) return;
           const x = pts[h] = pts[h] || { w: { ok: 0, q: 0 }, w2: { ok: 0, q: 0 }, tot: { ok: 0, q: 0 } }, add = o => { o.q++; if (c) o.ok++; };
           add(x.tot); if (t0 >= ini) add(x.w); else if (t0 >= ini2) add(x.w2); }); }); });
@@ -2172,7 +2197,7 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
       if (pg.tipo === 'link') return Object.keys(A).length > 0;
       if (pg.tipo === 'paint') return Object.keys(A).some(k => A[k]);
       if (pg.tipo === 'trace') return P.d.length > 0;
-      if (pg.tipo === 'letra') return faltas(pg).every((_, j) => letraEm(pg, P.a, j) != null);
+      if (pg.tipo === 'letra') return (!pg.guiada || !!P.a.boca) && faltas(pg).every((_, j) => letraEm(pg, P.a, j) != null);
       if (pg.tipo === 'pedaco') return P.a.c != null;
       if (pg.tipo === 'escreve') return cheio('r');
       if (pg.tipo === 'separa') return Object.keys(A).some(k => /^g\d/.test(k) && A[k]);
@@ -2525,7 +2550,7 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
     const tent = (p.erros || []).slice().sort((a, b) => (a.t || 0) - (b.t || 0)).map(e => String(e.v || '').toUpperCase()).concat([palavra]);
     const out = [];
     fs.forEach(pos => { const L = palavra[pos], fim = pos === palavra.length - 1;
-      const hp = fim && (L === 'E' || L === 'I') ? 'E ou I no fim' : fim && L === 'M' ? 'M no fim' : (L === 'T' || L === 'D') && palavra[pos - 1] === 'N' ? 'D e T depois do N' : PONTO_LETRA[L] || pg.hab; /* T/D logo depois do N tem ponto próprio (21/12) */
+      const hp = pg.guiada ? pg.hab : fim && (L === 'E' || L === 'I') ? 'E ou I no fim' : fim && L === 'M' ? 'M no fim' : (L === 'T' || L === 'D') && palavra[pos - 1] === 'N' ? 'D e T depois do N' : PONTO_LETRA[L] || pg.hab; /* T/D logo depois do N tem ponto próprio (21/12) */
       for (const w of tent) { const x = w[pos]; if (!x || x === '_' || x === '?') continue; out.push([hp, x === L]); if (x === L) break; } });
     return out.length ? out : [[pg.hab, r === 'ok']];
   }
@@ -2805,7 +2830,7 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
   const FUND_DICA = {
     'T e D': 'palavras com T e D sem trocar uma pela outra (ex.: TOMADA, PEDRA)', 'D e T depois do N': 'T ou D logo depois do N, onde ele mais troca (ex.: PANDA, DENTE, VENTO)',
     'DEZ + unidade (13 a 19)': 'números de 13 a 19 com a palavra partida: DEZ + SETE = 17 (o dez do começo é o 1 da frente)', 'E ou I no fim': 'saber se a palavra termina com E ou com I (ex.: CHAVE, PENTE: o E com som de I)',
-    'C e G': 'palavras com C e G sem trocar uma pela outra', 'M no fim': 'lembrar do M no fim da palavra', 'GU e QU': 'lembrar do U em GUE, GUI, QUE e QUI (ex.: GUITARRA, QUEIJO) e não pôr U em GE e GI (GELO)', 'Achar o erro': 'ver várias palavras e tocar na que está escrita errada',
+    'C e G': 'palavras com C e G sem trocar uma pela outra', 'M no fim': 'lembrar do M no fim da palavra', 'M no fim (guiada)': 'com a ajuda do espelho: a boca fecha no final, então é M (TREM, PUDIM)', 'M antes de P e B (guiada)': 'com a ajuda do espelho: antes de P e B a boca fecha, então é M (BOMBA, LÂMPADA)', 'N antes das outras letras (guiada)': 'com a ajuda do espelho: a boca fica aberta, então é N (DENTE, MUNDO)', 'GU e QU': 'lembrar do U em GUE, GUI, QUE e QUI (ex.: GUITARRA, QUEIJO) e não pôr U em GE e GI (GELO)', 'Achar o erro': 'ver várias palavras e tocar na que está escrita errada',
     'B e P': 'palavras com B e P sem trocar uma pela outra', 'F e V': 'palavras com F e V sem trocar uma pela outra', 'J e X': 'palavras com J e X sem trocar uma pela outra',
     '12, 20 e 21': 'não confundir 12, 20 e 21 (nome e ordem dos algarismos)', '13 a 19 × 30 a 90': 'não confundir 13 com 30, 14 com 40 ... 19 com 90',
     'Tipo de operação': 'ler o problema e escolher se a conta é de mais ou de menos', 'Palavra para número': 'ler o número escrito em palavras e escrever em algarismos (ex.: Dezenove = 19)',
