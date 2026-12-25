@@ -1285,6 +1285,10 @@ body.calmo .lj-ganhou *{animation:none!important}
 .lj-esp-fig img{width:100%;height:100%;object-fit:contain}
 .lj-esp-r{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
 .lj-esp-r .lj-falta{width:100%}
+/* textos compridos quebram dentro do cartão, sem passar da borda (Tulio, 25/12) */
+.lj-ftxt,.lj-item-esp .lj-nome{white-space:normal;overflow-wrap:anywhere;max-width:100%;line-height:1.2}
+/* com o aviso de novidade aberto, a fala do robô some para não aparecer cortada atrás */
+body:has(.novidade:not(.sai)) .lj-balao{visibility:hidden}
 .lj-sub{font-size:15px;font-weight:600;color:var(--fg-2)}
 .lj-etq.esp{background:#7824FF}
 .lj-escolhe{position:fixed;inset:0;z-index:75;background:var(--bg);overflow:auto;padding:24px 16px 40px}
