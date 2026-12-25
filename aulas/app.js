@@ -405,9 +405,12 @@
       box.append(enun(pg, 'q', ui), el('div', 'q menor', 'Primeiro, monte a conta:'));
       const g = el('div', 'monta');
       pg.itens[0].forEach((n, j) => { const l = el('div', 'mlin'), ult = j === pg.itens[0].length - 1;
-        if (ult) { /* caixinha do sinal: ao tocar, abre + − × ÷ para escolher */
+        if (ult) { /* caixinha do sinal: ao tocar, abre os sinais para escolher.
+             Só + e − por enquanto (Tulio, 25/12): o Rafa ainda não aprendeu multiplicação e divisão.
+             Para voltar a mostrar × e ÷, trocar SINAIS_CONTA por SINAIS_TODOS. */
+          const SINAIS_TODOS = ['+', '−', '×', '÷'], SINAIS_CONTA = SINAIS_TODOS.slice(0, 2);
           const sb = el('button', 'sinal-btn' + (A.op ? ' tem' : ''), A.op || '?'); sb.type = 'button'; sb.dataset.tip = 'Escolha a operação'; const menu = el('div', 'sinais'); menu.hidden = true;
-          ['+', '−', '×', '÷'].forEach(x => { const o = el('button', 'sinal-op' + (A.op === x ? ' on' : ''), x); o.type = 'button'; if (ui) o.onclick = ev => { ev.stopPropagation(); A.op = x; ui.muda(); }; menu.appendChild(o); });
+          SINAIS_CONTA.forEach(x => { const o = el('button', 'sinal-op' + (A.op === x ? ' on' : ''), x); o.type = 'button'; if (ui) o.onclick = ev => { ev.stopPropagation(); A.op = x; ui.muda(); }; menu.appendChild(o); });
           if (ui) sb.onclick = ev => { ev.stopPropagation(); menu.hidden = !menu.hidden; };
           const w = el('div', 'sinal-w'); w.append(sb, menu); l.appendChild(w);
         } else l.append(el('div', 'sinal', '')); const b = campo('o' + j); if (A['o' + j]) b.innerHTML = cor(A['o' + j]); if (j === 0) b.classList.add('inicio'); l.appendChild(b); g.appendChild(l); });
