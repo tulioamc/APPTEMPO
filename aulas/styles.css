@@ -990,15 +990,16 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .figura{font-size:150px;line-height:1}
 .pal-ext{white-space:nowrap;font-size:calc(96px * var(--k, 1))}
 .pal-letra{letter-spacing:.06em;white-space:nowrap;font-size:calc(96px * var(--k, 1))}
-.pal-letra .vaga{display:inline-block;min-width:.8em;height:1.05em;vertical-align:bottom;border:4px dashed var(--fg);border-radius:16px;margin:0 .06em;text-align:center}
+.pal-letra .vaga{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;font-size:.74em;min-width:1.08em;height:1.42em;vertical-align:bottom;border:4px dashed var(--fg);border-radius:16px;margin:0 .08em;text-align:center;letter-spacing:0;line-height:1}
+/* a letra dentro do quadradinho fica menor que as outras, com folga até a borda (Tulio, 25/12: no celular ela estourava o quadradinho) */
 .pal-letra .vaga.tem{background:var(--v3-manteiga);border-style:solid}
 .pal-letra .vaga[data-j]{cursor:pointer}
 .pal-letra .vaga.sel{border-style:solid;box-shadow:0 0 0 5px #7824FF}
 /* G ou GU, C ou QU (21/12): a lacuna vale um pedaço; mesmo tamanho para G e GU, para não entregar a resposta */
-.pal-letra .vaga.pedaco{min-width:1.55em}
+.pal-letra .vaga.pedaco{min-width:2.1em;padding:0 .12em}
 .q.menor.regra-gu{font-size:30px;font-weight:700;margin-top:6px;padding:10px 22px;border-radius:20px;background:#F2F2EE;color:#121212;text-align:center;max-width:860px}
 .letras-op{gap:14px;justify-content:center;flex-wrap:wrap}
-.letras-op .card{min-width:130px;min-height:150px;font-size:84px}
+.letras-op .card{min-width:130px;min-height:150px;font-size:72px}
 .esc-topo{display:flex;align-items:center;justify-content:center;gap:40px}
 .ans.pal-ans{min-width:560px;font-size:100px;letter-spacing:.06em}
 .pad.letras{display:flex;flex-direction:column;gap:6px;max-width:900px}
@@ -1045,6 +1046,23 @@ body.calmo .fig.rara.ouro,body.calmo .fig.rara.prata{animation:none!important}
 .hq-zoom img{max-width:100%;max-height:calc(100% - 48px);border-radius:16px;border:3px solid #fff;background:#fff}
 .hq-zoom-dica{color:#fff;font-size:18px;font-weight:600}
 .hq.retrato .hq-img{height:auto;width:480px}
+/* tira de quadrinhos no celular: um quadro e meio visível, arrasta para o lado e encaixa em cada quadro (Tulio, 25/12) */
+.hq-tira-box{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.hq-tira{display:flex;gap:16px;width:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:0 8px;padding:8px;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
+.hq-tira::-webkit-scrollbar{display:none}
+.hq-q{flex:0 0 64%;aspect-ratio:1;background-size:200% 200%;background-repeat:no-repeat;background-color:#fff;border-radius:20px;scroll-snap-align:start;cursor:zoom-in}
+.hq-q:last-child{scroll-snap-align:end}
+.hq-q.foco{box-shadow:0 0 0 6px #6F2DF5}
+.hq-pontos{display:flex;gap:12px}
+.hq-pontos i{width:16px;height:16px;border-radius:50%;border:3px solid var(--fg);background:#fff}
+.hq-pontos i.on{background:var(--fg)}
+.hq-zoom .hq-zoom-q{width:min(100%,calc(100vh - 60px));aspect-ratio:1;background-size:200% 200%;background-repeat:no-repeat;background-color:#fff;border-radius:16px;border:3px solid #fff}
+/* problema em quadrinhos no celular: a tira fica fora do quadro da conta, para o quadrinho e a conta ficarem grandes */
+.hq-tira-box.fora{flex:0 0 auto;gap:6px;padding:0 4px}
+.hq-tira-box.fora .hq-tira{gap:12px;padding:4px 8px}
+.hq-tira-box.fora .hq-q{flex:0 0 auto;width:min(62vw,27vh)}
+.hq-tira-box.fora .hq-pontos i{width:12px;height:12px;border-width:2px}
+@media print{.hq-tira{overflow:visible;flex-wrap:wrap}.hq-q{flex-basis:46%}.hq-pontos{display:none}}
 .hq.retrato .hq-lado .letras-op{max-width:none;flex-wrap:nowrap;gap:10px}
 .hq.retrato .hq-lado .letras-op .card{min-width:96px;min-height:100px}
 
