@@ -229,7 +229,7 @@
      olhando no espelho e responde "A sua boca fechou?"; depois vem a dica (boca fechou = M, boca aberta = N) e ele escolhe.
      Três pontos próprios, para não misturar com o "M no fim" normal: M no fim, M antes de P e B, e N antes das outras letras
      (N no fim quase não existe no dia a dia, então o contraste com o N fica no meio da palavra). */
-  const gd = (hab, onde) => ([palavra, falta, fig]) => ({ t: 'Fale a palavra devagar, olhando no espelho', tipo: 'letra', guiada: onde, hab, palavra, falta, op: ['M', 'N'], fig });
+  const gd = (hab, onde) => ([palavra, falta, fig]) => ({ t: 'Fale devagar e olhe no espelho', tipo: 'letra', guiada: onde, hab, palavra, falta, op: ['M', 'N'], fig });
   const gFim = [['TREM', 3, '🚆'], ['PUDIM', 4, '🍮'], ['CORAGEM', 6, '🦁'], ['JARDIM', 5, '🌷'], ['NUVEM', 4, '☁️'], ['BOMBOM', 5, '🍬'],
     ['VIAGEM', 5, '✈️'], ['CAPIM', 4, '🌾'], ['GARAGEM', 6, '🚗'], ['BATOM', 4, '💄'], ['MARROM', 5, '🟫'], ['FIM', 2, '🏁']].map(gd('M no fim (guiada)', 'fim'));
   const gPB = [['BOMBA', 2, '💣'], ['POMBO', 2, '🕊️'], ['LÂMPADA', 2, '💡'], ['TAMBOR', 2, '🥁'], ['BOMBEIRO', 2, '🧑‍🚒'],

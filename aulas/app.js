@@ -68,9 +68,9 @@
   const guiaPerg = pg => 'A sua boca fechou ' + (pg.guiada === 'fim' ? 'no final?' : 'na letra que falta?');
   const guiaDica = (pg, boca) => {
     const k = [].concat(pg.falta)[0], fecha = pg.palavra[k] === 'M', certo = (boca === 'sim') === fecha, dep = pg.palavra[k + 1];
-    const l = pg.guiada === 'fim' ? (certo ? ['Isso! No final a boca fecha.'] : ['Fale de novo, devagar, e segure o final.', 'No final a boca fecha.'])
+    const l = pg.guiada === 'fim' ? (certo ? ['Isso! No final a boca fecha.'] : ['Fale de novo, bem devagar.', 'No final a boca fecha.'])
       : pg.guiada === 'pb' ? [(certo ? 'Isso! Depois vem o ' : 'Olhe: depois vem o ') + dep + '.', 'No ' + dep + ' a boca fecha.']
-      : (certo ? ['Isso! A boca ficou aberta.'] : ['Fale de novo, devagar.', 'Aqui a boca fica aberta.']);
+      : (certo ? ['Isso! A boca ficou aberta.'] : ['Fale de novo, bem devagar.', 'Aqui a boca fica aberta.']);
     const regra = fecha ? 'Boca fechou, é M.' : 'Boca aberta, é N.';
     const fala = l.concat(regra).join(' ').replace(/é M\./, 'é eme.').replace(/é N\./, 'é ene.').replace(/\b(o|No) P\b/g, '$1 pê').replace(/\b(o|No) B\b/g, '$1 bê');
     return { l, regra, fala, certo };
