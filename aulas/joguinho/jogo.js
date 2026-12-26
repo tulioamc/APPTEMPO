@@ -554,7 +554,7 @@ function pintaVivo(f, t) {
   const fs = SPR[folha('Passo')]; if (VC.width !== fs.w) { VC.width = SPR.monVivo.w = fs.w; }
   if (R.mo.s) {
     const im = IMG[folha('Passo')], [ox, oy] = R.mo.olho[f]; if (!CALMO) animaCara(t); vcx.clearRect(0, 0, fs.w, fs.h); if (!pronta(im)) return; vcx.drawImage(im, f * fs.w, 0, fs.w, fs.h, 0, 0, fs.w, fs.h);
-    R.mo.olhos.forEach(([dx, dy, rx, ry], i) => pintaOlho(i, ox + dx, oy + dy, rx, ry, R.mo.palp, t)); return;
+    R.mo.olhos.forEach(([dx, dy, rx, ry], i) => { const [x, y] = i && R.mo.olho2 ? R.mo.olho2[f] : [ox + dx, oy + dy]; pintaOlho(i, x, y, rx, ry, R.mo.palp, t); }); return;
   }
   const m = SPR.monPasso, c = SPR.monCara, [ox, oy] = OLHO[f]; if (!CALMO) animaCara(t); vcx.clearRect(0, 0, m.w, m.h); if (!pronta(IMG.monPasso)) return; vcx.drawImage(IMG.monPasso, f * m.w, 0, m.w, m.h, 0, 0, m.w, m.h);
   if (!pronta(IMG.monCara)) return; vcx.drawImage(IMG.monCara, cara.boca * c.w, 0, c.w, c.h, Math.round(ox) - 60, Math.round(oy) - 50, c.w, c.h);

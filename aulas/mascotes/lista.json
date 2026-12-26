@@ -1245,6 +1245,174 @@
   ]
  },
  {
+  "img": "monstro-pombao.webp",
+  "nome": "Pombão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.83
+  ]
+ },
+ {
+  "img": "monstro-dentao.webp",
+  "nome": "Dentão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   163,
+   90,
+   22,
+   0.923
+  ]
+ },
+ {
+  "img": "monstro-topetao.webp",
+  "nome": "Topetão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.735
+  ]
+ },
+ {
+  "img": "monstro-luvao.webp",
+  "nome": "Luvão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   138,
+   90,
+   47,
+   1.083
+  ]
+ },
+ {
+  "img": "monstro-chifrao.webp",
+  "nome": "Chifrão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   134,
+   90,
+   51,
+   1.12
+  ]
+ },
+ {
+  "img": "monstro-dragao.webp",
+  "nome": "Dragão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   144,
+   90,
+   41,
+   1.043
+  ]
+ },
+ {
+  "img": "monstro-manchao.webp",
+  "nome": "Manchão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   142,
+   90,
+   43,
+   1.056
+  ]
+ },
+ {
+  "img": "monstro-aranhao.webp",
+  "nome": "Aranhão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   129,
+   90,
+   56,
+   1.164
+  ]
+ },
+ {
+  "img": "monstro-garrao.webp",
+  "nome": "Garrão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   146,
+   90,
+   39,
+   1.031
+  ]
+ },
+ {
+  "img": "monstro-cabelao.webp",
+  "nome": "Cabelão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   156,
+   90,
+   29,
+   0.963
+  ]
+ },
+ {
+  "img": "monstro-besourao.webp",
+  "nome": "Besourão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   157,
+   90,
+   28,
+   0.954
+  ]
+ },
+ {
+  "img": "monstro-olhao.webp",
+  "nome": "Olhão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   117,
+   90,
+   72,
+   1.281
+  ]
+ },
+ {
   "img": "corre-campeao.webp",
   "nome": "Rafa campeão",
   "tema": "Corre do Monstro",
