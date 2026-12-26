@@ -1350,10 +1350,10 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   140,
+   120,
    90,
-   45,
-   1.071
+   69,
+   1.25
   ]
  },
  {
@@ -1410,6 +1410,20 @@
    90,
    72,
    1.281
+  ]
+ },
+ {
+  "img": "monstro-botinao.webp",
+  "nome": "Botinão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   140,
+   90,
+   45,
+   1.071
   ]
  },
  {

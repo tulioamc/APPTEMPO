@@ -702,6 +702,8 @@
     for (let i = 0; i < MASCOTES.total; i++) { if (doJogo(i) || MASCOTES.caixa(i) || rr.some(r => r.id === MASCOTES.id(i) && r.t === t)) continue; (tem.includes(MASCOTES.id(i)) ? suas : novas).push(i); }
     const l = novas.length ? novas : suas; if (!l.length) return null; return { k: l[hashN(n + 7) % l.length], rara: t, mundo: w, nova: novas.length > 0, tit: 'Você venceu um mundo novo!' };
   }
+  /* internet lenta: a lista de figurinhas chegou depois da tela inicial; desenha de novo para o álbum e o prêmio do jogo aparecerem */
+  addEventListener('figurinhas', () => { if (emInicio && !document.querySelector('.pacote,.jogo-tela')) inicio(); });
   function premiosJogo(depois) { const p = proximoPremioJogo(); if (!p) return depois(); pacote(p.k, () => premiosJogo(depois), p); }
   function guardaJogo(modo, inicio, d, melhor) { /* d.n = estrelas da corrida; d.log = questões respondidas */
     const log = (Array.isArray(d.log) ? d.log : []).filter(l => l && l.q && (l.ok || l.wrong.length)); if (!log.length) return melhor;
@@ -1521,7 +1523,7 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
   const figHTML = (i, extra, rara) => {
     const [h, x, y, ar, pt, pl, pr] = MASCOTES.pos(i) || [220, 90, 0, .8], tm = TEMAS_FIG[MASCOTES.tema(i)] || TEMAS_FIG['Toy Story'];
     const st = `--h:${h};--x:${x};--y:${y};--ar:${ar}` + (pt != null ? `;--pt:${pt}` : '') + (pl != null ? `;--pl:${pl}` : '') + (pr != null ? `;--pr:${pr}` : '');
-    return `<div class="fig fn${extra ? ' ' + extra : ''}${rara ? ' rara ' + rara : ''}" data-i="${i}"><div class="fg t-${tm[0]}" style="${st}"><div class="fg-card"></div><div class="fg-painel"></div>${MASCOTES.cena(i) ? `<div class="fg-fundo cena" role="img" aria-label="${esc(MASCOTES.nome(i))}" style="background-image:url('${MASCOTES.src(i)}')"></div>` : `<div class="fg-fundo"></div>${rara ? `<div class="fg-foil ${rara}"></div>` : ''}<div class="fg-pers"><div class="fg-p">${comFx(i, rara, true)}</div></div>`}<img class="fg-logo" src="figurinhas/logos/${tm[1]}.webp" alt=""><span class="fg-num"><span class="fg-n">${i + 1}</span></span><span class="fg-nome" style="--nf:${Math.max(6.5, Math.min(10, 140 / MASCOTES.nome(i).length))}">${esc(MASCOTES.nome(i))}</span></div></div>`;
+    return `<div class="fig fn${extra ? ' ' + extra : ''}${rara ? ' rara ' + rara : ''}" data-i="${i}"><div class="fg t-${tm[0]}" style="${st}"><div class="fg-card"></div><div class="fg-painel"></div>${MASCOTES.cena(i) ? `<div class="fg-fundo cena" role="img" aria-label="${esc(MASCOTES.nome(i))}" style="background-image:url('${MASCOTES.src(i)}')"></div>` : `<div class="fg-fundo"></div>${rara ? `<div class="fg-foil ${rara}"></div>` : ''}<div class="fg-pers"><div class="fg-p">${comFx(i, rara, true)}</div></div>`}<img class="fg-logo" src="figurinhas/logos/${tm[1]}.webp" alt=""><span class="fg-num${i >= 99 ? ' tres' : ''}"><span class="fg-n">${i + 1}</span></span><span class="fg-nome" style="--nf:${Math.max(6.5, Math.min(10, 140 / MASCOTES.nome(i).length))}">${esc(MASCOTES.nome(i))}</span></div></div>`;
   };
 
   /* costas da figurinha: ninguém sabe quem é até virar */
