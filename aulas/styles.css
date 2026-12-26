@@ -1611,6 +1611,9 @@ button.missao-sem{cursor:pointer;font:inherit;color:inherit}
 .mus-item:focus-visible{outline:4px solid #6F2DF5;outline-offset:4px}
 .mus-emoji{font-size:60px;line-height:1;flex:none}
 .mus-emoji.grande{font-size:120px}
+.mus-emoji.capa{line-height:0}
+.mus-emoji.capa img{width:84px;height:84px;object-fit:cover;border:3px solid #161616;border-radius:16px;box-sizing:border-box}
+.mus-emoji.grande.capa img{width:200px;height:200px;border-radius:20px}
 .btn.mus-abre{text-decoration:none}
 .segura-adulto{position:relative;overflow:hidden;display:block;width:100%;margin:0 auto 14px;height:76px;border:3px solid #161616;border-radius:999px;background:#6F2DF5;font:inherit;font-size:22px;font-weight:800;color:#fff;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .segura-adulto .sa-fill{position:absolute;inset:0;width:0;background:#3E148F;transition:width .15s linear}

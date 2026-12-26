@@ -848,10 +848,13 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
   const ehMusica = p => (p.item || p.id) === 'musica' && musicas().length > 0;
   function telaMusica(p, voltar, semFala) {
     const link = (m, cls, html) => { const a = el('a', cls, html); a.href = m.link; a.target = '_blank'; a.rel = 'noopener'; a.draggable = false; return a; };
-    const cara = m => `<span class="mus-emoji" aria-hidden="true">${esc(m.emoji || '🎵')}</span><b>${esc(m.nome)}</b>`;
+    const figura = (m, cls) => `<span class="mus-emoji${cls || ''}" aria-hidden="true">${esc(m.emoji || '🎵')}</span>`;
+    /* a capa do disco vem do Spotify e só troca o emoji depois de carregar; se falhar, fica o emoji */
+    const poeCapa = (m, onde) => { if (!/^https:\/\//.test(m.capa || '')) return; const im = new Image(); im.alt = ''; im.draggable = false; im.referrerPolicy = 'no-referrer'; im.onload = () => { const s = onde.querySelector('.mus-emoji'); if (s) { s.classList.add('capa'); s.replaceChildren(im); } }; im.src = m.capa; };
+    const cara = m => `${figura(m)}<b>${esc(m.nome)}</b>`;
     const lista = el('div', 'mus-lista');
     musicas().forEach(m => {
-      const a = link(m, 'mus-item', cara(m)); a.dataset.tip = 'Abrir esta música no Spotify';
+      const a = link(m, 'mus-item', cara(m)); a.dataset.tip = 'Abrir esta música no Spotify'; poeCapa(m, a);
       a.addEventListener('click', e => {
         if (usadoEm(p)) return e.preventDefault(); /* toque repetido: vale só a primeira música */
         const f = figs(); f.usados = (f.usados || []).concat({ id: p.id, em: Date.now(), por: nomeUser(), musica: m.nome }); salvaAlb();
@@ -860,7 +863,7 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
       lista.appendChild(a);
     });
     function escolhida(m) {
-      const c = el('div', 'usar-item', `<span class="mus-emoji grande" aria-hidden="true">${esc(m.emoji || '🎵')}</span><b class="ui-nome">${esc(m.nome)}</b><div class="ui-txt">Aproveite sua música!</div>`);
+      const c = el('div', 'usar-item', `${figura(m, ' grande')}<b class="ui-nome">${esc(m.nome)}</b><div class="ui-txt">Aproveite sua música!</div>`); poeCapa(m, c);
       const abre = link(m, 'btn big pri mus-abre', 'Abrir de novo'); abre.dataset.tip = 'Se a música não abriu, toque aqui. Não gasta estrelas';
       pagina(topoVolta(voltar), c, abre, btn('← Voltar', voltar, 'big'));
       poeSaldo();
