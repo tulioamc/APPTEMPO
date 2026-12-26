@@ -145,4 +145,4 @@ ACTIONS['ax-reajustar'] = async (el) => {
 };
 
 /* Abas extras das Análises (calculadas na hora, não dependem das análises agendadas) */
-const AX_ABAS = [{ id: 'ese', label: 'E se…', html: axEseHTML }, { id: 'horarios', label: 'Seus horários', html: axHorariosHTML }, { id: 'retro', label: 'Retrospectiva', html: axRetroHTML }];
+const AX_ABAS = [{ id: 'ese', label: 'E se…', html: axEseHTML }, { id: 'horarios', label: 'Seus horários', html: axHorariosHTML }, { id: 'espera', label: 'Espera do cliente', html: () => esperaHTML() }, { id: 'retro', label: 'Retrospectiva', html: axRetroHTML }];

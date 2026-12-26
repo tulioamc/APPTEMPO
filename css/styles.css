@@ -7029,3 +7029,17 @@ button.gt-dia { cursor: pointer; }
   .gt-eixo > .alt { display: none; }
   .gt-dia { grid-template-columns: 44px minmax(0, 1fr) 36px; gap: 6px; }
 }
+
+/* V3.05.70 — Análises › Espera do cliente */
+.ec-lista { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; column-gap: 16px; row-gap: 10px; align-items: center; }
+.ec-l { display: contents; }
+.ec-nome { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ec-nome:hover { text-decoration: underline; }
+.ec-bars .val { min-width: 150px; text-align: right; }
+.ec-dias { text-align: right; white-space: nowrap; } .ec-dias.passou { color: var(--danger); font-weight: 600; }
+@media (max-width: 700px) {
+  .ec-lista { display: block; }
+  .ec-l { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 10px 0; }
+  .ec-l + .ec-l { border-top: 1px solid var(--line); }
+  .ec-cob:empty { display: none; } .ec-dias { grid-column: 1; text-align: left; } .ec-cob { grid-column: 1; } .ec-l > .btn { grid-column: 2; justify-self: end; }
+}
