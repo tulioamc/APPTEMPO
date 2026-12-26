@@ -53,7 +53,7 @@
   let lista = SVG;
   fetch('mascotes/lista.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(l => {
     /* cada item: "nome.png" ou { img: "x.webp", nome: "Sonic", caixa: true } (caixa = imagem sem transparência, vai num quadro de cantos redondos) */
-    if (Array.isArray(l) && l.length) { lista = l.map(f => { const o = typeof f === 'string' ? { img: f } : f; return { nome: o.nome || String(o.img).replace(/\.[a-z]+$/i, '').replace(/[-_]/g, ' '), img: 'mascotes/' + o.img, caixa: !!o.caixa, anim: !!o.anim, fd: o.fd || 70, est: o.anim ? 'mascotes/est/' + String(o.img).replace(/\.[a-z]+$/i, '') + '.webp' : '', tema: o.tema || '', id: String(o.img).replace(/\.[a-z]+$/i, ''), pos: o.pos || null, cena: !!o.cena, jogo: !!o.jogo }; }); dispatchEvent(new Event('figurinhas')); new Image().src = lista[0].img; }
+    if (Array.isArray(l) && l.length) { lista = l.map(f => { const o = typeof f === 'string' ? { img: f } : f; return { nome: o.nome || String(o.img).replace(/\.[a-z]+$/i, '').replace(/[-_]/g, ' '), img: 'mascotes/' + o.img, caixa: !!o.caixa, anim: !!o.anim, fd: o.fd || 70, est: o.anim ? 'mascotes/est/' + String(o.img).replace(/\.[a-z]+$/i, '') + '.webp' : '', tema: o.tema || '', id: String(o.img).replace(/\.[a-z]+$/i, ''), pos: o.pos || null, cena: !!o.cena, jogo: !!o.jogo, fundo: /^[\w-]+$/.test(o.fundo || '') ? o.fundo : '' }; }); dispatchEvent(new Event('figurinhas')); new Image().src = lista[0].img; }
   }).catch(() => {});
   window.MASCOTES = {
     get total() { return lista.length; },
@@ -73,6 +73,8 @@
     pos(i) { return (lista[i] || {}).pos || null; },
     /* jogo = só se ganha no Corre do Monstro: não sai em pacotinho nem vira rara sorteada */
     jogo(i) { return !!(lista[i] || {}).jogo; },
+    /* fundo = nome do arquivo em figurinhas/fundos/ quando a figurinha não usa o fundo do tema (Corre do Monstro: um mundo do jogo em cada uma) */
+    fundo(i) { return (lista[i] || {}).fundo || ''; },
     /* cena = o recorte não ficou bom: a imagem original entra inteira no lugar do fundo do tema */
     cena(i) { return !!(lista[i] || {}).cena; },
     rec(i, parada) { const m = lista[i] || {}; return m.id ? 'mascotes/recorte/' + (parada && m.anim ? 'est/' : '') + m.id + '.webp' : ''; },

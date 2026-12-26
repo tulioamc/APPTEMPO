@@ -1182,11 +1182,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   171,
+   194,
    90,
-   10,
+   -16,
    0.877
-  ]
+  ],
+  "fundo": "corre-rua"
  },
  {
   "img": "monstro-narigao.webp",
@@ -1196,11 +1197,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   132,
+   161,
    90,
-   49,
+   17,
    1.133
-  ]
+  ],
+  "fundo": "corre-sel"
  },
  {
   "img": "monstro-azulao.webp",
@@ -1210,11 +1212,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   157,
+   190,
    90,
-   24,
+   -12,
    0.957
-  ]
+  ],
+  "fundo": "corre-esp"
  },
  {
   "img": "monstro-bracao.webp",
@@ -1224,11 +1227,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   165,
+   194,
    90,
-   16,
+   -16,
    0.91
-  ]
+  ],
+  "fundo": "corre-rua"
  },
  {
   "img": "monstro-bocao.webp",
@@ -1238,11 +1242,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   164,
+   194,
    90,
-   17,
+   -16,
    0.914
-  ]
+  ],
+  "fundo": "corre-esp"
  },
  {
   "img": "monstro-pombao.webp",
@@ -1252,11 +1257,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   172,
+   194,
    90,
-   13,
+   -16,
    0.83
-  ]
+  ],
+  "fundo": "corre-campo"
  },
  {
   "img": "monstro-dentao.webp",
@@ -1266,11 +1272,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   163,
+   194,
    90,
-   22,
+   -16,
    0.923
-  ]
+  ],
+  "fundo": "corre-med"
  },
  {
   "img": "monstro-topetao.webp",
@@ -1280,11 +1287,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   172,
+   194,
    90,
-   13,
+   -16,
    0.735
-  ]
+  ],
+  "fundo": "corre-rua"
  },
  {
   "img": "monstro-luvao.webp",
@@ -1294,11 +1302,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   138,
+   168,
    90,
-   47,
+   10,
    1.083
-  ]
+  ],
+  "fundo": "corre-sel"
  },
  {
   "img": "monstro-chifrao.webp",
@@ -1308,11 +1317,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   134,
+   162,
    90,
-   51,
+   16,
    1.12
-  ]
+  ],
+  "fundo": "corre-campo"
  },
  {
   "img": "monstro-dragao.webp",
@@ -1322,11 +1332,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   144,
+   174,
    90,
-   41,
+   4,
    1.043
-  ]
+  ],
+  "fundo": "corre-esp"
  },
  {
   "img": "monstro-manchao.webp",
@@ -1336,11 +1347,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   142,
+   172,
    90,
-   43,
+   6,
    1.056
-  ]
+  ],
+  "fundo": "corre-med"
  },
  {
   "img": "monstro-aranhao.webp",
@@ -1350,11 +1362,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   120,
+   146,
    90,
-   69,
+   32,
    1.25
-  ]
+  ],
+  "fundo": "corre-campo"
  },
  {
   "img": "monstro-garrao.webp",
@@ -1364,11 +1377,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   157,
+   191,
    90,
-   28,
+   -13,
    0.954
-  ]
+  ],
+  "fundo": "corre-sel"
  },
  {
   "img": "monstro-cabelao.webp",
@@ -1378,11 +1392,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   156,
+   189,
    90,
-   29,
+   -11,
    0.963
-  ]
+  ],
+  "fundo": "corre-med"
  },
  {
   "img": "monstro-besourao.webp",
@@ -1392,11 +1407,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   157,
+   191,
    90,
-   28,
+   -13,
    0.954
-  ]
+  ],
+  "fundo": "corre-rua"
  },
  {
   "img": "monstro-olhao.webp",
@@ -1406,11 +1422,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   117,
+   142,
    90,
-   72,
+   36,
    1.281
-  ]
+  ],
+  "fundo": "corre-esp"
  },
  {
   "img": "monstro-botinao.webp",
@@ -1420,11 +1437,12 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   140,
+   170,
    90,
-   45,
+   8,
    1.071
-  ]
+  ],
+  "fundo": "corre-campo"
  },
  {
   "img": "corre-campeao.webp",
@@ -1432,10 +1450,11 @@
   "tema": "Corre do Monstro",
   "jogo": true,
   "pos": [
-   149,
+   160,
    90,
-   25,
+   14,
    1.116
-  ]
+  ],
+  "fundo": "corre-rua"
  }
 ]
