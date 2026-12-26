@@ -100,6 +100,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .spr{display:inline-block;background-repeat:no-repeat;flex:none}
 .opcoes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .opcoes.duas{grid-template-columns:1fr 1fr}
+.opcoes.duas .bt:last-child:nth-child(odd){grid-column:1/-1}
 .opcoes.duas .bt{font-size:15px;padding:4px 6px}
 .mundos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .mundos button{border:4px solid var(--preto);background:var(--creme);box-shadow:0 5px 0 var(--preto);color:var(--preto);font-size:14px;line-height:1.1;display:flex;flex-direction:column}

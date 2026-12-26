@@ -675,9 +675,11 @@
   }
   /* ---------- Corre do Monstro (Tulio, 26/12): sempre no fim da Tarefa do mês, ou separado na tela inicial uma vez por dia ----------
      O jogo (joguinho/) abre por cima do app e avisa cada corrida terminada. Uma vez = até vencer, no máximo 3 corridas; valem as estrelas da melhor.
+     Estrelas (Tulio, 26/12): até a primeira vitória do dia vale tudo; depois dela, só 1 por acerto nas pontes (o jogo abre com pontes=1).
      Cada corrida vira um registro comum em aulas_sessoes (s.jogo = 'dia' | 'mes'): as contas e as letras entram nos relatórios, no plano da semana
      e na nota das tarefas (pg.vai = tarefa do assunto), como o Tulio pediu. Não conta como dia de tarefinha. */
   const jogouHoje = () => { const h = diaDe(Date.now()); return sessoes.concat(outros).some(s => s && s.jogo === 'dia' && !s.apagada && diaDe(s.inicio) === h); };
+  const venceuHoje = () => { const h = diaDe(Date.now()); return sessoes.concat(outros).some(s => s && s.jogo && s.venceu && !s.apagada && diaDe(s.inicio) === h); };
   /* questão do jogo no formato das questões do app (os mesmos nomes do banco, para cair no mesmo tipo do relatório) */
   function pgJogo(q) {
     if (q.kind === 'pt') { const td = q.opts.includes('T'); return { t: 'Complete com a letra que falta', tipo: 'letra', palavra: q.word.replace('_', q.res), falta: q.word.indexOf('_'), op: [...q.opts], fig: q.emoji, vai: td ? 'ptd' : 'pbp', ...(td ? {} : { hab: 'B e P' }) }; }
@@ -690,13 +692,13 @@
     const pg = log.map((l, i) => { const p = paginas[i], num = p.tipo === 'sum', x = { a: !l.ok ? {} : num ? { s0: String(l.q.res) } : { c: l.q.res }, d: [], s: Math.round(l.time || 0) }; if (l.ok) x.ok = 1; x.feito = 1;
       if (l.wrong.length) x.erros = l.wrong.map(v => ({ e: num ? l.q.res : p.palavra, v: num ? String(v) : l.q.word.replace('_', v), t: Date.now() })); return x; });
     /* a estrela de cada acerto já conta sozinha no registro: extras acerta a diferença para o total que ele viu no jogo (só o que passou da melhor corrida anterior) */
-    const s = { id: uid(), tarefa: 'corre', nome: 'Corre do Monstro', grupo: '', sub: '', jogo: modo, paginas, pg, modo: 'aula', quem: 'rafael', inicio, at: log.length, fim: Date.now(), extras: Math.max(0, n - melhor) - pg.filter(p => p.ok).length, nota: '', notaD: [] };
+    const s = { id: uid(), tarefa: 'corre', nome: 'Corre do Monstro', grupo: '', sub: '', jogo: modo, venceu: d.venceu ? 1 : undefined, paginas, pg, modo: 'aula', quem: 'rafael', inicio, at: log.length, fim: Date.now(), extras: Math.max(0, n - melhor) - pg.filter(p => p.ok).length, nota: '', notaD: [] };
     sessoes.push(s); salvar(s); return Math.max(melhor, n);
   }
   function abreJogo(modo, depois) { /* modo: 'dia' | 'mes' | 'teste' (teste do adulto: não conta nada) */
     if (soTeste) modo = 'teste'; try { speechSynthesis.cancel(); } catch (e) {}
     const w = el('div', 'jogo-tela'), f = el('iframe'); let jogou = false, melhor = 0, t0 = Date.now();
-    f.src = 'joguinho/index.html?app=1'; f.title = 'Corre do Monstro'; f.allow = 'autoplay'; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} };
+    f.src = 'joguinho/index.html?app=1' + (venceuHoje() ? '&pontes=1' : ''); f.title = 'Corre do Monstro'; f.allow = 'autoplay'; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} };
     const ouve = e => {
       if (e.source !== f.contentWindow || e.origin !== location.origin || !e.data) return;
 if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = guardaJogo(modo, t0, e.data, melhor); t0 = Date.now(); }

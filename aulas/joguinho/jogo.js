@@ -29,8 +29,10 @@ const WORLDS = [
   { k: 'campo', nome: 'Campo', curto: 'Campo', camadas: 4, chao: 'chao', tw: 50, plat: 'plataforma', obst: ['obstPedra', 'obstToco'], borda: 'borda', pass: 'arvore', agua: true, terra: '#6b4022', ceu: '#8fd0ff' }
 ];
 
+const PONTES = /[?&]pontes=1/.test(location.search); /* o app avisa que ele já venceu o monstro hoje */
+
 /* ---------- preferências ---------- */
-const S = { voice: true, pt: true, fireAt: 5, mundo: 0 };
+const S = { voice: true, mus: true, pt: true, fireAt: 5, mundo: 0 };
 try { Object.assign(S, JSON.parse(localStorage.getItem('aulinhas_corre') || '{}')); } catch (e) {}
 if (!WORLDS[S.mundo]) S.mundo = 0;
 if (![5, 10, 20].includes(S.fireAt)) S.fireAt = 5;
@@ -218,7 +220,7 @@ function confirma() {
   const r = R; R.travado = true; setTimeout(() => { r.travado = false; if (R === r && R.phase === 'question') { R.input = ''; alvo.classList.remove('bad'); showInput(); } }, 550);
 }
 function right() {
-  const dt = (performance.now() - R.qStart) / 1000, bag = R.bag;
+  const dt = (performance.now() - R.qStart) / 1000, bag = PONTES ? 1 : R.bag;
   R.log.push({ q: R.q, txt: R.q.txt, res: R.q.res, kind: R.q.kind, ok: true, time: dt, wrong: R.qWrong.slice() });
   if (R.qWrong.length && R.q.kind === 'num') R.missQueue.push({ q: R.q, due: R.gi + 2 });
   R.streak++; R.atLevel++; R.passed++; if (R.streak >= 2) R.T = Math.max(T_MIN, R.T - 1.2);
@@ -310,7 +312,7 @@ function step(dt) {
   } else if (R.phase === 'caught') { if (R.t > 2.8) return endRound(); }
   else if (R.phase === 'win') {
     m.burn += dt;
-    if (R.t > 1.4 && !R.won5) { R.won5 = true; R.saved += 5; updHud(); for (let i = 0; i < 5; i++) setTimeout(() => fly(m.x, GY - 90, 'sSaved'), i * 110); flutua(m.x, GY - 110, '+5', 2); }
+    if (R.t > 1.4 && !R.won5 && !PONTES) { R.won5 = true; R.saved += 5; updHud(); for (let i = 0; i < 5; i++) setTimeout(() => fly(m.x, GY - 90, 'sSaved'), i * 110); flutua(m.x, GY - 110, '+5', 2); }
     if (R.t > 2.8) { R.why = 'venceu'; return endRound(); }
   }
   for (const it of R.items) {
@@ -413,7 +415,7 @@ function fuga(dt) {
     for (const p of R.poops) if (p.alive && Math.abs(s.x - p.x) < 18 && s.y > GY - 30) { p.alive = false; s.life = 0; R.parts.push({ x: p.x, y: GY - 10, vx: 0, vy: -120, life: .5, smoke: true }); }
     if (R.phase !== 'walk' || s.life <= 0 || Math.abs(s.x - m.x) >= 62) continue;
     s.life = 0; if (m.hurt > 0) continue;
-    m.hurt = 1; R.shake = .2; R.saved++; R.fireStars++; updHud(); fly(m.x, GY - 90, 'sSaved'); SFX.star(); flutua(m.x, GY - 165, 'AI! +1', .9); /* cada tiro que acerta vira estrela; com 5, ele está vencido */
+    m.hurt = 1; R.shake = .2; if (!PONTES) { R.saved++; R.fireStars++; updHud(); fly(m.x, GY - 90, 'sSaved'); } SFX.star(); flutua(m.x, GY - 165, PONTES ? 'AI!' : 'AI! +1', .9); /* cada tiro que acerta vira estrela; com 5, ele está vencido */
     if (--m.hp <= 0) { R.phase = 'win'; R.t = 0; setPanel('walk'); $('move').classList.add('off'); }
   }
   R.shots = R.shots.filter(s => s.life > 0);
@@ -608,6 +610,8 @@ function drawBar(t) {
 
 /* ---------- dentro do Aulinhas (?app=1) ---------- */
 const NOAPP = /[?&]app=1/.test(location.search) && window.parent !== window, MAXCOR = 3; let corridas = 0;
+/* depois de vencer o monstro uma vez no dia, só valem as estrelas dos acertos nas pontes: 1 por acerto, nada pelo fogo nem pela vitória (Tulio, 26/12) */
+if (PONTES) $('regra').textContent = 'Você já venceu o monstro hoje! Agora cada ponte que você acerta vale 1 estrela.';
 const avisaApp = m => { if (m.corre === 'sair') try { speechSynthesis.cancel(); } catch (e) {} window.parent.postMessage(m, location.origin); };
 if (NOAPP) { $('bSair').hidden = false; $('bSair').onclick = () => avisaApp({ corre: 'sair' }); }
 
@@ -627,7 +631,7 @@ function endRound() {
     ${lista.length ? `<h2>Contas que deram trabalho</h2><ul class="lista">${lista.join('')}</ul>` : R.log.length ? '<p class="fala">Nenhum erro nas contas!</p>' : ''}
     <button class="bt laranja grande" id="bAgain">Jogar de novo</button><button class="bt" id="bInicio">Voltar ao começo</button>`;
   if (NOAPP) { /* dentro do Aulinhas: até vencer, no máximo MAXCOR corridas; o app guarda as estrelas da melhor */
-    if (R.log.length) { corridas++; avisaApp({ corre: 'corrida', n: R.saved, log: R.log }); }
+    if (R.log.length) { corridas++; avisaApp({ corre: 'corrida', n: R.saved, venceu: R.why === 'venceu', log: R.log }); }
     const acabou = R.why === 'venceu' || corridas >= MAXCOR; $('bInicio').textContent = 'Voltar ao Aulinhas';
     if (acabou) { $('bAgain').hidden = true; $('bInicio').classList.add('laranja', 'grande'); }
     if (corridas > 1) $('bInicio').insertAdjacentHTML('beforebegin', '<p class="fala">Valem as estrelas da sua melhor corrida.</p>');
@@ -636,14 +640,14 @@ function endRound() {
   if (R.why === 'venceu') { S.mundo = (S.mundo + 1) % WORLDS.length; saveS(); pintaOpcoes(); showVictory(); } else { $('fim').hidden = false; if (R.why === 'pegou') say(`Você passou ${R.passed} barreiras!`); }
 }
 function showVictory() {
-  const total = R.saved, caixas = Math.max(0, total - 5 - R.fireStars + R.perdidas), r = R, v = $('vitoria'), st = $('vStar'); $('vCapa').innerHTML = el('detPose', 3, 130) + el('monAcao', 6, 120);
+  const total = R.saved, caixas = Math.max(0, total - (PONTES ? 0 : 5 + R.fireStars) + R.perdidas), r = R, v = $('vitoria'), st = $('vStar'); $('vCapa').innerHTML = el('detPose', 3, 130) + el('monAcao', 6, 120);
   $('vNum').textContent = '0'; $('vLines').innerHTML = ''; $('bVer').hidden = true; v.hidden = false;
   $('confete').innerHTML = CALMO ? '' : Array.from({ length: 70 }, () => `<i style="left:${Math.random() * 100}%;background:${pick(['#ffd23f', '#e5484d', '#2a62c9', '#77db89', '#ff6fb1', '#ff7a1f'])};animation-duration:${2.4 + Math.random() * 2.4}s;animation-delay:${Math.random() * 1.6}s"></i>`).join('');
   SFX.win(); say(`Vitória! Você ganhou ${total} estrelas!`); let n = 0; const passo = Math.max(70, Math.min(260, 2400 / Math.max(1, total)));
   const tick = () => {
     if (v.hidden || R !== r) return;
     if (n < total) { $('vNum').textContent = ++n; st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); tone(700 + n * 25, .08, 'square', .05); setTimeout(tick, passo); }
-    else { $('vLines').innerHTML = `<p>${caixas} das caixinhas</p><p style="animation-delay:.3s">${R.fireStars} dos tiros de fogo</p><p style="animation-delay:.6s">5 por queimar o monstro</p>${R.perdidas ? `<p style="animation-delay:.9s">menos ${R.perdidas} ${R.perdidas === 1 ? 'perdida' : 'perdidas'} no caminho</p>` : ''}`; setTimeout(() => { $('bVer').hidden = false; }, 1000); }
+    else { $('vLines').innerHTML = `${PONTES ? `<p>${caixas} das pontes</p>` : `<p>${caixas} das caixinhas</p><p style="animation-delay:.3s">${R.fireStars} dos tiros de fogo</p><p style="animation-delay:.6s">5 por queimar o monstro</p>`}${R.perdidas ? `<p style="animation-delay:.9s">menos ${R.perdidas} ${R.perdidas === 1 ? 'perdida' : 'perdidas'} no caminho</p>` : ''}`; setTimeout(() => { $('bVer').hidden = false; }, 1000); }
   }; setTimeout(tick, 700);
 }
 function fly(wx, wy, alvo) { /* a estrela voa até o contador */
@@ -691,15 +695,20 @@ $('mundos').innerHTML = WORLDS.map((w, i) => `<button data-w="${i}" aria-label="
 function pintaOpcoes() {
   document.querySelectorAll('#mundos button').forEach(b => { const on = +b.dataset.w === S.mundo; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   document.querySelectorAll('#barreiras button').forEach(b => { const on = +b.dataset.n === S.fireAt; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  $('tVoice').textContent = $('bVoice').textContent = S.voice ? 'Som: ligado' : 'Som: desligado'; $('tPt').textContent = S.pt ? 'Letras B/P e T/D: sim' : 'Letras B/P e T/D: não';
+  $('tVoice').textContent = $('bVoice').textContent = S.voice ? 'Som: ligado' : 'Som: desligado'; $('tMus').textContent = $('bMus').textContent = S.mus ? 'Música: ligada' : 'Música: desligada'; $('tPt').textContent = S.pt ? 'Letras B/P e T/D: sim' : 'Letras B/P e T/D: não';
 }
 $('mundos').onclick = e => { const b = e.target.closest('button'); if (b) { S.mundo = +b.dataset.w; saveS(); pintaOpcoes(); newRound(); } };
 $('barreiras').onclick = e => { const b = e.target.closest('button'); if (b) { S.fireAt = +b.dataset.n; saveS(); pintaOpcoes(); newRound(); } };
-$('tVoice').onclick = $('bVoice').onclick = () => { S.voice = !S.voice; saveS(); pintaOpcoes(); if (S.voice) say('Som ligado'); }; $('tPt').onclick = () => { S.pt = !S.pt; saveS(); pintaOpcoes(); };
+$('tVoice').onclick = $('bVoice').onclick = () => { S.voice = !S.voice; saveS(); pintaOpcoes(); if (S.voice) say('Som ligado'); }; $('tMus').onclick = $('bMus').onclick = () => { S.mus = !S.mus; saveS(); pintaOpcoes(); }; $('tPt').onclick = () => { S.pt = !S.pt; saveS(); pintaOpcoes(); };
 $('bStart').onclick = () => { ac(); $('start').hidden = true; newRound(); say('Vai!'); };
 
+/* música do mundo: acelera quando o monstro chega perto; fica baixinha na conta e enquanto a voz fala */
+function musica() {
+  MUSICA.quadro(AC, { toca: S.voice && S.mus && !R.paused && !fechado() && !document.hidden && !['caught', 'win'].includes(R.phase), mundo: WORLDS[R.bg.w].k, perto: R.pk || 0, fuga: R.mon.flee,
+    baixo: R.phase === 'question' || ('speechSynthesis' in window && speechSynthesis.speaking) });
+}
 let last = performance.now();
-function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!R.paused && !fechado()) step(dt); if ($('fim').hidden) draw(now / 1000); requestAnimationFrame(frame); }
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!R.paused && !fechado()) step(dt); musica(); if ($('fim').hidden) draw(now / 1000); requestAnimationFrame(frame); }
 document.querySelectorAll('[data-spr]').forEach(e => { e.style.backgroundImage = `url(${url(e.dataset.spr)})`; });
 $('capa').innerHTML = el('monPasso', 0, 118) + el('rafaRun', 0, 84);
 resize(); pintaOpcoes(); showRec(); newRound(); requestAnimationFrame(frame);
