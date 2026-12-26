@@ -20,7 +20,8 @@ const FORMAS = {
   ampulheta: (u, v, d) => Math.abs(v) < .74 && Math.abs(u) < (.1 + .6 * Math.abs(v)) * d,
   chama: (u, v, d) => v > -.86 && v < .62 && Math.abs(u) < .48 * d * Math.sin(Math.PI * ((v + .86) / 1.48) ** 1.7),
   raio: (u, v, d) => Math.abs(v) < .86 && Math.abs(u - (v < .06 ? .3 - .55 * (v + .86) / .92 : .3 - .55 * v / .86)) < .21 * d,
-  cruz: (u, v, d) => (Math.abs(u) < .2 * d && Math.abs(v) < .72) || (Math.abs(v) < .2 * d && Math.abs(u) < .72)
+  cruz: (u, v, d) => (Math.abs(u) < .2 * d && Math.abs(v) < .72) || (Math.abs(v) < .2 * d && Math.abs(u) < .72),
+  cenoura: (u, v, d) => v < -.3 ? v > -.86 && [-.36, 0, .36].some(x => Math.abs(u - x * (-v - .1) * 1.5) < .1) : v < .86 && Math.abs(u) < .5 * d * (1 - (v + .3) / 1.2)
 };
 /* o = { forma, iris, clara, borda, tam }: íris com a metade de cima mais escura; e = { x, y, d, t }: para onde olha (de -1 a 1), dilatação e tempo */
 window.desenhaOlho = function (cx, x, y, rx, ry, o, e) {

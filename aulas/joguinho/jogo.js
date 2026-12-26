@@ -571,7 +571,7 @@ function drawMonster(t) {
   else if (m.p === 0 && !CALMO) h *= 1 + Math.sin(t * 2.6) * .008; /* respira entre as passadas */
   if (m.stumble > 0) rot = -Math.sin((1 - m.stumble) * Math.PI) * .13;
   if (R.mo.s) { /* monstros novos: folhas próprias, com 1 desenho bravo, 1 rugindo, 1 queimado e 4 de fuga */
-    if (k === 'monAcao') { f = f < 2 ? 0 : f < 6 ? 1 : 2; h *= SPR[folha('Acao')].h / 324; if (!CALMO && f < 2) h *= 1 + Math.sin(t * 22) * .012; } else if (k === 'monFoge') { f = m.fear > 0 || m.stuck ? 1 : Math.floor(t * 9); h *= SPR[folha('Foge')].h / 324; }
+    if (k === 'monAcao') { f = f < 2 ? 0 : f < 6 ? 1 : 2; h *= SPR[folha('Acao')].h / 324; if (!CALMO && f < 2) h *= 1 + Math.sin(t * 22) * .012; } else if (k === 'monFoge') { f = m.fear > 0 || m.stuck ? 1 : Math.floor(t * 9); h *= SPR[folha('Foge')].h / 324; if (R.mo.voa) { /* foge voando, com fogo saindo do jetpack */ y -= 24 + (CALMO ? 0 : Math.sin(t * 7) * 5); if (!CALMO) for (let i = 0; i < 6; i++) { const q = (t * 2.2 + i / 6) % 1, l = 9 * (1 - q); ctx.fillStyle = q < .35 ? '#ffe45c' : q < .7 ? '#ff8a1f' : '#b8a8b8'; ctx.fillRect(x + h * .46 + q * 34 - l / 2, y - h * .3 + q * 30 + Math.sin(i * 5) * 4 - l / 2, l, l); } } }
     k = k.replace('mon', R.mo.s);
   }
   const [ex, ey] = estica(R.t); let brilho = 0; if (R.phase === 'cena' && !CALMO) for (const em of CENA.cresce) { const d = R.t - em - .16; if (d > 0 && d < .4) brilho = (1 - d / .4) * .85; }
@@ -583,7 +583,7 @@ function drawMonster(t) {
   if (m.stumble > 0) for (let i = 0; i < 3; i++) { const an = t * 6 + i * 2.1; spr('estrela', 0, x + Math.cos(an) * 30, GY - MH + 6 + Math.sin(an) * 7, 16); }
   if (m.hurt > 0) for (let i = 0; i < 4; i++) spr('bolaFogo', 0, x - 34 + (i * 23), GY - 26 - ((t * 60 + i * 31) % 80), 18, { alpha: m.hurt, rot: Math.PI / 4 });
   if (R.arenaPortal && R.arenaPortal.tranca && m.gAlvo > 0 && R.phase !== 'cena') for (let i = 0, by = Math.max(GY - MH - 16, 38 * dpr / sc - offY); i < CHEFE; i++) { ctx.fillStyle = '#1b1026'; ctx.fillRect(x - 40 + i * 27, by, 25, 12); ctx.fillStyle = i < R.arenaPortal.tranca ? '#c77dff' : '#6d6478'; ctx.fillRect(x - 38 + i * 27, by + 2, 21, 8); }
-  if (m.flee && R.phase === 'walk') for (let i = 0; i < 5; i++) { ctx.fillStyle = '#1b1026'; ctx.fillRect(x - 52 + i * 21, GY - MH - 18, 19, 12); ctx.fillStyle = i < m.hp ? '#e5282d' : '#6d6478'; ctx.fillRect(x - 50 + i * 21, GY - MH - 16, 15, 8); }
+  if (m.flee && R.phase === 'walk') for (let i = 0, by = GY - MH - (R.mo.voa ? 36 : 18); i < 5; i++) { ctx.fillStyle = '#1b1026'; ctx.fillRect(x - 52 + i * 21, by, 19, 12); ctx.fillStyle = i < m.hp ? '#e5282d' : '#6d6478'; ctx.fillRect(x - 50 + i * 21, by + 2, 15, 8); }
 }
 /* rosto vivo: cada olho olha para um lado, pisca sozinho, e a boca tem o próprio ritmo.
    OLHO = centro do olho de perto em cada quadro da passada; a cabeça é rígida, então o resto acompanha. */
