@@ -1505,6 +1505,21 @@
   "fundo": "corre-med"
  },
  {
+  "img": "monstro-martelao.webp",
+  "nome": "Martelão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   149,
+   90,
+   36,
+   1.009
+  ],
+  "fundo": "corre-campo"
+ },
+ {
   "img": "corre-campeao.webp",
   "nome": "Rafa campeão",
   "tema": "Corre do Monstro",
@@ -1848,6 +1863,21 @@
   "fundo": "corre-med"
  },
  {
+  "img": "fugindo-martelao.webp",
+  "nome": "Martelão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   159,
+   90,
+   26,
+   0.943
+  ],
+  "fundo": "corre-campo"
+ },
+ {
   "img": "derrotado-folhao.webp",
   "nome": "Folhão derrotado",
   "tema": "Monstros derrotados",
@@ -2176,5 +2206,20 @@
    0.657
   ],
   "fundo": "corre-med"
+ },
+ {
+  "img": "derrotado-martelao.webp",
+  "nome": "Martelão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.809
+  ],
+  "fundo": "corre-campo"
  }
 ]
