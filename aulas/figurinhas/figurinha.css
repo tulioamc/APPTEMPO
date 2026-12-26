@@ -76,6 +76,7 @@ body.calmo .fg{--px:0;--py:0}
 /* álbum (Tulio, 16/12): miniaturas sem o logo; o logo do tema vai para o topo da seção, no lugar do nome */
 .vaga.cheia .fig.fn .fg-logo{display:none}
 .tema h2.com-logo{gap:12px}
+.tema h2 .sub-tema{font-size:20px;font-weight:800;color:#6F2DF5}
 .tema h2 .logo-tema{height:52px;width:auto;max-width:65%;object-fit:contain;object-position:left center;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
 /* nome numa linha só, que diminui nos nomes compridos e nunca sobe por cima do logo (Tulio, 16/12) */
 .fg-nome{font-size:calc(var(--nf,10) * 1em)}

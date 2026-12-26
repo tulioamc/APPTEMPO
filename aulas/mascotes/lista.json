@@ -1452,12 +1452,42 @@
   "fd": 90,
   "jogo": true,
   "pos": [
-   125,
+   122,
    90,
-   64,
-   1.204
+   67,
+   1.231
   ],
   "fundo": "corre-campo"
+ },
+ {
+  "img": "monstro-robozildo.webp",
+  "nome": "Robozildo",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   150,
+   90,
+   35,
+   0.997
+  ],
+  "fundo": "corre-esp"
+ },
+ {
+  "img": "monstro-cabecudo.webp",
+  "nome": "Cabeçudo",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.849
+  ],
+  "fundo": "corre-sel"
  },
  {
   "img": "corre-campeao.webp",
@@ -1471,5 +1501,635 @@
    1.116
   ],
   "fundo": "corre-rua"
+ },
+ {
+  "img": "fugindo-folhao.webp",
+  "nome": "Folhão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   149,
+   90,
+   36,
+   1.006
+  ],
+  "fundo": "corre-rua"
+ },
+ {
+  "img": "fugindo-narigao.webp",
+  "nome": "Narigão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   154,
+   90,
+   31,
+   0.975
+  ],
+  "fundo": "corre-sel"
+ },
+ {
+  "img": "fugindo-azulao.webp",
+  "nome": "Azulão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   150,
+   90,
+   35,
+   0.997
+  ],
+  "fundo": "corre-esp"
+ },
+ {
+  "img": "fugindo-bracao.webp",
+  "nome": "Bração fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   150,
+   90,
+   35,
+   1.0
+  ],
+  "fundo": "corre-rua"
+ },
+ {
+  "img": "fugindo-bocao.webp",
+  "nome": "Bocão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   143,
+   90,
+   42,
+   1.047
+  ],
+  "fundo": "corre-esp"
+ },
+ {
+  "img": "fugindo-pombao.webp",
+  "nome": "Pombão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   148,
+   90,
+   37,
+   1.011
+  ],
+  "fundo": "corre-campo"
+ },
+ {
+  "img": "fugindo-dentao.webp",
+  "nome": "Dentão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   154,
+   90,
+   31,
+   0.974
+  ],
+  "fundo": "corre-med"
+ },
+ {
+  "img": "fugindo-topetao.webp",
+  "nome": "Topetão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   160,
+   90,
+   25,
+   0.935
+  ],
+  "fundo": "corre-rua"
+ },
+ {
+  "img": "fugindo-luvao.webp",
+  "nome": "Luvão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   136,
+   90,
+   49,
+   1.101
+  ],
+  "fundo": "corre-sel"
+ },
+ {
+  "img": "fugindo-chifrao.webp",
+  "nome": "Chifrão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   141,
+   90,
+   44,
+   1.064
+  ],
+  "fundo": "corre-campo"
+ },
+ {
+  "img": "fugindo-dragao.webp",
+  "nome": "Dragão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   148,
+   90,
+   37,
+   1.014
+  ],
+  "fundo": "corre-esp"
+ },
+ {
+  "img": "fugindo-manchao.webp",
+  "nome": "Manchão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   149,
+   90,
+   36,
+   1.009
+  ],
+  "fundo": "corre-med"
+ },
+ {
+  "img": "fugindo-aranhao.webp",
+  "nome": "Aranhão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   113,
+   90,
+   76,
+   1.328
+  ],
+  "fundo": "corre-campo"
+ },
+ {
+  "img": "fugindo-garrao.webp",
+  "nome": "Garrão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   147,
+   90,
+   38,
+   1.02
+  ],
+  "fundo": "corre-sel"
+ },
+ {
+  "img": "fugindo-cabelao.webp",
+  "nome": "Cabelão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   154,
+   90,
+   31,
+   0.976
+  ],
+  "fundo": "corre-med"
+ },
+ {
+  "img": "fugindo-besourao.webp",
+  "nome": "Besourão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   146,
+   90,
+   39,
+   1.031
+  ],
+  "fundo": "corre-rua"
+ },
+ {
+  "img": "fugindo-olhao.webp",
+  "nome": "Olhão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   138,
+   90,
+   47,
+   1.084
+  ],
+  "fundo": "corre-esp"
+ },
+ {
+  "img": "fugindo-botinao.webp",
+  "nome": "Botinão fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   134,
+   90,
+   51,
+   1.116
+  ],
+  "fundo": "corre-campo"
+ },
+ {
+  "img": "fugindo-coelhudo.webp",
+  "nome": "Coelhudo fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   127,
+   90,
+   58,
+   1.177
+  ],
+  "fundo": "corre-campo"
+ },
+ {
+  "img": "fugindo-robozildo.webp",
+  "nome": "Robozildo fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   161,
+   90,
+   24,
+   0.929
+  ],
+  "fundo": "corre-esp"
+ },
+ {
+  "img": "fugindo-cabecudo.webp",
+  "nome": "Cabeçudo fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   164,
+   90,
+   21,
+   0.914
+  ],
+  "fundo": "corre-sel"
+ },
+ {
+  "img": "derrotado-folhao.webp",
+  "nome": "Folhão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.657
+  ],
+  "fundo": "corre-rua"
+ },
+ {
+  "img": "derrotado-narigao.webp",
+  "nome": "Narigão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.843
+  ],
+  "fundo": "corre-sel"
+ },
+ {
+  "img": "derrotado-azulao.webp",
+  "nome": "Azulão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.784
+  ],
+  "fundo": "corre-med"
+ },
+ {
+  "img": "derrotado-bracao.webp",
+  "nome": "Bração derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.707
+  ],
+  "fundo": "corre-rua"
+ },
+ {
+  "img": "derrotado-bocao.webp",
+  "nome": "Bocão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.738
+  ],
+  "fundo": "corre-med"
+ },
+ {
+  "img": "derrotado-pombao.webp",
+  "nome": "Pombão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.682
+  ],
+  "fundo": "corre-campo"
+ },
+ {
+  "img": "derrotado-dentao.webp",
+  "nome": "Dentão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.753
+  ],
+  "fundo": "corre-med"
+ },
+ {
+  "img": "derrotado-topetao.webp",
+  "nome": "Topetão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.583
+  ],
+  "fundo": "corre-rua"
+ },
+ {
+  "img": "derrotado-luvao.webp",
+  "nome": "Luvão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.836
+  ],
+  "fundo": "corre-sel"
+ },
+ {
+  "img": "derrotado-chifrao.webp",
+  "nome": "Chifrão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   156,
+   90,
+   29,
+   0.963
+  ],
+  "fundo": "corre-campo"
+ },
+ {
+  "img": "derrotado-dragao.webp",
+  "nome": "Dragão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.762
+  ],
+  "fundo": "corre-med"
+ },
+ {
+  "img": "derrotado-manchao.webp",
+  "nome": "Manchão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   167,
+   90,
+   18,
+   0.898
+  ],
+  "fundo": "corre-med"
+ },
+ {
+  "img": "derrotado-aranhao.webp",
+  "nome": "Aranhão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   150,
+   90,
+   35,
+   1.0
+  ],
+  "fundo": "corre-campo"
+ },
+ {
+  "img": "derrotado-garrao.webp",
+  "nome": "Garrão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.744
+  ],
+  "fundo": "corre-sel"
+ },
+ {
+  "img": "derrotado-cabelao.webp",
+  "nome": "Cabelão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.728
+  ],
+  "fundo": "corre-med"
+ },
+ {
+  "img": "derrotado-besourao.webp",
+  "nome": "Besourão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.775
+  ],
+  "fundo": "corre-rua"
+ },
+ {
+  "img": "derrotado-olhao.webp",
+  "nome": "Olhão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   167,
+   90,
+   18,
+   0.898
+  ],
+  "fundo": "corre-med"
+ },
+ {
+  "img": "derrotado-botinao.webp",
+  "nome": "Botinão derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.836
+  ],
+  "fundo": "corre-campo"
+ },
+ {
+  "img": "derrotado-coelhudo.webp",
+  "nome": "Coelhudo derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   153,
+   90,
+   32,
+   0.978
+  ],
+  "fundo": "corre-campo"
+ },
+ {
+  "img": "derrotado-robozildo.webp",
+  "nome": "Robozildo derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.762
+  ],
+  "fundo": "corre-med"
+ },
+ {
+  "img": "derrotado-cabecudo.webp",
+  "nome": "Cabeçudo derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.756
+  ],
+  "fundo": "corre-sel"
  }
 ]

@@ -718,16 +718,22 @@
   const mundosVencidos = () => { const v = new Set(jogosReais().flatMap(s => s.mundos || [])); return MUNDOS_JOGO.filter(m => v.has(m)); };
   const monstrosDoAlbum = () => { const l = []; for (let i = 0; i < MASCOTES.total; i++) if (/^monstro-/.test(MASCOTES.id(i))) l.push(MASCOTES.id(i)); return l; };
   const monstrosVencidos = () => { const v = new Set(jogosReais().map(s => 'monstro-' + (s.monstro || 'folhao'))); return monstrosDoAlbum().filter(id => v.has(id) || figs().tem.includes(id)); };
-  /* fila do jogo (Tulio, 26/12): os já vencidos não voltam até completar; quem ganhou dele vai para o fim da fila, na ordem da última derrota */
+  /* cada monstro tem 3 figurinhas (Tulio, 26/12): andando na 1ª vitória, fugindo na 2ª e derrotado na 3ª. As duas últimas não contam para o Rafa campeão. */
+  const vitoriasDe = m => Math.max(jogosReais().filter(s => (s.monstro || 'folhao') === m).length, ['monstro-', 'fugindo-', 'derrotado-'].reduce((n, p, i) => figs().tem.includes(p + m) ? i + 1 : n, 0));
+  /* fila do jogo (Tulio, 26/12): os já vencidos não voltam até completar; quem ganhou dele vai para o fim da fila, na ordem da última derrota.
+     Vencidos todos uma vez, começa a volta das figurinhas fugindo, e depois a das derrotado. */
   const filaJogo = () => {
-    const v = new Set(jogosReais().map(s => s.monstro || 'folhao')), perd = {}; figs().tem.forEach(id => { if (/^monstro-/.test(id)) v.add(id.slice(8)); });
-    sessoes.concat(outros).forEach(s => { if (s && s.jogo && !s.venceu && !s.apagada && !s.teste && s.monstro && !v.has(s.monstro)) perd[s.monstro] = Math.max(perd[s.monstro] || 0, s.fim || s.inicio || 0); });
-    return '&mons=' + [...v].join(',') + '&perd=' + Object.keys(perd).sort((a, b) => perd[a] - perd[b]).join(',');
+    const todos = monstrosDoAlbum().map(id => id.slice(8)), n = {}, ult = {}, perd = {}; todos.forEach(m => n[m] = vitoriasDe(m));
+    const volta = [1, 2, 3].find(k => todos.some(m => n[m] < k)) || 1, v = todos.filter(m => n[m] >= volta);
+    jogosReais().forEach(s => { const m = s.monstro || 'folhao'; ult[m] = Math.max(ult[m] || 0, s.fim || s.inicio || 0); });
+    sessoes.concat(outros).forEach(s => { const q = s && (s.fim || s.inicio || 0); if (s && s.jogo && !s.venceu && !s.apagada && !s.teste && s.monstro && !v.includes(s.monstro) && q > (ult[s.monstro] || 0)) perd[s.monstro] = Math.max(perd[s.monstro] || 0, q); });
+    return '&mons=' + v.join(',') + '&perd=' + Object.keys(perd).sort((a, b) => perd[a] - perd[b]).join(',');
   };
   function proximoPremioJogo() {
     if (!MASCOTES.pronto || !lojaPronta() || sand || soTeste) return null; const a = figs(), tem = a.tem, rr = a.raras || [];
     const m = monstrosVencidos().find(id => !tem.includes(id)); if (m) return { k: MASCOTES.idx(m), tit: 'Você venceu o ' + MASCOTES.nome(MASCOTES.idx(m)) + '!' };
     const todos = monstrosDoAlbum(); if (todos.length && todos.every(id => tem.includes(id)) && MASCOTES.idx(CAMPEAO) >= 0 && !tem.includes(CAMPEAO)) return { k: MASCOTES.idx(CAMPEAO), tit: 'Você venceu todos os monstros!' };
+    for (const [p, k] of [['fugindo-', 2], ['derrotado-', 3]]) { const x = todos.map(id => id.slice(8)).find(m => vitoriasDe(m) >= k && MASCOTES.idx(p + m) >= 0 && !tem.includes(p + m)); if (x) return { k: MASCOTES.idx(p + x), tit: `Você venceu o ${MASCOTES.nome(MASCOTES.idx('monstro-' + x))} de novo!` }; }
     const w = mundosVencidos().find(x => !rr.some(r => r.mundo === x)); if (!w) return null;
     const n = MUNDOS_JOGO.indexOf(w), t = ['holo', 'ouro', 'prata', 'holo', 'ouro'][n], novas = [], suas = [];
     for (let i = 0; i < MASCOTES.total; i++) { if (doJogo(i) || MASCOTES.caixa(i) || rr.some(r => r.id === MASCOTES.id(i) && r.t === t)) continue; (tem.includes(MASCOTES.id(i)) ? suas : novas).push(i); }
@@ -1550,7 +1556,7 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
 
   /* figurinha nova (modelo do Figma, 16/12): cartão branco, moldura e fundo do tema, personagem recortado saindo pelo topo, logo do tema, número e nome.
      Medidas em pixels do cartão de 180 x 250 (estilos .fg em styles.css). Tema sem cadastro cai no visual de Toy Story. */
-  const TEMAS_FIG = { 'Sonic': ['sonic', 'sonic'], 'Mario': ['mario', 'mario'], 'Bluey': ['bluey', 'bluey'], 'Bob Esponja': ['bob', 'bob-esponja'], 'Gumball': ['gumball', 'gumball'], 'Homem-Cão': ['dogman', 'homem-cao'], 'O primeiro gato no espaço': ['gato', 'gato-no-espaco'], 'Toy Story': ['toy', 'toy-story'], 'Corre do Monstro': ['corre', 'corre-do-monstro'] };
+  const TEMAS_FIG = { 'Sonic': ['sonic', 'sonic'], 'Mario': ['mario', 'mario'], 'Bluey': ['bluey', 'bluey'], 'Bob Esponja': ['bob', 'bob-esponja'], 'Gumball': ['gumball', 'gumball'], 'Homem-Cão': ['dogman', 'homem-cao'], 'O primeiro gato no espaço': ['gato', 'gato-no-espaco'], 'Toy Story': ['toy', 'toy-story'], 'Corre do Monstro': ['corre', 'corre-do-monstro'], 'Monstros fugindo': ['corre', 'corre-do-monstro', 'Fugindo'], 'Monstros derrotados': ['corre', 'corre-do-monstro', 'Derrotados'] }; /* o 3º é o nome escrito ao lado do logo */
   const figHTML = (i, extra, rara) => {
     const [h, x, y, ar, pt, pl, pr] = MASCOTES.pos(i) || [220, 90, 0, .8], tm = TEMAS_FIG[MASCOTES.tema(i)] || TEMAS_FIG['Toy Story'];
     const st = `--h:${h};--x:${x};--y:${y};--ar:${ar}` + (pt != null ? `;--pt:${pt}` : '') + (pl != null ? `;--pl:${pl}` : '') + (pr != null ? `;--pr:${pr}` : '');
@@ -1702,7 +1708,7 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
   }
   /* festa do tema completo: logo do tema, troféu, confete e uma música própria */
   function festaTema(tema, depois) {
-    const tmL = TEMAS_FIG[tema], f = el('div', 'festa-tema', `<div class="ft-card"><div class="ft-trofeu">🏆</div>${tmL ? `<img class="ft-logo" src="figurinhas/logos/${tmL[1]}.webp" alt="${esc(tema)}">` : `<b class="ft-nome">${esc(tema || 'Figurinhas')}</b>`}<div class="ft-tit">Tema completo!</div><div class="ft-sub">Você colou todas as figurinhas${tema ? ' de <b>' + esc(tema) + '</b>' : ''}!</div>${SELO_COMPLETO}</div>`);
+    const tmL = TEMAS_FIG[tema], f = el('div', 'festa-tema', `<div class="ft-card"><div class="ft-trofeu">🏆</div>${tmL ? `<img class="ft-logo" src="figurinhas/logos/${tmL[1]}.webp" alt="${esc(tema)}">${tmL[2] ? `<b class="ft-nome">${tmL[2]}</b>` : ''}` : `<b class="ft-nome">${esc(tema || 'Figurinhas')}</b>`}<div class="ft-tit">Tema completo!</div><div class="ft-sub">Você colou todas as figurinhas${tema ? ' de <b>' + esc(tema) + '</b>' : ''}!</div>${SELO_COMPLETO}</div>`);
     let fechou = false; const fecha = () => { if (fechou) return; fechou = true; f.classList.add('sai'); setTimeout(() => { f.remove(); if (depois) depois(); }, 350); };
     const b = btn('Oba! →', fecha, 'big pri'); f.querySelector('.ft-card').appendChild(b); f.onclick = e => { if (e.target === f) fecha(); };
     document.body.appendChild(f);
@@ -1727,7 +1733,7 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
         tema = MASCOTES.tema(i); let q = 0, c = 0; for (let j = i; j < total && MASCOTES.tema(j) === tema; j++) { q++; if (col.includes(j)) c++; }
         const bloco = el('section', 'tema' + (c === q ? ' completo' : '')); bloco.dataset.tema = tema || ''; /* topo do tema: o logo do tema no lugar do nome (Tulio, 16/12); as miniaturas do álbum ficam sem logo */
         /* tema completo (Tulio, 20/12): a caixa fica azul e ganha o selo "Completo" */
-        const tmL = TEMAS_FIG[tema]; bloco.append(el('h2', tmL ? 'com-logo' : '', `${tmL ? `<img class="logo-tema" src="figurinhas/logos/${tmL[1]}.webp" alt="${esc(tema)}">` : esc(tema || 'Figurinhas')} <span class="tag">${c} de ${q}</span>${c === q ? SELO_COMPLETO : ''}`)); sec = el('div', 'album'); bloco.appendChild(sec); grade.appendChild(bloco);
+        const tmL = TEMAS_FIG[tema]; bloco.append(el('h2', tmL ? 'com-logo' : '', `${tmL ? `<img class="logo-tema" src="figurinhas/logos/${tmL[1]}.webp" alt="${esc(tema)}">${tmL[2] ? `<span class="sub-tema">${tmL[2]}</span>` : ''}` : esc(tema || 'Figurinhas')} <span class="tag">${c} de ${q}</span>${c === q ? SELO_COMPLETO : ''}`)); sec = el('div', 'album'); bloco.appendChild(sec); grade.appendChild(bloco);
       }
       const tem = col.includes(i), v = el('div', 'vaga' + (tem ? ' cheia' : ''), tem ? colaHTML(i, rr) : `<span class="num">${i + 1}</span>`);
       v.dataset.i = i; if (tem) { v.onclick = () => { const r0 = rr.find(r => MASCOTES.idx(r.id) === i); visor(i, r0 ? r0.t : null); }; estiloCola(v, i); }

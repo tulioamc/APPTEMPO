@@ -21,14 +21,15 @@ const FORMAS = {
   chama: (u, v, d) => v > -.86 && v < .62 && Math.abs(u) < .48 * d * Math.sin(Math.PI * ((v + .86) / 1.48) ** 1.7),
   raio: (u, v, d) => Math.abs(v) < .86 && Math.abs(u - (v < .06 ? .3 - .55 * (v + .86) / .92 : .3 - .55 * v / .86)) < .21 * d,
   cruz: (u, v, d) => (Math.abs(u) < .2 * d && Math.abs(v) < .72) || (Math.abs(v) < .2 * d && Math.abs(u) < .72),
+  mais: (u, v, d) => (Math.abs(u) < .17 && Math.abs(v) < .72 * d) || (Math.abs(v) < .17 && Math.abs(u) < .72 * d),
   cenoura: (u, v, d) => v < -.3 ? v > -.86 && [-.36, 0, .36].some(x => Math.abs(u - x * (-v - .1) * 1.5) < .1) : v < .86 && Math.abs(u) < .5 * d * (1 - (v + .3) / 1.2)
 };
-/* o = { forma, iris, clara, borda, tam }: íris com a metade de cima mais escura; e = { x, y, d, t }: para onde olha (de -1 a 1), dilatação e tempo */
+/* o = { forma, iris, clara, borda, pupila, tam }: íris com a metade de cima mais escura; e = { x, y, d, t }: para onde olha (de -1 a 1), dilatação e tempo */
 window.desenhaOlho = function (cx, x, y, rx, ry, o, e) {
   const q = rx < 16 ? 2 : 3, R = o.raio || Math.min(rx, ry) * (o.tam || .74), ix = x + e.x * Math.max(0, rx - R * .82), iy = y + e.y * Math.max(0, ry - R * .82), f = FORMAS[o.forma];
   for (let py = -Math.ceil(R / q) * q; py <= R; py += q) for (let px = -Math.ceil(R / q) * q; px <= R; px += q) {
     const X = Math.round(ix + px), Y = Math.round(iy + py), u = px / R, v = py / R, r = Math.hypot(u, v); if (r > 1 || ((X - x) / (rx - 1)) ** 2 + ((Y - y) / (ry - 1)) ** 2 > 1) continue;
-    cx.fillStyle = r > .84 ? o.borda || '#2a0f1c' : raio(u + .42, v + .46) < .2 ? '#fff' : f(u / .88, v / .88, e.d, e.t) ? '#1d0a18' : v < -.15 ? o.iris : o.clara; cx.fillRect(X, Y, q, q);
+    cx.fillStyle = r > .84 ? o.borda || '#2a0f1c' : raio(u + .42, v + .46) < .2 ? '#fff' : f(u / .88, v / .88, e.d, e.t) ? o.pupila || '#1d0a18' : v < -.15 ? o.iris : o.clara; cx.fillRect(X, Y, q, q);
   }
 };
 })();

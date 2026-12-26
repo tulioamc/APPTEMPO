@@ -47,37 +47,19 @@ const DZ = ['', '', 'VINTE', 'TRINTA', 'QUARENTA', 'CINQUENTA', 'SESSENTA', 'SET
 const ext = n => n < 20 ? UN[n] : n >= 100 ? 'CEM' : (n % 10 ? DZ[Math.floor(n / 10)] + ' E ' + UN[n % 10] : DZ[n / 10]);
 const colorNum = n => { const s = String(n); return s.length === 1 ? `<span class="u">${s}</span>` : `<span class="d">${s[0]}</span><span class="u">${s[1]}</span>`; };
 
-/* ---------- contas: só soma e subtração ---------- */
-const LV = [null, { max: 10, nome: 'até 10' }, { max: 21, nome: 'até 20' }, { max: 30, nome: 'até 30' }, { max: 50, nome: 'até 50' }, { max: 99, nome: 'até 99' }];
-const SPECIAL = [12, 20, 21, 13, 14, 15, 16, 17, 18, 19, 30, 40, 50, 60, 70, 80, 90]; /* os que ele confunde */
+/* ---------- contas: só soma e subtração ----------
+   Correndo do monstro não dá para pensar com calma, então aqui só entra conta que sai quase de cabeça (Tulio, 26/12: "17 − 2" ficou difícil).
+   Tirar só de número até 10 ou de dezena inteira; os números que ele confunde (12, 20, 21, 13, 30…) aparecem como 10 + 2, 20 + 1, 20 + 10. */
+const LV = [null, { nome: 'até 5' }, { nome: 'até 10' }, { nome: 'com o 10 e o 20' }, { nome: 'de dezenas' }, { nome: 'misturadas' }];
+const SPECIAL = [12, 20, 21, 13, 14, 15, 16, 17, 18, 19, 30, 40, 50, 60, 70, 80, 90]; /* os que ele confunde: se errar, a resposta aparece escrita por extenso */
 function mk(a, b, op) { return { a, b, op, res: op === '+' ? a + b : a - b, txt: `${a} ${op === '+' ? '+' : '−'} ${b}`, kind: 'num' }; }
 function gen(level) {
-  const max = LV[level].max, sum = Math.random() < .55;
-  if (level >= 2 && Math.random() < .3) {
-    const t = pick(SPECIAL.filter(n => n <= max));
-    if (sum) { const b = clamp(rnd(1, level <= 2 ? 9 : Math.min(15, t - 1)), 1, t - 1); return mk(t - b, b, '+'); }
-    const b = rnd(1, level <= 2 ? 9 : 12); return mk(t + b, b, '−');
-  }
-  if (level === 1) {
-    if (sum) { const a = rnd(1, 9); return mk(a, rnd(1, 10 - a), '+'); }
-    const a = rnd(2, 10); return mk(a, rnd(1, a - 1), '−');
-  }
-  if (level === 2) {
-    if (sum) { const r = rnd(8, 20), b = rnd(2, 7); return mk(r - b, b, '+'); }
-    return mk(rnd(11, 20), rnd(2, 9), '−');
-  }
-  if (level === 3) {
-    if (sum) { const r = rnd(14, 30), b = rnd(2, 12); return mk(r - b, b, '+'); }
-    const a = rnd(14, 30); return mk(a, rnd(2, Math.min(12, a - 3)), '−');
-  }
-  if (level === 4) {
-    if (Math.random() < .35) { const a = rnd(1, 4) * 10, b = rnd(1, Math.max(1, (50 - a) / 10)) * 10; return sum && a + b <= 50 ? mk(a, b, '+') : mk(Math.max(a, b) + 10, Math.min(a, b), '−'); }
-    if (sum) { const r = rnd(20, 50), b = rnd(2, 10); return mk(r - b, b, '+'); }
-    return mk(rnd(20, 50), rnd(2, 10), '−');
-  }
-  const b = Math.random() < .4 ? rnd(1, 3) * 10 : rnd(1, 9);
-  if (sum) return mk(rnd(15, 99 - b), b, '+');
-  return mk(rnd(Math.max(20, b + 10), 89), b, '−');
+  const sum = Math.random() < .55, ate = n => { if (sum) { const a = rnd(1, n - 1); return mk(a, rnd(1, n - a), '+'); } const a = rnd(2, n); return mk(a, rnd(1, a - 1), '−'); };
+  if (level === 1) return ate(5);
+  if (level === 2) return ate(10);
+  if (level === 3) return Math.random() < .6 ? mk(pick([10, 10, 20]), rnd(1, 9), '+') : ate(10);
+  if (level === 4) { if (Math.random() < .4) return ate(10); const a = rnd(1, 4), b = rnd(1, 2); return sum ? mk(a * 10, b * 10, '+') : mk((a + b) * 10, b * 10, '−'); }
+  return gen(pick([2, 3, 3, 4]));
 }
 const WORDS = [
   ['🦆', '_ATO', 'P', 'BP'], ['⚽', '_OLA', 'B', 'BP'], ['🐧', '_INGUIM', 'P', 'BP'], ['🍌', '_ANANA', 'B', 'BP'], ['🍕', '_IZZA', 'P', 'BP'],
@@ -167,7 +149,7 @@ const heroH = () => R.hero.big ? 56 : 40;
    No app, os vencidos (mons) e os que ganharam dele (perd, do mais antigo ao mais novo) vêm dos registros, iguais em todos os aparelhos; fora do app, ficam só aqui. */
 const DOAPP = /[?&]mons=/.test(location.search), ids = n => (new RegExp('[?&]' + n + '=([\\w,-]*)').exec(location.search) || ['', ''])[1].split(',').filter(Boolean);
 const DELE = new Set(DOAPP ? ids('mons') : S.batidos || []);
-let FILA; { const l = MONS.map(m => m.id).filter(i => !DELE.has(i)), fim = (DOAPP ? ids('perd') : (S.fila || [])).filter(i => l.includes(i)); FILA = DOAPP ? [...l.filter(i => !fim.includes(i)), ...fim] : [...fim, ...l.filter(i => !fim.includes(i))]; if (!DOAPP && FILA.includes(S.prox)) FILA = [S.prox, ...FILA.filter(i => i !== S.prox)]; }
+let FILA; { const l = MONS.filter(m => m.jaVem).concat(MONS.filter(m => !m.jaVem)).map(m => m.id).filter(i => !DELE.has(i)), fim = (DOAPP ? ids('perd') : (S.fila || [])).filter(i => l.includes(i)); FILA = DOAPP ? [...l.filter(i => !fim.includes(i)), ...fim] : [...fim, ...l.filter(i => !fim.includes(i))]; if (!DOAPP && FILA.includes(S.prox)) FILA = [S.prox, ...FILA.filter(i => i !== S.prox)]; if (!DOAPP) { const n = l.filter(i => MONS.find(m => m.id === i).jaVem && !S.vistos.includes(i)); FILA = [...n, ...FILA.filter(i => !n.includes(i))]; } } /* jaVem: monstro novo que fura a fila (Tulio, 26/12) */
 function escolheMonstro() {
   if (FILA.length) S.prox = FILA[0];
   else { let l = MONS.filter(m => !S.vistos.includes(m.id)); if (!l.length) { S.vistos = S.vistos.slice(-1); l = MONS.filter(m => !S.vistos.includes(m.id)); } S.prox = pick(l).id; }
@@ -571,7 +553,7 @@ function drawMonster(t) {
   else if (m.p === 0 && !CALMO) h *= 1 + Math.sin(t * 2.6) * .008; /* respira entre as passadas */
   if (m.stumble > 0) rot = -Math.sin((1 - m.stumble) * Math.PI) * .13;
   if (R.mo.s) { /* monstros novos: folhas próprias, com 1 desenho bravo, 1 rugindo, 1 queimado e 4 de fuga */
-    if (k === 'monAcao') { f = f < 2 ? 0 : f < 6 ? 1 : 2; h *= SPR[folha('Acao')].h / 324; if (!CALMO && f < 2) h *= 1 + Math.sin(t * 22) * .012; } else if (k === 'monFoge') { f = m.fear > 0 || m.stuck ? 1 : Math.floor(t * 9); h *= SPR[folha('Foge')].h / 324; if (R.mo.voa) { /* foge voando, com fogo saindo do jetpack */ y -= 24 + (CALMO ? 0 : Math.sin(t * 7) * 5); if (!CALMO) for (let i = 0; i < 6; i++) { const q = (t * 2.2 + i / 6) % 1, l = 9 * (1 - q); ctx.fillStyle = q < .35 ? '#ffe45c' : q < .7 ? '#ff8a1f' : '#b8a8b8'; ctx.fillRect(x + h * .46 + q * 34 - l / 2, y - h * .3 + q * 30 + Math.sin(i * 5) * 4 - l / 2, l, l); } } }
+    if (k === 'monAcao') { f = f < 2 ? 0 : f < 6 ? 1 : 2; h *= SPR[folha('Acao')].h / 324; if (!CALMO && f < 2) h *= 1 + Math.sin(t * 22) * .012; } else if (k === 'monFoge') { f = m.fear > 0 || m.stuck ? 1 : Math.floor(t * 9); h *= SPR[folha('Foge')].h / 324; if (R.mo.voa) { /* foge voando, de jetpack ou de asa */ y -= 24 + (CALMO ? 0 : Math.sin(t * 7) * 5); if (!CALMO && R.mo.voa === 'jato') for (let i = 0; i < 6; i++) { const q = (t * 2.2 + i / 6) % 1, l = 9 * (1 - q); ctx.fillStyle = q < .35 ? '#ffe45c' : q < .7 ? '#ff8a1f' : '#b8a8b8'; ctx.fillRect(x + h * .46 + q * 34 - l / 2, y - h * .3 + q * 30 + Math.sin(i * 5) * 4 - l / 2, l, l); } } }
     k = k.replace('mon', R.mo.s);
   }
   const [ex, ey] = estica(R.t); let brilho = 0; if (R.phase === 'cena' && !CALMO) for (const em of CENA.cresce) { const d = R.t - em - .16; if (d > 0 && d < .4) brilho = (1 - d / .4) * .85; }
@@ -581,7 +563,7 @@ function drawMonster(t) {
   ctx.save(); ctx.beginPath(); ctx.rect(x - 260, -900, 520, 900 + GY + 5); ctx.clip();
   spr(k, f, x, y, h, { sx: ex, sy: ey, tint: brilho ? '#f3d9ff' : m.hurt > 0 ? '#ff6a1f' : '#e5282d', amt: brilho ? brilho : m.angry > 0 ? Math.min(.5, m.angry * .6) : m.hurt > 0 ? .5 : 0, alpha: a, rot }); ctx.restore();
   if (m.stumble > 0) for (let i = 0; i < 3; i++) { const an = t * 6 + i * 2.1; spr('estrela', 0, x + Math.cos(an) * 30, GY - MH + 6 + Math.sin(an) * 7, 16); }
-  if (m.hurt > 0) for (let i = 0; i < 4; i++) spr('bolaFogo', 0, x - 34 + (i * 23), GY - 26 - ((t * 60 + i * 31) % 80), 18, { alpha: m.hurt, rot: Math.PI / 4 });
+  if (m.hurt > 0) for (let i = 0; i < 4; i++) spr('bolaFogo', 0, x - 34 + (i * 23), GY - 26 - ((t * 60 + i * 31) % 80), 18, { alpha: m.hurt, rot: -Math.PI / 4 });
   if (R.arenaPortal && R.arenaPortal.tranca && m.gAlvo > 0 && R.phase !== 'cena') for (let i = 0, by = Math.max(GY - MH - 16, 38 * dpr / sc - offY); i < CHEFE; i++) { ctx.fillStyle = '#1b1026'; ctx.fillRect(x - 40 + i * 27, by, 25, 12); ctx.fillStyle = i < R.arenaPortal.tranca ? '#c77dff' : '#6d6478'; ctx.fillRect(x - 38 + i * 27, by + 2, 21, 8); }
   if (m.flee && R.phase === 'walk') for (let i = 0, by = GY - MH - (R.mo.voa ? 36 : 18); i < 5; i++) { ctx.fillStyle = '#1b1026'; ctx.fillRect(x - 52 + i * 21, by, 19, 12); ctx.fillStyle = i < m.hp ? '#e5282d' : '#6d6478'; ctx.fillRect(x - 50 + i * 21, by + 2, 15, 8); }
 }
@@ -736,7 +718,8 @@ function draw(t) {
   for (const it of R.items) { if (it.taken || !dentro(it.x)) continue; if (it.kind === 'fogo') { ctx.save(); ctx.globalAlpha = CALMO ? .4 : .35 + .25 * Math.sin(t * 5); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(it.x, GY - 40, 38, 0, 7); ctx.fill(); ctx.restore(); spr('pedra', 0, it.x, GY + 2, 22); spr('cogFogo', 0, it.x, GY - 18 + (CALMO ? 0 : Math.sin(t * 3) * 2), 46); } else spr('cogumelo', 0, it.x, it.y + 2, 34); }
   for (const p of R.poops) if (p.alive && dentro(p.x)) spr('coco', 0, p.x, GY + 3, 28);
   if (R.aneis.length && !CALMO) desenhaAneis(true); if (m.x > cx - 95) drawMonster(t); cogumeloDoChefe(R.t);
-  for (const s of R.shots) spr('bolaFogo', 0, s.x, s.y + 12, 24, { rot: s.vx > 0 ? .7 : Math.PI + .1 });
+  for (const s of R.shots) { /* no desenho, a bola fica embaixo, à esquerda, e o rabo em cima, à direita: gira para a bola ir na frente e o fogo ficar para trás (Tulio, 26/12) */
+    const h = 34 * (1 + (CALMO ? 0 : .06 * Math.sin(t * 40))), d = s.vx > 0 ? 1 : -1, rot = -d * Math.PI / 4; spr('bolaFogo', 0, s.x - Math.sin(rot) * h / 2, s.y + Math.cos(rot) * h / 2, h, { rot, flip: d > 0 }); }
   desenhaBichos(t); drawHero(t); if (R.aneis.length && !CALMO) desenhaAneis(false);
   for (const p of R.parts) { if (p.mag) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, p.life * 1.4) * (.6 + .4 * Math.sin(t * 18 + p.x)); halo(p.x, p.y, p.mag * .9, CORES[p.cor], .5); ctx.restore(); spr('brilho', 0, p.x, p.y + p.mag / 2, p.mag, { alpha: p.life * 1.4, rot: 0 }); } else if (p.po) { ctx.globalAlpha = Math.max(0, p.life * 1.4); ctx.fillStyle = '#e9d9c0'; ctx.fillRect(p.x - 4, p.y - 4, 8, 7); ctx.globalAlpha = 1; } else if (p.caco) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = '#1b1026'; ctx.fillRect(p.x - 5, p.y - 5, 10, 10); ctx.fillStyle = '#b9a58c'; ctx.fillRect(p.x - 3, p.y - 3, 6, 6); ctx.globalAlpha = 1; } else if (p.smoke) { ctx.globalAlpha = Math.max(0, p.life * 2); ctx.fillStyle = '#8a8296'; ctx.fillRect(p.x - 9, p.y - 9, 18, 18); ctx.globalAlpha = 1; } else spr(p.spark ? 'brilho' : 'estrela', 0, p.x, p.y + 10, 22, { alpha: p.life * 1.4 }); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 16px Sora, sans-serif'; ctx.lineJoin = 'round';
@@ -886,5 +869,5 @@ let last = performance.now();
 function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!R.paused && !fechado()) step(dt); musica(); if ($('fim').hidden) draw(now / 1000); if (!$('start').hidden) pintaIntro(now / 1000); requestAnimationFrame(frame); }
 document.querySelectorAll('[data-spr]').forEach(e => { e.style.backgroundImage = `url(${url(e.dataset.spr)})`; });
 escolheMonstro(); resize(); newRound(); apresenta(); pintaOpcoes(); showRec(); requestAnimationFrame(frame);
-window.CORRE = { step, draw, addSegment, chegaChefe, gapMax, viewW, get FILA() { return FILA; }, MONS, cara, pinta: (id, f, t) => { R.mo = MONS.find(m => m.id === id); pintaVivo(f, t); return VC.toDataURL(); }, carrega: id => { S.prox = id; carregaMonstro(); }, get R() { return R; }, S, WORLDS, VENC, newRound, setPanel, contaHTML }; /* para os testes */
+window.CORRE = { step, gen, draw, addSegment, chegaChefe, gapMax, viewW, get FILA() { return FILA; }, MONS, cara, pinta: (id, f, t) => { R.mo = MONS.find(m => m.id === id); pintaVivo(f, t); return VC.toDataURL(); }, carrega: id => { S.prox = id; carregaMonstro(); }, get R() { return R; }, S, WORLDS, VENC, newRound, setPanel, contaHTML }; /* para os testes */
 })();
