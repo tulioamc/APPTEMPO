@@ -225,6 +225,20 @@
     cruz(8, 6, [P_('OVO', '🥚', 2, 0, 1), P_('MEL', '🍯', 5, 1, 1), P_('FOGUETE', '🚀', 1, 2, 0), P_('FADA', '🧚', 1, 2, 1), P_('RATO', '🐭', 0, 5, 0)])
   ];
 
+  /* M ou N · guiada (Tulio, 25/12): aula especial, fora do plano da semana e da Tarefa do mês; só abre quando o adulto escolher. o M no fim parou em ~50% (ele escreve TREN, CORAGEN). Antes da letra, ele fala a palavra devagar
+     olhando no espelho e responde "A sua boca fechou?"; depois vem a dica (boca fechou = M, boca aberta = N) e ele escolhe.
+     Três pontos próprios, para não misturar com o "M no fim" normal: M no fim, M antes de P e B, e N antes das outras letras
+     (N no fim quase não existe no dia a dia, então o contraste com o N fica no meio da palavra). */
+  const gd = (hab, onde) => ([palavra, falta, fig]) => ({ t: 'Fale devagar e olhe no espelho', tipo: 'letra', guiada: onde, hab, palavra, falta, op: ['M', 'N'], fig });
+  const gFim = [['TREM', 3, '🚆'], ['PUDIM', 4, '🍮'], ['CORAGEM', 6, '🦁'], ['JARDIM', 5, '🌷'], ['NUVEM', 4, '☁️'], ['BOMBOM', 5, '🍬'],
+    ['VIAGEM', 5, '✈️'], ['CAPIM', 4, '🌾'], ['GARAGEM', 6, '🚗'], ['BATOM', 4, '💄'], ['MARROM', 5, '🟫'], ['FIM', 2, '🏁']].map(gd('M no fim (guiada)', 'fim'));
+  const gPB = [['BOMBA', 2, '💣'], ['POMBO', 2, '🕊️'], ['LÂMPADA', 2, '💡'], ['TAMBOR', 2, '🥁'], ['BOMBEIRO', 2, '🧑‍🚒'],
+    ['COMPUTADOR', 2, '💻'], ['ZUMBI', 2, '🧟'], ['CAMPAINHA', 2, '🛎️'], ['CAMBALHOTA', 2, '🤸']].map(gd('M antes de P e B (guiada)', 'pb'));
+  const gN = [['DENTE', 2, '🦷'], ['PANDA', 2, '🐼'], ['MUNDO', 2, '🌎'], ['ONDA', 1, '🌊'], ['LARANJA', 4, '🍊'],
+    ['ELEFANTE', 5, '🐘'], ['MONTANHA', 2, '🏔️'], ['SANDUÍCHE', 2, '🥪'], ['MANGA', 2, '🥭']].map(gd('N antes das outras letras (guiada)', 'n'));
+  /* misturadas: fim, N, P/B, e um M no fim a mais a cada três rodadas (o foco é o M no fim) */
+  const pmng = []; for (let r = 0; r < 9; r++) { pmng.push(gFim.shift(), gN[r], gPB[r]); if (r % 3 === 2) pmng.push(gFim.shift()); }
+
   /* Cada atividade tem no máximo 30 questões. As maiores foram divididas em partes.
      grupo = nome da tarefa na tela; nome = parte. Ids novos: os relatórios antigos usam legado.js. */
   /* as histórias em quadrinhos ficam dentro da tarefa da letra (Tulio, 20/12) */
@@ -255,6 +269,7 @@
       T('pjx', 'Letras que ele troca', 'J e X', 'Completar a letra, escrever pela figura e a história em quadrinhos', ptJX.concat(hqJX1)),
       T('psep', 'Frases', 'Separar as palavras', 'Tocar entre as letras e pôr o espaço', sep),
       T('pmn', 'Letras que ele troca', 'M no fim', 'Completar a letra e escrever pela figura', []),
+      T('pmng', 'Letras que ele troca', 'M ou N · guiada', 'Aula especial com o espelho: boca fechada é M, boca aberta é N', pmng),
       T('pgu', 'Letras que ele troca', 'GU e QU', 'G ou GU, Q ou QU, achar a palavra sem o U e escrever pela figura', []),
       T('pei', 'Letras que ele troca', 'E e I no fim', 'Completar a última letra e escrever pela figura', ptEI),
       T('perr', 'Achar o erro', 'Qual palavra está errada?', 'Tocar na letra errada e trocar pela certa', perr),
@@ -288,7 +303,7 @@
       { nome: 'Operações', icone: '➕', sub: 'Soma, subtração, multiplicação...', subs: [{ nome: 'Soma', ids: ['m1s', 'm1r', 'm1n', 'm1q'] }, { nome: 'Subtração', ids: ['s1'] }, { nome: 'Multiplicação', ids: [] }] }
     ],
     por: [
-      { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, E e I no fim, GU e QU, B e P, C e G, F e V, J e X, M no fim', subs: [{ nome: '', ids: ['ptd', 'pei', 'pgu', 'pbp', 'pcg', 'pfv', 'pjx', 'pmn'] }] },
+      { nome: 'Letras que ele troca', icone: '🔤', sub: 'T e D, E e I no fim, GU e QU, B e P, C e G, F e V, J e X, M no fim, M ou N guiada', subs: [{ nome: '', ids: ['ptd', 'pei', 'pgu', 'pbp', 'pcg', 'pfv', 'pjx', 'pmn', 'pmng'] }] },
       { nome: 'Frases', icone: '✂️', sub: 'Separar as palavras', subs: [{ nome: '', ids: ['psep'] }] },
       { nome: 'Achar o erro', icone: '🔎', sub: 'Qual palavra está errada?', subs: [{ nome: '', ids: ['perr'] }] },
       { nome: 'Palavras cruzadas', icone: '🧩', sub: 'Desafio · estrelas em dobro', subs: [{ nome: '', ids: ['pcz'] }] }
