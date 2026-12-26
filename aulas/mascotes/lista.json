@@ -1506,7 +1506,7 @@
  },
  {
   "img": "monstro-martelao.webp",
-  "nome": "Martelão",
+  "nome": "Amy Monstro",
   "tema": "Corre do Monstro",
   "anim": true,
   "fd": 90,
@@ -1864,7 +1864,7 @@
  },
  {
   "img": "fugindo-martelao.webp",
-  "nome": "Martelão fugindo",
+  "nome": "Amy Monstro fugindo",
   "tema": "Monstros fugindo",
   "anim": true,
   "fd": 90,
@@ -2209,7 +2209,7 @@
  },
  {
   "img": "derrotado-martelao.webp",
-  "nome": "Martelão derrotado",
+  "nome": "Amy Monstro derrotada",
   "tema": "Monstros derrotados",
   "anim": true,
   "fd": 90,

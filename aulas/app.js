@@ -729,11 +729,12 @@
     sessoes.concat(outros).forEach(s => { const q = s && (s.fim || s.inicio || 0); if (s && s.jogo && !s.venceu && !s.apagada && !s.teste && s.monstro && !v.includes(s.monstro) && q > (ult[s.monstro] || 0)) perd[s.monstro] = Math.max(perd[s.monstro] || 0, q); });
     return '&mons=' + v.join(',') + '&perd=' + Object.keys(perd).sort((a, b) => perd[a] - perd[b]).join(',');
   };
+  const artigoMon = id => /martelao$/.test(id) ? 'a' : 'o'; // a Amy Monstro é a única monstra
   function proximoPremioJogo() {
     if (!MASCOTES.pronto || !lojaPronta() || sand || soTeste) return null; const a = figs(), tem = a.tem, rr = a.raras || [];
-    const m = monstrosVencidos().find(id => !tem.includes(id)); if (m) return { k: MASCOTES.idx(m), tit: 'Você venceu o ' + MASCOTES.nome(MASCOTES.idx(m)) + '!' };
+    const m = monstrosVencidos().find(id => !tem.includes(id)); if (m) return { k: MASCOTES.idx(m), tit: 'Você venceu ' + artigoMon(m) + ' ' + MASCOTES.nome(MASCOTES.idx(m)) + '!' };
     const todos = monstrosDoAlbum(); if (todos.length && todos.every(id => tem.includes(id)) && MASCOTES.idx(CAMPEAO) >= 0 && !tem.includes(CAMPEAO)) return { k: MASCOTES.idx(CAMPEAO), tit: 'Você venceu todos os monstros!' };
-    for (const [p, k] of [['fugindo-', 2], ['derrotado-', 3]]) { const x = todos.map(id => id.slice(8)).find(m => vitoriasDe(m) >= k && MASCOTES.idx(p + m) >= 0 && !tem.includes(p + m)); if (x) return { k: MASCOTES.idx(p + x), tit: `Você venceu o ${MASCOTES.nome(MASCOTES.idx('monstro-' + x))} de novo!` }; }
+    for (const [p, k] of [['fugindo-', 2], ['derrotado-', 3]]) { const x = todos.map(id => id.slice(8)).find(m => vitoriasDe(m) >= k && MASCOTES.idx(p + m) >= 0 && !tem.includes(p + m)); if (x) return { k: MASCOTES.idx(p + x), tit: `Você venceu ${artigoMon(x)} ${MASCOTES.nome(MASCOTES.idx('monstro-' + x))} de novo!` }; }
     const w = mundosVencidos().find(x => !rr.some(r => r.mundo === x)); if (!w) return null;
     const n = MUNDOS_JOGO.indexOf(w), t = ['holo', 'ouro', 'prata', 'holo', 'ouro'][n], novas = [], suas = [];
     for (let i = 0; i < MASCOTES.total; i++) { if (doJogo(i) || MASCOTES.caixa(i) || rr.some(r => r.id === MASCOTES.id(i) && r.t === t)) continue; (tem.includes(MASCOTES.id(i)) ? suas : novas).push(i); }

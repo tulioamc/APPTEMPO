@@ -778,7 +778,7 @@ function endRound() {
   if (R.why === 'venceu') { S.mundo = (S.mundo + vencidos.length) % WORLDS.length; if (!NOAPP) S.venc = [...VENC]; saveS(); pintaOpcoes(); showVictory(); } else { $('fim').hidden = false; if (R.why === 'pegou') say(`Você passou ${R.passed} barreiras!`); }
 }
 function showVictory() {
-  const total = R.saved, caixas = Math.max(0, total - (PONTES ? 0 : 5 + R.fireStars) - R.bossStars + R.perdidas), r = R, v = $('vitoria'), st = $('vStar'); $('vCapa').innerHTML = el('detPose', 3, 130) + (R.mo.s ? el(folha('Acao'), 2, 120) : el('monAcao', 6, 120)); $('vTit').textContent = `Você venceu o ${R.mo.nome}!`; $('vFig').hidden = !(NOAPP && R.figMon); $('vFig').textContent = `Você ganhou a figurinha do ${R.mo.nome}!`;
+  const total = R.saved, caixas = Math.max(0, total - (PONTES ? 0 : 5 + R.fireStars) - R.bossStars + R.perdidas), r = R, v = $('vitoria'), st = $('vStar'); $('vCapa').innerHTML = el('detPose', 3, 130) + (R.mo.s ? el(folha('Acao'), 2, 120) : el('monAcao', 6, 120)); $('vTit').textContent = `Você venceu ${R.mo.fem ? 'a' : 'o'} ${R.mo.nome}!`; $('vFig').hidden = !(NOAPP && R.figMon); $('vFig').textContent = `Você ganhou a figurinha ${R.mo.fem ? 'da' : 'do'} ${R.mo.nome}!`;
   $('vMapa').innerHTML = mapaHTML(R.novos, false); $('vMapaT').textContent = R.novos.length ? (R.novos.length > 1 ? 'Mundos vencidos!' : 'Mundo vencido!') + (NOAPP ? ' Você ganhou uma figurinha rara!' : '') : contaMapa(); $('vNum').textContent = '0'; $('vLines').innerHTML = ''; $('bVer').hidden = true; v.hidden = false;
   $('confete').innerHTML = CALMO ? '' : Array.from({ length: 70 }, () => `<i style="left:${Math.random() * 100}%;background:${pick(['#ffd23f', '#e5484d', '#2a62c9', '#77db89', '#ff6fb1', '#ff7a1f'])};animation-duration:${2.4 + Math.random() * 2.4}s;animation-delay:${Math.random() * 1.6}s"></i>`).join('');
   SFX.win(); vibra([70, 60, 70, 60, 70, 60, 260]); say(`Vitória! Você ganhou ${plural(total, 'estrela', 'estrelas')}!`); let n = 0; const passo = Math.max(70, Math.min(260, 2400 / Math.max(1, total)));
@@ -837,7 +837,7 @@ function mapaHTML(novos, toca) {
 }
 const contaMapa = () => VENC.size === WORLDS.length ? 'Você venceu os 5 mundos!' : VENC.size ? `Você venceu ${VENC.size} de 5 mundos` : 'Escolha um mundo e vença o monstro';
 /* antes de cada corrida: o monstro da vez, grande e andando, com o nome. O botão Jogar só entra depois, para ele ter tempo de ver e ler (Tulio, 26/12). */
-const nomeMonstro = () => say(`Este é o ${R.mo.nome}!`), IC = $('iMon'), icx = IC.getContext('2d'); let introT = 0;
+const nomeMonstro = () => say(`${R.mo.fem ? 'Esta é a' : 'Este é o'} ${R.mo.nome}!`), IC = $('iMon'), icx = IC.getContext('2d'); let introT = 0;
 function apresenta() {
   $('iNome').textContent = R.mo.nome; $('iCena').style.backgroundImage = `url(../figurinhas/fundos/corre-${WORLDS[S.mundo].k}.webp)`;
   $('start').hidden = false; $('start').scrollTop = 0; $('bStart').classList.add('espera'); introT = performance.now(); setTimeout(() => $('bStart').classList.remove('espera'), 1800); nomeMonstro();
@@ -858,7 +858,7 @@ function pintaOpcoes() {
 $('mundos').onclick = e => { const b = e.target.closest('button'); if (b) { S.mundo = +b.dataset.w; saveS(); pintaOpcoes(); newRound(); $('mundos').children[S.mundo + 1].focus({ preventScroll: true }); } };
 $('barreiras').onclick = e => { const b = e.target.closest('button'); if (b) { S.fireAt = +b.dataset.n; saveS(); pintaOpcoes(); newRound(); } };
 $('tVoice').onclick = $('bVoice').onclick = () => { S.voice = !S.voice; saveS(); pintaOpcoes(); if (S.voice) say('Som ligado'); else cala(); }; $('tMus').onclick = $('bMus').onclick = () => { S.mus = !S.mus; saveS(); pintaOpcoes(); }; $('tVib').onclick = $('bVib').onclick = () => { S.vib = !S.vib; saveS(); pintaOpcoes(); vibra(60); };
-$('bStart').onclick = () => { if ($('bStart').classList.contains('espera')) return; ac(); $('start').hidden = true; newRound(); say('Vai!'); msg(`Corre! O ${R.mo.nome} vem aí!`, 2000); };
+$('bStart').onclick = () => { if ($('bStart').classList.contains('espera')) return; ac(); $('start').hidden = true; newRound(); say('Vai!'); msg(`Corre! ${R.mo.fem ? 'A' : 'O'} ${R.mo.nome} vem aí!`, 2000); };
 
 /* música do mundo: acelera quando o monstro chega perto; fica baixinha na conta e enquanto a voz fala */
 function musica() {
