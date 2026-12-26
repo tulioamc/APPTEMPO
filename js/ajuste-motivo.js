@@ -1,4 +1,4 @@
-/* V3.05.70 (Tulio, 26/12) — Motivo do ajuste: briefing mudou, gosto do cliente, erro meu ou "Outro ___".
+/* V3.05.71 (Tulio, 26/12) — Motivo do ajuste: briefing mudou, gosto do cliente, erro meu ou "Outro ___".
    Fica no pedido (tempo_revisions.motivo e motivo_outro). Toda entrada de ajuste chama ajMotivoPerguntar() depois de criar,
    então fechar a pergunta nunca perde o ajuste: ele só fica sem motivo e dá para marcar na aba Ajustes da gaveta. */
 const AJ_MOTIVOS = [['briefing', 'Briefing mudou', 'blue'], ['gosto', 'Gosto do cliente', 'purple'], ['erro', 'Erro meu', 'red'], ['outro', 'Outro', 'yellow']];
