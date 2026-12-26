@@ -32,7 +32,7 @@ const WORLDS = [
 const PONTES = /[?&]pontes=1/.test(location.search); /* o app avisa que ele já venceu o monstro hoje */
 
 /* ---------- preferências ---------- */
-const S = { voice: true, mus: true, vib: true, pt: true, fireAt: 5, mundo: 0, vistos: [], prox: '' };
+const S = { voice: true, mus: true, vib: true, fireAt: 5, mundo: 0, vistos: [], prox: '' };
 try { Object.assign(S, JSON.parse(localStorage.getItem('aulinhas_corre') || '{}')); } catch (e) {}
 if (!WORLDS[S.mundo]) S.mundo = 0;
 if (![5, 10, 20].includes(S.fireAt)) S.fireAt = 5;
@@ -83,8 +83,19 @@ const WORDS = [
   ['🦆', '_ATO', 'P', 'BP'], ['⚽', '_OLA', 'B', 'BP'], ['🐧', '_INGUIM', 'P', 'BP'], ['🍌', '_ANANA', 'B', 'BP'], ['🍕', '_IZZA', 'P', 'BP'],
   ['🎈', '_ALÃO', 'B', 'BP'], ['🐝', 'A_ELHA', 'B', 'BP'], ['🐷', '_ORCO', 'P', 'BP'], ['🍞', '_ÃO', 'P', 'BP'], ['🧁', '_OLO', 'B', 'BP'],
   ['🎲', '_ADO', 'D', 'TD'], ['🍅', '_OMATE', 'T', 'TD'], ['🦖', '_INOSSAURO', 'D', 'TD'], ['🐢', '_ARTARUGA', 'T', 'TD'], ['💰', '_INHEIRO', 'D', 'TD'],
-  ['🎁', 'PRESEN_E', 'T', 'TD'], ['🦷', 'DEN_E', 'T', 'TD'], ['🍬', '_OCE', 'D', 'TD'], ['📺', '_ELEVISÃO', 'T', 'TD']
+  ['🎁', 'PRESEN_E', 'T', 'TD'], ['🦷', 'DEN_E', 'T', 'TD'], ['🍬', '_OCE', 'D', 'TD'], ['📺', '_ELEVISÃO', 'T', 'TD'], ['🥁', '_AMBOR', 'T', 'TD'],
+  ['✂️', '_ESOURA', 'T', 'TD'], ['🐉', '_RAGÃO', 'D', 'TD'], ['📞', '_ELEFONE', 'T', 'TD'], ['🦈', '_UBARÃO', 'T', 'TD'], ['🐅', '_IGRE', 'T', 'TD'],
+  ['🦷', 'DENT_', 'E', 'EI'], ['🍅', 'TOMAT_', 'E', 'EI'], ['🥛', 'LEIT_', 'E', 'EI'], ['🍦', 'SORVET_', 'E', 'EI'], ['🍫', 'CHOCOLAT_', 'E', 'EI'], ['🐘', 'ELEFANT_', 'E', 'EI'],
+  ['🐟', 'PEIX_', 'E', 'EI'], ['🚀', 'FOGUET_', 'E', 'EI'], ['🎁', 'PRESENT_', 'E', 'EI'], ['🌉', 'PONT_', 'E', 'EI'], ['🍬', 'DOC_', 'E', 'EI'], ['🔑', 'CHAV_', 'E', 'EI'], ['🐅', 'TIGR_', 'E', 'EI'],
+  ['🚂', 'TRE_', 'M', 'MN'], ['☁️', 'NUVE_', 'M', 'MN'], ['🍮', 'PUDI_', 'M', 'MN'], ['🌷', 'JARDI_', 'M', 'MN'], ['💄', 'BATO_', 'M', 'MN'], ['👍', 'BO_', 'M', 'MN'], ['👨', 'HOME_', 'M', 'MN'], ['🏁', 'FI_', 'M', 'MN']
 ];
+/* o que ele mais troca aparece mais: T/D e o E do fim, depois o M do fim, depois B/P */
+const TROCAS = ['TD', 'TD', 'TD', 'EI', 'EI', 'EI', 'MN', 'MN', 'BP'];
+/* sem repetir palavra na mesma corrida, nem o mesmo par de letras duas vezes seguidas */
+function palavraNova() {
+  const par = pick(TROCAS.filter(o => o !== R.lastPar)), livres = WORDS.filter(w => w[3] === par && !R.palavras.includes(w[2] + w[0]) && !R.palavras.some(p => p.endsWith(w[0]))), w = pick(livres.length ? livres : WORDS.filter(w => w[3] === par));
+  R.lastPar = par; R.palavras.push(w[2] + w[0]); return { kind: 'pt', emoji: w[0], word: w[1], res: w[2], opts: w[3], txt: w[1].replace('_', w[2]) };
+}
 
 /* ---------- voz e sons ---------- */
 let vozes = [];
@@ -149,18 +160,26 @@ const curT = () => R.q && R.q.kind === 'pt' && R.phase === 'question' ? R.T : Ma
 /* velocidade média do monstro: na conta, ele chega no tempo curT; andando, é sempre um arrasto lento */
 const monSpeed = () => R.phase === 'question' ? Math.max(12, R.gap0 / curT()) : clamp(.5 * viewW() / curT(), 24, 42);
 const CHEFE = 3;                          /* contas seguidas do chefão no último portal */
-const esc = () => 1 + .34 * R.mon.g, alcance = () => MREACH + 22 * R.mon.g; /* chefão: o monstro cresce, e a passada cresce junto */
+const esc = () => 1 + .42 * R.mon.g, alcance = () => MREACH + 28 * R.mon.g; /* chefão: o monstro cresce, e a passada cresce junto */
 const heroH = () => R.hero.big ? 56 : 40;
 
-/* um monstro diferente a cada partida (Tulio, 26/12): só repete depois que todos já vieram */
-const DELE = new Set((/[?&]mons=([\w,-]*)/.exec(location.search) || ['', ''])[1].split(',').filter(Boolean)); /* figurinhas de monstro que ele já ganhou */
-function sorteiaMonstro() {
-  let l = MONS.filter(m => !S.vistos.includes(m.id)); if (!l.length) { S.vistos = S.vistos.slice(-1); l = MONS.filter(m => !S.vistos.includes(m.id)); }
-  S.prox = pick(l).id; saveS(); carregaMonstro();
+/* fila de monstros (Tulio, 26/12): só vêm os que ele ainda não venceu; se perder, aquele vai para o fim da fila. Com o álbum completo, voltam todos, sorteados.
+   No app, os vencidos (mons) e os que ganharam dele (perd, do mais antigo ao mais novo) vêm dos registros, iguais em todos os aparelhos; fora do app, ficam só aqui. */
+const DOAPP = /[?&]mons=/.test(location.search), ids = n => (new RegExp('[?&]' + n + '=([\\w,-]*)').exec(location.search) || ['', ''])[1].split(',').filter(Boolean);
+const DELE = new Set(DOAPP ? ids('mons') : S.batidos || []);
+let FILA; { const l = MONS.map(m => m.id).filter(i => !DELE.has(i)), fim = (DOAPP ? ids('perd') : (S.fila || [])).filter(i => l.includes(i)); FILA = DOAPP ? [...l.filter(i => !fim.includes(i)), ...fim] : [...fim, ...l.filter(i => !fim.includes(i))]; if (!DOAPP && FILA.includes(S.prox)) FILA = [S.prox, ...FILA.filter(i => i !== S.prox)]; }
+function escolheMonstro() {
+  if (FILA.length) S.prox = FILA[0];
+  else { let l = MONS.filter(m => !S.vistos.includes(m.id)); if (!l.length) { S.vistos = S.vistos.slice(-1); l = MONS.filter(m => !S.vistos.includes(m.id)); } S.prox = pick(l).id; }
+  saveS(); carregaMonstro();
+}
+function passaVez(id, venceu) {
+  S.vistos = [...S.vistos.filter(i => i !== id), id]; const estava = FILA.includes(id); FILA = FILA.filter(i => i !== id);
+  if (venceu) DELE.add(id); else if (estava) FILA.push(id);
+  if (!DOAPP) { S.fila = FILA; S.batidos = [...DELE]; } escolheMonstro();
 }
 const folha = k => R.mo.s ? R.mo.s + k : 'mon' + k;
 function newRound() {
-  if (!MONS.some(m => m.id === S.prox)) sorteiaMonstro();
   R = {
     mo: MONS.find(m => m.id === S.prox), rastro: [],
     phase: 'walk', t: 0, paused: false, fireAt: S.fireAt, saved: 0, bag: 0, level: 1, atLevel: 0, streak: 0, T: 15,
@@ -168,7 +187,7 @@ function newRound() {
     mon: { x: -999, slow: 1, hp: 5, flee: false, stuck: false, hurt: 0, burn: 0, poopT: 0, g: 0, gAlvo: 0, ruge: 0, angry: 0, stumble: 0, p: 0, espera: .6, recuo: 0, surge: 1 },
     cam: { x: 0, v: 0, st: .3 }, edges: [{ x: -1e9, w: S.mundo }], portals: [], obst: [], decos: [], bg: { w: S.mundo, prev: S.mundo, fade: 1 }, flash: 0, perdidas: 0, aneis: [], bichos: [], shake: 0, turbo: 0, fireStars: 0, shotCd: 0,
     gates: [], boxes: [], plats: [], parts: [], floats: [], items: [], poops: [], shots: [],
-    bossStars: 0, gi: 0, q: null, input: '', qStart: 0, qWrong: [], missQueue: [], lastTxt: '', lastPt: -9, log: [], wrong: 0, passed: 0, maxLevel: 1, why: '', arenaMade: false
+    bossStars: 0, gi: 0, q: null, input: '', qStart: 0, qWrong: [], missQueue: [], lastTxt: '', nq: 0, lastPar: '', palavras: [], letrasAntes: !!S.letrasAntes, log: [], wrong: 0, passed: 0, maxLevel: 1, why: '', arenaMade: false
   };
   R.mushSeg = rnd(1, Math.max(1, Math.min(6, R.fireAt - 3)));
   addSegment(80, 0); addSegment();
@@ -245,15 +264,53 @@ const flutua = (x, y, text, life) => R.floats.push({ x, y, text, life });
 
 /* ---------- barreira ---------- */
 function nextQuestion() {
-  const boss = R.gates[R.gi].boss; if (boss && R.mon.gAlvo === 0) chegaChefe();
-  let q; const due = R.missQueue.findIndex(m => (boss || m.due <= R.gi) && m.q.txt !== R.lastTxt);
-  if (!boss && S.pt && R.gi >= 2 && R.gi - R.lastPt >= 3 && Math.random() < .3) { const w = pick(WORDS); q = { kind: 'pt', emoji: w[0], word: w[1], res: w[2], opts: w[3], txt: w[1].replace('_', w[2]) }; R.lastPt = R.gi; }
-  else if (due >= 0) q = R.missQueue.splice(due, 1)[0].q; /* a conta que ele errou volta depois */
+  /* 3 de Matemática, 3 de letras, e assim por diante, também no chefão (Tulio, 26/12). Cada corrida começa por uma matéria. */
+  const boss = R.gates[R.gi].boss, letras = Math.floor(R.nq++ / 3) % 2 === (R.letrasAntes ? 0 : 1);
+  let q; const due = R.missQueue.findIndex(m => (m.q.kind === 'pt') === letras && (boss || m.due <= R.gi) && m.q.txt !== R.lastTxt);
+  if (due >= 0) q = R.missQueue.splice(due, 1)[0].q; /* a questão que ele errou volta depois */
+  else if (letras) q = palavraNova();
   else for (let i = 0; i < 10; i++) { q = gen(R.level); if (q.txt !== R.lastTxt && q.res >= 0 && q.res <= 99) break; }
-  R.lastTxt = q.txt; R.q = q; R.input = ''; R.qStart = performance.now(); R.qWrong = []; R.phase = 'question'; R.grace = 1.2; R.gap0 = Math.max(110, R.hero.x - alcance() - R.mon.x); setPanel('q'); depois(() => { if (R.q === q) falaConta(q); }, boss && R.arenaPortal.tranca === CHEFE ? 1500 : 350); /* a voz espera a tela assentar */
+  R.lastTxt = q.txt; R.q = q; R.input = ''; R.qStart = performance.now(); R.qWrong = []; R.phase = 'question'; R.grace = 1.2; R.gap0 = Math.max(110, R.hero.x - alcance() - R.mon.x); setPanel('q'); depois(() => { if (R.q === q) falaConta(q); }, 350); /* a voz espera a tela assentar */
 }
-/* o chefão: no último portal o monstro cresce, ruge e tranca a passagem com 3 grades. Cada conta certa quebra uma grade e ele encolhe. */
-function chegaChefe() { const m = R.mon; m.gAlvo = 1; m.ruge = 1.5; m.espera = Math.max(m.espera, 1.6); R.shake = .5; SFX.hit(); setTimeout(() => tone(60, .8, 'sawtooth', .13, 38), 200); vibra([160, 60, 160, 60, 220]); msg(`O CHEFÃO! Acerte ${CHEFE} contas para abrir o portal`, 2600); }
+/* o chefão: no último portal, a câmera vai até o monstro, cai um cogumelo, ele come e cresce em 3 etapas (Tulio, 26/12); depois ele ruge, a câmera volta e
+   as 3 grades trancam a passagem. Cada questão certa quebra uma grade e ele encolhe. A cena vem ANTES da questão, então nada muda enquanto ele responde. */
+const CENA = { cai: .9, come: 1.9, cresce: [2.5, 3.35, 4.2], ruge: 5.05, volta: 5.9, fim: 6.7 };
+function chegaChefe() {
+  const m = R.mon; ctrl.l = ctrl.r = kb.l = kb.r = false; $('pad').classList.remove('l', 'r'); R.phase = 'cena'; R.t = 0; R.cenaN = 0; R.ze = 0; m.espera = 0; m.angry = m.stumble = 0;
+  const longe = R.hero.x - MREACH - 28 - 150; if (m.x > longe) m.recuo = Math.max(m.recuo, m.x - longe); /* gigante, ele precisa de espaço para não encostar no Rafa */
+  $('move').classList.add('off'); $('conta').textContent = 'Olha o monstro!';
+}
+const liso = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); };
+function cena(dt) {
+  const m = R.mon, t = R.t, passa = (n, em, f) => { if (R.cenaN === n && t >= em) { R.cenaN++; f(); } };
+  if (m.recuo > .5) { const d = m.recuo * Math.min(1, dt * 5); m.x -= d; m.recuo -= d; }
+  if (m.p > 0) { const a = m.p; m.p = Math.min(1, m.p + dt / .9); m.x += (avanco(m.p) - avanco(a)) * esc(); if (m.p >= 1) m.p = 0; } /* termina a passada */
+  R.ze = liso(t / .9) * (1 - liso((t - CENA.volta) / .8));
+  passa(0, CENA.cai, () => SFX.mola(1)); passa(1, CENA.cai + .42, () => SFX.susto());
+  passa(2, CENA.come, () => { flutua(m.x, GY - 178, 'NHAC!', .7); tone(150, .12, 'square', .08, 90); setTimeout(() => tone(130, .12, 'square', .08, 80), 130); });
+  CENA.cresce.forEach((em, i) => passa(3 + i, em + .2, () => {
+    m.gAlvo = m.g = (i + 1) / 3; seq([196, 262, 330, 392].map(f => f * (1 + i * .19)), .12, 55, 'square', .07); tone(80 - i * 12, .5, 'sawtooth', .12, 40); vibra(60 + i * 50); if (CALMO) return;
+    R.shake = Math.max(R.shake, .14 + i * .08); R.aneis.push({ x: m.x, t: .05, atras: true }); if (i > 1) R.aneis.push({ x: m.x, t: -.15, atras: true });
+    for (let k = 0; k < 10; k++) R.parts.push({ x: m.x + rnd(-70, 70), y: GY + 2, vx: rnd(-150, 150), vy: -rnd(20, 90), life: .7, po: true });
+    for (let k = 0; k < 9; k++) { const a = Math.random() * 7; R.parts.push({ x: m.x + Math.cos(a) * 60, y: GY - 80 + Math.sin(a) * 60, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110 - 40, life: .9, mag: 9 + Math.random() * 12, cor: 0 }); }
+  }));
+  passa(6, CENA.ruge, () => { m.ruge = 1.1; R.shake = CALMO ? 0 : .5; SFX.hit(); tone(60, .8, 'sawtooth', .13, 38); vibra([160, 60, 160, 60, 220]); msg('O CHEFÃO!', 1500); });
+  passa(7, CENA.volta + .2, () => msg(`Acerte ${CHEFE} para abrir o portal`, 2200));
+  if (t >= CENA.fim) { R.ze = 0; m.espera = 1.6; nextQuestion(); }
+}
+/* achata para pegar impulso, estica ao crescer e assenta balançando */
+function estica(t) {
+  if (R.phase !== 'cena' || CALMO) return [1, 1]; let sy = 1; const c = CENA.come;
+  if (t > c && t < c + .45) sy = 1 - .07 * Math.abs(Math.sin((t - c) / .15 * Math.PI)); /* mastiga */
+  for (const [i, em] of CENA.cresce.entries()) { const d = t - em; if (d < 0 || d > .85) continue; const f = .8 + i * .2; sy = d < .2 ? 1 - .17 * f * Math.sin(d / .2 * Math.PI / 2) : 1 + .24 * f * Math.exp(-(d - .2) * 6.5) * Math.cos((d - .2) * 21); }
+  return [1 / Math.sqrt(sy), sy];
+}
+function cogumeloDoChefe(t) {
+  const m = R.mon, a = CENA.cai, b = CENA.come; if (R.phase !== 'cena' || t < a || t > b + .05) return; const x0 = m.x + 96, chao = GY - 34; let x = x0, y, h = 46, rot = 0;
+  if (t < b - .3) { const q = (t - a) / .42; y = q < 1 ? chao - 260 * (1 - q * q) : chao - (CALMO ? 0 : Math.abs(Math.sin((q - 1) * 4.2)) * 26 * Math.exp(-(q - 1) * 1.6)); }
+  else { const q = (t - b + .3) / .35; x = x0 + (m.x + 34 - x0) * q; y = chao - 46 * q - Math.sin(q * Math.PI) * 50; h = 46 * (1 - .55 * q * q); rot = -q * 1.6; }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; halo(x, y - h * .5, 58, '200,90,255', .65); halo(x, y - h * .5, 34, '255,160,255', .45); ctx.restore(); spr('cogumelo', 0, x, y, h, { tint: '#7a1fd6', amt: .5, rot });
+}
 function quebraGrade() {
   const m = R.mon, p = R.arenaPortal; p.tranca--; R.bossStars++; m.gAlvo = p.tranca / CHEFE; m.hurt = .6; m.recuo = Math.max(m.recuo, Math.min(120, gapMax() - (R.hero.x - alcance() - m.x))); R.shake = .3; vibra(70); flutua(m.x, GY - 150 * esc() - 20, 'AI!', 1);
   for (let i = 0; i < 12; i++) R.parts.push({ x: p.x - 20 + (CHEFE - 1 - p.tranca) * 20, y: GY - rnd(8, 90), vx: rnd(-140, 60), vy: -rnd(60, 260), life: .9, caco: true });
@@ -272,7 +329,7 @@ function confirma() {
 function right() {
   const dt = (performance.now() - R.qStart) / 1000, chefe = R.gates[R.gi].boss, bag = PONTES || chefe ? 1 : R.bag;
   R.log.push({ q: R.q, txt: R.q.txt, res: R.q.res, kind: R.q.kind, ok: true, time: dt, wrong: R.qWrong.slice() });
-  if (R.qWrong.length && R.q.kind === 'num') R.missQueue.push({ q: R.q, due: R.gi + 2 });
+  if (R.qWrong.length) R.missQueue.push({ q: R.q, due: R.gi + 2 });
   R.streak++; if (!chefe) { R.atLevel++; R.passed++; } if (R.streak >= 2) R.T = Math.max(T_MIN, R.T - 1.2);
   R.phase = 'result'; R.t = 0; R.mon.slow = 1; R.gates[R.gi].opening = true; SFX.gate(); if (chefe) quebraGrade();
   else if (dt < 5 && !R.qWrong.length) { R.mon.stumble = 1; R.mon.recuo += 34; if (R.mon.x > R.cam.x + 20) flutua(R.mon.x, GY - 170, 'Tropeçou!', 1.2); SFX.slip(); }
@@ -356,11 +413,12 @@ function step(dt) {
     if (ctrl.jump > 0) { ctrl.jump -= dt; if (h.ground && h.stun <= 0) { ctrl.jump = 0; const alto = h.tenda; h.vy = -JV * (alto ? 1.3 : 1); h.ground = false; if (alto) { alto.dv = -260; alto.d = alto.d || 0; h.tenda = null; SFX.mola(1); } else SFX.jump(); } }
     if (ctrl.fire) { ctrl.fire = false; shoot(); }
     if (h.x > fim) h.x = fim;
-    if (!g.wall && h.x >= fim - .5 && h.ground && h.y >= GY) { h.step = 0; h.vx = 0; nextQuestion(); }
+    if (!g.wall && h.x >= fim - .5 && h.ground && h.y >= GY) { h.step = 0; h.vx = 0; if (g.boss && !m.gAlvo) chegaChefe(); else nextQuestion(); }
   } else if (R.phase === 'result') {
     if (R.gates[R.gi].boss && R.arenaPortal.tranca) { if (R.t > 2.4) nextQuestion(); }
     else if (R.t > .7) { R.gi++; if (R.gates.length <= R.gi + 1) addSegment(); R.phase = 'walk'; R.minX = h.x; setPanel('walk'); }
-  } else if (R.phase === 'caught') { if (R.t > 2.8) return endRound(); }
+  } else if (R.phase === 'cena') cena(dt);
+  else if (R.phase === 'caught') { if (R.t > 2.8) return endRound(); }
   else if (R.phase === 'win') {
     m.burn += dt;
     if (R.t > 1.4 && !R.won5 && !PONTES) { R.won5 = true; R.saved += 5; updHud(); for (let i = 0; i < 5; i++) setTimeout(() => fly(m.x, GY - 90, 'sSaved'), i * 110); flutua(m.x, GY - 110, '+5', 2); }
@@ -372,7 +430,7 @@ function step(dt) {
     if (R.phase === 'walk' && Math.abs(h.x - it.x) < 26 && Math.abs(h.y - it.y) < 46) eatItem(it);
   }
   if (m.flee) fuga(dt);
-  else if (R.phase !== 'caught') andaMonstro(dt);
+  else if (!['caught', 'cena'].includes(R.phase)) andaMonstro(dt);
   andaBichos(dt);
   const faisca = x => { for (let i = 0; i < 14; i++) R.parts.push({ x, y: GY - 65, vx: rnd(-160, 160), vy: -rnd(120, 360), life: 1, spark: true }); };
   for (const p of R.portals) {
@@ -385,7 +443,7 @@ function step(dt) {
   for (const b of R.boxes) cai(b, 'bump', dt * 5);
   for (const p of R.parts) { p.vy += (p.mag ? 60 : p.smoke ? -200 : p.spark ? 300 : 900) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; } R.parts = R.parts.filter(p => p.life > 0);
   for (const f of R.floats) { f.y -= 30 * dt; f.life -= dt; } R.floats = R.floats.filter(f => f.life > 0);
-  const vw = viewW(), alvo = m.flee || R.phase === 'win' ? Math.max(h.x - .9 * vw, Math.min(h.x - .62 * vw, m.x - .15 * vw)) : R.phase === 'walk' ? h.x - .5 * vw : h.x - .7 * vw;
+  const vw = viewW(), alvo = m.flee || R.phase === 'win' ? Math.max(h.x - .9 * vw, Math.min(h.x - .62 * vw, m.x - .15 * vw)) : R.phase === 'walk' ? h.x - .5 * vw : R.phase === 'cena' && R.t < CENA.volta ? m.x + 20 - .5 * vw : h.x - .7 * vw;
 camera(alvo + (R.phase === 'walk' ? h.vx * .25 : 0), dt);
   const pk = m.flee || R.phase === 'caught' ? 0 : clamp((1 - (h.x - alcance() - m.x) / gapMax() - .5) / .5, 0, 1), pe = $('perigo');
   if (Math.abs(pk - (R.pk || 0)) > .03 || (!pk && R.pk)) { R.pk = pk; pe.style.opacity = pk.toFixed(2); pe.classList.toggle('forte', pk > .6); }
@@ -491,14 +549,14 @@ SPR.blocoRosa = SPR.bloco;
 const pronta = i => i && (i.getContext || i.close || (i.complete && i.naturalWidth));
 const F12 = t => Math.floor(t * 12);  /* animação a 12 quadros por segundo */
 const TC = document.createElement('canvas'), tcx = TC.getContext('2d');
-function spr(k, f, x, yb, h, o = {}) { /* x = centro, yb = pés; o: flip, alpha, rot, tint, amt */
+function spr(k, f, x, yb, h, o = {}) { /* x = centro, yb = pés; o: flip, alpha, rot, tint, amt, sx, sy */
   const im = IMG[k], m = SPR[k]; if (!pronta(im)) return;
   const w = m.w * h / m.h; f = ((f % m.n) + m.n) % m.n; let src = im, sx = f * m.w;
   if (o.amt > 0) {
     if (TC.width !== m.w || TC.height !== m.h) { TC.width = m.w; TC.height = m.h; } tcx.globalCompositeOperation = 'source-over'; tcx.clearRect(0, 0, m.w, m.h); tcx.drawImage(im, sx, 0, m.w, m.h, 0, 0, m.w, m.h);
     tcx.globalCompositeOperation = 'source-atop'; tcx.globalAlpha = o.amt; tcx.fillStyle = o.tint; tcx.fillRect(0, 0, m.w, m.h); tcx.globalAlpha = 1; src = TC; sx = 0;
   }
-  ctx.save(); if (o.alpha != null) ctx.globalAlpha *= clamp(o.alpha, 0, 1); ctx.translate(x, yb); if (o.rot) ctx.rotate(o.rot); if (o.flip) ctx.scale(-1, 1); ctx.drawImage(src, sx, 0, m.w, m.h, -w / 2, -h, w, h); ctx.restore();
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha *= clamp(o.alpha, 0, 1); ctx.translate(x, yb); if (o.rot) ctx.rotate(o.rot); if (o.flip) ctx.scale(-1, 1); if (o.sy) ctx.scale(o.sx, o.sy); ctx.drawImage(src, sx, 0, m.w, m.h, -w / 2, -h, w, h); ctx.restore();
 }
 const sombra = (x, w, y = GY) => { ctx.fillStyle = 'rgba(27,16,38,.28)'; ctx.fillRect(x - w / 2, y - 1, w, 5); ctx.fillRect(x - w / 2 + 5, y - 3, w - 10, 9); };
 /* pesado demais para pular: no buraco, o pé afunda e ele atravessa por dentro */
@@ -516,13 +574,15 @@ function drawMonster(t) {
     if (k === 'monAcao') { f = f < 2 ? 0 : f < 6 ? 1 : 2; h *= SPR[folha('Acao')].h / 324; if (!CALMO && f < 2) h *= 1 + Math.sin(t * 22) * .012; } else if (k === 'monFoge') { f = m.fear > 0 || m.stuck ? 1 : Math.floor(t * 9); h *= SPR[folha('Foge')].h / 324; }
     k = k.replace('mon', R.mo.s);
   }
-  if (a <= 0) return; if (k === folha('Passo')) { pintaVivo(f, t); k = 'monVivo'; f = 0; } sombra(x, 104 * esc());
+  const [ex, ey] = estica(R.t); let brilho = 0; if (R.phase === 'cena' && !CALMO) for (const em of CENA.cresce) { const d = R.t - em - .16; if (d > 0 && d < .4) brilho = (1 - d / .4) * .85; }
+  if (R.phase === 'cena' && R.t > CENA.come - .3 && R.t < CENA.come + .05 && R.mo.s) { k = folha('Acao'); f = 1; h = MH * SPR[k].h / 324; } /* abre a boca */
+  if (a <= 0) return; if (k === folha('Passo')) { pintaVivo(f, t); k = 'monVivo'; f = 0; } sombra(x, 104 * esc() * ex);
   if (m.g > .05) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; halo(x, GY - MH * .5, MH * .95, '255,70,90', .5 * m.g * (CALMO ? 1 : .8 + .2 * Math.sin(t * 6))); halo(x, GY - MH * .5, MH * .7, '170,60,255', .5 * m.g); ctx.restore(); }
-  ctx.save(); ctx.beginPath(); ctx.rect(x - 200, -900, 400, 900 + GY + 5); ctx.clip();
-  spr(k, f, x, y, h, { tint: m.hurt > 0 ? '#ff6a1f' : '#e5282d', amt: m.angry > 0 ? Math.min(.5, m.angry * .6) : m.hurt > 0 ? .5 : 0, alpha: a, rot }); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(x - 260, -900, 520, 900 + GY + 5); ctx.clip();
+  spr(k, f, x, y, h, { sx: ex, sy: ey, tint: brilho ? '#f3d9ff' : m.hurt > 0 ? '#ff6a1f' : '#e5282d', amt: brilho ? brilho : m.angry > 0 ? Math.min(.5, m.angry * .6) : m.hurt > 0 ? .5 : 0, alpha: a, rot }); ctx.restore();
   if (m.stumble > 0) for (let i = 0; i < 3; i++) { const an = t * 6 + i * 2.1; spr('estrela', 0, x + Math.cos(an) * 30, GY - MH + 6 + Math.sin(an) * 7, 16); }
   if (m.hurt > 0) for (let i = 0; i < 4; i++) spr('bolaFogo', 0, x - 34 + (i * 23), GY - 26 - ((t * 60 + i * 31) % 80), 18, { alpha: m.hurt, rot: Math.PI / 4 });
-  if (R.arenaPortal && R.arenaPortal.tranca && m.gAlvo > 0) for (let i = 0; i < CHEFE; i++) { ctx.fillStyle = '#1b1026'; ctx.fillRect(x - 40 + i * 27, GY - MH - 16, 25, 12); ctx.fillStyle = i < R.arenaPortal.tranca ? '#c77dff' : '#6d6478'; ctx.fillRect(x - 38 + i * 27, GY - MH - 14, 21, 8); }
+  if (R.arenaPortal && R.arenaPortal.tranca && m.gAlvo > 0 && R.phase !== 'cena') for (let i = 0, by = Math.max(GY - MH - 16, 38 * dpr / sc - offY); i < CHEFE; i++) { ctx.fillStyle = '#1b1026'; ctx.fillRect(x - 40 + i * 27, by, 25, 12); ctx.fillStyle = i < R.arenaPortal.tranca ? '#c77dff' : '#6d6478'; ctx.fillRect(x - 38 + i * 27, by + 2, 21, 8); }
   if (m.flee && R.phase === 'walk') for (let i = 0; i < 5; i++) { ctx.fillStyle = '#1b1026'; ctx.fillRect(x - 52 + i * 21, GY - MH - 18, 19, 12); ctx.fillStyle = i < m.hp ? '#e5282d' : '#6d6478'; ctx.fillRect(x - 50 + i * 21, GY - MH - 16, 15, 8); }
 }
 /* rosto vivo: cada olho olha para um lado, pisca sozinho, e a boca tem o próprio ritmo.
@@ -578,7 +638,7 @@ function poPortal(p, t) {
   const y = GY - 58; ctx.save(); ctx.globalCompositeOperation = 'lighter'; halo(p.x, y, 34, CORES[1], .3 + (CALMO ? 0 : .15 * Math.sin(t * 5))); ctx.restore(); if (CALMO) return;
   for (let i = 0; i < 16; i++) { const q = (t * .38 + i * .618) % 1, a = i * 2.4 + q * 5, r = (1 - q) * (62 + i % 4 * 14); spr('brilho', 0, p.x + Math.cos(a) * r, y + Math.sin(a) * r * .95 + 7, 7 + (1 - q) * 9, { alpha: Math.sin(q * Math.PI) * (.6 + .4 * Math.sin(t * 9 + i)) }); }
 }
-function desenhaAneis() { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const a of R.aneis) { if (a.t < 0) continue; const q = a.t / 1.3, r = 20 + 250 * (1 - (1 - q) ** 3); for (let i = 0; i < 3; i++) { ctx.strokeStyle = `rgba(${CORES[i]},${(1 - q) * .34})`; ctx.lineWidth = (1 - q) * 11 + 1; ctx.beginPath(); ctx.arc(a.x, GY - 60, Math.max(1, r - i * 9), 0, 7); ctx.stroke(); } } ctx.restore(); }
+function desenhaAneis(atras) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const a of R.aneis) { if (a.t < 0 || !a.atras === atras) continue; const q = a.t / 1.3, r = 20 + 250 * (1 - (1 - q) ** 3); for (let i = 0; i < 3; i++) { ctx.strokeStyle = `rgba(${CORES[i]},${(1 - q) * .34})`; ctx.lineWidth = (1 - q) * 11 + 1; ctx.beginPath(); ctx.arc(a.x, GY - 60, Math.max(1, r - i * 9), 0, 7); ctx.stroke(); } } ctx.restore(); }
 /* turbo no estilo Super Rafa: rastro dourado, luz e chamas em volta */
 function aura(t, k, f, Hh, flip) {
   const h = R.hero, forca = Math.min(1, R.turbo * 1.5), l = R.rastro;
@@ -654,7 +714,9 @@ function drawPass(g, t, asking, deco) { /* cada mundo abre a passagem do seu jei
 }
 function draw(t) {
   const vw = viewW(), cx = R.cam.x, dentro = (x, f = 80) => x > cx - f && x < cx + vw + f, sk = CALMO ? 0 : R.shake * 14, h = R.hero, m = R.mon;
-  ctx.setTransform(sc, 0, 0, sc, 0, offY * sc); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.save(); ctx.translate(-cx + (Math.random() - .5) * sk, (Math.random() - .5) * sk);
+  ctx.setTransform(sc, 0, 0, sc, 0, offY * sc); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.save();
+  if (R.ze > 0) { const z = 1 + (clamp((GY + offY + 30) / 222, 1.15, 1.5) - 1) * R.ze, fx = clamp(m.x + 20 - cx, 0, vw); ctx.translate(fx, GY + 32 * R.ze); ctx.scale(z, z); ctx.translate(-fx, -GY); } /* câmera chega perto do chefão */
+  ctx.translate(-cx + (Math.random() - .5) * sk, (Math.random() - .5) * sk);
   if (R.bg.fade < 1) drawLayers(R.bg.prev, cx, vw, 1); drawLayers(R.bg.w, cx, vw, R.bg.fade);
   if (h.fire) { ctx.fillStyle = 'rgba(255,110,40,.2)'; ctx.fillRect(cx - 10, -offY - 10, vw + 20, GY + offY + 40); }
   /* chão: cada mundo tem o seu */
@@ -673,9 +735,9 @@ function draw(t) {
   for (const g of R.decos) if (dentro(g.x, 170)) drawPass(g, t, false, true);
   for (const it of R.items) { if (it.taken || !dentro(it.x)) continue; if (it.kind === 'fogo') { ctx.save(); ctx.globalAlpha = CALMO ? .4 : .35 + .25 * Math.sin(t * 5); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(it.x, GY - 40, 38, 0, 7); ctx.fill(); ctx.restore(); spr('pedra', 0, it.x, GY + 2, 22); spr('cogFogo', 0, it.x, GY - 18 + (CALMO ? 0 : Math.sin(t * 3) * 2), 46); } else spr('cogumelo', 0, it.x, it.y + 2, 34); }
   for (const p of R.poops) if (p.alive && dentro(p.x)) spr('coco', 0, p.x, GY + 3, 28);
-  if (m.x > cx - 95) drawMonster(t);
+  if (R.aneis.length && !CALMO) desenhaAneis(true); if (m.x > cx - 95) drawMonster(t); cogumeloDoChefe(R.t);
   for (const s of R.shots) spr('bolaFogo', 0, s.x, s.y + 12, 24, { rot: s.vx > 0 ? .7 : Math.PI + .1 });
-  desenhaBichos(t); drawHero(t); if (R.aneis.length && !CALMO) desenhaAneis();
+  desenhaBichos(t); drawHero(t); if (R.aneis.length && !CALMO) desenhaAneis(false);
   for (const p of R.parts) { if (p.mag) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, p.life * 1.4) * (.6 + .4 * Math.sin(t * 18 + p.x)); halo(p.x, p.y, p.mag * .9, CORES[p.cor], .5); ctx.restore(); spr('brilho', 0, p.x, p.y + p.mag / 2, p.mag, { alpha: p.life * 1.4, rot: 0 }); } else if (p.po) { ctx.globalAlpha = Math.max(0, p.life * 1.4); ctx.fillStyle = '#e9d9c0'; ctx.fillRect(p.x - 4, p.y - 4, 8, 7); ctx.globalAlpha = 1; } else if (p.caco) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = '#1b1026'; ctx.fillRect(p.x - 5, p.y - 5, 10, 10); ctx.fillStyle = '#b9a58c'; ctx.fillRect(p.x - 3, p.y - 3, 6, 6); ctx.globalAlpha = 1; } else if (p.smoke) { ctx.globalAlpha = Math.max(0, p.life * 2); ctx.fillStyle = '#8a8296'; ctx.fillRect(p.x - 9, p.y - 9, 18, 18); ctx.globalAlpha = 1; } else spr(p.spark ? 'brilho' : 'estrela', 0, p.x, p.y + 10, 22, { alpha: p.life * 1.4 }); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 16px Sora, sans-serif'; ctx.lineJoin = 'round';
   for (const f of R.floats) { ctx.globalAlpha = Math.min(1, f.life * 1.5); ctx.lineWidth = 6; ctx.strokeStyle = '#1b1026'; ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = '#ffd23f'; ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1; }
@@ -691,7 +753,7 @@ function progX(x) {
   if (x < pts[0]) return 0; for (let i = 1; i < pts.length; i++) if (x < pts[i]) return (i - 1 + (x - pts[i - 1]) / (pts[i] - pts[i - 1])) / (f + 1); return Math.min(1, (pts.length - 1) / (f + 1));
 }
 function drawBar(t) {
-  if (R.hero.fire || R.phase === 'win' || R.phase === 'end') return; const cw = W / dpr, bw = Math.min(cw - 84, 460), bx = (cw - bw) / 2 - 8, by = 18, bh = 14; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (R.hero.fire || ['win', 'end', 'cena'].includes(R.phase)) return; const cw = W / dpr, bw = Math.min(cw - 84, 460), bx = (cw - bw) / 2 - 8, by = 18, bh = 14; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#1b1026'; ctx.fillRect(bx - 4, by - 4, bw + 8, bh + 8); ctx.fillStyle = '#6b4fa8'; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2); ctx.fillStyle = '#160c28'; ctx.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
   const ph = progX(R.hero.x), pm = progX(R.mon.x), larg = (bw - 2); ctx.fillStyle = '#ff7a1f'; ctx.fillRect(bx + 1, by + 1, larg * ph, bh - 2);
   for (const p of R.portals) { const q = bx + bw * progX(p.x); ctx.fillStyle = '#c77dff'; ctx.fillRect(q - 3, by - 1, 6, bh + 2); }
@@ -702,7 +764,6 @@ function drawBar(t) {
 /* ---------- dentro do Aulinhas (?app=1) ---------- */
 const NOAPP = /[?&]app=1/.test(location.search) && window.parent !== window, MAXCOR = 3; let corridas = 0;
 /* depois de vencer o monstro uma vez no dia, só valem as estrelas dos acertos nas pontes: 1 por acerto, nada pelo fogo nem pela vitória (Tulio, 26/12) */
-if (PONTES) $('regra').textContent = 'Você já venceu o monstro hoje! Agora cada ponte que você acerta vale 1 estrela.';
 const avisaApp = m => { if (m.corre === 'sair') cala(); window.parent.postMessage(m, location.origin); };
 if (NOAPP) { $('bSair').hidden = false; $('bSair').onclick = () => avisaApp({ corre: 'sair' }); }
 
@@ -711,7 +772,7 @@ const el = (k, f, h, flip) => { const m = SPR[k], w = h * m.w / m.h; return `<sp
 function endRound() {
   const vencidos = R.why === 'venceu' ? Array.from({ length: Math.min(WORLDS.length, R.fireAt / POR_MUNDO) }, (_, i) => WORLDS[(S.mundo + i) % WORLDS.length].k) : [];
   R.novos = vencidos.filter(k => !VENC.has(k)); vencidos.forEach(k => VENC.add(k));
-  R.figMon = R.why === 'venceu' && !DELE.has(R.mo.id); if (R.figMon) DELE.add(R.mo.id); if (R.log.length) { S.vistos = [...S.vistos.filter(i => i !== R.mo.id), R.mo.id]; sorteiaMonstro(); }
+  R.figMon = R.why === 'venceu' && !DELE.has(R.mo.id); if (R.log.length) { S.letrasAntes = !R.letrasAntes; passaVez(R.mo.id, R.why === 'venceu'); }
   R.phase = 'end'; $('msg').classList.remove('on'); $('perigo').style.opacity = 0; R.pk = 0;
   const num = R.log.filter(l => l.ok && l.kind === 'num'), avg = num.length ? num.reduce((s, l) => s + l.time, 0) / num.length : 0, visto = {}, lista = [];
   for (const l of R.log) {
@@ -722,15 +783,15 @@ function endRound() {
   if (novo) try { localStorage.setItem('aulinhas_corre_rec', JSON.stringify({ gates: R.passed, stars: R.saved })); } catch (e) {} showRec();
   $('fimCard').innerHTML = `<h1>${R.why === 'pegou' ? 'O monstro pegou!' : R.why === 'venceu' ? 'Você queimou o monstro!' : 'Fim da corrida'}</h1>${novo ? '<p class="recorde">Novo recorde!</p>' : ''}
     <div class="caixas"><div><b>${R.saved}</b>${R.saved === 1 ? 'estrela' : 'estrelas'}</div><div><b>${R.passed}</b>${R.passed === 1 ? 'barreira' : 'barreiras'}</div><div><b>${R.wrong}</b>${R.wrong === 1 ? 'erro' : 'erros'}</div><div><b>${avg ? avg.toFixed(1).replace('.', ',') + ' s' : '–'}</b>por conta</div></div>
-    ${lista.length ? `<h2>Contas que deram trabalho</h2><ul class="lista">${lista.join('')}</ul>` : R.log.length ? '<p class="fala">Nenhum erro nas contas!</p>' : ''}
-    <button class="bt laranja grande" id="bAgain">Jogar de novo</button><button class="bt" id="bInicio">Voltar ao começo</button>`;
+    ${lista.length ? `<h2>Questões que deram trabalho</h2><ul class="lista">${lista.join('')}</ul>` : R.log.length ? '<p class="fala">Nenhum erro!</p>' : ''}
+    <button class="bt laranja grande" id="bAgain">Jogar de novo</button><button class="bt" id="bInicio">Voltar ao Aulinhas</button>`;
   if (NOAPP) { /* dentro do Aulinhas: até vencer, no máximo MAXCOR corridas; o app guarda as estrelas da melhor */
     if (R.log.length) { corridas++; avisaApp({ corre: 'corrida', n: R.saved, venceu: R.why === 'venceu', mundos: vencidos, monstro: R.mo.id, log: R.log }); }
-    const acabou = R.why === 'venceu' || corridas >= MAXCOR; $('bInicio').textContent = 'Voltar ao Aulinhas';
+    const acabou = R.why === 'venceu' || corridas >= MAXCOR; 
     if (acabou) { $('bAgain').hidden = true; $('bInicio').classList.add('laranja', 'grande'); }
     if (corridas > 1) $('bInicio').insertAdjacentHTML('beforebegin', '<p class="fala">Valem as estrelas da sua melhor corrida.</p>');
   }
-  $('bAgain').onclick = () => { $('fim').hidden = true; newRound(); say('Vai!'); msg(`Corre! O ${R.mo.nome} vem aí!`, 2000); }; $('bInicio').onclick = () => { if (NOAPP) return avisaApp({ corre: 'sair' }); $('fim').hidden = true; $('start').hidden = false; newRound(); };
+  $('bAgain').onclick = () => { $('fim').hidden = true; newRound(); apresenta(); }; $('bInicio').hidden = !NOAPP; $('bInicio').onclick = () => avisaApp({ corre: 'sair' });
   if (R.why === 'venceu') { S.mundo = (S.mundo + vencidos.length) % WORLDS.length; if (!NOAPP) S.venc = [...VENC]; saveS(); pintaOpcoes(); showVictory(); } else { $('fim').hidden = false; if (R.why === 'pegou') say(`Você passou ${R.passed} barreiras!`); }
 }
 function showVictory() {
@@ -792,18 +853,29 @@ function mapaHTML(novos, toca) {
     const v = VENC.has(w.k); return `<${tag} data-w="${i}" class="${v ? 'venc' : ''}${novos.includes(w.k) ? ' novo' : ''}" aria-label="${w.nome}${v ? ': vencido' : ''}"><i style="background-image:url(${url(w.k + (w.camadas > 1 ? 3 : 1))});background-color:${w.ceu}"></i><span>${w.curto}</span>${v ? '<em class="ic" style="background-image:url(' + url('estrela') + ')"></em>' : ''}</${tag}>`; }).join('');
 }
 const contaMapa = () => VENC.size === WORLDS.length ? 'Você venceu os 5 mundos!' : VENC.size ? `Você venceu ${VENC.size} de 5 mundos` : 'Escolha um mundo e vença o monstro';
-function pintaCapa() { const m = MONS.find(x => x.id === S.prox) || MONS[0]; $('capa').innerHTML = el('capa-' + m.id, 0, 118) + el('rafaRun', 0, 84); $('quem').textContent = `Cuidado com o ${m.nome}!`; }
+/* antes de cada corrida: o monstro da vez, grande e andando, com o nome. O botão Jogar só entra depois, para ele ter tempo de ver e ler (Tulio, 26/12). */
+const nomeMonstro = () => say(`Este é o ${R.mo.nome}!`), IC = $('iMon'), icx = IC.getContext('2d'); let introT = 0;
+function apresenta() {
+  $('iNome').textContent = R.mo.nome; $('iCena').style.backgroundImage = `url(../figurinhas/fundos/corre-${WORLDS[S.mundo].k}.webp)`;
+  $('start').hidden = false; $('start').scrollTop = 0; $('bStart').classList.add('espera'); introT = performance.now(); setTimeout(() => $('bStart').classList.remove('espera'), 1800); nomeMonstro();
+}
+function pintaIntro(t) {
+  const m = SPR[folha('Passo')], q = CALMO ? 0 : t / 2 % 1, anda = Math.min(1, q / .82), f = Math.floor(anda * NQ) % NQ; if (!pronta(IMG[folha('Passo')])) return; pintaVivo(f, t);
+  const cw = IC.clientWidth * dpr | 0, ch = IC.clientHeight * dpr | 0; if (!cw) return; if (IC.width !== cw || IC.height !== ch) { IC.width = cw; IC.height = ch; }
+  const e = Math.min(1, (performance.now() - introT) / 450), k = (CALMO ? 1 : 1 - (1 - e) ** 3 * (1 - e * .6)) * Math.min(ch * .9 / m.h, cw * .94 / m.w), h = m.h * k, w = m.w * k, y = ch * .955; /* entra crescendo */
+  icx.clearRect(0, 0, cw, ch); icx.fillStyle = 'rgba(27,16,38,.35)'; icx.beginPath(); icx.ellipse(cw / 2, y - 3 * dpr, w * .36, 9 * dpr, 0, 0, 7); icx.fill(); icx.drawImage(VC, 0, 0, m.w, m.h, (cw - w) / 2, y - h, w, h);
+}
+$('iCena').onclick = () => { ac(); nomeMonstro(); }; $('bOpcs').onclick = () => { $('opcs').hidden = false; }; $('bPronto').onclick = () => { $('opcs').hidden = true; apresenta(); };
 function pintaOpcoes() {
-  pintaCapa();
   $('mundos').innerHTML = mapaHTML([], true); $('mapaT').textContent = contaMapa(); $('mundos').children[S.mundo + 1].insertAdjacentHTML('beforeend', el('rafaPose', 0, 40));
   document.querySelectorAll('#mundos button').forEach(b => { const on = +b.dataset.w === S.mundo; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   document.querySelectorAll('#barreiras button').forEach(b => { const on = +b.dataset.n === S.fireAt; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  $('tVoice').textContent = $('bVoice').textContent = S.voice ? 'Som: ligado' : 'Som: desligado'; $('tMus').textContent = $('bMus').textContent = S.mus ? 'Música: ligada' : 'Música: desligada'; for (const b of ['tVib', 'bVib']) { $(b).hidden = !VIB; $(b).textContent = S.vib ? 'Vibração: ligada' : 'Vibração: desligada'; } $('tPt').textContent = S.pt ? 'Letras B/P e T/D: sim' : 'Letras B/P e T/D: não';
+  $('tVoice').textContent = $('bVoice').textContent = S.voice ? 'Som: ligado' : 'Som: desligado'; $('tMus').textContent = $('bMus').textContent = S.mus ? 'Música: ligada' : 'Música: desligada'; for (const b of ['tVib', 'bVib']) { $(b).hidden = !VIB; $(b).textContent = S.vib ? 'Vibração: ligada' : 'Vibração: desligada'; } 
 }
 $('mundos').onclick = e => { const b = e.target.closest('button'); if (b) { S.mundo = +b.dataset.w; saveS(); pintaOpcoes(); newRound(); $('mundos').children[S.mundo + 1].focus({ preventScroll: true }); } };
 $('barreiras').onclick = e => { const b = e.target.closest('button'); if (b) { S.fireAt = +b.dataset.n; saveS(); pintaOpcoes(); newRound(); } };
-$('tVoice').onclick = $('bVoice').onclick = () => { S.voice = !S.voice; saveS(); pintaOpcoes(); if (S.voice) say('Som ligado'); else cala(); }; $('tMus').onclick = $('bMus').onclick = () => { S.mus = !S.mus; saveS(); pintaOpcoes(); }; $('tVib').onclick = $('bVib').onclick = () => { S.vib = !S.vib; saveS(); pintaOpcoes(); vibra(60); }; $('tPt').onclick = () => { S.pt = !S.pt; saveS(); pintaOpcoes(); };
-$('bStart').onclick = () => { ac(); $('start').hidden = true; newRound(); say('Vai!'); msg(`Corre! O ${R.mo.nome} vem aí!`, 2000); };
+$('tVoice').onclick = $('bVoice').onclick = () => { S.voice = !S.voice; saveS(); pintaOpcoes(); if (S.voice) say('Som ligado'); else cala(); }; $('tMus').onclick = $('bMus').onclick = () => { S.mus = !S.mus; saveS(); pintaOpcoes(); }; $('tVib').onclick = $('bVib').onclick = () => { S.vib = !S.vib; saveS(); pintaOpcoes(); vibra(60); };
+$('bStart').onclick = () => { if ($('bStart').classList.contains('espera')) return; ac(); $('start').hidden = true; newRound(); say('Vai!'); msg(`Corre! O ${R.mo.nome} vem aí!`, 2000); };
 
 /* música do mundo: acelera quando o monstro chega perto; fica baixinha na conta e enquanto a voz fala */
 function musica() {
@@ -811,8 +883,8 @@ function musica() {
     baixo: R.phase === 'question' || falando });
 }
 let last = performance.now();
-function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!R.paused && !fechado()) step(dt); musica(); if ($('fim').hidden) draw(now / 1000); requestAnimationFrame(frame); }
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; if (!R.paused && !fechado()) step(dt); musica(); if ($('fim').hidden) draw(now / 1000); if (!$('start').hidden) pintaIntro(now / 1000); requestAnimationFrame(frame); }
 document.querySelectorAll('[data-spr]').forEach(e => { e.style.backgroundImage = `url(${url(e.dataset.spr)})`; });
-carregaMonstro(); resize(); newRound(); pintaOpcoes(); showRec(); requestAnimationFrame(frame);
-window.CORRE = { MONS, cara, pinta: (id, f, t) => { R.mo = MONS.find(m => m.id === id); pintaVivo(f, t); return VC.toDataURL(); }, carrega: id => { S.prox = id; carregaMonstro(); }, get R() { return R; }, S, WORLDS, VENC, newRound, setPanel, contaHTML }; /* para os testes */
+escolheMonstro(); resize(); newRound(); apresenta(); pintaOpcoes(); showRec(); requestAnimationFrame(frame);
+window.CORRE = { step, draw, addSegment, chegaChefe, gapMax, viewW, get FILA() { return FILA; }, MONS, cara, pinta: (id, f, t) => { R.mo = MONS.find(m => m.id === id); pintaVivo(f, t); return VC.toDataURL(); }, carrega: id => { S.prox = id; carregaMonstro(); }, get R() { return R; }, S, WORLDS, VENC, newRound, setPanel, contaHTML }; /* para os testes */
 })();

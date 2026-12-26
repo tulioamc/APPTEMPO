@@ -46,19 +46,26 @@
   </section>
 
   <div class="veu" id="start">
+    <div class="cartao apresenta">
+      <button class="cena" id="iCena" aria-label="Ouvir o nome do monstro" title="Ouvir o nome"><canvas id="iMon" width="440" height="352"></canvas></button>
+      <div class="lado">
+        <h1 id="iNome"></h1>
+        <button class="bt laranja grande" id="bStart">Jogar</button>
+        <div class="linha"><button class="bt" id="bSair" hidden>Voltar ao Aulinhas</button><button class="bt" id="bOpcs">Opções</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="veu" id="opcs" hidden>
     <div class="cartao">
-      <div class="capa" id="capa"></div>
-      <h1>Corre do Monstro!</h1>
-      <p class="recorde" id="quem"></p>
-      <p class="fala" id="regra">Pegue as estrelas e responda as contas antes que ele chegue.</p>
+      <h1>Opções</h1>
       <h2 id="mapaT">Mapa dos mundos</h2>
       <div class="mundos" id="mundos" role="group" aria-label="Mapa dos mundos"></div>
       <h2>Barreiras até o cogumelo de fogo</h2>
       <div class="opcoes" id="barreiras" role="group" aria-label="Barreiras"><button class="bt" data-n="5">5</button><button class="bt" data-n="10">10</button><button class="bt" data-n="20">20</button></div>
-      <button class="bt laranja grande" id="bStart">Jogar</button>
-      <button class="bt" id="bSair" hidden>Voltar ao Aulinhas</button>
+      <div class="opcoes duas"><button class="bt" id="tVoice"></button><button class="bt" id="tMus"></button><button class="bt" id="tVib" hidden></button></div>
       <p class="recorde" id="recorde" hidden></p>
-      <div class="opcoes duas"><button class="bt" id="tVoice"></button><button class="bt" id="tMus"></button><button class="bt" id="tVib" hidden></button><button class="bt" id="tPt"></button></div>
+      <button class="bt laranja grande" id="bPronto">Pronto</button>
     </div>
   </div>
 

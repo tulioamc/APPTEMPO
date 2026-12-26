@@ -682,7 +682,7 @@
   const venceuHoje = () => { const h = diaDe(Date.now()); return sessoes.concat(outros).some(s => s && s.jogo && s.venceu && !s.apagada && diaDe(s.inicio) === h); };
   /* questão do jogo no formato das questões do app (os mesmos nomes do banco, para cair no mesmo tipo do relatório) */
   function pgJogo(q) {
-    if (q.kind === 'pt') { const td = q.opts.includes('T'); return { t: 'Complete com a letra que falta', tipo: 'letra', palavra: q.word.replace('_', q.res), falta: q.word.indexOf('_'), op: [...q.opts], fig: q.emoji, vai: td ? 'ptd' : 'pbp', ...(td ? {} : { hab: 'B e P' }) }; }
+    if (q.kind === 'pt') { const td = q.opts.includes('T'); return { t: 'Complete com a letra que falta', tipo: 'letra', palavra: q.word.replace('_', q.res), falta: q.word.indexOf('_'), op: [...q.opts], fig: q.emoji, vai: td ? 'ptd' : q.opts === 'EI' ? 'pei' : q.opts === 'MN' ? 'pmn' : 'pbp', ...(td ? {} : { hab: q.opts === 'EI' ? 'E ou I no fim' : q.opts === 'MN' ? 'M no fim' : 'B e P' }) }; }
     const g = q.a > 9 || q.b > 9; if (q.op !== '+') return { t: g ? 'Subtrair 2 algarismos' : 'Subtrair', tipo: 'sum', op: '−', itens: [[q.a, q.b]], vai: 's1' };
     const reserva = q.a % 10 + q.b % 10 > 9; return { t: reserva ? (g ? '2 algarismos com reserva' : 'Somar com reserva') : g ? 'Somar 2 algarismos' : 'Somar', tipo: 'sum', itens: [[q.a, q.b]], vai: reserva ? 'm1r' : 'm1s' };
   }
@@ -693,6 +693,12 @@
   const mundosVencidos = () => { const v = new Set(jogosReais().flatMap(s => s.mundos || [])); return MUNDOS_JOGO.filter(m => v.has(m)); };
   const monstrosDoAlbum = () => { const l = []; for (let i = 0; i < MASCOTES.total; i++) if (/^monstro-/.test(MASCOTES.id(i))) l.push(MASCOTES.id(i)); return l; };
   const monstrosVencidos = () => { const v = new Set(jogosReais().map(s => 'monstro-' + (s.monstro || 'folhao'))); return monstrosDoAlbum().filter(id => v.has(id) || figs().tem.includes(id)); };
+  /* fila do jogo (Tulio, 26/12): os já vencidos não voltam até completar; quem ganhou dele vai para o fim da fila, na ordem da última derrota */
+  const filaJogo = () => {
+    const v = new Set(jogosReais().map(s => s.monstro || 'folhao')), perd = {}; figs().tem.forEach(id => { if (/^monstro-/.test(id)) v.add(id.slice(8)); });
+    sessoes.concat(outros).forEach(s => { if (s && s.jogo && !s.venceu && !s.apagada && !s.teste && s.monstro && !v.has(s.monstro)) perd[s.monstro] = Math.max(perd[s.monstro] || 0, s.fim || s.inicio || 0); });
+    return '&mons=' + [...v].join(',') + '&perd=' + Object.keys(perd).sort((a, b) => perd[a] - perd[b]).join(',');
+  };
   function proximoPremioJogo() {
     if (!MASCOTES.pronto || !lojaPronta() || sand || soTeste) return null; const a = figs(), tem = a.tem, rr = a.raras || [];
     const m = monstrosVencidos().find(id => !tem.includes(id)); if (m) return { k: MASCOTES.idx(m), tit: 'Você venceu o ' + MASCOTES.nome(MASCOTES.idx(m)) + '!' };
@@ -717,7 +723,7 @@
   function abreJogo(modo, depois) { /* modo: 'dia' | 'mes' | 'teste' (teste do adulto: não conta nada) */
     if (soTeste) modo = 'teste'; try { speechSynthesis.cancel(); } catch (e) {}
     const w = el('div', 'jogo-tela'), f = el('iframe'); let jogou = false, melhor = 0, t0 = Date.now();
-    f.src = 'joguinho/index.html?app=1' + (venceuHoje() ? '&pontes=1' : '') + (modo === 'teste' ? '' : '&venc=' + mundosVencidos().join(',') + '&mons=' + monstrosVencidos().map(x => x.replace('monstro-', '')).join(',')); f.title = 'Corre do Monstro'; f.allow = 'autoplay'; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} };
+    f.src = 'joguinho/index.html?app=1' + (venceuHoje() ? '&pontes=1' : '') + (modo === 'teste' ? '' : '&venc=' + mundosVencidos().join(',') + filaJogo()); f.title = 'Corre do Monstro'; f.allow = 'autoplay'; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} };
     const ouve = e => {
       if (e.source !== f.contentWindow || e.origin !== location.origin || !e.data) return;
 if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = guardaJogo(modo, t0, e.data, melhor); t0 = Date.now(); }
