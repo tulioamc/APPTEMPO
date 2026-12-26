@@ -33,10 +33,10 @@ const WORLDS = [
 const PONTES = /[?&]pontes=1/.test(location.search); /* o app avisa que ele já venceu o monstro hoje */
 
 /* ---------- preferências ---------- */
-const S = { voice: true, mus: true, vib: true, fireAt: 5, mundo: 0, vistos: [], prox: '' };
+const S = { voice: true, mus: true, vib: true, fireAt: 15, mundo: 0, vistos: [], prox: '' };
 try { Object.assign(S, JSON.parse(localStorage.getItem('aulinhas_corre') || '{}')); } catch (e) {}
 if (!WORLDS[S.mundo]) S.mundo = 0;
-if (![5, 10, 20].includes(S.fireAt)) S.fireAt = 5;
+if (!S.p15 || ![5, 10, 15, 20].includes(S.fireAt)) S.fireAt = 15; S.p15 = true; /* 15 virou o padrão (Tulio, 26/12): quem tinha 5 guardado muda uma vez; depois vale o que escolher */
 const NOMES = WORLDS.map(w => w.k);
 /* mundos já vencidos: dentro do app vêm dos registros dele (iguais em todos os aparelhos); fora, ficam só aqui */
 const VENC = new Set((/[?&]app=1/.test(location.search) ? (/[?&]venc=([a-z,]*)/.exec(location.search) || ['', ''])[1].split(',') : S.venc || []).filter(k => NOMES.includes(k)));
@@ -168,15 +168,17 @@ function newRound() {
     phase: 'walk', t: 0, paused: false, fireAt: S.fireAt, saved: 0, bag: 0, level: 1, atLevel: 0, streak: 0, T: 15,
     hero: { x: 60, y: GY, vy: 0, vx: 0, step: 0, face: 1, ground: true, big: false, fire: false, inv: 0, stun: 0, flex: 0 }, minX: 30,
     mon: { x: -999, slow: 1, hp: 5, flee: false, stuck: false, hurt: 0, burn: 0, poopT: 0, g: 0, gAlvo: 0, ruge: 0, angry: 0, stumble: 0, p: 0, espera: .6, recuo: 0, surge: 1 },
-    cam: { x: 0, v: 0, st: .3 }, edges: [{ x: -1e9, w: S.mundo }], portals: [], obst: [], decos: [], bg: { w: S.mundo, prev: S.mundo, fade: 1 }, flash: 0, perdidas: 0, aneis: [], bichos: [], shake: 0, turbo: 0, fireStars: 0, shotCd: 0,
+    cam: { x: 0, v: 0, st: .3 }, edges: [{ x: -1e9, w: S.mundo }], portals: [], obst: [], decos: [], bg: { w: S.mundo, prev: S.mundo, fade: 1 }, flash: 0, aneis: [], bichos: [], shake: 0, turbo: 0, fireStars: 0, shotCd: 0,
     gates: [], boxes: [], plats: [], parts: [], floats: [], items: [], poops: [], shots: [],
     bossStars: 0, gi: 0, q: null, input: '', qStart: 0, qWrong: [], missQueue: [], lastTxt: '', nq: 0, lastPar: '', palavras: [], letrasAntes: !!S.letrasAntes, log: [], wrong: 0, passed: 0, maxLevel: 1, why: '', arenaMade: false
   };
-  R.mushSeg = rnd(1, Math.max(1, Math.min(6, R.fireAt - 3)));
   addSegment(80, 0); addSegment();
   R.mon.x = R.hero.x - MREACH - gapMax(); R.cam.x = R.hero.x - .5 * viewW();
   hudAnt = ''; $('msg').classList.remove('on'); $('move').classList.remove('off'); updHud(); setPanel('walk');
 }
+/* cogumelo da vida nas questões 3, 10, 15 e de 5 em 5 (Tulio, 26/12); se o Rafa já está com a vida extra, a caixinha é de estrela */
+const temVida = q => q === 3 || (q >= 10 && q % 5 === 0);
+const ehCogumelo = b => b.vida && !R.hero.big;
 /* um trecho = plataformas + 1 caixinha (1 estrela ou o cogumelo) + obstáculo + barreira.
    A cada 5 barreiras, um portal leva para outro mundo, e o monstro entra junto. */
 function addSegment(x0, type) {
@@ -189,7 +191,7 @@ function addSegment(x0, type) {
     R.items.push({ kind: 'fogo', x: x0 + 1760, y: GY, taken: false }); R.gates.push({ x: x0 + 2150, open: 0, wall: true }); R.arenaMade = true; return;
   }
   if (type === undefined) type = rnd(0, 2);
-  const item = n === R.mushSeg ? 'cogumelo' : 'estrela', caixa = (x, y) => R.boxes.push({ x, y, hit: false, bump: 0, item }); let gx;
+  const vida = temVida(n + 1), caixa = (x, y) => R.boxes.push({ x, y, hit: false, bump: 0, vida }); let gx;
   if (type === 0) { const p = { x: x0 + 150, y: GY - 55, w: 120 }; R.plats.push(p); caixa(p.x + p.w / 2, p.y - 100); gx = p.x + p.w + 210; }
   else if (type === 1) { const a = { x: x0 + 140, y: GY - 50, w: 90 }, b = { x: x0 + 265, y: GY - 95, w: 100 }; R.plats.push(a, b); caixa(b.x + b.w / 2, b.y - 100); gx = b.x + b.w + 210; }
   else { caixa(x0 + 180, GY - 100); const p = { x: x0 + 290, y: GY - 60, w: 110 }; R.plats.push(p); gx = p.x + p.w + 200; }
@@ -328,9 +330,9 @@ function right() {
 function espalha(n, x, y) { for (let i = 0; i < n; i++) R.parts.push({ x, y, vx: rnd(-140, 140), vy: -rnd(260, 380), life: 1.4 }); }
 function caught() {
   const h = R.hero, inQ = R.phase === 'question'; R.shake = .4; SFX.hit(); vibra([90, 40, 160]);
-  if (h.big) { /* tinha a vida do cogumelo: volta ao normal e perde 2 estrelas */
-    h.big = false; h.inv = 2.2; h.vy = -260; const lost = Math.min(2, R.saved); R.saved -= lost; R.perdidas += lost; espalha(lost, h.x, h.y - 40); R.mon.recuo = gapMax(); R.mon.espera = 1.6; if (inQ) { R.grace = 1.6; R.gap0 = R.gapReal = gapMax(); }
-    msg(`Ele pegou! ${lost ? `Perdeu ${plural(lost, 'estrela', 'estrelas')}. ` : ''}Agora sem vida extra.`, 2400); say('Ai! Você voltou ao normal!'); updHud(); pulse('sSaved'); return;
+  if (h.big) { /* tinha a vida do cogumelo: volta ao normal, sem perder estrela */
+    h.big = false; h.inv = 2.2; h.vy = -260; R.mon.recuo = gapMax(); R.mon.espera = 1.6; if (inQ) { R.grace = 1.6; R.gap0 = R.gapReal = gapMax(); }
+    msg('Ele pegou! Agora sem vida extra.', 2400); say('Ai! Você voltou ao normal!'); updHud(); return;
   }
   R.phase = 'caught'; R.t = 0; R.why = 'pegou'; if (inQ) R.log.push({ q: R.q, txt: R.q.txt, res: R.q.res, kind: R.q.kind, ok: false, time: null, wrong: R.qWrong.slice() });
   espalha(R.bag, h.x, h.y - 30); R.bag = 0; h.vy = -320; ['keys', 'letters', 'move'].forEach(i => $(i).classList.add('off')); $('ok').disabled = true;
@@ -351,10 +353,9 @@ function shoot() {
 }
 
 /* ---------- física ---------- */
-/* buraco e cocô custam 1 estrela: primeiro a da mochila, depois uma das guardadas */
-function perdeEstrela(x, y, texto) {
-  const tem = R.bag > 0 || R.saved > 0; if (R.bag > 0) R.bag--; else if (R.saved > 0) { R.saved--; R.perdidas++; }
-  if (tem) { espalha(1, x, y); updHud(); pulse('sSaved'); } flutua(x, y - 30, tem ? texto + ' −1' : texto, 1.5);
+/* buraco, bichinho e cocô (Tulio, 26/12): a estrela de questão certa nunca sai. Ele fica tonto, o monstro chega mais perto e só cai a da mochila, que ainda não é dele */
+function tropeca(x, y, texto) {
+  R.hero.stun = 1; const tem = R.bag > 0; if (tem) { R.bag--; espalha(1, x, y); updHud(); pulse('sBag'); } flutua(x, y - 30, tem ? texto + ' −1' : texto, 1.5);
 }
 /* a tenda da rua é elástica: afunda com o peso e joga o Rafa mais alto */
 const elastica = p => WORLDS[worldAt(p.x)].k === 'rua';
@@ -364,7 +365,7 @@ function heroPhysics(dt) {
   const h = R.hero, prev = h.y, hh = heroH(); h.vy += G * dt; h.y += h.vy * dt;
   if (h.vy < 0) for (const b of R.boxes) if (Math.abs(h.x - b.x) < 30 && prev - hh >= b.y && h.y - hh <= b.y) {
     h.y = b.y + hh; h.vy = 150; if (b.hit) continue; b.hit = true; b.bump = 1; R.shake = .25;
-    if (b.item === 'cogumelo') R.items.push({ kind: 'cogumelo', x: b.x + 36, y: b.y - 34, vy: -200, taken: false, fall: true });
+    if (ehCogumelo(b)) R.items.push({ kind: 'cogumelo', x: b.x + 36, y: b.y - 34, vy: -200, taken: false, fall: true });
     else { R.bag++; SFX.star(); updHud(); fly(b.x, b.y - 50, 'sBag'); flutua(b.x, b.y - 62, '+1', 1); }
   }
   let floor = GY;
@@ -376,9 +377,9 @@ function heroPhysics(dt) {
   h.tenda = null; for (const p of R.plats) if (floor === p.y && h.y >= floor && h.x > p.x - 10 && h.x < p.x + p.w + 10 && elastica(p)) h.tenda = p;
   if (h.tenda && h.vy > 60) { h.tenda.d = h.tenda.d || 0; h.tenda.dv = Math.min(300, h.vy * .7); SFX.mola(); }
   if (h.y >= floor) { h.y = floor; h.vy = 0; h.ground = true; } else h.ground = false;
-  if (h.y > GY + 70) { /* caiu no buraco: volta para a beirada e perde 1 estrela */
+  if (h.y > GY + 70) { /* caiu no buraco: volta para a beirada, tonto */
     const o = R.obst.find(o => o.kind === 'hole' && h.x > o.x0 - 10 && h.x < o.x1 + 10) || { x0: h.x, x1: h.x };
-    h.x = h.face > 0 ? o.x0 - 22 : o.x1 + 22; h.y = GY; h.vy = 0; h.vx = 0; h.stun = .6; SFX.slip(); perdeEstrela(h.x, GY - 40, 'Caiu!');
+    h.x = h.face > 0 ? o.x0 - 22 : o.x1 + 22; h.y = GY; h.vy = 0; h.vx = 0; SFX.slip(); tropeca(h.x, GY - 40, 'Caiu!');
   }
 }
 function obstPush() { const h = R.hero; for (const o of R.obst) { if (o.kind !== 'rock') continue; const half = o.cw / 2 + 10; if (h.y > o.top + 3 && Math.abs(h.x - o.x) < half) h.x = h.x < o.x ? o.x - half : o.x + half; } }
@@ -462,7 +463,7 @@ function pisada() {
   for (let i = 0; i < 6; i++) R.parts.push({ x: m.x + 34 + rnd(-16, 16), y: GY + 2, vx: rnd(-60, 60), vy: -rnd(10, 45), life: .5, po: true });
 }
 /* bichinho surpresa: espia do buraco, o Rafa leva um susto e para, ele salta para fora e vem andando devagar.
-   Dá para pular por cima ou cair em cima dele (fica tonto). Encostar custa 1 estrela. */
+   Dá para pular por cima ou cair em cima dele (fica tonto). Encostar deixa o Rafa tonto. */
 function andaBichos(dt) {
   const h = R.hero;
   for (const b of R.bichos) {
@@ -475,7 +476,7 @@ function andaBichos(dt) {
     else if (b.st === 'tonto' && b.t > 2) b.fim = true;
     if ((b.st === 'anda' || b.st === 'salta') && R.phase === 'walk' && Math.abs(h.x - b.x) < 20 && h.y > GY - b.y - 34) {
       if (h.vy > 40 && h.y < GY - 6) { muda('tonto'); b.y = 0; h.vy = -330; SFX.mola(); flutua(b.x, GY - 60, 'Boa!', 1); }
-      else if (b.st === 'anda' && h.inv <= 0) { muda('volta'); h.stun = .5; h.vx = 0; SFX.slip(); perdeEstrela(h.x, h.y - 40, 'Ai!'); }
+      else if (b.st === 'anda' && h.inv <= 0) { muda('volta'); h.vx = 0; SFX.slip(); tropeca(h.x, h.y - 40, 'Ai!'); }
     }
     if (R.mon.x + 55 > b.x && b.st !== 'toca' && !R.mon.flee) { b.fim = true; for (let i = 0; i < 6; i++) R.parts.push({ x: b.x + rnd(-14, 14), y: GY - rnd(6, 34), vx: rnd(-40, 80), vy: -rnd(20, 80), life: .6, po: true }); }
   }
@@ -501,7 +502,7 @@ function fuga(dt) {
       if (m.x <= parede) { m.x = parede; m.stuck = true; msg('O portal fechou! Ele está preso!', 2000); }
     }
   }
-  for (const p of R.poops) if (p.alive && h.ground && h.y >= GY && h.stun <= 0 && Math.abs(h.x - p.x) < 16) { p.alive = false; h.stun = .8; SFX.slip(); perdeEstrela(h.x, h.y - 40, 'Eca!'); }
+  for (const p of R.poops) if (p.alive && h.ground && h.y >= GY && h.stun <= 0 && Math.abs(h.x - p.x) < 16) { p.alive = false; SFX.slip(); tropeca(h.x, h.y - 40, 'Eca!'); }
   for (const s of R.shots) {
     s.x += s.vx * dt; s.life -= dt;
     for (const p of R.poops) if (p.alive && Math.abs(s.x - p.x) < 18 && s.y > GY - 30) { p.alive = false; s.life = 0; R.parts.push({ x: p.x, y: GY - 10, vx: 0, vy: -120, life: .5, smoke: true }); }
@@ -713,7 +714,7 @@ function draw(t) {
     if (!dentro(p.x, 170)) continue; if (!p.closed) luzPortal(p, t); spr('portal', p.closed || CALMO ? 0 : F12(t), p.x, GY + 6, 138);
     if (p.closed || p.tranca) { ctx.fillStyle = p.closed ? 'rgba(60,50,76,.86)' : 'rgba(60,20,90,.55)'; ctx.fillRect(p.x - 34, GY - 82, 68, 84); ctx.fillRect(p.x - 28, GY - 96, 56, 14); for (let k = p.closed ? -1 : 2 - p.tranca; k < 2; k++) { ctx.fillStyle = '#1b1026'; ctx.fillRect(p.x - 4 + k * 20, GY - 96, 8, 98); ctx.fillStyle = '#9a92a8'; ctx.fillRect(p.x - 2 + k * 20, GY - 96, 4, 98); } } else poPortal(p, t);
   }
-  for (const b of R.boxes) if (dentro(b.x)) spr(b.hit ? 'blocoUsado' : b.item === 'cogumelo' ? 'blocoRosa' : 'bloco', 0, b.x, b.y - b.bump * 8, 38);
+  for (const b of R.boxes) if (dentro(b.x)) spr(b.hit ? 'blocoUsado' : ehCogumelo(b) ? 'blocoRosa' : 'bloco', 0, b.x, b.y - b.bump * 8, 38);
   R.gates.forEach((g, i) => { if (!dentro(g.x, 170)) return; if (g.boss) return; if (g.wall) { for (let k = 0; k < 4; k++) spr('pedra', 0, g.x + 10, GY + 2 - k * 57, 58); return; } drawPass(g, t, i === R.gi && R.phase === 'question'); });
   for (const g of R.decos) if (dentro(g.x, 170)) drawPass(g, t, false, true);
   for (const it of R.items) { if (it.taken || !dentro(it.x)) continue; if (it.kind === 'fogo') { ctx.save(); ctx.globalAlpha = CALMO ? .4 : .35 + .25 * Math.sin(t * 5); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(it.x, GY - 40, 38, 0, 7); ctx.fill(); ctx.restore(); spr('pedra', 0, it.x, GY + 2, 22); spr('cogFogo', 0, it.x, GY - 18 + (CALMO ? 0 : Math.sin(t * 3) * 2), 46); } else spr('cogumelo', 0, it.x, it.y + 2, 34); }
@@ -779,14 +780,14 @@ function endRound() {
   if (R.why === 'venceu') { S.mundo = (S.mundo + vencidos.length) % WORLDS.length; if (!NOAPP) S.venc = [...VENC]; saveS(); pintaOpcoes(); showVictory(); } else { $('fim').hidden = false; if (R.why === 'pegou') say(`Você passou ${R.passed} barreiras!`); }
 }
 function showVictory() {
-  const total = R.saved, caixas = Math.max(0, total - (PONTES ? 0 : 5 + R.fireStars) - R.bossStars + R.perdidas), r = R, v = $('vitoria'), st = $('vStar'); $('vCapa').innerHTML = el('detPose', 3, 130) + (R.mo.s ? el(folha('Acao'), 2, 120) : el('monAcao', 6, 120)); $('vTit').textContent = `Você venceu ${R.mo.fem ? 'a' : 'o'} ${R.mo.nome}!`; $('vFig').hidden = !(NOAPP && R.figMon); $('vFig').textContent = `Você ganhou a figurinha ${R.mo.fem ? 'da' : 'do'} ${R.mo.nome}!`;
-  $('vMapa').innerHTML = mapaHTML(R.novos, false); $('vMapaT').textContent = R.novos.length ? (R.novos.length > 1 ? 'Mundos vencidos!' : 'Mundo vencido!') + (NOAPP ? ' Você ganhou uma figurinha rara!' : '') : contaMapa(); $('vNum').textContent = '0'; $('vLines').innerHTML = ''; $('bVer').hidden = true; v.hidden = false;
+  const total = R.saved, caixas = Math.max(0, total - (PONTES ? 0 : 5 + R.fireStars) - R.bossStars), r = R, v = $('vitoria'), st = $('vStar'); $('vCapa').innerHTML = el('detPose', 3, 130) + (R.mo.s ? el(folha('Acao'), 2, 120) : el('monAcao', 6, 120)); $('vTit').textContent = `Você venceu ${R.mo.fem ? 'a' : 'o'} ${R.mo.nome}!`; $('vFig').hidden = !(NOAPP && R.figMon); $('vFig').textContent = `Você ganhou a figurinha ${R.mo.fem ? 'da' : 'do'} ${R.mo.nome}!`;
+  $('vMapa').innerHTML = mapaHTML(R.novos, false); $('vMapaT').textContent = R.novos.length ? (R.novos.length > 1 ? 'Mundos vencidos!' : 'Mundo vencido!') + (NOAPP ? (R.novos.length > 1 ? ` Você ganhou ${R.novos.length} figurinhas raras!` : ' Você ganhou uma figurinha rara!') : '') : contaMapa(); $('vNum').textContent = '0'; $('vLines').innerHTML = ''; $('bVer').hidden = true; v.hidden = false;
   $('confete').innerHTML = CALMO ? '' : Array.from({ length: 70 }, () => `<i style="left:${Math.random() * 100}%;background:${pick(['#ffd23f', '#e5484d', '#2a62c9', '#77db89', '#ff6fb1', '#ff7a1f'])};animation-duration:${2.4 + Math.random() * 2.4}s;animation-delay:${Math.random() * 1.6}s"></i>`).join('');
   SFX.win(); vibra([70, 60, 70, 60, 70, 60, 260]); say(`Vitória! Você ganhou ${plural(total, 'estrela', 'estrelas')}!`); let n = 0; const passo = Math.max(70, Math.min(260, 2400 / Math.max(1, total)));
   const tick = () => {
     if (v.hidden || R !== r) return;
     if (n < total) { $('vNum').textContent = ++n; st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop'); tone(700 + n * 25, .08, 'square', .05); setTimeout(tick, passo); }
-    else { $('vLines').innerHTML = `${PONTES ? `<p>${caixas} das pontes</p>` : `<p>${caixas} das caixinhas</p><p style="animation-delay:.3s">${R.fireStars} dos tiros de fogo</p><p style="animation-delay:.6s">5 por queimar o monstro</p>`}<p style="animation-delay:.45s">${R.bossStars} do chefão</p>${R.perdidas ? `<p style="animation-delay:.9s">menos ${R.perdidas} ${R.perdidas === 1 ? 'perdida' : 'perdidas'} no caminho</p>` : ''}`; setTimeout(() => { $('bVer').hidden = false; }, 1000); }
+    else { $('vLines').innerHTML = `${PONTES ? `<p>${caixas} das pontes</p>` : `<p>${caixas} das caixinhas</p><p style="animation-delay:.3s">${R.fireStars} dos tiros de fogo</p><p style="animation-delay:.6s">5 por queimar o monstro</p>`}<p style="animation-delay:.45s">${R.bossStars} do chefão</p>`; setTimeout(() => { $('bVer').hidden = false; }, 1000); }
   }; setTimeout(tick, 700);
 }
 function fly(wx, wy, alvo) { /* a estrela voa até o contador */
