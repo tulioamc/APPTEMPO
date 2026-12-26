@@ -270,7 +270,7 @@ function nextQuestion() {
   if (due >= 0) q = R.missQueue.splice(due, 1)[0].q; /* a questão que ele errou volta depois */
   else if (letras) q = palavraNova();
   else for (let i = 0; i < 10; i++) { q = gen(R.level); if (q.txt !== R.lastTxt && q.res >= 0 && q.res <= 99) break; }
-  R.lastTxt = q.txt; R.q = q; R.input = ''; R.qStart = performance.now(); R.qWrong = []; R.phase = 'question'; R.grace = 1.2; R.gap0 = Math.max(110, R.hero.x - alcance() - R.mon.x); setPanel('q'); depois(() => { if (R.q === q) falaConta(q); }, 350); /* a voz espera a tela assentar */
+  if (boss) R.mon.espera = Math.max(R.mon.espera, 1.6); R.lastTxt = q.txt; R.q = q; R.input = ''; R.qStart = performance.now(); R.qWrong = []; R.phase = 'question'; R.grace = 1.2; R.gap0 = Math.max(110, R.hero.x - alcance() - R.mon.x); setPanel('q'); depois(() => { if (R.q === q) falaConta(q); }, 350); /* a voz espera a tela assentar */
 }
 /* o chefão: no último portal, a câmera vai até o monstro, cai um cogumelo, ele come e cresce em 3 etapas (Tulio, 26/12); depois ele ruge, a câmera volta e
    as 3 grades trancam a passagem. Cada questão certa quebra uma grade e ele encolhe. A cena vem ANTES da questão, então nada muda enquanto ele responde. */
@@ -296,7 +296,7 @@ function cena(dt) {
   }));
   passa(6, CENA.ruge, () => { m.ruge = 1.1; R.shake = CALMO ? 0 : .5; SFX.hit(); tone(60, .8, 'sawtooth', .13, 38); vibra([160, 60, 160, 60, 220]); msg('O CHEFÃO!', 1500); });
   passa(7, CENA.volta + .2, () => msg(`Acerte ${CHEFE} para abrir o portal`, 2200));
-  if (t >= CENA.fim) { R.ze = 0; m.espera = 1.6; nextQuestion(); }
+  if (t >= CENA.fim) { R.ze = 0; R.chefeX = m.x; nextQuestion(); }
 }
 /* achata para pegar impulso, estica ao crescer e assenta balançando */
 function estica(t) {
@@ -312,7 +312,7 @@ function cogumeloDoChefe(t) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; halo(x, y - h * .5, 58, '200,90,255', .65); halo(x, y - h * .5, 34, '255,160,255', .45); ctx.restore(); spr('cogumelo', 0, x, y, h, { tint: '#7a1fd6', amt: .5, rot });
 }
 function quebraGrade() {
-  const m = R.mon, p = R.arenaPortal; p.tranca--; R.bossStars++; m.gAlvo = p.tranca / CHEFE; m.hurt = .6; m.recuo = Math.max(m.recuo, Math.min(120, gapMax() - (R.hero.x - alcance() - m.x))); R.shake = .3; vibra(70); flutua(m.x, GY - 150 * esc() - 20, 'AI!', 1);
+  const m = R.mon, p = R.arenaPortal; p.tranca--; R.bossStars++; m.gAlvo = p.tranca / CHEFE; m.hurt = .6; m.recuo = Math.max(0, m.x - R.chefeX + (m.p > 0 ? (PASSO - avanco(m.p)) * esc() : 0)); /* acertou: ele volta para onde começou (Tulio, 26/12); o que falta da passada entra na conta */ R.shake = .3; vibra(70); flutua(m.x, GY - 150 * esc() - 20, 'AI!', 1);
   for (let i = 0; i < 12; i++) R.parts.push({ x: p.x - 20 + (CHEFE - 1 - p.tranca) * 20, y: GY - rnd(8, 90), vx: rnd(-140, 60), vy: -rnd(60, 260), life: .9, caco: true });
   depois(() => p.tranca ? msg(p.tranca === 1 ? 'Só falta 1 grade!' : `Faltam ${p.tranca} grades!`, 1300) : (msg('Portal aberto! Pegue o cogumelo de fogo!', 2000), SFX.magia()), 1500);
 }
