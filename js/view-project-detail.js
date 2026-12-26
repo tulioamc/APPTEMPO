@@ -273,6 +273,7 @@ function pdOverview(p, areaHtml = '') {
   </div>
   <div class="panel pd-ov-dados"><div class="panel-b">
     <div class="pd-ov-l"><span class="k" data-tip="Muda também as tarefas que herdam o status">Status</span><div>${comboBtn('work', p.status_id, 'proj-status', p.id, { ent: { project: p } })}</div></div>
+    ${esperaLinhaHTML(p)}
     <div class="pd-ov-l"><span class="k">Pagamento</span><div>${comboBtn('payment', p.payment_status_id, 'proj-pay', p.id)}</div></div>
     <div class="pd-ov-l"><span class="k" data-tip="As tarefas herdam; mudar uma tarefa não muda o projeto">Tipo de trabalho</span><div>${comboBtn('wt', p.work_type_id, 'proj-wt', p.id)}</div></div>
     ${typeof jobPastaLinhaHTML === 'function' ? jobPastaLinhaHTML(p) : ''}${typeof lcLinhasHTML === 'function' ? lcLinhasHTML(p) : ''}

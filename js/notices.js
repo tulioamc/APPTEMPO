@@ -5,7 +5,7 @@
    são registradas para sempre e aparecem na aba Avisos, ordenadas por data.
    ===================================================================== */
 
-const NOTICE_KINDS = { pasta: ['Pasta do job', 'folder'], linksjob: ['Links do job', 'folder'], trocalinks: ['Troca de links', 'folder'], downloads: ['Downloads', 'folder'], longo: ['Cronômetro esquecido?', 'clock'], semreg: ['Dia sem registro', 'clock'], sessao: ['Sessão aberta', 'clock'], conta: ['Conta a pagar', 'money'], pause: ['Pausa', 'alert'], prazo: ['Prazo', 'clock'], cobranca: ['Cobrança', 'money'], orcamento: ['Orçamento', 'doc'], reminder: ['Lembrete', 'bell'], todo: ['To-do', 'check'], vacina: ['Vacina', 'bell'], reembolso: ['Reembolso', 'money'], nfse: ['Nota ou comprovante', 'money'], semana: ['Resumo da semana', 'clock'], horas: ['Horas do projeto', 'clock'], ferias: ['Férias', 'cal'], behance: ['Behance', 'target'], exame: ['Exame repetido', 'doc'], bomdia: ['Bom dia', 'calendar'] };
+const NOTICE_KINDS = { pasta: ['Pasta do job', 'folder'], linksjob: ['Links do job', 'folder'], trocalinks: ['Troca de links', 'folder'], downloads: ['Downloads', 'folder'], longo: ['Cronômetro esquecido?', 'clock'], semreg: ['Dia sem registro', 'clock'], sessao: ['Sessão aberta', 'clock'], conta: ['Conta a pagar', 'money'], pause: ['Pausa', 'alert'], prazo: ['Prazo', 'clock'], cobranca: ['Cobrança', 'money'], orcamento: ['Orçamento', 'doc'], reminder: ['Lembrete', 'bell'], todo: ['To-do', 'check'], vacina: ['Vacina', 'bell'], reembolso: ['Reembolso', 'money'], nfse: ['Nota ou comprovante', 'money'], semana: ['Resumo da semana', 'clock'], horas: ['Horas do projeto', 'clock'], ferias: ['Férias', 'cal'], behance: ['Behance', 'target'], exame: ['Exame repetido', 'doc'], aprovacao: ['Aprovação', 'clock'], bomdia: ['Bom dia', 'calendar'] };
 const noticeKind = (k) => NOTICE_KINDS[k] || [k, 'bell'];
 /* V3.04.98 (Tulio): todo aviso sai sozinho quando o que o gerou deixa de valer. Cada tipo diz aqui COMO:
    'varredura' — scanAlerts gera a chave de novo a cada passada enquanto a condição vale (a mesma conta que cria o aviso);
@@ -68,7 +68,7 @@ const NOTICE_ICONE = {
   'notice-ack': 'joinha', 'notice-accept': 'ok', 'notice-ignore': 'x', 'notice-deny': 'x', 'notice-open': 'abrir', 'notice-todo': 'listaMais', 'vac-aviso-todo': 'listaMais',
   'notice-snooze': 'relogioSeta', 'aprov-adiar': 'relogioSeta', 'notice-ia': 'faisca', 'notice-cut': 'scissors', 'notice-join': 'arrowIn', 'notice-pick': 'pastaLupa',
   'jp-aviso': 'pastaLupa', 'lc-aviso': 'abrir', 'lt-ver': 'abrir', 'dl-lista': 'abrir', 'dl-uso': 'abrir', 'exm-dup-ver': 'abrir',
-  'tempo-pg-usar': 'ok', 'nfse-entrada-usar': 'ok', 'nfse-usar': 'ok', 'rodx-cobrar': 'money', 'aprov-ok': 'ok', 'bh-sim': 'estrela', 'bh-nao': 'x',
+  'tempo-pg-usar': 'ok', 'nfse-entrada-usar': 'ok', 'nfse-usar': 'ok', 'rodx-cobrar': 'money', 'aprov-ok': 'ok', 'aprov-cobrar': 'mensagem', 'bh-sim': 'estrela', 'bh-nao': 'x',
   'ajlivre-sim': 'calOk', 'ajlivre-nao': 'sinoMais', 'alice-sim': 'calOk', 'alice-nao': 'x', 'sem-proxima': 'avancar', 'ferias-prazo': 'calendar',
   'wa-abrir': 'pessoaMais', 'ts-manual': 'relogioMais', 'local-encerrar': 'stop', 'local-iniciar': 'play'
 };
@@ -108,7 +108,7 @@ const noticeBtnsBase = (n) => {
   if (n.kind === 'nfse' && n.data?.saida) return `<div class="row gap-s">${n.data.linha ? `<button class="btn sm ok" data-act="tempo-pg-usar" data-id="${n.id}" data-tip="Marca a despesa como Paga, usa o valor do comprovante e deixa o link do arquivo na Anotação">${icon('ok')} Marcar como Pago</button>` : ''}<button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}" data-tip="Não é desta despesa: descarta o aviso">Ignorar</button></div>`;
   if (n.kind === 'nfse' && n.data?.entrada) return `<div class="row gap-s">${n.data.linha ? `<button class="btn sm ok" data-act="nfse-entrada-usar" data-id="${n.id}" data-tip="Marca a linha de Entradas como Recebido, usa o valor do comprovante e deixa o link do arquivo na Anotação">${icon('ok')} Ligar à entrada</button>` : ''}<button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}" data-tip="Não é desta entrada: descarta o aviso">Ignorar</button></div>`;
   if (n.kind === 'nfse') return `<div class="row gap-s"><button class="btn sm ok" data-act="nfse-usar" data-id="${n.id}">${icon('ok')} ${n.data?.tipo === 'comprovante' ? 'Marcar como Pago' : 'Usar valor da nota'}</button><button class="btn sm ghost" data-act="notice-ignore" data-id="${n.id}">Ignorar</button></div>`;
-  if (n.kind === 'aprovacao' && n.data?.pid) return `<div class="row gap-s"><button class="btn sm ok" data-act="aprov-ok" data-id="${n.id}" data-tip="Marca o projeto como Concluído">${icon('ok')} Ok, concluir</button><button class="btn sm" data-act="aprov-adiar" data-id="${n.id}" data-tip="Continua em Aprovação e pergunta de novo daqui a 7 dias">Adiar mais uma semana</button></div>`;
+  if (n.kind === 'aprovacao' && n.data?.pid) return `<div class="row gap-s"><button class="btn sm ok" data-act="aprov-ok" data-id="${n.id}" data-tip="Marca o projeto como Concluído">${icon('ok')} Ok, concluir</button><button class="btn sm" data-act="aprov-cobrar" data-id="${n.id}" data-tip="Abre uma mensagem pronta para copiar e mandar ao cliente">Cobrar resposta</button><button class="btn sm" data-act="aprov-adiar" data-id="${n.id}" data-tip="Continua em Aprovação e pergunta de novo daqui a 7 dias">Adiar mais uma semana</button></div>`;
   if (n.kind === 'behance' && n.data?.origem) return `<div class="row gap-s"><button class="btn sm primary" data-act="bh-sim" data-id="${n.id}" data-tip="Coloca o projeto na lista de cases a fazer (Metas → Portfólio). Não cria tarefa">Sim, vira case</button><button class="btn sm" data-act="bh-nao" data-id="${n.id}" data-tip="Não pergunta mais deste projeto">Não</button></div>`;
   if (n.kind === 'orcamento' && n.data?.rodx) return `<div class="row gap-s"><button class="btn sm primary" data-act="rodx-cobrar" data-id="${n.id}" data-tip="Cria a proposta do ajuste extra, pronta para mandar ao cliente">Cobrar a extra</button><button class="btn sm" data-act="notice-ignore" data-id="${n.id}" data-tip="Este ajuste fica sem cobrança">Não cobrar</button></div>`;
   if (n.kind === 'orcamento' && n.data?.ajLivre) return `<div class="row gap-s"><button class="btn sm primary" data-act="ajlivre-sim" data-id="${n.id}" data-tip="Continua sem aviso de ajuste a mais por 3 meses e pergunta de novo">Sim, mais 3 meses</button><button class="btn sm" data-act="ajlivre-nao" data-id="${n.id}" data-tip="Volta a avisar quando passar dos ajustes incluídos">Não, voltar a avisar</button></div>`;
@@ -499,7 +499,7 @@ function scanAlerts() {
       const r = effectiveRate(p); if (!r || r >= hora * minPct / 100) return;
       addNotice({ kind: 'horas', key: `hmin:${p.id}`, title: `Hora abaixo do mínimo: ${p.name}`, body: `Está saindo ${fmtMoney0(r)}/h (orçamento ÷ horas feitas); seu valor é ${fmtMoney0(hora)}/h e o mínimo é ${minPct}% disso (${fmtMoney0(hora * minPct / 100)}).`, entity: 'project', entity_id: p.id, project_id: p.id, data: {} }, true);
     }); } catch (e) { console.warn('hora mínima', e); }
-  try { aprovacaoAvisos(today); } catch (e) { console.warn('aprovação', e); }
+  try { if (typeof aprovacaoAvisos === 'function') aprovacaoAvisos(today); } catch (e) { console.warn('aprovação', e); }
   try { if (typeof feriasAvisos === 'function') feriasAvisos(today); if (typeof behanceAvisos === 'function') behanceAvisos(today); if (typeof vacinaAvisos === 'function') vacinaAvisos(today); } catch (e) { console.warn('férias/behance', e); }
   /* V3.05.53: cliente com ajustes livres: ao chegar na data, pergunta se continua assim */
   { const l = ajustesLivresCfg(); if (l.ate && today >= l.ate) addNotice({ kind: 'orcamento', key: `ajlivre:${l.ate}`, title: `${l.nome}: continuar sem limite de ajustes?`, body: `Até ${fmtDate(l.ate)} os projetos da ${l.nome} ficaram sem aviso de ajuste a mais. Prosseguir assim?`, data: { ajLivre: l.ate } }, true); }
@@ -1485,30 +1485,4 @@ if (typeof document !== 'undefined') {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && todoSelIds().length && !document.querySelector('.layer, .modal-bg, [role="dialog"]')) { S.todoSel = []; render(); } });
 }
 
-/* V3.04.83 (Tulio): o fim automático do projeto vira "Aprovação". Depois de 7 dias em Aprovação sem mudança de status,
-   um aviso do dia pergunta: "Ok, concluir" (vira Concluído) ou "Adiar mais uma semana" (pergunta de novo em 7 dias).
-   Desde = última mudança de status do projeto (histórico) ou o último adiamento (setting aprovAdiada { pid: dia }). */
-function aprovDesde(p) {
-  const h = db.where('tempo_status_history', x => x.entity === 'project' && x.entity_id === p.id && x.type === 'status').sort((a, b) => b.at.localeCompare(a.at))[0];
-  const ad = (db.setting('aprovAdiada', {}) || {})[p.id] || '';
-  return [String(h?.at || p.updated_at || p.created_at || '').slice(0, 10), ad].sort().pop();
-}
-function aprovacaoAvisos(today) {
-  const aprov = statuses('work').find(s => s.name === 'Aprovação'); if (!aprov) return;
-  db.all('tempo_projects').filter(p => !p.archived && p.status_id === aprov.id).forEach(p => {
-    const desde = aprovDesde(p); if (!desde || daysBetween(desde, today) < 7) return;
-    const cl = clientOf(p);
-    addNotice({ kind: 'aprovacao', key: `aprov:${p.id}:${desde}`, title: `Uma semana em Aprovação: ${p.name}`, body: `${cl ? cl.name + ' · ' : ''}em Aprovação desde ${fmtDate(desde)}, sem mudança. Concluir o projeto?`, entity: 'project', entity_id: p.id, project_id: p.id, data: { pid: p.id } }, true);
-  });
-}
-ACTIONS['aprov-ok'] = (el) => {
-  const n = db.get('tempo_notices', el.dataset.id); const p = n && db.get('tempo_projects', n.data?.pid); if (!n) return;
-  const conc = statusByCat('work', 'done');
-  if (p && conc && statusCat(p.status_id) !== 'done') setProjectStatus(p, conc.id);
-  decideNotice(n, 'accepted', 'Projeto concluído'); toast(p ? `${esc(p.name)}: Concluído` : 'Concluído'); render();
-};
-ACTIONS['aprov-adiar'] = (el) => {
-  const n = db.get('tempo_notices', el.dataset.id); if (!n) return;
-  const m = { ...(db.setting('aprovAdiada', {}) || {}) }; m[n.data?.pid] = ymd(new Date()); db.setSetting('aprovAdiada', m);
-  decideNotice(n, 'accepted', 'Adiado uma semana'); toast('Pergunto de novo daqui a 7 dias'); render();
-};
+/* Projeto parado em Aprovação (aviso, cobrança e contagem de dias): js/espera-cliente.js */

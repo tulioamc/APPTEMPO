@@ -83,6 +83,7 @@ const ICONS = {
   arrowIn: '<path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M3 12h11M10 8l4 4-4 4"/>',
   calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  mensagem: '<path d="M21 11.500a8.500 8.500 0 0 1-12.300 7.600L3 21l1.900-5.700A8.500 8.500 0 1 1 21 11.500z"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
   arrowR: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -127,6 +128,7 @@ const perIcon = (k) => { const T = (t, x, y, z) => `<text x="${x}" y="${y + z * 
     'g-rosca': '<path d="M21 12a1 1 0 0 0 1-1 10 10 0 0 0-9-9 1 1 0 0 0-1 1v8a1 1 0 0 0 1 1z"/><path d="M21.200 15.900A10 10 0 1 1 8 2.800"/>',
     'g-linhas': '<path d="M3 6h9M8 12h11M5 18h7M16.500 18H21"/>', 'g-colunas': '<path d="M5 20v-7M12 20V4M19 20V9"/>',
     'g-calendario': [4, 10, 16].flatMap(y => [4, 10, 16].map(x => `<rect x="${x}" y="${y}" width="4" height="4" rx="1.2" fill="currentColor" stroke="none"/>`)).join(''),
+    espera: '<path d="M7 3h10M7 21h10M8 3v3.500l4 5.500 4-5.500V3M8 21v-3.500l4-5.500 4 5.500V21"/>',
     retro: '<path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/>',
     mac: '<rect x="4.500" y="5" width="15" height="10.500" rx="2"/><path d="M2 19h20"/>',
     celular: '<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M11 18.500h2"/>',
@@ -136,7 +138,7 @@ const perIcon = (k) => { const T = (t, x, y, z) => `<text x="${x}" y="${y + z * 
 /* Nomes das telas da V3.05.66: a mesma chave de ícone aparece com nomes diferentes ("Ano" e "1 ano"), então a largura vai pelo nome. */
 const PER_NW = { 'Mês passado': 82, '3 meses': 52, '6 meses': 53, 'Últimos 3 meses': 103, 'Últimos 6 meses': 104, '1 ano': 33, '90 dias': 48, 'Meses escolhidos': 112, 'Tudo': 33, 'Sempre': 50, 
   'Categoria': 64, 'Meio': 33, 'PF / PJ': 42, 'Onde foi': 55, 'Normal': 48, 'Saldo': 38, 'Saldo detalhado': 103, 'Tabela': 43, 'Quadro': 49, 'Lista': 32, 'Calendário': 70, 
-  'Agência': 53, 'Cliente': 47, 'Projeto': 48, 'Tarefa': 40, 'Tipo de trabalho': 102, 'E se…': 36, 'Seus horários': 86, 'Retrospectiva': 89, 'Todos': 40, 'Mac': 28, 'Celular': 46, 'Navegador': 70 };
+  'Agência': 53, 'Cliente': 47, 'Projeto': 48, 'Tarefa': 40, 'Tipo de trabalho': 102, 'E se…': 36, 'Seus horários': 86, 'Retrospectiva': 89, 'Espera do cliente': 113, 'Todos': 40, 'Mac': 28, 'Celular': 46, 'Navegador': 70 };
 const perW = (i) => { const n = (i.nome.match(/^Últimos (\d+) meses$/) || [])[1]; return n ? PER_NW['Últimos 6 meses'] + 8 * (n.length - 1) : PER_NW[i.nome] || PER_W[i.k]; };   // "Últimos X meses" tem X livre
 /* itens = [{ k, nome, on, attrs, sep }] (sep = tracinho antes do botão); cls 'per-tx' = no celular continua em texto */
 const perSeg = (itens, rotulo, cls = '', dica = '') => `<div class="per-cx ${cls}" ${dica ? `data-tip="${esc(dica)}"` : ''} style="--n:${itens.length};--m:${Math.max(...itens.map(perW)) + 12 + 13 * itens.filter(i => i.sep).length}px"><div class="seg per-seg" role="group" aria-label="${esc(rotulo)}">${itens.map(i => `${i.sep ? '<span class="per-sep" aria-hidden="true"></span>' : ''}<button type="button" class="per-b${i.on ? ' on' : ''}" aria-pressed="${!!i.on}" ${i.attrs} style="--w:${perW(i)}px">${perIcon(i.k)}<span class="pl-fn">${esc(i.nome)}</span></button>`).join('')}</div></div>`;
