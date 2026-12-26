@@ -1602,6 +1602,19 @@ button.missao-sem{cursor:pointer;font:inherit;color:inherit}
 .usar-item .ui-txt{font-size:30px;font-weight:800;color:#6F2DF5}
 .usar-item.usado::after{content:'USADO';position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);font-size:46px;font-weight:800;color:#2f8a43;border:6px solid #2f8a43;border-radius:14px;padding:4px 18px;background:rgba(255,255,255,.85);animation:carimbo .35s ease-out}
 @keyframes carimbo{from{transform:translate(-50%,-50%) rotate(-12deg) scale(2.2);opacity:0}}
+/* Escutar música: escolher uma das músicas (abre o Spotify) */
+.mus-lista{display:flex;flex-direction:column;gap:18px;width:100%;margin:6px 0 20px}
+.mus-item{display:flex;align-items:center;gap:18px;box-sizing:border-box;width:100%;min-height:112px;padding:14px 20px;background:#fff;color:#161616;border:3px solid #161616;border-radius:28px;box-shadow:0 5px 0 #161616;text-decoration:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.mus-item b{font-size:clamp(26px,7vw,34px);font-weight:800;line-height:1.15;overflow-wrap:anywhere;min-width:0}
+.mus-item:hover{background:#F4EEFF}
+.mus-item:active,.mus-item.foi{background:#E6D9FF;transform:translateY(4px);box-shadow:0 1px 0 #161616}
+.mus-item:focus-visible{outline:4px solid #6F2DF5;outline-offset:4px}
+.mus-emoji{font-size:60px;line-height:1;flex:none}
+.mus-emoji.grande{font-size:120px}
+.mus-emoji.capa{line-height:0}
+.mus-emoji.capa img{width:84px;height:84px;object-fit:cover;border:3px solid #161616;border-radius:16px;box-sizing:border-box}
+.mus-emoji.grande.capa img{width:200px;height:200px;border-radius:20px}
+.btn.mus-abre{text-decoration:none}
 .segura-adulto{position:relative;overflow:hidden;display:block;width:100%;margin:0 auto 14px;height:76px;border:3px solid #161616;border-radius:999px;background:#6F2DF5;font:inherit;font-size:22px;font-weight:800;color:#fff;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .segura-adulto .sa-fill{position:absolute;inset:0;width:0;background:#3E148F;transition:width .15s linear}
 .segura-adulto.segurando .sa-fill{width:100%;transition:width 2s linear}
