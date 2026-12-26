@@ -842,8 +842,36 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
     pagina(topoVolta(voltar), el('h1', '', '<img class="h1-ic" src="loja/icones/mochila.webp" alt=""> Meus itens'), corpo, btn('← Voltar', voltar, 'big'));
     poeSaldo();
   }
+  /* Escutar música (Tulio, 26/12): ele escolhe uma das músicas de musicas.js e o link abre o Spotify (aplicativo no celular, site no computador).
+     Só conta como usado quando ele toca numa música. Sem links em musicas.js, continua a tela do adulto. */
+  const musicas = () => (window.MUSICAS || []).filter(m => m && m.nome && /^https:\/\/(open\.spotify\.com|spotify\.link)\/./.test(m.link || ''));
+  const ehMusica = p => (p.item || p.id) === 'musica' && musicas().length > 0;
+  function telaMusica(p, voltar, semFala) {
+    const link = (m, cls, html) => { const a = el('a', cls, html); a.href = m.link; a.target = '_blank'; a.rel = 'noopener'; a.draggable = false; return a; };
+    const cara = m => `<span class="mus-emoji" aria-hidden="true">${esc(m.emoji || '🎵')}</span><b>${esc(m.nome)}</b>`;
+    const lista = el('div', 'mus-lista');
+    musicas().forEach(m => {
+      const a = link(m, 'mus-item', cara(m)); a.dataset.tip = 'Abrir esta música no Spotify';
+      a.addEventListener('click', e => {
+        if (usadoEm(p)) return e.preventDefault(); /* toque repetido: vale só a primeira música */
+        const f = figs(); f.usados = (f.usados || []).concat({ id: p.id, em: Date.now(), por: nomeUser(), musica: m.nome }); salvaAlb();
+        a.classList.add('foi'); setTimeout(() => escolhida(m), 400); /* espera o link abrir antes de trocar a tela */
+      });
+      lista.appendChild(a);
+    });
+    function escolhida(m) {
+      const c = el('div', 'usar-item', `<span class="mus-emoji grande" aria-hidden="true">${esc(m.emoji || '🎵')}</span><b class="ui-nome">${esc(m.nome)}</b><div class="ui-txt">Aproveite sua música!</div>`);
+      const abre = link(m, 'btn big pri mus-abre', 'Abrir de novo'); abre.dataset.tip = 'Se a música não abriu, toque aqui. Não gasta estrelas';
+      pagina(topoVolta(voltar), c, abre, btn('← Voltar', voltar, 'big'));
+      poeSaldo();
+    }
+    pagina(topoVolta(voltar), el('h1', '', 'Escolha sua música'), lista, btn('Guardar na mochila', voltar, 'big', 'Usar depois: fica guardado em Meus itens'));
+    poeSaldo();
+    if (!semFala) falar('Escolha sua música!');
+  }
   /* usar um item: "Mostre para um adulto"; o adulto segura o botão e o item vira usado */
   function telaUsar(p, voltar, semFala) {
+    if (ehMusica(p) && !usadoEm(p)) return telaMusica(p, voltar, semFala);
     const ic = icPremio(p), feito = () => !!usadoEm(p);
     const cartao = el('div', 'usar-item', `${ic ? `<img class="ui-ic" src="${esc(ic)}" alt="" draggable="false">` : '<div class="ui-ic lj-emoji">🎁</div>'}<b class="ui-nome">${esc(p.nome)}</b><div class="ui-txt">Mostre para um adulto!</div>`);
     const seg = el('button', 'segura-adulto', '<span class="sa-fill"></span><span class="sa-t">Adulto: segure aqui para usar</span>'); seg.type = 'button'; seg.dataset.tip = 'Só o adulto: segure por 2 segundos para marcar como usado';
@@ -1367,7 +1395,7 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
       if ((a.desejo || {}).id === it.id) { a.desejo = { id: null, em: Date.now() }; salvaAlb(); }
       /* depois da compra (Tulio, 19/12): vai para a mochila e aparece "Mostre para um adulto" */
       let foi = false; const volta = () => { if (foi) return; foi = true; comprando = false; telaUsar(novoP, () => loja(voltar, true), true); };
-      const fraseC = `Oba! ${it.nome} é seu! Guardei na sua mochila. Mostre para um adulto!`;
+      const fraseC = ehMusica(novoP) ? 'Oba! Hora da música! Escolha sua música!' : `Oba! ${it.nome} é seu! Guardei na sua mochila. Mostre para um adulto!`;
       /* comemoração do desejo (Tulio, 19/12): quando compra o item que ele escolheu, festa maior com o robô */
       if (eraDesejo) { setTimeout(() => festaDesejo(it, () => diz(fraseC, () => setTimeout(volta, 900), 'animado')), 600); setTimeout(volta, 16000); return; }
       setTimeout(() => diz(fraseC, () => setTimeout(volta, 900), 'animado'), 700);
