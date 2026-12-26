@@ -4,54 +4,84 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Corrida do Rafa</title>
+<title>Corre do Monstro</title>
 <link rel="stylesheet" href="jogo.css">
 </head>
 <body>
-<div id="jogo">
-  <canvas id="tela" aria-label="O Rafa correndo pela rua até o Mercadinho"></canvas>
+<div id="app">
+  <header id="hud">
+    <div class="ficha estrelas" id="sSaved" title="Estrelas guardadas: já são suas"><span class="ic" data-spr="estrela"></span><b>0</b></div>
+    <div class="ficha" id="sBag" title="Estrela na mochila: fica sua quando você passa a próxima barreira"><span>🎒</span><b>0</b></div>
+    <div class="ficha" id="sLife" title="Você tem 1 vida extra" hidden><span class="ic" data-spr="cogumelo"></span><b>1</b></div>
+    <div class="vao"></div>
+    <div class="ficha" id="clock" title="Barreiras que faltam para o cogumelo de fogo"><span class="ic" data-spr="cogFogo"></span><b>0/5</b></div>
+    <button class="bt mini" id="bPause" aria-label="Pausar" title="Pausar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg></button>
+  </header>
 
-  <div id="hud" hidden>
-    <div class="linha">
-      <button class="bt ic" id="b-pausa" aria-label="Pausar" data-dica="Pausar"><svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg></button>
-      <div class="caixa trilha" role="img" aria-label="Caminho até o Mercadinho"><i id="feito"></i><img id="cabeca" alt=""><img id="chegada" alt=""></div>
-      <div class="caixa conta"><img class="est" alt=""><b id="n-est">0</b></div>
-    </div>
-    <div class="caixa forca" id="forca"><div class="barras" id="barras"></div><span id="t-forca">DETONA</span></div>
+  <div id="palco">
+    <canvas id="cv" aria-label="O Rafa correndo do monstro"></canvas>
+    <div id="perigo"></div>
+    <div id="msg" aria-live="polite"></div>
   </div>
 
-  <div id="aviso" aria-live="polite"></div>
-  <button class="bt azul" id="b-acao" hidden>PULAR</button>
-
-  <section class="painel" id="inicio">
-    <h1><span>CORRIDA</span><span>DO RAFA</span></h1>
-    <p class="fala">Pule os monstros e chegue ao Mercadinho!</p>
-    <div class="modos" id="modos" role="group" aria-label="Velocidade">
-      <button class="bt" data-m="ajuda">Com ajuda</button>
-      <button class="bt" data-m="devagar">Devagar</button>
-      <button class="bt" data-m="rapido">Rápido</button>
+  <section id="painel">
+    <div id="qRow">
+      <button class="bt mini" id="bOuvir" aria-label="Ouvir a conta" title="Ouvir a conta" hidden>🔊</button>
+      <div id="qGroup"><div id="conta" class="dica"></div><div id="ans" hidden></div></div>
+      <button class="bt" id="ok" disabled hidden>Concluir</button>
     </div>
-    <p class="expl" id="expl"></p>
-    <button class="bt laranja grande" id="b-jogar">JOGAR</button>
+    <div id="keys" hidden>
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button>
+      <button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="0">0</button>
+      <button id="del">Apagar</button>
+    </div>
+    <div id="letters" hidden></div>
+    <div id="move">
+      <button id="mL" title="Andar para trás (seta ←)" aria-label="Andar para trás">◀</button>
+      <button id="mR" title="Andar para frente (seta →)" aria-label="Andar para frente">▶</button>
+      <button id="mJump" title="Pular (espaço ou seta ↑)">Pular</button>
+      <button id="mFire" title="Soltar fogo (tecla F)" hidden>Fogo</button>
+    </div>
   </section>
 
-  <section class="painel" id="pausa" hidden>
-    <h2>PAUSA</h2>
-    <button class="bt laranja grande" id="b-continuar">CONTINUAR</button>
-    <button class="bt" id="b-som"></button>
-    <button class="bt" id="b-sair">Voltar ao começo</button>
-  </section>
+  <div class="veu" id="start">
+    <div class="cartao">
+      <div class="capa" id="capa"></div>
+      <h1>Corre do Monstro!</h1>
+      <p class="fala">Pegue as estrelas e responda as contas antes que ele chegue.</p>
+      <h2>Mundo</h2>
+      <div class="mundos" id="mundos" role="group" aria-label="Mundo"></div>
+      <h2>Barreiras até o cogumelo de fogo</h2>
+      <div class="opcoes" id="barreiras" role="group" aria-label="Barreiras"><button class="bt" data-n="5">5</button><button class="bt" data-n="10">10</button><button class="bt" data-n="20">20</button></div>
+      <button class="bt laranja grande" id="bStart">Jogar</button>
+      <p class="recorde" id="recorde" hidden></p>
+      <div class="opcoes duas"><button class="bt" id="tVoice"></button><button class="bt" id="tPt"></button></div>
+    </div>
+  </div>
 
-  <section id="detona" hidden aria-label="Detona Rafa"><div class="raios"></div><div class="letras"><span>DETONA</span><span>RAFA</span></div><canvas id="heroi" width="336" height="360"></canvas></section>
+  <div class="veu" id="pausa" hidden>
+    <div class="cartao">
+      <h1>Pausa</h1>
+      <button class="bt laranja grande" id="bResume">Continuar</button>
+      <button class="bt" id="bVoice"></button>
+      <button class="bt" id="bQuit">Terminar a corrida</button>
+    </div>
+  </div>
 
-  <section class="painel fim" id="fim" hidden>
-    <h2>VOCÊ CHEGOU!</h2>
-    <div class="placar"><img class="est" alt="estrelas"><b id="f-est">0</b></div>
-    <p class="fala" id="f-mon"></p>
-    <button class="bt laranja grande" id="b-denovo">JOGAR DE NOVO</button>
-    <button class="bt" id="b-comeco">Voltar ao começo</button>
-  </section>
+  <div class="veu" id="vitoria" hidden>
+    <div id="confete"></div>
+    <div class="cartao">
+      <div class="capa" id="vCapa"></div>
+      <h1>Vitória!</h1>
+      <div class="total" id="vStar"><span class="ic" data-spr="estrela"></span><b id="vNum">0</b></div>
+      <div id="vLines"></div>
+      <button class="bt laranja grande" id="bVer" hidden>Ver resumo</button>
+    </div>
+  </div>
+
+  <div class="veu" id="fim" hidden><div class="cartao" id="fimCard"></div></div>
 </div>
+<script src="sprites.js"></script>
 <script src="jogo.js"></script>
 </body>
 </html>
