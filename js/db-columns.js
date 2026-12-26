@@ -142,7 +142,9 @@ window.DB_COLUMNS = {
   "resent_at",
   "notes",
   "created_at",
-  "updated_at"
+  "updated_at",
+  "motivo",
+  "motivo_outro"
  ],
  "tempo_time_entries": [
   "id",

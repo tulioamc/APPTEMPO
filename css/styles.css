@@ -7029,3 +7029,17 @@ button.gt-dia { cursor: pointer; }
   .gt-eixo > .alt { display: none; }
   .gt-dia { grid-template-columns: 44px minmax(0, 1fr) 36px; gap: 6px; }
 }
+
+/* V3.05.70 — motivo do ajuste: pílulas na aba Ajustes, pergunta ao criar e barras do relatório */
+html.v3 .aj-mot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+html.v3 .aj-mot .input { flex: 1 1 160px; min-width: 0; max-width: 280px; }
+html.v3 :is(.aj-mot, .aj-mot-op) .btn.on { background: var(--fg); color: var(--surface); }
+html.v3 .aj-mot-op { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html.v3 .aj-mot-op .btn { justify-content: center; }
+html.v3 .aj-mot-outro { display: flex; gap: 8px; }
+html.v3 .aj-mot-outro[hidden] { display: none; }
+html.v3 .aj-mot-outro .input { flex: 1; min-width: 0; }
+.rep-cli-l.aj-rel { grid-template-columns: 180px 1fr 260px; }
+html.v3 .aj-mot > .small.muted { font-size: 12px !important; }
+.rep-leg { flex-wrap: wrap; row-gap: 4px; }
+.rep-leg > span { white-space: nowrap; }

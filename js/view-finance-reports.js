@@ -199,8 +199,6 @@ VIEWS.reports = () => {
   const delivered = d.projs.filter(p => deliveryInfo(p)); const onTime = delivered.filter(p => !deliveryInfo(p).late).length;
   const postponed = d.projs.map(p => ({ p, n: deadlineChanges(p.id).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
   const cycle = INTERVALS.map(([a, b, lab]) => { const v = d.projs.map(p => daysBetween(p[a], p[b])).filter(x => x !== null && x >= 0); return [lab, v.length ? v.reduce((s, x) => s + x, 0) / v.length : null, v.length]; });
-  const revByClient = {}; d.projs.forEach(p => { const n = db.where('tempo_revisions', x => x.project_id === p.id).length; if (!n) return; const c = clientOf(p); (revByClient[c.id] ||= { c, n: 0, ms: 0 }); revByClient[c.id].n += n; revByClient[c.id].ms += revisionMs(p.id); });
-  const revRows = Object.values(revByClient).sort((a, b) => b.n - a.n);
   const periods = [['week', 'Semana', 'semana'], ['month', 'Mês', 'mes'], ['lastmonth', 'Mês passado', 'mesant'], ['90', '90 dias', 'd90'], ['year', 'Ano', 'ano'], ['all', 'Tudo', 'sempre'], ['custom', 'Período', 'custom']];
   const repSeg = (k, pares, rotulo) => perSeg(pares.map(([v, nome, ic]) => ({ k: ic, nome, on: r[k] === v, attrs: `data-act="rep-set" data-k="${k}" data-v="${v}"` })), rotulo, 'per-ts per-tx');
   const GRUPO_ICONE = { agency: 'agencia', client: 'cliente', project: 'projetos', task: 'tarefa', type: 'tipos' };
@@ -239,7 +237,7 @@ VIEWS.reports = () => {
       ${cycle.map(([lab, v, n]) => `<div class="row between small"><span class="muted">${lab}</span><span class="mono">${v === null ? '—' : v.toFixed(1).replace('.', ',') + ' dias'} <span class="faint">(${n})</span></span></div>`).join('')}
     </div></div>
   </div>
-  <div class="panel"><div class="panel-h"><h3>Clientes com mais ajustes</h3></div><div class="panel-b">${revRows.length ? `<div class="bars">${revRows.map(x => `<div class="bar-row"><span class="lab">${esc(x.c.name)}</span><div class="bar-track"><div class="bar-fill fill" style="--tb:${corGraf(hexOf('orange'))};width:${x.n / revRows[0].n * 100}%"></div></div><span class="val">${x.n} ajuste(s) · ${fmtDur(x.ms)}</span></div>`).join('')}</div>` : '<div class="muted small">Nenhum ajuste registrado.</div>'}</div></div>
+  ${ajMotivoRelHTML(d)}
   ${repClientesHTML(d)}`;
   return { title: 'Receita PJ', actions: `<button class="btn" data-act="csv-copy" data-kind="entries">${icon('copy')} Copiar sessões (CSV)</button>`, html };
 };
@@ -284,7 +282,7 @@ function toCSV(rows) { return rows.map(r => r.map(v => { const s = String(v ?? '
 ACTIONS['csv-copy'] = async (el) => {
   const k = el.dataset.kind; let rows;
   const n = (v) => v === null || v === undefined || v === '' ? '' : String(Math.round(Number(v) * 100) / 100).replace('.', ',');
-  if (k === 'entries') { const d = reportData(); rows = [['Data', 'Início', 'Fim', 'Horas', 'Agência', 'Cliente', 'Projeto', 'Tarefa', 'Subtarefa', 'Tipo', 'Ajuste', 'Notas']].concat(d.entries.map(e => { const x = entryPath(e); return [fmtDate(entryStart(e)), fmtTime(entryStart(e)), fmtTime(entryEnd(e)), n(hours(entryMs(e))), x.agency?.name, x.client?.name, x.project?.name, x.task?.name, x.subtask?.name, db.get('tempo_work_types', e.work_type_id)?.name, entryEhAjuste(e) ? 'sim' : '', e.notes]; })); }
+  if (k === 'entries') { const d = reportData(); rows = [['Data', 'Início', 'Fim', 'Horas', 'Agência', 'Cliente', 'Projeto', 'Tarefa', 'Subtarefa', 'Tipo', 'Ajuste', 'Motivo do ajuste', 'Notas']].concat(d.entries.map(e => { const x = entryPath(e); return [fmtDate(entryStart(e)), fmtTime(entryStart(e)), fmtTime(entryEnd(e)), n(hours(entryMs(e))), x.agency?.name, x.client?.name, x.project?.name, x.task?.name, x.subtask?.name, db.get('tempo_work_types', e.work_type_id)?.name, entryEhAjuste(e) ? 'sim' : '', ajMotivoTexto(db.get('tempo_revisions', entryRevisionId(e))), e.notes]; })); }
   if (k === 'finance') rows = [['Agência', 'Cliente', 'Projeto', 'Status', 'Pagamento', 'Orçamento', 'Valor pago', 'Valor restante', 'Observação']].concat(filterProjects(S.fin).map(p => [agencyOf(p)?.name, clientOf(p)?.name, p.name, statusName(p.status_id), statusName(p.payment_status_id), n(p.budget), n(paidOf(p)), n(remainingOf(p)), p.notes]));
   if (k === 'profit') rows = [['Projeto', 'Cliente', 'Orçamento', 'Horas estimadas', 'Horas reais', 'Horas em ajuste', 'R$/hora efetivo']].concat(reportData().projs.filter(p => projectMs(p.id)).map(p => [p.name, clientOf(p)?.name, n(p.budget), n(p.estimated_hours), n(hours(projectMs(p.id))), n(hours(revisionMs(p.id))), n(effectiveRate(p))]));
   const csv = toCSV(rows);

@@ -552,6 +552,7 @@ async function perguntarAjusteAoIniciar(entryId) {
   const atual = db.get('tempo_time_entries', entryId);
   if (atual && atual.state !== 'done') db.update('tempo_time_entries', entryId, { task_id: nt.id });
   db.emit(); if (typeof toast === 'function') toast(`Contando em “${nt.name}”`);
+  if (typeof ajMotivoPerguntar === 'function') await ajMotivoPerguntar(nt.revision_id);
 }
 const deadlineChanges = (pid) => db.where('tempo_deadline_changes', d => d.project_id === pid && !d.task_id).sort((a, b) => a.at.localeCompare(b.at));
 function deliveryInfo(p) {
@@ -993,11 +994,11 @@ function seedDemo() {
   const t13 = task('Relatório anual — diagramação', 'Grid e tipografia', 'Concluído', { wt: 'Design gráfico' });
 
   // revisões
-  const rv = (p, n, req, desc, resent, by) => db.insert('tempo_revisions', { project_id: pr[p].id, number: n, requested_at: day(req, 10).toISOString(), requested_by: by, description: desc, resent_at: resent != null ? day(resent, 16).toISOString() : null, notes: '' }, true);
-  const r1 = rv('Campanha Conta Jovem — KV', 1, -9, 'Trocar paleta para tons mais quentes e aumentar o logo.', -7, 'Rafaela (Estúdio Maré)');
-  const r2 = rv('Campanha Conta Jovem — KV', 2, -5, 'Ajustar título e incluir selo do app.', -3, 'Rafaela (Estúdio Maré)');
+  const rv = (p, n, req, desc, resent, by, motivo = null) => db.insert('tempo_revisions', { project_id: pr[p].id, number: n, requested_at: day(req, 10).toISOString(), requested_by: by, description: desc, resent_at: resent != null ? day(resent, 16).toISOString() : null, notes: '', motivo }, true);
+  const r1 = rv('Campanha Conta Jovem — KV', 1, -9, 'Trocar paleta para tons mais quentes e aumentar o logo.', -7, 'Rafaela (Estúdio Maré)', 'gosto');
+  const r2 = rv('Campanha Conta Jovem — KV', 2, -5, 'Ajustar título e incluir selo do app.', -3, 'Rafaela (Estúdio Maré)', 'briefing');
   rv('Campanha Conta Jovem — KV', 3, -1, 'Nova foto do personagem principal.', null, 'Cliente final');
-  const r4 = rv('Identidade visual Sebo Azul', 1, -16, 'Testar versão do símbolo sem o livro aberto.', -15, 'Diego (Coletivo Farol)');
+  const r4 = rv('Identidade visual Sebo Azul', 1, -16, 'Testar versão do símbolo sem o livro aberto.', -15, 'Diego (Coletivo Farol)', 'erro');
 
   // pagamentos
   const pay = (p, amount, o, note) => db.insert('tempo_payments', { project_id: pr[p].id, amount, date: D(o), note: note || '', invoice: '' }, true);

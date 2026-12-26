@@ -452,6 +452,7 @@ function pdRevisions(p) {
   return `<div class="row small muted">${inc} ajuste(s) incluído(s) no orçamento · ${rs.length} registrada(s) · ${fmtH(revisionMs(p.id))} gastas em ajustes</div>
   ${rs.map(r => { const ms = db.where('tempo_time_entries', e => entryRevisionId(e) === r.id).reduce((s, e) => s + entryMs(e), 0); return `<div class="panel"><div class="panel-h"><h3>Ajuste ${r.number}</h3>${r.number > inc && !ajustesLivres(p) ? '<span class="tag c-orange">extra</span>' : ''}${r.resent_at ? `<span class="tag c-green">reenviada ${fmtDate(r.resent_at)}</span>` : '<span class="tag c-yellow">em ajuste</span>'}<span class="grow"></span><span class="mono small">${fmtDur(ms)}</span></div>
     <div class="panel-b stack" style="gap:8px"><div>${esc(r.description)}</div><div class="small muted">Pedido em ${fmtDateTime(r.requested_at)}${r.requested_by ? ' por ' + esc(r.requested_by) : ''}</div>
+    ${ajMotivoHTML(r)}
     ${(() => { const tks = db.where('tempo_tasks', x => x.revision_id === r.id); return tks.length ? `<div class="small muted">${tks.length > 1 ? 'Tarefas' : 'Tarefa'} na gaveta:</div>` + tks.map(tk => `<div class="small muted">• <b>${esc(tk.name)}</b> · ${esc(statusName(tk.status_id))}${tk.deadline ? ' · prazo ' + fmtDate(tk.deadline) : ''}</div>`).join('') : ''; })()}
     <div class="row">${r.resent_at ? '' : `<button class="btn sm" data-x="rev-resent" data-id="${r.id}">Marcar reenvio agora</button>`}<button class="btn sm" data-x="rev-track" data-id="${r.id}">${icon('play')} Registrar tempo neste ajuste</button><button class="btn sm ghost danger" data-x="rev-del" data-tip="Excluir revisão" data-id="${r.id}">${icon('trash')}</button></div></div></div>`; }).join('')}
   <form class="panel" data-form="add-rev"><div class="panel-h"><h3>Novo pedido de ajuste</h3></div><div class="panel-b stack">
@@ -643,7 +644,8 @@ function bindProjectDrawer(ly, id, st) {
       if (ab.length) { const r0 = ab[0]; if (await confirmBox({ title: 'Faz parte de qual pedido?', body: `O projeto já tem o <b>Ajuste ${r0.number}</b> em aberto: ${esc(r0.description)}. Este ajuste é do mesmo pedido do cliente?`, ok: `Sim, no Ajuste ${r0.number}`, no: 'Não, é outro pedido' })) revId = r0.id; }
       const nt = createAdjustTask(t, null, 'Registrado manualmente', revId);
       ly.refresh(true); toast(`“${nt.name}” criado`);   // V3.05.53 (Tulio): entra fechado; nenhum detalhe abre sozinho
-      setTimeout(() => { const ins = $$('[data-pd="tname"]', ly.box).find(i => i.dataset.id === nt.id); ins?.closest('.tk')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30); }
+      setTimeout(() => { const ins = $$('[data-pd="tname"]', ly.box).find(i => i.dataset.id === nt.id); ins?.closest('.tk')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30);
+      await ajMotivoPerguntar(nt.revision_id); }
     if (x === 'ms-add') { const r = ly.box.querySelector(`.pd-ms[data-ms="${b.dataset.k}"]`); if (r) { r.hidden = false; b.remove(); r.querySelector('.dh-d')?.focus(); } return; }
     if (x === 'ms-limpar') { db.update('tempo_projects', id, { [b.dataset.k]: null }); return ly.refresh(); }
     if (x === 'del-change') { if (!await confirmBox({ title: 'Apagar esta alteração?', body: 'Remove só a linha do histórico de prazo. O prazo atual não muda.', ok: 'Apagar', danger: true })) return; db.remove('tempo_deadline_changes', bid, true); ly.refresh(); toast('Alteração apagada'); }
@@ -725,7 +727,7 @@ function bindProjectDrawer(ly, id, st) {
       if (!f.description.trim()) return toast('Descreva o pedido de ajuste.');
       const orig = f.task_id ? db.get('tempo_tasks', f.task_id) : null;
       const { rv, nt } = criarAjuste({ t: orig, project_id: id, descricao: f.description.trim(), quem: f.requested_by, quando: dataHoraLer(form.querySelector('[data-rv-at]')) || nowISO() });
-      toast(`Ajuste ${rv.number} registrado e criado na gaveta: “${nt.name}”`);
+      toast(`Ajuste ${rv.number} registrado e criado na gaveta: “${nt.name}”`); ajMotivoPerguntar(rv.id);
     }
     if (kind === 'add-pay') {
       const amount = numIn(f.amount); if (!amount) return toast('Informe o valor recebido.');
@@ -890,7 +892,7 @@ async function taskDeadlineFlow(t, v) {
   if (!t.deadline || !v) { changeTaskDeadline(t, v || null, ''); return true; }
   const reason = await askReason(t.deadline, v); if (reason === null) return false;
   const isAdjust = await confirmBox({ title: 'O motivo é ajuste?', body: 'Se for ajuste, a tarefa original fica como foi entregue e o novo prazo vai para uma tarefa “Ajuste NN: nome”. Se não for, é um adiamento comum da tarefa.', ok: 'Sim, é ajuste', no: 'Não é ajuste' });
-  changeTaskDeadline(t, v, reason, isAdjust); return true;
+  const nt = changeTaskDeadline(t, v, reason, isAdjust); if (isAdjust && nt) await ajMotivoPerguntar(nt.revision_id); return true;
 }
 let askingReason = false;
 function askReason(from, to) {

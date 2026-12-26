@@ -101,6 +101,7 @@ create table if not exists tempo_revisions (
   project_id uuid not null references tempo_projects(id) on delete cascade,
   number int not null, requested_at timestamptz, requested_by text,
   description text, resent_at timestamptz, notes text,
+  motivo text, motivo_outro text,                                    -- briefing | gosto | erro | outro (V3.05.70)
   created_at timestamptz not null default now(), updated_at timestamptz
 );
 

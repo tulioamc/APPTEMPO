@@ -75,18 +75,18 @@ function integScan(today) {
 function cliRetrabalho(cid, meses = 12) {
   const desde = new Date(); desde.setMonth(desde.getMonth() - meses); const lim = desde.toISOString();
   const ps = db.all('tempo_projects').filter(p => p.client_id === cid); const byId = Object.fromEntries(ps.map(p => [p.id, p]));
-  let tot = 0, ret = 0;
+  let tot = 0, ret = 0; const aj = [];
   db.all('tempo_time_entries').forEach(e => { const p = byId[e.project_id]; const s = entryStart(e); if (!p || !s || s < lim) return; const ms = entryMs(e); tot += ms;
     const t = e.task_id ? db.get('tempo_tasks', e.task_id) : null; if (t && typeof ehReuniaoTk === 'function' && ehReuniaoTk(t)) return;
-    if (entryEhAjuste(e) || (p.completed_at && s > p.completed_at)) ret += ms; });
+    if (entryEhAjuste(e) || (p.completed_at && s > p.completed_at)) { ret += ms; aj.push(e); } });
   const rates = ps.filter(p => statusCat(p.status_id) === 'done').map(p => effectiveRate(p)).filter(Boolean);
-  return { tot, ret, pct: tot ? ret / tot * 100 : 0, hora: rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null, n: rates.length };
+  return { tot, ret, pct: tot ? ret / tot * 100 : 0, motivo: typeof ajMotivoPrincipal === 'function' ? ajMotivoPrincipal(aj) : null, hora: rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null, n: rates.length };
 }
 function cliHistHTML(cid) {
   if (!cid) return '';
   const h = cliRetrabalho(cid); if (h.tot < 5 * 36e5) return '';
   const hora = Number(precoBase().hora) || 0; const out = [];
-  if (h.pct >= 15) out.push(`<b>Retrabalho de ${Math.round(h.pct)}%</b> com este cliente no último ano. Considere 1 rodada a menos incluída ou somar uns ${Math.round(h.pct / 2)}% ao preço.`);
+  if (h.pct >= 15) out.push(`<b>Retrabalho de ${Math.round(h.pct)}%</b> com este cliente no último ano. Considere 1 rodada a menos incluída ou somar uns ${Math.round(h.pct / 2)}% ao preço.${h.motivo ? ` Motivo que mais pesou: ${h.motivo.nome} (${h.motivo.pct}%).` : ''}`);
   if (h.hora && hora && h.hora < hora * 0.8) out.push(`<b>Hora real de ${fmtMoney0(h.hora)}</b> nos ${h.n} projeto(s) concluído(s) deste cliente, abaixo da sua hora (${fmtMoney0(hora)}). Estime mais horas ou suba o preço.`);
   return out.length ? `<div class="subtle-box small stack" style="gap:6px" data-tip="Calculado com os seus registros deste cliente nos últimos 12 meses">${out.map(x => `<span>${x}</span>`).join('')}</div>` : '';
 }
