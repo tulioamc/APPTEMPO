@@ -12,6 +12,7 @@ const CALMO = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)')
 const SPR = window.SPR, MONS = window.MONS;
 
 const T_MIN = 7, T_MAX = 22;             /* tempo que o monstro leva para chegar (s) */
+const T_CONTA = 12.5;                    /* nas contas, nunca menos de 12 s, mesmo com ele perto; nas letras fica como está (Tulio, 26/12) */
 const GY = 250, WALK = 170, G = 1500, JV = 480;
 /* passada do monstro: quanto o corpo avança em cada um dos 20 quadros, medido no pé de apoio, para o pé não escorregar */
 const PASSADA = [6, 9, 8, 7, 6, 6, 6, 4, 3, 6, 7, 7, 7, 6, 5, 6, 5, 4, 5, 3], NQ = PASSADA.length, PX = 150 / 324;
@@ -140,7 +141,7 @@ const viewW = () => W / sc || 600;
 const gapMax = () => clamp(.7 * viewW() - 170, 110, 320);  /* folga que o Rafa ganha quando o monstro é empurrado para trás */
 const curT = () => R.q && R.q.kind === 'pt' && R.phase === 'question' ? R.T : Math.min(26, R.T + 1.5 * (R.level - 1));
 /* velocidade média do monstro: na conta, ele chega no tempo curT; andando, é sempre um arrasto lento */
-const monSpeed = () => R.phase === 'question' ? Math.max(12, R.gap0 / curT()) : clamp(.5 * viewW() / curT(), 24, 42);
+const monSpeed = () => R.phase === 'question' ? (R.q.kind === 'num' ? Math.max(4, R.gapReal / Math.max(T_CONTA, curT())) : Math.max(12, R.gap0 / curT())) : clamp(.5 * viewW() / curT(), 24, 42);
 const CHEFE = 3;                          /* contas seguidas do chefão no último portal */
 const esc = () => 1 + .42 * R.mon.g, alcance = () => MREACH + 28 * R.mon.g; /* chefão: o monstro cresce, e a passada cresce junto */
 const heroH = () => R.hero.big ? 56 : 40;
@@ -252,7 +253,7 @@ function nextQuestion() {
   if (due >= 0) q = R.missQueue.splice(due, 1)[0].q; /* a questão que ele errou volta depois */
   else if (letras) q = palavraNova();
   else for (let i = 0; i < 10; i++) { q = gen(R.level); if (q.txt !== R.lastTxt && q.res >= 0 && q.res <= 99) break; }
-  if (boss) R.mon.espera = Math.max(R.mon.espera, 1.6); R.lastTxt = q.txt; R.q = q; R.input = ''; R.qStart = performance.now(); R.qWrong = []; R.phase = 'question'; R.grace = 1.2; R.gap0 = Math.max(110, R.hero.x - alcance() - R.mon.x); setPanel('q'); depois(() => { if (R.q === q) falaConta(q); }, 350); /* a voz espera a tela assentar */
+  if (boss) R.mon.espera = Math.max(R.mon.espera, 1.6); R.lastTxt = q.txt; R.q = q; R.input = ''; R.qStart = performance.now(); R.qWrong = []; R.phase = 'question'; R.grace = 1.2; R.gap0 = Math.max(110, R.hero.x - alcance() - R.mon.x); R.gapReal = Math.max(20, R.hero.x - alcance() - R.mon.x); setPanel('q'); depois(() => { if (R.q === q) falaConta(q); }, 350); /* a voz espera a tela assentar */
 }
 /* o chefão: no último portal, a câmera vai até o monstro, cai um cogumelo, ele come e cresce em 3 etapas (Tulio, 26/12); depois ele ruge, a câmera volta e
    as 3 grades trancam a passagem. Cada questão certa quebra uma grade e ele encolhe. A cena vem ANTES da questão, então nada muda enquanto ele responde. */
@@ -328,7 +329,7 @@ function espalha(n, x, y) { for (let i = 0; i < n; i++) R.parts.push({ x, y, vx:
 function caught() {
   const h = R.hero, inQ = R.phase === 'question'; R.shake = .4; SFX.hit(); vibra([90, 40, 160]);
   if (h.big) { /* tinha a vida do cogumelo: volta ao normal e perde 2 estrelas */
-    h.big = false; h.inv = 2.2; h.vy = -260; const lost = Math.min(2, R.saved); R.saved -= lost; R.perdidas += lost; espalha(lost, h.x, h.y - 40); R.mon.recuo = gapMax(); R.mon.espera = 1.6; if (inQ) { R.grace = 1.6; R.gap0 = gapMax(); }
+    h.big = false; h.inv = 2.2; h.vy = -260; const lost = Math.min(2, R.saved); R.saved -= lost; R.perdidas += lost; espalha(lost, h.x, h.y - 40); R.mon.recuo = gapMax(); R.mon.espera = 1.6; if (inQ) { R.grace = 1.6; R.gap0 = R.gapReal = gapMax(); }
     msg(`Ele pegou! ${lost ? `Perdeu ${plural(lost, 'estrela', 'estrelas')}. ` : ''}Agora sem vida extra.`, 2400); say('Ai! Você voltou ao normal!'); updHud(); pulse('sSaved'); return;
   }
   R.phase = 'caught'; R.t = 0; R.why = 'pegou'; if (inQ) R.log.push({ q: R.q, txt: R.q.txt, res: R.q.res, kind: R.q.kind, ok: false, time: null, wrong: R.qWrong.slice() });
