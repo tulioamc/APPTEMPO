@@ -536,8 +536,14 @@ function animaCara(t) {
     if (!cara.fila.length) cara.fila = pick([[[MEIA, .09], [FECHADA, .7], [MEIA, .09], [ABERTA, 1.3]], [[MEIA, .1], [FECHADA, .16], [MEIA, .1], [ABERTA, .2], [MEIA, .1], [FECHADA, .16], [MEIA, .1], [ABERTA, 1.1]], [[LINGUA, 1.5], [ABERTA, .8]], [[MEIA, .09], [FECHADA, .25], [LAMBE, .9], [FECHADA, .3], [MEIA, .09], [ABERTA, .9]]]);
     const [b, d] = cara.fila.shift(); cara.boca = b; cara.ate = t + d;
   }
+  /* olho maluco só em alguns (Tulio, 26/12): nos outros, os dois olhos vão juntos, quase sempre no Rafa, e piscam na mesma hora */
+  if (!R.mo.maluco) {
+    const [o, p] = cara.olhos; o.gira = p.gira = 0;
+    if (t > o.ate) { const olha = Math.random() < .7; o.ax = olha ? .75 : Math.random() * 1.2 - .6; o.ay = olha ? .15 : Math.random() * .8 - .4; o.ate = t + (olha ? 1.8 : .7) + Math.random(); }
+    p.ax = o.ax; p.ay = o.ay; p.ate = o.ate; p.pisca = o.pisca;
+  }
   cara.olhos.forEach((o, i) => {
-    if (t > o.ate) { o.gira = Math.random() < .22 ? pick([-1, 1]) : 0; const a = Math.random() * 7, f = .35 + Math.random() * .65; o.ax = Math.cos(a) * f; o.ay = Math.sin(a) * f; o.ate = t + (o.gira ? 1.3 : .35 + Math.random() * 1.3); }
+    if (R.mo.maluco && t > o.ate) { o.gira = Math.random() < .22 ? pick([-1, 1]) : 0; const a = Math.random() * 7, f = .35 + Math.random() * .65; o.ax = Math.cos(a) * f; o.ay = Math.sin(a) * f; o.ate = t + (o.gira ? 1.3 : .35 + Math.random() * 1.3); }
     if (o.gira) { const a = t * 7 * o.gira + i; o.ax = Math.cos(a); o.ay = Math.sin(a); }
     const k = Math.min(1, dt * 11); o.x += (o.ax - o.x) * k; o.y += (o.ay - o.y) * k; if (t > o.pisca + .16) o.pisca = t + 1.6 + Math.random() * 3.6;
   });
@@ -545,7 +551,7 @@ function animaCara(t) {
 const VC = document.createElement('canvas'), vcx = VC.getContext('2d'); VC.width = SPR.monPasso.w; VC.height = SPR.monPasso.h; SPR.monVivo = { n: 1, w: VC.width, h: VC.height }; IMG.monVivo = VC;
 /* pupila que passeia dentro do olho e pálpebra que pisca */
 function pintaOlho(i, x, y, rx, ry, palp, t) {
-  const o = cara.olhos[i], io = R.mo.iris, dil = CALMO ? 1 : 1 + .28 * Math.sin(t * 1.3 + i * 1.9) + .3 * (R.pk || 0); /* a pupila abre e fecha devagar, e cresce quando ele chega perto */
+  const o = cara.olhos[i], io = R.mo.iris, dil = CALMO ? 1 : 1 + .28 * Math.sin(t * 1.3 + (R.mo.maluco ? i * 1.9 : 0)) + .3 * (R.pk || 0); /* a pupila abre e fecha devagar, e cresce quando ele chega perto */
   desenhaOlho(vcx, x, y, rx, ry, io[i % io.length], { x: o.x, y: o.y, d: dil, t: CALMO ? 0 : t + i });
   const fecha = t > o.pisca && !CALMO ? Math.sin(clamp((t - o.pisca) / .16, 0, 1) * Math.PI) : 0;
   if (fecha > .1) { vcx.save(); vcx.beginPath(); vcx.ellipse(x, y, rx, ry, 0, 0, 7); vcx.clip(); const b = y - ry + ry * 2 * fecha; vcx.fillStyle = palp; vcx.fillRect(x - rx, y - ry, rx * 2, b - y + ry); vcx.fillStyle = '#4a2430'; vcx.fillRect(x - rx, b - 3, rx * 2, 3); vcx.restore(); }
