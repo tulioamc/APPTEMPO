@@ -703,7 +703,9 @@
      Estrelas (Tulio, 26/12): até a primeira vitória do dia vale tudo; depois dela, só 1 por acerto nas pontes (o jogo abre com pontes=1).
      Cada corrida vira um registro comum em aulas_sessoes (s.jogo = 'dia' | 'mes'): as contas e as letras entram nos relatórios, no plano da semana
      e na nota das tarefas (pg.vai = tarefa do assunto), como o Tulio pediu. Não conta como dia de tarefinha. */
-  const jogouHoje = () => { const h = diaDe(Date.now()); return sessoes.concat(outros).some(s => s && s.jogo === 'dia' && !s.apagada && diaDe(s.inicio) === h); };
+  const JOGO_LIVRE = ['2026-12-26']; // dias em que o Tulio liberou o jogo na tela inicial sem o limite de uma vez (as estrelas seguem a regra normal)
+  const jogoLivre = () => JOGO_LIVRE.includes(diaDe(Date.now()));
+  const jogouHoje = () => { const h = diaDe(Date.now()); return !jogoLivre() && sessoes.concat(outros).some(s => s && s.jogo === 'dia' && !s.apagada && diaDe(s.inicio) === h); };
   const venceuHoje = () => { const h = diaDe(Date.now()); return sessoes.concat(outros).some(s => s && s.jogo && s.venceu && !s.apagada && diaDe(s.inicio) === h); };
   /* questão do jogo no formato das questões do app (os mesmos nomes do banco, para cair no mesmo tipo do relatório) */
   function pgJogo(q) {
@@ -765,7 +767,7 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
   }
   const IC_JOGO = '<img class="ic-loja" src="loja/icones/monstro.webp" alt="" draggable="false">';
   function botaoJogo() {
-    const ja = jogouHoje(), b = btn(`${IC_JOGO}Corre do Monstro<small>${ja ? 'Você já jogou hoje. Amanhã tem mais!' : 'Uma vez por dia'}</small>`, () => {
+    const ja = jogouHoje(), b = btn(`${IC_JOGO}Corre do Monstro<small>${ja ? 'Você já jogou hoje. Amanhã tem mais!' : jogoLivre() ? 'Liberado hoje!' : 'Uma vez por dia'}</small>`, () => {
       if (jogouHoje()) { inicio(); return falar('Você já jogou hoje. Amanhã tem mais! No fim da Tarefa do mês você também joga.'); }
       abreJogo('dia', inicio);
     }, 'big jogo-btn com-ic px' + (ja ? ' ja' : ''), ja ? 'Abre de novo amanhã, ou no fim da Tarefa do mês' : 'Jogar Corre do Monstro');
