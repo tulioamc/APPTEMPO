@@ -2,6 +2,11 @@
 window.SPR = {
   monPasso: { n: 20, w: 284, h: 324 },
   monCara: { n: 5, w: 170, h: 190 },
+  ruaBicho: { n: 4, w: 149, h: 140 },
+  medBicho: { n: 4, w: 152, h: 140 },
+  espBicho: { n: 4, w: 141, h: 140 },
+  selBicho: { n: 4, w: 157, h: 140 },
+  campoBicho: { n: 4, w: 156, h: 140 },
   ruaBuraco: { n: 1, w: 240, h: 254 },
   medBuraco: { n: 1, w: 240, h: 254 },
   espBuraco: { n: 1, w: 240, h: 254 },

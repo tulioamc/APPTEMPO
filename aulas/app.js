@@ -673,6 +673,45 @@
     b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(t);
     b.oncontextmenu = e => e.preventDefault(); return b;
   }
+  /* ---------- Corre do Monstro (Tulio, 26/12): sempre no fim da Tarefa do mês, ou separado na tela inicial uma vez por dia ----------
+     O jogo (joguinho/) abre por cima do app e avisa cada corrida terminada. Uma vez = até vencer, no máximo 3 corridas; valem as estrelas da melhor.
+     Cada corrida vira um registro comum em aulas_sessoes (s.jogo = 'dia' | 'mes'): as contas e as letras entram nos relatórios, no plano da semana
+     e na nota das tarefas (pg.vai = tarefa do assunto), como o Tulio pediu. Não conta como dia de tarefinha. */
+  const jogouHoje = () => { const h = diaDe(Date.now()); return sessoes.concat(outros).some(s => s && s.jogo === 'dia' && !s.apagada && diaDe(s.inicio) === h); };
+  /* questão do jogo no formato das questões do app (os mesmos nomes do banco, para cair no mesmo tipo do relatório) */
+  function pgJogo(q) {
+    if (q.kind === 'pt') { const td = q.opts.includes('T'); return { t: 'Complete com a letra que falta', tipo: 'letra', palavra: q.word.replace('_', q.res), falta: q.word.indexOf('_'), op: [...q.opts], fig: q.emoji, vai: td ? 'ptd' : 'pbp', ...(td ? {} : { hab: 'B e P' }) }; }
+    const g = q.a > 9 || q.b > 9; if (q.op !== '+') return { t: g ? 'Subtrair 2 algarismos' : 'Subtrair', tipo: 'sum', op: '−', itens: [[q.a, q.b]], vai: 's1' };
+    const reserva = q.a % 10 + q.b % 10 > 9; return { t: reserva ? (g ? '2 algarismos com reserva' : 'Somar com reserva') : g ? 'Somar 2 algarismos' : 'Somar', tipo: 'sum', itens: [[q.a, q.b]], vai: reserva ? 'm1r' : 'm1s' };
+  }
+  function guardaJogo(modo, inicio, d, melhor) { /* d.n = estrelas da corrida; d.log = questões respondidas */
+    const log = (Array.isArray(d.log) ? d.log : []).filter(l => l && l.q && (l.ok || l.wrong.length)); if (!log.length) return melhor;
+    const n = Math.max(0, Math.min(99, Number(d.n) || 0)), paginas = log.map(l => pgJogo(l.q));
+    const pg = log.map((l, i) => { const p = paginas[i], num = p.tipo === 'sum', x = { a: !l.ok ? {} : num ? { s0: String(l.q.res) } : { c: l.q.res }, d: [], s: Math.round(l.time || 0) }; if (l.ok) x.ok = 1; x.feito = 1;
+      if (l.wrong.length) x.erros = l.wrong.map(v => ({ e: num ? l.q.res : p.palavra, v: num ? String(v) : l.q.word.replace('_', v), t: Date.now() })); return x; });
+    /* a estrela de cada acerto já conta sozinha no registro: extras acerta a diferença para o total que ele viu no jogo (só o que passou da melhor corrida anterior) */
+    const s = { id: uid(), tarefa: 'corre', nome: 'Corre do Monstro', grupo: '', sub: '', jogo: modo, paginas, pg, modo: 'aula', quem: 'rafael', inicio, at: log.length, fim: Date.now(), extras: Math.max(0, n - melhor) - pg.filter(p => p.ok).length, nota: '', notaD: [] };
+    sessoes.push(s); salvar(s); return Math.max(melhor, n);
+  }
+  function abreJogo(modo, depois) { /* modo: 'dia' | 'mes' | 'teste' (teste do adulto: não conta nada) */
+    if (soTeste) modo = 'teste'; try { speechSynthesis.cancel(); } catch (e) {}
+    const w = el('div', 'jogo-tela'), f = el('iframe'); let jogou = false, melhor = 0, t0 = Date.now();
+    f.src = 'joguinho/index.html?app=1'; f.title = 'Corre do Monstro'; f.allow = 'autoplay'; f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} };
+    const ouve = e => {
+      if (e.source !== f.contentWindow || e.origin !== location.origin || !e.data) return;
+if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = guardaJogo(modo, t0, e.data, melhor); t0 = Date.now(); }
+      if (e.data.corre === 'sair') { removeEventListener('message', ouve); w.remove(); document.documentElement.classList.remove('com-jogo'); depois(jogou); }
+    };
+    addEventListener('message', ouve); w.appendChild(f); document.body.appendChild(w); document.documentElement.classList.add('com-jogo');
+  }
+  const IC_JOGO = '<img class="ic-loja" src="loja/icones/monstro.webp" alt="" draggable="false">';
+  function botaoJogo() {
+    const ja = jogouHoje(), b = btn(`${IC_JOGO}Corre do Monstro<small>${ja ? 'Você já jogou hoje. Amanhã tem mais!' : 'Uma vez por dia'}</small>`, () => {
+      if (jogouHoje()) { inicio(); return falar('Você já jogou hoje. Amanhã tem mais! No fim da Tarefa do mês você também joga.'); }
+      abreJogo('dia', inicio);
+    }, 'big jogo-btn com-ic px' + (ja ? ' ja' : ''), ja ? 'Abre de novo amanhã, ou no fim da Tarefa do mês' : 'Jogar Corre do Monstro');
+    return junta(el('div', 'menu-jogo'), b);
+  }
   function inicio() {
     S = null;
     garanteLoja(); const n = saldo();
@@ -699,6 +738,7 @@
     pagina(window.rafaRig && cfg.verRafa ? junta(el('div', 'topo-rafa'), el('h1', '', 'Aulinhas'), (() => { const r = rafaRig(200); r.dataset.ok = 1; r.title = 'Toque no Rafa'; return junta(el('div', 'rafa-busto'), r); })()) : el('h1', '', 'Aulinhas'), user ? el('div', 'conta-quem', '👤 ' + esc(nomeUser())) : null, seqEl, mesEl, junta(el('div', 'menu-grade'), ...MATERIAS.map((m, i) => { const ic = icMateria(m); return btn((ic ? icMenu(ic) : '') + m.nome.charAt(0) + m.nome.slice(1).toLowerCase(), () => materia(m), 'big c' + i + (ic ? ' com-ic px' : '')); }),
       btn(`${icMenu('album')}Meu álbum${paraColar().length + paraAbrir() ? ' <span class="selo">' + (paraColar().length + paraAbrir()) + ' nova' + (paraColar().length + paraAbrir() > 1 ? 's' : '') + '</span>' : ''}<small>${coladas().length} de ${MASCOTES.total} figurinhas</small>`, () => album(), 'big estrelas com-ic px'),
       btn(`${IC_LOJA}Mercadinho<small>${n >= PRECO1 ? 'Dá para comprar um pacotinho!' : `${faltamE(PRECO1 - n)} para um pacotinho`}</small>`, () => loja(), 'big loja-btn com-ic px', 'Comprar pacotinhos de figurinha com as estrelas')),
+      botaoJogo(),
       /* missão e mochila depois das aulas (Tulio, 20/12): não podem chamar mais atenção que as aulas */
       junta(el('div', 'menu-extras'), destaque, mochEl),
       /* Área do adulto e Modo calmo ficam embaixo, separados do resto (Tulio, 17/12) */
@@ -785,7 +825,7 @@
   /* bônus de sequência (Tulio, 19/12): a cada 3 dias seguidos com tarefinha feita, +5 estrelas. Conta a partir de 19/12 e sai das próprias sessões, igual em todos os aparelhos */
   const BONUS_SEQ = 5, SEQ_DESDE = '2026-12-19';
   const diaDe = t => { const d = new Date(Number(t) || 0); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  const seqInfo = () => { const vistos = new Set(), dias = new Set(); sessoes.concat(outros).forEach(s => { if (!s || !s.id || vistos.has(s.id) || s.apagada || s.teste || !s.pg || !s.pg.some(p => p.ok)) return; vistos.add(s.id); const d = diaDe(s.inicio || s.updated); if (d >= SEQ_DESDE) dias.add(d); });
+  const seqInfo = () => { const vistos = new Set(), dias = new Set(); sessoes.concat(outros).forEach(s => { if (!s || !s.id || vistos.has(s.id) || s.apagada || s.teste || s.jogo || !s.pg || !s.pg.some(p => p.ok)) return; vistos.add(s.id); const d = diaDe(s.inicio || s.updated); if (d >= SEQ_DESDE) dias.add(d); });
     const ds = [...dias].sort(); let bonus = 0, run = 0, prev = null, ganhos = [];
     ds.forEach(d => { const ontem = prev && diaDe(Date.parse(d + 'T12:00:00') - 864e5) === prev; run = ontem ? run + 1 : 1; prev = d; if (run % 3 === 0) { bonus += BONUS_SEQ; ganhos.push(d); } });
     const hoje = diaDe(Date.now()), ativa = prev === hoje || prev === diaDe(Date.now() - 864e5) ? run : 0; return { bonus, ganhos, seguidos: ativa, feitoHoje: prev === hoje }; };
@@ -1831,7 +1871,7 @@
      Sem isso, as sessões que voltavam da nuvem não contavam como vistas e o sorteio repetia (Tulio, 19/12: o Sonic saiu de novo antes do Bob).
      Sem libera/peso/hab: as sessões antigas das Tarefinhas 1 a 6 também contam, e a mesma questão em dois grupos é uma só. */
   const canon = v => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
-  const chavePg = pg => canon(Object.assign({}, pg, { libera: undefined, peso: undefined, hab: undefined, mes: undefined }));
+  const chavePg = pg => canon(Object.assign({}, pg, { libera: undefined, peso: undefined, hab: undefined, mes: undefined, vai: undefined }));
   /* quantas vezes cada questão do banco já saiu para o Rafa (sessões de verdade, não as de teste do adulto) */
   /* por questão: quantas vezes saiu (n) e quando saiu pela última vez (ult); cada sessão conta uma vez só, mesmo vindo do aparelho e da nuvem */
   const vistasDe = fam => { const v = {}, ja = new Set(); if (!fam) return v; sessoes.concat(outros || []).forEach(s => { if (!s || s.apagada || s.teste || (fam !== '*' && !String(s.tarefa || '').startsWith(fam)) || !s.paginas || ja.has(s.id)) return; ja.add(s.id); const t = Number(s.updated) || Date.parse(s.updated || s.inicio || s.data || 0) || 0;
@@ -1849,7 +1889,7 @@
   function notasDe(t, filtro) {
     const ks = chavesT(t), pts = [];
     sessoesRafa().forEach(s => { const tt = tarefaS(s), kk = chavesSes(s); let ok = 0, q = 0;
-      s.pg.forEach((p, i) => { const pg = tt.paginas[i]; if (!pg || !ks.has(kk[i]) || (filtro && !filtro(pg))) return; const r = resultado(pg, p, s); if (!(r in VAL_NOTA)) return; ok += VAL_NOTA[r]; q++; });
+      s.pg.forEach((p, i) => { const pg = tt.paginas[i]; if (!pg || (!ks.has(kk[i]) && pg.vai !== t.id) || (filtro && !filtro(pg))) return; const r = resultado(pg, p, s); if (!(r in VAL_NOTA)) return; ok += VAL_NOTA[r]; q++; });
       if (q) pts.push({ d: Number(s.inicio) || Date.parse(s.inicio) || 0, ok, q, s }); });
     const f = new Date(); f.setHours(0, 0, 0, 0); f.setDate(f.getDate() + 1); const iniS = +f - 7 * 864e5, iniM = +f - 30 * 864e5;
     const junta = l => { const ok = l.reduce((a, x) => a + x.ok, 0), q = l.reduce((a, x) => a + x.q, 0); return { nota: q ? 10 * ok / q : null, q, vezes: l.length }; };
@@ -1865,7 +1905,7 @@
     const porDia = Object.values(dias);
     if (porDia.length > 1) { d.appendChild(el('div', 'nota-tit', 'Evolução da nota (por dia)')); d.insertAdjacentHTML('beforeend', (innerWidth < 600 ? grafico(porDia, 340, 170, true, true) : grafico(porDia, 640, 200, true, true))); }
     else d.appendChild(el('div', 'leg', porDia.length ? 'O gráfico da evolução aparece depois do segundo dia.' : 'Ainda não tem nota: faça a tarefa para ver aqui.'));
-    d.appendChild(el('div', 'leg', extra || 'Conta as questões desta tarefa feitas aqui e na Tarefa do mês.'));
+    d.appendChild(el('div', 'leg', extra || 'Conta as questões desta tarefa feitas aqui, na Tarefa do mês e no Corre do Monstro.'));
     return d;
   }
   /* botão da nota ao lado da tarefa: mostra a nota de sempre; o chevron abre os detalhes */
@@ -2342,16 +2382,17 @@
 
   function fim() {
     const s = S, ganhou = s.pg.filter(p => p.ok).length + (s.extras || 0);
-    if (s.teste) { s.terminou = 1; enviaTeste(s); return pagina(el('h1', '', '🧪 Teste terminado'), el('div', 'q menor', `${s.pg.filter(p => p.ok).length} acertos. Não entrou nos registros do Rafa e nenhuma estrela foi contada.`), btn('Voltar ao começo', inicio, 'big pri')); }
+    if (s.teste) { s.terminou = 1; enviaTeste(s); return pagina(el('h1', '', '🧪 Teste terminado'), el('div', 'q menor', `${s.pg.filter(p => p.ok).length} acertos. Não entrou nos registros do Rafa e nenhuma estrela foi contada.`), s.tarefa === (window.TAREFA_MES || {}).id ? btn(`${IC_JOGO}Corre do Monstro<small>Teste: não conta estrelas</small>`, () => abreJogo('teste', () => {}), 'big jogo-btn com-ic px') : null, btn('Voltar ao começo', inicio, 'big pri')); }
     /* na prova os pacotinhos ficam para o fim; depois vem o convite para colar */
     abrePacotes(() => {
-      const pend = paraColar().length;
-      pagina(el('div', 'fim-moeda', MOEDA), el('div', 'q', `Parabéns!<br>Você terminou!<br>Ganhou ${ganhou} estrelas`),
+      const pend = paraColar().length, doMes = s.tarefa === (window.TAREFA_MES || {}).id;
+      const jogo = doMes ? btn(`${IC_JOGO}Corre do Monstro<small>Você terminou a tarefa. Hora de jogar!</small>`, () => abreJogo('mes', jogou => { if (jogou) jogo.remove(); atualizaSaldo(); }), 'big jogo-btn com-ic px', 'Jogar Corre do Monstro') : null;
+      pagina(el('div', 'fim-moeda', MOEDA), el('div', 'q', `Parabéns!<br>Você terminou!<br>Ganhou ${ganhou} estrelas`), jogo,
         pend ? btn(`📒 Colar no álbum<small>${pend === 1 ? 'Você tem 1 figurinha nova' : `Você tem ${pend} figurinhas novas`}</small>`, () => album(), 'big pri') : btn(`${icMenu('album')}Ver meu álbum`, () => album(), 'big estrelas com-ic'),
         btn(`${IC_LOJA}Mercadinho<small>${saldo() >= PRECO1 ? 'Dá para comprar um pacotinho!' : `${faltamE(PRECO1 - saldo())} para um pacotinho`}</small>`, () => loja(), 'big loja-btn', 'Comprar pacotinhos de figurinha com as estrelas'),
         btn('Voltar ao começo', inicio, 'big'), segura('Relatório (adulto, segure)', () => relatorio(s)));
       poeSaldo();
-      if (!cfg.calmo) falar(`Parabéns! Você terminou! Ganhou ${ganhou} estrelas.` + (pend ? ' Agora cole sua figurinha nova no álbum!' : saldo() >= PRECO1 ? ` Agora você tem ${saldo()} estrelas. Que tal passar no mercadinho?` : ''));
+      if (!cfg.calmo) falar(`Parabéns! Você terminou! Ganhou ${ganhou} estrelas.` + (doMes ? ' Agora você pode jogar Corre do Monstro!' : pend ? ' Agora cole sua figurinha nova no álbum!' : saldo() >= PRECO1 ? ` Agora você tem ${saldo()} estrelas. Que tal passar no mercadinho?` : ''));
     });
   }
 

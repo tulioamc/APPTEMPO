@@ -37,10 +37,11 @@
     </div>
     <div id="letters" hidden></div>
     <div id="move">
-      <button id="mL" title="Andar para trás (seta ←)" aria-label="Andar para trás">◀</button>
-      <button id="mR" title="Andar para frente (seta →)" aria-label="Andar para frente">▶</button>
-      <button id="mJump" title="Pular (espaço ou seta ↑)">Pular</button>
-      <button id="mFire" title="Soltar fogo (tecla F)" hidden>Fogo</button>
+      <div id="pad" role="group" aria-label="Direcional: esquerda e direita" title="Andar (setas ← →)"><i class="pv"></i><i class="ph"></i><b class="pl"></b><b class="pr"></b><b class="pu"></b><b class="pd"></b><i class="pc"></i></div>
+      <div id="ab">
+        <button id="mFire" title="B: soltar fogo (tecla B ou F)" aria-label="B: soltar fogo"><b>B</b><span>Fogo</span></button>
+        <button id="mJump" title="A: pular (tecla A, espaço ou seta ↑)" aria-label="A: pular"><b>A</b><span>Pula</span></button>
+      </div>
     </div>
   </section>
 
@@ -54,6 +55,7 @@
       <h2>Barreiras até o cogumelo de fogo</h2>
       <div class="opcoes" id="barreiras" role="group" aria-label="Barreiras"><button class="bt" data-n="5">5</button><button class="bt" data-n="10">10</button><button class="bt" data-n="20">20</button></div>
       <button class="bt laranja grande" id="bStart">Jogar</button>
+      <button class="bt" id="bSair" hidden>Voltar ao Aulinhas</button>
       <p class="recorde" id="recorde" hidden></p>
       <div class="opcoes duas"><button class="bt" id="tVoice"></button><button class="bt" id="tPt"></button></div>
     </div>

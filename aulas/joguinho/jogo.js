@@ -106,7 +106,7 @@ const SFX = {
   jump: () => tone(320, .18, 'square', .05, 720), star: () => seq([988, 1319], .14, 80, 'square', .06), gate: () => seq([523, 659, 784], .14, 70, 'triangle', .09),
   wrong: () => tone(170, .3, 'triangle', .08, 110), hit: () => tone(420, .6, 'sawtooth', .07, 70), pum: () => { tone(85, .4, 'sawtooth', .13, 45); setTimeout(() => tone(70, .25, 'sawtooth', .1, 40), 180); },
   fire: () => tone(760, .16, 'sawtooth', .05, 180), win: () => seq([523, 659, 784, 1047, 1319], .22, 110, 'square', .07), grow: () => seq([392, 523, 659, 784, 1047], .1, 60, 'square', .06),
-  slip: () => tone(520, .35, 'triangle', .07, 140), snort: () => { tone(110, .22, 'sawtooth', .09, 60); setTimeout(() => tone(100, .22, 'sawtooth', .09, 55), 420); }, mola: alto => tone(alto ? 240 : 190, alto ? .32 : .16, 'triangle', .09, alto ? 900 : 120), magia: () => seq([1047, 1319, 1568, 2093, 2637], .3, 70, 'sine', .05),
+  slip: () => tone(520, .35, 'triangle', .07, 140), snort: () => { tone(110, .22, 'sawtooth', .09, 60); setTimeout(() => tone(100, .22, 'sawtooth', .09, 55), 420); }, mola: alto => tone(alto ? 240 : 190, alto ? .32 : .16, 'triangle', .09, alto ? 900 : 120), susto: () => seq([660, 990], .12, 90, 'square', .06), magia: () => seq([1047, 1319, 1568, 2093, 2637], .3, 70, 'sine', .05),
   passo: (p = 1) => tone(66, .22, 'sine', .08 + .14 * p, 34)
 };
 function falaConta(q) { if (q.kind === 'num') say(`${ext(q.a)} ${q.op === '+' ? 'mais' : 'menos'} ${ext(q.b)}`); else say('Qual letra está faltando?'); }
@@ -131,7 +131,7 @@ function newRound() {
     phase: 'walk', t: 0, paused: false, fireAt: S.fireAt, saved: 0, bag: 0, level: 1, atLevel: 0, streak: 0, T: 15,
     hero: { x: 60, y: GY, vy: 0, vx: 0, step: 0, face: 1, ground: true, big: false, fire: false, inv: 0, stun: 0, flex: 0 }, minX: 30,
     mon: { x: -999, slow: 1, hp: 5, flee: false, stuck: false, hurt: 0, burn: 0, poopT: 0, angry: 0, stumble: 0, p: 0, espera: .6, recuo: 0, surge: 1 },
-    cam: { x: 0, v: 0, st: .3 }, edges: [{ x: -1e9, w: S.mundo }], portals: [], obst: [], decos: [], bg: { w: S.mundo, prev: S.mundo, fade: 1 }, flash: 0, perdidas: 0, aneis: [], shake: 0, turbo: 0, fireStars: 0, shotCd: 0,
+    cam: { x: 0, v: 0, st: .3 }, edges: [{ x: -1e9, w: S.mundo }], portals: [], obst: [], decos: [], bg: { w: S.mundo, prev: S.mundo, fade: 1 }, flash: 0, perdidas: 0, aneis: [], bichos: [], shake: 0, turbo: 0, fireStars: 0, shotCd: 0,
     gates: [], boxes: [], plats: [], parts: [], floats: [], items: [], poops: [], shots: [],
     gi: 0, q: null, input: '', qStart: 0, qWrong: [], missQueue: [], lastTxt: '', lastPt: -9, log: [], wrong: 0, passed: 0, maxLevel: 1, why: '', arenaMade: false
   };
@@ -156,7 +156,8 @@ function addSegment(x0, type) {
   if (type === 0) { const p = { x: x0 + 150, y: GY - 55, w: 120 }; R.plats.push(p); caixa(p.x + p.w / 2, p.y - 100); gx = p.x + p.w + 210; }
   else if (type === 1) { const a = { x: x0 + 140, y: GY - 50, w: 90 }, b = { x: x0 + 265, y: GY - 95, w: 100 }; R.plats.push(a, b); caixa(b.x + b.w / 2, b.y - 100); gx = b.x + b.w + 210; }
   else { caixa(x0 + 180, GY - 100); const p = { x: x0 + 290, y: GY - 60, w: 110 }; R.plats.push(p); gx = p.x + p.w + 200; }
-  if (n >= 1 && Math.random() < .8) { gx += 80; addObst(gx - 160, R.lastObst === 'hole' || Math.random() < .5 ? 'rock' : 'hole'); }
+  if (n % POR_MUNDO === 2) { gx += 170; addObst(gx - 160, 'hole'); const o = R.obst[R.obst.length - 1]; R.bichos.push({ o, x: o.x, y: 0, k: WORLDS[worldAt(o.x)].k + 'Bicho', st: 'toca', t: 0 }); } /* um bichinho surpresa por mundo */
+  else if (n >= 1 && Math.random() < .8) { gx += 80; addObst(gx - 160, R.lastObst === 'hole' || Math.random() < .5 ? 'rock' : 'hole'); }
   R.gates.push({ x: gx, open: 0 });
 }
 function addObst(x, kind) {
@@ -178,9 +179,9 @@ function setPanel(mode) {
   conta.className = walk ? 'dica' : '';
   if (walk) {
     conta.textContent = R.hero.fire ? 'Solte fogo no monstro e pule o cocô!' : R.passed >= R.fireAt ? 'Pegue o cogumelo de fogo!' : 'Corra e bata a cabeça na caixinha da estrela!';
-    $('move').classList.remove('off'); $('move').classList.toggle('fire', R.hero.fire); $('mFire').hidden = !R.hero.fire; return;
+    $('move').classList.remove('off'); $('move').classList.toggle('fire', R.hero.fire); return;
   }
-  ctrl.l = ctrl.r = kb.l = kb.r = false; document.querySelectorAll('#move button').forEach(b => b.classList.remove('on'));
+  ctrl.l = ctrl.r = kb.l = kb.r = false; $('pad').classList.remove('l', 'r');
   if (num) { conta.textContent = R.q.txt + ' ='; $('keys').classList.remove('off'); }
   else { conta.textContent = R.q.emoji; ans.classList.add('word'); $('letters').classList.remove('off'); $('letters').innerHTML = R.q.opts.split('').map(l => `<button data-l="${l}">${l}</button>`).join(''); }
   showInput();
@@ -218,7 +219,7 @@ function confirma() {
 }
 function right() {
   const dt = (performance.now() - R.qStart) / 1000, bag = R.bag;
-  R.log.push({ txt: R.q.txt, res: R.q.res, kind: R.q.kind, ok: true, time: dt, wrong: R.qWrong.slice() });
+  R.log.push({ q: R.q, txt: R.q.txt, res: R.q.res, kind: R.q.kind, ok: true, time: dt, wrong: R.qWrong.slice() });
   if (R.qWrong.length && R.q.kind === 'num') R.missQueue.push({ q: R.q, due: R.gi + 2 });
   R.streak++; R.atLevel++; R.passed++; if (R.streak >= 2) R.T = Math.max(T_MIN, R.T - 1.2);
   R.phase = 'result'; R.t = 0; R.mon.slow = 1; R.gates[R.gi].opening = true; SFX.gate();
@@ -239,7 +240,7 @@ function caught() {
     h.big = false; h.inv = 2.2; h.vy = -260; const lost = Math.min(2, R.saved); R.saved -= lost; R.perdidas += lost; espalha(lost, h.x, h.y - 40); R.mon.recuo = gapMax(); R.mon.espera = 1.6; if (inQ) { R.grace = 1.6; R.gap0 = gapMax(); }
     msg(`Ele pegou! ${lost ? `Perdeu ${plural(lost, 'estrela', 'estrelas')}. ` : ''}Agora sem vida extra.`, 2400); say('Ai! Você voltou ao normal!'); updHud(); pulse('sSaved'); return;
   }
-  R.phase = 'caught'; R.t = 0; R.why = 'pegou'; if (inQ) R.log.push({ txt: R.q.txt, res: R.q.res, kind: R.q.kind, ok: false, time: null, wrong: R.qWrong.slice() });
+  R.phase = 'caught'; R.t = 0; R.why = 'pegou'; if (inQ) R.log.push({ q: R.q, txt: R.q.txt, res: R.q.res, kind: R.q.kind, ok: false, time: null, wrong: R.qWrong.slice() });
   espalha(R.bag, h.x, h.y - 30); R.bag = 0; h.vy = -320; ['keys', 'letters', 'move'].forEach(i => $(i).classList.add('off')); $('ok').disabled = true;
   msg(inQ ? (R.q.kind === 'num' ? `<span>O monstro pegou! Era</span><span class="num">${colorNum(R.q.res)}</span><span class="nome">${ext(R.q.res)}</span>` : `<span>O monstro pegou! Era</span><span class="nome">${R.q.emoji} ${R.q.txt}</span>`) : 'O monstro pegou!', 0);
   say('O monstro pegou!'); updHud();
@@ -319,6 +320,7 @@ function step(dt) {
   }
   if (m.flee) fuga(dt);
   else if (R.phase !== 'caught') andaMonstro(dt);
+  andaBichos(dt);
   const faisca = x => { for (let i = 0; i < 14; i++) R.parts.push({ x, y: GY - 65, vx: rnd(-160, 160), vy: -rnd(120, 360), life: 1, spark: true }); };
   for (const p of R.portals) {
     if (!p.heroIn && h.x > p.x) { p.heroIn = true; R.flash = 1; SFX.gate(); SFX.magia(); magia(p.x); msg(WORLDS[p.w].nome, 1800); say(WORLDS[p.w].nome); faisca(p.x); }
@@ -364,6 +366,35 @@ function andaMonstro(dt) {
 function pisada() {
   const m = R.mon, perto = clamp(1 - (R.hero.x - MREACH - m.x) / 420, 0, 1); if (m.x < R.cam.x - 70) return; SFX.passo(perto); R.shake = Math.max(R.shake, .07 + .1 * perto);
   for (let i = 0; i < 6; i++) R.parts.push({ x: m.x + 34 + rnd(-16, 16), y: GY + 2, vx: rnd(-60, 60), vy: -rnd(10, 45), life: .5, po: true });
+}
+/* bichinho surpresa: espia do buraco, o Rafa leva um susto e para, ele salta para fora e vem andando devagar.
+   Dá para pular por cima ou cair em cima dele (fica tonto). Encostar custa 1 estrela. */
+function andaBichos(dt) {
+  const h = R.hero;
+  for (const b of R.bichos) {
+    const x0 = b.o.x0, muda = st => { b.st = st; b.t = 0; }; b.t += dt;
+    if (b.st === 'toca') { if (R.phase === 'walk' && !h.fire && h.ground && h.y >= GY && x0 - h.x < 180 && x0 - h.x > 110) { muda('espia'); h.stun = Math.max(h.stun, .95); h.vx *= .3; SFX.susto(); flutua(h.x, GY - 72, '!', .9); } else if (h.x > b.o.x1) b.fim = true; }
+    else if (b.st === 'espia') { if (b.t > .5) { muda('salta'); SFX.jump(); } }
+    else if (b.st === 'salta') { const q = Math.min(1, b.t / .5); b.x = b.o.x - 92 * q; b.y = 70 * 4 * q * (1 - q) * .8; if (q >= 1) { b.y = 0; muda('anda'); } }
+    else if (b.st === 'anda') { if (R.phase === 'walk') b.x -= 34 * dt; if (b.t > 7 || h.x > b.x + 70 || b.x < R.minX - 20) muda('volta'); }
+    else if (b.st === 'volta') { b.x -= 95 * dt; b.y = Math.abs(Math.sin(b.t * 9)) * 10; if (b.t > 2.5 || b.x < R.cam.x - 60) b.fim = true; } /* desiste e sai correndo */
+    else if (b.st === 'tonto' && b.t > 2) b.fim = true;
+    if ((b.st === 'anda' || b.st === 'salta') && R.phase === 'walk' && Math.abs(h.x - b.x) < 20 && h.y > GY - b.y - 34) {
+      if (h.vy > 40 && h.y < GY - 6) { muda('tonto'); b.y = 0; h.vy = -330; SFX.mola(); flutua(b.x, GY - 60, 'Boa!', 1); }
+      else if (b.st === 'anda' && h.inv <= 0) { muda('volta'); h.stun = .5; h.vx = 0; SFX.slip(); perdeEstrela(h.x, h.y - 40, 'Ai!'); }
+    }
+    if (R.mon.x + 55 > b.x && b.st !== 'toca' && !R.mon.flee) { b.fim = true; for (let i = 0; i < 6; i++) R.parts.push({ x: b.x + rnd(-14, 14), y: GY - rnd(6, 34), vx: rnd(-40, 80), vy: -rnd(20, 80), life: .6, po: true }); }
+  }
+  R.bichos = R.bichos.filter(b => !b.fim);
+}
+function desenhaBichos(t) {
+  for (const b of R.bichos) {
+    if (b.st === 'toca') continue; const passo = Math.floor(t * (b.st === 'volta' ? 12 : 5)) % 2;
+    if (b.st === 'espia') { const q = Math.sin(Math.min(1, b.t / .22) * Math.PI / 2); ctx.save(); ctx.beginPath(); ctx.rect(b.o.x0, GY - 100, 60, 102); ctx.clip(); spr(b.k, 0, b.o.x + (CALMO ? 0 : Math.sin(t * 45) * 1.2), GY + 44 - 24 * q, 44); ctx.restore(); continue; }
+    if (b.st !== 'salta') sombra(b.x, 30);
+    spr(b.k, b.st === 'tonto' ? 3 : b.st === 'salta' ? 0 : 1 + passo, b.x, GY + 3 - b.y - (b.st === 'anda' && passo ? 1.5 : 0), 44, { alpha: b.st === 'tonto' ? (2 - b.t) * 2 : 1 });
+    if (b.st === 'tonto') for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; spr('estrela', 0, b.x + Math.cos(a) * 16, GY - 24 + Math.sin(a) * 4, 10); }
+  }
 }
 /* o final: o monstro foge devagar, com medo, até ficar preso no portal fechado */
 function fuga(dt) {
@@ -551,7 +582,7 @@ function draw(t) {
   if (m.x > cx - 95) drawMonster(t);
   for (const s of R.shots) spr('bolaFogo', 0, s.x, s.y + 12, 24, { rot: s.vx > 0 ? .7 : Math.PI + .1 });
   if (R.turbo > 0 && R.phase === 'walk' && !CALMO) { ctx.fillStyle = '#ffd23f'; ctx.globalAlpha = Math.min(1, R.turbo) * .85; for (let i = 0; i < 4; i++) { const c = 20 + (t * 300 + i * 40) % 40; ctx.fillRect(h.x - h.face * c - 12, h.y - 12 - i * 11, 24, 3); } ctx.globalAlpha = 1; }
-  drawHero(t); if (R.aneis.length && !CALMO) desenhaAneis();
+  desenhaBichos(t); drawHero(t); if (R.aneis.length && !CALMO) desenhaAneis();
   for (const p of R.parts) { if (p.mag) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, p.life * 1.4) * (.6 + .4 * Math.sin(t * 18 + p.x)); halo(p.x, p.y, p.mag * .9, CORES[p.cor], .5); ctx.restore(); spr('brilho', 0, p.x, p.y + p.mag / 2, p.mag, { alpha: p.life * 1.4, rot: 0 }); } else if (p.po) { ctx.globalAlpha = Math.max(0, p.life * 1.4); ctx.fillStyle = '#e9d9c0'; ctx.fillRect(p.x - 4, p.y - 4, 8, 7); ctx.globalAlpha = 1; } else if (p.caco) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = '#1b1026'; ctx.fillRect(p.x - 5, p.y - 5, 10, 10); ctx.fillStyle = '#b9a58c'; ctx.fillRect(p.x - 3, p.y - 3, 6, 6); ctx.globalAlpha = 1; } else if (p.smoke) { ctx.globalAlpha = Math.max(0, p.life * 2); ctx.fillStyle = '#8a8296'; ctx.fillRect(p.x - 9, p.y - 9, 18, 18); ctx.globalAlpha = 1; } else spr(p.spark ? 'brilho' : 'estrela', 0, p.x, p.y + 10, 22, { alpha: p.life * 1.4 }); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 16px Sora, sans-serif'; ctx.lineJoin = 'round';
   for (const f of R.floats) { ctx.globalAlpha = Math.min(1, f.life * 1.5); ctx.lineWidth = 6; ctx.strokeStyle = '#1b1026'; ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = '#ffd23f'; ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1; }
@@ -575,6 +606,11 @@ function drawBar(t) {
   const px = bx + larg * ph; spr('monPasso', 0, Math.min(px - 26, bx + larg * pm), by + bh + 6, 32); spr(R.hero.big ? 'detPose' : 'rafaPose', 0, px, by + bh + 6, 32);
 }
 
+/* ---------- dentro do Aulinhas (?app=1) ---------- */
+const NOAPP = /[?&]app=1/.test(location.search) && window.parent !== window, MAXCOR = 3; let corridas = 0;
+const avisaApp = m => { if (m.corre === 'sair') try { speechSynthesis.cancel(); } catch (e) {} window.parent.postMessage(m, location.origin); };
+if (NOAPP) { $('bSair').hidden = false; $('bSair').onclick = () => avisaApp({ corre: 'sair' }); }
+
 /* ---------- fim ---------- */
 const el = (k, f, h, flip) => { const m = SPR[k], w = h * m.w / m.h; return `<span class="spr" style="width:${w}px;height:${h}px;background-image:url(${url(k)});background-size:${w * m.n}px ${h}px;background-position:${-w * f}px 0${flip ? ';transform:scaleX(-1)' : ''}"></span>`; };
 function endRound() {
@@ -590,7 +626,13 @@ function endRound() {
     <div class="caixas"><div><b>${R.saved}</b>${R.saved === 1 ? 'estrela' : 'estrelas'}</div><div><b>${R.passed}</b>${R.passed === 1 ? 'barreira' : 'barreiras'}</div><div><b>${R.wrong}</b>${R.wrong === 1 ? 'erro' : 'erros'}</div><div><b>${avg ? avg.toFixed(1).replace('.', ',') + ' s' : '–'}</b>por conta</div></div>
     ${lista.length ? `<h2>Contas que deram trabalho</h2><ul class="lista">${lista.join('')}</ul>` : R.log.length ? '<p class="fala">Nenhum erro nas contas!</p>' : ''}
     <button class="bt laranja grande" id="bAgain">Jogar de novo</button><button class="bt" id="bInicio">Voltar ao começo</button>`;
-  $('bAgain').onclick = () => { $('fim').hidden = true; newRound(); say('Vai!'); }; $('bInicio').onclick = () => { $('fim').hidden = true; $('start').hidden = false; newRound(); };
+  if (NOAPP) { /* dentro do Aulinhas: até vencer, no máximo MAXCOR corridas; o app guarda as estrelas da melhor */
+    if (R.log.length) { corridas++; avisaApp({ corre: 'corrida', n: R.saved, log: R.log }); }
+    const acabou = R.why === 'venceu' || corridas >= MAXCOR; $('bInicio').textContent = 'Voltar ao Aulinhas';
+    if (acabou) { $('bAgain').hidden = true; $('bInicio').classList.add('laranja', 'grande'); }
+    if (corridas > 1) $('bInicio').insertAdjacentHTML('beforebegin', '<p class="fala">Valem as estrelas da sua melhor corrida.</p>');
+  }
+  $('bAgain').onclick = () => { $('fim').hidden = true; newRound(); say('Vai!'); }; $('bInicio').onclick = () => { if (NOAPP) return avisaApp({ corre: 'sair' }); $('fim').hidden = true; $('start').hidden = false; newRound(); };
   if (R.why === 'venceu') { S.mundo = (S.mundo + 1) % WORLDS.length; saveS(); pintaOpcoes(); showVictory(); } else { $('fim').hidden = false; if (R.why === 'pegou') say(`Você passou ${R.passed} barreiras!`); }
 }
 function showVictory() {
@@ -612,14 +654,16 @@ function fly(wx, wy, alvo) { /* a estrela voa até o contador */
 
 /* ---------- controles ---------- */
 const ctrl = { l: false, r: false, jump: 0, fire: false }, kb = { l: false, r: false };
-function hold(id, key) {
-  const b = $(id), off = () => { ctrl[key] = false; b.classList.remove('on'); };
-  b.addEventListener('pointerdown', e => { e.preventDefault(); ctrl[key] = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (_) {} });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, off); b.addEventListener('contextmenu', e => e.preventDefault());
-}
-hold('mL', 'l'); hold('mR', 'r');
+/* direcional: vale o lado em que o dedo está; deslizar troca de lado */
+{ const pad = $('pad'); let dedo = null;
+  const olha = e => { const r = pad.getBoundingClientRect(), d = e.clientX - r.left - r.width / 2, z = r.width * .07; if (Math.abs(d) > z) { ctrl.l = d < 0; ctrl.r = d > 0; } pad.classList.toggle('l', ctrl.l); pad.classList.toggle('r', ctrl.r); };
+  const solta = e => { if (e.pointerId !== dedo) return; dedo = null; ctrl.l = ctrl.r = false; pad.classList.remove('l', 'r'); };
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); dedo = e.pointerId; try { pad.setPointerCapture(dedo); } catch (_) {} olha(e); });
+  pad.addEventListener('pointermove', e => { if (e.pointerId === dedo) olha(e); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, solta); pad.addEventListener('contextmenu', e => e.preventDefault()); }
 const pular = () => { ctrl.jump = .14; }; /* tocou um pouco antes de cair: ainda vale */
-$('mJump').addEventListener('pointerdown', e => { e.preventDefault(); pular(); }); $('mFire').addEventListener('pointerdown', e => { e.preventDefault(); ctrl.fire = true; });
+$('mJump').addEventListener('pointerdown', e => { e.preventDefault(); pular(); }); $('mFire').addEventListener('pointerdown', e => { e.preventDefault(); if (R.hero.fire) ctrl.fire = true; });
+for (const b of ['mJump', 'mFire']) $(b).addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('blur', () => { ctrl.l = ctrl.r = kb.l = kb.r = false; });
 function type(k) { if (R.phase !== 'question' || R.travado) return; if (R.q.kind === 'num') { if (R.input.length < 2) R.input += k; } else R.input = k; showInput(); }
 const apaga = () => { if (R.phase !== 'question' || R.travado) return; R.input = R.input.slice(0, -1); showInput(); };
@@ -631,7 +675,7 @@ addEventListener('keyup', e => { if (e.key === 'ArrowLeft') kb.l = false; if (e.
 addEventListener('keydown', e => {
   if (fechado()) return; if (e.key === 'Escape') { togglePause(!R.paused); return; } if (R.paused) return;
   if (R.phase === 'walk' || R.phase === 'result') {
-    if (e.key === 'ArrowLeft') kb.l = true; else if (e.key === 'ArrowRight') kb.r = true; else if (e.key === 'ArrowUp' || e.key === ' ') { if (!e.repeat) pular(); } else if (/^(f|x|enter)$/i.test(e.key)) { if (!e.repeat) ctrl.fire = true; } else return; e.preventDefault(); return;
+    if (e.key === 'ArrowLeft') kb.l = true; else if (e.key === 'ArrowRight') kb.r = true; else if (e.key === 'ArrowUp' || e.key === ' ' || /^a$/i.test(e.key)) { if (!e.repeat) pular(); } else if (/^(b|f|x|enter)$/i.test(e.key)) { if (!e.repeat) ctrl.fire = true; } else return; e.preventDefault(); return;
   }
   if (R.phase !== 'question') return;
   if (/^[0-9]$/.test(e.key) && R.q.kind === 'num') type(e.key); else if (R.q.kind === 'pt' && e.key.length === 1 && R.q.opts.includes(e.key.toUpperCase())) type(e.key.toUpperCase());
@@ -640,7 +684,7 @@ addEventListener('keydown', e => {
 
 /* ---------- telas ---------- */
 function togglePause(on) { if (fechado()) return; R.paused = on; $('pausa').hidden = !on; if (on) { ctrl.l = ctrl.r = kb.l = kb.r = false; try { speechSynthesis.cancel(); } catch (e) {} } }
-$('bPause').onclick = () => togglePause(true); $('bResume').onclick = () => togglePause(false); $('bQuit').onclick = () => { $('pausa').hidden = true; R.paused = false; R.why = 'sair'; endRound(); };
+$('bPause').onclick = () => togglePause(true); $('bResume').onclick = () => togglePause(false); $('bQuit').onclick = () => { $('pausa').hidden = true; R.paused = false; if (R.phase === 'question' && R.qWrong.length) R.log.push({ q: R.q, txt: R.q.txt, res: R.q.res, kind: R.q.kind, ok: false, time: null, wrong: R.qWrong.slice() }); R.why = 'sair'; endRound(); };
 $('bVer').onclick = () => { $('vitoria').hidden = true; $('fim').hidden = false; };
 document.addEventListener('visibilitychange', () => { if (document.hidden && R) togglePause(true); });
 $('mundos').innerHTML = WORLDS.map((w, i) => `<button data-w="${i}" aria-label="${w.nome}"><i style="background-image:url(${url(w.k + (w.camadas > 1 ? 3 : 1))});background-color:${w.ceu}"></i><span>${w.curto}</span></button>`).join('');

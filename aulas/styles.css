@@ -1857,3 +1857,12 @@ body.fundo-inicio .missao-sem.desligada,body.fundo-inicio .mochila-btn.vazia{opa
 .seg.seg-tres .btn{padding-left:4px;padding-right:4px;min-width:0;white-space:nowrap}
 @media(max-width:480px){.opcao .seg.seg-tres .btn{font-size:13px;letter-spacing:-.2px}}
 @media(max-width:360px){.opcao .seg.seg-tres .btn{font-size:12px}}
+
+/* Corre do Monstro (Tulio, 26/12) */
+.menu-jogo{width:100%;max-width:560px;margin:14px auto 0}
+.big.px.jogo-btn{--px-cor:#B3206E;text-shadow:none}
+.big.px.jogo-btn.ja{--px-cor:#DDD5E6;--px-txt:#121212}
+.big.px.jogo-btn.ja .ic-loja{filter:grayscale(1);opacity:.6}
+.jogo-tela{position:fixed;inset:0;z-index:9000;background:#1b1030;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.jogo-tela iframe{display:block;width:100%;height:100%;border:0}
+html.com-jogo,html.com-jogo body{overflow:hidden}
