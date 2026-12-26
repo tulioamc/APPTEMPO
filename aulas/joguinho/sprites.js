@@ -80,5 +80,37 @@ window.SPR = {
   ruaTorre: { n: 1, w: 109, h: 300 },
   rua1: { n: 1, w: 1493, h: 512 },
   rafaRun: { n: 8, w: 234, h: 300 },
-  rafaPose: { n: 5, w: 292, h: 325 }
+  rafaPose: { n: 5, w: 292, h: 325 },
+  superRun: { n: 9, w: 340, h: 357 },
+  'capa-folhao': { n: 1, w: 284, h: 324 },
+  nariPasso: { n: 20, w: 367, h: 324 },
+  nariAcao: { n: 3, w: 360, h: 350 },
+  nariFoge: { n: 4, w: 328, h: 336 },
+  'capa-narigao': { n: 1, w: 367, h: 324 },
+  azulPasso: { n: 20, w: 310, h: 324 },
+  azulAcao: { n: 3, w: 338, h: 330 },
+  azulFoge: { n: 4, w: 308, h: 307 },
+  'capa-azulao': { n: 1, w: 310, h: 324 },
+  bracPasso: { n: 20, w: 295, h: 324 },
+  bracAcao: { n: 3, w: 316, h: 357 },
+  bracFoge: { n: 4, w: 328, h: 326 },
+  'capa-bracao': { n: 1, w: 295, h: 324 },
+  bocPasso: { n: 20, w: 296, h: 324 },
+  bocAcao: { n: 3, w: 326, h: 319 },
+  bocFoge: { n: 4, w: 316, h: 303 },
+  'capa-bocao': { n: 1, w: 296, h: 324 }
 };
+
+/* Monstros do jogo (Tulio, 26/12): a cada partida vem um diferente. s = começo do nome das folhas; olho = centro do olho de perto em cada quadro;
+   olhos = [distância até o olho de perto (x, y), raio x, raio y]; palp = cor da pálpebra; iris = tipo e cor de cada olho (ver olhos.js). O Folhão usa as folhas monPasso, monAcao, monFoge e monCara. */
+window.MONS = [
+  { id: 'folhao', nome: 'Folhão', iris: [{ forma: 'redonda', iris: '#d9641e', clara: '#ff9a2e' }] },
+  { id: 'narigao', nome: 'Narigão', s: 'nari', iris: [{ forma: 'fenda', iris: '#3f9a2f', clara: '#8fdc3c' }], palp: '#c9ab3c', olhos: [[0, 0, 22.5, 21.5], [43.5, -0.5, 19.0, 19.0]],
+    olho: [[193.5,43.5],[195.5,42.5],[197.5,41.5],[199.5,41.5],[200.5,39.5],[202.5,37.5],[203.5,34.5],[204.5,32.5],[204.5,30.5],[203.5,31.5],[201.5,32.5],[199.5,34.5],[198.5,37.5],[196.5,36.5],[195.5,36.5],[194.5,38.5],[194.5,43.5],[194.5,42.5],[194.5,43.5],[193.5,43.5]] },
+  { id: 'azulao', nome: 'Azulão', s: 'azul', iris: [{ forma: 'tigre', iris: '#e08a12', clara: '#ffd23f' }], palp: '#4d9fae', olhos: [[0, 0, 11.0, 11.5]],
+    olho: [[226.0,70.5],[227.0,69.5],[228.0,68.5],[229.0,67.5],[229.0,66.5],[230.0,66.5],[229.0,67.5],[228.0,69.5],[227.0,71.5],[226.0,69.5],[225.0,68.5],[224.0,70.5],[224.0,72.5],[224.0,74.5],[224.0,75.5],[224.0,76.5],[225.0,76.5],[224.0,74.5],[224.0,72.5],[223.0,70.5]] },
+  { id: 'bracao', nome: 'Bração', s: 'brac', iris: [{ forma: 'bode', iris: '#b23c8f', clara: '#ff7ac0' }], palp: '#5fb3ae', olhos: [[0, 0, 15.5, 13.5], [64.0, 2.0, 7.5, 11.5]],
+    olho: [[176.5,72.5],[179.5,70.5],[182.5,67.5],[185.5,66.5],[188.5,65.5],[190.5,64.5],[191.5,68.5],[191.5,71.5],[191.5,71.5],[191.5,73.5],[190.5,74.5],[190.5,72.5],[190.5,71.5],[189.5,68.5],[188.5,64.5],[188.5,64.5],[189.5,66.5],[191.5,68.5],[193.5,70.5],[192.5,71.5]] },
+  { id: 'bocao', nome: 'Bocão', s: 'boc', iris: [{ forma: 'estrela', iris: '#d9421e', clara: '#ff8a3c' }], palp: '#6fae52', olhos: [[0, 0, 12.5, 12.5], [43.0, -4.0, 12.5, 12.5]],
+    olho: [[123.5,98.5],[127.5,100.5],[130.5,100.5],[134.5,99.5],[134.5,99.5],[138.5,97.5],[142.5,96.5],[145.5,93.5],[149.5,92.5],[151.5,91.5],[151.5,92.5],[151.5,93.5],[150.5,95.5],[149.5,96.5],[148.5,97.5],[147.5,96.5],[148.5,96.5],[148.5,96.5],[148.5,95.5],[148.5,93.5]] }
+];

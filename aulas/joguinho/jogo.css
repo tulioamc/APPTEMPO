@@ -40,12 +40,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 #painel{background:var(--noite);border-top:4px solid var(--preto);padding:14px 14px 18px;display:flex;flex-direction:column;gap:16px;--tecla:clamp(50px,8.4vh,68px)}
 /* altura fixa: a conta e os botões ocupam o mesmo espaço, então o jogo não muda de tamanho */
-#qRow{display:flex;align-content:center;height:72px;overflow:visible;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+#painel{--bl:40px}
+#qRow{display:flex;align-content:center;height:100px;overflow:visible;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 #painel.troca>*{animation:surge .35s ease-out}
 @keyframes surge{from{opacity:0;transform:translateY(8px)}}
 
 #qGroup{display:flex;align-items:center;gap:12px}
 #conta{font:800 clamp(34px,6vh,54px)/1 "Sora",sans-serif;color:#fff;white-space:nowrap}
+#conta.num{display:flex;align-items:flex-start;gap:.22em}
+#conta .nb{display:flex;flex-direction:column;align-items:center;gap:6px}#conta b{font-weight:800}
+.blocos{display:block;height:var(--bl);width:auto;overflow:visible}
+.blocos rect{fill:#bfdcff;stroke:#121212;stroke-width:1.6}.blocos circle{fill:#e5484d;stroke:#121212;stroke-width:1.8}
 #conta.dica{font:700 17px/1.35 "Sora",sans-serif;color:#dccdf7;white-space:normal;text-align:center}
 #ans{min-width:2.3em;height:1.4em;padding:0 .25em;border:4px solid var(--preto);background:#bfdcff;font:800 clamp(34px,6vh,54px)/1 "Sora",sans-serif;display:flex;align-items:center;justify-content:center;white-space:nowrap}
 #ans.word{min-width:0;padding:0 .35em;letter-spacing:.05em;font-size:clamp(26px,5vh,44px)}
@@ -102,11 +107,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .opcoes.duas{grid-template-columns:1fr 1fr}
 .opcoes.duas .bt:last-child:nth-child(odd){grid-column:1/-1}
 .opcoes.duas .bt{font-size:15px;padding:4px 6px}
-.mundos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.mundos button{border:4px solid var(--preto);background:var(--creme);box-shadow:0 5px 0 var(--preto);color:var(--preto);font-size:14px;line-height:1.1;display:flex;flex-direction:column}
-.mundos button i{display:block;height:56px;border-bottom:4px solid var(--preto);background:center bottom/auto 100% no-repeat}
-.mundos button span{padding:6px 2px;flex:1;display:grid;place-items:center}
-.mundos button.on{background:var(--roxo);color:#fff;transform:translateY(3px);box-shadow:0 2px 0 var(--preto)}
+.mundos{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:14px 0 16px}
+.trilha{position:absolute;inset:0;width:100%;height:100%}
+.trilha path{fill:none;stroke:var(--preto);stroke-width:22;vector-effect:non-scaling-stroke;stroke-linecap:round}.trilha .t2{stroke:#c98a4b;stroke-width:13}
+.mundos>[data-w]{position:relative;border:4px solid var(--preto);background:var(--creme);box-shadow:0 5px 0 var(--preto);color:var(--preto);font-size:14px;line-height:1.1;display:flex;flex-direction:column}
+.mundos>[data-w="1"],.mundos>[data-w="3"]{top:-10px}.mundos>[data-w="0"],.mundos>[data-w="2"],.mundos>[data-w="4"]{top:8px}
+.mundos i{display:block;height:50px;border-bottom:4px solid var(--preto);background:center bottom/auto 100% no-repeat}
+.mundos [data-w]>span:not(.spr){padding:6px 2px;flex:1;display:grid;place-items:center}
+.mundos .spr{position:absolute;left:50%;top:12px;translate:-50% 0;pointer-events:none}
+.mundos .venc{background:var(--amar)}.mundos .on{background:var(--roxo);color:#fff}
+.mundos em{position:absolute;right:-9px;top:-11px;width:32px;height:32px}
+.mundos .novo{animation:pulse .5s 1s 3}
 .recorde{font-size:16px;color:var(--amar)}
 .total{display:flex;justify-content:center;align-items:center;gap:12px;font-size:76px;line-height:1;color:var(--amar)}
 .total .ic{width:76px;height:76px}
@@ -129,7 +140,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 @keyframes pisca{50%{box-shadow:inset 0 0 22px 6px rgba(229,40,45,.6)}}
 @keyframes treme{0%,100%{transform:none}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
 @media(max-width:420px){#hud{gap:6px;padding:6px 8px 10px}.ficha{height:44px;font-size:19px;padding:0 8px 0 5px;gap:4px}.ic{width:26px;height:26px}.bt.mini{width:46px;min-height:46px}#ok{font-size:18px;padding:6px 14px}.mundos button{font-size:12px}}
-@media(max-width:560px){#qRow{height:140px}#conta,#ans{font-size:min(9.4vw,46px)}#ans.word{font-size:min(6.6vw,34px)}}
+@media(max-width:560px){#qRow{height:164px;gap:8px 12px}#qGroup{order:-1;flex:0 0 100%;justify-content:center}#ok{min-height:50px}.mundos{gap:7px}.mundos>[data-w]{font-size:11px;letter-spacing:-.02em}#conta,#ans{font-size:min(9.4vw,46px)}#ans.word{font-size:min(6.6vw,34px)}}
 /* tela baixa: Jogar vem antes das opções, sem precisar rolar */
 @media(max-height:800px){#start .cartao>*{order:2}#start .cartao>.capa,#start .cartao>h1,#start .cartao>.fala{order:0}#start .cartao>#bStart{order:1}}
 /* celular deitado: jogo à esquerda, conta e botões à direita */
@@ -137,7 +148,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   #app{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
   #hud{grid-column:1/-1;padding:4px 10px 8px}.ficha{height:38px;font-size:18px}.bt.mini{min-height:40px;width:44px}
   #painel{border-top:0;border-left:4px solid var(--preto);justify-content:center;padding:8px 12px 12px;gap:12px;--tecla:clamp(44px,min(15vh,6.4vw),60px)}
-  #conta,#ans{font-size:min(9.5vh,3.8vw,44px)}#ans.word{font-size:min(8vh,2.5vw,34px)}#conta.dica{font-size:15px}#keys #del{font-size:13px}#qRow{height:116px;gap:8px 10px}#ok{min-height:46px;font-size:17px;padding:2px 12px}
+  #conta,#ans{font-size:min(9.5vh,3.8vw,44px)}#ans.word{font-size:min(8vh,2.5vw,34px)}#conta.dica{font-size:15px}#keys #del{font-size:12px;letter-spacing:-.03em}#qRow{height:128px;gap:6px 10px}#qGroup{order:-1;flex:0 0 100%;justify-content:center}#ok{min-height:46px;font-size:17px;padding:2px 12px}
   #msg{top:40px;font-size:14px}#msg .num{font-size:28px}#msg .nome{font-size:18px}
   .cartao{max-width:680px;gap:12px;padding:16px 20px 22px}#start .capa{display:none}
 }

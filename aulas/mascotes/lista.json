@@ -1173,5 +1173,87 @@
    10,
    0.899
   ]
+ },
+ {
+  "img": "monstro-folhao.webp",
+  "nome": "Folhão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   171,
+   90,
+   10,
+   0.877
+  ]
+ },
+ {
+  "img": "monstro-narigao.webp",
+  "nome": "Narigão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   132,
+   90,
+   49,
+   1.133
+  ]
+ },
+ {
+  "img": "monstro-azulao.webp",
+  "nome": "Azulão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   157,
+   90,
+   24,
+   0.957
+  ]
+ },
+ {
+  "img": "monstro-bracao.webp",
+  "nome": "Bração",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   165,
+   90,
+   16,
+   0.91
+  ]
+ },
+ {
+  "img": "monstro-bocao.webp",
+  "nome": "Bocão",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   164,
+   90,
+   17,
+   0.914
+  ]
+ },
+ {
+  "img": "corre-campeao.webp",
+  "nome": "Rafa campeão",
+  "tema": "Corre do Monstro",
+  "jogo": true,
+  "pos": [
+   149,
+   90,
+   25,
+   1.116
+  ]
  }
 ]
