@@ -595,7 +595,7 @@ const VC = document.createElement('canvas'), vcx = VC.getContext('2d'); VC.width
 function pintaOlho(i, x, y, rx, ry, palp, t) {
   const o = cara.olhos[i], io = R.mo.iris, dil = CALMO ? 1 : 1 + .28 * Math.sin(t * 1.3 + (R.mo.maluco ? i * 1.9 : 0)) + .3 * (R.pk || 0); /* a pupila abre e fecha devagar, e cresce quando ele chega perto */
   desenhaOlho(vcx, x, y, rx, ry, io[i % io.length], { x: o.x, y: o.y, d: dil, t: CALMO ? 0 : t + i });
-  const fecha = t > o.pisca && !CALMO ? Math.sin(clamp((t - o.pisca) / .16, 0, 1) * Math.PI) : 0;
+  const fecha = Math.max(R.mo.sono || 0, t > o.pisca && !CALMO ? Math.sin(clamp((t - o.pisca) / .16, 0, 1) * Math.PI) : 0); /* sono: pálpebra sempre um pouco baixa, para o olho grande ficar tranquilo */
   if (fecha > .1) { vcx.save(); vcx.beginPath(); vcx.ellipse(x, y, rx, ry, 0, 0, 7); vcx.clip(); const b = y - ry + ry * 2 * fecha; vcx.fillStyle = palp; vcx.fillRect(x - rx, y - ry, rx * 2, b - y + ry); vcx.fillStyle = '#4a2430'; vcx.fillRect(x - rx, b - 3, rx * 2, 3); vcx.restore(); }
 }
 function pintaVivo(f, t) {

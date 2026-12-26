@@ -1490,6 +1490,21 @@
   "fundo": "corre-sel"
  },
  {
+  "img": "monstro-bobotauro.webp",
+  "nome": "Bobotauro",
+  "tema": "Corre do Monstro",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   155,
+   90,
+   30,
+   0.966
+  ],
+  "fundo": "corre-med"
+ },
+ {
   "img": "corre-campeao.webp",
   "nome": "Rafa campeão",
   "tema": "Corre do Monstro",
@@ -1818,6 +1833,21 @@
   "fundo": "corre-sel"
  },
  {
+  "img": "fugindo-bobotauro.webp",
+  "nome": "Bobotauro fugindo",
+  "tema": "Monstros fugindo",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.807
+  ],
+  "fundo": "corre-med"
+ },
+ {
   "img": "derrotado-folhao.webp",
   "nome": "Folhão derrotado",
   "tema": "Monstros derrotados",
@@ -2131,5 +2161,20 @@
    0.756
   ],
   "fundo": "corre-sel"
+ },
+ {
+  "img": "derrotado-bobotauro.webp",
+  "nome": "Bobotauro derrotado",
+  "tema": "Monstros derrotados",
+  "anim": true,
+  "fd": 90,
+  "jogo": true,
+  "pos": [
+   172,
+   90,
+   13,
+   0.657
+  ],
+  "fundo": "corre-med"
  }
 ]
