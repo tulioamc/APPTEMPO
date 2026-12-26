@@ -113,3 +113,4 @@ body.calmo .fg-foil,body.calmo .fig.fn .fx2{animation:none!important}
 /* Corre do Monstro (Tulio, 26/12): os monstros saem pelo topo; mais espaço entre as linhas para a cabeça não cobrir o nome de cima */
 .album-temas .tema[data-tema="Corre do Monstro"] .album{row-gap:clamp(20px,3vw,28px)}
 .album-temas .tema[data-tema="Corre do Monstro"] h2.com-logo{margin-bottom:18px}
+.fg-foil.holo.cena{mix-blend-mode:hard-light;opacity:.36}
