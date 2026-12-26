@@ -1,6 +1,13 @@
 /* Folhas de sprites (img/NOME.webp): tira horizontal de n quadros de w x h, pés na base. Geradas no Nano Banana 3. */
 window.SPR = {
-  monPasso:{n:20,w:284,h:324},
+  monPasso: { n: 20, w: 284, h: 324 },
+  monCara: { n: 5, w: 170, h: 190 },
+  ruaBuraco: { n: 1, w: 240, h: 254 },
+  medBuraco: { n: 1, w: 240, h: 254 },
+  espBuraco: { n: 1, w: 240, h: 254 },
+  selBuraco: { n: 1, w: 240, h: 254 },
+  campoBuraco: { n: 1, w: 240, h: 254 },
+  ruaCanal: { n: 1, w: 240, h: 254 },
   monAcao: { n: 8, w: 350, h: 328 },
   monFoge: { n: 8, w: 324, h: 315 },
   detRun: { n: 8, w: 242, h: 300 },
