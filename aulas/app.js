@@ -913,7 +913,7 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
   const contaRara = a => posicoes(a.tem).filter(i => !doJogo(i)).length - doadas();
   /* livros separados (Tulio, 26/12): 1 = o primeiro álbum, 2 = Corre do Monstro, 3 = o novo, 4 = surpresa (só a capa, trancada).
      Os livros 2 e 3 abrem na animação, depois que o álbum 1 fica completo; até lá tudo continua como um álbum só. A marca fica em alb.festas, que junta todos os aparelhos. */
-  const LIVROS = { 1: { nome: 'Álbum 1' }, 2: { nome: 'Corre do Monstro' }, 3: { nome: 'Álbum 3' } }, ABERTOS = 'livros-abertos';
+  const LIVROS = { 1: { nome: 'Álbum 01', etq: 'Álbum 01' }, 2: { nome: 'Álbum 02 · Monstros', etq: 'Monstros' }, 3: { nome: 'Álbum 03', etq: 'Álbum 03' } }, ABERTOS = 'livros-abertos'; /* nomes do Tulio, 27/12 */
   const livrosAbertos = () => (figs().festas || []).includes(ABERTOS);
   const doLivro = L => { const l = []; for (let i = 0; i < MASCOTES.total; i++) if (L ? MASCOTES.livro(i) === L : MASCOTES.livro(i) < 3 || livrosAbertos()) l.push(i); return l; }; /* 0 = o álbum único de antes */
   const totalLivro = L => doLivro(L).length;
@@ -1038,7 +1038,7 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
     return `<div class="rwrap"><div class="fx ${t}"></div>${ecos}${html}${brilho}${BRI.map(([x, y, d], k) => `<i class="bri b${k % 3}" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join('')}</div>`; };
   /* os ecos começam a tocar depois: o atraso fica constante e a animação sai "arrastando" */
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; (n.matches && n.matches('img.eco[data-src]') ? [n] : [...n.querySelectorAll('img.eco[data-src]')]).forEach(im => { const src = im.dataset.src; delete im.dataset.src; setTimeout(() => { im.src = src; }, Number(im.dataset.atraso) || 150); }); }))).observe(document.documentElement, { childList: true, subtree: true });
-  const rot = id => { const h = hashN(String(id).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); return { r: ((h % 70) - 35) / 10, x: ((h >> 7) % 7) - 3, y: ((h >> 11) % 7) - 3 }; };
+  const rot = id => { const h = hashN(String(id).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)); return { r: ((h % 120) - 60) / 10, x: ((h >> 7) % 7) - 3, y: ((h >> 11) % 7) - 3 }; };
   /* sorteia uma figurinha que ele ainda não tem */
   const sorteia = () => { const t = posicoes(figs().tem), livres = [], holo150 = !(figs().ab2 || 0); for (let i = 0; i < MASCOTES.total; i++) if (doPac(i) && !t.includes(i) && !(holo150 && MASCOTES.caixa(i))) livres.push(i); if (holo150 && !livres.length) for (let i = 0; i < MASCOTES.total; i++) if (doPac(i) && !t.includes(i)) livres.push(i); return livres.length ? livres[Math.floor(Math.random() * livres.length)] : -1; };
 
@@ -1797,39 +1797,21 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
     return `<span class="cp cp${L}">${L === 2 ? '<img class="cp-logo" src="figurinhas/logos/corre-do-monstro.webp" alt="Corre do Monstro" draggable="false">' : `<span class="cp-tit"><small>Álbum</small>${L}</span>`}<span class="cp-figs" aria-hidden="true">${figsCapa}</span><span class="cp-pe"><b>${c} de ${l.length}</b><i><u style="width:${l.length ? c / l.length * 100 : 0}%"></u></i></span>${c === l.length && l.length ? SELO_COMPLETO : ''}${novas ? `<span class="cp-nova">${novas} nova${novas > 1 ? 's' : ''}</span>` : ''}</span>`;
   };
   const capaNome = L => { if (L === 4) return 'Álbum surpresa, trancado'; const l = doLivro(L), col = coladas(); return `${LIVROS[L].nome}: ${l.filter(i => col.includes(i)).length} de ${l.length} figurinhas`; };
+  /* dados da estante nova (estante.js): nome da etiqueta, coladas/total, novas e o 4 trancado */
+  const dadosLivros = () => { const col = coladas(); return [1, 2, 3, 4].map(n => { if (n === 4) return { n, nome: 'Surpresa', tranc: true }; const l = doLivro(n); return { n, nome: LIVROS[n].etq, c: l.filter(i => col.includes(i)).length, total: l.length, novas: paraColar().filter(i => MASCOTES.livro(i) === n).length }; }); };
   function estante(voltar) {
     voltar = voltar || inicio; if (!livrosAbertos() || (user && !albPronto)) return album(voltar);
     garanteLoja();
-    const g = el('div', 'estante'); [1, 2, 3, 4].forEach(L => {
-      const b = btn(capaHTML(L), () => { if (L < 4) return album(() => estante(voltar), L); b.classList.remove('mexe'); void b.offsetWidth; b.classList.add('mexe'); avisoDiscreto('🔒 Surpresa! Ainda está trancado.'); falar('Surpresa! Ainda está trancado.'); }, 'livro');
-      b.setAttribute('aria-label', capaNome(L)); g.appendChild(b); });
+    const m = ESTANTE.montar(dadosLivros(), (n, b) => { if (n < 4) { const d = dadosLivros()[n - 1]; falar(`${LIVROS[n].nome}. ${d.c} de ${d.total} figurinhas.`); return album(() => estante(voltar), n); } b.classList.remove('mexe'); void b.offsetWidth; b.classList.add('mexe'); avisoDiscreto('🔒 Surpresa! Ainda está trancado.'); falar('Surpresa! Ainda está trancado.'); });
     pagina(topoVolta(voltar), el('h1', '', '📒 Meus álbuns'), el('div', 'sobre', 'Toque num álbum para abrir.'),
-      paraAbrir() ? btn(`🎁 Abrir pacotinho${paraAbrir() > 1 ? 's (' + paraAbrir() + ')' : ''}`, () => abrePacotes(() => estante(voltar)), 'big pri') : null, g, btn('← Voltar', voltar, 'big')); poeSaldo();
+      paraAbrir() ? btn(`🎁 Abrir pacotinho${paraAbrir() > 1 ? 's (' + paraAbrir() + ')' : ''}`, () => abrePacotes(() => estante(voltar)), 'big pri') : null, m, btn('← Voltar', voltar, 'big')); poeSaldo();
   }
   /* animação que abre os álbuns 2 e 3 (Tulio, 26/12): toca uma vez só, no primeiro pacotinho depois do álbum 1 completo */
   const podeAbrirLivros = () => { if (livrosAbertos() || !MASCOTES.pronto || !lojaPronta() || sand || !totalLivro(3)) return false; const t = figs().tem; return doLivro(1).every(i => t.includes(MASCOTES.id(i))); };
   function abreLivros(depois) { /* depois(true) = quer ver os álbuns */
     const fa = figs(); if (!livrosAbertos()) { fa.festas = (fa.festas || []).concat(ABERTOS); salvaAlb(); }
-    const calmo = !!cfg.calmo, o = el('div', 'abre-livros' + (calmo ? ' calmo' : '')), tit = el('h1', '', 'Você completou o álbum 1!'), g = el('div', 'estante');
-    const L = [1, 2, 3, 4].map(n => { const d = el('div', 'livro', capaHTML(n) + (n === 2 || n === 3 ? '<span class="embrulho"><i class="e1"></i><i class="e2"></i><b>🎀</b></span>' : '')); g.appendChild(d); return d; });
-    const cont = btn('Ver meus álbuns →', () => fecha(true), 'big pri escondido'); o.append(tit, g, cont); o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Álbuns novos'); document.body.appendChild(o);
-    const ts = [], em = (t, f) => ts.push(setTimeout(f, t));
-    const fecha = v => { ts.forEach(clearTimeout); o.remove(); document.querySelectorAll('canvas.confete').forEach(c => c.remove()); if (depois) depois(v); };
-    const meio = d => { const r = d.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
-    if (calmo) { L.forEach(d => d.classList.add('aberto')); tit.textContent = 'Abriram 2 álbuns novos!'; cont.classList.remove('escondido'); falar('Você completou o álbum! Abriram dois álbuns novos! E tem um álbum surpresa.'); return; }
-    /* o álbum 1 nasce grande no meio da tela e depois vai para o lugar dele */
-    const r = L[0].getBoundingClientRect(), topo = tit.getBoundingClientRect().bottom + 20, esc1 = Math.min(1.7, (innerHeight - topo - 24) / r.height, innerWidth * .8 / r.width), c = o.getBoundingClientRect();
-    L[0].style.setProperty('--ix', c.left + c.width / 2 - (r.left + r.width / 2) + 'px'); L[0].style.setProperty('--iy', Math.max(c.top + c.height * .54, topo + r.height * esc1 / 2) - (r.top + r.height / 2) + 'px'); L[0].style.setProperty('--ie', esc1);
-    L[0].classList.add('grande1'); em(250, () => { somVitoria(); confetes(2200, 110); falar('Você completou o álbum!'); });
-    em(2600, () => { L[0].classList.add('guarda'); somVira(); });
-    const presente = (d, t, txt) => { em(t, () => { d.classList.add('cai'); }); em(t + 550, () => { d.classList.add('bate'); tom(38, 0, .16, 'triangle', .3); }); em(t + 1100, () => { d.classList.add('treme'); somSuspense(.8); });
-      em(t + 2100, () => { d.classList.remove('treme'); d.classList.add('aberto'); tit.textContent = txt; somVitoria(); confetes(2200, 90, meio(d)); }); };
-    em(3500, () => { tit.textContent = 'O que será? 🎁'; });
-    presente(L[1], 3600, 'Abriu o Corre do Monstro!'); presente(L[2], 6700, 'Abriu o álbum 3!');
-    em(6000, () => falar('Abriram dois álbuns novos!'));
-    em(9900, () => { L[3].classList.add('chega'); somVira(); tit.textContent = 'E tem um álbum surpresa… 🔒'; });
-    em(10300, () => falar('E tem um álbum surpresa!'));
-    em(11800, () => { tit.textContent = 'Abriram 2 álbuns novos!'; cont.classList.remove('escondido'); });
+    const d = dadosLivros();
+    ESTANTE.abrir({ livros: d, calmo: !!cfg.calmo, confetes, falar, som: { vitoria: somVitoria, vira: somVira, bate: () => tom(38, 0, .16, 'triangle', .3), suspense: () => somSuspense(.8) }, depois });
   }
   /* L = livro; sem L: vai para o livro da primeira figurinha para colar, ou para a estante. Antes de os livros abrirem é o álbum único de sempre (L = 0) */
   function album(voltar, L) {
@@ -1862,6 +1844,7 @@ if (e.data.corre === 'corrida') { jogou = true; if (modo !== 'teste') melhor = g
       bandeja.append(el('div', 'leg-b', 'Arraste a figurinha até o número dela, ou toque nela e depois no espaço que pisca'), el('div', 'pilha', pend.map(i => { const r = rr.find(x => MASCOTES.idx(x.id) === i); return figHTML(i, 'solta', r && r.t); }).join('')));
     }
     const w = pagina(topoVolta(voltar), ...topo, grade, btn('← Voltar', voltar, 'big')); poeSaldo();
+    if (L >= 1 && L <= 3) w.parentNode.classList.add('miolo' + L); /* miolo com a cara da capa (Tulio, 27/12) */
     if (bandeja) { w.parentNode.classList.add('com-bandeja'); w.parentNode.appendChild(bandeja); }
     const sc = w.parentNode;
     /* de vez em quando passa um brilho (barras na diagonal) por uma figurinha qualquer */
