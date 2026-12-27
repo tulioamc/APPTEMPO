@@ -2227,12 +2227,7 @@
   "nome": "Mussoumano",
   "tema": "Mussoumano",
   "livro": 3,
-  "pos": [
-   161,
-   90,
-   48,
-   1.069
-  ]
+  "pos": [187, 90, 35, 1.069]
  },
  {
   "img": "recorte/a3-mussarela.webp",
@@ -2359,12 +2354,7 @@
   "nome": "Robotnik",
   "tema": "Mundo do Sonic 2",
   "livro": 3,
-  "pos": [
-   205,
-   90,
-   0,
-   0.637
-  ]
+  "pos": [333, 90, 35, 0.637]
  },
  {
   "img": "recorte/a3-metal-sonic.webp",
@@ -2479,12 +2469,7 @@
   "nome": "Donkey Kong",
   "tema": "Donkey Kong",
   "livro": 3,
-  "pos": [
-   158,
-   90,
-   52,
-   1.092
-  ]
+  "pos": [183, 80, 61, 1.092]
  },
  {
   "img": "recorte/a3-diddy.webp",
@@ -2599,12 +2584,7 @@
   "nome": "Shrek",
   "tema": "Shrek",
   "livro": 3,
-  "pos": [
-   209,
-   90,
-   0,
-   0.657
-  ]
+  "pos": [289, 90, 27.6, 0.657]
  },
  {
   "img": "recorte/a3-burro.webp",
@@ -2968,12 +2948,7 @@
   "nome": "Carl",
   "tema": "Up",
   "livro": 3,
-  "pos": [
-   226,
-   90,
-   6,
-   0.76
-  ]
+  "pos": [185, 90, 53, 0.76]
  },
  {
   "img": "recorte/a3-ellie.webp",
@@ -3094,12 +3069,7 @@
   "nome": "Po",
   "tema": "Kung Fu Panda",
   "livro": 3,
-  "pos": [
-   207,
-   90,
-   0,
-   0.622
-  ]
+  "pos": [241, 90, 28.4, 0.622]
  },
  {
   "img": "recorte/a3-shifu.webp",
@@ -3454,12 +3424,7 @@
   "nome": "Cubone",
   "tema": "Pokémon 3",
   "livro": 3,
-  "pos": [
-   204,
-   90,
-   2,
-   0.842
-  ]
+  "pos": [165, 90, 57, 0.842]
  },
  {
   "img": "recorte/a3-ditto.webp",
