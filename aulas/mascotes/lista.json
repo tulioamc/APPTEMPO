@@ -2702,15 +2702,7 @@
   "nome": "Relâmpago McQueen",
   "tema": "Carros",
   "livro": 3,
-  "pos": [
-   101,
-   77,
-   85,
-   1.749,
-   -60,
-   -60,
-   164
-  ]
+  "pos": [113.3, 90, 84.9, 1.639, -60, -60, 164]
  },
  {
   "img": "recorte/a3-mate.webp",
@@ -2825,12 +2817,7 @@
   "nome": "Sr. Incrível",
   "tema": "Os Incríveis",
   "livro": 3,
-  "pos": [
-   203,
-   90,
-   0,
-   0.805
-  ]
+  "pos": [278.5, 94, -19, 0.827]
  },
  {
   "img": "recorte/a3-mulher-elastica.webp",
@@ -3184,12 +3171,7 @@
   "nome": "Pikachu",
   "tema": "Pokémon 1",
   "livro": 3,
-  "pos": [
-   175,
-   90,
-   31,
-   1.064
-  ]
+  "pos": [207.7, 104.9, 30.5, 1.050]
  },
  {
   "img": "recorte/a3-charizard.webp",
@@ -3304,12 +3286,7 @@
   "nome": "Charmander",
   "tema": "Pokémon 2",
   "livro": 3,
-  "pos": [
-   194,
-   90,
-   12,
-   0.886
-  ]
+  "pos": [207.3, 102, 22.3, 0.905]
  },
  {
   "img": "recorte/a3-blastoise.webp",

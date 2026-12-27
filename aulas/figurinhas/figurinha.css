@@ -16,7 +16,7 @@
 .fg-p .rwrap{width:100%;height:100%}
 /* prévia: img solta dentro de .fg-pers */
 .fg-pers>img{position:absolute;height:calc(var(--h) * 1em);width:auto;max-width:none;left:calc((var(--x) - var(--pl)) * 1em);top:calc((var(--y) - var(--pt)) * 1em);transform:translateX(-50%);filter:drop-shadow(0 2em 3em rgba(0,0,0,.25))}
-.fg-logo{position:absolute;left:90em;top:calc(var(--lt) * 1em);width:calc(var(--lw) * 1em);height:calc(var(--lh) * 1em);transform:translateX(-50%);object-fit:contain;object-position:var(--lpos,center bottom);pointer-events:none}
+.fg-logo{position:absolute;left:calc(var(--lx,90) * 1em);top:calc(var(--lt) * 1em);width:calc(var(--lw) * 1em);height:calc(var(--lh) * 1em);transform:translateX(-50%);object-fit:contain;object-position:var(--lpos,center bottom);pointer-events:none}
 .fg-num{position:absolute;left:8em;top:5em;width:27em;height:27em;border-radius:50%;background:var(--num);display:grid;place-items:center;box-shadow:0 0 0 2em #fff}
 .fg-num .fg-n{font-size:16.76em;font-weight:800;color:#fff;line-height:1}
 .fg-num.tres .fg-n{font-size:12.6em;letter-spacing:-.02em}
@@ -33,17 +33,17 @@
 .fg.t-gato{--painel:#6F2DF5;--num:#121212;--nome-bg:#121212;--nome-cor:#FFE23F;--fundo:url(fundos/gato-no-espaco.svg);--lw:126;--lh:62;--lt:174}
 
 /* álbum 3 (Tulio, 26/12) */
-.fg.t-mussoumano{--painel:#E5243B;--num:#121212;--nome-bg:#121212;--nome-cor:#FFE23F;--fundo:url(fundos/mussoumano.svg);--lw:150;--lh:48;--lt:186;--lpos:center}
-.fg.t-sonic-2{--painel:#FFB01F;--num:#1C4FD6;--nome-bg:#1C4FD6;--nome-cor:#fff;--fundo:url(fundos/sonic-2.svg);--lw:150;--lh:54;--lt:180;--lpos:center}
-.fg.t-donkey-kong{--painel:#FFD23F;--num:#D9261C;--nome-bg:#D9261C;--nome-cor:#FFE23F;--fundo:url(fundos/donkey-kong.svg);--lw:158;--lh:30;--lt:204;--lpos:center}
-.fg.t-shrek{--painel:#8CC63F;--num:#4A7A1A;--nome-bg:#fff;--nome-cor:#4A7A1A;--fundo:url(fundos/shrek.svg);--lw:150;--lh:45;--lt:189;--lpos:center}
-.fg.t-carros{--painel:#D9261C;--num:#121212;--nome-bg:#121212;--nome-cor:#FFD23F;--fundo:url(fundos/carros.svg);--lw:170;--lh:110;--lt:161;--lpos:center}
-.fg.t-os-incriveis{--painel:#1A1A1A;--num:#D9261C;--nome-bg:#D9261C;--nome-cor:#fff;--fundo:url(fundos/os-incriveis.svg);--lw:188;--lh:85;--lt:150;--lpos:center}
-.fg.t-up{--painel:#FFD23F;--num:#1F7FC8;--nome-bg:#1F7FC8;--nome-cor:#fff;--fundo:url(fundos/up.svg);--lw:128;--lh:58;--lt:171}
-.fg.t-kung-fu-panda{--painel:#C4221C;--num:#2F6B22;--nome-bg:#121212;--nome-cor:#FFD23F;--fundo:url(fundos/kung-fu-panda.svg);--lw:196;--lh:59;--lt:190;--lpos:center}
-.fg.t-pokemon-1{--painel:#FFCB05;--num:#2A5DB8;--nome-bg:#2A5DB8;--nome-cor:#FFCB05;--fundo:url(fundos/pokemon-1.svg);--lw:188;--lh:69;--lt:174;--lpos:center}
-.fg.t-pokemon-2{--painel:#FFCB05;--num:#2A5DB8;--nome-bg:#2A5DB8;--nome-cor:#FFCB05;--fundo:url(fundos/pokemon-2.svg);--lw:188;--lh:69;--lt:174;--lpos:center}
-.fg.t-pokemon-3{--painel:#FFCB05;--num:#2A5DB8;--nome-bg:#2A5DB8;--nome-cor:#FFCB05;--fundo:url(fundos/pokemon-3.svg);--lw:188;--lh:69;--lt:174;--lpos:center}
+.fg.t-mussoumano{--painel:linear-gradient(153deg,#FF4A7A 5%,#FF4A7A 40%,#D7193A 64%,#D7193A 100%);--num:#151515;--nome-bg:#fff;--nome-cor:#151515;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/mussoumano.svg);--lw:150;--lh:48;--lt:186;--lpos:center}
+.fg.t-sonic-2{--painel:linear-gradient(153deg,#FFC24A 5%,#FFC24A 40%,#FF8A12 64%,#FF8A12 100%);--num:#1D4FD8;--nome-bg:#fff;--nome-cor:#1D4FD8;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/sonic-2.webp);--lw:150;--lh:54;--lt:180;--lpos:center}
+.fg.t-donkey-kong{--painel:linear-gradient(153deg,#FFE066 5%,#FFE066 40%,#FFB81F 64%,#FFB81F 100%);--num:#D7261E;--nome-bg:#fff;--nome-cor:#D7261E;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/donkey-kong.webp);--lw:158;--lh:30;--lt:204;--lpos:center}
+.fg.t-shrek{--painel:linear-gradient(153deg,#A9DA62 5%,#A9DA62 40%,#5FA83A 64%,#5FA83A 100%);--num:#3E7E2A;--nome-bg:#fff;--nome-cor:#3E7E2A;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/shrek.webp);--lw:150;--lh:45;--lt:189;--lpos:center}
+.fg.t-carros{--painel:linear-gradient(153deg,#FF5A4A 5%,#FF5A4A 40%,#C9161E 64%,#C9161E 100%);--num:#C9161E;--nome-bg:#fff;--nome-cor:#C9161E;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/carros.webp);--lw:170;--lh:110;--lt:161;--lpos:center}
+.fg.t-os-incriveis{--painel:linear-gradient(153deg,#FFB13A 5%,#FFB13A 40%,#E2471C 64%,#E2471C 100%);--num:#B3101C;--nome-bg:#fff;--nome-cor:#B3101C;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/os-incriveis.webp);--lw:188;--lh:85;--lt:150;--lpos:center}
+.fg.t-up{--painel:linear-gradient(153deg,#8FD3FF 5%,#8FD3FF 40%,#2F8FE0 64%,#2F8FE0 100%);--num:#1F63C4;--nome-bg:#fff;--nome-cor:#1F63C4;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/up.webp);--lw:156.8;--lh:94;--lt:166.7;--lx:85.7}
+.fg.t-kung-fu-panda{--painel:linear-gradient(153deg,#FF8A3A 5%,#FF8A3A 40%,#D8341E 64%,#D8341E 100%);--num:#9E2E22;--nome-bg:#fff;--nome-cor:#9E2E22;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/kung-fu-panda.webp);--lw:196;--lh:59;--lt:190;--lpos:center}
+.fg.t-pokemon-1{--painel:linear-gradient(153deg,#FFE14A 5%,#FFE14A 40%,#FFC20A 64%,#FFC20A 100%);--num:#2A62C9;--nome-bg:#fff;--nome-cor:#2A62C9;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/pokemon-1.svg);--lw:188;--lh:69;--lt:174;--lpos:center}
+.fg.t-pokemon-2{--painel:linear-gradient(153deg,#FFA45A 5%,#FFA45A 40%,#FF6A2A 64%,#FF6A2A 100%);--num:#D9531E;--nome-bg:#fff;--nome-cor:#D9531E;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/pokemon-2.svg);--lw:188;--lh:69;--lt:174;--lpos:center}
+.fg.t-pokemon-3{--painel:linear-gradient(153deg,#B98BFF 5%,#B98BFF 40%,#7A45D8 64%,#7A45D8 100%);--num:#3E2A9A;--nome-bg:#fff;--nome-cor:#3E2A9A;--nome-sombra:0 .4em .2em rgba(0,0,0,.4);--fundo:url(fundos/pokemon-3.svg);--lw:188;--lh:69;--lt:174;--lpos:center}
 
 /* ===== no app: a .fig.fn é só a caixa; o visual todo vem da .fg. :not(#_) ganha das regras antigas da .fig (moldura, raras, visor) ===== */
 .fig.fn:not(#_){container-type:inline-size;aspect-ratio:180/250;height:auto;padding:0!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;overflow:visible!important;display:block!important;gap:0}
