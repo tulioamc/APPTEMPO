@@ -2221,5 +2221,1352 @@
    0.809
   ],
   "fundo": "corre-campo"
+ },
+ {
+  "img": "recorte/a3-mussoumano.webp",
+  "nome": "Mussoumano",
+  "tema": "Mussoumano",
+  "livro": 3,
+  "pos": [
+   161,
+   90,
+   48,
+   1.069
+  ]
+ },
+ {
+  "img": "recorte/a3-mussarela.webp",
+  "nome": "Mussarela",
+  "tema": "Mussoumano",
+  "livro": 3,
+  "pos": [
+   214,
+   90,
+   21,
+   0.806,
+   17,
+   16,
+   164
+  ]
+ },
+ {
+  "img": "recorte/a3-malucao.webp",
+  "nome": "Malucão",
+  "tema": "Mussoumano",
+  "livro": 3,
+  "pos": [
+   198,
+   90,
+   11,
+   0.867
+  ]
+ },
+ {
+  "img": "recorte/a3-malucat.webp",
+  "nome": "Malucat",
+  "tema": "Mussoumano",
+  "livro": 3,
+  "pos": [
+   214,
+   90,
+   14,
+   0.776,
+   -60,
+   16,
+   164
+  ]
+ },
+ {
+  "img": "recorte/a3-w.webp",
+  "nome": "O W",
+  "tema": "Mussoumano",
+  "livro": 3,
+  "pos": [
+   214,
+   90,
+   21,
+   1.111,
+   17,
+   16,
+   164
+  ]
+ },
+ {
+  "img": "recorte/a3-baby-mussa.webp",
+  "nome": "Baby Mussa",
+  "tema": "Mussoumano",
+  "livro": 3,
+  "pos": [
+   209,
+   90,
+   0,
+   0.698
+  ]
+ },
+ {
+  "img": "recorte/a3-mussoumano-prime.webp",
+  "nome": "Mussoumano Prime",
+  "tema": "Mussoumano",
+  "livro": 3,
+  "pos": [
+   113,
+   90,
+   89,
+   1.768
+  ]
+ },
+ {
+  "img": "recorte/a3-baby-w.webp",
+  "nome": "Baby W",
+  "tema": "Mussoumano",
+  "livro": 3,
+  "pos": [
+   222,
+   90,
+   14,
+   0.761
+  ]
+ },
+ {
+  "img": "recorte/a3-mortadela.webp",
+  "nome": "Mortadela",
+  "tema": "Mussoumano",
+  "livro": 3,
+  "pos": [
+   214,
+   90,
+   21,
+   0.771,
+   17,
+   16,
+   164
+  ]
+ },
+ {
+  "img": "recorte/a3-ultra-mussa.webp",
+  "nome": "Ultra Mussa",
+  "tema": "Mussoumano",
+  "livro": 3,
+  "pos": [
+   116,
+   90,
+   86,
+   1.719
+  ]
+ },
+ {
+  "img": "recorte/a3-robotnik.webp",
+  "nome": "Robotnik",
+  "tema": "Mundo do Sonic 2",
+  "livro": 3,
+  "pos": [
+   205,
+   90,
+   0,
+   0.637
+  ]
+ },
+ {
+  "img": "recorte/a3-metal-sonic.webp",
+  "nome": "Metal Sonic",
+  "tema": "Mundo do Sonic 2",
+  "livro": 3,
+  "pos": [
+   205,
+   90,
+   0,
+   0.807
+  ]
+ },
+ {
+  "img": "recorte/a3-rouge.webp",
+  "nome": "Rouge",
+  "tema": "Mundo do Sonic 2",
+  "livro": 3,
+  "pos": [
+   205,
+   90,
+   0,
+   0.756
+  ]
+ },
+ {
+  "img": "recorte/a3-silver.webp",
+  "nome": "Silver",
+  "tema": "Mundo do Sonic 2",
+  "livro": 3,
+  "pos": [
+   205,
+   90,
+   0,
+   0.575
+  ]
+ },
+ {
+  "img": "recorte/a3-blaze.webp",
+  "nome": "Blaze",
+  "tema": "Mundo do Sonic 2",
+  "livro": 3,
+  "pos": [
+   205,
+   90,
+   0,
+   0.75
+  ]
+ },
+ {
+  "img": "recorte/a3-cream.webp",
+  "nome": "Cream",
+  "tema": "Mundo do Sonic 2",
+  "livro": 3,
+  "pos": [
+   194,
+   90,
+   11,
+   0.887
+  ]
+ },
+ {
+  "img": "recorte/a3-big.webp",
+  "nome": "Big",
+  "tema": "Mundo do Sonic 2",
+  "livro": 3,
+  "pos": [
+   178,
+   90,
+   27,
+   0.967
+  ]
+ },
+ {
+  "img": "recorte/a3-espio.webp",
+  "nome": "Espio",
+  "tema": "Mundo do Sonic 2",
+  "livro": 3,
+  "pos": [
+   198,
+   90,
+   7,
+   0.867
+  ]
+ },
+ {
+  "img": "recorte/a3-vector.webp",
+  "nome": "Vector",
+  "tema": "Mundo do Sonic 2",
+  "livro": 3,
+  "pos": [
+   172,
+   90,
+   33,
+   1.002
+  ]
+ },
+ {
+  "img": "recorte/a3-charmy.webp",
+  "nome": "Charmy",
+  "tema": "Mundo do Sonic 2",
+  "livro": 3,
+  "pos": [
+   205,
+   90,
+   0,
+   0.748
+  ]
+ },
+ {
+  "img": "recorte/a3-donkey-kong.webp",
+  "nome": "Donkey Kong",
+  "tema": "Donkey Kong",
+  "livro": 3,
+  "pos": [
+   158,
+   90,
+   52,
+   1.092
+  ]
+ },
+ {
+  "img": "recorte/a3-diddy.webp",
+  "nome": "Diddy",
+  "tema": "Donkey Kong",
+  "livro": 3,
+  "pos": [
+   185,
+   90,
+   25,
+   0.929
+  ]
+ },
+ {
+  "img": "recorte/a3-dixie.webp",
+  "nome": "Dixie",
+  "tema": "Donkey Kong",
+  "livro": 3,
+  "pos": [
+   210,
+   90,
+   0,
+   0.754
+  ]
+ },
+ {
+  "img": "recorte/a3-cranky.webp",
+  "nome": "Cranky",
+  "tema": "Donkey Kong",
+  "livro": 3,
+  "pos": [
+   176,
+   90,
+   34,
+   0.976
+  ]
+ },
+ {
+  "img": "recorte/a3-funky.webp",
+  "nome": "Funky",
+  "tema": "Donkey Kong",
+  "livro": 3,
+  "pos": [
+   153,
+   90,
+   57,
+   1.127
+  ]
+ },
+ {
+  "img": "recorte/a3-rambi.webp",
+  "nome": "Rambi",
+  "tema": "Donkey Kong",
+  "livro": 3,
+  "pos": [
+   133,
+   90,
+   77,
+   1.298
+  ]
+ },
+ {
+  "img": "recorte/a3-chunky.webp",
+  "nome": "Chunky",
+  "tema": "Donkey Kong",
+  "livro": 3,
+  "pos": [
+   169,
+   90,
+   41,
+   1.017
+  ]
+ },
+ {
+  "img": "recorte/a3-lanky.webp",
+  "nome": "Lanky",
+  "tema": "Donkey Kong",
+  "livro": 3,
+  "pos": [
+   179,
+   90,
+   31,
+   0.959
+  ]
+ },
+ {
+  "img": "recorte/a3-tiny.webp",
+  "nome": "Tiny",
+  "tema": "Donkey Kong",
+  "livro": 3,
+  "pos": [
+   210,
+   90,
+   0,
+   0.686
+  ]
+ },
+ {
+  "img": "recorte/a3-k-rool.webp",
+  "nome": "King K. Rool",
+  "tema": "Donkey Kong",
+  "livro": 3,
+  "pos": [
+   168,
+   90,
+   42,
+   1.025
+  ]
+ },
+ {
+  "img": "recorte/a3-shrek.webp",
+  "nome": "Shrek",
+  "tema": "Shrek",
+  "livro": 3,
+  "pos": [
+   209,
+   90,
+   0,
+   0.657
+  ]
+ },
+ {
+  "img": "recorte/a3-burro.webp",
+  "nome": "Burro",
+  "tema": "Shrek",
+  "livro": 3,
+  "pos": [
+   209,
+   90,
+   0,
+   0.448
+  ]
+ },
+ {
+  "img": "recorte/a3-fiona.webp",
+  "nome": "Fiona",
+  "tema": "Shrek",
+  "livro": 3,
+  "pos": [
+   209,
+   90,
+   0,
+   0.422
+  ]
+ },
+ {
+  "img": "recorte/a3-gato-de-botas.webp",
+  "nome": "Gato de Botas",
+  "tema": "Shrek",
+  "livro": 3,
+  "pos": [
+   209,
+   90,
+   0,
+   0.771
+  ]
+ },
+ {
+  "img": "recorte/a3-dragao.webp",
+  "nome": "Dragão",
+  "tema": "Shrek",
+  "livro": 3,
+  "pos": [
+   146,
+   90,
+   63,
+   1.372
+  ]
+ },
+ {
+  "img": "recorte/a3-biscoito.webp",
+  "nome": "Biscoito",
+  "tema": "Shrek",
+  "livro": 3,
+  "pos": [
+   209,
+   90,
+   0,
+   0.651
+  ]
+ },
+ {
+  "img": "recorte/a3-lobo-mau.webp",
+  "nome": "Lobo Mau",
+  "tema": "Shrek",
+  "livro": 3,
+  "pos": [
+   205,
+   90,
+   30,
+   0.904,
+   -60,
+   16,
+   164
+  ]
+ },
+ {
+  "img": "recorte/a3-pinoquio.webp",
+  "nome": "Pinóquio",
+  "tema": "Shrek",
+  "livro": 3,
+  "pos": [
+   209,
+   90,
+   0,
+   0.409
+  ]
+ },
+ {
+  "img": "recorte/a3-farquaad.webp",
+  "nome": "Lorde Farquaad",
+  "tema": "Shrek",
+  "livro": 3,
+  "pos": [
+   222,
+   90,
+   14,
+   0.588
+  ]
+ },
+ {
+  "img": "recorte/a3-tres-porquinhos.webp",
+  "nome": "Três Porquinhos",
+  "tema": "Shrek",
+  "livro": 3,
+  "pos": [
+   162,
+   90,
+   47,
+   1.134
+  ]
+ },
+ {
+  "img": "recorte/a3-mcqueen.webp",
+  "nome": "Relâmpago McQueen",
+  "tema": "Carros",
+  "livro": 3,
+  "pos": [
+   101,
+   77,
+   85,
+   1.749,
+   -60,
+   -60,
+   164
+  ]
+ },
+ {
+  "img": "recorte/a3-mate.webp",
+  "nome": "Mate",
+  "tema": "Carros",
+  "livro": 3,
+  "pos": [
+   120,
+   90,
+   66,
+   1.432
+  ]
+ },
+ {
+  "img": "recorte/a3-sally.webp",
+  "nome": "Sally",
+  "tema": "Carros",
+  "livro": 3,
+  "pos": [
+   88,
+   90,
+   98,
+   1.957
+  ]
+ },
+ {
+  "img": "recorte/a3-doc-hudson.webp",
+  "nome": "Doc Hudson",
+  "tema": "Carros",
+  "livro": 3,
+  "pos": [
+   90,
+   90,
+   96,
+   1.903
+  ]
+ },
+ {
+  "img": "recorte/a3-guido.webp",
+  "nome": "Guido",
+  "tema": "Carros",
+  "livro": 3,
+  "pos": [
+   141,
+   90,
+   45,
+   1.218
+  ]
+ },
+ {
+  "img": "recorte/a3-ramone.webp",
+  "nome": "Ramone",
+  "tema": "Carros",
+  "livro": 3,
+  "pos": [
+   72,
+   90,
+   114,
+   2.396
+  ]
+ },
+ {
+  "img": "recorte/a3-flo.webp",
+  "nome": "Flo",
+  "tema": "Carros",
+  "livro": 3,
+  "pos": [
+   73,
+   90,
+   113,
+   2.358
+  ]
+ },
+ {
+  "img": "recorte/a3-sargento.webp",
+  "nome": "Sargento",
+  "tema": "Carros",
+  "livro": 3,
+  "pos": [
+   111,
+   90,
+   75,
+   1.552
+  ]
+ },
+ {
+  "img": "recorte/a3-fillmore.webp",
+  "nome": "Fillmore",
+  "tema": "Carros",
+  "livro": 3,
+  "pos": [
+   119,
+   90,
+   67,
+   1.445
+  ]
+ },
+ {
+  "img": "recorte/a3-mack.webp",
+  "nome": "Mack",
+  "tema": "Carros",
+  "livro": 3,
+  "pos": [
+   98,
+   90,
+   88,
+   1.764
+  ]
+ },
+ {
+  "img": "recorte/a3-sr-incrivel.webp",
+  "nome": "Sr. Incrível",
+  "tema": "Os Incríveis",
+  "livro": 3,
+  "pos": [
+   203,
+   90,
+   0,
+   0.805
+  ]
+ },
+ {
+  "img": "recorte/a3-mulher-elastica.webp",
+  "nome": "Mulher-Elástica",
+  "tema": "Os Incríveis",
+  "livro": 3,
+  "pos": [
+   222,
+   90,
+   14,
+   0.623
+  ]
+ },
+ {
+  "img": "recorte/a3-violeta.webp",
+  "nome": "Violeta",
+  "tema": "Os Incríveis",
+  "livro": 3,
+  "pos": [
+   203,
+   90,
+   0,
+   0.647
+  ]
+ },
+ {
+  "img": "recorte/a3-flecha.webp",
+  "nome": "Flecha",
+  "tema": "Os Incríveis",
+  "livro": 3,
+  "pos": [
+   203,
+   90,
+   0,
+   0.634
+  ]
+ },
+ {
+  "img": "recorte/a3-zeze.webp",
+  "nome": "Zezé",
+  "tema": "Os Incríveis",
+  "livro": 3,
+  "pos": [
+   203,
+   90,
+   0,
+   0.622
+  ]
+ },
+ {
+  "img": "recorte/a3-gelado.webp",
+  "nome": "Gelado",
+  "tema": "Os Incríveis",
+  "livro": 3,
+  "pos": [
+   203,
+   90,
+   0,
+   1.017
+  ]
+ },
+ {
+  "img": "recorte/a3-edna.webp",
+  "nome": "Edna Moda",
+  "tema": "Os Incríveis",
+  "livro": 3,
+  "pos": [
+   203,
+   90,
+   0,
+   0.45
+  ]
+ },
+ {
+  "img": "recorte/a3-sindrome.webp",
+  "nome": "Síndrome",
+  "tema": "Os Incríveis",
+  "livro": 3,
+  "pos": [
+   278,
+   90,
+   -14,
+   0.444
+  ]
+ },
+ {
+  "img": "recorte/a3-mirage.webp",
+  "nome": "Mirage",
+  "tema": "Os Incríveis",
+  "livro": 3,
+  "pos": [
+   203,
+   90,
+   0,
+   0.495
+  ]
+ },
+ {
+  "img": "recorte/a3-escavador.webp",
+  "nome": "Escavador",
+  "tema": "Os Incríveis",
+  "livro": 3,
+  "pos": [
+   176,
+   76,
+   24,
+   1.014,
+   -60,
+   -60,
+   164
+  ]
+ },
+ {
+  "img": "recorte/a3-carl.webp",
+  "nome": "Carl",
+  "tema": "Up",
+  "livro": 3,
+  "pos": [
+   226,
+   90,
+   6,
+   0.76
+  ]
+ },
+ {
+  "img": "recorte/a3-ellie.webp",
+  "nome": "Ellie",
+  "tema": "Up",
+  "livro": 3,
+  "pos": [
+   230,
+   90,
+   2,
+   0.432
+  ]
+ },
+ {
+  "img": "recorte/a3-russell.webp",
+  "nome": "Russell",
+  "tema": "Up",
+  "livro": 3,
+  "pos": [
+   199,
+   90,
+   33,
+   0.863
+  ]
+ },
+ {
+  "img": "recorte/a3-dug.webp",
+  "nome": "Dug",
+  "tema": "Up",
+  "livro": 3,
+  "pos": [
+   183,
+   90,
+   49,
+   1.016
+  ]
+ },
+ {
+  "img": "recorte/a3-kevin.webp",
+  "nome": "Kevin",
+  "tema": "Up",
+  "livro": 3,
+  "pos": [
+   230,
+   90,
+   2,
+   0.362
+  ]
+ },
+ {
+  "img": "recorte/a3-muntz.webp",
+  "nome": "Charles Muntz",
+  "tema": "Up",
+  "livro": 3,
+  "pos": [
+   230,
+   90,
+   2,
+   0.573
+  ]
+ },
+ {
+  "img": "recorte/a3-alfa.webp",
+  "nome": "Alfa",
+  "tema": "Up",
+  "livro": 3,
+  "pos": [
+   230,
+   90,
+   2,
+   0.443
+  ]
+ },
+ {
+  "img": "recorte/a3-beta.webp",
+  "nome": "Beta",
+  "tema": "Up",
+  "livro": 3,
+  "pos": [
+   230,
+   98,
+   2,
+   0.584,
+   -60,
+   -60,
+   164
+  ]
+ },
+ {
+  "img": "recorte/a3-gama.webp",
+  "nome": "Gama",
+  "tema": "Up",
+  "livro": 3,
+  "pos": [
+   193,
+   101,
+   39,
+   0.889,
+   -60,
+   16,
+   240
+  ]
+ },
+ {
+  "img": "recorte/a3-casa.webp",
+  "nome": "Casa do Carl",
+  "tema": "Up",
+  "livro": 3,
+  "pos": [
+   178,
+   90,
+   2,
+   0.42
+  ]
+ },
+ {
+  "img": "recorte/a3-po.webp",
+  "nome": "Po",
+  "tema": "Kung Fu Panda",
+  "livro": 3,
+  "pos": [
+   207,
+   90,
+   0,
+   0.622
+  ]
+ },
+ {
+  "img": "recorte/a3-shifu.webp",
+  "nome": "Mestre Shifu",
+  "tema": "Kung Fu Panda",
+  "livro": 3,
+  "pos": [
+   207,
+   90,
+   0,
+   0.694
+  ]
+ },
+ {
+  "img": "recorte/a3-tigresa.webp",
+  "nome": "Tigresa",
+  "tema": "Kung Fu Panda",
+  "livro": 3,
+  "pos": [
+   207,
+   90,
+   0,
+   0.455
+  ]
+ },
+ {
+  "img": "recorte/a3-macaco.webp",
+  "nome": "Macaco",
+  "tema": "Kung Fu Panda",
+  "livro": 3,
+  "pos": [
+   193,
+   90,
+   14,
+   0.893
+  ]
+ },
+ {
+  "img": "recorte/a3-garca.webp",
+  "nome": "Garça",
+  "tema": "Kung Fu Panda",
+  "livro": 3,
+  "pos": [
+   207,
+   90,
+   0,
+   0.591
+  ]
+ },
+ {
+  "img": "recorte/a3-louva-a-deus.webp",
+  "nome": "Louva-a-Deus",
+  "tema": "Kung Fu Panda",
+  "livro": 3,
+  "pos": [
+   173,
+   90,
+   34,
+   1.134
+  ]
+ },
+ {
+  "img": "recorte/a3-vibora.webp",
+  "nome": "Víbora",
+  "tema": "Kung Fu Panda",
+  "livro": 3,
+  "pos": [
+   207,
+   90,
+   0,
+   0.491
+  ]
+ },
+ {
+  "img": "recorte/a3-oogway.webp",
+  "nome": "Mestre Oogway",
+  "tema": "Kung Fu Panda",
+  "livro": 3,
+  "pos": [
+   204,
+   90,
+   3,
+   0.843
+  ]
+ },
+ {
+  "img": "recorte/a3-tai-lung.webp",
+  "nome": "Tai Lung",
+  "tema": "Kung Fu Panda",
+  "livro": 3,
+  "pos": [
+   207,
+   90,
+   0,
+   0.79
+  ]
+ },
+ {
+  "img": "recorte/a3-sr-ping.webp",
+  "nome": "Sr. Ping",
+  "tema": "Kung Fu Panda",
+  "livro": 3,
+  "pos": [
+   207,
+   90,
+   0,
+   0.691
+  ]
+ },
+ {
+  "img": "recorte/a3-pikachu.webp",
+  "nome": "Pikachu",
+  "tema": "Pokémon 1",
+  "livro": 3,
+  "pos": [
+   175,
+   90,
+   31,
+   1.064
+  ]
+ },
+ {
+  "img": "recorte/a3-charizard.webp",
+  "nome": "Charizard",
+  "tema": "Pokémon 1",
+  "livro": 3,
+  "pos": [
+   168,
+   90,
+   38,
+   1.275
+  ]
+ },
+ {
+  "img": "recorte/a3-bulbasaur.webp",
+  "nome": "Bulbasaur",
+  "tema": "Pokémon 1",
+  "livro": 3,
+  "pos": [
+   160,
+   90,
+   46,
+   1.072
+  ]
+ },
+ {
+  "img": "recorte/a3-squirtle.webp",
+  "nome": "Squirtle",
+  "tema": "Pokémon 1",
+  "livro": 3,
+  "pos": [
+   178,
+   90,
+   28,
+   0.968
+  ]
+ },
+ {
+  "img": "recorte/a3-eevee.webp",
+  "nome": "Eevee",
+  "tema": "Pokémon 1",
+  "livro": 3,
+  "pos": [
+   206,
+   90,
+   0,
+   0.814
+  ]
+ },
+ {
+  "img": "recorte/a3-jigglypuff.webp",
+  "nome": "Jigglypuff",
+  "tema": "Pokémon 1",
+  "livro": 3,
+  "pos": [
+   163,
+   90,
+   43,
+   1.056
+  ]
+ },
+ {
+  "img": "recorte/a3-snorlax.webp",
+  "nome": "Snorlax",
+  "tema": "Pokémon 1",
+  "livro": 3,
+  "pos": [
+   150,
+   90,
+   56,
+   1.253
+  ]
+ },
+ {
+  "img": "recorte/a3-gengar.webp",
+  "nome": "Gengar",
+  "tema": "Pokémon 1",
+  "livro": 3,
+  "pos": [
+   188,
+   90,
+   18,
+   0.979
+  ]
+ },
+ {
+  "img": "recorte/a3-mewtwo.webp",
+  "nome": "Mewtwo",
+  "tema": "Pokémon 1",
+  "livro": 3,
+  "pos": [
+   206,
+   90,
+   0,
+   0.819
+  ]
+ },
+ {
+  "img": "recorte/a3-lucario.webp",
+  "nome": "Lucario",
+  "tema": "Pokémon 1",
+  "livro": 3,
+  "pos": [
+   206,
+   90,
+   0,
+   0.65
+  ]
+ },
+ {
+  "img": "recorte/a3-charmander.webp",
+  "nome": "Charmander",
+  "tema": "Pokémon 2",
+  "livro": 3,
+  "pos": [
+   194,
+   90,
+   12,
+   0.886
+  ]
+ },
+ {
+  "img": "recorte/a3-blastoise.webp",
+  "nome": "Blastoise",
+  "tema": "Pokémon 2",
+  "livro": 3,
+  "pos": [
+   186,
+   90,
+   20,
+   0.923
+  ]
+ },
+ {
+  "img": "recorte/a3-venusaur.webp",
+  "nome": "Venusaur",
+  "tema": "Pokémon 2",
+  "livro": 3,
+  "pos": [
+   149,
+   90,
+   57,
+   1.287
+  ]
+ },
+ {
+  "img": "recorte/a3-raichu.webp",
+  "nome": "Raichu",
+  "tema": "Pokémon 2",
+  "livro": 3,
+  "pos": [
+   174,
+   90,
+   32,
+   1.125
+  ]
+ },
+ {
+  "img": "recorte/a3-meowth.webp",
+  "nome": "Meowth",
+  "tema": "Pokémon 2",
+  "livro": 3,
+  "pos": [
+   206,
+   90,
+   0,
+   0.761
+  ]
+ },
+ {
+  "img": "recorte/a3-psyduck.webp",
+  "nome": "Psyduck",
+  "tema": "Pokémon 2",
+  "livro": 3,
+  "pos": [
+   206,
+   90,
+   0,
+   0.773
+  ]
+ },
+ {
+  "img": "recorte/a3-mew.webp",
+  "nome": "Mew",
+  "tema": "Pokémon 2",
+  "livro": 3,
+  "pos": [
+   199,
+   90,
+   7,
+   0.986
+  ]
+ },
+ {
+  "img": "recorte/a3-lapras.webp",
+  "nome": "Lapras",
+  "tema": "Pokémon 2",
+  "livro": 3,
+  "pos": [
+   181,
+   90,
+   25,
+   1.039
+  ]
+ },
+ {
+  "img": "recorte/a3-gyarados.webp",
+  "nome": "Gyarados",
+  "tema": "Pokémon 2",
+  "livro": 3,
+  "pos": [
+   206,
+   90,
+   0,
+   0.821
+  ]
+ },
+ {
+  "img": "recorte/a3-dragonite.webp",
+  "nome": "Dragonite",
+  "tema": "Pokémon 2",
+  "livro": 3,
+  "pos": [
+   206,
+   90,
+   0,
+   0.777
+  ]
+ },
+ {
+  "img": "recorte/a3-cubone.webp",
+  "nome": "Cubone",
+  "tema": "Pokémon 3",
+  "livro": 3,
+  "pos": [
+   204,
+   90,
+   2,
+   0.842
+  ]
+ },
+ {
+  "img": "recorte/a3-ditto.webp",
+  "nome": "Ditto",
+  "tema": "Pokémon 3",
+  "livro": 3,
+  "pos": [
+   146,
+   90,
+   60,
+   1.181
+  ]
+ },
+ {
+  "img": "recorte/a3-togepi.webp",
+  "nome": "Togepi",
+  "tema": "Pokémon 3",
+  "livro": 3,
+  "pos": [
+   185,
+   90,
+   21,
+   0.928
+  ]
+ },
+ {
+  "img": "recorte/a3-espeon.webp",
+  "nome": "Espeon",
+  "tema": "Pokémon 3",
+  "livro": 3,
+  "pos": [
+   182,
+   90,
+   24,
+   1.044
+  ]
+ },
+ {
+  "img": "recorte/a3-umbreon.webp",
+  "nome": "Umbreon",
+  "tema": "Pokémon 3",
+  "livro": 3,
+  "pos": [
+   206,
+   90,
+   0,
+   0.831
+  ]
+ },
+ {
+  "img": "recorte/a3-lugia.webp",
+  "nome": "Lugia",
+  "tema": "Pokémon 3",
+  "livro": 3,
+  "pos": [
+   162,
+   90,
+   44,
+   1.287
+  ]
+ },
+ {
+  "img": "recorte/a3-rayquaza.webp",
+  "nome": "Rayquaza",
+  "tema": "Pokémon 3",
+  "livro": 3,
+  "pos": [
+   181,
+   90,
+   25,
+   1.102
+  ]
+ },
+ {
+  "img": "recorte/a3-piplup.webp",
+  "nome": "Piplup",
+  "tema": "Pokémon 3",
+  "livro": 3,
+  "pos": [
+   206,
+   90,
+   0,
+   0.668
+  ]
+ },
+ {
+  "img": "recorte/a3-greninja.webp",
+  "nome": "Greninja",
+  "tema": "Pokémon 3",
+  "livro": 3,
+  "pos": [
+   123,
+   90,
+   83,
+   1.69
+  ]
+ },
+ {
+  "img": "recorte/a3-mimikyu.webp",
+  "nome": "Mimikyu",
+  "tema": "Pokémon 3",
+  "livro": 3,
+  "pos": [
+   206,
+   90,
+   0,
+   0.795
+  ]
  }
 ]

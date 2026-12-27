@@ -32,6 +32,19 @@
 .fg.t-dogman{--painel:#F2A33A;--num:#121212;--nome-bg:#121212;--nome-cor:#FFD23F;--fundo:url(fundos/homem-cao.svg);--lw:138;--lh:58;--lt:178}
 .fg.t-gato{--painel:#6F2DF5;--num:#121212;--nome-bg:#121212;--nome-cor:#FFE23F;--fundo:url(fundos/gato-no-espaco.svg);--lw:126;--lh:62;--lt:174}
 
+/* álbum 3 (Tulio, 26/12) */
+.fg.t-mussoumano{--painel:#E5243B;--num:#121212;--nome-bg:#121212;--nome-cor:#FFE23F;--fundo:url(fundos/mussoumano.svg);--lw:128;--lh:46;--lt:186}
+.fg.t-sonic-2{--painel:#FFB01F;--num:#1C4FD6;--nome-bg:#1C4FD6;--nome-cor:#fff;--fundo:url(fundos/sonic-2.svg);--lw:146;--lh:54;--lt:178}
+.fg.t-donkey-kong{--painel:#FFD23F;--num:#D9261C;--nome-bg:#D9261C;--nome-cor:#FFE23F;--fundo:url(fundos/donkey-kong.svg);--lw:158;--lh:40;--lt:190}
+.fg.t-shrek{--painel:#8CC63F;--num:#4A7A1A;--nome-bg:#fff;--nome-cor:#4A7A1A;--fundo:url(fundos/shrek.svg);--lw:142;--lh:46;--lt:186}
+.fg.t-carros{--painel:#D9261C;--num:#121212;--nome-bg:#121212;--nome-cor:#FFD23F;--fundo:url(fundos/carros.svg);--lw:122;--lh:78;--lt:157}
+.fg.t-os-incriveis{--painel:#1A1A1A;--num:#D9261C;--nome-bg:#D9261C;--nome-cor:#fff;--fundo:url(fundos/os-incriveis.svg);--lw:138;--lh:60;--lt:173}
+.fg.t-up{--painel:#FFD23F;--num:#1F7FC8;--nome-bg:#1F7FC8;--nome-cor:#fff;--fundo:url(fundos/up.svg);--lw:128;--lh:58;--lt:171}
+.fg.t-kung-fu-panda{--painel:#C4221C;--num:#2F6B22;--nome-bg:#121212;--nome-cor:#FFD23F;--fundo:url(fundos/kung-fu-panda.svg);--lw:150;--lh:50;--lt:182}
+.fg.t-pokemon-1{--painel:#FFCB05;--num:#2A5DB8;--nome-bg:#2A5DB8;--nome-cor:#FFCB05;--fundo:url(fundos/pokemon-1.svg);--lw:136;--lh:52;--lt:180}
+.fg.t-pokemon-2{--painel:#FFCB05;--num:#2A5DB8;--nome-bg:#2A5DB8;--nome-cor:#FFCB05;--fundo:url(fundos/pokemon-2.svg);--lw:136;--lh:52;--lt:180}
+.fg.t-pokemon-3{--painel:#FFCB05;--num:#2A5DB8;--nome-bg:#2A5DB8;--nome-cor:#FFCB05;--fundo:url(fundos/pokemon-3.svg);--lw:136;--lh:52;--lt:180}
+
 /* ===== no app: a .fig.fn é só a caixa; o visual todo vem da .fg. :not(#_) ganha das regras antigas da .fig (moldura, raras, visor) ===== */
 .fig.fn:not(#_){container-type:inline-size;aspect-ratio:180/250;height:auto;padding:0!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;overflow:visible!important;display:block!important;gap:0}
 .fig.fn .fg{--w:100cqw;width:100%;height:auto;aspect-ratio:180/250}

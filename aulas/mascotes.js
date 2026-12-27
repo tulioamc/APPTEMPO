@@ -53,7 +53,7 @@
   let lista = SVG;
   fetch('mascotes/lista.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(l => {
     /* cada item: "nome.png" ou { img: "x.webp", nome: "Sonic", caixa: true } (caixa = imagem sem transparência, vai num quadro de cantos redondos) */
-    if (Array.isArray(l) && l.length) { lista = l.map(f => { const o = typeof f === 'string' ? { img: f } : f; return { nome: o.nome || String(o.img).replace(/\.[a-z]+$/i, '').replace(/[-_]/g, ' '), img: 'mascotes/' + o.img, caixa: !!o.caixa, anim: !!o.anim, fd: o.fd || 70, est: o.anim ? 'mascotes/est/' + String(o.img).replace(/\.[a-z]+$/i, '') + '.webp' : '', tema: o.tema || '', id: String(o.img).replace(/\.[a-z]+$/i, ''), pos: o.pos || null, cena: !!o.cena, jogo: !!o.jogo, fundo: /^[\w-]+$/.test(o.fundo || '') ? o.fundo : '' }; }); dispatchEvent(new Event('figurinhas')); new Image().src = lista[0].img; }
+    if (Array.isArray(l) && l.length) { lista = l.map(f => { const o = typeof f === 'string' ? { img: f } : f; return { nome: o.nome || String(o.img).replace(/\.[a-z]+$/i, '').replace(/[-_]/g, ' '), img: 'mascotes/' + o.img, caixa: !!o.caixa, anim: !!o.anim, fd: o.fd || 70, est: o.anim ? 'mascotes/est/' + String(o.img).replace(/\.[a-z]+$/i, '') + '.webp' : '', tema: o.tema || '', id: String(o.img).replace(/^.*\//, '').replace(/\.[a-z]+$/i, ''), livro: o.livro || (o.jogo ? 2 : 1), pos: o.pos || null, cena: !!o.cena, jogo: !!o.jogo, fundo: /^[\w-]+$/.test(o.fundo || '') ? o.fundo : '' }; }); dispatchEvent(new Event('figurinhas')); new Image().src = lista[0].img; }
   }).catch(() => {});
   window.MASCOTES = {
     get total() { return lista.length; },
@@ -73,6 +73,9 @@
     pos(i) { return (lista[i] || {}).pos || null; },
     /* jogo = só se ganha no Corre do Monstro: não sai em pacotinho nem vira rara sorteada */
     jogo(i) { return !!(lista[i] || {}).jogo; },
+    /* livro = em qual álbum ela fica (Tulio, 26/12): 1 = o primeiro, 2 = Corre do Monstro (as do jogo), 3 = o novo. num = número dela dentro do livro */
+    livro(i) { return (lista[i] || {}).livro || 1; },
+    num(i) { const l = this.livro(i); let n = 0; for (let k = 0; k <= i && k < lista.length; k++) if ((lista[k].livro || 1) === l) n++; return n; },
     /* fundo = nome do arquivo em figurinhas/fundos/ quando a figurinha não usa o fundo do tema (Corre do Monstro: um mundo do jogo em cada uma) */
     fundo(i) { return (lista[i] || {}).fundo || ''; },
     /* cena = o recorte não ficou bom: a imagem original entra inteira no lugar do fundo do tema */
