@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prévia da estante</title><link rel="stylesheet" href="styles.css">
+<style>body{overflow:auto;background:#FFF7E8;padding:16px}h1{text-align:center}.sobre{text-align:center;margin-bottom:8px}canvas.confete{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:400}</style>
+</head><body>
+<h1>📒 Meus álbuns</h1><div class="sobre">Toque num álbum para abrir.</div>
+<div id="lugar"></div>
+<p style="text-align:center"><button class="btn big pri" id="ver" type="button" style="width:min(420px,100%)">▶ Ver a animação da primeira vez</button></p>
+<script src="estante.js"></script>
+<script>
+const LIVROS = [{ n: 1, nome: 'Álbum 01', c: 80, total: 80 }, { n: 2, nome: 'Monstros', c: 23, total: 80, novas: 2 }, { n: 3, nome: 'Álbum 03', c: 7, total: 110 }, { n: 4, nome: 'Surpresa', tranc: true }];
+document.getElementById('lugar').appendChild(ESTANTE.montar(LIVROS, (n, b) => { b.classList.remove('mexe'); void b.offsetWidth; b.classList.add('mexe'); }));
+function confetes(dur, qtd, origem) {
+  const cv = document.createElement('canvas'); cv.className = 'confete'; const g = cv.getContext('2d'), W = innerWidth, H = innerHeight; cv.width = W; cv.height = H; document.body.appendChild(cv);
+  const cores = ['#E9D4FA', '#D6EEF9', '#CDEFD4', '#FBE7A6', '#FFE2DE', '#77DB89', '#E5484D', '#2a62c9'], ps = [];
+  for (let i = 0; i < qtd; i++) ps.push(origem ? { x: origem.x, y: origem.y, vx: (Math.random() - .5) * 9, vy: -Math.random() * 9 - 3 } : { x: Math.random() * W, y: -20 - Math.random() * H * .6, vx: (Math.random() - .5) * 2, vy: Math.random() * 2 + 1.5 }), Object.assign(ps[i], { r: Math.random() * 6, c: cores[i % 8], w: 7 + Math.random() * 7, h: 10 + Math.random() * 8 });
+  const t0 = performance.now(); const f = t => { const k = t - t0; g.clearRect(0, 0, W, H); g.globalAlpha = Math.max(0, Math.min(1, (dur - k) / 600));
+    for (const p of ps) { p.vy = Math.min(p.vy + (origem ? .32 : .05), 6); p.x += p.vx; p.y += p.vy; p.r += .1; g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.strokeStyle = '#121212'; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); }
+    if (k < dur) requestAnimationFrame(f); else cv.remove(); }; requestAnimationFrame(f);
+}
+const anima = () => ESTANTE.abrir({ livros: [{ n: 1, nome: 'Álbum 01', c: 80, total: 80 }, { n: 2, nome: 'Monstros', c: 0, total: 80 }, { n: 3, nome: 'Álbum 03', c: 0, total: 110 }, { n: 4, nome: 'Surpresa', tranc: true }], confetes, depois: () => {} });
+document.getElementById('ver').onclick = anima;
+if (location.hash === '#anima') setTimeout(anima, 300);
+</script>
+</body></html>
