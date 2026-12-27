@@ -1963,7 +1963,9 @@ body.calmo .abre-livros *,.abre-livros.calmo *{animation:none!important;transiti
 .lv-nova{position:absolute;right:-8%;top:-5%;z-index:5;background:#E5484D;color:#fff;font-weight:800;font-size:max(2.4cqw,11px);line-height:1;padding:.6cqw 1.4cqw;border-radius:99px;box-shadow:0 0 0 .35cqw #fff;white-space:nowrap;pointer-events:none}
 .lv-placa{position:absolute;left:7%;right:7%;top:110%;height:15%;display:flex;align-items:center;justify-content:center;gap:.4cqw;border-radius:.7cqw;background:linear-gradient(#FBEBB8,#E2BF6E 55%,#D2A955);box-shadow:0 0 0 .3cqw #8A6420,inset 0 .25cqw 0 rgba(255,255,255,.6);color:#4A3210;font-weight:800;font-size:max(3.1cqw,11px);line-height:1;white-space:nowrap;pointer-events:none}
 .lv-placa.completa{background:linear-gradient(#FFF3B0,#F5C842 55%,#E0A91F);box-shadow:0 0 0 .3cqw #8A6420,0 0 1.6cqw rgba(255,210,63,.9),inset 0 .25cqw 0 rgba(255,255,255,.7)}
-.lv-trofeu{position:absolute;left:-7%;top:-6%;z-index:5;font-size:5.5cqw;line-height:1;filter:drop-shadow(0 .3cqw .3cqw rgba(0,0,0,.35));pointer-events:none}
+.lv-medalha{position:absolute;left:-14%;top:-10%;z-index:5;width:52%;height:auto;transform:rotate(-12deg);filter:drop-shadow(0 .4cqw .4cqw rgba(0,0,0,.3));pointer-events:none}
+.abre-livros .lv .lv-medalha{opacity:0;transform:rotate(-12deg) scale(2.2)}
+.abre-livros .lv.placa-on .lv-medalha{opacity:1;transform:rotate(-12deg);transition:opacity .25s .5s,transform .5s .5s cubic-bezier(.3,1.7,.5,1)}
 .lv-placa::before,.lv-placa::after{content:"";position:absolute;top:50%;width:.8cqw;height:.8cqw;margin-top:-.4cqw;border-radius:50%;background:#A57A2C;box-shadow:inset 0 .15cqw 0 rgba(255,255,255,.5)}
 .lv-placa::before{left:5%}.lv-placa::after{right:5%}
 .lv:hover:not(.tranc) .lv-img,.lv:focus-visible .lv-img{transform:translateY(-3%) rotate(-1.5deg);transition:transform .2s}
@@ -1987,3 +1989,18 @@ body.calmo .abre-livros *,.abre-livros.calmo *{animation:none!important;transiti
 .lv .embrulho .e2{border-radius:0 1.8cqw 1.8cqw 0;border-left-width:1.3cqw}
 .lv .embrulho b{font-size:7.5cqw}
 @media(max-width:700px){.abre-livros .movel{width:min(560px,100%,calc((100vh - 150px) * .75))}}
+/* ---------- miolo de cada álbum com a cara da capa (Tulio, 27/12) ---------- */
+.scroll.miolo1,.scroll.miolo2,.scroll.miolo3{--mio-txt:#fff}
+.scroll.miolo1{background:radial-gradient(circle at 20% 20%,rgba(255,214,92,.55) 0 1.6px,transparent 2.2px) 0 0/44px 44px,radial-gradient(circle at 70% 65%,rgba(255,255,255,.3) 0 1.1px,transparent 1.7px) 0 0/36px 36px,linear-gradient(165deg,#2F5FC4,#1A3784)}
+.scroll.miolo2{background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.22) 0 2px,transparent 2.6px) 0 0/40px 40px,linear-gradient(165deg,#F2649A,#C42A64)}
+.scroll.miolo3{background:radial-gradient(circle at 25% 25%,rgba(255,236,170,.45) 0 1.5px,transparent 2.1px) 0 0/48px 48px,radial-gradient(circle at 70% 70%,rgba(140,240,220,.3) 0 1.2px,transparent 1.8px) 0 0/34px 34px,linear-gradient(165deg,#9364DA,#5A2FA3)}
+:is(.miolo1,.miolo2,.miolo3) .wrap>h1,:is(.miolo1,.miolo2,.miolo3) .wrap>.q,:is(.miolo1,.miolo2,.miolo3) .wrap>.sobre{color:var(--mio-txt);text-shadow:0 2px 0 rgba(0,0,0,.18)}
+/* álbum 1: páginas creme com moldura e cantoneiras douradas */
+.miolo1 .album-temas .tema{border-radius:12px;background:linear-gradient(135deg,#E2B34A 0 18px,transparent 18.5px) top left/44px 44px no-repeat,linear-gradient(225deg,#E2B34A 0 18px,transparent 18.5px) top right/44px 44px no-repeat,linear-gradient(45deg,#E2B34A 0 18px,transparent 18.5px) bottom left/44px 44px no-repeat,linear-gradient(315deg,#E2B34A 0 18px,transparent 18.5px) bottom right/44px 44px no-repeat,#FFF6DF;box-shadow:inset 0 0 0 3px #C99632,inset 0 0 0 7px #FFF6DF,inset 0 0 0 8.5px #D9A83A,0 6px 0 rgba(0,0,0,.2);padding:16px 20px 20px}
+/* álbum 2: folha pautada de fichário, com furos e margem */
+.miolo2 .album-temas .tema{border-radius:14px;background:radial-gradient(circle,#C42A64 0 6.5px,#9C1F4F 7px 8.5px,transparent 9px) 6px 30px/22px 64px repeat-y,linear-gradient(to right,transparent 34px,#F7A7BF 34px 36px,transparent 36px),repeating-linear-gradient(transparent 0 29px,#DCE6F5 29px 30px),#fff;box-shadow:0 6px 0 rgba(0,0,0,.2);padding:14px 16px 18px 46px}
+/* álbum 3: páginas creme com moldura verde-água e cantos */
+.miolo3 .album-temas .tema{border-radius:12px;background:linear-gradient(135deg,#3FB7A6 0 16px,transparent 16.5px) top left/40px 40px no-repeat,linear-gradient(225deg,#3FB7A6 0 16px,transparent 16.5px) top right/40px 40px no-repeat,linear-gradient(45deg,#3FB7A6 0 16px,transparent 16.5px) bottom left/40px 40px no-repeat,linear-gradient(315deg,#3FB7A6 0 16px,transparent 16.5px) bottom right/40px 40px no-repeat,#FFF4E2;box-shadow:inset 0 0 0 3px #2E9C8C,inset 0 0 0 7px #FFF4E2,inset 0 0 0 9px #3FB7A6,0 6px 0 rgba(0,0,0,.2);padding:16px 20px 20px}
+/* tema completo continua se destacando */
+:is(.miolo1,.miolo2,.miolo3) .album-temas .tema.completo{outline:4px solid #FFD23F;outline-offset:3px}
+@media(max-width:600px){.miolo2 .album-temas .tema{padding-left:38px;background-position:3px 30px,0 0,0 0,0 0;background-size:20px 64px,auto,auto,auto}.miolo1 .album-temas .tema,.miolo3 .album-temas .tema{padding:14px 14px 16px}}

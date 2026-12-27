@@ -1,11 +1,36 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Prévia da estante</title><link rel="stylesheet" href="styles.css">
+<title>Prévia da estante</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="figurinhas/figurinha.css">
 <style>body{overflow:auto;background:#FFF7E8;padding:16px}h1{text-align:center}.sobre{text-align:center;margin-bottom:8px}canvas.confete{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:400}</style>
 </head><body>
 <h1>📒 Meus álbuns</h1><div class="sobre">Toque num álbum para abrir.</div>
 <div id="lugar"></div>
 <p style="text-align:center"><button class="btn big pri" id="ver" type="button" style="width:min(420px,100%)">▶ Ver a animação da primeira vez</button></p>
+
+<h1 style="margin-top:28px">Por dentro dos álbuns</h1><div class="sobre">Cada álbum segue a cara da capa.</div>
+<div id="miolos"></div>
+<style>
+.prev-miolo{border-radius:22px;overflow:hidden;margin:14px auto;max-width:880px;box-shadow:0 0 0 3px #121212}
+.prev-miolo .scroll{height:auto;overflow:visible}
+.prev-miolo .fig.demo{position:relative;width:100%;height:100%;border-radius:14px;padding:7px;background:#fff;box-shadow:0 3px 7px rgba(0,0,0,.28),0 0 0 3px #fff;transform:rotate(var(--rot,0deg));display:flex;align-items:center;justify-content:center}
+.prev-miolo .fig.demo img{max-width:100%;max-height:100%;object-fit:contain}
+</style>
+<script>
+(function () {
+  const M = [
+    { n: 1, tit: 'Álbum 01', q: '80 de 80 figurinhas', logo: 'mario', imgs: ['mario-1', 'mario-2', 'mario-elefante'], tot: 8 },
+    { n: 2, tit: 'Álbum 02 · Monstros', q: '23 de 80 figurinhas', logo: 'corre-do-monstro', imgs: ['monstro-azulao', 'monstro-aranhao', 'monstro-besourao'], tot: 8 },
+    { n: 3, tit: 'Álbum 03', q: '7 de 110 figurinhas', logo: 'shrek', imgs: ['a3-shrek', 'a3-pikachu', 'a3-mcqueen'], tot: 8 }];
+  const lugar = document.getElementById('miolos');
+  M.forEach(m => {
+    let v = ''; for (let k = 0; k < m.tot; k++) { const im = m.imgs[k]; const r = (((k * 37 + m.n * 11) % 13) - 6); v += im ? `<div class="vaga cheia"><div class="fig demo" style="--rot:${r}deg"><img src="mascotes/recorte/${im}.webp" alt=""></div></div>` : `<div class="vaga"><span class="num">${k + 1}</span></div>`; }
+    const d = document.createElement('div'); d.className = 'prev-miolo';
+    d.innerHTML = `<div class="scroll miolo${m.n}"><div class="wrap"><h1>📒 ${m.tit}</h1><div class="q menor">${m.q}</div><div class="album-temas"><section class="tema"><h2 class="com-logo"><img class="logo-tema" src="figurinhas/logos/${m.logo}.webp" alt=""> <span class="tag">3 de ${m.tot}</span></h2><div class="album">${v}</div></section><section class="tema"><h2>Mais um tema <span class="tag">0 de 4</span></h2><div class="album"><div class="vaga"><span class="num">9</span></div><div class="vaga"><span class="num">10</span></div><div class="vaga"><span class="num">11</span></div><div class="vaga"><span class="num">12</span></div></div></section></div></div></div>`;
+    lugar.appendChild(d);
+  });
+})();
+</script>
+
 <script src="estante.js"></script>
 <script>
 const LIVROS = [{ n: 1, nome: 'Álbum 01', c: 80, total: 80 }, { n: 2, nome: 'Monstros', c: 23, total: 80, novas: 2 }, { n: 3, nome: 'Álbum 03', c: 7, total: 110 }, { n: 4, nome: 'Surpresa', tranc: true }];
