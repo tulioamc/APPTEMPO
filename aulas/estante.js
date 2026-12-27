@@ -13,8 +13,8 @@
     return `<img class="lv-img" src="${B}livro${d.n}.webp" alt="" draggable="false">` +
       `<span class="lv-etq" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%${tr ? ';transform:' + tr : ''}"><b>${esc(d.nome)}</b></span>` +
       (d.tranc ? '<span class="lv-cad" aria-hidden="true">🔒</span>' : '') +
-      (d.novas ? `<span class="lv-nova">${d.novas} nova${d.novas > 1 ? 's' : ''}</span>` : '') +
-      `<span class="lv-placa">${d.tranc ? '???' : `${completo ? '🏆 ' : ''}<b class="lv-c">${d.c}</b>/${d.total}`}</span>`;
+      (completo ? '<span class="lv-trofeu" aria-hidden="true">🏆</span>' : '') + (d.novas ? `<span class="lv-nova">${d.novas} nova${d.novas > 1 ? 's' : ''}</span>` : '') +
+      `<span class="lv-placa${completo ? ' completa' : ''}">${d.tranc ? '???' : `<b class="lv-c">${d.c}</b>/${d.total}`}</span>`;
   };
   const rotulo = d => d.tranc ? 'Álbum surpresa, trancado' : `${d.nome}: ${d.c} de ${d.total} figurinhas`;
   /* monta o móvel; aoTocar(n, botão) quando toca num livro */
