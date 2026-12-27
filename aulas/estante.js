@@ -5,13 +5,13 @@
 (function () {
   const B = 'estante/';
   /* etiqueta de cada capa, em % do livro (medido nos desenhos) */
-  const ETQ = { 1: [31, 66, 46, 10], 2: [33, 73, 46, 14], 3: [39, 71.5, 42, 10.5], 4: [20, 64, 49, 13] };
+  const ETQ = { 1: [31, 66, 46, 10], 2: [33, 73, 46, 14], 3: [40.2, 71.8, 40, 9, 'skewY(-7deg)'], 4: [20, 64, 49, 13] }; /* o 3 está em perspectiva (Tulio, 27/12) */
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   /* d = { n, nome, c, total, novas, tranc } */
   const livroHTML = d => {
-    const [x, y, w, h] = ETQ[d.n], completo = !d.tranc && d.total && d.c >= d.total;
+    const [x, y, w, h, tr] = ETQ[d.n], completo = !d.tranc && d.total && d.c >= d.total;
     return `<img class="lv-img" src="${B}livro${d.n}.webp" alt="" draggable="false">` +
-      `<span class="lv-etq" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><b>${esc(d.nome)}</b></span>` +
+      `<span class="lv-etq" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%${tr ? ';transform:' + tr : ''}"><b>${esc(d.nome)}</b></span>` +
       (d.tranc ? '<span class="lv-cad" aria-hidden="true">🔒</span>' : '') +
       (d.novas ? `<span class="lv-nova">${d.novas} nova${d.novas > 1 ? 's' : ''}</span>` : '') +
       `<span class="lv-placa">${d.tranc ? '???' : `${completo ? '🏆 ' : ''}<b class="lv-c">${d.c}</b>/${d.total}`}</span>`;
@@ -49,7 +49,7 @@
     bts.onclick = () => fecha(true);
     const meio = d => { const r = d.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
     const placa = (d, n) => { d.classList.add('placa-on'); const x = o.livros[n]; if (x && !x.tranc) conta(d, x.c, 900); };
-    if (o.calmo) { L.forEach((d, n) => { d.classList.add('aberto', 'placa-on'); }); tit.textContent = 'Abriram 2 álbuns novos!'; bts.classList.remove('escondido'); falar('Você completou o álbum! Abriram dois álbuns novos! E tem um álbum surpresa.'); return fecha; }
+    if (o.calmo) { L.forEach(d => d.classList.add('aberto', 'placa-on', 'trava')); tit.textContent = 'Abriram 2 álbuns novos!'; bts.classList.remove('escondido'); falar('Você completou o álbum! Abriram dois álbuns novos! E tem um álbum surpresa.'); return fecha; }
     /* o álbum 1 nasce grande no meio da tela e depois vai para o lugar dele */
     const r = L[0].getBoundingClientRect(), c = ov.getBoundingClientRect(), topo = tit.getBoundingClientRect().bottom + 20;
     const e1 = Math.min(2.6, (innerHeight - topo - 40) / r.height, innerWidth * .6 / r.width);
@@ -58,8 +58,8 @@
     L[0].style.setProperty('--ie', e1);
     em(80, () => m.classList.add('entrou'));
     em(300, () => { L[0].classList.add('grande1'); som('vitoria'); confetes(2200, 110); falar(o.titulo1 || 'Você completou o álbum!'); });
+    em(700, () => placa(L[0], 0)); /* o 1 aparece completo logo na primeira parte (Tulio, 27/12) */
     em(2700, () => { L[0].classList.add('guarda'); som('vira'); });
-    em(3500, () => placa(L[0], 0));
     const presente = (d, n, t, txt) => {
       em(t, () => d.classList.add('cai'));
       em(t + 550, () => { d.classList.add('bate'); som('bate'); });
@@ -73,7 +73,8 @@
     em(6200, () => falar('Abriram dois álbuns novos!'));
     em(10100, () => { L[3].classList.add('chega'); som('vira'); tit.textContent = 'E tem um álbum surpresa… 🔒'; });
     em(10500, () => falar('E tem um álbum surpresa!'));
-    em(11100, () => placa(L[3], 3));
+    em(11000, () => { L[3].classList.add('trava'); som('bate'); });
+    em(11300, () => placa(L[3], 3));
     em(12000, () => { tit.textContent = 'Abriram 2 álbuns novos!'; bts.classList.remove('escondido'); });
     return fecha;
   }
