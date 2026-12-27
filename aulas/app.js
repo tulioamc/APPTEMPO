@@ -95,10 +95,10 @@
   let sessoes = [], sb = null, user = null, pushT = null, status = '';
   let meuNome = '', membro = false, negado = false, soTeste = false, ident = Promise.resolve(), quemFaz = null, pausado = false, sugAberta = false; // quemFaz: 'rafael' | 'adulto' (pergunta a cada login)
   let outros = [], outrosOk = false, admin = false, verTodos = true; // área do adulto abre no "Geral"; "Meus registros" é opcional // outros = registros das outras contas (só leitura; o administrador pode mudar e apagar)
-  /* álbum de figurinhas: um registro por conta em aulas_sessoes (id = id da conta, dados.tipo = 'album'), fora da lista de sessões */
+  /* álbum de figurinhas: um registro só para o Rafa em aulas_sessoes (id = ALB_ID, dados.tipo = 'album'), igual em qualquer login, fora da lista de sessões */
   let sand = null; /* modo de teste do Tulio (área administrativa): guarda o estado real enquanto ele testa */
   let albPronto = false; /* com login: só mexe no álbum (pacotinhos, colar) depois de baixar o da nuvem */
-  let alb = null, albOutros = []; // albOutros = álbuns gravados pelas outras contas; tudo é juntado num só
+  let alb = null, albOutros = []; // albOutros: não é mais usado (álbum único desde 25/12)
   /* itens do Mercadinho cadastrados pelos adultos (Tulio, 19/12): um registro por conta em aulas_sessoes (dados.tipo = 'loja'), fora da lista de sessões.
      Cada item: id, nome, ic (emoji) ou img, preco, val ('uma' | 'hoje' | 'sempre'), quem ('todos' | 'eu'), dono, donoNome, criado, upd, dia (só hoje), fora (tirado). */
   let lojaMeu = null, lojaOutros = [];
@@ -106,8 +106,11 @@
   const lojaIdDe = id => String(id).slice(0, 24) + '10a7a0a0a0a1';
   const loadLoja = () => { try { return JSON.parse(localStorage.getItem(KEYL())) || { tipo: 'loja', itens: [], updated: 0 }; } catch (e) { return { tipo: 'loja', itens: [], updated: 0 }; } };
   const juntaLoja = (a, b) => { const m = new Map(); [...((a || {}).itens || []), ...((b || {}).itens || [])].forEach(it => { if (!it || !it.id) return; const x = m.get(it.id); if (!x || (it.upd || 0) > (x.upd || 0)) m.set(it.id, it); }); const ms = [(a || {}).missao, (b || {}).missao].filter(Boolean).sort((x, y) => (y.upd || 0) - (x.upd || 0)); return { tipo: 'loja', itens: [...m.values()], ...(ms.length ? { missao: ms[0] } : {}), updated: Math.max((a || {}).updated || 0, (b || {}).updated || 0) }; };
-  const KEYA = () => 'aulas.album' + (user ? '.' + user.id : '');
-  const loadAlb = () => { try { return JSON.parse(localStorage.getItem(KEYA())); } catch (e) { return null; } };
+  /* álbum único (Tulio, 25/12): um álbum e uma carteira de estrelinhas só para o Rafa, o mesmo registro em qualquer login (id fixo, RLS deixa todo membro gravar).
+     Os álbuns antigos de cada conta não são mais lidos. */
+  const ALB_ID = '00000000-0000-4000-8000-00000a0a0002';
+  const KEYA = () => 'aulas.album' + (user ? '.unico' : '');
+  const loadAlb = () => { try { return JSON.parse(localStorage.getItem(KEYA())) || (user ? JSON.parse(localStorage.getItem('aulas.album.' + user.id)) : null); } catch (e) { return null; } };
   const salvaAlb = () => { alb.updated = Date.now(); if (sand) return; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {} clearTimeout(pushT); pushT = setTimeout(sync, 1500); };
   /* quem já tinha amigos antes do álbum: esses entram abertos e colados */
   /* álbum v2: guarda as figurinhas por id (tem = ganhas, col = coladas), porque o pacotinho sorteia e o álbum é por tema.
@@ -154,7 +157,7 @@
     const { data, error } = await sb.from('aulas_sessoes').select('user_id,dados').neq('user_id', user.id);
     if (error) { status = 'Não consegui ver os registros gerais: ' + error.message; return; }
     if (sand) return; // modo de teste: os registros reais não entram nas estrelas de mentira
-    albOutros = data.filter(r => r.dados && r.dados.tipo === 'album').map(r => r.dados); pegaNomes(data);
+    pegaNomes(data);
     lojaOutros = data.filter(r => r.dados && r.dados.tipo === 'loja').map(r => Object.assign({}, r.dados, { _dono: r.user_id }));
     outros = data.filter(r => r.dados && r.dados.tipo !== 'album' && r.dados.tipo !== 'nomes' && r.dados.tipo !== 'loja').map(r => Object.assign(r.dados, { _dono: r.user_id })); outrosOk = true;
   }
@@ -179,7 +182,9 @@
     let { data, error } = await sb.from('aulas_sessoes').select('id,dados').eq('user_id', user.id);
     if (sand) return true; // entrou no modo de teste no meio da sincronização: não mistura o progresso real com as estrelas de mentira
     if (error) { status = 'Não consegui sincronizar: ' + error.message; return; }
-    const albR = (data.find(r => r.dados && r.dados.tipo === 'album') || {}).dados;
+    const albQ = await sb.from('aulas_sessoes').select('dados').eq('id', ALB_ID).maybeSingle();
+    if (albQ.error) { status = 'Não consegui baixar o álbum: ' + albQ.error.message; return; }
+    const albR = albQ.data && albQ.data.dados && albQ.data.dados.tipo === 'album' ? albQ.data.dados : null;
     const lojaR = (data.find(r => r.dados && r.dados.tipo === 'loja') || {}).dados;
     pegaNomes(data); data = data.filter(r => !(r.dados && (r.dados.tipo === 'album' || r.dados.tipo === 'nomes' || r.dados.tipo === 'loja')));
     const remoto = new Map(data.filter(r => r.dados).map(r => [r.id, r.dados]));
@@ -197,16 +202,15 @@
       catch (e) { falhas.push(e.message || String(e)); }
     }
     if (falhas.length) status = `Não consegui salvar ${falhas.length} ${falhas.length === 1 ? 'registro' : 'registros'} na nuvem: ${falhas[0]}`;
-    if (alb || albR || albOutros.length) try {
+    if (alb || albR) try {
       let local = alb || loadAlb();
-      if (local && local.mig && !albR && albOutros.length) local = null; // conta nova: o álbum do Rafa já existe nas outras contas, não recria a partir das estrelas
-      let novo = [local, albR, ...albOutros].filter(Boolean).reduce((a, b) => juntaAlb(a, b), { tipo: 'album', v: 2, tem: [], col: [] });
-      if (local && local.mig && !albR && !albOutros.length) novo.mig = 1;
+      let novo = [local, albR].filter(Boolean).reduce((a, b) => juntaAlb(a, b), { tipo: 'album', v: 2, tem: [], col: [] });
+      if (local && local.mig && !albR) novo.mig = 1;
       if (!albR && novo.mig) novo = migraAlb(novo); // primeira vez desta conta: o que ele já tinha entra colado
       delete novo.mig;
       const mudou = !albR || albR.v !== 2 || JSON.stringify([albR.tem, albR.col, albR.raras || [], albR.abertos, albR.ab2, albR.leg, albR.base, albR.gasto, albR.comprados, albR.premios || [], (albR.compras || []).length, albR.desejo || null, (albR.usados || []).length]) !== JSON.stringify([novo.tem, novo.col, novo.raras || [], novo.abertos, novo.ab2, novo.leg, novo.base, novo.gasto, novo.comprados, novo.premios || [], (novo.compras || []).length, novo.desejo || null, (novo.usados || []).length]);
       alb = novo; try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e) {}
-      if (mudou) { const r = await sb.from('aulas_sessoes').upsert({ id: user.id, user_id: user.id, dados: alb, updated_at: new Date(Number(alb.updated) || Date.now()).toISOString() }); if (r.error) { status = 'Não consegui salvar o álbum: ' + r.error.message; return; } }
+      if (mudou) { const quando = new Date(Number(alb.updated) || Date.now()).toISOString(); const r = albR ? await sb.from('aulas_sessoes').update({ dados: alb, updated_at: quando }).eq('id', ALB_ID) : await sb.from('aulas_sessoes').insert({ id: ALB_ID, user_id: user.id, dados: alb, updated_at: quando }); if (r.error) { status = 'Não consegui salvar o álbum: ' + r.error.message; return; } }
     } catch (e) { status = 'Não consegui juntar o álbum: ' + (e.message || e); if (albR) { alb = normAlb(albR); try { localStorage.setItem(KEYA(), JSON.stringify(alb)); } catch (e2) {} } } // fica com o álbum da nuvem, que tem o saldo certo
     /* itens do Mercadinho desta conta: junta o do aparelho com o da nuvem (o mais novo de cada item vale) */
     try {
