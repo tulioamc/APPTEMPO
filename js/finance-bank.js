@@ -144,7 +144,7 @@ function bankCompletaParcial(itens, txn) {
   itens.filter(r => r.v).forEach(r => {
     const row = db.get('tempo_reimb_rows', r.id); if (!row) return;
     const m = { ...db.setting('rbParcial', {}) }; delete m[row.id]; db.setSetting('rbParcial', m);
-    db.update('tempo_reimb_rows', row.id, { refund_id: feito, refunded_on: txn?.posted_on || null, note: `${row.note ? row.note + ' · ' : ''}Completado em ${fmtDate(txn?.posted_on)} (${r.v === 'falta' ? 'veio o que faltava' : 'veio o valor cheio'})` }, true);
+    db.update('tempo_reimb_rows', row.id, { refund_id: feito, refunded_on: txn?.posted_on || null, note: rbNotaResposta(row.note, 'Feito', txn?.posted_on, `Reembolso completo (${r.v === 'falta' ? 'veio o que faltava' : 'veio o valor cheio'})`) }, true);
   });
 }
 // Conjunto de linhas cuja soma é exatamente o valor (em centavos). Candidatas na ordem dada (mês atual primeiro).
@@ -234,7 +234,7 @@ function bankMarcaReembolsadas() {
   (BANK.links || []).forEach(l => {
     const t = txns.get(l.txn_id), r = db.get('tempo_reimb_rows', l.reimb_row_id);
     if (!t || !r || t.flow !== 'in' || !rbRefundAberto(r.refund_id)) return;
-    db.update('tempo_reimb_rows', r.id, { refund_id: feito, refunded_on: r.refunded_on || t.posted_on }, true); mexeu = true;
+    db.update('tempo_reimb_rows', r.id, { refund_id: feito, refunded_on: r.refunded_on || t.posted_on, ...rbNotaUpd(r, 'Feito', r.refunded_on || t.posted_on, 'Reembolsado') }, true); mexeu = true;
   });
   if (mexeu) db.emit();
   return mexeu;

@@ -33,8 +33,6 @@ async function tempoPelaAPI(texto) {
   return JSON.parse(m[0]);
 }
 
-/* Texto padrão que o app escreve na Anotação (sempre o mesmo formato; ninguém escreve à mão): "SR 3178119956 · Protocolo 0062… · Pedido 01/12". */
-const tempoNotaPadrao = (p, dia) => `SR ${p.sr}${p.protocolo ? ` · Protocolo ${p.protocolo}` : ''}${dia ? ` · Pedido ${String(dia).slice(8, 10)}/${String(dia).slice(5, 7)}` : ''}`;
 /* Terapia a que o protocolo pertence (28/12). O valor bater não basta: ela precisa estar paga até o dia do pedido, porque não se pede o que ainda não foi pago.
    Procura no mês da janela e nos 3 anteriores: primeiro as que esperam pedido, depois as pedidas sem número anotado e as negadas ou parciais (pedido refeito).
    Duas possíveis = não escolhe, avisa. */
@@ -86,11 +84,8 @@ function tempoLigar(p, ym, arquivo, dia) {
   if (rbName('reimb_refund', row.refund_id) === 'Parcial (Errado)') status = 'Refeito (Pagaram menos)';
   const atual = rbName('reimb_req', linha.req_id);
   const upd = {};
-  const rotulo = tempoNotaPadrao(p, dia);
   const nota = String(row.note || '').trim();
-  // tira do texto qualquer versão antiga deste mesmo protocolo (ex.: escrita à mão) e põe o padrão no fim
-  const resto = nota.split(' · ').filter(x => x && !x.includes(sr) && !/^Protocolo \d|^protocolo \d|^Pedido \d|em análise|solicitada em/i.test(x)).join(' · ');
-  const novaNota = [resto, rotulo].filter(Boolean).join(' · ');
+  const novaNota = rbNotaPedido(nota, { sr, dia, protocolo: p.protocolo });
   if (novaNota !== nota) upd.note = novaNota;
   if (/^Refazer/.test(atual)) { if (!nota.includes(sr)) { Object.assign(upd, rbMudaReq(linha, rbStatusId('reimb_req', 'Feito')), dia ? { req_on: dia } : {}); status = rbName('reimb_req', upd.req_id); } }   // protocolo novo = pedido refeito; o antigo, relido, não muda nada
   else if (!/^Refeito/.test(atual)) { const id = rbStatusId('reimb_req', status); if (id) { upd.req_id = id; upd.refund_id = rbMudaReq(row, id).refund_id; } }

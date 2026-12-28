@@ -56,11 +56,13 @@ function rbMudaReq(r, v) {
 /* Mudou o Reembolso na mão: "a Pagar" quer dizer que o pedido já foi feito; "Requisitar", que ainda falta pedir. */
 function rbMudaRefund(r, v) {
   const nome = rbName('reimb_refund', v), pend = rbReqPendente(r.req_id);
-  if (nome === 'Negado') return { refund_id: v, req_id: rbReqNegado(r.req_id) };
+  if (nome === 'Negado') return { refund_id: v, req_id: rbReqNegado(r.req_id), ...rbNotaUpd(r, 'Negado') };
   if (nome === 'a Pagar' && pend) return { ...rbMudaReq(r, rbStatusId('reimb_req', 'Feito')), refund_id: v };
   if (nome === RB_REFEITO && !/^Refeito/.test(rbName('reimb_req', r.req_id))) return { refund_id: v, req_id: rbRefazer(r.req_id) ? rbReqRefeito(r.req_id) : rbStatusId('reimb_req', 'Refeito (Pagaram menos)'), req_on: ymd(new Date()) };
   if (nome === 'Requisitar' && !pend) return { refund_id: v, req_id: rbStatusId('reimb_req', 'a Fazer') };
-  return { refund_id: v, ...(nome === 'Feito!' && !r.refunded_on ? { refunded_on: ymd(new Date()) } : {}) };
+  if (nome === 'Parcial (Errado)') return { refund_id: v, ...rbNotaUpd(r, 'Feito parcial') };
+  const pago = r.refunded_on || ymd(new Date());
+  return { refund_id: v, ...(nome === 'Feito!' ? { ...(r.refunded_on ? {} : { refunded_on: pago }), ...rbNotaUpd(r, 'Feito', pago, 'Reembolsado') } : {}) };
 }
 /* Na abertura e de hora em hora: acerta as linhas em aberto que não acompanharam o Requerimento. */
 function rbAcertaRefund() {
@@ -72,6 +74,60 @@ function rbAcertaRefund() {
   });
   if (n) db.emit();
   return n;
+}
+
+/* ANOTAÇÃO NO PADRÃO DO TULIO (28/12, V3.05.94). Em cima, uma linha por pedido ao plano; embaixo, o histórico por data:
+     SR 0000000001 (Pedido 01) - Req em 16/11 (Feito parcial)
+     SR 0000000002 (Pedido 02) - Req em 28/12
+
+     16/11 - Pedido 01
+     xx/12 - Pedido 01 - Negado (PDF)
+     28/12 - Pedido 02 (1º pedido em 16/11)
+   Um pedido só que deu certo fica só "SR 0000000001". "(PDF)" abre o arquivo da linha que tem a SR daquele pedido no nome. "xx" = dia que não se sabe.
+   Anotação sem esse formato (antiga ou escrita à mão) continua como está; o que o app acrescenta entra depois dela. */
+const RB_PED = /^SR (\d{10})(?: \(Pedido (\d+)\)(?: - Req em (\S+))?(?: \((.+)\))?)?$/;
+const rbNN = (n) => String(n).padStart(2, '0');
+const rbDM = (iso) => { const m = String(iso || '').match(/^\d{4}-(\d{2})-(\d{2})/); return m ? `${m[2]}/${m[1]}` : ''; };
+const rbNotaPeds = (linhas) => linhas.map(l => l.trim().match(RB_PED)).filter(Boolean).map((m, i) => ({ linha: m[0], sr: m[1], n: Number(m[2]) || i + 1, dia: m[3] || '', sit: m[4] || '' }));
+const rbNotaMonta = (peds, hist) => [peds.join('\n'), hist.join('\n').trim()].filter(Boolean).join('\n\n');
+/* Texto para ler e editar. Se uma versão antiga do app juntou tudo com " · ", volta para os dois blocos. */
+function rbNotaTexto(nota) {
+  const t = String(nota || '').trim(), partes = t.split(/\s+·\s+|\s*\n+\s*/).filter(Boolean);
+  if (!/\s·\s/.test(t)) return t;
+  if (!partes.some(l => RB_PED.test(l))) return partes.join('\n\n');
+  return rbNotaMonta(partes.filter(l => RB_PED.test(l)), partes.filter(l => !RB_PED.test(l)));
+}
+/* Entrou um pedido (protocolo do WhatsApp). O mesmo número não entra duas vezes. */
+function rbNotaPedido(nota, { sr, dia, protocolo }) {
+  const linhas = rbNotaTexto(nota).split('\n').map(l => l.trim()).filter(l => l !== `SR ${sr}`), peds = rbNotaPeds(linhas), prot = protocolo ? ` - Protocolo ${protocolo}` : '', dm = rbDM(dia);
+  const ja = peds.find(p => p.sr === String(sr));
+  if (ja) return prot && !linhas.some(l => l.includes(protocolo)) ? linhas.map(l => (new RegExp(`^\\S+ - Pedido ${rbNN(ja.n)}( \\(1º pedido em \\S+\\))?$`).test(l) ? l + prot : l)).join('\n') : rbNotaTexto(nota);
+  // versão antiga deste mesmo número, escrita solta: sai, e entra a linha no padrão
+  const hist = linhas.filter(l => !RB_PED.test(l)).filter(l => peds.length || (l && !l.includes(String(sr)) && !/^Protocolo \d|^Pedido \d|em análise|solicitada em/i.test(l)));
+  const n = peds.reduce((m, p) => Math.max(m, p.n), 0) + 1, so = peds.length === 1 && !/\(Pedido/.test(peds[0].linha);
+  const cab = so ? [`SR ${peds[0].sr} (Pedido 01)`] : peds.map(p => p.linha), um = peds.find(p => p.n === 1);
+  return rbNotaMonta([...cab, `SR ${sr} (Pedido ${rbNN(n)})${dm ? ` - Req em ${dm}` : ''}`],
+    [...hist, `${dm || 'xx/xx'} - Pedido ${rbNN(n)}${n > 1 && um?.dia ? ` (1º pedido em ${um.dia})` : ''}${prot}`]);
+}
+/* O último pedido ganhou resposta: "Feito", "Feito parcial" ou "Negado". Com dia, entra também no histórico. */
+function rbNotaResposta(nota, sit, dia, texto) {
+  const linhas = rbNotaTexto(nota).split('\n').map(l => l.trim()), peds = rbNotaPeds(linhas), dm = rbDM(dia);
+  if (!peds.length) return texto && String(nota || '').trim() ? `${rbNotaTexto(nota)}\n\n${dm} - ${texto}` : (nota || '');
+  const hist = linhas.filter(l => !RB_PED.test(l)), p = peds[peds.length - 1];
+  if (sit === 'Feito' && peds.length === 1 && !p.sit) return rbNotaMonta([`SR ${p.sr}`], hist.filter(l => l && !/^\S+ - Pedido 01( - (Protocolo \d+|Pgto previsto para \d\d\/\d\d))?$/.test(l)));
+  const cab = peds.map(x => (x === p ? `SR ${x.sr} (Pedido ${rbNN(x.n)})${x.dia ? ` - Req em ${x.dia}` : ''} (${sit})` : x.linha));
+  const novo = dm && texto ? `${dm} - Pedido ${rbNN(p.n)} - ${texto}` : '';
+  return rbNotaMonta(cab, [...hist, ...(novo && !hist.includes(novo) ? [novo] : [])]);
+}
+/* Para mudanças de status: só mexe na anotação quando ela já está no padrão. */
+const rbNotaUpd = (r, sit, dia, texto) => { const t = rbNotaTexto(r.note); if (!rbNotaPeds(t.split('\n')).length) return {}; const n = rbNotaResposta(r.note, sit, dia, texto); return n === r.note ? {} : { note: n }; };
+/* Anotação em HTML, com cada "(PDF)" abrindo a negativa daquele pedido. */
+function rbNotaHTML(r) {
+  const linhas = rbNotaTexto(r.note).split('\n'), peds = rbNotaPeds(linhas), fs = Array.isArray(r.files) ? r.files : [];
+  return linhas.map(l => {
+    const n = Number((l.match(/Pedido (\d+)/) || [])[1]), sr = (peds.find(p => p.n === n) || {}).sr, f = sr && fs.find(x => x.tipo === 'negativa' && String(x.path).split('/').pop().includes(sr));
+    return f ? esc(l).replace(/\((?:link pr[oa] )?PDF\)/i, () => `<button type="button" class="tag c-blue rb-file rb-nota-pdf" data-act="file-open" data-path="${esc(f.path)}">${icon('doc', 'ico')}PDF</button>`) : esc(l);
+  }).join('\n');
 }
 
 /* Garante que os status de reembolso existam (dados antigos). */
@@ -279,7 +335,7 @@ VIEWS.reimb = () => {
 
 /* colunas da tabela de reembolsos (mesmo componente da lista de Freelas) */
 /* Coluna Arquivos: nota fiscal e comprovante salvos no iCloud. No app do Mac, o botão mostra o arquivo no Finder. */
-const RB_ARQ_NOME = { nota: 'Nota fiscal', protocolo: 'Protocolo', contestacao: 'Contestação', ata: 'Ata' };
+const RB_ARQ_NOME = { nota: 'Nota fiscal', protocolo: 'Protocolo', contestacao: 'Contestação', ata: 'Ata', negativa: 'Negativa' };
 function rbFilesCell(r, inteiro) {
   const fs = Array.isArray(r.files) ? r.files : [];
   if (!fs.length) return '<span class="faint">—</span>';
@@ -293,7 +349,7 @@ let RB_ARQ_POP = null, RB_ARQ_T = null;
 function rbArqsFecha() { clearTimeout(RB_ARQ_T); if (RB_ARQ_POP) { RB_ARQ_POP.remove(); RB_ARQ_POP = null; } }
 function rbArqsAbre(id) {
   clearTimeout(RB_ARQ_T);
-  if (RB_ARQ_POP && RB_ARQ_POP.isConnected && RB_ARQ_POP.dataset.id === id) return;
+  if (RB_ARQ_POP && RB_ARQ_POP.isConnected && RB_ARQ_POP.dataset.id === id && !RB_ARQ_POP.dataset.de) return;
   rbArqsFecha();
   const r = db.get('tempo_reimb_rows', id); const el = document.querySelector(`[data-rb-arqs="${CSS.escape(id)}"]`); if (!r || !el) return;
   const m = document.createElement('div'); m.className = 'pl-mais-m rb-arq-pop';   // sem .ctxmenu: aquele menu fecha sozinho ao rolar
@@ -305,22 +361,36 @@ function rbArqsAbre(id) {
 /* Ao rolar, a lista acompanha a linha; some se a linha saiu da tela. */
 function rbArqsPosiciona() {
   const m = RB_ARQ_POP; if (!m) return;
-  const el = document.querySelector(`[data-rb-arqs="${CSS.escape(m.dataset.id)}"]`); if (!el) return rbArqsFecha();
+  const el = document.querySelector(`[data-${m.dataset.de || 'rb-arqs'}="${CSS.escape(m.dataset.id)}"]`); if (!el) return rbArqsFecha();
   const a = el.getBoundingClientRect(), h = m.offsetHeight, w = m.offsetWidth;
   if (a.bottom < 0 || a.top > innerHeight) return rbArqsFecha();
   m.style.left = `${Math.max(8, Math.min(a.left, innerWidth - w - 8))}px`;
   m.style.top = `${a.bottom + 4 + h > innerHeight - 8 ? Math.max(8, a.top - h - 4) : a.bottom + 4}px`;
+}
+/* A anotação inteira, com os PDFs clicáveis: mesma lista flutuante, depois de um instante com o mouse parado. */
+function rbNotaAbre(id) {
+  const r = db.get('tempo_reimb_rows', id); if (!r || !r.note || document.querySelector('.longpop')) return;
+  rbArqsFecha();
+  const m = document.createElement('div'); m.className = 'rb-arq-pop rb-nota-pop'; m.dataset.id = id; m.dataset.de = 'rb-nota';
+  m.innerHTML = rbNotaHTML(r); document.body.appendChild(m); RB_ARQ_POP = m;
+  rbArqsPosiciona();
 }
 ACTIONS['rb-arqs'] = (el) => rbArqsAbre(el.dataset.id);
 if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('mouseover', (e) => {
     const alvo = e.target.closest?.('[data-rb-arqs]');
     if (alvo) return rbArqsAbre(alvo.dataset.rbArqs);
-    if (!RB_ARQ_POP) return;
+    const nota = e.target.closest?.('td')?.querySelector('[data-rb-nota]');
+    if (nota) {
+      clearTimeout(RB_ARQ_T); const id = nota.dataset.rbNota;
+      if (!(RB_ARQ_POP?.dataset.de && RB_ARQ_POP.dataset.id === id)) RB_ARQ_T = setTimeout(() => rbNotaAbre(id), 300);
+      return;
+    }
     clearTimeout(RB_ARQ_T);
+    if (!RB_ARQ_POP) return;
     if (!e.target.closest?.('.rb-arq-pop')) RB_ARQ_T = setTimeout(rbArqsFecha, 250);   // folga para o mouse chegar na lista
   });
-  document.addEventListener('mousedown', (e) => { if (RB_ARQ_POP && !e.target.closest?.('.rb-arq-pop, [data-rb-arqs]')) rbArqsFecha(); });
+  document.addEventListener('mousedown', (e) => { if (RB_ARQ_POP && !e.target.closest?.('.rb-arq-pop, [data-rb-arqs]')) rbArqsFecha(); else if (!RB_ARQ_POP) clearTimeout(RB_ARQ_T); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') rbArqsFecha(); });
   document.addEventListener('scroll', (e) => { if (RB_ARQ_POP && !RB_ARQ_POP.contains(e.target)) rbArqsPosiciona(); }, true);
 }
@@ -385,9 +455,9 @@ const RB_COLS = {
   req_on: { label: 'Req em', ico: 'cal', w: 110, cell: r => r.req_on ? rbDt(r.req_on) : '<span class="faint">—</span>', sort: r => r.req_on || '', edit: { type: 'date', get: r => r.req_on, set: (r, v) => db.update('tempo_reimb_rows', r.id, { req_on: v || null }) } },
   amount: { label: 'Valor', ico: 'money', money: true, w: 120, cell: r => r.amount ? fmtMoney(r.amount) : r.suggested_amount ? `<span class="faint" data-tip="Sugestão do mês anterior (não conta até você digitar)">${fmtMoney(r.suggested_amount)}</span>` : '<span class="faint">—</span>', val: r => r.amount || 0, edit: { type: 'money', get: r => r.amount, set: (r, v) => db.update('tempo_reimb_rows', r.id, { amount: v ?? null, suggested_amount: null }) } },
   refund: { label: 'Reembolso', ico: 'spin', w: 170, cell: r => rbEspera(r, r.refund_id, 'reimb_refund') || rbTagOf('reimb_refund', r.refund_id), edit: { type: 'combo', kind: 'reimb_refund', get: r => r.refund_id, set: (r, v) => rbConfirmaPedido(r, rbMudaRefund(r, v)) } },
-  refunded: { label: 'Reembolsado em', ico: 'cal', w: 130, cell: r => r.refunded_on ? rbDt(r.refunded_on) : (rbPrevisaoHTML(r) || '<span class="faint">—</span>'), sort: r => r.refunded_on || '', edit: { type: 'date', get: r => r.refunded_on, set: (r, v) => { const feito = rbStatusId('reimb_refund', 'Feito!'); db.update('tempo_reimb_rows', r.id, { refunded_on: v || null, ...(v && feito && rbRefundAberto(r.refund_id) ? { refund_id: feito } : {}) }); } } },
+  refunded: { label: 'Reembolsado em', ico: 'cal', w: 130, cell: r => r.refunded_on ? rbDt(r.refunded_on) : (rbPrevisaoHTML(r) || '<span class="faint">—</span>'), sort: r => r.refunded_on || '', edit: { type: 'date', get: r => r.refunded_on, set: (r, v) => { const feito = rbStatusId('reimb_refund', 'Feito!'); db.update('tempo_reimb_rows', r.id, { refunded_on: v || null, ...(v && feito && rbRefundAberto(r.refund_id) ? { refund_id: feito, ...rbNotaUpd(r, 'Feito', v, 'Reembolsado') } : {}) }); } } },
   files: { label: 'Arquivos', ico: 'doc', w: 240, cell: r => rbFilesCell(r) },
-  note: { label: 'Anotação', ico: 'text', w: 240, cell: r => r.note ? `<span data-tip="${esc(notaParagrafos(r.note))}">${esc(r.note)}</span>` : '<span class="faint">—</span>', edit: { type: 'text', paragrafos: true, get: r => r.note, set: (r, v) => db.update('tempo_reimb_rows', r.id, { note: (v || '').trim() }) } },
+  note: { label: 'Anotação', ico: 'text', w: 240, cell: r => r.note ? `<span data-rb-nota="${esc(r.id)}">${esc(rbNotaTexto(r.note).replace(/\s*\n+\s*/g, ' · '))}</span>` : '<span class="faint">—</span>', edit: { type: 'text', largo: true, get: r => rbNotaTexto(r.note), set: (r, v) => db.update('tempo_reimb_rows', r.id, { note: (v || '').trim() }) } },
   del: { label: '', w: 44, cell: r => `<button class="icon-btn ghost" data-act="rb-del" data-id="${r.id}" data-tip="Remover linha">×</button>` }
 };
 
@@ -407,7 +477,7 @@ const RB_COLS_RESUMO_CEL = {
 const rbDetalhe = (r, n) => {
   if (window.innerWidth > 860 || !RB_OPEN.has(r.id)) return '';
   const dt = ['date', 'req_on', 'refunded'].filter(k => RB_COLS[k]).map(k => `<div><span class="faint">${RB_COLS[k].label}</span> ${RB_COLS[k].cell(r)}</div>`).join('');
-  return `<tr class="rb-det"><td colspan="${n + 1}"><div class="rb-det-in"><div class="rb-det-dt">${dt}</div><div class="rb-det-fs">${rbFilesCell(r, true)}</div><div class="rb-det-nt">${esc(notaParagrafos(r.note)) || '<span class="faint">Sem anotação</span>'}</div></div></td></tr>`;
+  return `<tr class="rb-det"><td colspan="${n + 1}"><div class="rb-det-in"><div class="rb-det-dt">${dt}</div><div class="rb-det-fs">${rbFilesCell(r, true)}</div><div class="rb-det-nt">${r.note ? rbNotaHTML(r) : '<span class="faint">Sem anotação</span>'}</div></div></td></tr>`;
 };
 ACTIONS['rb-more'] = (el) => { const id = el.dataset.id; RB_OPEN.has(id) ? RB_OPEN.delete(id) : RB_OPEN.add(id); render(); };
 /* No celular: colunas compactas. No computador: as mesmas colunas da tabela completa, só sem as datas. */

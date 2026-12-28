@@ -5,7 +5,7 @@ const { load } = require('./helpers');
 function setup() {
   const ref = {}, avisos = [], perguntas = [];
   const m = load(['js/config.js', 'js/store.js', 'js/domain.js', 'js/view-expenses.js', 'js/view-reimb.js', 'js/reemb-confere.js', 'js/wa-nfse.js', 'js/wa-tempo.js', 'js/finance-links.js', 'js/finance-bank.js'],
-    ['BANK', 'db', 'bankAutoReimb', 'bankCombina', 'rbStatusId', 'rbName', 'ensureStatusKinds', 'tempoLigar', 'tempoReport', 'rbConferir', 'rbConfirmaPedido', 'rbMudaReq', 'rbMesOk', 'rbPrevisao', 'rbTempoMedio'],
+    ['BANK', 'db', 'bankAutoReimb', 'bankCombina', 'rbStatusId', 'rbName', 'ensureStatusKinds', 'tempoLigar', 'tempoReport', 'rbConferir', 'rbConfirmaPedido', 'rbMudaReq', 'rbMesOk', 'rbPrevisao', 'rbTempoMedio', 'rbNotaPedido', 'rbNotaResposta', 'rbNotaTexto', 'rbNotaHTML', 'rbMudaRefund'],
     { ymd: (d) => d.toISOString().slice(0, 10), fmtMoney: (v) => 'R$ ' + v, fmtMoney0: (v) => 'R$ ' + v, fmtDate: (x) => x, esc: (s) => String(s), ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, TABLE_DEFS: {}, toast() {}, render() {}, icon: () => '',
       addNotice(o) { if (!avisos.some(a => a.key === o.key)) avisos.push(o); }, confirmBox: async (o) => { perguntas.push(o); return ref.resposta; } });
   m.db.data = m.db.empty(); m.db.loaded = true; m.ensureStatusKinds();
@@ -123,4 +123,18 @@ test('previsão: média dos pedidos aceitos de primeira de cada terapia; negado 
   assert.equal(nova('Clau').data, '2026-12-14', '13/12 é domingo: vai para a segunda');
   assert.equal(nova('Nova').data, '2026-12-15', 'sem medida: 10 dias úteis');
   assert.equal(nova('Clau', { note: 'Pgto previsto para 29/12' }).data, '2026-12-29'); assert.equal(nova('Clau', { req_on: '2026-12-28', note: 'previsto para 05/01' }).data, '2027-01-05');
+});
+test('anotação no padrão: pedidos em cima, histórico embaixo; um pedido só que deu certo fica só a SR', () => {
+  const t = setup(), P = (nota, sr, dia, protocolo) => t.rbNotaPedido(nota, { sr, dia, protocolo });
+  let n = P('', '3000000001', '2026-11-16'); assert.equal(n, 'SR 3000000001 (Pedido 01) - Req em 16/11\n\n16/11 - Pedido 01');
+  assert.equal(P(n, '3000000001', '2026-11-16'), n, 'o mesmo número não entra duas vezes');
+  assert.equal(t.rbNotaResposta(n, 'Feito', '2026-11-26', 'Reembolsado'), 'SR 3000000001');
+  assert.equal(t.rbNotaResposta(n + '\nPaciente certo: X', 'Feito', '2026-11-26', 'Reembolsado'), 'SR 3000000001\n\nPaciente certo: X', 'o que você escreveu fica');
+  n = t.rbNotaResposta(n, 'Negado') + '\nxx/12 - Pedido 01 - Negado (PDF)'; n = P(n, '3000000002', '2026-12-28', '00624620261228039601');
+  const certo = 'SR 3000000001 (Pedido 01) - Req em 16/11 (Negado)\nSR 3000000002 (Pedido 02) - Req em 28/12\n\n16/11 - Pedido 01\nxx/12 - Pedido 01 - Negado (PDF)\n28/12 - Pedido 02 (1º pedido em 16/11) - Protocolo 00624620261228039601';
+  assert.equal(n, certo); assert.equal(t.rbNotaTexto(certo.replace(/\n+/g, ' · ')), certo, 'juntado por uma versão antiga, volta aos dois blocos');
+  assert.ok(t.rbNotaResposta(n, 'Feito', '2027-01-10', 'Reembolsado').endsWith('\n10/01 - Pedido 02 - Reembolsado'));
+  assert.equal(P('minha observação · SR 3000000003 · Pedido 08/12', '3000000003', '2026-12-01'), 'SR 3000000003 (Pedido 01) - Req em 01/12\n\nminha observação\n01/12 - Pedido 01');
+  const html = t.rbNotaHTML({ note: n, files: [{ tipo: 'negativa', path: '/p/Devolucao_3000000001.pdf' }] }); assert.match(html, /Pedido 01 - Negado <button[^>]+Devolucao_3000000001\.pdf/);
+  const r = t.add('2026-12', 'A', 1, { req: 'Feito', ref: 'a Pagar', note: 'só um texto' }); assert.ok(!('note' in t.rbMudaRefund(t.ler(r), t.rbStatusId('reimb_refund', 'Negado'))), 'fora do padrão, não mexe');
 });

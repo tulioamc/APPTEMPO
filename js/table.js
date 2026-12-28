@@ -174,7 +174,7 @@ function openLongEditor(td, col, row, ed) {
   const r = td.getBoundingClientRect(); const cur = ed.paragrafos ? notaParagrafos(ed.get(row)) : ed.get(row) || '';
   const pop = document.createElement('div'); pop.className = 'longpop';
   /* V3.05.82: a largura entra na conta da posição, para o quadro nunca passar da borda da janela */
-  const larg = Math.min(Math.max(340, Math.min(ed.paragrafos ? 560 : 480, r.width * 2)), window.innerWidth - 24);
+  const larg = Math.min(Math.max(340, Math.min(ed.paragrafos || ed.largo ? 560 : 480, r.width * 2)), window.innerWidth - 24);
   const left = Math.max(12, Math.min(r.left, window.innerWidth - larg - 12));
   pop.style.cssText = `position:fixed;left:${left}px;top:${Math.min(r.top, window.innerHeight - 160)}px;width:${larg}px;z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:8px 10px;`;
   pop.innerHTML = `<div class="small muted" style="margin-bottom:4px">${esc(col.label)}</div><textarea class="longta" rows="1" style="width:100%;resize:none;border:0;outline:0;background:transparent;font:inherit;color:inherit;line-height:1.4;overflow:auto"></textarea><div style="display:flex;justify-content:flex-end;gap:6px;margin-top:6px"><button class="btn sm ghost" data-x="cancel">Cancelar</button><button class="btn sm primary" data-x="ok">OK</button></div>`;
