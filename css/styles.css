@@ -7208,3 +7208,26 @@ html.v3 .rep-sub b { font-size: 1.25em; }
   html.v3 table.grid.fixed .cell-name { position: relative; }
   html.v3 table.grid.fixed .cell-name > .open-btn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
 }
+
+/* V3.05.77 — Despesas: cada mês num cartão, chevron em círculo, rótulo em cima do valor, Filtrar na linha do período */
+html.v3 .ex-month { background: var(--surface); border-radius: 28px; padding: 10px; margin-bottom: 12px; }
+html.v3 .ex-month-h { align-items: center; padding: 8px 14px 8px 8px; border-radius: 20px; }
+html.v3 .ex-month.open .ex-month-h { margin-bottom: 8px; }
+html.v3 .ex-mt { gap: 10px; font-size: 1.05em; letter-spacing: 0; text-transform: none; }
+html.v3 .ex-mt > svg { width: 30px; height: 30px; padding: 7px; }
+html.v3 .ex-mt b { font-weight: 600; }
+html.v3 .ex-mc { flex-direction: column; align-items: flex-end; gap: 2px; }
+html.v3 .ex-ml { font-size: 12px; }
+html.v3 .ex-mv { font-size: 14px; }
+html.v3 .ex-box { border: 0 !important; background: none; border-radius: 0; display: grid; gap: 8px; overflow: visible; }
+html.v3 .ex-box > .ex-sec { background: var(--surface); border: 1px solid var(--line) !important; border-radius: 20px; overflow: hidden; }
+html.v3 .ex-sec > .ex-sec-h { border-bottom: 0; padding: 12px 16px 8px; }
+@media (min-width: 1101px) {
+  html.v3 .ex-month-h { grid-template-columns: minmax(200px, 1.5fr) repeat(5, minmax(110px, 1fr)); gap: 0 16px; }
+  html.v3 .ex-controls { grid-template-columns: 1fr auto; align-items: center; }
+  html.v3 .ex-controls > :not(.ex-faixa):not(.row:last-child) { grid-column: 1 / -1; }
+}
+@media (max-width: 1100px) {
+  html.v3 .ex-month-h { gap: 10px 16px; }
+  html.v3 .ex-mc { align-items: flex-start; padding-left: 8px; }
+}

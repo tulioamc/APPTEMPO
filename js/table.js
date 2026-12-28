@@ -18,6 +18,8 @@ function tableState(id, cols, defHidden = [], defSort = null) {
   t.order = t.order.filter(k => keys.includes(k));
   /* V3.05.76: a sigla da agência já está na pílula do cliente; a coluna Agência sai uma vez (volta em Colunas, e aí fica). */
   if (TB_SEM_AGENCIA.includes(id) && !t.semAg) { t.semAg = true; if (keys.includes('agency') && !t.hidden.includes('agency')) t.hidden.push('agency'); }
+  /* V3.05.77 (Tulio): nova ordem das colunas de Clientes, aplicada uma vez por cima da ordem salva; depois vale o que ele arrastar. */
+  if (id === 'clients' && !t.ord577) { t.ord577 = true; t.order = [...keys]; }
   return t;
 }
 const saveTables = () => db.setSetting('tables', clone(S.tables));

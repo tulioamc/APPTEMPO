@@ -2,6 +2,8 @@
    AGÊNCIAS E CLIENTES
    ===================================================================== */
 const partyProjects = (kind, id) => projects().filter(p => kind === 'agency' ? agencyOf(p)?.id === id : p.client_id === id);
+/* projeto ativo = a fazer ou em andamento (a mesma regra do filtro “Só clientes com projeto ativo”) */
+const ativosDe = (kind, id) => partyProjects(kind, id).filter(p => ['todo', 'active'].includes(statusCat(p.status_id)));
 VIEWS.registry = () => {
   const r = S.reg; const q = r.q.toLowerCase().trim();
   const fixo = S.route === 'agencias' ? 'agencies' : S.route === 'clientes' ? 'clients' : null;   // itens separados no menu: sem as abas
@@ -10,7 +12,7 @@ VIEWS.registry = () => {
   const showArch = r.arch;
   const ags = db.all('tempo_agencies').filter(a => (showArch || !a.archived) && ma(a)).sort(agencySort);
   const cls = db.all('tempo_clients').filter(c => (showArch || !c.archived) && (ma(c) || (db.get('tempo_agencies', c.agency_id)?.name || '').toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name));
-  const temAtivo = (c) => partyProjects('client', c.id).some(p => ['todo', 'active'].includes(statusCat(p.status_id)));
+  const temAtivo = (c) => ativosDe('client', c.id).length > 0;
   const clsTodos = cls, clsView = r.soAtivos && !q ? cls.filter(temAtivo) : cls;   // busca ignora o filtro: achar qualquer cliente pelo nome
   const sumP = (ps, fn) => ps.reduce((s, p) => s + (fn(p) || 0), 0);
   let body;
@@ -38,16 +40,17 @@ const AGCOLS = {
   open: { label: 'Em aberto', ico: 'hash', w: 140, money: true, sort: a => pSum('agency', a.id, remainingOf), val: a => pSum('agency', a.id, remainingOf), cell: a => fmtMoney0(pSum('agency', a.id, remainingOf)) }
 };
 const CLCOLS = {
-  wa: { label: 'WhatsApp', ico: 'clock', w: 110, money: true, sort: c => waTempoDoCliente(c.id), cell: c => { const ms = waTempoDoCliente(c.id); return ms ? `<span data-tip="${esc(`Tempo no WhatsApp com os contatos ligados a este cliente\nDesde ${fmtDate(waTempo().desde)}`)}">${fmtDur(ms)}</span>` : ''; } },
   name: { label: 'Cliente', ico: 'text', w: 260, sort: c => c.name, cell: c => `<span class="cell-name"><span class="ct">${clientTag(c)}${c.archived ? ' <span class="inh">arquivado</span>' : ''}</span>${openBtn('party-open', c.id, 'data-kind="client"')}</span>`, edit: txtEdit('tempo_clients', 'name', true) },
   sigla: { label: 'Sigla', ico: 'tag', w: 80, sort: c => clientSigla(c), cell: c => `<span class="mono">${esc(clientSigla(c))}</span>`, edit: { type: 'text', get: c => clientSigla(c), set: (c, v) => setClientSigla(c, v) } },
   agency: { label: 'Agência', ico: 'spin', w: 150, sort: c => db.get('tempo_agencies', c.agency_id)?.name || '~', cell: c => agencyTag(db.get('tempo_agencies', c.agency_id)), edit: { type: 'combo', kind: 'agency', get: c => c.agency_id, set: (c, v) => db.update('tempo_clients', c.id, { agency_id: v || directAgency()?.id || null }) } },
-  contact: { label: 'Contato', ico: 'users', w: 220, cls: 'obs', sort: c => c.contact || '', cell: c => esc(c.contact || ''), edit: txtEdit('tempo_clients', 'contact') },
   nprojects: { label: 'Projetos', ico: 'hash', w: 90, money: true, sort: c => partyProjects('client', c.id).length, cell: c => partyProjects('client', c.id).length },
-  hours: { label: 'Horas', ico: 'clock', w: 100, money: true, sort: c => pSum('client', c.id, p => projectMs(p.id)), val: c => pSum('client', c.id, p => projectMs(p.id)), fmt: v => fmtH(v), cell: c => fmtH(pSum('client', c.id, p => projectMs(p.id))) },
+  active: { label: 'Ativos', ico: 'hash', w: 90, money: true, sort: c => ativosDe('client', c.id).length, cell: c => ativosDe('client', c.id).length },
   budget: { label: 'Orçado', ico: 'hash', w: 140, money: true, sort: c => pSum('client', c.id, p => Number(p.budget)), val: c => pSum('client', c.id, p => Number(p.budget)), cell: c => fmtMoney0(pSum('client', c.id, p => Number(p.budget))) },
   paid: { label: 'Pago', ico: 'hash', w: 140, money: true, sort: c => pSum('client', c.id, paidOf), val: c => pSum('client', c.id, paidOf), cell: c => fmtMoney0(pSum('client', c.id, paidOf)) },
-  open: { label: 'Em aberto', ico: 'hash', w: 140, money: true, sort: c => pSum('client', c.id, remainingOf), val: c => pSum('client', c.id, remainingOf), cell: c => fmtMoney0(pSum('client', c.id, remainingOf)) }
+  hours: { label: 'Horas', ico: 'clock', w: 100, money: true, sort: c => pSum('client', c.id, p => projectMs(p.id)), val: c => pSum('client', c.id, p => projectMs(p.id)), fmt: v => fmtH(v), cell: c => fmtH(pSum('client', c.id, p => projectMs(p.id))) },
+  open: { label: 'Em aberto', ico: 'hash', w: 140, money: true, sort: c => pSum('client', c.id, remainingOf), val: c => pSum('client', c.id, remainingOf), cell: c => fmtMoney0(pSum('client', c.id, remainingOf)) },
+  contact: { label: 'Contato', ico: 'users', w: 220, cls: 'obs', sort: c => c.contact || '', cell: c => esc(c.contact || ''), edit: txtEdit('tempo_clients', 'contact') },
+  wa: { label: 'WhatsApp', ico: 'clock', w: 110, money: true, sort: c => waTempoDoCliente(c.id), cell: c => { const ms = waTempoDoCliente(c.id); return ms ? `<span data-tip="${esc(`Tempo no WhatsApp com os contatos ligados a este cliente\nDesde ${fmtDate(waTempo().desde)}`)}">${fmtDur(ms)}</span>` : ''; } }
 };
 VIEWS.agencias = () => VIEWS.registry();
 VIEWS.clientes = () => VIEWS.registry();

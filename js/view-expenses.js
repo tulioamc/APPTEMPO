@@ -367,7 +367,7 @@ VIEWS.expenses = () => {
     const saldo = t.inPrev - t.outPrev, real = t.inDone - t.outDone;
     return `<section class="ex-month ${op ? 'open' : ''}">
       <div class="ex-month-h" data-act="ex-toggle" data-m="${ym}" role="button" tabindex="0" aria-expanded="${op}">
-        <span class="ex-mt">${icon(op ? 'chevD' : 'chevR')}<b>${rbLabel(ym).toUpperCase()}</b></span>
+        <span class="ex-mt">${icon(op ? 'chevD' : 'chevR')}<b>${rbLabel(ym)}</b></span>
         ${cel('Entradas', fmtMoney(t.inPrev) || 'R$ 0,00', 'in', 'Tudo que entra no mês (menos "Não teve")')}
         ${cel('Saídas', fmtMoney(t.outPrev) || 'R$ 0,00', 'out', 'Tudo que sai no mês (menos "Não teve")')}
         ${cel('Saldo do mês', fmtMoney(saldo) || 'R$ 0,00', saldo >= 0 ? 'pos' : 'neg', 'Entradas − Saídas (previsto)')}
