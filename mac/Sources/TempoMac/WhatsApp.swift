@@ -226,7 +226,7 @@ final class WhatsAppMonitor {
     private static let tipoStatus: Int32 = 3                // status/broadcast: não é conversa
     /// Conversa do WhatsApp -> nome da linha na tabela de reembolsos.
     private static let notasContatos: [String: String] = [
-        "Carol AT": "AT",
+        "Carol AT": "Sarah",
         "Dra Raquel Barreto Psicopedagoga": "Raquel",
         "Aloma Consultório": "Aloma",
         "Erika Gomes (Clau/Aconchego)": "Claudiane",

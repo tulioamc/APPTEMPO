@@ -301,7 +301,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('scroll', (e) => { if (RB_ARQ_POP && !RB_ARQ_POP.contains(e.target)) rbArqsPosiciona(); }, true);
 }
 const rbTagOf = (kind, id) => { const st = statuses(kind).find(x => x.id === id); return st ? tag(st.name, st.color, { pill: true }) : '<span class="faint">—</span>'; };
-/* Previsão do reembolso (1/12): data do requerimento + 10 dias úteis (15 se for AT ou acima de R$ 8 mil). Cinza claro; passou do prazo, vermelho claro.
+/* Previsão do reembolso (1/12): data do requerimento + 10 dias úteis (15 se for Sarah, antes "AT", ou acima de R$ 8 mil). Cinza claro; passou do prazo, vermelho claro.
    Some quando o reembolso é pago (automático ou à mão) ou negado. Conta só fim de semana e feriados nacionais/PE. */
 function rbDiasUteisDepois(iso, n) {
   const d = new Date(iso + 'T12:00:00'); let falta = n;
@@ -317,7 +317,7 @@ function rbPrevisao(r) {
   const st = rbName('reimb_refund', r.refund_id);
   if (st === 'Requisitar' || st === 'Feito!' || st === 'Negado' || st === 'Não se aplica') return null;
   if (rbName('reimb_req', r.req_id) === 'Não se aplica') return null;
-  const dias = (String(r.name || '').trim().toUpperCase() === 'AT' || Number(r.amount) >= 8000) ? 15 : 10;
+  const dias = (/^(at|sarah)$/i.test(String(r.name || '').trim()) || Number(r.amount) >= 8000) ? 15 : 10;
   return { data: rbDiasUteisDepois(String(r.req_on).slice(0, 10), dias), dias };
 }
 /* V3.05.86 (Tulio): nas colunas de Reembolsos o ano sai com 2 dígitos (10/12/26). */

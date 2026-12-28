@@ -52,10 +52,10 @@ test('leitura da nota: chave, valor e prestador', () => {
 
 test('nota fiscal: entra como sugestão e só vira valor real quando você confirma', () => {
   const t = setup();
-  const item = { id: 'sha1', contato: 'Carol AT', tipo: 'nota', texto: NOTA, data: '2026-11-03', arquivo: '/iCloud/Terapias/2026_11/NotaFiscal_2026_11_AT.pdf' };
+  const item = { id: 'sha1', contato: 'Carol AT', tipo: 'nota', texto: NOTA, data: '2026-11-03', arquivo: '/iCloud/Terapias/2026_11/Sarah_2026_11_Nota.pdf' };
   assert.deepEqual([...t.nfseReport([item])], ['sha1']);
   const [row] = t.rows('2026-11');
-  assert.equal(row.name, 'AT'); assert.equal(row.amount, null); assert.equal(row.suggested_amount, 9000);
+  assert.equal(row.name, 'Sarah'); assert.equal(row.amount, null); assert.equal(row.suggested_amount, 9000);
   assert.deepEqual(row.files.map(f => [f.tipo, f.path]), [['nota', item.arquivo]]); assert.ok(!row.note, 'a anotação fica livre');
   const aviso = t.db.all('tempo_notices').find(n => n.kind === 'nfse');
   assert.ok(aviso && aviso.status === 'pending');
@@ -139,11 +139,11 @@ test('reler nota já lançada: não avisa de novo, só põe o arquivo na coluna 
   const item = { id: 'sha9', contato: 'Carol AT', tipo: 'nota', texto: NOTA, data: '2026-11-03', arquivo: null };
   t.nfseReport([item]);
   t.db.update('tempo_reimb_rows', t.rows('2026-11')[0].id, { note: '3176255643 - Req em 16/11' }, true);
-  t.nfseReport([{ ...item, arquivo: '/iCloud/Terapias/2026_11/AT_2026_11_Nota.pdf' }]);
+  t.nfseReport([{ ...item, arquivo: '/iCloud/Terapias/2026_11/Sarah_2026_11_Nota.pdf' }]);
   const [row] = t.rows('2026-11');
   assert.equal(t.db.all('tempo_notices').length, 1, 'sem aviso novo');
   assert.equal(row.files.length, 1); assert.equal(row.note, '3176255643 - Req em 16/11', 'anotação intacta');
-  t.nfseReport([{ ...item, arquivo: '/iCloud/Terapias/2026_11/AT_2026_11_Nota.pdf' }]);
+  t.nfseReport([{ ...item, arquivo: '/iCloud/Terapias/2026_11/Sarah_2026_11_Nota.pdf' }]);
   assert.equal(t.rows('2026-11')[0].files.length, 1, 'o mesmo arquivo não entra duas vezes');
   t.nfseReport([{ ...item, id: 'sha10', arquivo: '/iCloud/Patrícia_2026_11_Nota.pdf'.normalize('NFD') }]);
   t.nfseReport([{ ...item, id: 'sha10', arquivo: '/iCloud/Patrícia_2026_11_Nota.pdf'.normalize('NFC') }]);

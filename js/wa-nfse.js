@@ -5,7 +5,7 @@
 
 /* Contato do WhatsApp → nome da linha na tabela de reembolsos. */
 const NFSE_CONTATO_LINHA = {
-  'Carol AT': 'AT',
+  'Carol AT': 'Sarah',
   'Dra Raquel Barreto Psicopedagoga': 'Raquel',
   'Aloma Consultório': 'Aloma',
   'Erika Gomes (Clau/Aconchego)': 'Claudiane',

@@ -60,7 +60,7 @@ const bankFamily = (name) => {
   const n = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(\d+\)/g, '').replace(/^dra\.?\s+/, '').trim();
   if (/^patricia/.test(n) || /psicomotricidade|psicomotrocidade/.test(n)) return 'patricia';
   if (/^(claudiane|clau)(\s|$)/.test(n)) return 'claudiane';
-  if (/^at$/.test(n) || /sarah egiza/.test(n)) return 'at';
+  if (/^(at|sarah)$/.test(n) || /sarah egiza/.test(n)) return 'at';   // a linha se chamava "AT" até 28/12
   if (/^adelia/.test(n)) return 'adelia';
   if (/^aloma/.test(n)) return 'aloma';
   if (/^raquel/.test(n)) return 'raquel';
