@@ -86,3 +86,16 @@ test('Refazer: conta como pedido por fazer, pergunta ao virar Refeito e não cas
   t.tempoLigar({ sr: '3000000001', valor: 100 }, ym, null, ym + '-28'); assert.equal(t.ler(r).note, 'SR 3000000001 · Pedido 16/11 · NEGADO');
   const x = t.tempoLigar({ sr: '3000000002', valor: 100 }, ym, null, ym + '-28'); assert.match(x.status, /^Refeito/); assert.equal(t.rbName('reimb_refund', t.ler(r).refund_id), 'a Pagar');
 });
+test('pago a menos e refeito: "a Pagar (refeito)" espera só o resto, sem virar Feito! pelo primeiro Pix', async () => {
+  const t = setup(), rq = (n) => t.rbStatusId('reimb_req', n), ref = (r) => t.rbName('reimb_refund', t.ler(r).refund_id);
+  const p = (m) => t.add(m, 'Y', 1000, { req: 'Feito', ref: 'Parcial (Errado)', note: '3000000010', files: arq('nota') }), a = p('2026-10'), b = p('2026-11');
+  const junto = () => t.rbConferir('2026-12-28').some(x => /3000000010/.test(x.txt));
+  assert.ok(junto());
+  [a, b].forEach(r => t.db.update('tempo_reimb_rows', r.id, t.rbMudaReq(t.ler(r), rq('Refeito - Pagaram Menos na primeira')), true));
+  assert.equal(ref(a), 'a Pagar (refeito)'); assert.ok(!junto(), 'um pedido só para os dois meses não é erro');
+  t.db.setSetting('rbParcial', { [b.id]: 95.48 }); t.BANK.links = [{ txn_id: 'velho', reimb_row_id: b.id }];
+  const hoje = new Date().toISOString().slice(0, 10), velho = { id: 'velho', flow: 'in', category: 'Reembolso Terapias', posted_on: hoje, amount: 95.48 };
+  t.BANK.every = [velho]; await t.bankAutoReimb(); assert.equal(ref(b), 'a Pagar (refeito)');
+  t.db.update('tempo_reimb_rows', b.id, { month: hoje.slice(0, 7) }, true); t.db.update('tempo_reimb_rows', a.id, { month: '2020-01' }, true);
+  t.BANK.every = [velho, { ...velho, id: 'novo', amount: 904.52 }]; await t.bankAutoReimb(); assert.equal(ref(b), 'Feito!');
+});

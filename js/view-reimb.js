@@ -15,7 +15,9 @@ const rbMonths = () => [...new Set(db.all('tempo_reimb_rows').map(r => r.month))
 const rbName = (kind, id) => db.get('tempo_status_options', id)?.name || '';
 
 /* Reembolso em aberto tem dois passos: "Requisitar" (ainda depende de você pedir) e "a Pagar" (já pedido, depende do plano).
-   Quem manda é o Requerimento: "a Fazer" ou "Falta Nota" = Requisitar; qualquer outro = a Pagar. Feito!, Negado, Parcial e Não se aplica ficam como estão. */
+   Quem manda é o Requerimento: "a Fazer" ou "Falta Nota" = Requisitar; qualquer outro = a Pagar. Feito!, Negado, Parcial e Não se aplica ficam como estão.
+   V3.05.90: "a Pagar (refeito)" = o plano pagou só uma parte e o pedido já foi refeito; falta o resto. Conta como Parcial no vínculo do Pix, mas sai de "Negado / refazer". */
+const RB_REFEITO = 'a Pagar (refeito)';
 const rbRefazer = (reqId) => /^Refazer/.test(rbName('reimb_req', reqId));
 const rbReqPendente = (reqId) => ['', 'a Fazer', 'Falta Nota'].includes(rbName('reimb_req', reqId)) || rbRefazer(reqId);
 /* V3.05.86: pedido negado vira "Refazer"; negado de novo, "Refazer (pela 2ª vez)", e assim por diante. Os nomes com número nascem quando precisam. */
@@ -37,14 +39,18 @@ function rbReqRefeito(reqId) {
 }
 const rbRefundAberto = (refundId) => ['Requisitar', 'a Pagar'].includes(rbName('reimb_refund', refundId));
 const rbRefundPara = (refundId, reqId) => (rbRefundAberto(refundId) ? rbStatusId('reimb_refund', rbReqPendente(reqId) ? 'Requisitar' : 'a Pagar') || refundId : refundId);
+/* A linha já recebeu só uma parte do plano? */
+const rbRecebeuParte = (r) => ['Parcial (Errado)', RB_REFEITO].includes(rbName('reimb_refund', r.refund_id)) || Number((db.setting('rbParcial', {}) || {})[r.id]) > 0;
 /* Mudou o Requerimento: o Reembolso acompanha, e "Feito" ganha a data de hoje. */
 function rbMudaReq(r, v) {
   const nome = rbName('reimb_req', v), feito = nome === 'Feito';
   // estava em "Refazer" e foi pedido de novo: conta a vez, a data passa a ser a de hoje e o Reembolso volta a esperar o plano
   if (rbRefazer(r.req_id) && (feito || /^Refeito/.test(nome))) {
     const id = rbVez(rbName('reimb_req', r.req_id)) === 1 && !feito ? v : rbReqRefeito(r.req_id);
-    return { req_id: id, req_on: ymd(new Date()), refund_id: rbName('reimb_refund', r.refund_id) === 'Negado' ? rbStatusId('reimb_refund', 'a Pagar') : rbRefundPara(r.refund_id, id) };
+    return { req_id: id, req_on: ymd(new Date()), refund_id: ['Negado', 'Parcial (Errado)'].includes(rbName('reimb_refund', r.refund_id)) ? rbStatusId('reimb_refund', rbRecebeuParte(r) ? RB_REFEITO : 'a Pagar') : rbRefundPara(r.refund_id, id) };
   }
+  // pagaram só uma parte e você pediu de novo
+  if (/^Refeito/.test(nome) && rbName('reimb_refund', r.refund_id) === 'Parcial (Errado)') return { req_id: v, req_on: ymd(new Date()), refund_id: rbStatusId('reimb_refund', RB_REFEITO) || r.refund_id };
   return { req_id: v, refund_id: rbRefundPara(r.refund_id, v), ...(feito && !r.req_on ? { req_on: ymd(new Date()) } : {}) };
 }
 /* Mudou o Reembolso na mão: "a Pagar" quer dizer que o pedido já foi feito; "Requisitar", que ainda falta pedir. */
@@ -52,6 +58,7 @@ function rbMudaRefund(r, v) {
   const nome = rbName('reimb_refund', v), pend = rbReqPendente(r.req_id);
   if (nome === 'Negado') return { refund_id: v, req_id: rbReqNegado(r.req_id) };
   if (nome === 'a Pagar' && pend) return { ...rbMudaReq(r, rbStatusId('reimb_req', 'Feito')), refund_id: v };
+  if (nome === RB_REFEITO && !/^Refeito/.test(rbName('reimb_req', r.req_id))) return { refund_id: v, req_id: rbRefazer(r.req_id) ? rbReqRefeito(r.req_id) : rbStatusId('reimb_req', 'Refeito - Pagaram Menos na primeira'), req_on: ymd(new Date()) };
   if (nome === 'Requisitar' && !pend) return { refund_id: v, req_id: rbStatusId('reimb_req', 'a Fazer') };
   return { refund_id: v, ...(nome === 'Feito!' && !r.refunded_on ? { refunded_on: ymd(new Date()) } : {}) };
 }
@@ -245,7 +252,7 @@ VIEWS.reimb = () => {
 
   const html = `${summary}${rbConfereHTML()}
     ${f !== 'all' && months.every(m => !rbRows(m).some(FILTERS[f].test)) ? '<div class="empty">' + icon('check') + '<b>Nada nesse filtro</b><span>Tudo resolvido por aqui.</span></div>' : ''}${months.map(monthBlock).join('') || '<div class="empty">' + icon('layers') + '<b>Nenhum reembolso cadastrado</b><span>Importe o CSV do Notion ou comece pelo botão Linha.</span></div>'}
-    <p class="small faint">Reembolso "Requisitar" = falta você pedir ao plano. "a Pagar" = pedido feito, falta o plano pagar. Pago por você = Pagamento "Pago". Já reembolsado = Reembolso "Feito!". Saldo líquido = pago − reembolsado. Negados não entram em "ainda a reembolsar".</p>`;
+    <p class="small faint">Reembolso "Requisitar" = falta você pedir ao plano. "a Pagar" = pedido feito, falta o plano pagar. "a Pagar (refeito)" = o plano pagou só uma parte e você já pediu o resto. Pago por você = Pagamento "Pago". Já reembolsado = Reembolso "Feito!". Saldo líquido = pago − reembolsado. Negados não entram em "ainda a reembolsar".</p>`;
   return {
     title: 'Reembolsos',
     actions: `<button class="btn sm ${resumo ? 'primary' : ''}" data-act="rb-resumo" data-tip="${resumo ? 'Mostrando a versão resumida (sem as datas). Clique para ver todas as colunas' : 'Mostrar só nome, valor, pagamento, requerimento, reembolso, links e notas (sem as datas)'}">${icon('list')} Versão resumida</button><button class="btn sm" data-act="rb-reler" data-tip="Lê de novo o WhatsApp dos últimos 3 meses e salva no iCloud as notas e comprovantes que faltarem (JPG e PDF)">${icon('undo')} Reler notas (3 meses)</button><button class="btn sm primary" data-act="rb-new-month">${icon('plus')} Novo mês</button>`,
@@ -340,7 +347,7 @@ const RB_COLS = {
   req: { label: 'Requerimento', ico: 'spin', w: 170, cell: r => rbEspera(r, r.req_id, 'reimb_req') || `<span data-tip="${esc(rbName('reimb_req', r.req_id))}">${rbTagOf('reimb_req', r.req_id)}</span>`, edit: { type: 'combo', kind: 'reimb_req', get: r => r.req_id, set: (r, v) => rbConfirmaPedido(r, rbMudaReq(r, v)) } },
   req_on: { label: 'Req em', ico: 'cal', w: 110, cell: r => r.req_on ? rbDt(r.req_on) : '<span class="faint">—</span>', sort: r => r.req_on || '', edit: { type: 'date', get: r => r.req_on, set: (r, v) => db.update('tempo_reimb_rows', r.id, { req_on: v || null }) } },
   amount: { label: 'Valor', ico: 'money', money: true, w: 120, cell: r => r.amount ? fmtMoney(r.amount) : r.suggested_amount ? `<span class="faint" data-tip="Sugestão do mês anterior (não conta até você digitar)">${fmtMoney(r.suggested_amount)}</span>` : '<span class="faint">—</span>', val: r => r.amount || 0, edit: { type: 'money', get: r => r.amount, set: (r, v) => db.update('tempo_reimb_rows', r.id, { amount: v ?? null, suggested_amount: null }) } },
-  refund: { label: 'Reembolso', ico: 'spin', w: 150, cell: r => rbEspera(r, r.refund_id, 'reimb_refund') || rbTagOf('reimb_refund', r.refund_id), edit: { type: 'combo', kind: 'reimb_refund', get: r => r.refund_id, set: (r, v) => rbConfirmaPedido(r, rbMudaRefund(r, v)) } },
+  refund: { label: 'Reembolso', ico: 'spin', w: 170, cell: r => rbEspera(r, r.refund_id, 'reimb_refund') || rbTagOf('reimb_refund', r.refund_id), edit: { type: 'combo', kind: 'reimb_refund', get: r => r.refund_id, set: (r, v) => rbConfirmaPedido(r, rbMudaRefund(r, v)) } },
   refunded: { label: 'Reembolsado em', ico: 'cal', w: 130, cell: r => r.refunded_on ? rbDt(r.refunded_on) : (rbPrevisaoHTML(r) || '<span class="faint">—</span>'), sort: r => r.refunded_on || '', edit: { type: 'date', get: r => r.refunded_on, set: (r, v) => { const feito = rbStatusId('reimb_refund', 'Feito!'); db.update('tempo_reimb_rows', r.id, { refunded_on: v || null, ...(v && feito && rbRefundAberto(r.refund_id) ? { refund_id: feito } : {}) }); } } },
   files: { label: 'Arquivos', ico: 'doc', w: 240, cell: r => rbFilesCell(r) },
   note: { label: 'Anotação', ico: 'text', w: 240, cell: r => r.note ? `<span data-tip="${esc(notaParagrafos(r.note))}">${esc(r.note)}</span>` : '<span class="faint">—</span>', edit: { type: 'text', paragrafos: true, get: r => r.note, set: (r, v) => db.update('tempo_reimb_rows', r.id, { note: (v || '').trim() }) } },
@@ -356,7 +363,7 @@ const RB_COLS_RESUMO_CEL = {
   amount: { ...RB_COLS.amount, label: 'Valor', ico: null, w: 44, cell: r => r.amount ? `<span data-tip="${esc(fmtMoney(r.amount))}">${rbMoneyC(r.amount)}</span>` : r.suggested_amount ? `<span class="faint" data-tip="Sugestão de valor: ${esc(fmtMoney(r.suggested_amount))}">${rbMoneyC(r.suggested_amount)}</span>` : '<span class="faint">—</span>' },
   pay: { ...RB_COLS.pay, label: 'Pgto', ico: null, w: 54 },
   req: { ...RB_COLS.req, label: 'Req.', ico: null, w: 58 },
-  refund: { ...RB_COLS.refund, label: 'Reemb.', ico: null, w: 64, cell: r => RB_COLS.refund.cell(r).replace('Requisitar', '<span data-tip="Requisitar: falta você pedir ao plano">Requis.</span>') },
+  refund: { ...RB_COLS.refund, label: 'Reemb.', ico: null, w: 64, cell: r => RB_COLS.refund.cell(r).replace('Requisitar', '<span data-tip="Requisitar: falta você pedir ao plano">Requis.</span>').replace(RB_REFEITO, `<span data-tip="${RB_REFEITO}: o plano pagou uma parte e você já pediu o resto">Refeito</span>`) },
   more: { label: '', w: 30, cell: r => `<button class="icon-btn rb-more ${RB_OPEN.has(r.id) ? 'on' : ''}" data-act="rb-more" data-id="${r.id}" data-tip="${RB_OPEN.has(r.id) ? 'Recolher' : 'Ver tudo: datas, links e notas'}" aria-expanded="${RB_OPEN.has(r.id)}">${RB_OPEN.has(r.id) ? '−' : '+'}</button>` }
 };
 /* Linha de detalhes (celular): datas, links e anotação completos. */

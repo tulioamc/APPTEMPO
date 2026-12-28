@@ -132,7 +132,7 @@ function bankTiraLinks2(txnIds) {
   const l = db.setting('rbLinks2', []) || [], fica = l.filter(x => !txnIds.includes(x.txn_id));
   if (fica.length !== l.length) db.setSetting('rbLinks2', fica);
 }
-const rbEhParcial = (r) => rbName('reimb_refund', r.refund_id) === 'Parcial (Errado)';
+const rbEhParcial = (r) => ['Parcial (Errado)', 'a Pagar (refeito)'].includes(rbName('reimb_refund', r.refund_id));
 // Terapia como candidata: valor cheio e, na Parcial, também só o que falta para completar.
 function bankCandsDe(r) {
   const c = Math.round(Number(r.amount) * 100), par = rbEhParcial(r), rec = Number((db.setting('rbParcial', {}) || {})[r.id]);
@@ -226,7 +226,7 @@ async function bankAutoReimb() {
   return !!todo.length || marcou;
 }
 // Linha ligada a um reembolso recebido: Reembolso em aberto ("Requisitar" ou "a Pagar") vira "Feito!" e "Reembolsado em" ganha a data do extrato.
-// Só mexe em quem ainda está em aberto (Negado e Parcial ficam como estão).
+// Só mexe em quem ainda está em aberto (Negado, Parcial e "a Pagar (refeito)" ficam como estão: o vínculo que já existe é o da primeira parte).
 function bankMarcaReembolsadas() {
   const feito = rbStatusId('reimb_refund', 'Feito!'); if (!feito) return false;
   const txns = new Map((BANK.every || []).map(t => [t.id, t]));

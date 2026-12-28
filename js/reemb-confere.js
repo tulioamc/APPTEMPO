@@ -22,7 +22,7 @@ function rbFaltaParaPedir(r) {
 }
 /* Pedido anterior da mesma terapia (até 3 meses) que foi negado ou pago a menos. */
 function rbRecusaAnterior(r) {
-  const x = db.all('tempo_reimb_rows').filter(y => y.name === r.name && y.month < r.month && y.month >= rbAddMonth(r.month, -3) && ['Negado', 'Parcial (Errado)'].includes(rbName('reimb_refund', y.refund_id)))
+  const x = db.all('tempo_reimb_rows').filter(y => y.name === r.name && y.month < r.month && y.month >= rbAddMonth(r.month, -3) && ['Negado', 'Parcial (Errado)', RB_REFEITO].includes(rbName('reimb_refund', y.refund_id)))
     .sort((a, b) => b.month.localeCompare(a.month))[0];
   return x ? `o pedido de ${rbLabel(x.month)} foi ${rbName('reimb_refund', x.refund_id) === 'Negado' ? 'negado' : 'pago a menos'}: veja o motivo na anotação antes de pedir` : '';
 }
@@ -30,7 +30,7 @@ function rbRecusaAnterior(r) {
 function rbContradicoes(r) {
   const out = [], ref = rbName('reimb_refund', r.refund_id), pend = rbReqPendente(r.req_id);
   if (rbNA(r)) return out;
-  if (!rbPaga(r) && (!pend || ['Feito!', 'Negado', 'Parcial (Errado)'].includes(ref))) out.push(`está como "${!pend ? rbName('reimb_req', r.req_id) : ref}", mas o pagamento ainda está em aberto`);
+  if (!rbPaga(r) && (!pend || ['Feito!', 'Negado', 'Parcial (Errado)', RB_REFEITO].includes(ref))) out.push(`está como "${!pend ? rbName('reimb_req', r.req_id) : ref}", mas o pagamento ainda está em aberto`);
   if (r.paid_on && r.req_on && rbDia(r.req_on) < rbDia(r.paid_on)) out.push(`pedido em ${fmtDate(rbDia(r.req_on))}, antes do pagamento em ${fmtDate(rbDia(r.paid_on))}`);
   if (r.refunded_on && (r.req_on || r.paid_on) && rbDia(r.refunded_on) < rbDia(r.req_on || r.paid_on)) out.push(`reembolsado em ${fmtDate(rbDia(r.refunded_on))}, antes ${r.req_on ? 'do pedido' : 'do pagamento'}`);
   if (pend && !rbRefazer(r.req_id) && /\bSR \d{10}\b/.test(String(r.note || ''))) out.push('tem número de solicitação na anotação, mas o requerimento está a fazer');
@@ -42,9 +42,10 @@ function rbConferir(hoje = ymd(new Date())) {
   const todas = db.all('tempo_reimb_rows').filter(r => r.month).sort((a, b) => b.month.localeCompare(a.month) || (a.order ?? 0) - (b.order ?? 0));
   const onde = (r) => `${r.name || 'sem nome'} · ${rbLabel(r.month)}`;
   todas.forEach(r => rbContradicoes(r).forEach(txt => out.push({ tipo: 'erro', onde: onde(r), txt, ym: r.month })));
-  // mesmo número em duas linhas só é normal quando um pedido juntou meses e já foi todo pago
+  // mesmo número em duas linhas só é normal quando um pedido juntou meses e já foi todo pago, ou quando é um pedido só refeito para dois meses da mesma terapia
+  const pedidoJunto = (rs) => rs.every(r => r.name === rs[0].name && rbName('reimb_refund', r.refund_id) === RB_REFEITO && rbDia(r.req_on) === rbDia(rs[0].req_on));
   const porSR = new Map(); todas.forEach(r => rbSRs(r).forEach(sr => porSR.set(sr, [...(porSR.get(sr) || []), r])));
-  porSR.forEach((rs, sr) => { if (rs.length > 1 && rs.some(r => rbName('reimb_refund', r.refund_id) !== 'Feito!')) out.push({ tipo: 'erro', onde: rs.map(onde).join(' e '), txt: `o mesmo número de solicitação (${sr}) está nas duas: confira a data do pedido`, ym: rs[0].month }); });
+  porSR.forEach((rs, sr) => { if (rs.length > 1 && rs.some(r => rbName('reimb_refund', r.refund_id) !== 'Feito!') && !pedidoJunto(rs)) out.push({ tipo: 'erro', onde: rs.map(onde).join(' e '), txt: `o mesmo número de solicitação (${sr}) está nas duas: confira a data do pedido`, ym: rs[0].month }); });
   todas.filter(r => Number(r.amount) > 0 && rbPaga(r) && !rbNA(r) && rbReqPendente(r.req_id)).forEach(r => {
     const falta = rbFaltaParaPedir(r), antes = rbRecusaAnterior(r);
     const refazer = rbRefazer(r.req_id) ? 'o plano negou: refazer o pedido, vendo o motivo na anotação' : '';

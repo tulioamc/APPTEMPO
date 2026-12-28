@@ -93,7 +93,7 @@ function tempoLigar(p, ym, arquivo, dia) {
   const novaNota = [resto, rotulo].filter(Boolean).join(' · ');
   if (novaNota !== nota) upd.note = novaNota;
   if (/^Refazer/.test(atual)) { if (!nota.includes(sr)) { Object.assign(upd, rbMudaReq(linha, rbStatusId('reimb_req', 'Feito')), dia ? { req_on: dia } : {}); status = rbName('reimb_req', upd.req_id); } }   // protocolo novo = pedido refeito; o antigo, relido, não muda nada
-  else if (!/^Refeito/.test(atual)) { const id = rbStatusId('reimb_req', status); if (id) { upd.req_id = id; upd.refund_id = rbRefundPara(row.refund_id, id); } }
+  else if (!/^Refeito/.test(atual)) { const id = rbStatusId('reimb_req', status); if (id) { upd.req_id = id; upd.refund_id = rbMudaReq(row, id).refund_id; } }
   if (!row.req_on) upd.req_on = dia;
   if (!row.amount && p.valor) { upd.amount = p.valor; upd.suggested_amount = null; }
   if (Object.keys(upd).length) db.update('tempo_reimb_rows', row.id, upd, true);
