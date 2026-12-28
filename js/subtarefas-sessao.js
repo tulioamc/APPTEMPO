@@ -1,7 +1,7 @@
 /* Subtarefas dentro da sessão (25/11).
    Seção "Subtarefas" no formulário da sessão (antes das Notas). Subtarefa DIVIDE o tempo da sessão, não tira dele: a sessão continua
    inteira (programas, pausas, totais da tarefa) e cada trecho ganha uma marcação de subtarefa. Três jeitos de marcar:
-   1) bandeirinha "Terminei uma etapa" (qual terminei e qual é a próxima; a próxima fica como "etapa atual");
+   1) bandeirinha "Concluir etapa" (qual terminou e qual é a próxima; a próxima fica como "etapa atual");
    2) arrastar um trecho na barra "Por subtarefa" e escolher a subtarefa;
    3) escolher um programa e a subtarefa ("Photoshop › Preparar telas"), com ou sem trecho marcado.
    Marcar de novo por cima troca; "Sem subtarefa" tira a marcação. Cada ação devolve um "Desfazer" próprio.
@@ -62,7 +62,7 @@ function sbDivsEf(e, now = Date.now()) {
   return [...base, ...sbFalta(e, base, now)].sort((p, q) => p.a - q.a);
 }
 /* Etapa corrente (V2.06.190): o tempo trabalhado que nenhum programa nem marcação à mão cobre vai para a subtarefa "atual" daquele momento.
-   Só tem uma subtarefa → é ela, até você alternar. Alternar = clicar em "Tornar atual" numa subtarefa ou "Terminei uma etapa" (próxima).
+   Só tem uma subtarefa → é ela, até você alternar. Alternar = clicar em "Tornar atual" numa subtarefa ou "Concluir etapa" (próxima).
    Histórico das trocas por tarefa mãe em tempo_settings 'etapaHist' = { tarefaMãeId: [{ t (ms), sub }] }; o que veio antes da troca fica com a anterior. */
 const sbHist = (maeId) => ((db.setting('etapaHist', {}) || {})[maeId] || []).slice().sort((p, q) => p.t - q.t);
 function sbCorrenteEm(maeId, subs, t) {
@@ -347,10 +347,10 @@ function sbSecaoHTML(e) {
   const aberta = e.state !== 'done';
   const atualId = (db.setting('etapaAtual', {}) || {})[e.id];
   const atual = atualId ? subs.find(s => s.id === atualId) : null;
-  const btns = `${aberta ? `<button type="button" class="btn sm" data-x="sb-etapa" data-tip="Marca o fim de uma etapa: diz qual terminou e qual é a próxima. O tempo desde a última marca fica marcado como a etapa que terminou. Continua na sessão.">${icon('flag')} Terminei uma etapa</button>` : ''}<button type="button" class="btn sm" data-x="sb-nova" data-tip="Cria uma subtarefa nova de ${esc(mae.name)} sem mexer no tempo">${icon('plus')} Subtarefa</button>`;
+  const btns = `${aberta ? `<button type="button" class="btn sm" data-x="sb-etapa" data-tip="Marca o fim de uma etapa: diz qual terminou e qual é a próxima. O tempo desde a última marca fica marcado como a etapa que terminou. Continua na sessão.">${icon('flag')} Concluir etapa</button>` : ''}<button type="button" class="btn sm" data-x="sb-nova" data-tip="Cria uma subtarefa nova de ${esc(mae.name)} sem mexer no tempo">${icon('plus')} Subtarefa</button>`;
   const criar = S.criando ? `<div class="sb-criar"><input type="text" class="input sm" data-sb="nome" placeholder="Nome da subtarefa" autocomplete="off" aria-label="Nome da nova subtarefa"><button type="button" class="btn sm primary" data-x="sb-criar" data-tip="Criar a subtarefa (Enter)">Criar</button><button type="button" class="btn sm ghost" data-x="sb-nova" data-tip="Cancelar">Cancelar</button></div>` : '';
   const corId = sbCorrenteEm(mae.id, subs, Date.now()), cor = subs.find(x => x.id === corId);
-  const agora = cor && aberta && atual ? `<div class="sb-atual" data-tip="Etapa atual: o tempo que nenhum programa nem marcação cobre vai para ela, até você alternar (botão “Tornar atual” numa subtarefa) ou usar “Terminei uma etapa”."><span class="small muted">Etapa atual</span><b>${esc(cor.name)}</b>${atual && atual.id === cor.id ? `<span class="small muted">desde ${fmtTime(etapaInicio(e))}</span>` : ''}</div>` : '';
+  const agora = cor && aberta && atual ? `<div class="sb-atual" data-tip="Etapa atual: o tempo que nenhum programa nem marcação cobre vai para ela, até você alternar (botão “Tornar atual” numa subtarefa) ou usar “Concluir etapa”."><span class="small muted">Etapa atual</span><b>${esc(cor.name)}</b>${atual && atual.id === cor.id ? `<span class="small muted">desde ${fmtTime(etapaInicio(e))}</span>` : ''}</div>` : '';
   if (!J) return `<div class="act-sec sb-sec">${cab(btns)}${criar}${agora}<div class="small muted">A sessão ainda não tem tempo registrado.</div></div>`;
   if (fechado) { const marc = sbDivsEf(e).filter(d => subs.some(x => x.id === d.sub)); const t = sbLen(sbInter(sbWork(e), marc)); return `<div class="act-sec sb-sec is-fechado">${cab(btns)}<div class="small muted">${subs.length} ${subs.length === 1 ? 'subtarefa' : 'subtarefas'}${t ? ` · ${fmtDur(t)} marcados nesta sessão` : ''}</div></div>`; }
 

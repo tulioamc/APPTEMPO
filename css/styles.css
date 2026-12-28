@@ -6950,6 +6950,21 @@ html.v3 .tc-linha { display: contents; }
   html.v3 .timer-card .tc-linha { gap: 4px; }
   html.v3 .timer-card .timer-actions .tc-linha > .btn.tc-ic { min-width: 30px; height: 30px; min-height: 30px; padding: 0 5px; }
 } }
+/* V3.05.93 — 6 ícones numa linha só: ao passar o mouse, os vizinhos encolhem para o nome caber; no cartão estreito o nome vai na dica (--sem-nome, tipMostra) */
+@media (min-width: 861px) {
+  html.v3 .tc-linha.seis { align-items: center; min-height: 38px; transition: gap .28s cubic-bezier(.25, .8, .25, 1); }
+  html.v3 .timer-card .timer-actions .tc-linha.seis > .btn.tc-ic { transition: min-width .28s cubic-bezier(.25, .8, .25, 1), height .28s cubic-bezier(.25, .8, .25, 1), min-height .28s cubic-bezier(.25, .8, .25, 1), padding .28s cubic-bezier(.25, .8, .25, 1), background .12s, color .12s; }
+  html.v3 .timer-actions:not(:has(.foco-on)) .tc-linha.seis:has(> .tc-ic:is(:hover, :focus-visible)) { gap: 4px; }
+  html.v3 .timer-card .timer-actions:not(:has(.foco-on)) .tc-linha.seis:has(> .tc-ic:is(:hover, :focus-visible)) > .btn.tc-ic:not(:hover, :focus-visible) { min-width: 32px; height: 32px; min-height: 32px; padding: 0 6px; }
+  @container (max-width: 361px) {
+    html.v3 .timer-card .timer-actions .tc-linha.seis { gap: 8px; min-height: 0; }
+    html.v3 .timer-card .timer-actions .tc-linha.seis > .btn.tc-ic.tc-ic { --sem-nome: 1; min-width: 36px; height: 36px; min-height: 36px; padding: 0 8px; }
+    html.v3 .timer-card .timer-actions .tc-linha.seis > .tc-ic > .pl-fn { width: 0; opacity: 0; }
+    html.v3 .timer-card .timer-actions:has(.foco-on) .tc-linha.seis { gap: 4px; }
+    html.v3 .timer-card .timer-actions:has(.foco-on) .tc-linha.seis > .btn.tc-ic.tc-ic { min-width: 30px; height: 30px; min-height: 30px; padding: 0 5px; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { html.v3 .tc-linha.seis, html.v3 .timer-card .timer-actions .tc-linha.seis > .btn.tc-ic { transition: none; } }
 /* V3.05.66 — Botões em ícone no Financeiro, Projetos, Receita, Análises e Uso do app (perTx em ui.js); no celular seguem em texto */
 html.v3 .per-sep { flex: none; width: 1px; height: 18px; margin: 0 6px; background: var(--line-strong); }
 @media (max-width: 760px) {
@@ -7252,9 +7267,13 @@ html.v3 .pty-chev svg { transition: none; }
 .dn-seg[data-act] { cursor: pointer; }
 html.v3 .bank-repf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 html.v3 .bank-repf .btn svg { width: 14px; height: 14px; }
-html.v3 .sess-tp { flex: 1 1 auto; min-height: 150px; display: flex; flex-direction: column; box-sizing: border-box; padding: 6px 20px; background: var(--surface); border-radius: 20px; color: var(--fg); }
-html.v3 .sess-tp > div { flex: 1; min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-html.v3 .sess-tp > div + div { border-top: 1px solid var(--line); }
+/* V3.05.93 (Tulio 28/12): quem define a altura é o Relatório ao lado; aqui aparecem só as linhas inteiras que couberem, na ordem (a que não cabe
+   quebra para a coluna seguinte, escondida). Bruto aparece sempre. No celular, as cinco. */
+html.v3 .sess-tp { flex: 1 1 0; min-height: 58px; display: flex; box-sizing: border-box; padding: 6px 20px; background: var(--surface); border-radius: 20px; color: var(--fg); }
+html.v3 .sess-l { flex: 1; min-width: 0; display: flex; flex-flow: column wrap; align-content: flex-start; overflow: hidden; }
+html.v3 .sess-l > div { flex: 1 0 46px; width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+html.v3 .sess-l > div + div { border-top: 1px solid var(--line); }
+@media (max-width: 860px) { html.v3 .sess-tp { flex: none; } html.v3 .sess-l { flex-wrap: nowrap; } }
 html.v3 .sess-tp span { font-size: 16px; font-weight: 500; }
 html.v3 .sess-tp b { font-size: 30px; line-height: 1; font-weight: 600; letter-spacing: -.02em; }
 @media (min-width: 861px) {   /* "Fixa" começa na mesma linha vertical do "+ Ajuste" e da seta dupla */

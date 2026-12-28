@@ -155,7 +155,7 @@ ACTIONS['sp-ignora'] = (el) => {
   db.setSetting('subProgIgn', m); db.emit(); toast('Não vou sugerir de novo essas sessões');
 };
 
-/* ===== Etapas (25/11): "Terminei uma etapa" na sessão atual =====
+/* ===== Etapas (25/11): "Concluir etapa" na sessão atual =====
    Enquanto trabalha numa tarefa, você marca o fim de uma etapa e dá um nome (ou escolhe uma subtarefa que já existe).
    O tempo desde a última marca (ou desde o começo da sessão) vira uma sessão daquela subtarefa, sem sair do projeto
    nem da tarefa: o cronômetro segue na tarefa. No fim dá para ver quanto durou cada etapa e de que hora a que hora.
@@ -202,12 +202,13 @@ function etapasHTML(a) {
   const xs = etapasAgrupa(etapasDeHoje(mae));
   const desde = etapaInicio(a);
   const atual = typeof sbEtapaAtual === 'function' ? sbEtapaAtual(a.id) : null;
+  if (!xs.length && !atual) return '';   // V3.05.93 (Tulio 28/12): sem etapa marcada, a caixa não aparece
   const dica = (g) => g.itens.length > 1 ? ` data-tip="${esc(g.itens.length + ' trechos: ' + g.itens.map(i => `${fmtTime(i.a)}–${i.b ? fmtTime(i.b) : '…'} (${fmtDur(i.ms)})`).join(' · '))}"` : '';
   const lista = xs.length ? `<div class="et-lista">${xs.map(x => `<div class="et-l"${dica(x)}><span class="et-n">${esc(x.sub?.name || 'Etapa')}${x.itens.length > 1 ? ` <span class="faint">· ${x.itens.length} trechos</span>` : ''}</span><span class="mono small muted">${fmtTime(x.a)}–${x.b ? fmtTime(x.b) : '…'}</span><b class="mono small">${fmtDur(x.ms)}</b></div>`).join('')}</div>` : '';
   const topo = atual ? `<span class="small" data-tip="A etapa que você disse que vem depois da última. O tempo dela é contado a partir daqui, quando você marcar o fim dela ou encerrar a sessão">Agora: <b>${esc(atual.name)}</b> · desde ${fmtTime(desde)}</span>` : `<span class="small muted" data-tip="A etapa atual conta a partir daqui">etapa atual desde ${fmtTime(desde)}</span>`;
-  return `<div class="et-box"><div class="et-h"><span class="lbl">Etapas de ${esc(mae.name)}</span>${topo}</div>${lista || '<div class="small muted">Nenhuma etapa marcada hoje. Ao terminar uma parte do trabalho, aperte "Terminei uma etapa".</div>'}</div>`;
+  return `<div class="et-box"><div class="et-h"><span class="lbl">Etapas de ${esc(mae.name)}</span>${topo}</div>${lista}</div>`;
 }
-/* "Terminei uma etapa": diz qual etapa terminou (nova ou já existente), qual é a próxima e, se quiser, a hora em que terminou.
+/* "Concluir etapa": diz qual etapa terminou (nova ou já existente), qual é a próxima e, se quiser, a hora em que terminou.
    O tempo desde a última marca até o fim fica marcado como a etapa que terminou (continua na sessão); o cronômetro segue. A próxima fica como "etapa atual". */
 ACTIONS['etapa-fim'] = (el) => {
   const a = (el && el.dataset && el.dataset.id && db.get('tempo_time_entries', el.dataset.id)) || activeEntry(); if (!a) return;
@@ -217,12 +218,12 @@ ACTIONS['etapa-fim'] = (el) => {
   const subs = subtasksOf(mae.id);
   const atual = typeof sbEtapaAtual === 'function' ? sbEtapaAtual(a.id) : null;
   const chips = (alvo, sem) => subs.filter(s => s.id !== sem).slice(0, 8).map(s => `<button type="button" class="sp-chip et-fill" data-et-fill="${alvo}" data-n="${esc(s.name)}" data-tip="Usar ${esc(s.name)}">${esc(s.name)}</button>`).join('');
-  const ly = openLayer({ html: `<div class="dh"><h2>Terminei uma etapa</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
+  const ly = openLayer({ html: `<div class="dh"><h2>Concluir etapa</h2><span class="grow"></span><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db stack" style="gap:12px"><div class="small muted">${esc(mae.name)} · etapa atual desde ${fmtTime(ini)} (${fmtDur(Date.now() - new Date(ini).getTime())}). Esse tempo fica marcado como a etapa que você terminou (continua na sessão); o cronômetro segue.</div>
-      <div class="field"><label for="et-nome">Qual etapa terminei?</label><input id="et-nome" class="input" list="et-subs" placeholder="Ex.: Animar Cena 01" value="${esc(atual?.name || '')}" autofocus autocomplete="off"><datalist id="et-subs">${subs.map(s => `<option value="${esc(s.name)}">`).join('')}</datalist>${subs.length ? `<div class="sp-chips" style="margin-top:6px">${chips('#et-nome')}</div>` : ''}</div>
+      <div class="field"><label for="et-nome">Qual etapa você concluiu?</label><input id="et-nome" class="input" list="et-subs" placeholder="Ex.: Animar Cena 01" value="${esc(atual?.name || '')}" autofocus autocomplete="off"><datalist id="et-subs">${subs.map(s => `<option value="${esc(s.name)}">`).join('')}</datalist>${subs.length ? `<div class="sp-chips" style="margin-top:6px">${chips('#et-nome')}</div>` : ''}</div>
       <div class="field"><label for="et-prox">E qual é a próxima? <span class="faint">(opcional)</span></label><input id="et-prox" class="input" list="et-subs" placeholder="Ex.: Animar Cena 02" autocomplete="off">${subs.length ? `<div class="sp-chips" style="margin-top:6px">${chips('#et-prox', atual?.id)}</div>` : ''}</div>
-      <div class="field"><label for="et-fim">Terminei às <span class="faint">(vazio = agora)</span></label><input id="et-fim" class="input sm hora" maxlength="5" placeholder="00:00" inputmode="numeric" autocomplete="off"></div></div>
-    <div class="df"><button class="btn primary" data-et-ok data-tip="Registrar a etapa (Enter)">Registrar etapa</button></div>` });
+      <div class="field"><label for="et-fim">Concluída às <span class="faint">(vazio = agora)</span></label><input id="et-fim" class="input sm hora" maxlength="5" placeholder="00:00" inputmode="numeric" autocomplete="off"></div></div>
+    <div class="df"><button class="btn primary" data-et-ok data-tip="Concluir a etapa (Enter)">Concluir etapa</button></div>` });
   const ok = () => {
     const nome = (ly.box.querySelector('#et-nome')?.value || '').trim(); if (!nome) { toast('Dê um nome para a etapa'); return; }
     const prox = (ly.box.querySelector('#et-prox')?.value || '').trim();

@@ -89,7 +89,7 @@ VIEWS.timesheet = () => {
         ${a.state === 'running' ? `<button class="btn tc-g" data-act="ts-pause" data-tip="Pausa o cronômetro">${icon('pause')} Pausar</button>` : `<button class="btn primary tc-g" data-act="ts-resume" data-tip="Retoma o cronômetro">${icon('play')} Retomar</button>`}
         <button class="btn danger tc-g" data-act="ts-stop" data-tip="Encerra a sessão">${icon('stop')} Encerrar</button>
         ${tcLinhas([
-          typeof etapaMae === 'function' && etapaMae(a) ? tcBtn('Terminei uma etapa', 'flag', 130, `data-act="etapa-fim" data-id="${a.id}"`, 'Marca o fim de uma etapa: diz qual terminou e qual é a próxima. O tempo desde a última marca fica marcado nessa subtarefa (continua na sessão); o cronômetro segue') : '',
+          typeof etapaMae === 'function' && etapaMae(a) ? tcBtn('Concluir etapa', 'flag', 98, `data-act="etapa-fim" data-id="${a.id}"`, `Divide a tarefa sem parar o cronômetro\nTerminou uma parte? Dê um nome a ela. O tempo fica guardado e a próxima começa a contar.\nEtapa atual desde ${fmtTime(etapaInicio(a))}`) : '',
           tcBtn('Trocar de projeto', 'trocar', 114, 'data-act="ts-switch"', 'Encerra e começa em outro projeto'),
           tcBtn('Ajustar tempo', 'scissors', 94, `data-act="corte-sessao" data-id="${a.id}"`, 'Cortar, mover e trocar a tarefa dos trechos da sessão'),
           tcBtn('Início pelo log', 'logRelogio', 94, `data-act="ts-log-start" data-id="${a.id}"`, 'Puxa o início da sessão para trás, usando a atividade do log'),
@@ -1154,7 +1154,9 @@ function tipMostra() {
   if (!stripTip) { stripTip = document.createElement('div'); stripTip.className = 'strip-tip'; stripTip.setAttribute('role', 'tooltip'); document.body.appendChild(stripTip); }
   if (tipAlvo.dataset.tipg && typeof tipGrafHTML === 'function') { stripTip.innerHTML = tipGrafHTML(tipAlvo.dataset.tipg); stripTip.classList.add('tip-graf'); stripTip.style.display = 'block'; tipPos(); return; }
   stripTip.classList.remove('tip-graf');
-  const [tit, ...linhas] = tipAlvo.dataset.tip.split('\n');
+  let dica = tipAlvo.dataset.tip;
+  if (tipAlvo.matches('.tc-linha > .tc-ic') && getComputedStyle(tipAlvo).getPropertyValue('--sem-nome').trim() === '1') { const n = tipAlvo.getAttribute('aria-label'); if (!dica.startsWith(n + '\n')) dica = n + '\n' + dica; }   // sem espaço para o nome abrir: ele vai na dica
+  const [tit, ...linhas] = dica.split('\n');
   const tempo = (l) => { const m = l.match(/^(.*): (\S[^:]*)$/); return m ? `${esc(m[1])}: <b>${esc(m[2])}</b>` : esc(l); };
   stripTip.innerHTML = linhas.length ? `<div class="tip-h">${esc(tit)}</div>${linhas.map(l => `<div>${tempo(l)}</div>`).join('')}` : `<div class="tip-u">${esc(tit)}</div>`;
   stripTip.style.display = 'block'; tipPos();
@@ -1250,5 +1252,5 @@ function sessionSumHTML(a) {
   const ids = [a.project_id, ...(a.segments || []).map(x => x.movedTo)].filter(Boolean);
   const nomes = [...new Set(ids)].map(id => db.get('tempo_projects', id)).filter(Boolean).map(p => p.name);
   return `<div class="small muted">Projetos: ${nomes.map(esc).join(', ') || '—'}</div>
-    <div class="sess-tp" data-sess="${a.id}">${sessTempos(a).map(([l, ms, d]) => `<div data-tip="${esc(d)}"><span>${l}</span><b class="mono">${fmtDur(ms)}</b></div>`).join('')}</div>`;
+    <div class="sess-tp" data-sess="${a.id}"><div class="sess-l">${sessTempos(a).map(([l, ms, d]) => `<div data-tip="${esc(d)}"><span>${l}</span><b class="mono">${fmtDur(ms)}</b></div>`).join('')}</div></div>`;
 }
