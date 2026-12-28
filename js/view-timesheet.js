@@ -1232,16 +1232,20 @@ function groupedRowsHTML(entries, opts = {}) {
   }).join('');
 }
 
-/* Resumo discreto da sessão: projetos que participaram, pausa, bruto e líquido. */
+/* Resumo da sessão: projetos em texto pequeno e, no espaço de baixo do cartão roxo, Pausa, Bruto e Líquido grandes
+   numa caixa branca (V3.05.82, Tulio). Os números andam com o cronômetro (relógio em app.js), sem redesenhar a tela. */
+function sessTempos(a) {
+  const gaps = pauseGapsOf([a]), pausa = gaps.reduce((t, g) => t + (new Date(g.e) - new Date(g.s)), 0), bruto = unionBrutoMs([a]), liq = entryMs(a);
+  return [['Pausa', pausa, `${gaps.length} pausa(s) na sessão. Pausa nunca é trabalho.`], ['Bruto', bruto, 'Do início da sessão até agora, com as pausas.'],
+    ['Líquido', liq, `${bruto ? Math.round(liq / bruto * 100) : 0}% do bruto. Só o tempo trabalhado.`]];
+}
+function sessTemposTick(el) {
+  const a = db.get('tempo_time_entries', el.dataset.sess); if (!a) return;
+  const v = sessTempos(a); el.querySelectorAll('b').forEach((b, i) => { const t = fmtDur(v[i][1]); if (b.textContent !== t) b.textContent = t; });
+}
 function sessionSumHTML(a) {
   const ids = [a.project_id, ...(a.segments || []).map(x => x.movedTo)].filter(Boolean);
   const nomes = [...new Set(ids)].map(id => db.get('tempo_projects', id)).filter(Boolean).map(p => p.name);
-  const pausa = pauseGapsOf([a]).reduce((t, g) => t + (new Date(g.e) - new Date(g.s)), 0);
-  const bruto = unionBrutoMs([a]);
-  const liq = entryMs(a);
-  return `<div class="small muted" style="display:flex;gap:6px 12px;flex-wrap:wrap">
-    <span>Projetos: ${nomes.map(esc).join(', ') || '—'}</span>
-    <span class="mono" data-tip="${esc(`Pausas da sessão: ${fmtDur(pausa)}\n${pauseGapsOf([a]).length} pausa(s). Pausa nunca é trabalho.`)}">pausa ${fmtDur(pausa)}</span>
-    <span class="mono" data-tip="${esc(`Bruto: ${fmtDur(bruto)}\nDo início da sessão até agora, com as pausas.`)}">bruto ${fmtDur(bruto)}</span>
-    <span class="mono" data-tip="${esc(`Líquido: ${fmtDur(liq)} · ${bruto ? Math.round(liq / bruto * 100) : 0}% do bruto\nSó o tempo trabalhado.`)}">líquido ${fmtDur(liq)}</span></div>`;
+  return `<div class="small muted">Projetos: ${nomes.map(esc).join(', ') || '—'}</div>
+    <div class="sess-tp" data-sess="${a.id}">${sessTempos(a).map(([l, ms, d]) => `<div data-tip="${esc(d)}"><span>${l}</span><b class="mono">${fmtDur(ms)}</b></div>`).join('')}</div>`;
 }

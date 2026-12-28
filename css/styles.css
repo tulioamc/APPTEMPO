@@ -7252,3 +7252,8 @@ html.v3 .pty-chev svg { transition: none; }
 .dn-seg[data-act] { cursor: pointer; }
 html.v3 .bank-repf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 html.v3 .bank-repf .btn svg { width: 14px; height: 14px; }
+html.v3 .sess-tp { flex: 1 1 auto; min-height: 150px; display: flex; flex-direction: column; box-sizing: border-box; padding: 6px 20px; background: var(--surface); border-radius: 20px; color: var(--fg); }
+html.v3 .sess-tp > div { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+html.v3 .sess-tp > div + div { border-top: 1px solid var(--line); }
+html.v3 .sess-tp span { font-size: 16px; font-weight: 500; }
+html.v3 .sess-tp b { font-size: 30px; line-height: 1; font-weight: 600; letter-spacing: -.02em; }
