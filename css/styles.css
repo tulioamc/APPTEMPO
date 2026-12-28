@@ -7058,13 +7058,6 @@ html.v3 .aj-mot > .small.muted { font-size: 12px !important; }
 .rep-leg > span { white-space: nowrap; }
 
 /* V3.05.72 (Tulio, fila de 28/12) */
-/* gaveta do projeto: na faixa do deadline, o botão que fecha as tarefas vai para a coluna do status (vazia no deadline);
-   com três botões juntos à direita, eles cobriam a hora do prazo */
-@media (min-width:861px) {
-  html.v3 .project-drawer:not(.pd-embed) .tk-entrega:has(.tk-ent-dobra) .tk-ent-bt { left:calc(100% - 114px); }
-  html.v3 .project-drawer:not(.pd-embed) .tk-entrega .tk-ent-bt .tk-ent-dobra { position:absolute; top:0; left:-698px; }
-  html.v3 .project-drawer:not(.pd-embed) .tk-entrega:has(.tk-ent-dobra) .tk-ent-nome { width:calc(100% - 910px) !important; }
-}
 /* Projetos ativos: status, prazo e cliente sempre numa linha; o que não couber termina em "…" (nome inteiro na dica) */
 html.v3 .pjc-l2 { flex-wrap:nowrap; }
 html.v3 .pjc-l2 > .pjc-meta { flex:none; }
@@ -7107,3 +7100,70 @@ html.v3 .rec-li > .rec-pz.late { color:var(--danger); font-weight:600; }
 html.v3 .rec-li > .rec-pz.perto { color:#E8893A; font-weight:600; }
 html.v3 .rec-li > svg { flex:none; width:14px; height:14px; }
 @media (max-width:860px) { html.v3 .rec-cx { flex:none; height:232px; } }
+
+/* V3.05.75 (Tulio, Figma 28/12) — deadline: botão de fechar as tarefas e bolinhas verde/branca/vermelha a partir da coluna do
+   "+ Ajuste"; criar tarefa e deadline com tempo previsto, data e hora na própria linha. */
+html.v3 .project-drawer .tk-entrega .tk-ent-cs { display:flex; align-items:center; gap:11px; }
+html.v3 .project-drawer .tk-entrega .tk-ent-cs .tk-ent-qt { display:inline-flex; font-weight:500; font-size:22px; }
+html.v3 .project-drawer .tk-entrega .tk-ent-cs .tk-ent-qt.ok { background:var(--ok); color:var(--ok-on); }
+html.v3 .project-drawer .tk-entrega .tk-ent-cs .tk-ent-qt.ab { background:#fff; color:#121212; }
+html.v3 .project-drawer .tk-entrega .tk-ent-cs .tk-ent-qt.at { background:var(--danger); color:#fff; }
+html.v3 .project-drawer .pd-task-actions [data-x="tk-reuniao"] { background:#fff !important; color:#000 !important; border:0 !important; border-radius:999px !important; }
+html.v3 .project-drawer .pd-task-actions [data-x="tk-reuniao"]:hover { background:#242933 !important; color:#fff !important; }
+@media (min-width:861px) {
+  html.v3 .project-drawer .tk-entrega .tk-ent-cs .btn { width:38px; height:38px; min-width:38px; min-height:38px; padding:0; border:0; border-radius:50%; background:#efefec; color:#000; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-cs .btn svg { width:38px; height:38px; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-cs .btn:hover { background:#000; color:#fff; box-shadow:0 0 0 2px #fff inset; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-bt, html.v3 .project-drawer .tk-entrega:has(.tk-ent-dobra) .tk-ent-bt { left:calc(100% - 114px); }
+  html.v3 .project-drawer .pd-task-actions [data-x="tk-reuniao"] { height:50px !important; min-height:50px !important; padding:0 28px !important; gap:12px; font:500 20px/1 Sora, var(--font-ui), sans-serif !important; }
+  html.v3 .project-drawer .pd-task-actions [data-x="tk-reuniao"] svg { width:24px; height:24px; }
+  /* gaveta: colunas do Figma (status começa a 910 da borda direita; tempo a 598) */
+  html.v3 .project-drawer:not(.pd-embed) .tk-l { grid-template-columns:minmax(0,1fr) 207px 296px 188px 88px !important; }
+  html.v3 .project-drawer:not(.pd-embed) .tk-nome-l .tk-aj-linha { width:94px; height:36px; padding:0; margin-right:11px; }
+  html.v3 .project-drawer:not(.pd-embed) .tk-entrega .tk-ent-cs { position:absolute; left:calc(100% - 910px); top:36px; }
+  html.v3 .project-drawer:not(.pd-embed) .tk-entrega .tk-ent-nome { width:calc(100% - 1010px) !important; }
+  /* página Tarefas: as bolinhas ficam antes dos botões, à direita, como no Figma de 22/12 */
+  html.v3 .project-drawer.pd-embed .tk-entrega .tk-ent-cs { grid-column:5 / 7; justify-self:end; margin-right:98px; gap:8px; }
+  html.v3 .project-drawer.pd-embed .tk-entrega .tk-ent-cs .tk-ent-dobra { order:9; }
+  /* novos campos */
+  html.v3 .project-drawer .tk-novas { --nc1:910px; --nc2:598px; }
+  html.v3 .project-drawer.pd-embed .tk-novas { --nc1:1055px; --nc2:606px; }
+  html.v3 .project-drawer .tk-nova > .tk-in[name="name"] { flex:none; width:calc(100% - var(--nc1) - 72px); padding:0 !important; border-color:transparent !important; }
+  /* gaveta estreita: o "(Enter para adicionar)" some quando não cabe antes da coluna */
+  html.v3 .project-drawer:not(.pd-embed) .tk-nova-ph { width:calc(100% - var(--nc1) - 95px); flex-wrap:wrap; align-content:flex-start; overflow:hidden; line-height:84px; }
+  html.v3 .project-drawer:not(.pd-embed) .tk-nova-ph span { flex:none; min-width:234px; }
+  html.v3 .project-drawer:not(.pd-embed) .tk-nova-ph span + span { position:static; }
+  html.v3 .project-drawer .tk-nova .tk-nova-c { position:absolute; top:0; height:100%; display:flex; align-items:center; width:260px; min-width:0; max-width:none; }
+  html.v3 .project-drawer .tk-nova .tk-nova-c.c1 { left:calc(100% - var(--nc1)); }
+  html.v3 .project-drawer .tk-nova .tk-nova-c.c2 { left:calc(100% - var(--nc2)); }
+}
+html.v3 .project-drawer .tk-nova .tk-nova-c > .tk-in:not(.dcurta-n) { width:100% !important; min-width:0 !important; max-width:none !important; height:100%; margin:0 !important; padding:0 !important; border:0 !important; border-radius:0; background:transparent !important; box-shadow:none !important; outline:0; color:#000 !important; text-align:left; font-weight:400; font-variant-numeric:tabular-nums; }
+html.v3 .project-drawer .tk-nova .tk-nova-c > .tk-in::placeholder { color:rgba(102,102,102,.47); opacity:1; }
+html.v3 .project-drawer .tk-nova .tk-nova-c > .tk-in:focus::placeholder { color:#7824ff; }
+@media (max-width:860px) {
+  html.v3 .project-drawer .tk-novas .tk-nova { display:grid; grid-template-columns:28px minmax(0,1fr) minmax(0,1fr); gap:0 12px; padding:8px 16px; height:auto; }
+  html.v3 .project-drawer .tk-novas .tk-nova > .tk-in { grid-column:2 / 4; height:36px; width:100%; }
+  html.v3 .project-drawer .tk-novas .tk-nova .tk-nova-ph { bottom:auto; top:8px; height:36px; }
+  html.v3 .project-drawer .tk-nova .tk-nova-c { height:32px; width:auto; min-width:0; max-width:none; }
+  html.v3 .project-drawer .tk-nova .tk-nova-c.c1 { grid-column:2; } html.v3 .project-drawer .tk-nova .tk-nova-c.c2 { grid-column:3; }
+  html.v3 .project-drawer .tk-entrega { grid-template-areas:"nome bt" "i2 bt" "i1 i1" "cs cs"; }
+  html.v3 .project-drawer .tk-entrega.fechada { grid-template-areas:"chk nome bt" "chk i2 bt" "i1 i1 i1" "cs cs cs"; }
+  html.v3 .project-drawer .tk-entrega > .tk-ent-cs { grid-area:cs; gap:6px; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-cs .tk-ent-qt { width:28px; height:28px; font-size:14px; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-cs .btn.icon { width:32px !important; height:32px !important; min-width:32px !important; min-height:32px !important; padding:0 !important; border:0 !important; border-radius:50% !important; background:#fff !important; color:#121212 !important; }
+  html.v3 .project-drawer .tk-entrega .tk-ent-cs .btn.icon svg { width:20px !important; height:20px !important; }
+}
+/* calendário pequeno do campo Data */
+html.v3 .mcal { position:fixed; width:292px; max-width:none; box-sizing:border-box; padding:14px; border-radius:20px; border-color:transparent; background:var(--surface); color:var(--fg); box-shadow:0 24px 48px -20px rgba(15,15,16,.38), 0 2px 8px rgba(15,15,16,.08); }
+.mcal-h { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.mcal-h b { font-weight:600; }
+.mcal-g { display:grid; grid-template-columns:repeat(7, 36px); justify-content:space-between; justify-items:center; row-gap:2px; }
+.mcal-g > span { height:24px; line-height:24px; font-size:11px; color:var(--fg-3); }
+.mcal-d { width:34px; height:34px; aspect-ratio:1; padding:0; border:0; border-radius:50%; background:transparent; color:var(--fg); font:500 13px/1 var(--font-ui); font-variant-numeric:tabular-nums; cursor:pointer; }
+.mcal-d.fora { color:var(--fg-3); }
+.mcal-d.hoje { box-shadow:inset 0 0 0 2px var(--fg); }
+.mcal-d:hover { background:var(--surface-3); }
+.mcal-d.on { background:var(--fg); color:var(--surface); }
+.mcal-f { display:flex; align-items:center; gap:8px; margin-top:12px; }
+.mcal-x { display:inline-flex; align-items:center; gap:6px; margin-left:auto; font-size:13px; white-space:nowrap; }
+html.v3 .mcal-x .input { width:52px; min-width:0; height:30px; padding:0 8px; text-align:center; }
