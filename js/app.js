@@ -132,15 +132,17 @@ const navAberto = () => db.setting('navAberto', null) ?? (navGrupoDe(S.route) ||
 const navPendDe = (g) => NAV.filter(n => n.pend && navGrupoDe(n.id) === g).reduce((t, n) => t + pendingOf(n.id).length, 0);
 function sidebarNavHTML() {
   const aberto = navAberto(), daTela = navGrupoDe(S.route);
-  let cur = null; const out = [];
-  NAV.forEach(n => {
-    if (n.group) { cur = n.group; const f = aberto !== cur, pend = f ? navPendDe(cur) : 0; out.push(`<button class="nav-group nav-fold${f && daTela === cur ? ' da-tela' : ''}" data-act="nav-fold" data-g="${n.group}" aria-expanded="${!f}"><span>${n.group}</span>${pend ? `<span class="count" data-tip="${pend} ${pend === 1 ? 'pendência' : 'pendências'} neste grupo">${pend}</span>` : ''}${icon(f ? 'chevR' : 'chevD')}</button>`); return; }
-    if (cur && aberto !== cur) return;
-    out.push(`<button class="nav-btn ${navOn(n.id) ? 'active' : ''}" data-act="go" data-route="${n.id}" ${n.tip ? `data-tip="${esc(n.tip)}"` : ''} ${navOn(n.id) ? 'aria-current="page"' : ''}>${icon(n.icon)}<span>${n.label}</span>${n.pend && pendingOf(n.id).length ? `<span class="count pend-count" data-act="pend" data-id="${n.id}" role="button" tabindex="0" data-tip="Ver o que está pendente">${pendingOf(n.id).length}</span>` : ''}</button>`);
+  const item = (n) => `<button class="nav-btn ${navOn(n.id) ? 'active' : ''}" data-act="go" data-route="${n.id}" ${n.tip ? `data-tip="${esc(n.tip)}"` : ''} ${navOn(n.id) ? 'aria-current="page"' : ''}>${icon(n.icon)}<span>${n.label}</span>${n.pend && pendingOf(n.id).length ? `<span class="count pend-count" data-act="pend" data-id="${n.id}" role="button" tabindex="0" data-tip="Ver o que está pendente">${pendingOf(n.id).length}</span>` : ''}</button>`;
+  const out = NAV.filter(n => n.id && !navGrupoDe(n.id)).map(n => item(n));
+  /* V3.05.78: os itens dos grupos fechados ficam na página, com altura zero e fora do teclado; o CSS anima a altura e o chevron ao trocar */
+  NAV.filter(n => n.group).forEach((n, i) => {
+    const g = n.group, f = aberto !== g, pend = f ? navPendDe(g) : 0;
+    out.push(`<button class="nav-group nav-fold${f && daTela === g ? ' da-tela' : ''}" data-act="nav-fold" data-g="${g}" aria-expanded="${!f}" aria-controls="nav-sub-${i}"><span>${g}</span>${pend ? `<span class="count" data-tip="${pend} ${pend === 1 ? 'pendência' : 'pendências'} neste grupo">${pend}</span>` : ''}${icon('chevR')}</button>
+      <div class="nav-sub${f ? '' : ' aberto'}" id="nav-sub-${i}"><div>${NAV.filter(x => x.id && navGrupoDe(x.id) === g).map(n => item(n)).join('')}</div></div>`);
   });
   return out.join('');
 }
-ACTIONS['nav-fold'] = (el) => { const g = el.dataset.g; db.setSetting('navAberto', navAberto() === g ? '' : g); render(); };
+ACTIONS['nav-fold'] = (el) => { const g = el.dataset.g; db.setSetting('navAberto', navAberto() === g ? '' : g); render({ soSeMudou: true }); };   // só o menu muda: a tela ao lado não é repintada no meio da animação
 
 function sidebarHTML() {
   const a = activeEntry();

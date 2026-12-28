@@ -9,17 +9,20 @@ const setup = () => {
 };
 const abertos = (h) => [...h.matchAll(/data-g="([^"]+)" aria-expanded="true"/g)].map(x => x[1]);
 
+/* telas que aparecem no menu: as fixas e as do grupo aberto (as dos fechados ficam na página com altura zero) */
+const visiveis = (h) => { const r = (x) => [...x.matchAll(/data-route="([^"]+)"/g)].map(y => y[1]); const [fixos, ...subs] = h.split('<div class="nav-sub'); return [...r(fixos), ...subs.filter(x => x.startsWith(' aberto"')).flatMap(r)]; };
+
 test('os quatro primeiros são fixos e só um grupo fica aberto', () => {
   const m = setup(); m.S.route = 'projects';
   let h = m.sidebarNavHTML();
   assert.deepEqual(abertos(h), ['Trabalho']);
-  ['timesheet', 'todo', 'plano', 'intel', 'projects'].forEach(r => assert.ok(h.includes(`data-route="${r}"`), r));
-  assert.ok(!h.includes('data-route="expenses"'));
+  ['timesheet', 'todo', 'plano', 'intel', 'projects'].forEach(r => assert.ok(visiveis(h).includes(r), r));
+  assert.ok(!visiveis(h).includes('expenses'));
   m.db.setSetting('navAberto', 'PF'); h = m.sidebarNavHTML();
-  assert.deepEqual(abertos(h), ['PF']); assert.ok(h.includes('data-route="expenses"') && !h.includes('data-route="projects"'));
+  assert.deepEqual(abertos(h), ['PF']); assert.ok(visiveis(h).includes('expenses') && !visiveis(h).includes('projects'));
   assert.match(h, /da-tela" data-act="nav-fold" data-g="Trabalho"/);
   m.db.setSetting('navAberto', ''); h = m.sidebarNavHTML();
-  assert.deepEqual(abertos(h), []); assert.ok(h.includes('data-route="timesheet"'));
+  assert.deepEqual(abertos(h), []); assert.deepEqual(visiveis(h), ['timesheet', 'todo', 'plano', 'intel']);
 });
 test('duração sempre em 00:00', () => {
   const m = setup();
