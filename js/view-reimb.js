@@ -156,6 +156,12 @@ function rbEsperaTxt(rs) {
   const tip = 'Esperando o reembolso do plano\n' + ds.slice(0, 12).map(x => `${x.r.name || 'sem nome'} (${x.r.month}): há ${x.d} dias`).join('\n') + (ds.length > 12 ? `\n+ ${ds.length - 12}` : '');
   return ` · <span class="rb-espera" data-tip="${esc(tip)}">o mais antigo espera há ${ds[0].d} dias</span>`;
 }
+/* Mês que ainda não começou nasce fechado e abre sozinho quando chega. O que você abrir ou fechar vale até recarregar; com filtro, tudo aberto. */
+const RB_MES_ABERTO = {};
+const rbMesAberto = (ym, filtro) => (filtro !== 'all' || (RB_MES_ABERTO[ym] ?? (ym <= ymd(new Date()).slice(0, 7) || S.rbMonth === ym)));
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('toggle', (e) => {
+  const d = e.target; if (d.matches?.('details.rb-month[data-ym]') && (S.rbFilter || 'all') === 'all') RB_MES_ABERTO[d.dataset.ym] = d.open;
+}, true);
 VIEWS.reimb = () => {
   if (typeof exReembSync === 'function') exReembSync();
   const all = db.all('tempo_reimb_rows');
@@ -230,7 +236,7 @@ VIEWS.reimb = () => {
     if (f !== 'all' && !rows.length) return '';
     const total = rbSum(all_rows), p = rbSum(all_rows.filter(r => payOf(r) === 'Pago')), rf = rbSum(all_rows.filter(r => refOf(r) === 'Feito!'));
     const pend = rbSum(all_rows.filter(r => payOf(r) === 'Pago' && !isNA(r) && !['Feito!', 'Negado'].includes(refOf(r))));
-    return `<details class="rb-month" open>
+    return `<details class="rb-month" data-ym="${ym}"${rbMesAberto(ym, f) ? ' open' : ''}>
       <summary><span class="btn sm icon gg-tg rb-chev" aria-hidden="true">${icon('chevD')}</span><span class="rb-mt">${rbLabel(ym)}</span><span class="rb-mtot">${money(total)}</span><span class="small muted">pago ${money(p)} · reembolsado ${money(rf)} · pendente ${money(pend)}</span></summary>
       <div class="panel-b tight">${rows.length ? gridTable({ id: resumo ? 'reimbR' : 'reimb', group: resumo ? 'reimbR' : 'reimb', widthRows: all, cols: resumo ? rbColsResumo() : RB_COLS, rowAfter: resumo ? rbDetalhe : null, fixedW: resumo && window.innerWidth <= 860, rows, rowById: (rid) => db.get('tempo_reimb_rows', rid) }) : '<div class="faint small" style="padding:10px">Sem linhas neste mês.</div>'}</div>
       <div class="row" style="padding:8px 2px"><button class="btn sm ghost" data-act="rb-add" data-m="${ym}">${icon('plus')} Linha</button></div>
@@ -321,15 +327,20 @@ function rbPrevisaoHTML(r) {
   const atraso = p.data < ymd(new Date());
   return `<span class="rb-prev${atraso ? ' late' : ''}" data-tip="${esc(`Previsão do plano: ${p.dias} dias úteis depois do requerimento (${fmtDate(String(r.req_on).slice(0, 10))}).${atraso ? ' O prazo passou.' : ''}\nSome quando o reembolso for pago.`)}">Previsão ${rbDt(p.data)}</span>`;
 }
+/* Ainda não paguei: "a Fazer"/"Falta Nota" e "Requisitar" ficam apagados, porque o pedido ao plano só vem depois do pagamento. */
+function rbEspera(r, id, kind) {
+  if (rbName('reimb_pay', r.pay_id) === 'Pago' || !['a Fazer', 'Falta Nota', 'Requisitar'].includes(rbName(kind, id))) return '';
+  return `<span class="rb-apagado" data-tip="Primeiro falta você pagar. Depois é que vem o pedido ao plano.">${rbTagOf(kind, id)}</span>`;
+}
 const RB_COLS = {
   name: { label: 'Despesa', ico: 'text', cls: 'name', sort: r => r.name || '', w: 230, cell: r => esc(r.name || '') || '<span class="faint">—</span>', edit: { type: 'text', get: r => r.name, set: (r, v) => db.update('tempo_reimb_rows', r.id, { name: (v || '').trim() }) } },
-  date: { label: 'Pagar até', ico: 'cal', w: 120, cell: r => { if (!r.date) return '<span class="faint">—</span>'; const late = r.date < ymd(new Date()) && rbName('reimb_pay', r.pay_id) !== 'Pago'; return `<span class="${late ? 'rb-late' : ''}" data-tip="${late ? 'Atrasado' : ''}">${rbDt(r.date)}${late ? ' · atrasado' : ''}</span>`; }, sort: r => r.date || '', edit: { type: 'date', get: r => r.date, set: (r, v) => db.update('tempo_reimb_rows', r.id, { date: v || null }) } },
+  date: { label: 'Pagar até', ico: 'cal', w: 120, cell: r => { if (!r.date) return '<span class="faint">—</span>'; const late = r.date < ymd(new Date()) && rbName('reimb_pay', r.pay_id) !== 'Pago'; return `<span class="${late ? 'rb-late' : ''}" data-tip="${late ? 'Atrasado' : ''}">${rbDt(r.date)}</span>`; }, sort: r => r.date || '', edit: { type: 'date', get: r => r.date, set: (r, v) => db.update('tempo_reimb_rows', r.id, { date: v || null }) } },
   pay: { label: 'Pagamento', ico: 'spin', w: 130, cell: r => rbTagOf('reimb_pay', r.pay_id), edit: { type: 'combo', kind: 'reimb_pay', get: r => r.pay_id, set: (r, v) => { const pago = rbName('reimb_pay', v) === 'Pago'; db.update('tempo_reimb_rows', r.id, { pay_id: v, ...(pago && !r.paid_on ? { paid_on: ymd(new Date()) } : {}) }); } } },
   paid: { label: 'Pago em', ico: 'cal', w: 110, cell: r => r.paid_on ? rbDt(r.paid_on) : '<span class="faint">—</span>', sort: r => r.paid_on || '', edit: { type: 'date', get: r => r.paid_on, set: (r, v) => db.update('tempo_reimb_rows', r.id, { paid_on: v || null }) } },
-  req: { label: 'Requerimento', ico: 'spin', w: 170, cell: r => `<span data-tip="${esc(rbName('reimb_req', r.req_id))}">${rbTagOf('reimb_req', r.req_id)}</span>`, edit: { type: 'combo', kind: 'reimb_req', get: r => r.req_id, set: (r, v) => rbConfirmaPedido(r, rbMudaReq(r, v)) } },
+  req: { label: 'Requerimento', ico: 'spin', w: 170, cell: r => rbEspera(r, r.req_id, 'reimb_req') || `<span data-tip="${esc(rbName('reimb_req', r.req_id))}">${rbTagOf('reimb_req', r.req_id)}</span>`, edit: { type: 'combo', kind: 'reimb_req', get: r => r.req_id, set: (r, v) => rbConfirmaPedido(r, rbMudaReq(r, v)) } },
   req_on: { label: 'Req em', ico: 'cal', w: 110, cell: r => r.req_on ? rbDt(r.req_on) : '<span class="faint">—</span>', sort: r => r.req_on || '', edit: { type: 'date', get: r => r.req_on, set: (r, v) => db.update('tempo_reimb_rows', r.id, { req_on: v || null }) } },
   amount: { label: 'Valor', ico: 'money', money: true, w: 120, cell: r => r.amount ? fmtMoney(r.amount) : r.suggested_amount ? `<span class="faint" data-tip="Sugestão do mês anterior (não conta até você digitar)">${fmtMoney(r.suggested_amount)}</span>` : '<span class="faint">—</span>', val: r => r.amount || 0, edit: { type: 'money', get: r => r.amount, set: (r, v) => db.update('tempo_reimb_rows', r.id, { amount: v ?? null, suggested_amount: null }) } },
-  refund: { label: 'Reembolso', ico: 'spin', w: 150, cell: r => rbTagOf('reimb_refund', r.refund_id), edit: { type: 'combo', kind: 'reimb_refund', get: r => r.refund_id, set: (r, v) => rbConfirmaPedido(r, rbMudaRefund(r, v)) } },
+  refund: { label: 'Reembolso', ico: 'spin', w: 150, cell: r => rbEspera(r, r.refund_id, 'reimb_refund') || rbTagOf('reimb_refund', r.refund_id), edit: { type: 'combo', kind: 'reimb_refund', get: r => r.refund_id, set: (r, v) => rbConfirmaPedido(r, rbMudaRefund(r, v)) } },
   refunded: { label: 'Reembolsado em', ico: 'cal', w: 130, cell: r => r.refunded_on ? rbDt(r.refunded_on) : (rbPrevisaoHTML(r) || '<span class="faint">—</span>'), sort: r => r.refunded_on || '', edit: { type: 'date', get: r => r.refunded_on, set: (r, v) => { const feito = rbStatusId('reimb_refund', 'Feito!'); db.update('tempo_reimb_rows', r.id, { refunded_on: v || null, ...(v && feito && rbRefundAberto(r.refund_id) ? { refund_id: feito } : {}) }); } } },
   files: { label: 'Arquivos', ico: 'doc', w: 240, cell: r => rbFilesCell(r) },
   note: { label: 'Anotação', ico: 'text', w: 240, cell: r => r.note ? `<span data-tip="${esc(notaParagrafos(r.note))}">${esc(r.note)}</span>` : '<span class="faint">—</span>', edit: { type: 'text', paragrafos: true, get: r => r.note, set: (r, v) => db.update('tempo_reimb_rows', r.id, { note: (v || '').trim() }) } },

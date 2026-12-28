@@ -7279,3 +7279,6 @@ html.v3 .rb-conf li b { display: block; font-weight: 600; }
 html.v3 .rb-conf li span:not(.tag) { color: var(--fg-2); }
 html.v3 .rb-conf p { margin: 8px 0 0; }
 @media (max-width: 860px) { html.v3 .rb-conf { padding: 14px; } html.v3 .rb-conf li { grid-template-columns: 1fr; gap: 6px; } }
+
+/* Reembolsos: etapa que ainda não chegou (falta pagar) */
+html.v3 .rb-apagado { opacity: .38; }
