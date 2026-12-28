@@ -102,12 +102,12 @@ VIEWS.timesheet = () => {
       ${pauseSuggestionsHTML(a)}
     </div>`;
   } else {
-    const rec = recentSelections(5);
+    const rec = recentSelections(REC_MAX);
     timer = `<div class="timer-card">
       <span class="timer-state"><span class="dot"></span>Sem sessão ativa</span>
       <div class="timer-digits faint">00:00<span class="sec">:00</span></div>
       <div class="timer-actions linha1"><button class="btn primary" data-act="ts-start">${icon('play')} Iniciar</button>${focoBtnHTML(true)}${tcBtn('Esqueci de iniciar', 'relogioEx', 116, 'data-act="ts-forgot"', 'Começa o registro na hora em que você realmente começou')}</div>
-      ${rec.length ? `<div class="stack" style="gap:6px"><span class="lbl">Continuar de onde parou</span><div class="recent">${rec.map((r, i) => `<button class="btn sm" data-act="ts-quick" data-i="${i}" data-tip="${esc(selPath(r.sel).join(' › '))}">${icon('play')} ${esc(r.label)}</button>`).join('')}</div></div>` : ''}
+      ${rec.length ? `<span class="lbl rec-t">Continuar de onde parou</span><div class="rec-cx"><div class="rec-l">${rec.map(recLinhaHTML).join('')}</div></div>` : ''}
     </div>`;
   }
 
@@ -189,15 +189,30 @@ function nowNeedleHTML(base, span) {
 function updateNowNeedle(el) { const t = Date.now() - Number(el.dataset.nowNeedle), span = Number(el.dataset.span); if (t < 0 || t > span) { el.style.display = 'none'; return; } el.style.left = (t / span * 100) + '%'; }
 function updateLiveStrip(el) { const span = Number(el.closest('.day-strip').dataset.span); const st = Number(el.dataset.st); const en = Math.min(span, Date.now() - Number(el.dataset.stripLive)); el.style.width = Math.max(.3, (en - st) / span * 100) + '%'; }
 
+/* Continuar de onde parou: uma linha por tarefa (ou projeto), da mais recente para a mais antiga. O CSS mostra só as linhas
+   que cabem inteiras na caixa roxa. Concluído, cancelado e arquivado ficam de fora: não há o que continuar. */
+const REC_MAX = 20;
 function recentSelections(n) {
-  const seen = new Set(); const out = [];
+  const seen = new Set(); const out = []; const fim = (x) => ['done', 'cancelled'].includes(statusCat(x.status_id));
   [...db.all('tempo_time_entries')].sort((a, b) => new Date(entryStart(b)) - new Date(entryStart(a))).forEach(e => {
-    if (!e.project_id) return; const key = e.project_id + '|' + (e.task_id || '') + '|' + (e.work_type_id || '');
-    if (seen.has(key) || out.length >= n) return; seen.add(key);
-    const sel = entrySel(e); const t = db.get('tempo_tasks', e.task_id);
-    out.push({ sel, wt: e.work_type_id, label: (t?.name || db.get('tempo_projects', e.project_id)?.name || '').slice(0, 34) });
+    if (!e.project_id || out.length >= n) return; const key = e.project_id + '|' + (e.task_id || '');
+    if (seen.has(key)) return; seen.add(key);
+    const p = db.get('tempo_projects', e.project_id), t = db.get('tempo_tasks', e.task_id);
+    if (!p || p.archived || fim(p) || (t && fim(t))) return;
+    out.push({ key, sel: entrySel(e), wt: e.work_type_id, p, t, label: t?.name || p.name || '' });
   });
   return out;
+}
+function recPrazoHTML(x) {
+  if (!x?.deadline) return '';
+  const d = daysBetween(ymd(new Date()), x.deadline), dm = fmtDate(x.deadline).slice(0, 5);
+  if (prazoParado(x) || d > 1) return `<span class="rec-pz">${dm}</span>`;
+  return d < 0 ? `<span class="rec-pz late">${-d}d atrsd</span>` : `<span class="rec-pz perto">${d ? 'Amanhã' : 'Hoje'}</span>`;
+}
+function recLinhaHTML(r) {
+  const c = clientOf(r.p), pz = r.t?.deadline ? r.t : r.p;
+  const dica = `${selPath(r.sel).join(' › ')}${pz.deadline ? `\nPrazo: ${fmtDate(pz.deadline)}` : ''}\nClique para começar a registrar`;
+  return `<button type="button" class="rec-li" data-act="ts-quick" data-k="${esc(r.key)}" data-tip="${esc(dica)}">${c ? `<span class="tag tg rec-cli" style="${cssTb(c.color)}${partyFg('client', c.id) ? ';color:' + partyFg('client', c.id) : ''}">${esc(c.name)}</span>` : ''}<span class="rec-n">${esc(r.label)}</span>${recPrazoHTML(pz)}${icon('play')}</button>`;
 }
 
 CHANGES['ts-notes'] = (el) => { const a = activeEntry(); if (a) db.update('tempo_time_entries', a.id, { notes: el.value }, true); };
@@ -206,7 +221,7 @@ ACTIONS['ts-shift'] = (el) => { const d = parseYmd(S.tsDay); d.setDate(d.getDate
 ACTIONS['ts-day'] = (el) => { S.tsDay = el.dataset.day; if (S.route !== 'timesheet') go('timesheet'); else render(); };
 ACTIONS['ts-start'] = () => openStartModal();
 ACTIONS['ts-quick'] = async (el) => {
-  const r = recentSelections(5)[Number(el.dataset.i)]; if (!r) return;
+  const r = recentSelections(REC_MAX).find(x => x.key === el.dataset.k); if (!r) return;
   if (activeEntry() && !await encerrarParaIniciar(selToEntry(r.sel))) return;
   startEntry({ ...selToEntry(r.sel), work_type_id: r.wt, notes: '', revision_id: null }); toast('Registro iniciado');
 };
