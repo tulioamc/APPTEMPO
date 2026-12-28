@@ -7261,3 +7261,10 @@ html.v3 .sess-tp b { font-size: 30px; line-height: 1; font-weight: 600; letter-s
   html.v3 .project-drawer .tk-reuniao .tk-reu-tag { position: relative; left: -105px; }
   html.v3 .project-drawer.pd-embed .tk-reuniao .tk-reu-tag { left: -155px; }
 }
+
+/* V3.05.85 — Reembolsos: lista dos arquivos da linha ao passar o mouse */
+html.v3 .rb-arqs { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+html.v3 .rb-arqs .rb-file .ico { display: none; }
+html.v3 .rb-arqs .rb-arq-mais { flex: none; }
+html.v3 .rb-arq-pop { position: fixed; z-index: 900; display: flex; flex-direction: column; min-width: 236px; padding: 6px; border-radius: 20px; background: var(--surface); box-shadow: 0 24px 48px -20px rgba(15,15,16,.38), 0 2px 8px rgba(15,15,16,.08); max-width: min(420px, calc(100vw - 16px)); }
+html.v3 .rb-arq-pop .ctxi > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

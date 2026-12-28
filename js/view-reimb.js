@@ -222,10 +222,49 @@ VIEWS.reimb = () => {
 /* colunas da tabela de reembolsos (mesmo componente da lista de Freelas) */
 /* Coluna Arquivos: nota fiscal e comprovante salvos no iCloud. No app do Mac, o botão mostra o arquivo no Finder. */
 const RB_ARQ_NOME = { nota: 'Nota fiscal', protocolo: 'Protocolo', contestacao: 'Contestação', ata: 'Ata' };
-function rbFilesCell(r) {
+function rbFilesCell(r, inteiro) {
   const fs = Array.isArray(r.files) ? r.files : [];
   if (!fs.length) return '<span class="faint">—</span>';
-  return fs.map(f => `<span class="tag c-blue rb-file" role="button" tabindex="0" data-act="file-open" data-path="${esc(f.path)}" data-tip="${esc(`Mostrar no Finder\n${String(f.path).split('/').pop()}`)}">${icon('doc', 'ico')}${RB_ARQ_NOME[f.tipo] || 'Comprovante'}</span>`).join('');
+  // V3.05.85: com 3 ou mais, a coluna mostra o primeiro e "+N"; o mouse em cima abre a lista completa, clicável
+  const lista = fs.length > 2 && !inteiro;
+  const html = (lista ? fs.slice(0, 1) : fs).map(f => `<span class="tag c-blue rb-file" role="button" tabindex="0" data-act="file-open" data-path="${esc(f.path)}"${lista ? '' : ` data-tip="${esc(`Mostrar no Finder\n${String(f.path).split('/').pop()}`)}"`}>${icon('doc', 'ico')}${RB_ARQ_NOME[f.tipo] || 'Comprovante'}</span>`).join('');
+  return lista ? `<span class="rb-arqs" data-rb-arqs="${esc(r.id)}">${html}<span class="tag c-blue rb-file rb-arq-mais" role="button" tabindex="0" data-act="rb-arqs" data-id="${esc(r.id)}" aria-haspopup="menu" aria-label="Ver os ${fs.length} arquivos">+${fs.length - 1}</span></span>` : html;
+}
+/* Lista flutuante dos arquivos da linha: abre com o mouse em cima (ou clique no "+N") e fica aberta enquanto o mouse estiver nela. */
+let RB_ARQ_POP = null, RB_ARQ_T = null;
+function rbArqsFecha() { clearTimeout(RB_ARQ_T); if (RB_ARQ_POP) { RB_ARQ_POP.remove(); RB_ARQ_POP = null; } }
+function rbArqsAbre(id) {
+  clearTimeout(RB_ARQ_T);
+  if (RB_ARQ_POP && RB_ARQ_POP.isConnected && RB_ARQ_POP.dataset.id === id) return;
+  rbArqsFecha();
+  const r = db.get('tempo_reimb_rows', id); const el = document.querySelector(`[data-rb-arqs="${CSS.escape(id)}"]`); if (!r || !el) return;
+  const m = document.createElement('div'); m.className = 'pl-mais-m rb-arq-pop';   // sem .ctxmenu: aquele menu fecha sozinho ao rolar
+  m.dataset.id = id; m.setAttribute('role', 'menu');
+  m.innerHTML = (r.files || []).map(f => `<button type="button" class="ctxi" role="menuitem" data-act="file-open" data-path="${esc(f.path)}">${icon('doc')}<span>${RB_ARQ_NOME[f.tipo] || 'Comprovante'}<small>${esc(String(f.path).split('/').pop())}</small></span></button>`).join('');
+  document.body.appendChild(m); RB_ARQ_POP = m;
+  rbArqsPosiciona();
+}
+/* Ao rolar, a lista acompanha a linha; some se a linha saiu da tela. */
+function rbArqsPosiciona() {
+  const m = RB_ARQ_POP; if (!m) return;
+  const el = document.querySelector(`[data-rb-arqs="${CSS.escape(m.dataset.id)}"]`); if (!el) return rbArqsFecha();
+  const a = el.getBoundingClientRect(), h = m.offsetHeight, w = m.offsetWidth;
+  if (a.bottom < 0 || a.top > innerHeight) return rbArqsFecha();
+  m.style.left = `${Math.max(8, Math.min(a.left, innerWidth - w - 8))}px`;
+  m.style.top = `${a.bottom + 4 + h > innerHeight - 8 ? Math.max(8, a.top - h - 4) : a.bottom + 4}px`;
+}
+ACTIONS['rb-arqs'] = (el) => rbArqsAbre(el.dataset.id);
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('mouseover', (e) => {
+    const alvo = e.target.closest?.('[data-rb-arqs]');
+    if (alvo) return rbArqsAbre(alvo.dataset.rbArqs);
+    if (!RB_ARQ_POP) return;
+    clearTimeout(RB_ARQ_T);
+    if (!e.target.closest?.('.rb-arq-pop')) RB_ARQ_T = setTimeout(rbArqsFecha, 250);   // folga para o mouse chegar na lista
+  });
+  document.addEventListener('mousedown', (e) => { if (RB_ARQ_POP && !e.target.closest?.('.rb-arq-pop, [data-rb-arqs]')) rbArqsFecha(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') rbArqsFecha(); });
+  document.addEventListener('scroll', (e) => { if (RB_ARQ_POP && !RB_ARQ_POP.contains(e.target)) rbArqsPosiciona(); }, true);
 }
 const rbTagOf = (kind, id) => { const st = statuses(kind).find(x => x.id === id); return st ? tag(st.name, st.color, { pill: true }) : '<span class="faint">—</span>'; };
 /* Previsão do reembolso (1/12): data do requerimento + 10 dias úteis (15 se for AT ou acima de R$ 8 mil). Cinza claro; passou do prazo, vermelho claro.
@@ -283,7 +322,7 @@ const RB_COLS_RESUMO_CEL = {
 const rbDetalhe = (r, n) => {
   if (window.innerWidth > 860 || !RB_OPEN.has(r.id)) return '';
   const dt = ['date', 'req_on', 'refunded'].filter(k => RB_COLS[k]).map(k => `<div><span class="faint">${RB_COLS[k].label}</span> ${RB_COLS[k].cell(r)}</div>`).join('');
-  return `<tr class="rb-det"><td colspan="${n + 1}"><div class="rb-det-in"><div class="rb-det-dt">${dt}</div><div class="rb-det-fs">${rbFilesCell(r)}</div><div class="rb-det-nt">${esc(notaParagrafos(r.note)) || '<span class="faint">Sem anotação</span>'}</div></div></td></tr>`;
+  return `<tr class="rb-det"><td colspan="${n + 1}"><div class="rb-det-in"><div class="rb-det-dt">${dt}</div><div class="rb-det-fs">${rbFilesCell(r, true)}</div><div class="rb-det-nt">${esc(notaParagrafos(r.note)) || '<span class="faint">Sem anotação</span>'}</div></div></td></tr>`;
 };
 ACTIONS['rb-more'] = (el) => { const id = el.dataset.id; RB_OPEN.has(id) ? RB_OPEN.delete(id) : RB_OPEN.add(id); render(); };
 /* No celular: colunas compactas. No computador: as mesmas colunas da tabela completa, só sem as datas. */
