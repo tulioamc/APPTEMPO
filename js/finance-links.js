@@ -203,23 +203,36 @@ ACTIONS['bank-rexp'] = async (el) => {
   if (error) return toast('Erro: ' + error.message);
   await bankLoadTxns(); toast('Reembolso vinculado'); render();
 };
+// Todas as terapias marcadas, cada Parcial pelo valor cheio ou pelo que falta: devolve a combinação que fecha o valor, ou null.
+function bankSubsetTodas(rows, alvo) {
+  if (!rows.length) return null;
+  let somas = new Map([[0, []]]);
+  for (const r of rows) {
+    const prox = new Map();
+    for (const [s, ids] of somas) for (const c of bankCandsDe(r)) if (s + c.c <= alvo && !prox.has(s + c.c)) prox.set(s + c.c, [...ids, c]);
+    somas = prox;
+  }
+  return somas.get(alvo) || null;
+}
 // Escolhe a linha de terapia do mês para um reembolso recebido.
 function bankReimbPick(t) {
   const months = bankReimbMonths(t);
   const taken = bankTakenRows();
-  const rows = db.all('tempo_reimb_rows').filter(r => months.includes(r.month) && !taken.has(r.id) && Number(r.amount) > 0).sort((a, b) => String(a.month).localeCompare(String(b.month)) || String(a.name).localeCompare(String(b.name)));
+  // a Parcial continua na lista mesmo já tendo um reembolso: o plano ainda deve o resto
+  const rows = db.all('tempo_reimb_rows').filter(r => months.includes(r.month) && (!taken.has(r.id) || rbEhParcial(r)) && Number(r.amount) > 0).sort((a, b) => String(a.month).localeCompare(String(b.month)) || String(a.name).localeCompare(String(b.name)));
   const target = Math.abs(Number(t.amount));
-  const sumText = (sum) => { const diff = Math.round((sum - target) * 100); return `Marcado: ${fmtMoney(sum)} de ${fmtMoney(target)}` + (diff === 0 ? ' · bate' : ` · diferença ${fmtMoney(Math.abs(diff) / 100)}`); };
+  const fecha = (ids) => bankSubsetTodas(ids.map(id => db.get('tempo_reimb_rows', id)).filter(Boolean), Math.round(target * 100));
+  const sumText = (sum, ids) => { if (fecha(ids)) return `Marcado: ${fmtMoney(target)} de ${fmtMoney(target)} · bate`; const diff = Math.round((sum - target) * 100); return `Marcado: ${fmtMoney(sum)} de ${fmtMoney(target)}` + (diff === 0 ? ' · bate' : ` · diferença ${fmtMoney(Math.abs(diff) / 100)}`); };
   // Sugestão: mesma busca de soma exata do auto-vínculo, com as candidatas na mesma ordem (mês atual primeiro, maior valor).
   const cands = rows.slice().sort((a, b) => (b.month === months[0] ? 1 : 0) - (a.month === months[0] ? 1 : 0) || Number(b.amount) - Number(a.amount)).slice(0, 30);
-  const sugg = bankSubsetFor(cands, Math.round(target * 100)) || [];
+  const sugg = (bankSubsetFor(cands.flatMap(bankCandsDe), Math.round(target * 100)) || []).map(x => x.id || x);
   const suggSet = new Set(sugg);
   const suggSum = cands.filter(r => suggSet.has(r.id)).reduce((a, r) => a + Number(r.amount), 0);
   const html = `<div class="dh"><h2>Reembolso de quais terapias?</h2></div><div class="db">
     <p style="margin:0">${esc(t.counterpart || t.memo)} · ${fmtMoney(target)} · ${fmtDate(t.posted_on)}</p>
-    <div class="field"><span class="lbl">Terapias de ${months.join(', ')} · marque todas que estão neste pagamento</span><div class="stack" style="gap:6px">${rows.length ? rows.map(r => `<label class="row" style="justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer"><span><input type="checkbox" value="${r.id}" data-amt="${Number(r.amount)}" style="margin-right:8px"${suggSet.has(r.id) ? ' checked' : ''}>${esc(r.name)} <span class="small muted">${esc(r.month)}</span></span><span class="mono small">${fmtMoney(r.amount)}</span></label>`).join('') : '<span class="small muted">Nenhuma terapia sem vínculo neste mês.</span>'}</div></div>
+    <div class="field"><span class="lbl">Terapias de ${months.join(', ')} · marque todas que estão neste pagamento</span><div class="stack" style="gap:6px">${rows.length ? rows.map(r => `<label class="row" style="justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer"><span><input type="checkbox" value="${r.id}" data-amt="${Number(r.amount)}" style="margin-right:8px"${suggSet.has(r.id) ? ' checked' : ''}>${esc(r.name)} <span class="small muted">${esc(r.month)}${rbEhParcial(r) ? ' · Parcial' + (bankCandsDe(r)[1] ? ', falta ' + fmtMoney(bankCandsDe(r)[1].c / 100) : '') : ''}</span></span><span class="mono small">${fmtMoney(r.amount)}</span></label>`).join('') : '<span class="small muted">Nenhuma terapia sem vínculo neste mês.</span>'}</div></div>
     ${sugg.length ? '<p class="small muted" style="margin:0">Sugestão: marquei as terapias que fecham o valor exato. Confira e clique em Vincular.</p>' : '<p class="small muted" style="margin:0">Nenhuma combinação fecha o valor exato. Marque manualmente.</p>'}
-    <p class="small" data-sum style="margin:0">${sumText(suggSum)}</p>
+    <p class="small" data-sum style="margin:0">${sumText(suggSum, sugg)}</p>
     <div class="df"><button class="btn" data-x="no">Cancelar</button><button class="btn primary" data-x="ok">Vincular</button></div></div>`;
   return new Promise(res => {
     let done = false;
@@ -228,7 +241,7 @@ function bankReimbPick(t) {
     const picked = () => [...l.box.querySelectorAll('input[type=checkbox]:checked')];
     l.box.addEventListener('change', () => {
       const sum = picked().reduce((a, c) => a + Number(c.dataset.amt), 0);
-      sumEl.textContent = sumText(sum);
+      sumEl.textContent = sumText(sum, picked().map(c => c.value));
     });
     l.box.addEventListener('click', (e) => {
       if (e.target.closest('[data-x="ok"]')) {
@@ -249,6 +262,7 @@ ACTIONS['bank-unlink'] = async (el) => {
   const id = el.dataset.id;
   const { error } = await db.adapter.client.from('tempo_bank_reimb_links').delete().eq('txn_id', id);
   if (error) return toast('Erro: ' + error.message);
+  bankTiraLinks2([id]);
   db.setSetting(bankSkipKey, { ...db.setting(bankSkipKey, {}), [id]: true });
   await bankLoadTxns(); toast('Desvinculado'); render();
 };
@@ -289,8 +303,9 @@ async function linkBankTxn(t, kind, id) {
   }
   if (kind === 'reimb' && t.flow !== 'out') {
     const ids = Array.isArray(id) ? id : [id];
-    const { error } = await db.adapter.client.from('tempo_bank_reimb_links').insert(ids.map(r => ({ reimb_row_id: r, txn_id: t.id })));
+    const error = await bankGravaLinks(ids, t.id);
     if (error) return toast('Erro: ' + error.message);
+    bankCompletaParcial(bankSubsetTodas(ids.map(r => db.get('tempo_reimb_rows', r)).filter(Boolean), Math.round(Math.abs(Number(t.amount)) * 100)) || [], t);
     const skip = { ...db.setting(bankSkipKey, {}) }; delete skip[t.id]; db.setSetting(bankSkipKey, skip);
     await bankLoadTxns(); toast('Vinculado'); render(); return;
   }

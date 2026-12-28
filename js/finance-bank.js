@@ -51,7 +51,7 @@ async function bankLoadRaw() {
   for (const e of ['pf', 'pj']) BANK.all[e] = every.filter(t => (t.biz_entity || t.entity) === e);
   BANK.every = every;
   BANK.learned = bankBuildLearned(every);
-  BANK.links = await bankFetchAll(() => cl.from('tempo_bank_reimb_links').select('*').order('reimb_row_id'));
+  BANK.links = bankLinksJuntos(await bankFetchAll(() => cl.from('tempo_bank_reimb_links').select('*').order('reimb_row_id')));
   BANK.plinks = await bankFetchAll(() => cl.from('tempo_bank_payment_links').select('*').order('txn_id'));
   bankSyncIncomeRows();
 }
@@ -118,6 +118,35 @@ function bankMarkCats(cps, cat, auto) {
 const bankLinksOf = (txnId) => (BANK.links || []).filter(l => l.txn_id === txnId).map(l => l.reimb_row_id);
 // Linhas de terapia já ligadas a um reembolso recebido. Pagamento à terapeuta não ocupa a linha.
 const bankTakenRows = () => new Set((BANK.links || []).map(l => l.reimb_row_id).filter(Boolean));
+// A tabela guarda um vínculo por terapia. O segundo reembolso de uma terapia Parcial fica na configuração rbLinks2: [{ reimb_row_id, txn_id }].
+const bankLinksJuntos = (tabela) => tabela.concat((db.setting('rbLinks2', []) || []).filter(l => !tabela.some(x => x.reimb_row_id === l.reimb_row_id && x.txn_id === l.txn_id)));
+async function bankGravaLinks(rowIds, txnId) {
+  const taken = bankTakenRows(), novo = (r) => ({ reimb_row_id: r, txn_id: txnId });
+  const tabela = rowIds.filter(r => !taken.has(r)).map(novo), extra = rowIds.filter(r => taken.has(r)).map(novo);
+  if (tabela.length) { const { error } = await db.adapter.client.from('tempo_bank_reimb_links').insert(tabela); if (error) return error; }
+  if (extra.length) db.setSetting('rbLinks2', [...(db.setting('rbLinks2', []) || []), ...extra]);
+  (BANK.links = BANK.links || []).push(...tabela, ...extra);
+  return null;
+}
+function bankTiraLinks2(txnIds) {
+  const l = db.setting('rbLinks2', []) || [], fica = l.filter(x => !txnIds.includes(x.txn_id));
+  if (fica.length !== l.length) db.setSetting('rbLinks2', fica);
+}
+const rbEhParcial = (r) => rbName('reimb_refund', r.refund_id) === 'Parcial (Errado)';
+// Terapia como candidata: valor cheio e, na Parcial, também só o que falta para completar.
+function bankCandsDe(r) {
+  const c = Math.round(Number(r.amount) * 100), par = rbEhParcial(r), rec = Number((db.setting('rbParcial', {}) || {})[r.id]);
+  return [{ id: r.id, c, v: par ? 'cheio' : '' }, ...(par && rec > 0 ? [{ id: r.id, c: c - Math.round(rec * 100), v: 'falta' }] : [])];
+}
+// Parcial que recebeu o valor cheio ou o que faltava: está completa.
+function bankCompletaParcial(itens, txn) {
+  const feito = rbStatusId('reimb_refund', 'Feito!'); if (!feito) return;
+  itens.filter(r => r.v).forEach(r => {
+    const row = db.get('tempo_reimb_rows', r.id); if (!row) return;
+    const m = { ...db.setting('rbParcial', {}) }; delete m[row.id]; db.setSetting('rbParcial', m);
+    db.update('tempo_reimb_rows', row.id, { refund_id: feito, refunded_on: txn?.posted_on || null, note: `${row.note ? row.note + ' · ' : ''}Completado em ${fmtDate(txn?.posted_on)} (${r.v === 'falta' ? 'veio o que faltava' : 'veio o valor cheio'})` }, true);
+  });
+}
 // Conjunto de linhas cuja soma é exatamente o valor (em centavos). Candidatas na ordem dada (mês atual primeiro).
 function bankSubsetFor(cands, target) {
   const reach = new Map([[0, []]]);
@@ -141,36 +170,25 @@ async function bankAutoReimb() {
   (BANK.every || []).forEach(t => {
     if (t.flow !== 'in' || !isReembTer(t.category) || skip[t.id] || bankLinksOf(t.id).length) return;
     const months = bankReimbMonths(t);
-    const parcialRecebido = db.setting('rbParcial', {});
-    const ehParcial = (r) => rbName('reimb_refund', r.refund_id) === 'Parcial (Errado)';
-    // Linha com reembolso parcial segue à procura: pode vir o valor cheio ou só o que falta para completar
-    const base = rows.filter(r => months.includes(r.month) && Number(r.amount) > 0 && (!taken.has(r.id) || ehParcial(r)))
-      .sort((a, b) => (b.month === months[0] ? 1 : 0) - (a.month === months[0] ? 1 : 0) || Number(b.amount) - Number(a.amount)).slice(0, 30);
-    const cands = base.flatMap(r => {
-      const full = { id: r.id, c: Math.round(Number(r.amount) * 100), v: ehParcial(r) ? 'cheio' : '' };
-      if (!ehParcial(r)) return [full];
-      const falta = Number(parcialRecebido[r.id]) > 0 ? [{ id: r.id, c: Math.round((Number(r.amount) - Number(parcialRecebido[r.id])) * 100), v: 'falta' }] : [];
-      return [full, ...falta];
-    });
-    if (!cands.length) return;
-    const ids = bankSubsetFor(cands, Math.round(Math.abs(Number(t.amount)) * 100));
+    const alvo = Math.round(Math.abs(Number(t.amount)) * 100);
+    const doPeriodo = rows.filter(r => months.includes(r.month) && Number(r.amount) > 0);
+    const cands = doPeriodo.filter(r => !taken.has(r.id))
+      .sort((a, b) => (b.month === months[0] ? 1 : 0) - (a.month === months[0] ? 1 : 0) || Number(b.amount) - Number(a.amount)).slice(0, 30).flatMap(bankCandsDe);
+    let ids = bankSubsetFor(cands, alvo);
+    // Parcial que já tem um reembolso segue à procura, mas só liga sozinha se o Pix for exatamente dela.
+    // Somada com outras terapias é palpite: aí você escolhe em Vincular.
+    if (!ids || !ids.length) {
+      const so = doPeriodo.filter(r => taken.has(r.id) && rbEhParcial(r)).flatMap(bankCandsDe).filter(c => c.c === alvo);
+      ids = so.length === 1 ? so : null;
+    }
     if (!ids || !ids.length) return;
     ids.forEach(x => taken.add(x.id || x));
     todo.push({ txn: t.id, ids });
   });
-  const cl = db.adapter.client;
   for (const x of todo) {
-    const rowIds = x.ids.map(r => r.id || r);
-    const { error } = await cl.from('tempo_bank_reimb_links').insert(rowIds.map(r => ({ reimb_row_id: r, txn_id: x.txn })));
-    if (error) { toast('Erro: ' + error.message); break; }
-    (BANK.links = BANK.links || []).push(...rowIds.map(r => ({ reimb_row_id: r, txn_id: x.txn })));
-    // linha parcial que recebeu o cheio ou o que faltava: está completa
-    const feito = rbStatusId('reimb_refund', 'Feito!'); const txn = (BANK.every || []).find(t => t.id === x.txn);
-    x.ids.filter(r => r.v).forEach(r => {
-      const row = db.get('tempo_reimb_rows', r.id); if (!row || !feito) return;
-      const m = { ...db.setting('rbParcial', {}) }; delete m[row.id]; db.setSetting('rbParcial', m);
-      db.update('tempo_reimb_rows', row.id, { refund_id: feito, refunded_on: txn?.posted_on || null, note: `${row.note ? row.note + ' · ' : ''}Completado em ${fmtDate(txn?.posted_on)} (${r.v === 'falta' ? 'veio o que faltava' : 'veio o valor cheio'})` }, true);
-    });
+    const error = await bankGravaLinks(x.ids.map(r => r.id || r), x.txn);
+    if (error) { toast('Erro ao ligar o reembolso às terapias: ' + error.message); break; }
+    bankCompletaParcial(x.ids, (BANK.every || []).find(t => t.id === x.txn));
   }
   const marcou = bankMarcaReembolsadas();
   return !!todo.length || marcou;
@@ -1279,6 +1297,7 @@ ACTIONS['bank-bulk-del'] = async () => {
   if (r2.error) return toast('Erro: ' + r2.error.message);
   const r3 = await cl.from('tempo_bank_txns').delete().in('id', ids);
   if (r3.error) return toast('Erro: ' + r3.error.message);
+  bankTiraLinks2(ids);
   BANK.sel = {};
   await bankLoadTxns();
   toast(`${ids.length} lançamento(s) excluídos`);

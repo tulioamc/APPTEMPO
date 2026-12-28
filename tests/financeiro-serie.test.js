@@ -70,8 +70,42 @@ test('reembolso parcial segue à procura: vem o que faltava (ou o cheio) e a lin
   m.BANK.links = [{ txn_id: 'velho', reimb_row_id: h.id }];
   m.BANK.every = [{ id: 'novo', flow: 'in', category: 'Reembolso Terapias', posted_on: '2026-12-10', amount: 904.52 }];
   assert.equal(await m.bankAutoReimb(), true);
-  assert.deepEqual(inserts.map(x => x.reimb_row_id), [h.id]);
+  assert.equal(inserts.length, 0, 'a terapia já está na tabela: o segundo vínculo não pode ir para lá');
+  assert.deepEqual(JSON.parse(JSON.stringify(m.db.setting('rbLinks2'))), [{ reimb_row_id: h.id, txn_id: 'novo' }]);
   const r = m.db.get('tempo_reimb_rows', h.id);
   assert.equal(m.rbName('reimb_refund', r.refund_id), 'Feito!'); assert.equal(r.refunded_on, '2026-12-10'); assert.ok(r.note.includes('veio o que faltava'));
   assert.ok(!m.db.setting('rbParcial', {})[h.id]);
+});
+
+// 28/12: Pix de R$ 5.810 da SulAmérica dava "duplicate key" a cada leitura, por somar uma Parcial que já tinha vínculo.
+function cenario5810() {
+  const inserts = [], avisos = [];
+  const m = load(['js/config.js', 'js/store.js', 'js/domain.js', 'js/view-expenses.js', 'js/view-reimb.js', 'js/finance-links.js', 'js/finance-bank.js'], ['BANK', 'db', 'bankAutoReimb', 'bankLinksJuntos', 'bankTiraLinks2', 'bankLinksOf', 'bankSubsetTodas', 'bankGravaLinks', 'bankCompletaParcial', 'rbStatusId', 'rbName', 'ensureStatusKinds'],
+    { ymd: (d) => d.toISOString().slice(0, 10), fmtMoney0: (v) => 'R$ ' + Math.round(v), esc: (s) => String(s), rbLabel: (x) => x, pfMonthLabel: (x) => x, fmtDate: (x) => x, ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, TABLE_DEFS: {}, toast: (t) => avisos.push(t), render() {}, icon: () => '' });
+  m.db.data = m.db.empty(); m.db.loaded = true; m.ensureStatusKinds();
+  const naTabela = new Set();
+  m.db.adapter.client = { from: () => ({ insert: async (rows) => { if (rows.some(r => naTabela.has(r.reimb_row_id))) return { error: { message: 'duplicate key' } }; rows.forEach(r => naTabela.add(r.reimb_row_id)); inserts.push(...rows); return {}; } }) };
+  const add = (month, name, amount, st) => m.db.insert('tempo_reimb_rows', { month, name, amount, note: '', refund_id: m.rbStatusId('reimb_refund', st) }, true);
+  const aloma = add('2026-12', 'Aloma', 1960, 'a Pagar'), homero = add('2026-12', 'Homero', 1750, 'a Pagar'), patN = add('2026-11', 'Patrícia', 1050, 'Negado'), patP = add('2026-10', 'Patrícia', 1050, 'Parcial (Errado)');
+  m.db.setSetting('rbParcial', { [patP.id]: 119.34 });
+  naTabela.add(patP.id); m.BANK.links = [{ txn_id: 'velho', reimb_row_id: patP.id }];
+  const txn = { id: 'pix', flow: 'in', category: 'Reembolso Terapias', posted_on: '2026-12-10', amount: 5810 };
+  m.BANK.every = [txn];
+  return { m, inserts, avisos, aloma, homero, patN, patP, txn };
+}
+test('Pix que só fecha somando uma Parcial já ligada: não chuta, não dá erro', async () => {
+  const c = cenario5810();
+  assert.equal(await c.m.bankAutoReimb(), false);
+  assert.equal(c.inserts.length, 0); assert.equal(c.avisos.length, 0); assert.equal(c.m.db.setting('rbLinks2'), undefined);
+});
+test('escolha à mão com uma Parcial já ligada: grava os dois vínculos, completa e desfaz', async () => {
+  const c = cenario5810(), ids = [c.aloma, c.homero, c.patN, c.patP].map(r => r.id);
+  assert.equal(await c.m.bankGravaLinks(ids, 'pix'), null);
+  assert.equal(c.inserts.length, 3);
+  assert.deepEqual([...c.m.bankLinksOf('pix')].sort(), [...ids].sort());
+  const comb = c.m.bankSubsetTodas(ids.map(i => c.m.db.get('tempo_reimb_rows', i)), 581000);
+  assert.equal(comb.length, 4); c.m.bankCompletaParcial(comb, c.txn);
+  assert.equal(c.m.rbName('reimb_refund', c.m.db.get('tempo_reimb_rows', c.patP.id).refund_id), 'Feito!');
+  assert.equal(c.m.bankLinksJuntos([{ txn_id: 'velho', reimb_row_id: c.patP.id }]).length, 2, 'o primeiro reembolso continua ligado');
+  c.m.bankTiraLinks2(['pix']); assert.equal(c.m.db.setting('rbLinks2').length, 0);
 });
