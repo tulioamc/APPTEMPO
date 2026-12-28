@@ -30,3 +30,8 @@ test('continuar de onde parou: uma linha por tarefa, sem concluídas nem projeto
   m.db.data.tempo_time_entries = [e('1', 'p', 'a', 20, 'x'), e('2', 'p', 'a', 21, 'y'), e('3', 'p', 'b', 22), e('4', 'q', null, 23), e('5', 'p', null, 19)];
   assert.deepEqual([...m.recentSelections(20).map(r => r.label)], ['A', 'P']);
 });
+test('sigla do cliente', () => {
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/view-timesheet.js'], ['clientSigla'], { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {} });
+  const s = { 'BEM BRASIL': 'BB', BRENDA: 'BRE', EGB: 'EGB', APPS: 'APPS', 'BAU DA SORTE': 'BS', 'Shopping Rio Mar': 'SRM', 'REI DO C.': 'RC' };
+  Object.keys(s).forEach(k => assert.equal(m.clientSigla(k), s[k]));
+});

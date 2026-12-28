@@ -7088,11 +7088,19 @@ html.v3 .pl-grade > .pl-evento.todo.grupo.sem-hora .pl-tg-li b { overflow:hidden
 html.v3 .timer-card > .rec-t { margin-bottom:-6px; }
 html.v3 .rec-cx { flex:1 1 0; min-height:156px; display:flex; padding:6px; box-sizing:border-box; background:var(--surface); border-radius:20px; overflow:hidden; }
 html.v3 .rec-l { flex:1; min-width:0; display:flex; flex-flow:column wrap; align-content:flex-start; overflow:hidden; }
-html.v3 .rec-li { flex:1 0 36px; max-height:44px; width:100%; box-sizing:border-box; display:flex; align-items:center; gap:8px; padding:0 12px 0 8px; border:0; border-radius:12px; background:transparent; color:var(--fg); font:400 14px/1.2 var(--font-ui); text-align:left; cursor:pointer; }
+html.v3 .rec-li { flex:1 0 40px; max-height:48px; width:100%; box-sizing:border-box; display:flex; align-items:center; gap:12px; padding:0 12px 0 8px; border:0; border-radius:12px; background:transparent; color:var(--fg); font:400 14px/1.2 var(--font-ui); text-align:left; cursor:pointer; }
 html.v3 .rec-li:hover { background:var(--surface-2); }
 html.v3 .rec-li:active { background:var(--surface-3); }
 html.v3 .rec-li:focus-visible { outline:2px solid var(--fg); outline-offset:-2px; }
-html.v3 .rec-li > .rec-cli { flex:0 1 auto; max-width:38%; display:block; height:24px; padding-block:0; line-height:24px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* sigla com largura igual (os nomes ficam alinhados); com o mouse na pílula, ela abre o nome inteiro */
+html.v3 .rec-li > .rec-cli { flex:none; min-width:52px; max-width:52px; display:block; height:24px; padding:0 8px; box-sizing:border-box; line-height:24px; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html.v3 .rec-cli > .f { display:none; }
+@media (hover:hover) {
+  html.v3 .rec-li > .rec-cli { transition:max-width .18s ease-out; }
+  html.v3 .rec-li > .rec-cli:hover { max-width:190px; padding:0 12px; }
+  html.v3 .rec-cli:hover > .s { display:none; } html.v3 .rec-cli:hover > .f { display:inline; }
+}
+@media (prefers-reduced-motion:reduce) { html.v3 .rec-li > .rec-cli { transition:none; } }
 html.v3 .rec-li > .rec-n { flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html.v3 .rec-li > .rec-pz { flex:none; font-size:12px; color:var(--fg-2); font-variant-numeric:tabular-nums; }
 html.v3 .rec-li > .rec-pz.late { color:var(--danger); font-weight:600; }

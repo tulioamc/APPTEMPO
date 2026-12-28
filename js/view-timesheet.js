@@ -209,10 +209,16 @@ function recPrazoHTML(x) {
   if (prazoParado(x) || d > 1) return `<span class="rec-pz">${dm}</span>`;
   return d < 0 ? `<span class="rec-pz late">${-d}d atrsd</span>` : `<span class="rec-pz perto">${d ? 'Amanhã' : 'Hoje'}</span>`;
 }
+/* Sigla do cliente: nome de até 4 letras fica inteiro (EGB, APPS); com mais palavras, as iniciais (Bem Brasil = BB); senão, as 3 primeiras letras. */
+function clientSigla(nome) {
+  const n = String(nome || '').trim().toUpperCase(); if (n.length <= 4) return n;
+  const w = n.split(/[^\p{L}\p{N}]+/u).filter(x => x && !['DE', 'DA', 'DO', 'DAS', 'DOS', 'E'].includes(x));
+  return w.length > 1 ? w.slice(0, 3).map(x => x[0]).join('') : (w[0] || n).slice(0, 3);
+}
 function recLinhaHTML(r) {
   const c = clientOf(r.p), pz = r.t?.deadline ? r.t : r.p;
   const dica = `${selPath(r.sel).join(' › ')}${pz.deadline ? `\nPrazo: ${fmtDate(pz.deadline)}` : ''}\nClique para começar a registrar`;
-  return `<button type="button" class="rec-li" data-act="ts-quick" data-k="${esc(r.key)}" data-tip="${esc(dica)}">${c ? `<span class="tag tg rec-cli" style="${cssTb(c.color)}${partyFg('client', c.id) ? ';color:' + partyFg('client', c.id) : ''}">${esc(c.name)}</span>` : ''}<span class="rec-n">${esc(r.label)}</span>${recPrazoHTML(pz)}${icon('play')}</button>`;
+  return `<button type="button" class="rec-li" aria-label="${esc(`Continuar ${c ? c.name + ', ' : ''}${r.label}`)}" data-act="ts-quick" data-k="${esc(r.key)}" data-tip="${esc(dica)}">${c ? `<span class="tag tg rec-cli" style="${cssTb(c.color)}${partyFg('client', c.id) ? ';color:' + partyFg('client', c.id) : ''}"><span class="s">${esc(clientSigla(c.name))}</span><span class="f">${esc(c.name)}</span></span>` : ''}<span class="rec-n">${esc(r.label)}</span>${recPrazoHTML(pz)}${icon('play')}</button>`;
 }
 
 CHANGES['ts-notes'] = (el) => { const a = activeEntry(); if (a) db.update('tempo_time_entries', a.id, { notes: el.value }, true); };
