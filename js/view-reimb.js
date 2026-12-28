@@ -221,10 +221,11 @@ VIEWS.reimb = () => {
 
 /* colunas da tabela de reembolsos (mesmo componente da lista de Freelas) */
 /* Coluna Arquivos: nota fiscal e comprovante salvos no iCloud. No app do Mac, o botão mostra o arquivo no Finder. */
+const RB_ARQ_NOME = { nota: 'Nota fiscal', protocolo: 'Protocolo', contestacao: 'Contestação', ata: 'Ata' };
 function rbFilesCell(r) {
   const fs = Array.isArray(r.files) ? r.files : [];
   if (!fs.length) return '<span class="faint">—</span>';
-  return fs.map(f => `<span class="tag c-blue rb-file" role="button" tabindex="0" data-act="file-open" data-path="${esc(f.path)}" data-tip="${esc(`Mostrar no Finder\n${String(f.path).split('/').pop()}`)}">${icon('doc', 'ico')}${f.tipo === 'nota' ? 'Nota fiscal' : f.tipo === 'protocolo' ? 'Protocolo' : 'Comprovante'}</span>`).join('');
+  return fs.map(f => `<span class="tag c-blue rb-file" role="button" tabindex="0" data-act="file-open" data-path="${esc(f.path)}" data-tip="${esc(`Mostrar no Finder\n${String(f.path).split('/').pop()}`)}">${icon('doc', 'ico')}${RB_ARQ_NOME[f.tipo] || 'Comprovante'}</span>`).join('');
 }
 const rbTagOf = (kind, id) => { const st = statuses(kind).find(x => x.id === id); return st ? tag(st.name, st.color, { pill: true }) : '<span class="faint">—</span>'; };
 /* Previsão do reembolso (1/12): data do requerimento + 10 dias úteis (15 se for AT ou acima de R$ 8 mil). Cinza claro; passou do prazo, vermelho claro.
