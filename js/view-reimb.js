@@ -2,7 +2,7 @@
    REEMBOLSOS (v2.01)
    Tabela separada dos custos fixos. Uma tabela por mês: no dia 1 o mês
    seguinte é criado sozinho, repetindo as linhas do mês anterior com
-   Pagamento "a Pagar", Reembolso "a Pagar", Requerimento "a Fazer" e
+   Pagamento "a Pagar", Reembolso "Requisitar", Requerimento "a Fazer" e
    data no dia 10. Datas automáticas: Pago em, Req em e Reembolsado em. "Não se aplica" se repete. O valor vira sugestão cinza, sem contar.
    ===================================================================== */
 
@@ -13,6 +13,31 @@ const rbStatusId = (kind, name) => statuses(kind).find(s => s.name === name)?.id
 const rbRows = (ym) => db.all('tempo_reimb_rows').filter(r => r.month === ym).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 const rbMonths = () => [...new Set(db.all('tempo_reimb_rows').map(r => r.month))].sort().reverse();
 const rbName = (kind, id) => db.get('tempo_status_options', id)?.name || '';
+
+/* Reembolso em aberto tem dois passos: "Requisitar" (ainda depende de você pedir) e "a Pagar" (já pedido, depende do plano).
+   Quem manda é o Requerimento: "a Fazer" ou "Falta Nota" = Requisitar; qualquer outro = a Pagar. Feito!, Negado, Parcial e Não se aplica ficam como estão. */
+const rbReqPendente = (reqId) => ['', 'a Fazer', 'Falta Nota'].includes(rbName('reimb_req', reqId));
+const rbRefundAberto = (refundId) => ['Requisitar', 'a Pagar'].includes(rbName('reimb_refund', refundId));
+const rbRefundPara = (refundId, reqId) => (rbRefundAberto(refundId) ? rbStatusId('reimb_refund', rbReqPendente(reqId) ? 'Requisitar' : 'a Pagar') || refundId : refundId);
+/* Mudou o Requerimento: o Reembolso acompanha, e "Feito" ganha a data de hoje. */
+function rbMudaReq(r, v) {
+  const feito = rbName('reimb_req', v) === 'Feito';
+  return { req_id: v, refund_id: rbRefundPara(r.refund_id, v), ...(feito && !r.req_on ? { req_on: ymd(new Date()) } : {}) };
+}
+/* Mudou o Reembolso na mão: "a Pagar" quer dizer que o pedido já foi feito; "Requisitar", que ainda falta pedir. */
+function rbMudaRefund(r, v) {
+  const nome = rbName('reimb_refund', v), pend = rbReqPendente(r.req_id);
+  if (nome === 'a Pagar' && pend) return { ...rbMudaReq(r, rbStatusId('reimb_req', 'Feito')), refund_id: v };
+  if (nome === 'Requisitar' && !pend) return { refund_id: v, req_id: rbStatusId('reimb_req', 'a Fazer') };
+  return { refund_id: v, ...(nome === 'Feito!' && !r.refunded_on ? { refunded_on: ymd(new Date()) } : {}) };
+}
+/* Na abertura e de hora em hora: acerta as linhas em aberto que não acompanharam o Requerimento. */
+function rbAcertaRefund() {
+  let n = 0;
+  db.all('tempo_reimb_rows').forEach(r => { const id = rbRefundPara(r.refund_id, r.req_id); if (id !== r.refund_id) { db.update('tempo_reimb_rows', r.id, { refund_id: id }, true); n++; } });
+  if (n) db.emit();
+  return n;
+}
 
 /* Garante que os status de reembolso existam (dados antigos). */
 function ensureStatusKinds() {
@@ -37,7 +62,7 @@ function rbSeedMonth(target) {
       // valor do mês anterior vira só sugestão (cinza), não entra nos totais
       amount: null, suggested_amount: r.amount ?? r.suggested_amount ?? null,
       date: `${target}-10`, pay_id: rbStatusId('reimb_pay', 'a Pagar'),
-      refund_id: na('reimb_refund', r.refund_id) ? r.refund_id : rbStatusId('reimb_refund', 'a Pagar'),
+      refund_id: na('reimb_refund', r.refund_id) ? r.refund_id : rbStatusId('reimb_refund', 'Requisitar'),
       req_id: na('reimb_req', r.req_id) ? r.req_id : rbStatusId('reimb_req', 'a Fazer')
     }, true);
     n++;
@@ -56,11 +81,12 @@ function rbCreateNextMonth() {
 /* Chamado ao abrir o app e de tempos em tempos: cria os meses que faltam até o atual. */
 function ensureMonthSheets() {
   try { if (typeof rendLembrete === 'function') rendLembrete(); } catch (e) { /* lembrete extra */ }
-  // uma vez: linha com "Reembolsado em" preenchido mas Reembolso ainda "a Pagar" passa para "Feito!"
+  // uma vez: linha com "Reembolsado em" preenchido mas Reembolso ainda em aberto passa para "Feito!"
   if (!db.setting('rbRefundSync1', false)) {
     const feito = rbStatusId('reimb_refund', 'Feito!');
-    if (feito) { db.all('tempo_reimb_rows').filter(r => r.refunded_on && rbName('reimb_refund', r.refund_id) === 'a Pagar').forEach(r => db.update('tempo_reimb_rows', r.id, { refund_id: feito }, true)); db.setSetting('rbRefundSync1', true); }
+    if (feito) { db.all('tempo_reimb_rows').filter(r => r.refunded_on && rbRefundAberto(r.refund_id)).forEach(r => db.update('tempo_reimb_rows', r.id, { refund_id: feito }, true)); db.setSetting('rbRefundSync1', true); }
   }
+  rbAcertaRefund();
   const months = rbMonths(); if (!months.length) return;
   const now = ymd(new Date()).slice(0, 7); let guard = 0;
   // uma vez por mês: o mês atual ganha as terapeutas do mês anterior que ainda faltarem (ex.: mês aberto por uma nota)
@@ -73,7 +99,7 @@ ACTIONS['rb-filter'] = (el) => { S.rbFilter = el.dataset.f; render(); };
 ACTIONS['rb-month'] = (el) => { const m = rbMonths(); const cur = S.rbMonth || m[0]; S.rbMonth = rbAddMonth(cur, Number(el.dataset.d)); render(); };
 ACTIONS['rb-add'] = (el) => {
   const ym = el.dataset.m || rbMonths()[0]; const order = rbRows(ym).length;
-  db.insert('tempo_reimb_rows', { month: ym, name: '', note: '', amount: null, order, date: `${ym}-10`, pay_id: rbStatusId('reimb_pay', 'a Pagar'), refund_id: rbStatusId('reimb_refund', 'a Pagar'), req_id: rbStatusId('reimb_req', 'a Fazer') });
+  db.insert('tempo_reimb_rows', { month: ym, name: '', note: '', amount: null, order, date: `${ym}-10`, pay_id: rbStatusId('reimb_pay', 'a Pagar'), refund_id: rbStatusId('reimb_refund', 'Requisitar'), req_id: rbStatusId('reimb_req', 'a Fazer') });
 };
 ACTIONS['rb-reler'] = () => { try { window.webkit.messageHandlers.tempo.postMessage({ type: 'notasReler' }); toast('Relendo notas e comprovantes dos últimos 3 meses…'); } catch (e) { toast('Só no app do Mac.'); } };
 /* Versão resumida da tabela (sem as datas). Sem escolha salva, começa ligada no celular. */
@@ -185,7 +211,7 @@ VIEWS.reimb = () => {
 
   const html = `${summary}
     ${f !== 'all' && months.every(m => !rbRows(m).some(FILTERS[f].test)) ? '<div class="empty">' + icon('check') + '<b>Nada nesse filtro</b><span>Tudo resolvido por aqui.</span></div>' : ''}${months.map(monthBlock).join('') || '<div class="empty">' + icon('layers') + '<b>Nenhum reembolso cadastrado</b><span>Importe o CSV do Notion ou comece pelo botão Linha.</span></div>'}
-    <p class="small faint">Pago por você = Pagamento "Pago". Já reembolsado = Reembolso "Feito!". Saldo líquido = pago − reembolsado. Negados não entram em "ainda a reembolsar".</p>`;
+    <p class="small faint">Reembolso "Requisitar" = falta você pedir ao plano. "a Pagar" = pedido feito, falta o plano pagar. Pago por você = Pagamento "Pago". Já reembolsado = Reembolso "Feito!". Saldo líquido = pago − reembolsado. Negados não entram em "ainda a reembolsar".</p>`;
   return {
     title: 'Reembolsos',
     actions: `<button class="btn sm ${resumo ? 'primary' : ''}" data-act="rb-resumo" data-tip="${resumo ? 'Mostrando a versão resumida (sem as datas). Clique para ver todas as colunas' : 'Mostrar só nome, valor, pagamento, requerimento, reembolso, links e notas (sem as datas)'}">${icon('list')} Versão resumida</button><button class="btn sm" data-act="rb-reler" data-tip="Lê de novo o WhatsApp dos últimos 3 meses e salva no iCloud as notas e comprovantes que faltarem (JPG e PDF)">${icon('undo')} Reler notas (3 meses)</button><button class="btn sm primary" data-act="rb-new-month">${icon('plus')} Novo mês</button>`,
@@ -215,7 +241,7 @@ function rbDiasUteisDepois(iso, n) {
 function rbPrevisao(r) {
   if (!r.req_on || r.refunded_on) return null;
   const st = rbName('reimb_refund', r.refund_id);
-  if (st === 'Feito!' || st === 'Negado' || st === 'Não se aplica') return null;
+  if (st === 'Requisitar' || st === 'Feito!' || st === 'Negado' || st === 'Não se aplica') return null;
   if (rbName('reimb_req', r.req_id) === 'Não se aplica') return null;
   const dias = (String(r.name || '').trim().toUpperCase() === 'AT' || Number(r.amount) >= 8000) ? 15 : 10;
   return { data: rbDiasUteisDepois(String(r.req_on).slice(0, 10), dias), dias };
@@ -230,11 +256,11 @@ const RB_COLS = {
   date: { label: 'Pagar até', ico: 'cal', w: 120, cell: r => { if (!r.date) return '<span class="faint">—</span>'; const late = r.date < ymd(new Date()) && rbName('reimb_pay', r.pay_id) !== 'Pago'; return `<span class="${late ? 'rb-late' : ''}" data-tip="${late ? 'Atrasado' : ''}">${fmtDate(r.date)}${late ? ' · atrasado' : ''}</span>`; }, sort: r => r.date || '', edit: { type: 'date', get: r => r.date, set: (r, v) => db.update('tempo_reimb_rows', r.id, { date: v || null }) } },
   pay: { label: 'Pagamento', ico: 'spin', w: 130, cell: r => rbTagOf('reimb_pay', r.pay_id), edit: { type: 'combo', kind: 'reimb_pay', get: r => r.pay_id, set: (r, v) => { const pago = rbName('reimb_pay', v) === 'Pago'; db.update('tempo_reimb_rows', r.id, { pay_id: v, ...(pago && !r.paid_on ? { paid_on: ymd(new Date()) } : {}) }); } } },
   paid: { label: 'Pago em', ico: 'cal', w: 110, cell: r => r.paid_on ? fmtDate(r.paid_on) : '<span class="faint">—</span>', sort: r => r.paid_on || '', edit: { type: 'date', get: r => r.paid_on, set: (r, v) => db.update('tempo_reimb_rows', r.id, { paid_on: v || null }) } },
-  req: { label: 'Requerimento', ico: 'spin', w: 170, cell: r => rbTagOf('reimb_req', r.req_id), edit: { type: 'combo', kind: 'reimb_req', get: r => r.req_id, set: (r, v) => { const feito = rbName('reimb_req', v) === 'Feito'; db.update('tempo_reimb_rows', r.id, { req_id: v, ...(feito && !r.req_on ? { req_on: ymd(new Date()) } : {}) }); } } },
+  req: { label: 'Requerimento', ico: 'spin', w: 170, cell: r => rbTagOf('reimb_req', r.req_id), edit: { type: 'combo', kind: 'reimb_req', get: r => r.req_id, set: (r, v) => db.update('tempo_reimb_rows', r.id, rbMudaReq(r, v)) } },
   req_on: { label: 'Req em', ico: 'cal', w: 110, cell: r => r.req_on ? fmtDate(r.req_on) : '<span class="faint">—</span>', sort: r => r.req_on || '', edit: { type: 'date', get: r => r.req_on, set: (r, v) => db.update('tempo_reimb_rows', r.id, { req_on: v || null }) } },
   amount: { label: 'Valor', ico: 'money', money: true, w: 120, cell: r => r.amount ? fmtMoney(r.amount) : r.suggested_amount ? `<span class="faint" data-tip="Sugestão do mês anterior (não conta até você digitar)">${fmtMoney(r.suggested_amount)}</span>` : '<span class="faint">—</span>', val: r => r.amount || 0, edit: { type: 'money', get: r => r.amount, set: (r, v) => db.update('tempo_reimb_rows', r.id, { amount: v ?? null, suggested_amount: null }) } },
-  refund: { label: 'Reembolso', ico: 'spin', w: 150, cell: r => rbTagOf('reimb_refund', r.refund_id), edit: { type: 'combo', kind: 'reimb_refund', get: r => r.refund_id, set: (r, v) => { const done = statuses('reimb_refund').find(x => x.id === v)?.name === 'Feito!'; db.update('tempo_reimb_rows', r.id, { refund_id: v, ...(done && !r.refunded_on ? { refunded_on: ymd(new Date()) } : {}) }); } } },
-  refunded: { label: 'Reembolsado em', ico: 'cal', w: 130, cell: r => r.refunded_on ? fmtDate(r.refunded_on) : (rbPrevisaoHTML(r) || '<span class="faint">—</span>'), sort: r => r.refunded_on || '', edit: { type: 'date', get: r => r.refunded_on, set: (r, v) => { const feito = rbStatusId('reimb_refund', 'Feito!'); db.update('tempo_reimb_rows', r.id, { refunded_on: v || null, ...(v && feito && rbName('reimb_refund', r.refund_id) === 'a Pagar' ? { refund_id: feito } : {}) }); } } },
+  refund: { label: 'Reembolso', ico: 'spin', w: 150, cell: r => rbTagOf('reimb_refund', r.refund_id), edit: { type: 'combo', kind: 'reimb_refund', get: r => r.refund_id, set: (r, v) => db.update('tempo_reimb_rows', r.id, rbMudaRefund(r, v)) } },
+  refunded: { label: 'Reembolsado em', ico: 'cal', w: 130, cell: r => r.refunded_on ? fmtDate(r.refunded_on) : (rbPrevisaoHTML(r) || '<span class="faint">—</span>'), sort: r => r.refunded_on || '', edit: { type: 'date', get: r => r.refunded_on, set: (r, v) => { const feito = rbStatusId('reimb_refund', 'Feito!'); db.update('tempo_reimb_rows', r.id, { refunded_on: v || null, ...(v && feito && rbRefundAberto(r.refund_id) ? { refund_id: feito } : {}) }); } } },
   files: { label: 'Arquivos', ico: 'doc', w: 240, cell: r => rbFilesCell(r) },
   note: { label: 'Anotação', ico: 'text', w: 240, cell: r => esc(r.note || '') || '<span class="faint">—</span>', edit: { type: 'text', get: r => r.note, set: (r, v) => db.update('tempo_reimb_rows', r.id, { note: (v || '').trim() }) } },
   del: { label: '', w: 44, cell: r => `<button class="icon-btn ghost" data-act="rb-del" data-id="${r.id}" data-tip="Remover linha">×</button>` }
@@ -249,7 +275,7 @@ const RB_COLS_RESUMO_CEL = {
   amount: { ...RB_COLS.amount, label: 'Valor', ico: null, w: 44, cell: r => r.amount ? `<span data-tip="${esc(fmtMoney(r.amount))}">${rbMoneyC(r.amount)}</span>` : r.suggested_amount ? `<span class="faint" data-tip="Sugestão de valor: ${esc(fmtMoney(r.suggested_amount))}">${rbMoneyC(r.suggested_amount)}</span>` : '<span class="faint">—</span>' },
   pay: { ...RB_COLS.pay, label: 'Pgto', ico: null, w: 54 },
   req: { ...RB_COLS.req, label: 'Req.', ico: null, w: 58 },
-  refund: { ...RB_COLS.refund, label: 'Reemb.', ico: null, w: 64 },
+  refund: { ...RB_COLS.refund, label: 'Reemb.', ico: null, w: 64, cell: r => RB_COLS.refund.cell(r).replace('Requisitar', '<span data-tip="Requisitar: falta você pedir ao plano">Requis.</span>') },
   more: { label: '', w: 30, cell: r => `<button class="icon-btn rb-more ${RB_OPEN.has(r.id) ? 'on' : ''}" data-act="rb-more" data-id="${r.id}" data-tip="${RB_OPEN.has(r.id) ? 'Recolher' : 'Ver tudo: datas, links e notas'}" aria-expanded="${RB_OPEN.has(r.id)}">${RB_OPEN.has(r.id) ? '−' : '+'}</button>` }
 };
 /* Linha de detalhes (celular): datas, links e anotação completos. */

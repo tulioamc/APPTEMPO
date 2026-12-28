@@ -25,7 +25,7 @@ function pendingOf(id) {
   }
   if (id === 'reimb') {
     const nomeDe = (k, r) => rbName(k, r[k === 'reimb_req' ? 'req_id' : 'refund_id']);   // "Não se aplica" (ex.: Dentista) não tem reembolso: não é pendência
-    return db.all('tempo_reimb_rows').filter(r => (Number(r.amount) || 0) > 0 && r.refund_id !== rbStatusId('reimb_refund', 'Feito!') && nomeDe('reimb_req', r) !== 'Não se aplica' && nomeDe('reimb_refund', r) !== 'Não se aplica').map(r => ({ label: r.name || '(sem nome)', why: `${r.month} · ${fmtMoney(r.amount) || 'sem valor'} · reembolso ainda não feito`, route: 'reimb' }));
+    return db.all('tempo_reimb_rows').filter(r => (Number(r.amount) || 0) > 0 && r.refund_id !== rbStatusId('reimb_refund', 'Feito!') && nomeDe('reimb_req', r) !== 'Não se aplica' && nomeDe('reimb_refund', r) !== 'Não se aplica').map(r => ({ label: r.name || '(sem nome)', why: `${r.month} · ${fmtMoney(r.amount) || 'sem valor'} · ${rbReqPendente(r.req_id) ? 'falta você requisitar' : 'falta o plano pagar'}`, route: 'reimb' }));
   }
   if (id === 'notas') {
     if (typeof nfFaltando !== 'function' || !db.data?.tempo_invoices) return [];

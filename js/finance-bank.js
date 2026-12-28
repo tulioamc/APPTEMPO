@@ -84,7 +84,7 @@ async function bankAutoTherapy() {
       // Pagamento de terapia sem linha no mês: cria a linha já com a data paga.
       const n = rows.filter(r => r.month === ym).length;
       const row = db.insert('tempo_reimb_rows', { month: ym, name: t.counterpart, note: '', amount: amt, date: null, paid_on: t.posted_on, order: n,
-        pay_id: rbStatusId('reimb_pay', 'Pago'), refund_id: rbStatusId('reimb_refund', 'a Pagar'), req_id: rbStatusId('reimb_req', 'a Fazer') });
+        pay_id: rbStatusId('reimb_pay', 'Pago'), refund_id: rbStatusId('reimb_refund', 'Requisitar'), req_id: rbStatusId('reimb_req', 'a Fazer') });
       rows.push(row); taken.add(row.id);
       todo.push({ id: t.id, rowId: row.id, created: row.id });
       return;
@@ -175,15 +175,15 @@ async function bankAutoReimb() {
   const marcou = bankMarcaReembolsadas();
   return !!todo.length || marcou;
 }
-// Linha ligada a um reembolso recebido: Reembolso "a Pagar" vira "Feito!" e "Reembolsado em" ganha a data do extrato.
-// Só mexe em quem ainda está "a Pagar" (Negado e Parcial ficam como estão).
+// Linha ligada a um reembolso recebido: Reembolso em aberto ("Requisitar" ou "a Pagar") vira "Feito!" e "Reembolsado em" ganha a data do extrato.
+// Só mexe em quem ainda está em aberto (Negado e Parcial ficam como estão).
 function bankMarcaReembolsadas() {
   const feito = rbStatusId('reimb_refund', 'Feito!'); if (!feito) return false;
   const txns = new Map((BANK.every || []).map(t => [t.id, t]));
   let mexeu = false;
   (BANK.links || []).forEach(l => {
     const t = txns.get(l.txn_id), r = db.get('tempo_reimb_rows', l.reimb_row_id);
-    if (!t || !r || t.flow !== 'in' || rbName('reimb_refund', r.refund_id) !== 'a Pagar') return;
+    if (!t || !r || t.flow !== 'in' || !rbRefundAberto(r.refund_id)) return;
     db.update('tempo_reimb_rows', r.id, { refund_id: feito, refunded_on: r.refunded_on || t.posted_on }, true); mexeu = true;
   });
   if (mexeu) db.emit();

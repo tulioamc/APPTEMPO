@@ -76,7 +76,7 @@ function nfseLinha(nome, ym, criar) {
   const r = achar(); if (r || !criar) return r || null;
   if (typeof rbSeedMonth === 'function' && !db.all('tempo_reimb_rows').some(x => x.month === ym)) { rbSeedMonth(ym); const s = achar(); if (s) return s; }   // mês novo já nasce com as terapeutas do anterior, zeradas
   db.insert('tempo_reimb_rows', { month: ym, name: nome, note: '', date: `${ym}-10`, order: db.all('tempo_reimb_rows').filter(x => x.month === ym).length, amount: null,
-    pay_id: rbStatusId('reimb_pay', 'a Pagar'), refund_id: rbStatusId('reimb_refund', 'a Pagar'), req_id: rbStatusId('reimb_req', 'a Fazer') }, true);
+    pay_id: rbStatusId('reimb_pay', 'a Pagar'), refund_id: rbStatusId('reimb_refund', 'Requisitar'), req_id: rbStatusId('reimb_req', 'a Fazer') }, true);
   return achar();
 }
 const nfseIgual = (a, b) => a !== null && a !== undefined && b !== null && b !== undefined && Math.abs(Number(a) - Number(b)) < 0.005;

@@ -79,8 +79,8 @@ const COMBO_TARGETS = {
   'task-wt': (id, v) => { db.update('tempo_tasks', id, { work_type_id: v || null }); },
   'quote-status': (id, v) => { db.update('tempo_quotes', id, { status_id: v }); },
   'rb-pay': (id, v) => { db.update('tempo_reimb_rows', id, { pay_id: v }); },
-  'rb-refund': (id, v) => { db.update('tempo_reimb_rows', id, { refund_id: v }); },
-  'rb-req': (id, v) => { db.update('tempo_reimb_rows', id, { req_id: v }); }
+  'rb-refund': (id, v) => { db.update('tempo_reimb_rows', id, rbMudaRefund(db.get('tempo_reimb_rows', id), v)); },
+  'rb-req': (id, v) => { db.update('tempo_reimb_rows', id, rbMudaReq(db.get('tempo_reimb_rows', id), v)); }
 };
 ACTIONS.combo = (el, e) => {
   e?.stopPropagation?.();

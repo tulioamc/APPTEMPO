@@ -228,3 +228,25 @@ test('comprovante depois do dia 20: só vai para o mês seguinte se o anterior e
   const n = cenario(sug(300), sug(400)); assert.equal(n.ym, '2026-12'); assert.equal(n.aviso.kind, 'nfse', 'não bate em nenhum: pergunta');
   assert.equal(cenario(sug(255), sug(255), '255,00', '2027-01-05').ym, '2026-12', 'pago atrasado no começo do mês seguinte');
 });
+
+test('Reembolso começa em "Requisitar" e acompanha o Requerimento', () => {
+  const m = load(['js/store.js', 'js/domain.js', 'js/view-reimb.js'], ['db', 'rbStatusId', 'rbName', 'rbMudaReq', 'rbMudaRefund', 'rbAcertaRefund', 'rbCreateNextMonth', 'DEFAULT_STATUS'], { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, toast() {}, render() {} });
+  const { db } = m; db.data = db.empty(); db.loaded = true;
+  Object.entries(m.DEFAULT_STATUS).forEach(([kind, list]) => list.forEach(([name, color], i) => db.insert('tempo_status_options', { kind, name, color, order: i }, true)));
+  const rf = (n) => m.rbStatusId('reimb_refund', n), rq = (n) => m.rbStatusId('reimb_req', n);
+  const linha = (req, refund) => db.insert('tempo_reimb_rows', { month: '2026-12', name: 'AT', amount: 10, req_id: rq(req), refund_id: rf(refund) }, true);
+  const ver = (r) => { const x = db.get('tempo_reimb_rows', r.id); return [m.rbName('reimb_req', x.req_id), m.rbName('reimb_refund', x.refund_id)]; };
+  const muda = (r, p) => db.update('tempo_reimb_rows', r.id, p, true);
+  const a = linha('a Fazer', 'Requisitar');
+  muda(a, m.rbMudaReq(a, rq('Feito'))); assert.deepEqual(ver(a), ['Feito', 'a Pagar']);
+  assert.ok(db.get('tempo_reimb_rows', a.id).req_on, 'data do requerimento preenchida');
+  muda(a, m.rbMudaReq(db.get('tempo_reimb_rows', a.id), rq('Falta Nota'))); assert.deepEqual(ver(a), ['Falta Nota', 'Requisitar']);
+  muda(a, m.rbMudaRefund(db.get('tempo_reimb_rows', a.id), rf('a Pagar'))); assert.deepEqual(ver(a), ['Feito', 'a Pagar']);
+  muda(a, m.rbMudaRefund(db.get('tempo_reimb_rows', a.id), rf('Requisitar'))); assert.deepEqual(ver(a), ['a Fazer', 'Requisitar']);
+  muda(a, m.rbMudaRefund(db.get('tempo_reimb_rows', a.id), rf('Feito!'))); assert.ok(db.get('tempo_reimb_rows', a.id).refunded_on);
+  const antiga = linha('a Fazer', 'a Pagar'), pedida = linha('Feito', 'a Pagar'), negada = linha('a Fazer', 'Negado');
+  assert.equal(m.rbAcertaRefund(), 1); assert.equal(m.rbAcertaRefund(), 0, 'segunda vez não mexe em nada');
+  assert.deepEqual([ver(antiga), ver(pedida), ver(negada)], [['a Fazer', 'Requisitar'], ['Feito', 'a Pagar'], ['a Fazer', 'Negado']]);
+  m.rbCreateNextMonth();
+  assert.equal(m.rbName('reimb_refund', db.all('tempo_reimb_rows').find(r => r.month === '2027-01').refund_id), 'Requisitar');
+});
