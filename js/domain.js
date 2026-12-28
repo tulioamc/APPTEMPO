@@ -41,7 +41,7 @@ const DEFAULT_STATUS = {
   reimb_refund: [['Requisitar','orange','open'],['a Pagar','yellow','open'],['Feito!','blue','closed'],['Negado','red','open'],['Parcial (Errado)','purple','open']],
   // contato do WhatsApp: 'trabalho' conta como trabalho na sessão; 'pausa' vira pausa (distração)
   wa_tipo: [['Cliente','green','trabalho'],['Agência','blue','trabalho'],['Colega','purple','trabalho'],['Fornecedor','brown','trabalho'],['Administrativo','gray','trabalho'],['Misto (mais cliente)','yellow','trabalho'],['Misto (mais amigo)','orange','pausa'],['Amigo','red','pausa'],['Serviços','teal','servico']],
-  reimb_req: [['a Fazer','red','open'],['Feito','green','closed'],['Falta Nota','gray','open'],['Refeito (Negado da primeira vez)','purple','open'],['Refeito - Pagaram Menos na primeira','blue','open']]
+  reimb_req: [['a Fazer','red','open'],['Feito','green','closed'],['Falta Nota','gray','open'],['Refeito (Negado da primeira vez)','purple','open'],['Refeito - Pagaram Menos na primeira','blue','open'],['Refazer','red','open']]
 };
 const DEFAULT_REMINDERS = [
   { name: 'Iniciar registro', kind: 'start', active: true, days: 'weekdays', customDays: [1,2,3,4,5], freq: 'fixed', time: '09:00', intervalHours: 1, nightWeekendOnly: false },

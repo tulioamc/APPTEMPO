@@ -250,3 +250,19 @@ test('Reembolso começa em "Requisitar" e acompanha o Requerimento', () => {
   m.rbCreateNextMonth();
   assert.equal(m.rbName('reimb_refund', db.all('tempo_reimb_rows').find(r => r.month === '2027-01').refund_id), 'Requisitar');
 });
+
+test('Negado vira "Refazer" e conta as vezes', () => {
+  const m = load(['js/store.js', 'js/domain.js', 'js/view-reimb.js'], ['db', 'rbStatusId', 'rbName', 'rbMudaReq', 'rbMudaRefund', 'rbAcertaRefund', 'DEFAULT_STATUS'], { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, toast() {}, render() {} });
+  const { db } = m; db.data = db.empty(); db.loaded = true;
+  Object.entries(m.DEFAULT_STATUS).forEach(([kind, list]) => list.forEach(([name, color], i) => db.insert('tempo_status_options', { kind, name, color, order: i }, true)));
+  const rf = (n) => m.rbStatusId('reimb_refund', n), rq = (n) => m.rbStatusId('reimb_req', n);
+  const { id } = db.insert('tempo_reimb_rows', { month: '2026-11', name: 'AT', amount: 10, req_on: '2026-11-16', req_id: rq('Feito'), refund_id: rf('Negado') }, true);
+  const r = () => db.get('tempo_reimb_rows', id), ver = () => [m.rbName('reimb_req', r().req_id), m.rbName('reimb_refund', r().refund_id)];
+  const muda = (p) => db.update('tempo_reimb_rows', id, p, true);
+  assert.equal(m.rbAcertaRefund(), 1); assert.equal(m.rbAcertaRefund(), 0); assert.deepEqual(ver(), ['Refazer', 'Negado'], 'linha antiga negada');
+  muda(m.rbMudaReq(r(), rq('Feito'))); assert.deepEqual(ver(), ['Refeito (Negado da primeira vez)', 'a Pagar']); assert.notEqual(r().req_on, '2026-11-16');
+  muda(m.rbMudaRefund(r(), rf('Negado'))); assert.deepEqual(ver(), ['Refazer (pela 2ª vez)', 'Negado']);
+  muda(m.rbMudaRefund(r(), rf('a Pagar'))); assert.deepEqual(ver(), ['Refeito (2ª vez)', 'a Pagar']);
+  muda(m.rbMudaRefund(r(), rf('Negado'))); assert.deepEqual(ver(), ['Refazer (pela 3ª vez)', 'Negado']);
+  muda({ refund_id: rf('Feito!') }); m.rbAcertaRefund(); assert.deepEqual(ver(), ['Refeito (3ª vez)', 'Feito!'], 'o plano pagou');
+});

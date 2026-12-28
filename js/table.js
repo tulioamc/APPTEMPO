@@ -19,6 +19,8 @@ function tableState(id, cols, defHidden = [], defSort = null) {
   /* V3.05.76: a sigla da agência já está na pílula do cliente; a coluna Agência sai uma vez (volta em Colunas, e aí fica). */
   if (TB_SEM_AGENCIA.includes(id) && !t.semAg) { t.semAg = true; if (keys.includes('agency') && !t.hidden.includes('agency')) t.hidden.push('agency'); }
   /* V3.05.77 (Tulio): nova ordem das colunas de Clientes, aplicada uma vez por cima da ordem salva; depois vale o que ele arrastar. */
+  /* V3.05.86 (Tulio): datas de Reembolsos com ano de 2 dígitos; as colunas encolhem uma vez, depois vale o que ele arrastar. */
+  if (/^reimbR?$/.test(id) && !t.ano586) { t.ano586 = true; Object.entries({ date: 92, paid: 86, req_on: 82, refunded: 138 }).forEach(([k, w]) => { if (keys.includes(k)) t.widths[k] = Math.min(t.widths[k] || w, w); }); }
   if (id === 'clients' && !t.ord577) { t.ord577 = true; t.order = [...keys]; }
   return t;
 }
