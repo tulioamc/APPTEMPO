@@ -790,7 +790,7 @@ ACTIONS['rd-pdf'] = () => {
    Abre pelo "+ informações" da Avaliação. Tudo vem das respostas do Rafa no Aulinhas no mês escolhido. */
 ACTIONS['rm-av-rel'] = (el) => { RM.relMes = el.dataset.v || ''; go('rafaaval'); };
 const rmPct = (a) => a && a.n ? Math.round(a.ok / a.n * 100) : null;
-const rmMin = (seg) => { const m = Math.round(seg / 60); return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m} min`; };
+const rmMin = (seg) => fmtH(seg * 1000);
 function rmTendencia(ds) {
   const ks = Object.keys(ds || {}).sort(); if (ks.length < 2) return null;
   const u = ds[ks[ks.length - 1]], ant = ks.slice(0, -1).reduce((a, k) => ({ n: a.n + ds[k].n, ok: a.ok + ds[k].ok }), { n: 0, ok: 0 });

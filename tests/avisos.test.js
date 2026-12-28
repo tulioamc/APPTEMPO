@@ -72,7 +72,7 @@ test('V3.04.94: trecho seguido de pausa conta como trabalho (o "31min" com 06:05
   m.db.insert('tempo_time_entries', { id: 'x', state: 'done', segments: [{ s: t('00:10'), e: t('00:30') }] }, true);
   m.avisosResolvidosSozinhos();
   assert.equal(m.db.get('tempo_notices', n.id).status, 'pending');
-  assert.equal(m.db.get('tempo_notices', n.id).title, 'Hoje tem só 20min registrado');   // o título acompanha o valor de agora
+  assert.equal(m.db.get('tempo_notices', n.id).title, 'Hoje tem só 00:20 registrado');   // o título acompanha o valor de agora
   m.db.insert('tempo_time_entries', { id: 'y', state: 'done', segments: [{ s: t('00:40'), e: t('01:30'), why: 'WhatsApp' }, { s: t('01:40'), e: t('02:00') }] }, true);
   m.avisosResolvidosSozinhos();
   assert.equal(m.db.get('tempo_notices', n.id).status, 'accepted');

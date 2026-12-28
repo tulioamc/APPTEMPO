@@ -328,7 +328,7 @@ function anComparaHTML(v, w, rotW) {
 function anNum(str) {
   const s = String(str || '');
   let m = s.match(/R\$\s?([\d.]+(?:,\d+)?)/); if (m) return { n: Number(m[1].replace(/\./g, '').replace(',', '.')), u: 'R$' };
-  m = s.match(/(\d+)h(\d{2})/); if (m) return { n: (Number(m[1]) * 60 + Number(m[2])) * 6e4, u: 'ms' };
+  m = s.match(/(\d+)(?:h|:)(\d{2})\b/); if (m) return { n: (Number(m[1]) * 60 + Number(m[2])) * 6e4, u: 'ms' };
   m = s.match(/(\d+(?:,\d+)?)\s?h\b/); if (m) return { n: Number(m[1].replace(',', '.')) * 36e5, u: 'ms' };
   m = s.match(/(\d+)\s?min\b/); if (m) return { n: Number(m[1]) * 6e4, u: 'ms' };
   m = s.match(/(\d+(?:,\d+)?)\s?%/); if (m) return { n: Number(m[1].replace(',', '.')), u: '%' };

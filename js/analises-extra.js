@@ -45,11 +45,11 @@ function axEseHTML() {
     </div></div>
     <div class="panel"><div class="panel-h"><h3>Resultado</h3><span class="grow"></span>${axOlhoBtn()}</div><div class="panel-b stack" style="gap:10px">
       <div class="ax-kpis">
-        <div class="kpi"><span class="k">Receita por mês</span><span class="v">${axR$(r.receitaMes)}</span><span class="s" data-tip="Horas que viram projeto × valor da hora">${fmtH(r.faturaveis * 36e5).replace(':', 'h')} pagas de ${fmtH(r.horasMes * 36e5).replace(':', 'h')}</span></div>
+        <div class="kpi"><span class="k">Receita por mês</span><span class="v">${axR$(r.receitaMes)}</span><span class="s" data-tip="Horas que viram projeto × valor da hora">${fmtH(r.faturaveis * 36e5)} pagas de ${fmtH(r.horasMes * 36e5)}</span></div>
         <div class="kpi ${pctMeta >= 100 ? 'tom-ok' : pctMeta >= 80 ? 'tom-warn' : 'tom-bad'}"><span class="k">Meta do mês</span><span class="v">${pctMeta}%</span><span class="s">de ${axR$(r.meta)}</span></div>
         <div class="kpi"><span class="k">Hora para bater a meta</span><span class="v">${axR$(r.horaParaMeta)}</span><span class="s">com essas horas</span></div>
       </div>
-      ${s.projs.length ? `<div class="small" style="padding-top:4px">${cabe == null ? 'Não consegui ler a agenda agora.' : cabe ? `Cabe: os projetos somam ${fmtH(r.hipH * 36e5).replace(':', 'h')} e há ${fmtH(r.livre * 36e5).replace(':', 'h')} livres nos próximos 30 dias.` : `<b style="color:var(--danger)">Não cabe</b>: os projetos somam ${fmtH(r.hipH * 36e5).replace(':', 'h')} e só há ${fmtH(r.livre * 36e5).replace(':', 'h')} livres nos próximos 30 dias; faltam ${fmtH((r.hipH - r.livre) * 36e5).replace(':', 'h')}.`} Somam ${axR$(r.hipV)} (${r.meta ? Math.round(r.hipV / r.meta * 100) : 0}% da meta de um mês).</div>` : `<div class="small muted">${r.livre != null ? `Agenda: ${fmtH(r.livre * 36e5).replace(':', 'h')} livres nos próximos 30 dias, pelo plano atual.` : ''}</div>`}
+      ${s.projs.length ? `<div class="small" style="padding-top:4px">${cabe == null ? 'Não consegui ler a agenda agora.' : cabe ? `Cabe: os projetos somam ${fmtH(r.hipH * 36e5)} e há ${fmtH(r.livre * 36e5)} livres nos próximos 30 dias.` : `<b style="color:var(--danger)">Não cabe</b>: os projetos somam ${fmtH(r.hipH * 36e5)} e só há ${fmtH(r.livre * 36e5)} livres nos próximos 30 dias; faltam ${fmtH((r.hipH - r.livre) * 36e5)}.`} Somam ${axR$(r.hipV)} (${r.meta ? Math.round(r.hipV / r.meta * 100) : 0}% da meta de um mês).</div>` : `<div class="small muted">${r.livre != null ? `Agenda: ${fmtH(r.livre * 36e5)} livres nos próximos 30 dias, pelo plano atual.` : ''}</div>`}
       <div class="small muted">Nada aqui é salvo: é só para testar. Para mudar o valor da hora de verdade, use Configurações › Valor da hora.</div>
     </div></div></div>`;
 }
@@ -82,10 +82,10 @@ function axHorariosHTML() {
   // melhor bloco de 3 horas seguidas
   let melhor = 6, mv = -1; for (let h = 6; h <= 21; h++) { const v = d.porHora[h] + d.porHora[h + 1] + d.porHora[h + 2]; if (v > mv) { mv = v; melhor = h; } }
   const fortes = new Set([melhor, melhor + 1, melhor + 2]);
-  const cols = horas.map(h => `<div class="fm-col" data-tip="${h}h–${h + 1}h: média de ${Math.round(d.porHora[h] / 60000)} min por dia com registro"><div class="fm-bar"><i style="height:${Math.max(2, d.porHora[h] / maxH * 100).toFixed(1)}%;background:${fortes.has(h) ? 'var(--v3-menta, #BFE6CF)' : 'var(--v3-ceu, #C9DDF5)'}"></i></div><span>${h}h</span></div>`).join('');
+  const cols = horas.map(h => `<div class="fm-col" data-tip="${h}h–${h + 1}h: média de ${fmtH(d.porHora[h])} por dia com registro"><div class="fm-bar"><i style="height:${Math.max(2, d.porHora[h] / maxH * 100).toFixed(1)}%;background:${fortes.has(h) ? 'var(--v3-menta, #BFE6CF)' : 'var(--v3-ceu, #C9DDF5)'}"></i></div><span>${h}h</span></div>`).join('');
   const ordemDias = [1, 2, 3, 4, 5, 6, 0], nomes = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
   const maxD = Math.max(1, ...d.porDiaSem); const melhorDia = ordemDias.reduce((a, b) => d.porDiaSem[b] > d.porDiaSem[a] ? b : a, 1);
-  const barrasDias = ordemDias.map(i => `<div class="bar-row"><span class="lab">${nomes[i]}</span><div class="bar-track"><div class="bar-fill fill" style="--tb:${i === melhorDia ? 'var(--v3-menta, #BFE6CF)' : 'var(--v3-ceu, #C9DDF5)'};width:${(d.porDiaSem[i] / maxD * 100).toFixed(1)}%"></div></div><span class="val" data-tip="Média por semana nos últimos 90 dias">${fmtH(d.porDiaSem[i]).replace(':', 'h')}</span></div>`).join('');
+  const barrasDias = ordemDias.map(i => `<div class="bar-row"><span class="lab">${nomes[i]}</span><div class="bar-track"><div class="bar-fill fill" style="--tb:${i === melhorDia ? 'var(--v3-menta, #BFE6CF)' : 'var(--v3-ceu, #C9DDF5)'};width:${(d.porDiaSem[i] / maxD * 100).toFixed(1)}%"></div></div><span class="val" data-tip="Média por semana nos últimos 90 dias">${fmtH(d.porDiaSem[i])}</span></div>`).join('');
   return `<div class="panel"><div class="panel-h"><h3>Em que hora você mais produz</h3><span class="grow"></span><span class="small muted">últimos 90 dias · ${d.nDias} dias com registro</span></div><div class="panel-b">
       <div class="fm-graf">${cols}</div>
       <div class="small" style="margin-top:12px">Seu melhor horário é <b>das ${melhor}h às ${melhor + 3}h</b>: é quando mais sai registro. Guarde esse horário para o trabalho que exige mais foco (criação, animação) e empurre reunião e administrativo para fora dele.</div>
@@ -110,7 +110,7 @@ function axRetroHTML() {
   if (!a.horas && !a.rec) return `<section class="card"><div class="muted">Sem registros nem pagamentos em ${ano} ainda.</div></section>`;
   const varPct = (x, y) => (x && y) ? `<span class="small ${x >= y ? '' : 'muted'}" style="color:var(${x >= y ? '--ok' : '--danger'})">${x >= y ? '+' : ''}${Math.round((x / y - 1) * 100)}% vs ${ano - 1}</span>` : '';
   const maxR = Math.max(1, ...a.r), maxH = Math.max(1, ...a.h);
-  const meses = a.r.map((v, i) => `<div class="fm-col" data-tip="${axMeses[i]}: ${axOlho() ? fmtMoney0(v) : '••••'} recebidos · ${fmtH(a.h[i]).replace(':', 'h')} registradas"><div class="fm-bar" style="gap:2px"><i style="height:${Math.max(2, v / maxR * 100).toFixed(1)}%;background:var(--v3-menta, #BFE6CF)"></i><i style="height:${Math.max(2, a.h[i] / maxH * 100).toFixed(1)}%;background:var(--v3-ceu, #C9DDF5)"></i></div><span>${axMeses[i]}</span></div>`).join('');
+  const meses = a.r.map((v, i) => `<div class="fm-col" data-tip="${axMeses[i]}: ${axOlho() ? fmtMoney0(v) : '••••'} recebidos · ${fmtH(a.h[i])} registradas"><div class="fm-bar" style="gap:2px"><i style="height:${Math.max(2, v / maxR * 100).toFixed(1)}%;background:var(--v3-menta, #BFE6CF)"></i><i style="height:${Math.max(2, a.h[i] / maxH * 100).toFixed(1)}%;background:var(--v3-ceu, #C9DDF5)"></i></div><span>${axMeses[i]}</span></div>`).join('');
   const hora = Number(precoBase().hora) || 0;
   const ipca = Number(db.setting('reajusteIpca', 4.5)) || 0;
   const sugerida = Math.round(hora * (1 + ipca / 100) / 5) * 5;
@@ -122,7 +122,7 @@ function axRetroHTML() {
   return `<div class="panel"><div class="panel-h"><h3>Retrospectiva ${ano}</h3><span class="grow"></span>${axOlhoBtn()}</div><div class="panel-b stack" style="gap:14px">
       <div class="ax-kpis">
         <div class="kpi"><span class="k">Recebido</span><span class="v">${axR$(a.rec)}</span><span class="s">${varPct(a.rec, b.rec) || 'no ano'}</span></div>
-        <div class="kpi"><span class="k">Horas registradas</span><span class="v">${fmtH(a.horas * 36e5).replace(':', 'h')}</span><span class="s">${varPct(a.horas, b.horas) || 'sem pausas'}</span></div>
+        <div class="kpi"><span class="k">Horas registradas</span><span class="v">${fmtH(a.horas * 36e5)}</span><span class="s">${varPct(a.horas, b.horas) || 'sem pausas'}</span></div>
         <div class="kpi"><span class="k">Hora real</span><span class="v">${a.hora ? axR$(a.hora) : '—'}</span><span class="s" data-tip="Recebido no ano ÷ horas registradas no ano">${varPct(a.hora, b.hora) || 'recebido ÷ horas'}</span></div>
         <div class="kpi"><span class="k">Projetos concluídos</span><span class="v">${a.concl}</span><span class="s">${b.concl ? `${b.concl} em ${ano - 1}` : 'no ano'}</span></div>
       </div>

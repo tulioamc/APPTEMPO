@@ -268,13 +268,13 @@ test('bandeja lista só tarefas suas, abertas e com tempo a fazer', () => {
   m.db.data.tempo_projects = [proj('a')]; m.db.data.tempo_tasks = [tarefa('t1', 'a', { est_min: 90 }), tarefa('t2', 'a', { est_min: 60, status_id: 's-done' }), tarefa('t3', 'a', { est_min: 60, owner: 'Outra pessoa' })];
   const l = m.planoBandejaLista(); assert.deepEqual(l.map(x => x.tid), ['t1']); assert.equal(l[0].h, 1.5);
 });
-test('dia quase cheio (80%) e estourado (100%+) avisam na barra do dia', () => {
+test('V3.05.76: a barra do dia guarda tudo no hover e só avisa pela cor (quase, estouro)', () => {
   const m = setup(); const dia = '2030-11-26';   // data futura fixa: dias passados não têm capacidade
   const cap = m.planoJanelas(dia).jan.reduce((t, [a, b]) => t + (b - a), 0);
   const com = (h) => m.planoCapHTML(dia, { [dia]: { blocos: [{ ini: 9, fim: 9 + h, pid: 'a' }] } });
-  assert.doesNotMatch(com(cap * 0.5), /pl-cap-pct/);
-  assert.match(com(cap * 0.85), /pl-cap-pct quase/);
-  assert.match(com(cap + 1), /pl-cap-pct estouro/);
+  assert.doesNotMatch(com(cap * 0.5), /quase|estouro/);
+  assert.match(com(cap * 0.85), /pl-cap quase/); assert.match(com(cap * 0.85), /85% do que cabe/);
+  assert.match(com(cap + 1), /pl-cap estouro/); assert.doesNotMatch(com(cap + 1), /pl-cap-pct/);
 });
 test('Entrega pelo menu de criar: a entrega é salva no projeto e desfaz num passo', () => {
   const m = setup(); m.db.data.tempo_projects = [proj('a')];

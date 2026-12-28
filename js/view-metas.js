@@ -106,13 +106,13 @@ function openRelatorioCliente(cid, mk) {
     return { p, mes, total, revs };
   }).filter(x => x.mes > 0 || x.revs > 0);
   const totalMes = linhas.reduce((t, x) => t + x.mes, 0);
-  const linhasHTML = linhas.length ? linhas.map(x => `<tr><td>${esc(x.p.name)}</td><td class="mono">${fmtDur(x.mes)}</td><td class="mono">${fmtDur(x.total)}</td><td class="mono">${x.p.estimated_hours ? x.p.estimated_hours + ' h' : '—'}</td><td class="mono">${x.revs}${x.p.revisions_included != null ? ` de ${x.p.revisions_included} incluídas` : ''}</td></tr>`).join('')
+  const linhasHTML = linhas.length ? linhas.map(x => `<tr><td>${esc(x.p.name)}</td><td class="mono">${fmtDur(x.mes)}</td><td class="mono">${fmtDur(x.total)}</td><td class="mono">${x.p.estimated_hours ? fmtH(x.p.estimated_hours * 36e5) : '—'}</td><td class="mono">${x.revs}${x.p.revisions_included != null ? ` de ${x.p.revisions_included} incluídas` : ''}</td></tr>`).join('')
     : '<tr><td colspan="5" class="muted">Nenhum trabalho registrado neste mês.</td></tr>';
   const l = openLayer({ wide: true, html: `<div class="dh"><h2>Relatório de ${esc(mesNome)}</h2><span class="grow"></span><button class="btn" data-act="rel-print">Imprimir / salvar PDF</button><button class="btn icon ghost" data-act="close-layer" aria-label="Fechar">${icon('x')}</button></div>
     <div class="db rel-print">
       <div class="stack" style="gap:4px"><b style="font-size:18px">${esc(cli.name)}</b><span class="small muted">Período: ${esc(mesNome)}</span></div>
       <div class="row between" style="flex-wrap:wrap;gap:8px"><span>Horas trabalhadas no mês</span><b class="mono">${fmtDur(totalMes)}</b></div>
-      ${(() => { const u = typeof feeUsoMes === 'function' ? feeUsoMes(cid, mk) : null; if (!u || !u.lim) return ''; const pc = u.usedH / u.lim * 100; return `<div class="row between" style="flex-wrap:wrap;gap:8px"><span>Horas do fee mensal${u.k.startsWith('agency') ? ' (' + esc(u.nome) + ')' : ''}</span><b class="mono">${fmtH(u.usedH * 36e5).replace(':', 'h')} de ${String(u.lim).replace('.', ',')} h (${Math.round(pc)}%)</b></div>${pc > 100 ? `<div class="small">Passou ${fmtH((u.usedH - u.lim) * 36e5).replace(':', 'h')} do limite do fee neste mês.</div>` : ''}`; })()}
+      ${(() => { const u = typeof feeUsoMes === 'function' ? feeUsoMes(cid, mk) : null; if (!u || !u.lim) return ''; const pc = u.usedH / u.lim * 100; return `<div class="row between" style="flex-wrap:wrap;gap:8px"><span>Horas do fee mensal${u.k.startsWith('agency') ? ' (' + esc(u.nome) + ')' : ''}</span><b class="mono">${fmtH(u.usedH * 36e5)} de ${String(u.lim).replace('.', ',')} h (${Math.round(pc)}%)</b></div>${pc > 100 ? `<div class="small">Passou ${fmtH((u.usedH - u.lim) * 36e5)} do limite do fee neste mês.</div>` : ''}`; })()}
       <table class="tbl"><thead><tr><th>Projeto</th><th>Horas no mês</th><th>Horas no total</th><th>Previsto</th><th>Ajustes</th></tr></thead><tbody>${linhasHTML}</tbody></table>
       <span class="small muted">Gerado em ${esc(new Date().toLocaleDateString('pt-BR'))}. Horas são tempo líquido de trabalho, sem pausas.</span>
     </div>` });

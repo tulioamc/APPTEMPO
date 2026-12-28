@@ -59,7 +59,7 @@ function dayReviewHTML(day, entries) {
     <div class="row between"><b>Resumo do dia</b><span class="faint small">Meta <input class="input sm mono" type="number" min="1" step="0.5" value="${metaH}" data-on="meta-dia" style="width:64px;text-align:right"> h</span></div>
     <div class="small muted" style="margin-top:4px">${btpLineHTML(bruto, trab, Math.max(0, bruto - trab), { cap: true })}</div>
     <div style="height:6px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin:8px 0"><span style="display:block;height:100%;width:${pct}%;background:var(--accent)"></span></div>
-    <div class="small" data-tip="${esc(`Meta do dia: ${metaH} h\nTrabalhado: ${fmtDur(trab)} · ${Math.round(trab / metaMs * 100)}%`)}">${pct >= 100 ? 'Meta batida' : `Faltam ${fmtDur(Math.max(0, metaMs - trab))} para a meta`}</div>
+    <div class="small" data-tip="${esc(`Meta do dia: ${fmtH(metaH * 36e5)}\nTrabalhado: ${fmtDur(trab)} · ${Math.round(trab / metaMs * 100)}%`)}">${pct >= 100 ? 'Meta batida' : `Faltam ${fmtDur(Math.max(0, metaMs - trab))} para a meta`}</div>
     ${gaps.length ? `<div class="lbl" style="margin-top:10px">Lacunas</div>${gaps.map(([a, b]) => `<div class="row between small"><span class="mono" data-act="gap-log" data-a="${a}" data-b="${b}" style="cursor:pointer;text-decoration:underline dotted" data-tip="Ver a atividade desta lacuna">${fmtTime(new Date(a).toISOString())}–${fmtTime(new Date(b).toISOString())}</span><span class="row" style="gap:8px"><span class="mono">${fmtDur(b - a)}</span><button class="btn sm" data-act="ts-manual" data-a="${a}" data-b="${b}">Lançar</button></span></div>`).join('')}` : ''}
   </div>`;
 }
@@ -378,7 +378,7 @@ function rafaHojeHTML() {
   if (typeof rcDemandas !== 'function') return '';
   let ds = []; try { ds = rcDemandas(ymd(new Date())).filter(d => d.quem === 'T' && !d.dorme && !d.auto).sort((a, b) => a.ini - b.ini); } catch (e) { return ''; }
   if (!ds.length) return '';
-  const h = (x) => planoHora(x).replace(':', 'h');
+  const h = (x) => planoHora(x);
   const agora = new Date().getHours() + new Date().getMinutes() / 60;
   return `<div class="panel rf-hoje"><div class="panel-h"><h3>Rafa hoje</h3><span class="small muted">com você</span><span class="grow"></span><button class="btn sm" data-act="go" data-route="rafacal" data-tip="Abrir o Calendário Rafa">Calendário</button></div>
     <div class="panel-b tight">${ds.map(d => `<button class="rf-hl${d.fim <= agora ? ' feita' : ''}" data-act="go" data-route="rafacal"><span class="hj-h mono">${h(d.ini)}</span><b>${esc(d.titulo)}</b><span class="small muted">até ${h(d.fim)}</span></button>`).join('')}</div></div>`;
@@ -401,11 +401,11 @@ function hojeTarefasHTML(cur) {
     const ck = !g.tid ? '<span></span>' : feita ? `<button class="hj-ck ok" data-act="hj-reabrir" data-tid="${g.tid}" aria-label="Reabrir tarefa">${icon('ok')}</button>`
       : `<button class="hj-ck${rodando ? ' rodando' : ''}" data-act="hj-feita" data-tid="${g.tid}" aria-label="Concluir tarefa" data-tip="Concluir${rodando ? ' e passar para a próxima tarefa' : ''}"></button>`;
     const acao = feita ? '<span></span>' : rodando ? '<span class="hj-agora">Em andamento</span>' : `<button class="btn sm icon hj-play" data-act="hj-play" data-pid="${g.pid}" data-tid="${g.tid || ''}" aria-label="Iniciar o cronômetro nesta tarefa">${icon('play')}</button>`;
-    return `<div class="hj-l${feita ? ' feita' : ''}">${ck}<span class="hj-h mono">${planoHora(g.ini).replace(':', 'h')}</span><button class="hj-n" data-act="proj-open" data-id="${g.pid}" data-tab="tasks"${g.tid ? ` data-tk="${g.tid}"` : ''}><b>${esc(t ? t.name : p?.name || 'Projeto')}</b>${t && p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</button>${acao}${c ? clientTag(c) : '<span></span>'}${(() => { if (!g.h) return '<span class="mono small hj-dur"></span>'; if (feita) return `<span class="mono small hj-dur">${fmtH(g.h * 36e5)} <span class="hj-est">(feito)</span></span>`;
+    return `<div class="hj-l${feita ? ' feita' : ''}">${ck}<span class="hj-h mono">${planoHora(g.ini)}</span><button class="hj-n" data-act="proj-open" data-id="${g.pid}" data-tab="tasks"${g.tid ? ` data-tk="${g.tid}"` : ''}><b>${esc(t ? t.name : p?.name || 'Projeto')}</b>${t && p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</button>${acao}${c ? clientTag(c) : '<span></span>'}${(() => { if (!g.h) return '<span class="mono small hj-dur"></span>'; if (feita) return `<span class="mono small hj-dur">${fmtH(g.h * 36e5)} <span class="hj-est">(feito)</span></span>`;
       // V3.04.68: o mesmo Previsto da gaveta do projeto. Se a tarefa continua em outro dia, mostra só o pedaço de hoje e avisa na dica
       const pv = t && typeof tkPrevMin === 'function' ? tkPrevMin(t) : 0; const hojeMin = Math.round(g.h * 60); const parte = pv && Math.abs(pv - hojeMin) > 1;
       return `<span class="mono small hj-dur"${parte ? ` data-tip="${esc(`Previsto da tarefa: ${fmtH(pv * 6e4)}. Hoje o Calendário reserva ${fmtH(hojeMin * 6e4)} (o resto fica em outro dia ou já foi feito).`)}"` : ''}>${fmtH(g.h * 36e5)} <span class="hj-est">${parte ? '(hoje)' : '(previsto)'}</span></span>`; })()}</div>`; };
-  const linhaTodo = (e) => `<div class="hj-l${e.feito ? ' feita' : ''}"><button class="hj-ck${e.feito ? ' ok' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'} to-do">${e.feito ? icon('ok') : ''}</button><span class="hj-h mono">${planoHora(e.ini).replace(':', 'h')}</span><button class="hj-n" data-act="todo-modal" data-id="${e.id}"><b>${esc(e.titulo)}</b><span class="small hj-sub">to-do</span></button><span></span><span></span><span></span></div>`;
+  const linhaTodo = (e) => `<div class="hj-l${e.feito ? ' feita' : ''}"><button class="hj-ck${e.feito ? ' ok' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'} to-do">${e.feito ? icon('ok') : ''}</button><span class="hj-h mono">${planoHora(e.ini)}</span><button class="hj-n" data-act="todo-modal" data-id="${e.id}"><b>${esc(e.titulo)}</b><span class="small hj-sub">to-do</span></button><span></span><span></span><span></span></div>`;
   // tarefas concluídas hoje (com tempo registrado hoje) também aparecem, em verde, na hora em que começou o trabalho nelas
   const h0 = new Date(hoje + 'T00:00:00').getTime(); const ja = new Set(grupos.map(g => g.tid));
   const feitasHoje = {}; db.all('tempo_time_entries').forEach(e => { if (!e.task_id || ja.has(e.task_id)) return; const t = db.get('tempo_tasks', e.task_id); if (!t || statusCat(t.status_id) !== 'done') return;
@@ -430,7 +430,7 @@ function hjProximaLinha(a) {
     const n = new Date(); const h = n.getHours() + n.getMinutes() / 60; const hoje = ymd(n);
     const bl = (planejar(planoProjetos(), n, 3).porDia[hoje]?.blocos || []).filter(b => b.fim > h && !(a && a.project_id === b.pid && (!b.tid || a.task_id === b.tid))).sort((x, y) => x.ini - y.ini)[0];
     if (!bl) return '';
-    const t = bl.tid && db.get('tempo_tasks', bl.tid); const p = db.get('tempo_projects', bl.pid); const hm = (x) => planoHora(x).replace(':', 'h');
+    const t = bl.tid && db.get('tempo_tasks', bl.tid); const p = db.get('tempo_projects', bl.pid); const hm = (x) => planoHora(x);
     return `<div class="timer-prox small muted">${bl.ini <= h ? 'No plano agora' : 'Depois no plano'}: <b>${esc(t ? t.name : p?.name || 'Projeto')}</b> ${bl.ini <= h ? 'até ' + hm(bl.fim) : 'às ' + hm(bl.ini)}</div>`;
   } catch (e) { return ''; }
 }
@@ -450,7 +450,7 @@ function hjPrazosHTML() {
   if (!out.length) return '<div class="empty small">Nenhum prazo nos próximos 14 dias.</div>';
   const rel = (d) => { const n = daysBetween(hoje, d); return n < 0 ? `<b class="late">${-n}d atrasado</b>` : n === 0 ? '<b class="tk-rel hoje">Hoje</b>' : n === 1 ? '<b class="tk-rel amanha">Amanhã</b>' : `em ${n} dias`; };
   return out.slice(0, 15).map(x => { const c = clientOf(x.p);
-    return `<div class="hj-l hj-prazo${x.tipo === 'entrega' ? ' ent' : ''}"><span class="hj-pz-ic">${icon('flag')}</span><span class="hj-h mono">${fmtDate(x.dia).slice(0, 5)}${x.hora ? '<br>' + x.hora.replace(':', 'h') : ''}</span><button class="hj-n" data-act="proj-open" data-id="${x.p.id}" data-tab="tasks"${x.tid ? ` data-tk="${x.tid}"` : ''}><b>${x.tipo === 'entrega' ? 'DEADLINE · ' : ''}${esc(x.nome)}</b>${x.tipo !== 'projeto' ? `<span class="small hj-sub">${esc(x.p.name)}</span>` : '<span class="small hj-sub">prazo do projeto</span>'}</button><span class="small">${rel(x.dia)}</span>${c ? clientTag(c) : '<span></span>'}<span></span></div>`; }).join('');
+    return `<div class="hj-l hj-prazo${x.tipo === 'entrega' ? ' ent' : ''}"><span class="hj-pz-ic">${icon('flag')}</span><span class="hj-h mono">${fmtDate(x.dia).slice(0, 5)}${x.hora ? '<br>' + x.hora : ''}</span><button class="hj-n" data-act="proj-open" data-id="${x.p.id}" data-tab="tasks"${x.tid ? ` data-tk="${x.tid}"` : ''}><b>${x.tipo === 'entrega' ? 'DEADLINE · ' : ''}${esc(x.nome)}</b>${x.tipo !== 'projeto' ? `<span class="small hj-sub">${esc(x.p.name)}</span>` : '<span class="small hj-sub">prazo do projeto</span>'}</button><span class="small">${rel(x.dia)}</span>${c ? clientTag(c) : '<span></span>'}<span></span></div>`; }).join('');
 }
 /* Fim do dia (depois das 19h30): o que foi feito, o que não rolou e "Empurrar para amanhã". */
 function hjFimDoDiaHTML(hoje) {
@@ -506,8 +506,8 @@ function hjAmanha(hoje) {
   const tds = typeof planoEventos === 'function' ? planoEventos(am).filter(e => e.origem === 'todo' && !e.diaTodo) : [];
   const h = gs.reduce((t, g) => t + g.h, 0);
   const html = [...gs.map(g => { const p = db.get('tempo_projects', g.pid); const t = g.tid ? db.get('tempo_tasks', g.tid) : null; const c = p && clientOf(p);
-      return { ini: g.ini, h: `<div class="hj-l"><span></span><span class="hj-h mono">${planoHora(g.ini).replace(':', 'h')}</span><button class="hj-n" data-act="proj-open" data-id="${g.pid}" data-tab="tasks"${g.tid ? ` data-tk="${g.tid}"` : ''}><b>${esc(t ? t.name : p?.name || 'Projeto')}</b>${t && p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</button><span></span>${c ? clientTag(c) : '<span></span>'}<span class="mono small hj-dur">${fmtH(g.h * 36e5)}</span></div>` }; }),
-    ...tds.map(e => ({ ini: e.ini, h: `<div class="hj-l"><span></span><span class="hj-h mono">${planoHora(e.ini).replace(':', 'h')}</span><button class="hj-n" data-act="todo-modal" data-id="${e.id}"><b>${esc(e.titulo)}</b><span class="small hj-sub">to-do</span></button><span></span><span></span><span></span></div>` }))]
+      return { ini: g.ini, h: `<div class="hj-l"><span></span><span class="hj-h mono">${planoHora(g.ini)}</span><button class="hj-n" data-act="proj-open" data-id="${g.pid}" data-tab="tasks"${g.tid ? ` data-tk="${g.tid}"` : ''}><b>${esc(t ? t.name : p?.name || 'Projeto')}</b>${t && p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</button><span></span>${c ? clientTag(c) : '<span></span>'}<span class="mono small hj-dur">${fmtH(g.h * 36e5)}</span></div>` }; }),
+    ...tds.map(e => ({ ini: e.ini, h: `<div class="hj-l"><span></span><span class="hj-h mono">${planoHora(e.ini)}</span><button class="hj-n" data-act="todo-modal" data-id="${e.id}"><b>${esc(e.titulo)}</b><span class="small hj-sub">to-do</span></button><span></span><span></span><span></span></div>` }))]
     .sort((a, b) => a.ini - b.ini).map(x => x.h).join('');
   return { h, html };
 }

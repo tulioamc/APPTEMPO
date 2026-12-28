@@ -108,14 +108,8 @@ function prodStats(C) {
   };
 }
 /* Colunas empilhadas: cada item tem partes [{cls, ms}]; a altura é proporcional ao maior total. */
-/* Tempo curto (ex.: 1h05, 40m) para escrever dentro das colunas. */
-function prodShort(ms) {
-  const m = Math.round(ms / 6e4);
-  if (m <= 0) return '0m';
-  if (m < 60) return m + 'm';
-  const h = Math.floor(m / 60), r = m % 60;
-  return h + 'h' + (r ? String(r).padStart(2, '0') : '');
-}
+/* Tempo escrito dentro das colunas: 00:00, como no resto do app. */
+function prodShort(ms) { return fmtH(ms); }
 /* Rótulo da coluna: produtivo em tempo e % produtivo (produtivo ÷ produtivo + distração; ócio fora). */
 function prodVal(prod, dist, ocio) {
   const b = prod + dist;

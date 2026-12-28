@@ -346,7 +346,7 @@ function todoDueLabel(data) {
   const [ds, ts] = data.due.split('T'); const [h, m] = ts.split(':').map(Number);
   const hoje = ymd(new Date()), amanha = ymd(new Date(Date.now() + 864e5));
   const quando = ds === hoje ? 'hoje' : ds === amanha ? 'amanhã' : fmtDateShort(ds);
-  const fmt = (hh, mm) => mm ? `${hh}h${pad(mm)}` : `${hh}h`;
+  const fmt = (hh, mm) => `${pad(hh)}:${pad(mm)}`;
   if (data.end) { const [eh, em] = data.end.split(':').map(Number); return `${quando} ${fmt(h, m)} às ${fmt(eh, em)}`; }
   return `${data.deadline ? 'até ' : ''}${quando} ${fmt(h, m)}`;
 }
@@ -490,7 +490,7 @@ function scanAlerts() {
   /* Horas do projeto: avisa em 80% e em 100% das horas estimadas (projeto em andamento) */
   db.all('tempo_projects').filter(p => !p.archived && Number(p.estimated_hours) > 0 && ['todo', 'active'].includes(statusCat(p.status_id))).forEach(p => {
     const feito = projectMs(p.id) / 36e5, est = Number(p.estimated_hours), pc = feito / est; if (pc < 0.8) return;
-    const marco = pc >= 1 ? 100 : 80; const hh = (h) => fmtH(h * 36e5).replace(':', 'h');
+    const marco = pc >= 1 ? 100 : 80; const hh = (h) => fmtH(h * 36e5);
     addNotice({ kind: 'horas', key: `horas:${p.id}:${marco}:${est}`, title: marco === 100 ? `Horas estouradas: ${p.name}` : `80% das horas: ${p.name}`, body: `${hh(feito)} de ${hh(est)} estimadas (${Math.round(pc * 100)}%).${marco === 100 ? ' Ajuste a estimativa ou converse com o cliente sobre o escopo.' : ' Ainda dá para replanejar o que falta.'}`, entity: 'project', entity_id: p.id, project_id: p.id, data: { pct: Math.round(pc * 100) } }, true);
   });
   /* Hora real abaixo do mínimo: projeto com 5 h ou mais e R$/hora abaixo de 70% do seu valor da hora (ajustável em horaMinPct) */
@@ -512,7 +512,7 @@ function scanAlerts() {
   });
   /* Resumo da sexta: planejado × feito da semana, uma vez por semana */
   try { const dt = new Date(); if (dt.getDay() === 5 && typeof planoResumoSemana === 'function') { const r = planoResumoSemana(today); if (r) {
-    const hh = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`; };
+    const hh = (h) => fmtH(h * 36e5);
     const linhas = r.lista.slice(0, 6).map(x => `${db.get('tempo_projects', x.pid)?.name || 'Projeto'}: ${hh(x.feito)} de ${hh(x.plan)}`).join(' · ');
     addNotice({ kind: 'semana', key: `semana:${today}`, title: `Semana: ${r.pct}% do plano (${hh(r.feito)} de ${hh(r.plan)})`, body: `${linhas}${r.lista.length > 6 ? ' · …' : ''}. Ficou para a próxima semana o que sobrou do plano; abra o Calendário no modo "Não rolou" para ver dia a dia.${r.total > Number(db.setting('semanaPesadaH', 45)) ? ` Semana pesada: ${hh(r.total)} registradas de segunda a sexta (acima de ${db.setting('semanaPesadaH', 45)}h).` : ''}`, data: { pct: r.pct } }, true); } } } catch (e) { console.warn('resumo da semana', e); }
   db.all('tempo_projects').filter(prazoAvisoVale).forEach(p => {

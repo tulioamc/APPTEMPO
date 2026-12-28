@@ -632,7 +632,7 @@ function planoItemHTML(x, dia, { alt, unico, auto }) {
   // "Cor do cliente" fica sempre ligado (27/11): o botão saiu
   const cc = true; const cli = cc ? clientOf(p) : null; const hpx = (b.fim - b.ini) * alt;
   const ccCor = cc ? planoCorCli(b.pid) : null; const ccTxt = cc ? ((cli && partyFg('client', cli.id)) || (typeof textOn === 'function' ? textOn(ccCor) : '#fff')) : null;
-  const hm = (h) => planoHora(h).replace(':', 'h'); const dur = (h) => `${String(Math.floor(h + 1e-9)).padStart(2, '0')}h${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
+  const hm = planoHora; const dur = (h) => fmtH(h * 36e5);
   const corpoCC = () => `<span class="pl-cc-top"><span class="pl-tx"><b>${cli ? `<span class="pl-cc-chip">${esc(cli.name)}</span>` : ''}${esc(b.tarefa || p?.name || '')}</b></span>${b.tarefa && p ? `<span class="pl-cc-proj" data-tip="Projeto">${esc(p.name)}</span>` : ''}${b.pin ? `<button class="pl-unpin pl-cc-x" data-act="pl-unpin" data-id="${b.pin}" data-tip="Soltar: o app volta a encaixar este bloco sozinho" aria-label="Soltar bloco">×</button>` : ''}</span>`
     // regra do que cabe: só o título até ~40 px de altura; começo/duração a partir daí; "Depois de X" a partir de ~58 px
     + (curto ? '' : `<span class="pl-cc-l2"><b>Começo Est.</b> ${hm(b.ini)} - <b>Duração Est.</b> ${dur(b.h)}</span>${b.espera && hpx >= 58 ? `<span class="pl-cc-l3">Depois de ${esc(b.espera)}</span>` : ''}`);
@@ -679,8 +679,9 @@ function planoCapHTML(dia, porDia) {
   const c = planoCapacidade(dia, porDia); if (!c) return '';
   const pc = (x) => (x / c.tot * 100).toFixed(1);
   const pct = (c.feito + c.plan) / c.cap; const cls = pct > 1.0001 ? ' estouro' : pct >= 0.8 ? ' quase' : '';
-  const tip = `Feito ${fmtH(c.feito * 36e5)} · planejado ${fmtH(c.plan * 36e5)} · livre ${fmtH(c.livre * 36e5)}${cls ? (pct > 1.0001 ? ' · passou do que cabe no dia' : ' · dia quase cheio') : ''}`;
-  return `${cls ? `<em class="pl-cap-pct${cls}" data-tip="${esc(tip)}">${Math.round(pct * 100)}%</em>` : ''}<span class="pl-cap${cls}" data-tip="${esc(tip)}"><span class="pl-cap-f" style="width:${pc(c.feito)}%"></span><span class="pl-cap-p" style="width:${pc(c.plan)}%"></span></span>`;
+  const pr = planoVsReal(dia);
+  const tip = `Feito ${fmtH(c.feito * 36e5)} · planejado ${fmtH(c.plan * 36e5)} · livre ${fmtH(c.livre * 36e5)}\n${Math.round(pct * 100)}% do que cabe no dia (${fmtH(c.cap * 36e5)})${cls ? (pct > 1.0001 ? ' · passou do que cabe no dia' : ' · dia quase cheio') : ''}${pr ? `\nPlano × real: ${pr.pct}% (${fmtH(pr.reg * 36e5)} registrados das ${fmtH(pr.plan * 36e5)} planejadas de manhã)` : ''}`;
+  return `<span class="pl-cap${cls}" data-tip="${esc(tip)}"><span class="pl-cap-f" style="width:${pc(c.feito)}%"></span><span class="pl-cap-p" style="width:${pc(c.plan)}%"></span></span>`;
 }
 /* Horas livres de 1 h ou mais dentro do horário de trabalho (de agora em diante): viram "livre 1h" na grade. */
 function planoLivres(dia, porDia) {
@@ -694,6 +695,7 @@ function planoLivres(dia, porDia) {
     if (b - a >= 1) out.push([a, b]); });
   return out;
 }
+const PL_MES3 = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 function planoColHTML(dia, porDia, { alt = PL_ALT, unico = false, linhasTopo = 0, cabecalho = true, semana = '' } = {}) {
   const cfg = planoCfg(); const v = porDia[dia]; const util = planoDiaUtil(dia); const hoje = ymd(new Date());
   PL_ALT_AGORA = alt;
@@ -719,15 +721,15 @@ function planoColHTML(dia, porDia, { alt = PL_ALT, unico = false, linhasTopo = 0
     if (sk && PLANO.sel.has(sk)) h = h.replace('class="', 'class="pl-sel ');
     return h.replace(/^<div /, `<div data-fk="${esc(x._fk || '')}" data-lane="${x._lane ?? ''}" data-sk="${esc(sk)}" `);
   }).join('');
-  const agora = dia === hoje ? (() => { const n = new Date(); const h = n.getHours() + n.getMinutes() / 60; return `<div class="pl-agora" style="top:${h * alt}px"><span class="pl-agora-h">${planoHora(h).replace(':', 'h')}</span></div>`; })() : '';
+  const agora = dia === hoje ? (() => { const n = new Date(); const h = n.getHours() + n.getMinutes() / 60; return `<div class="pl-agora" style="top:${h * alt}px"><span class="pl-agora-h">${planoHora(h)}</span></div>`; })() : '';
   const livres = (planoMostra('registrado') || planoMostra('planejado')) ? planoLivres(dia, porDia).map(([a, b]) => `<button type="button" class="pl-livre" data-act="pl-livre" data-dia="${dia}" data-a="${a}" data-b="${b}" style="top:${a * alt + 2}px;height:${(b - a) * alt - 4}px" data-tip="Horário livre ${planoHora(a)}–${planoHora(b)}. Clique para encaixar um bloco de projeto, to-do ou compromisso.">${icon('plus')} livre ${fmtH((b - a) * 36e5)}</button>`).join('') : '';
-  const h = v?.horas || 0, est = planoEsticados()[dia], fer = planoFer(dia);
+  const fer = planoFer(dia);
   const wd = new Date(dia + 'T12:00:00').getDay();
   const sexta = wd === 5 ? `<button class="btn sm ghost pl-rafa${planoSextaRafa(dia) ? ' on' : ''}" data-act="pl-sexta" data-dia="${dia}" data-tip="Sexta com o Rafa (T) ou com a Amanda (A)? Clique para trocar só esta sexta (muda também no Dias de Rafa).">Rafa <span class="pl-rafa-i">${planoSextaRafa(dia) ? icon('ok') : icon('menos')}</span></button>` : '';
-  const cab = !cabecalho ? '' : `<div class="pl-cab">${semana ? `<span class="pl-sem-rot">${esc(semana)}</span>` : ''}<span class="pl-cab-l1"><button class="pl-cab-dia" data-act="pl-ir-dia" data-dia="${dia}" data-tip="Ver o dia">${(() => { const d = new Date(dia + 'T12:00:00'); return `<b class="pl-cab-num">${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}</b><span class="pl-cab-wd">${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][d.getDay()]}</span>`; })()}</button>${planoChipsHTML(dia)}</span>
+  const cab = !cabecalho ? '' : `<div class="pl-cab">${semana ? `<span class="pl-sem-rot">${esc(semana)}</span>` : ''}<span class="pl-cab-l1"><button class="pl-cab-dia" data-act="pl-ir-dia" data-dia="${dia}" data-tip="Ver o dia">${(() => { const d = new Date(dia + 'T12:00:00'); return `<b class="pl-cab-num">${String(d.getDate()).padStart(2, '0')}${d.getDate() === 1 ? `<i class="pl-cab-mes">${PL_MES3[d.getMonth()]}</i>` : ''}</b><span class="pl-cab-wd">${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][d.getDay()]}</span>`; })()}</button>${planoChipsHTML(dia)}</span>
       <span class="pl-cab-l2">${dia >= hoje && util ? (() => { const soltos = (porDia[dia]?.blocos || []).filter(b => !b.pin).length, fix = planoPins().filter(pn => pn.dia === dia).length; if (!soltos && !fix) return '';
         return soltos ? `<button class="pl-fixdia" data-act="pl-fixar-dia" data-dia="${dia}" data-modo="fixar" data-tip="Fixar o dia: os ${soltos} bloco${soltos > 1 ? 's' : ''} que o app colocou ficam fixados onde estão">${icon('pin')}</button>`
-          : `<button class="pl-fixdia on" data-act="pl-fixar-dia" data-dia="${dia}" data-modo="soltar" data-tip="Dia fixado. Clique para soltar todos os ${fix} bloco${fix > 1 ? 's' : ''} e deixar o app encaixar de novo">${icon('pin')}</button>`; })() : ''}${dia >= hoje && planoPins().some(pn => pn.dia === dia) ? `<button class="pl-reorg" data-act="pl-reorg" data-dia="${dia}" data-tip="Reorganizar: solta os blocos que você fixou neste dia, o app encaixa tudo de novo sem sobrepor e fixa o resultado">↺</button>` : ''}${(() => { const pr = dia <= hoje ? planoVsReal(dia) : null; return pr ? `<span class="pl-pvr ${pr.pct >= 80 ? 'ok' : pr.pct >= 50 ? 'meio' : 'baixo'}" data-tip="${esc(`Plano × real: ${fmtH(pr.reg * 36e5)} registrados das ${fmtH(pr.plan * 36e5)} planejadas de manhã (mesmo projeto)`)}">${pr.pct}%</span>` : ''; })()}<span class="small ${h > cfg.horasDia + 0.05 ? 'late' : 'muted'}">${util ? (h > 0.01 ? `${fmtH(h * 36e5)} plano${est ? ` de ${est} h` : ''}` : '') : (fer ? '[FERIADO] ' + esc(fer.nome) : '')}</span>${sexta}</span>${planoCapHTML(dia, porDia)}${planoNotasHTML(dia)}</div>`;
+          : `<button class="pl-fixdia on" data-act="pl-fixar-dia" data-dia="${dia}" data-modo="soltar" data-tip="Dia fixado. Clique para soltar todos os ${fix} bloco${fix > 1 ? 's' : ''} e deixar o app encaixar de novo">${icon('pin')}</button>`; })() : ''}${dia >= hoje && planoPins().some(pn => pn.dia === dia) ? `<button class="pl-reorg" data-act="pl-reorg" data-dia="${dia}" data-tip="Reorganizar: solta os blocos que você fixou neste dia, o app encaixa tudo de novo sem sobrepor e fixa o resultado">↺</button>` : ''}${!util && fer ? `<span class="small muted" data-tip="${esc('Feriado: ' + fer.nome)}">[FERIADO] ${esc(fer.nome)}</span>` : ''}${sexta}</span>${planoCapHTML(dia, porDia)}${planoNotasHTML(dia)}</div>`;
   const todoDia = planoEventos(dia).filter(e => e.diaTodo && e.origem !== 'todo');
   const topo = linhasTopo ? `<div class="pl-topo" style="height:${linhasTopo * 20}px">${todoDia.map(e => `<span class="pl-chip ${e.origem}" data-tip="Dia todo">${esc(e.titulo)}</span>`).join('')}</div>` : '';
   return `<div class="pl-dia${planoMostra('naofeito') ? ' nr-on' : ''}${dia === hoje ? ' hoje' : ''}${!util ? ' off' : ''}${(v?.cap || 0) > cfg.horasDia + 0.05 ? ' esticado' : ''}${wd === 1 ? ' pl-segunda' : ''}" data-pl-col="${dia}">${cab}${topo}<div class="pl-grade${planoIsolados().length ? ' pl-iso' : ''}" style="height:${24 * alt}px">${(() => { const mh = util && typeof melhorHorario === 'function' ? melhorHorario() : null; return mh ? `<div class="pl-melhor" style="top:${mh.ini * alt}px;height:${3 * alt}px" data-tip="Seu melhor horário (das ${mh.ini}h às ${mh.fim}h): quando mais sai trabalho nos últimos 90 dias. Bom para criação; evite reunião e administrativo aqui."></div>` : ''; })()}${livres}${itens}${agora}</div></div>`;
@@ -739,20 +741,21 @@ const planoRegua = (alt = PL_ALT) => `<div class="pl-horas" style="height:${24 *
    (antes eram 21 semanas lado a lado e a rolagem lateral pulava de semana em alguns redesenhos). */
 const planoSegunda = (d) => { const x = new Date((typeof d === 'string' ? d : ymd(d)) + 'T12:00:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ymd(x); };
 /* Semana: quanto já foi feito, quanto está planejado e quanto ainda cabe (dias úteis, de hoje em diante). */
-function planoSemTotalHTML(dias, porDia) {
+function planoSemTotalTxt(dias, porDia) {
   const hoje = ymd(new Date()); let f = 0, p = 0, livre = 0, cap = 0;
   dias.forEach(d => { if (d <= hoje) f += planoFeitosDoDia(d).reduce((t, x) => t + (x.fim - x.ini), 0); const c = planoCapacidade(d, porDia); if (c) { p += c.plan; livre += c.livre; cap += c.cap; } });
   if (!(f + p + livre > 0)) return '';
   const cheia = cap > 0 && (p + (dias.includes(hoje) ? 0 : 0)) / cap >= 0.8 && livre < cap * 0.2;
-  return `<div class="pl-sem-tot${cheia ? ' cheia' : ''}"><span>Semana</span><b>${fmtH(f * 36e5)}</b> feito <i>·</i> <b>${fmtH(p * 36e5)}</b> planejado <i>·</i> <b>${fmtH(livre * 36e5)}</b> livre${cheia ? ' <span class="pl-sem-av">semana quase cheia</span>' : ''}</div>`;
+  return `Semana: feito ${fmtH(f * 36e5)} · planejado ${fmtH(p * 36e5)} · livre ${fmtH(livre * 36e5)}${cheia ? '\nSemana quase cheia' : ''}`;
 }
 function planoSemanaHTML(porDia) {
   const seg = PLANO.semIni || planoSegunda(new Date());
   const dias = Array.from({ length: 7 }, (_, i) => planoDiaMais(seg, i));
   const lt = Math.max(0, ...dias.map(d => planoEventos(d).filter(e => e.diaTodo && e.origem !== 'todo').length));
   const cols = dias.map(d => planoColHTML(d, porDia, { linhasTopo: lt })).join('');
-  return `${planoSemTotalHTML(dias, porDia)}<div class="pl-scroll pl-semscroll" data-pl-scroll data-pl-sem="${seg}"><div class="pl-semana pl-semana-h" style="--lt:${lt * 20}px">
-    <div class="pl-regua-col"><div class="pl-cab pl-cab-vazio"></div>${lt ? `<div style="height:${lt * 20}px"></div>` : ''}${planoRegua()}</div>${cols}</div></div>`;
+  const tot = planoSemTotalTxt(dias, porDia);
+  return `<div class="pl-scroll pl-semscroll" data-pl-scroll data-pl-sem="${seg}"><div class="pl-semana pl-semana-h" style="--lt:${lt * 20}px">
+    <div class="pl-regua-col"><div class="pl-cab pl-cab-vazio"><b class="pl-cab-mes"${tot ? ` data-tip="${esc(tot)}"` : ''}>${PL_MES3[Number(seg.slice(5, 7)) - 1]}</b></div>${lt ? `<div style="height:${lt * 20}px"></div>` : ''}${planoRegua()}</div>${cols}</div></div>`;
 }
 
 /* Filtros do calendário (Mês): esconder Alice, Rafa, trabalho, to-dos ou rotina. Guardado em planoMesFiltro { k: false }. */
@@ -955,7 +958,7 @@ function planoGanttHTML() {
         const l = Math.max(0, a), w = Math.max(10, Math.min(W, b) - l); const late = !!x?.aviso;
         pos[t.id] = { a: l, b: l + w, y: y + PLG_ROW / 2 };
         const rotulo = `${late ? '⚠ ' : ''}${t.name}`; const cabe = w >= rotulo.length * 6.2 + 14;   // o nome só fica dentro se couber; senão vai ao lado, legível
-        const hh = (d) => planoHora(d.getHours() + d.getMinutes() / 60).replace(':', 'h').replace(/h00$/, 'h');
+        const hh = (d) => planoHora(d.getHours() + d.getMinutes() / 60);
         if (!cabe) marcas.push(`<span class="plg-bl${late ? ' late' : ''}" style="top:${y + 6}px;left:${l + w + 6}px">${esc(rotulo)}${PLG_W >= 300 && x?.ini && !ok ? `<i>${hh(x.ini)}–${hh(x.fim)}</i>` : ''}</span>`);
         barras.push(`<div class="plg-bar${ok ? ' ok' : ''}${late ? ' late' : ''}${parado ? ' parado' : ''}${cabe ? '' : ' sem-texto'}" data-plg="${t.id}" style="top:${y + 6}px;left:${l}px;width:${w}px;--cc:${cc};--ct:${typeof textOn === 'function' ? textOn(cc) : '#fff'}" data-tip="${esc(`${t.name} · ${p.name}${x?.ini && !ok ? `\nDo planejamento: ${fmtDate(ymd(x.ini))} ${planoHora(x.ini.getHours() + x.ini.getMinutes() / 60)} → ${fmtDate(ymd(x.fim))} ${planoHora(x.fim.getHours() + x.fim.getMinutes() / 60)}` : ''}${t.deadline ? `\nPrazo: ${fmtDate(t.deadline)}${t.deadline_time ? ' ' + t.deadline_time : ''}` : ''}${late ? '\n⚠ passa do prazo' : ''}${ok ? '\nConcluída' : '\nArraste para os lados para mudar o prazo (dias)'}`)}">${cabe ? esc(rotulo) : ''}</div>`);
       }
@@ -1341,7 +1344,7 @@ ACTIONS['pl-encaixar'] = (el) => {
       if (d.modo === 'move') d.el.style.transform = `translateX(${dx}px)`;
     }
     d.grupo.forEach(o => { o.style.transform = `translate(${dx}px, ${(a - d.ini) * PL_ALT}px)`; o.classList.add('arrastando'); });
-    const hh = (h) => planoHora(h).replace(':', 'h').replace(/h00$/, 'h');
+    const hh = (h) => planoHora(h);
     tip.textContent = d.kind === 'prazo' ? `Entrega: ${hh(a)}` : d.modo === 'top' ? `Novo início: ${hh(a)}` : d.modo === 'bot' ? `Novo fim: ${hh(b)}` : `Novo horário: ${hh(a)}–${hh(b)}`;
     const linhas = [`${fmtH((b - a) * 36e5)}${d.modo === 'move' ? (['plano', 'bloq', 'todo'].includes(d.kind) ? ' · para o lado: outro dia ou outra faixa' : ' · para o lado: outra faixa') : ''}`];
     // V3.04.68 (Tulio): puxar a borda de um bloco de tarefa muda o Previsto da tarefa na mesma medida (encolher diminui, esticar aumenta)
@@ -1647,7 +1650,7 @@ if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') 
   const igualar = () => { raf = 0;
     document.querySelectorAll('.pl-scroll').forEach(sc => {
       const cabs = [...sc.querySelectorAll('.pl-cab:not(.pl-cab-vazio)')]; if (!cabs.length) return;
-      const h = Math.max(96, ...cabs.map(c => { c.style.height = 'auto'; const v = c.scrollHeight; c.style.height = ''; return v; }));
+      const h = Math.max(72, ...cabs.map(c => { c.style.height = 'auto'; const v = c.scrollHeight; c.style.height = ''; return v; }));
       if (sc.style.getPropertyValue('--pl-cab-h') !== h + 'px') sc.style.setProperty('--pl-cab-h', h + 'px');   // igual: não mexe (mexer redesenha a semana toda)
     });
   };

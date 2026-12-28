@@ -6,6 +6,7 @@
    - ordem, largura, colunas ocultas e ordenação ficam salvas por tabela
    ===================================================================== */
 const TABLE_DEFS = {};
+const TB_SEM_AGENCIA = ['projects', 'clients', 'quotes'];
 function tableState(id, cols, defHidden = [], defSort = null) {
   if (!S.tables) S.tables = clone(db.setting('tables', {}) || {});
   const keys = Object.keys(cols);
@@ -15,6 +16,8 @@ function tableState(id, cols, defHidden = [], defSort = null) {
   if (!t.sorts) t.sorts = [];
   keys.forEach(k => { if (!t.order.includes(k)) { t.order.push(k); if (defHidden.includes(k)) t.hidden.push(k); } });
   t.order = t.order.filter(k => keys.includes(k));
+  /* V3.05.76: a sigla da agência já está na pílula do cliente; a coluna Agência sai uma vez (volta em Colunas, e aí fica). */
+  if (TB_SEM_AGENCIA.includes(id) && !t.semAg) { t.semAg = true; if (keys.includes('agency') && !t.hidden.includes('agency')) t.hidden.push('agency'); }
   return t;
 }
 const saveTables = () => db.setSetting('tables', clone(S.tables));
@@ -49,11 +52,22 @@ function gridTable({ id, cols, rows, rowAttrs = () => '', defHidden = [], defSor
   const fitW = (k, src = list) => {
     const c = cols[k]; if (isLong(k)) return c.w || 240;
     let max = stripTxt(c.label).length * 8 + 40;
-    for (const r of src) { try { const n = stripTxt(c.cell(r)).length * 7.4 + 26; if (n > max) max = n; } catch (e) {} }
+    for (const r of src) { try { const h = String(c.cell(r) ?? '').replace(/<button class="open-btn"[\s\S]*?<\/button>/, '');
+      /* pílulas têm margem interna própria; o nome do cliente conta até o limite de 160px */
+      const ps = [...h.matchAll(/<span class="tag tg([^"]*)"[^>]*>([^<]*)</g)];
+      if (ps.length) { const n = ps.reduce((s, m) => s + (/abbr/.test(m[1]) ? 46 : Math.min(h.includes('class="ctag"') ? 160 : 260, stripTxt(m[2]).length * 8 + 24)), 0) + 18; if (n > max) max = n; continue; }
+      const n = stripTxt(h).length * 7.4 + 26; if (n > max) max = n; } catch (e) {} }
     return Math.round(Math.max(60, Math.min(max, 360)));
   };
   // tabelas irmãs: a largura sai do conteúdo de todas as linhas do grupo (widthRows), não só desta tabela
-  const W = (k) => (fixedW && cols[k].w) || wt.widths[k] || (cols[k].w && isLong(k) ? cols[k].w : fitW(k, widthRows && group ? widthRows : list));
+  const W0 = (k) => (fixedW && cols[k].w) || wt.widths[k] || (cols[k].w && isLong(k) ? cols[k].w : fitW(k, widthRows && group ? widthRows : list));
+  /* V3.05.76 (Tulio): o dinheiro sai sempre inteiro. Mesmo com a coluna estreitada à mão, ela não fica menor que o maior valor ou a soma. */
+  const esc14 = (Number(db.setting('fontSize', 14)) || 14) / 14;
+  const minW = {}; vis.forEach(k => { const c = cols[k]; if (!c.money) return; const n = (x) => stripTxt(x).length; let m = 0;
+    list.forEach(r => { try { m = Math.max(m, n(c.cell(r)) * 8.1 + 18); } catch (e) {} });
+    if (footer && c.val) { const s = list.reduce((a, r) => a + (c.val(r) || 0), 0); m = Math.max(m, n(c.fmt ? c.fmt(s) : fmtMoney0(s)) * 8.1 + 62); }
+    minW[k] = Math.ceil(m * esc14); });
+  const W = (k) => Math.max(W0(k), minW[k] || 0);
   const total = vis.reduce((s, k) => s + W(k), 0);
   const head = vis.map(k => { const c = cols[k]; const si = sorts.findIndex(x => x.key === k); const s = si >= 0;
     const arrow = s ? ` ${sorts[si].dir > 0 ? '↑' : '↓'}${sorts.length > 1 ? si + 1 : ''}` : '';
@@ -210,3 +224,10 @@ ACTIONS.tcols = (el) => {
   setTimeout(() => document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
 };
 const colsBtn = (id) => `<button class="btn sm" data-act="tcols" data-table="${id}">${icon('cols')} Colunas</button>`;
+
+/* V3.05.76: pílula cortada numa tabela mostra o nome inteiro ao passar o mouse (só quando está mesmo cortada). */
+document.addEventListener('pointerover', (e) => {
+  const tg = e.target.closest?.('table.grid td .tag'); if (!tg || (tg.dataset.tip && !tg.dataset.cortada)) return;
+  if (tg.scrollWidth > tg.clientWidth + 1) { tg.dataset.tip = tg.textContent; tg.dataset.cortada = '1'; }
+  else if (tg.dataset.cortada) { delete tg.dataset.tip; delete tg.dataset.cortada; }
+}, true);

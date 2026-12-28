@@ -49,7 +49,7 @@ function corteTirarOciosos(segs, trabalho, idle, novoId) {
 const corteCor = (app, doc = null) => {
   try { if (typeof toolColor === 'function' && typeof toolName === 'function') { const c = toolColor(toolName({ app, doc })); if (c) return hexOf ? hexOf(c) : c; } } catch (_) { /* cai na paleta */ }
   const k = (typeof shortProgram === 'function' ? shortProgram(app) : app) || app || ''; let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; return CORTE_CORES[h % CORTE_CORES.length]; };
-const corteHora = (ms) => { const d = new Date(ms); return d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0'); };
+const corteHora = (ms) => fmtTime(ms);
 
 /* Tarefa sugerida pelo arquivo/pasta: a que mais usou o mesmo arquivo em outras sessões. */
 function corteSugestoes(ignorarId) {
@@ -183,7 +183,7 @@ function openCorte({ from, to, origemId = null, titulo = 'Tempo não computado',
           let c = 0; ativ.forEach(([a, b]) => { if (a - c > 0.5) h += `<div class="cr-vao" style="left:${pct(c)};width:${pct(a - c)}"></div>`; c = Math.max(c, b); });
           if (W - c > 0.5) h += `<div class="cr-vao" style="left:${pct(c)};width:${pct(W - c)}"></div>`; }
         blocos.forEach(b => { h += `<div class="cr-blk${b.pausa ? ' pausa' : ''}" style="left:${pct(Math.max(0, b.a))};width:${pct(Math.min(W, b.b) - Math.max(0, b.a))};background:${b.pausa || /loginwindow/i.test(b.app) ? 'var(--border-strong)' : corteCor(b.app, b.doc)}"></div>`; });
-        segs.forEach(s => { h += `<div class="cr-seg${s.id === sel ? ' on' : ''}${s.task ? '' : ' off'}" data-k="m" data-id="${s.id}" style="left:${pct(s.a)};width:${pct(s.b - s.a)}"><span class="n">${s.b - s.a} min</span><div class="cr-h" data-k="a" data-id="${s.id}" style="left:0"></div><div class="cr-h" data-k="b" data-id="${s.id}" style="right:0"></div></div>`; });
+        segs.forEach(s => { h += `<div class="cr-seg${s.id === sel ? ' on' : ''}${s.task ? '' : ' off'}" data-k="m" data-id="${s.id}" style="left:${pct(s.a)};width:${pct(s.b - s.a)}"><span class="n">${fmtH((s.b - s.a) * 6e4)}</span><div class="cr-h" data-k="a" data-id="${s.id}" style="left:0"></div><div class="cr-h" data-k="b" data-id="${s.id}" style="right:0"></div></div>`; });
         h += `<div class="cr-ph" style="left:${pct(cur)}"></div>`;
         band.innerHTML = h;
         const ps = passoDe(v1 - v0); let x = ''; for (let i = Math.ceil(v0 / ps) * ps; i <= v1 + 1e-9; i += ps) x += `<span style="left:${pct(i)}">${hm(i)}</span>`; $('#cr-ax').innerHTML = x;
@@ -192,11 +192,11 @@ function openCorte({ from, to, origemId = null, titulo = 'Tempo não computado',
         let tot = 0, l = '';
         segs.forEach(s => {
           tot += s.task && s.task !== CORTE_PAUSA ? s.b - s.a : 0; const g = sug(s);
-          l += `<div class="cr-row${s.id === sel ? ' on' : ''}" data-row="${s.id}"><b class="cr-t">${hm(s.a)} a ${hm(s.b)}</b><span class="muted cr-d">${s.b - s.a} min</span><select class="input" data-sid="${s.id}" aria-label="Tarefa do trecho">${corteTarefaOpcoes(s.task)}</select>${g && g.key === s.task ? `<span class="small muted" data-tip="Mesmo arquivo usado antes nessa tarefa">sugerida · ${esc(String(g.arquivo).split('/').pop())}</span>` : ''}<span class="grow"></span><button class="btn icon ghost" data-del="${s.id}" aria-label="Apagar trecho" data-tip="Apagar (Delete)">${icon('trash')}</button></div>`;
+          l += `<div class="cr-row${s.id === sel ? ' on' : ''}" data-row="${s.id}"><b class="cr-t">${hm(s.a)} a ${hm(s.b)}</b><span class="muted cr-d">${fmtH((s.b - s.a) * 6e4)}</span><select class="input" data-sid="${s.id}" aria-label="Tarefa do trecho">${corteTarefaOpcoes(s.task)}</select>${g && g.key === s.task ? `<span class="small muted" data-tip="Mesmo arquivo usado antes nessa tarefa">sugerida · ${esc(String(g.arquivo).split('/').pop())}</span>` : ''}<span class="grow"></span><button class="btn icon ghost" data-del="${s.id}" aria-label="Apagar trecho" data-tip="Apagar (Delete)">${icon('trash')}</button></div>`;
         });
         $('#cr-list').innerHTML = l || `<div class="small muted">Nenhum trecho. Arraste na faixa para criar um.</div>`;
         const por = {}; segs.forEach(s => { if (s.task) por[s.task] = (por[s.task] || 0) + s.b - s.a; });
-        $('#cr-prev').innerHTML = Object.entries(por).map(([k, n]) => `<span class="cr-chip">${esc(corteRotulo(k))} · ${n} min</span>`).join('');
+        $('#cr-prev').innerHTML = Object.entries(por).map(([k, n]) => `<span class="cr-chip">${esc(corteRotulo(k))} · ${fmtH(n * 6e4)}</span>`).join('');
         const nPausa = segs.filter(s => s.task === CORTE_PAUSA).reduce((t, s) => t + s.b - s.a, 0);
         $('#cr-tot').textContent = `Vai computar ${fmtDur(tot * CORTE_MIN)} em ${segs.filter(s => s.task && s.task !== CORTE_PAUSA).length} trecho(s)${nPausa ? ` e tirar ${fmtDur(nPausa * CORTE_MIN)} como pausa` : ''}. O resto continua como pausa.`;
       }

@@ -107,7 +107,7 @@ const planoDesfazerHTML = () => { const r = db.desfazerRotulo(); return r ? `<bu
 /* ---------- 4. Diagnóstico do plano ---------- */
 const TK_HORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const planoNomePin = (pn) => { const t = pn.tid && db.get('tempo_tasks', pn.tid); const p = db.get('tempo_projects', pn.pid); return t ? t.name : p ? p.name : 'Bloco'; };
-const planoHM = (h) => planoHora(h).replace(':', 'h').replace(/h00$/, 'h');
+const planoHM = (h) => planoHora(h);
 /* Dependências que dão a volta (A espera B e B espera A): cada uma como { t, dep }. */
 function tkCiclos(m) { return (m?.ciclos || []).map(c => ({ t: db.get('tempo_tasks', c.de), dep: db.get('tempo_tasks', c.para) })).filter(c => c.t && c.dep); }
 function planoChoquesPins(hoje = ymd(new Date())) {

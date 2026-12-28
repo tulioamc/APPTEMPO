@@ -134,7 +134,7 @@ ACTIONS['resumo-det'] = (el) => {
   } else if (tipo === 't') {
     const n = db.get('tempo_notices', a); if (!n) return; titulo = n.title; const d = n.data || {};
     li.push(['Quando', d.due ? `${fmtDate(d.due.split('T')[0])}${typeof todoSemHora === 'function' && todoSemHora(d) ? '' : ' · ' + d.due.split('T')[1]}` : '—'], ['Situação', n.status === 'done' ? 'Feito' : 'A fazer']);
-    if (d.est) li.push(['Estimativa', (typeof todoDurFmt === 'function' ? todoDurFmt(d.est) : d.est + ' min')]); if (n.body) li.push(['Nota', n.body]);
+    if (d.est) li.push(['Estimativa', (typeof todoDurFmt === 'function' ? todoDurFmt(d.est) : fmtH(d.est * 6e4))]); if (n.body) li.push(['Nota', n.body]);
   } else if (tipo === 'c') {
     const e = (typeof planoEventos === 'function' ? planoEventos(dia) : []).find(x => String(x.id) === a); if (!e) return; titulo = e.titulo;
     li.push(['Horário', e.diaTodo ? 'Dia todo' : `${hora(e.ini)}–${hora(e.fim)}`], ['Origem', e.origem === 'google' ? 'Google Agenda' + (e.agenda ? ' · ' + e.agenda : '') : 'Compromisso']);
@@ -268,7 +268,7 @@ function reportPanelHTML(day) {
 
   // semana (modo dia): sete botões com o total de cada dia; nos outros períodos, as barras dos dias como antes
   const metaH = Number(db.setting('metaDia', 6)) || 6;
-  const dayTip = (x) => esc(`${WEEKDAYS[x.d.getDay()]} ${fmtDate(ymd(x.d))}\nTrabalho: ${fmtDur(x.ms)}\n${Math.round(x.ms / (metaH * 36e5) * 100)}% da meta do dia (${metaH} h)\nClique para abrir o dia`);
+  const dayTip = (x) => esc(`${WEEKDAYS[x.d.getDay()]} ${fmtDate(ymd(x.d))}\nTrabalho: ${fmtDur(x.ms)}\n${Math.round(x.ms / (metaH * 36e5) * 100)}% da meta do dia (${fmtH(metaH * 36e5)})\nClique para abrir o dia`);
   const weekHTML = `<div class="rep-wk" aria-label="Semana">${chart.map(x => { const on = ymd(x.d) === S.tsDay; return `<button class="btn sm rep-wk-d${on ? ' primary' : ''}" data-act="ts-day" data-day="${ymd(x.d)}" data-tip="${dayTip(x)}"><span>${WEEKDAYS[x.d.getDay()]}</span><b>${x.ms > 0 ? horaCurta(x.ms) : '–'}</b></button>`; }).join('')}</div>`;
   const chartHTML = () => `<div class="stack" style="gap:6px">
       <div class="row between"><span class="lbl">${bucket === 'mes' ? 'Meses do período' : bucket ? 'Semanas do período' : 'Dias do período'}</span><span class="mono small" data-tip="${esc(`Total ${fmtDur(chartSum)}\nTrabalho somado ${bucket === 'mes' ? 'dos meses' : bucket ? 'das semanas' : 'dos dias'} mostrados.\nMédia por ${bucket === 'mes' ? 'mês' : bucket ? 'semana' : 'dia'} com registro: ${fmtDur(chartSum / Math.max(1, chart.filter(x => x.ms > 0).length))}`)}">${fmtDur(chartSum)}</span></div>

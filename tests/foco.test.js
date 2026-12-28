@@ -20,7 +20,7 @@ test('ligar e encerrar: estado, aviso ao Mac e registro do foco', () => {
   assert.equal(t.msgs.at(-1).type, 'foco'); assert.ok(t.msgs.at(-1).ate); assert.deepEqual([...t.msgs.at(-1).apps], ['WhatsApp', 'Claude', 'Tempo']);
   t.focoAbriu('WhatsApp');
   assert.equal(t.focoAtual().aberturas.length, 1);
-  assert.match(t.focoBtnHTML(), /Foco · \d+ min/);
+  assert.match(t.focoBtnHTML(), /Foco · \d\d:\d\d/);
   t.focoDesligar('manual');
   assert.equal(t.focoAtual(), null);
   assert.equal(t.msgs.at(-1).ate, null, 'Mac recebe o desligar');

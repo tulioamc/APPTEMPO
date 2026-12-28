@@ -10,12 +10,10 @@ const fmtMoney = (v) => (v === null || v === undefined || v === '' || isNaN(v)) 
 const fmtMoney0 = (v) => brl.format(Number(v) || 0);
 const pad = (n) => String(n).padStart(2, '0');
 function fmtClock(ms) { ms = Math.max(0, ms); const s = Math.floor(ms / 1000); return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}`; }
-function fmtDur(ms) {
-  const m = Math.round(Math.max(0, ms) / 60000); const h = Math.floor(m / 60), mm = m % 60;
-  if (!h) return `${mm}min`; return mm ? `${h}h ${pad(mm)}` : `${h}h`;
-}
 const hours = (ms) => ms / 3600000;
+/* V3.05.76 (Tulio): toda duração sai em 00:00 (antes havia 2h 20, 2h20 e 45min convivendo na mesma tela). */
 const fmtH = (ms) => { const m = Math.round(Math.max(0, ms || 0) / 60000); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
+function fmtDur(ms) { return fmtH(ms); }
 function ymd(d) { d = new Date(d); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
 function parseYmd(s) { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
 function fmtDate(s) { if (!s) return ''; const d = typeof s === 'string' && s.length === 10 ? parseYmd(s) : new Date(s); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; }

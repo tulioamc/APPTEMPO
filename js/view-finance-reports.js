@@ -266,7 +266,7 @@ function profitCols(med) {
     name: { label: 'Projeto', ico: 'text', w: 280, cls: 'name', sort: x => x.p.name, cell: x => `${esc(x.p.name)}<span class="sub">${esc(clientOf(x.p)?.name || '')}</span>` },
     status: { label: 'Status', ico: 'spin', w: 150, sort: x => db.get('tempo_status_options', x.p.status_id)?.order ?? 99, cell: x => statusTag(x.p.status_id) },
     budget: { label: 'Orçamento', ico: 'hash', w: 130, money: true, sort: x => Number(x.p.budget) || 0, cell: x => fmtMoney(x.p.budget) },
-    est: { label: 'Horas est.', ico: 'clock', w: 100, money: true, sort: x => x.est, cell: x => x.est ? x.est + ' h' : '' },
+    est: { label: 'Horas est.', ico: 'clock', w: 100, money: true, sort: x => x.est, cell: x => x.est ? fmtH(x.est * 36e5) : '' },
     real: { label: 'Horas reais', ico: 'clock', w: 110, money: true, sort: x => x.ms, cell: x => fmtH(x.ms) },
     pct: { label: 'Real ÷ est.', ico: 'hash', w: 100, money: true, sort: x => x.pct || 0, cell: x => `<span style="${x.pct > 1 ? 'color:var(--danger);font-weight:600' : ''}">${x.pct ? Math.round(x.pct * 100) + '%' : ''}</span>` },
     rev: { label: 'Em ajustes', ico: 'clock', w: 110, money: true, sort: x => x.rev, cell: x => x.rev ? fmtDur(x.rev) : '' },

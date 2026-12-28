@@ -24,7 +24,7 @@ const rcCor = (id) => rcPessoa(id)?.cor || '#9CA3AF';
 const rcLado = (id) => rcPessoa(id)?.lado || null;
 const rcNome = (id) => rcPessoa(id)?.nome || '';
 const rcHora = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? Number(m[1]) + Number(m[2]) / 60 : null; };
-const rcFh = (h) => { const t = Math.round(h * 60); const hh = Math.floor(t / 60), mm = t % 60; return mm ? `${hh}h${String(mm).padStart(2, '0')}` : `${hh}h`; };
+const rcFh = (h) => fmtH(h * 36e5);   // hora do dia em 00:00
 const rcHM = (h) => { const t = Math.round(h * 60); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
 const rcWd = (dia) => (new Date(dia + 'T12:00:00').getDay() + 6) % 7;   /* 0 = segunda */
 const rcAddDias = (dia, n) => { const d = new Date(dia + 'T12:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
@@ -113,7 +113,7 @@ function rcStatsMes(ym) {
   }
   return s;
 }
-const rcFh1 = (h) => { const t = Math.round(h * 60), H = Math.floor(t / 60), M = t % 60; return M ? `${H}h${String(M).padStart(2, '0')}min` : `${H}h`; };   /* 1h30min, não 1,5 h */
+const rcFh1 = (h) => fmtH(h * 36e5);   /* duração: 01:30, não 1,5 h */
 
 /* O que o Tulio tem de fazer entra no Calendário dele (bloco fixo "Rafa: …") */
 function rcFixosTulio(dia) {

@@ -3390,7 +3390,7 @@ html.v3 .pl-cab-l1 .pl-cab-dia { flex: none; overflow: visible; }
 html.v3 .pl-cab .pl-mc-chips { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 2px; }
 html.v3 .pl-cab .pl-rafa { height: 20px; font-size: 11.5px; }
 html.v3 .pl-cab .pl-rafa-i { width: 14px; height: 14px; font-size: 11px; }
-html.v3 .pl-scroll .pl-cab, html.v3 .pl-scroll .pl-cab-vazio { height: var(--pl-cab-h, 96px); }
+html.v3 .pl-scroll .pl-cab, html.v3 .pl-scroll .pl-cab-vazio { height: var(--pl-cab-h, 72px); }
 html.v3 .pl-cab-l2 > :empty { display: none; }   /* o texto vazio do plano empurrava o Rafa para a direita */
 
 /* checkbox: ao marcar, o check não sai do lugar (a regra antiga resetava posição/tamanho do fundo) */
@@ -7167,3 +7167,44 @@ html.v3 .mcal { position:fixed; width:292px; max-width:none; box-sizing:border-b
 .mcal-f { display:flex; align-items:center; gap:8px; margin-top:12px; }
 .mcal-x { display:inline-flex; align-items:center; gap:6px; margin-left:auto; font-size:13px; white-space:nowrap; }
 html.v3 .mcal-x .input { width:52px; min-width:0; height:30px; padding:0 8px; text-align:center; }
+
+/* V3.05.76 — menu com um grupo aberto por vez, tabelas sem corte e topo do Calendário mais leve (28/12, Tulio) */
+html.v3 .nav-fold { gap: 8px; }
+html.v3 .nav-fold > span:first-child { margin-right: auto; }
+html.v3 .nav-fold.da-tela { color: #fff; }
+html.v3 .nav-fold .count { letter-spacing: 0; }
+/* nome da pílula: até 160px; passou disso, reticências (o nome inteiro sai no hover) */
+html.v3 table.grid.fixed td .ctag { max-width: 100%; vertical-align: middle; }
+html.v3 table.grid.fixed td .ctag .tag.abbr { flex: none; }
+html.v3 table.grid.fixed td .ctag .tag:not(.abbr) { display: block; flex: 0 1 auto; min-width: 0; max-width: 160px; line-height: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.v3 table.grid.fixed td > .tag { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+html.v3 table.grid.fixed .cell-name > .ct { min-width: 0; }
+html.v3 .sort-bar { padding: 8px 14px 0; }
+/* Calendário: dia sem o mês, mês no canto, linha verde (cabe) ou vermelha (passou) */
+html.v3 .pl-cab-mes { font-style: normal; font-size: 12.5px; font-weight: 700; letter-spacing: .02em; color: var(--fg); }
+html.v3 .pl-cab-num .pl-cab-mes { margin-left: 5px; }
+html.v3 .pl-scroll .pl-cab-vazio { align-items: flex-end; padding: 13px 8px 0 0; }
+html.v3 .pl-cab .pl-cap { height: 5px; border-radius: 999px; }
+html.v3 .pl-cab .pl-cap-p, html.v3 .pl-cab .pl-cap.quase .pl-cap-p { background: var(--ok); opacity: .5; }
+html.v3 .pl-cab .pl-cap.estouro .pl-cap-p { background: var(--danger); opacity: 1; }
+html.v3 .pl-cab .pl-cab-l2 { min-height: 0; }
+/* Rafa da sexta: pílula de 20px com a bolinha de 14px a 3px das bordas (concêntrica) */
+html.v3 .pl-cab .btn.pl-rafa { height: 20px !important; min-height: 20px !important; padding: 0 3px 0 9px !important; gap: 5px; font-size: 11px; line-height: 1; box-sizing: border-box; }
+html.v3 .pl-cab .pl-rafa .pl-rafa-i { width: 14px !important; height: 14px !important; }
+html.v3 .pl-cab .pl-rafa .pl-rafa-i svg { width: 9px !important; height: 9px !important; }
+/* fixar e reorganizar o dia: aparecem ao passar o mouse no topo do dia */
+@media (hover: hover) {
+  html.v3 .pl-scroll .pl-cab { position: sticky; }
+  html.v3 .pl-cab .pl-fixdia, html.v3 .pl-cab .pl-reorg { opacity: 0; position: absolute; right: 10px; bottom: 12px; margin: 0; transition: opacity .12s; }
+  html.v3 .pl-cab .pl-reorg { right: 32px; }
+  html.v3 .pl-cab:hover :is(.pl-fixdia, .pl-reorg), html.v3 .pl-cab :is(.pl-fixdia, .pl-reorg):focus-visible { opacity: 1; }
+}
+html.v3 .pl-cab .pl-mc-chips > .pl-rf:not(.X) { width: 20px; height: 20px; padding: 0 !important; justify-content: center; aspect-ratio: 1; }
+html.v3 .rep-hero { gap: 12px; }
+html.v3 .rep-sub { gap: 14px; }
+html.v3 .rep-sub b { font-size: 1.25em; }
+/* "Abrir" fica por cima da célula no hover: sem reservar espaço, o nome aparece mais e a coluna encolhe */
+@media (hover: hover) {
+  html.v3 table.grid.fixed .cell-name { position: relative; }
+  html.v3 table.grid.fixed .cell-name > .open-btn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+}

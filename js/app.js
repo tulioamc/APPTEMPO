@@ -105,6 +105,7 @@ const navOn = (id) => S.route === id;
 function go(route) {
   try { if (typeof BANK !== 'undefined' && route !== S.route) BANK.rotaLida = null; } catch (e) { /* a próxima entrada na tela financeira lê de novo */ }
   if (route === 'relatorios') route = relTab(db.setting('relTab', '')) ? db.setting('relTab', '') : 'productivity';
+  const grupo = navGrupoDe(route); if (route !== S.route && grupo && grupo !== navAberto()) db.setSetting('navAberto', grupo);   // foi para uma tela de outro grupo: ele abre e o de antes fecha
   S.route = route; S.navOpen = false; $('.app')?.classList.remove('nav-open'); $$('.colorpop,.combo-pop,.colmenu').forEach(x => x.remove());
   try { history.replaceState(null, '', '#' + route); } catch (e) {}
   render(); window.scrollTo(0, 0);
@@ -124,18 +125,22 @@ ACTIONS.pend = (el) => {
 };
 ACTIONS['toggle-nav'] = () => { S.navOpen = !S.navOpen; $('.app').classList.toggle('nav-open', S.navOpen); };
 
-/* Menu lateral: cada grupo (PJ, PF, Geral) recolhe ou expande com o chevron; o estado fica salvo. */
+/* Menu lateral (V3.05.76, Tulio): os quatro primeiros são fixos; dos grupos, só um fica aberto por vez. O estado fica salvo.
+   navAberto: nome do grupo aberto, '' = todos fechados, nunca escolhido = o grupo da tela atual. */
+const navGrupoDe = (id) => { let g = ''; for (const n of NAV) { if (n.group) g = n.group; else if (n.id === id) return g; } return ''; };
+const navAberto = () => db.setting('navAberto', null) ?? (navGrupoDe(S.route) || 'Trabalho');
+const navPendDe = (g) => NAV.filter(n => n.pend && navGrupoDe(n.id) === g).reduce((t, n) => t + pendingOf(n.id).length, 0);
 function sidebarNavHTML() {
-  const folded = db.setting('navFold', []) || [];
+  const aberto = navAberto(), daTela = navGrupoDe(S.route);
   let cur = null; const out = [];
   NAV.forEach(n => {
-    if (n.group) { cur = n.group; const f = folded.includes(n.group); out.push(`<button class="nav-group nav-fold" data-act="nav-fold" data-g="${n.group}" aria-expanded="${!f}">${n.group}${icon(f ? 'chevR' : 'chevD')}</button>`); return; }
-    if (cur && folded.includes(cur)) return;
+    if (n.group) { cur = n.group; const f = aberto !== cur, pend = f ? navPendDe(cur) : 0; out.push(`<button class="nav-group nav-fold${f && daTela === cur ? ' da-tela' : ''}" data-act="nav-fold" data-g="${n.group}" aria-expanded="${!f}"><span>${n.group}</span>${pend ? `<span class="count" data-tip="${pend} ${pend === 1 ? 'pendência' : 'pendências'} neste grupo">${pend}</span>` : ''}${icon(f ? 'chevR' : 'chevD')}</button>`); return; }
+    if (cur && aberto !== cur) return;
     out.push(`<button class="nav-btn ${navOn(n.id) ? 'active' : ''}" data-act="go" data-route="${n.id}" ${n.tip ? `data-tip="${esc(n.tip)}"` : ''} ${navOn(n.id) ? 'aria-current="page"' : ''}>${icon(n.icon)}<span>${n.label}</span>${n.pend && pendingOf(n.id).length ? `<span class="count pend-count" data-act="pend" data-id="${n.id}" role="button" tabindex="0" data-tip="Ver o que está pendente">${pendingOf(n.id).length}</span>` : ''}</button>`);
   });
   return out.join('');
 }
-ACTIONS['nav-fold'] = (el) => { const g = el.dataset.g; const cur = db.setting('navFold', []) || []; db.setSetting('navFold', cur.includes(g) ? cur.filter(x => x !== g) : [...cur, g]); render(); };
+ACTIONS['nav-fold'] = (el) => { const g = el.dataset.g; db.setSetting('navAberto', navAberto() === g ? '' : g); render(); };
 
 function sidebarHTML() {
   const a = activeEntry();

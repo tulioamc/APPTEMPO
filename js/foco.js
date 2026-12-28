@@ -63,7 +63,7 @@ setInterval(() => {
   else if (f && f.ate && focoPausaPasso(f)) { /* pausou, voltou ou acabou a pausa */ }
   else focoSyncMac(false);
   const g = focoAtual();
-  if (g) document.querySelectorAll('[data-foco-resta]').forEach(el => { el.textContent = g.pausadoEm ? 'Foco pausado' : `Foco · ${Math.ceil((new Date(g.ate).getTime() - Date.now()) / 6e4)} min`; });
+  if (g) document.querySelectorAll('[data-foco-resta]').forEach(el => { el.textContent = g.pausadoEm ? 'Foco pausado' : `Foco · ${fmtH(Math.ceil((new Date(g.ate).getTime() - Date.now()) / 6e4) * 6e4)}`; });
 }, 15000);
 
 /* V3.04.83 (Tulio): sem registro rodando, o foco fica em pausa (o relógio dele para). Voltou a registrar em menos de 1 h:
@@ -123,7 +123,7 @@ function focoBtnHTML(cartao = false) {
   if (!f) return `<button class="btn" data-act="foco-abrir" data-tip="WhatsApp, Claude e distrações escondidos; cliente ainda avisa">${icon('target')} Foco</button>`;
   const resta = Math.ceil((new Date(f.ate).getTime() - Date.now()) / 6e4);
   if (f.pausadoEm) return `<button class="btn foco-on" data-act="foco-abrir" data-tip="Foco em pausa: nenhum registro rodando. Volte a registrar em até 1 h e ele continua de onde parou. Clique para encerrar.">${icon('target')} <span data-foco-resta>Foco pausado</span></button>`;
-  return `<button class="btn foco-on" data-act="foco-abrir" data-tip="Foco até ${fmtTime(f.ate)}. Clique para encerrar.">${icon('target')} <span data-foco-resta>Foco · ${resta} min</span></button>`;
+  return `<button class="btn foco-on" data-act="foco-abrir" data-tip="Foco até ${fmtTime(f.ate)}. Clique para encerrar.">${icon('target')} <span data-foco-resta>Foco · ${fmtH(resta * 6e4)}</span></button>`;
 }
 /* Escolha do que fica escondido: bolinhas (ligada = escondido). sel = { apps, sites } do foco ativo; sem ele, vale o que você desmarcou da última vez. */
 function focoSelecaoHTML(sel) {

@@ -36,7 +36,7 @@ function integFee(today) {
   const ym = today.slice(0, 7); const vistos = new Set();
   db.all('tempo_clients').forEach(c => { const u = feeUsoMes(c.id, ym); if (!u || !u.lim || vistos.has(u.k)) return; vistos.add(u.k);
     const pc = u.usedH / u.lim; if (pc < 0.8) return; const marco = pc >= 1 ? 100 : 80;
-    addNotice({ kind: 'horas', key: `fee:${u.k}:${ym}:${marco}`, title: marco === 100 ? `Fee estourado: ${u.nome}` : `Fee em 80%: ${u.nome}`, body: `${fmtH(u.usedH * 36e5).replace(':', 'h')} de ${String(u.lim).replace('.', ',')} h do fee de ${ym.split('-').reverse().join('/')}.${marco === 100 ? ' As horas além do limite podem ser cobradas à parte.' : ''}`, data: {} }, true);
+    addNotice({ kind: 'horas', key: `fee:${u.k}:${ym}:${marco}`, title: marco === 100 ? `Fee estourado: ${u.nome}` : `Fee em 80%: ${u.nome}`, body: `${fmtH(u.usedH * 36e5)} de ${String(u.lim).replace('.', ',')} h do fee de ${ym.split('-').reverse().join('/')}.${marco === 100 ? ' As horas além do limite podem ser cobradas à parte.' : ''}`, data: {} }, true);
   });
 }
 

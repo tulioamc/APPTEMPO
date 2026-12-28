@@ -10,9 +10,9 @@ function horaLer(v) {
   let tot = Math.round((h * 60 + mi) / 15) * 15; tot = Math.min(tot, 23 * 60 + 45);
   return String(Math.floor(tot / 60)).padStart(2, '0') + ':' + String(tot % 60).padStart(2, '0');
 }
-const horaTxt = (v) => v ? v.replace(':', 'h').replace(/h00$/, 'h') : '';
+const horaTxt = (v) => v ? v : '';
 /* (antes) Hora em passos de 15 min num <select> (o campo de hora escondido não abre no app do Mac). */
-const horaOpcoesHTML = (v) => `<option value="">—</option>` + Array.from({ length: 96 }, (_, i) => { const h = String(Math.floor(i / 4)).padStart(2, '0') + ':' + String(i % 4 * 15).padStart(2, '0'); return `<option value="${h}"${h === v ? ' selected' : ''}>${h.replace(':', 'h')}</option>`; }).join('') + (v && !/:(00|15|30|45)$/.test(v) ? `<option value="${v}" selected>${v.replace(':', 'h')}</option>` : '');
+const horaOpcoesHTML = (v) => `<option value="">—</option>` + Array.from({ length: 96 }, (_, i) => { const h = String(Math.floor(i / 4)).padStart(2, '0') + ':' + String(i % 4 * 15).padStart(2, '0'); return `<option value="${h}"${h === v ? ' selected' : ''}>${h}</option>`; }).join('') + (v && !/:(00|15|30|45)$/.test(v) ? `<option value="${v}" selected>${v}</option>` : '');
 /* Ícones da gaveta do projeto, iguais aos do Figma (cor via currentColor). */
 const PD_ICO = {
   playH: '<svg class="pd-play-h" viewBox="-1 -1 22.9539 27.7895" aria-hidden="true"><path d="M4.57229 22.9758L16.8021 15.4497C18.7057 14.2783 18.7057 11.5112 16.8021 10.3398L4.57229 2.81372C2.57348 1.58368 0 3.02173 0 5.36869V20.4208C0 22.7677 2.57348 24.2058 4.57229 22.9758Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -426,7 +426,7 @@ function tkPrazoRel(t) {
   if (n === 0) {
     if (!t.deadline_time) return { txt: 'Hoje', c: 'hoje' };
     const ms = new Date(t.deadline + 'T' + t.deadline_time + ':00') - Date.now(); const m = Math.round(Math.abs(ms) / 60e3);
-    const hm = `${String(Math.floor(m / 60)).padStart(2, '0')}h${String(m % 60).padStart(2, '0')}`;
+    const hm = fmtH(m * 6e4);
     return ms >= 0 ? { txt: `Hoje, em ${hm}`, c: 'hoje' } : { txt: `Atrasada ${hm}`, c: 'late' };
   }
   if (n === 1) return { txt: 'Amanhã', c: 'amanha' };
