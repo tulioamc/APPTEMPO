@@ -155,6 +155,20 @@ function tag(name, color, opts = {}) {
 /* cor da letra: opcional, guardada à parte (não entra na paleta). Sem escolha = padrão do tema. */
 const partyFg = (kind, id) => (db.setting('textColors', {}) || {})[`${kind}:${id}`] || null;
 function setPartyFg(kind, id, c) { const m = { ...(db.setting('textColors', {}) || {}) }; const k = `${kind}:${id}`; if (c) m[k] = c; else delete m[k]; db.setSetting('textColors', m); db.emit(); }
+/* Sigla do cliente: nome de até 4 letras fica inteiro (EGB, APPS); com mais palavras, as iniciais (Bem Brasil = BB); senão, as 3 primeiras letras. */
+function siglaAuto(nome) {
+  const n = String(nome || '').trim().toUpperCase(); if (n.length <= 4) return n;
+  const w = n.split(/[^\p{L}\p{N}]+/u).filter(x => x && !['DE', 'DA', 'DO', 'DAS', 'DOS', 'E'].includes(x));
+  return w.length > 1 ? w.slice(0, 3).map(x => x[0]).join('') : (w[0] || n).slice(0, 3);
+}
+/* A sigla escrita no cadastro vale mais que a automática; vazia (ou igual à automática) volta para a automática. */
+const clientSigla = (c) => c ? (db.setting('clienteSiglas', {}) || {})[c.id] || siglaAuto(c.name) : '';
+function setClientSigla(c, v) {
+  const s = String(v || '').toUpperCase().replace(/[^\p{L}\p{N}]/gu, '').slice(0, 4), m = { ...(db.setting('clienteSiglas', {}) || {}) };
+  if ((m[c.id] || '') === (s === siglaAuto(c.name) ? '' : s)) return;
+  if (s && s !== siglaAuto(c.name)) m[c.id] = s; else delete m[c.id];
+  db.setSetting('clienteSiglas', m); db.emit();
+}
 /* V3.04.77 (Tulio): "Iniciado" = tarefa/projeto que já tem sessões mas não foi concluído (status que você escolhe).
    "Em andamento" NÃO é status: aparece no lugar dele só enquanto há sessão gravando naquela tarefa/projeto
    (pílula branca, contorno e texto vermelhos, bolinha vermelha piscando). Pausou ou encerrou: volta a mostrar o status. */

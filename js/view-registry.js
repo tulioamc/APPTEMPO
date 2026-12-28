@@ -40,6 +40,7 @@ const AGCOLS = {
 const CLCOLS = {
   wa: { label: 'WhatsApp', ico: 'clock', w: 110, money: true, sort: c => waTempoDoCliente(c.id), cell: c => { const ms = waTempoDoCliente(c.id); return ms ? `<span data-tip="${esc(`Tempo no WhatsApp com os contatos ligados a este cliente\nDesde ${fmtDate(waTempo().desde)}`)}">${fmtDur(ms)}</span>` : ''; } },
   name: { label: 'Cliente', ico: 'text', w: 260, sort: c => c.name, cell: c => `<span class="cell-name"><span class="ct">${clientTag(c)}${c.archived ? ' <span class="inh">arquivado</span>' : ''}</span>${openBtn('party-open', c.id, 'data-kind="client"')}</span>`, edit: txtEdit('tempo_clients', 'name', true) },
+  sigla: { label: 'Sigla', ico: 'tag', w: 80, sort: c => clientSigla(c), cell: c => `<span class="mono">${esc(clientSigla(c))}</span>`, edit: { type: 'text', get: c => clientSigla(c), set: (c, v) => setClientSigla(c, v) } },
   agency: { label: 'Agência', ico: 'spin', w: 150, sort: c => db.get('tempo_agencies', c.agency_id)?.name || '~', cell: c => agencyTag(db.get('tempo_agencies', c.agency_id)), edit: { type: 'combo', kind: 'agency', get: c => c.agency_id, set: (c, v) => db.update('tempo_clients', c.id, { agency_id: v || directAgency()?.id || null }) } },
   contact: { label: 'Contato', ico: 'users', w: 220, cls: 'obs', sort: c => c.contact || '', cell: c => esc(c.contact || ''), edit: txtEdit('tempo_clients', 'contact') },
   nprojects: { label: 'Projetos', ico: 'hash', w: 90, money: true, sort: c => partyProjects('client', c.id).length, cell: c => partyProjects('client', c.id).length },
@@ -69,6 +70,7 @@ function openPartyForm(kind, id, cb, preset = {}) {
     <form class="db" id="ptf">
       <div class="field"><label for="pt-n">Nome *</label><input id="pt-n" class="input" name="name" value="${esc(x?.name || preset.name || '')}" autofocus><span class="hint" id="pt-dup"></span></div>
       ${kind === 'agency' ? `<div class="field"><label for="pt-ab">Sigla</label><input id="pt-ab" class="input mono" name="abbr" maxlength="4" style="max-width:120px;text-transform:uppercase" value="${esc(x?.abbr || '')}" placeholder="${esc(abbrFor(x?.name || '', id))}"><span class="hint">Aparece antes do nome do cliente, ex.: <b>[${esc(x?.abbr || 'BR')}][ABA]</b>. Vazio = automática (2 primeiras letras, sem repetir outra agência).</span></div>` : ''}
+      ${kind === 'client' ? `<div class="field"><label for="pt-sg">Sigla</label><input id="pt-sg" class="input mono" name="sigla" maxlength="4" style="max-width:120px;text-transform:uppercase" value="${esc(x ? (db.setting('clienteSiglas', {}) || {})[x.id] || '' : '')}" placeholder="${esc(siglaAuto(x?.name || preset.name || ''))}"><span class="hint">Aparece em “Continuar de onde parou”. Até 4 letras. Vazio = automática.</span></div>` : ''}
       ${kind === 'client' ? `<div class="field"><label for="pt-a">Agência contratante</label><select id="pt-a" class="input" name="agency_id">${options(agencies(), x?.agency_id || preset.agency_id || directAgency()?.id)}</select></div>` : ''}
       <div class="grid2"><div class="field"><label for="pt-c">CNPJ</label><input id="pt-c" class="input" name="cnpj" value="${esc(x?.cnpj || '')}" inputmode="numeric" placeholder="00.000.000/0000-00"></div>
       <div class="field"><label for="pt-ct">Contato</label><input id="pt-ct" class="input" name="contact" value="${esc(x?.contact || '')}" placeholder="Nome, e-mail, telefone"></div></div>
@@ -86,7 +88,7 @@ function openPartyForm(kind, id, cb, preset = {}) {
     <div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-x="save">${x ? 'Salvar' : 'Cadastrar'}</button></div>`
   });
   const dupCheck = () => { const v = $('#pt-n', l.box).value.trim().toLowerCase(); const d = v && db.all(T).find(o => o.id !== id && o.name.trim().toLowerCase() === v); $('#pt-dup', l.box).innerHTML = d ? `<span style="color:var(--warn)">Já existe ${lab} com esse nome.</span>` : ''; return d; };
-  $('#pt-n', l.box).addEventListener('input', () => { dupCheck(); const ab = $('#pt-ab', l.box); if (ab) ab.placeholder = abbrFor($('#pt-n', l.box).value, id); });
+  $('#pt-n', l.box).addEventListener('input', () => { dupCheck(); const ab = $('#pt-ab', l.box); if (ab) ab.placeholder = abbrFor($('#pt-n', l.box).value, id); const sg = $('#pt-sg', l.box); if (sg) sg.placeholder = siglaAuto($('#pt-n', l.box).value); });
   let colorTouched = !!x;
   l.box.addEventListener('click', (e) => { if (e.target.closest('.swatches')) colorTouched = true; });
   l.box.addEventListener('click', (e) => {
@@ -117,6 +119,7 @@ function openPartyForm(kind, id, cb, preset = {}) {
     }
     if (kind === 'client') data.agency_id = f.agency_id || directAgency()?.id || null;
     let row; if (x) row = db.update(T, x.id, data); else row = db.insert(T, { ...data, archived: false });
+    if (kind === 'client' && row?.id) setClientSigla(row, f.sigla);
     if (row?.id) setPartyFg(kind, row.id, $('#pt-fg', l.box).value || null);
     l.close(); toast(x ? 'Cadastro atualizado' : `${lab[0].toUpperCase() + lab.slice(1)} cadastrad${kind === 'agency' ? 'a' : 'o'}`); cb && cb(row);
   });

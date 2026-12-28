@@ -31,7 +31,9 @@ test('continuar de onde parou: uma linha por tarefa, sem concluídas nem projeto
   assert.deepEqual([...m.recentSelections(20).map(r => r.label)], ['A', 'P']);
 });
 test('sigla do cliente', () => {
-  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/view-timesheet.js'], ['clientSigla'], { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {} });
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js'], ['db', 'siglaAuto', 'clientSigla', 'setClientSigla'], { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {} });
   const s = { 'BEM BRASIL': 'BB', BRENDA: 'BRE', EGB: 'EGB', APPS: 'APPS', 'BAU DA SORTE': 'BS', 'Shopping Rio Mar': 'SRM', 'REI DO C.': 'RC' };
-  Object.keys(s).forEach(k => assert.equal(m.clientSigla(k), s[k]));
+  Object.keys(s).forEach(k => assert.equal(m.siglaAuto(k), s[k]));
+  m.db.data = m.db.empty(); m.db.loaded = true; const c = { id: 'c', name: 'BRENDA' };
+  assert.equal(m.clientSigla(c), 'BRE'); m.setClientSigla(c, 'bd'); assert.equal(m.clientSigla(c), 'BD'); m.setClientSigla(c, ''); assert.equal(m.clientSigla(c), 'BRE');
 });
