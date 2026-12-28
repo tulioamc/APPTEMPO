@@ -203,7 +203,7 @@ VIEWS.reimb = () => {
     const total = rbSum(all_rows), p = rbSum(all_rows.filter(r => payOf(r) === 'Pago')), rf = rbSum(all_rows.filter(r => refOf(r) === 'Feito!'));
     const pend = rbSum(all_rows.filter(r => payOf(r) === 'Pago' && !isNA(r) && !['Feito!', 'Negado'].includes(refOf(r))));
     return `<details class="rb-month" open>
-      <summary><span class="rb-mt">${rbLabel(ym)}</span><span class="rb-mtot">${money(total)}</span><span class="small muted">pago ${money(p)} · reembolsado ${money(rf)} · pendente ${money(pend)}</span></summary>
+      <summary><span class="btn sm icon gg-tg rb-chev" aria-hidden="true">${icon('chevD')}</span><span class="rb-mt">${rbLabel(ym)}</span><span class="rb-mtot">${money(total)}</span><span class="small muted">pago ${money(p)} · reembolsado ${money(rf)} · pendente ${money(pend)}</span></summary>
       <div class="panel-b tight">${rows.length ? gridTable({ id: resumo ? 'reimbR' : 'reimb', group: resumo ? 'reimbR' : 'reimb', widthRows: all, cols: resumo ? rbColsResumo() : RB_COLS, rowAfter: resumo ? rbDetalhe : null, fixedW: resumo && window.innerWidth <= 860, rows, rowById: (rid) => db.get('tempo_reimb_rows', rid) }) : '<div class="faint small" style="padding:10px">Sem linhas neste mês.</div>'}</div>
       <div class="row" style="padding:8px 2px"><button class="btn sm ghost" data-act="rb-add" data-m="${ym}">${icon('plus')} Linha</button></div>
     </details>`;
@@ -262,7 +262,7 @@ const RB_COLS = {
   refund: { label: 'Reembolso', ico: 'spin', w: 150, cell: r => rbTagOf('reimb_refund', r.refund_id), edit: { type: 'combo', kind: 'reimb_refund', get: r => r.refund_id, set: (r, v) => db.update('tempo_reimb_rows', r.id, rbMudaRefund(r, v)) } },
   refunded: { label: 'Reembolsado em', ico: 'cal', w: 130, cell: r => r.refunded_on ? fmtDate(r.refunded_on) : (rbPrevisaoHTML(r) || '<span class="faint">—</span>'), sort: r => r.refunded_on || '', edit: { type: 'date', get: r => r.refunded_on, set: (r, v) => { const feito = rbStatusId('reimb_refund', 'Feito!'); db.update('tempo_reimb_rows', r.id, { refunded_on: v || null, ...(v && feito && rbRefundAberto(r.refund_id) ? { refund_id: feito } : {}) }); } } },
   files: { label: 'Arquivos', ico: 'doc', w: 240, cell: r => rbFilesCell(r) },
-  note: { label: 'Anotação', ico: 'text', w: 240, cell: r => esc(r.note || '') || '<span class="faint">—</span>', edit: { type: 'text', get: r => r.note, set: (r, v) => db.update('tempo_reimb_rows', r.id, { note: (v || '').trim() }) } },
+  note: { label: 'Anotação', ico: 'text', w: 240, cell: r => r.note ? `<span data-tip="${esc(notaParagrafos(r.note))}">${esc(r.note)}</span>` : '<span class="faint">—</span>', edit: { type: 'text', paragrafos: true, get: r => r.note, set: (r, v) => db.update('tempo_reimb_rows', r.id, { note: (v || '').trim() }) } },
   del: { label: '', w: 44, cell: r => `<button class="icon-btn ghost" data-act="rb-del" data-id="${r.id}" data-tip="Remover linha">×</button>` }
 };
 
@@ -282,7 +282,7 @@ const RB_COLS_RESUMO_CEL = {
 const rbDetalhe = (r, n) => {
   if (window.innerWidth > 860 || !RB_OPEN.has(r.id)) return '';
   const dt = ['date', 'req_on', 'refunded'].filter(k => RB_COLS[k]).map(k => `<div><span class="faint">${RB_COLS[k].label}</span> ${RB_COLS[k].cell(r)}</div>`).join('');
-  return `<tr class="rb-det"><td colspan="${n + 1}"><div class="rb-det-in"><div class="rb-det-dt">${dt}</div><div class="rb-det-fs">${rbFilesCell(r)}</div><div class="rb-det-nt">${esc(r.note || '') || '<span class="faint">Sem anotação</span>'}</div></div></td></tr>`;
+  return `<tr class="rb-det"><td colspan="${n + 1}"><div class="rb-det-in"><div class="rb-det-dt">${dt}</div><div class="rb-det-fs">${rbFilesCell(r)}</div><div class="rb-det-nt">${esc(notaParagrafos(r.note)) || '<span class="faint">Sem anotação</span>'}</div></div></td></tr>`;
 };
 ACTIONS['rb-more'] = (el) => { const id = el.dataset.id; RB_OPEN.has(id) ? RB_OPEN.delete(id) : RB_OPEN.add(id); render(); };
 /* No celular: colunas compactas. No computador: as mesmas colunas da tabela completa, só sem as datas. */

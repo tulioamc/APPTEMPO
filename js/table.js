@@ -161,20 +161,30 @@ function propagateEdit(tid, col, row, v) {
   return n;
 }
 
+/* Anotação com partes separadas por " · ": na leitura, cada parte vira um parágrafo; guardada, volta a ser uma linha só
+   (o WhatsApp e os comprovantes acrescentam e procuram as partes pelo " · "). */
+const notaParagrafos = (t) => String(t || '').split(/\s+·\s+|\s*\n+\s*/).filter(Boolean).join('\n\n');
+const notaLinha = (t) => String(t || '').split(/\s*\n+\s*/).map(x => x.trim()).filter(Boolean).join(' · ');
+
 /* ---------- editor de texto longo: abre um quadro que cresce enquanto escreve ---------- */
 function openLongEditor(td, col, row, ed) {
   document.querySelectorAll('.longpop').forEach(x => x.remove());
-  const r = td.getBoundingClientRect(); const cur = ed.get(row) || '';
+  const r = td.getBoundingClientRect(); const cur = ed.paragrafos ? notaParagrafos(ed.get(row)) : ed.get(row) || '';
   const pop = document.createElement('div'); pop.className = 'longpop';
-  const left = Math.min(Math.max(8, r.left), window.innerWidth - 380);
-  pop.style.cssText = `position:fixed;left:${left}px;top:${Math.min(r.top, window.innerHeight - 160)}px;width:${Math.max(340, Math.min(480, r.width * 2))}px;z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:8px 10px;`;
-  pop.innerHTML = `<div class="small muted" style="margin-bottom:4px">${esc(col.label)}</div><textarea class="longta" rows="1" style="width:100%;resize:none;border:0;outline:0;background:transparent;font:inherit;color:inherit;line-height:1.4;overflow:hidden"></textarea><div style="display:flex;justify-content:flex-end;gap:6px;margin-top:6px"><button class="btn sm ghost" data-x="cancel">Cancelar</button><button class="btn sm primary" data-x="ok">OK</button></div>`;
+  /* V3.05.82: a largura entra na conta da posição, para o quadro nunca passar da borda da janela */
+  const larg = Math.min(Math.max(340, Math.min(ed.paragrafos ? 560 : 480, r.width * 2)), window.innerWidth - 24);
+  const left = Math.max(12, Math.min(r.left, window.innerWidth - larg - 12));
+  pop.style.cssText = `position:fixed;left:${left}px;top:${Math.min(r.top, window.innerHeight - 160)}px;width:${larg}px;z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:8px 10px;`;
+  pop.innerHTML = `<div class="small muted" style="margin-bottom:4px">${esc(col.label)}</div><textarea class="longta" rows="1" style="width:100%;resize:none;border:0;outline:0;background:transparent;font:inherit;color:inherit;line-height:1.4;overflow:auto"></textarea><div style="display:flex;justify-content:flex-end;gap:6px;margin-top:6px"><button class="btn sm ghost" data-x="cancel">Cancelar</button><button class="btn sm primary" data-x="ok">OK</button></div>`;
   document.body.appendChild(pop);
   const ta = pop.querySelector('textarea'); ta.value = cur;
-  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.max(22, ta.scrollHeight) + 'px'; };
+  const grow = () => {
+    ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(22, ta.scrollHeight), window.innerHeight - 110) + 'px';
+    pop.style.top = Math.max(12, Math.min(r.top, window.innerHeight - pop.offsetHeight - 12)) + 'px';
+  };
   ta.addEventListener('input', grow); grow(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
   let done = false;
-  const save = async () => { if (done) return; done = true; const v = ta.value.trim(); pop.remove(); document.removeEventListener('pointerdown', outside, true); if (v !== String(cur).trim()) { await ed.set(row, v || null); propagateEdit(td.dataset.table, td.dataset.col, row, v); } render(); };
+  const save = async () => { if (done) return; done = true; const v = ta.value.trim(); pop.remove(); document.removeEventListener('pointerdown', outside, true); if (v !== String(cur).trim()) { const g = ed.paragrafos ? notaLinha(v) : v; await ed.set(row, g || null); propagateEdit(td.dataset.table, td.dataset.col, row, g); } render(); };
   const cancel = () => { if (done) return; done = true; pop.remove(); document.removeEventListener('pointerdown', outside, true); render(); };
   const outside = (ev) => { if (!pop.contains(ev.target)) save(); };
   pop.querySelector('[data-x="ok"]').addEventListener('click', save);

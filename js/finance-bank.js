@@ -438,6 +438,24 @@ function bankFilterHTML(catBy) {
     <div class="row"><button class="btn sm ghost" data-act="bank-f-clear">Limpar filtro</button></div>
   </div>`;
 }
+/* V3.05.82: clicar numa fatia ou na legenda do relatório filtra a lista ao lado. Vários itens somam; clicar de novo tira.
+   O relatório continua inteiro (o filtro vale só para a lista), para dar para escolher mais de um. */
+const REP_DIMS = ['cat', 'meio', 'conta'];
+const bankRepSel = (dim) => (BANK.repSel || {})[dim] || [];
+const bankRepOn = () => REP_DIMS.some(d => bankRepSel(d).length > 0);
+const bankRepPassa = (chaves) => REP_DIMS.every(d => { const s = bankRepSel(d); return !s.length || s.includes(chaves[d]); });
+ACTIONS['bank-repf'] = (el) => {
+  const d = el.dataset.dim, k = el.dataset.seg, s = bankRepSel(d);
+  if (!bankRepOn()) BANK.exRep = {};   // com o filtro ligado, o extrato do mês já aparece aberto
+  BANK.repSel = { ...(BANK.repSel || {}), [d]: s.includes(k) ? s.filter(x => x !== k) : [...s, k] }; render();
+};
+document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.dn-seg[role="button"]')) { e.preventDefault(); e.target.click(); } });
+ACTIONS['bank-repf-clear'] = () => { BANK.repSel = {}; render(); };
+const bankExAberto = (m) => (bankRepOn() ? (BANK.exRep || {})[m] !== false : (BANK.exOpen || {})[m] === true);
+function bankRepChips() {
+  if (!bankRepOn()) return '';
+  return `<div class="bank-repf"><span class="small muted">Filtrado por</span>${REP_DIMS.flatMap(d => bankRepSel(d).map(k => `<button class="btn sm" data-act="bank-repf" data-dim="${d}" data-seg="${esc(k)}" data-tip="Tirar este filtro">${esc(k)} ${icon('x')}</button>`)).join('')}<button class="btn sm ghost" data-act="bank-repf-clear">Limpar</button></div>`;
+}
 CHANGES['bank-f'] = (el) => { BANK.f = { ...(BANK.f || {}), [el.dataset.k]: el.value }; render(); };
 ACTIONS['bank-f-toggle'] = () => { BANK.fOpen = !BANK.fOpen; render(); };
 ACTIONS['bank-f-clear'] = () => { BANK.f = {}; render(); };
@@ -710,7 +728,10 @@ function bankSummaryHTML(entity) {
   };
   // Transferências internas (PJ → PF) ficam fora dos totais, mas podem aparecer na lista da PJ.
   const listPool = entity === 'pj' && BANK.showT !== false ? poolOut.concat((BANK.all.pj || []).filter(t => t.flow === 'out' && t.scope === 'interna')) : poolOut;
-  const outsAll = listPool.filter(passes).sort((a, b) => (b.posted_on || '').localeCompare(a.posted_on || ''));
+  // chaves de um lançamento nos gráficos do relatório; o estorno conta na categoria que ele abate, como na rosca
+  const catKey = (t) => (isTher(t) ? THER_LABEL : t.flow === 'in' && abatesCat(t.category) ? t.category.split('→')[1] : (catOf(t) || 'Sem categoria'));
+  const passaLista = (t) => passes(t) && (!bankRepOn() || (t.scope !== 'interna' && bankRepPassa({ cat: catKey(t), meio: bankMethod(t), conta: (t.biz_entity || t.entity).toUpperCase() })));
+  const outsAll = listPool.filter(passaLista).sort((a, b) => (b.posted_on || '').localeCompare(a.posted_on || ''));
   const showTBtn = entity === 'pj' ? `<button class="btn sm ghost" data-act="bank-showt">${BANK.showT !== false ? 'Ocultar' : 'Mostrar'} transferências para PF</button>` : '';
   const barInner = `${BANK.cmp ? '<button class="btn sm" data-act="bank-cmp" style="border:1px solid var(--line,#d8dbe0)">← Voltar ao mês</button>' : ''}${showTBtn}`;
   const bar = barInner ? `<div class="row" style="gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">${barInner}</div>` : '';
@@ -742,8 +763,8 @@ function bankSummaryHTML(entity) {
   // PF financeiro = PF + PJ como uma conta só (igual às saídas e ao resumo do mês): o que entra na PJ conta como entrada do mês;
   // o repasse PJ → PF é interno e não conta de novo. Resgate, aplicação e caixinha também ficam em Interno.
   const inPool = entity === 'pf' ? (BANK.every || []).filter(t => t.scope !== 'interna' || (t.biz_entity || t.entity) === 'pf') : (BANK.all[entity] || []);
-  const inList = inPool.filter(t => t.flow === 'in' && passes(t));
-  const internasOut = entity === 'pf' ? (BANK.all.pf || []).filter(t => t.flow === 'out' && t.scope === 'interna' && passes(t)) : [];
+  const inList = inPool.filter(t => t.flow === 'in' && passaLista(t));
+  const internasOut = entity === 'pf' ? (BANK.all.pf || []).filter(t => t.flow === 'out' && t.scope === 'interna' && passaLista(t)) : [];
   const listAll = outsAll.concat(inList, internasOut).filter(t => BANK.tipos[tipoDe(t)] !== false).sort((a, b) => (b.posted_on || '').localeCompare(a.posted_on || ''));
   const months = [...new Set(listAll.map(t => (t.posted_on || '').slice(0, 7)))];
   const groups = months.map(m => {
@@ -770,7 +791,7 @@ function bankSummaryHTML(entity) {
         col('', 'Reembolso de terapia recebido no mês. Outros reembolsos contam como entrada normal', 'Reembolso', reimbM ? fmtMoney0(reimbM) : '—')}${
         col('int', 'Resgates e aplicações (RDB, caixinha, investimentos) e transferências entre as suas contas: não entram nos totais', 'Interno', trf ? fmtMoney0(trf) : '—')}</button>
       ${open && entity === 'pf' ? bankNotasMesHTML(m, real) : ''}
-      ${open ? (() => { const exo = (BANK.exOpen || {})[m] === true; return `<div class="gg-head ex-head small muted" data-act="bank-extoggle" data-m="${m}" data-tip="${exo ? 'Recolher' : 'Abrir'} o extrato do mês (todos os lançamentos)"><button class="btn sm ghost gg-tg" data-act="bank-extoggle" data-m="${m}" aria-expanded="${exo}" data-tip="${exo ? 'Recolher' : 'Abrir'} o extrato do mês">${icon(exo ? 'chevD' : 'chevR')}</button><span class="ex-t">Extrato do mês</span><span data-tip="Lançamentos do mês, sem as transferências internas">(${real.length})</span></div>${exo ? `<div class="bank-rows bank-head"><span></span><span>Data</span><span>Descrição</span><span>Valor</span><span>Meio</span><span>Conta</span><span>Categoria</span><span>Onde foi</span></div>${items.map((t, i) => (i === 0 || items[i - 1].posted_on !== t.posted_on ? bankDiaHTML(t.posted_on) : '') + rowHTML(t)).join('')}` : ''}`; })() : ''}
+      ${open ? (() => { const exo = bankExAberto(m); return `<div class="gg-head ex-head small muted" data-act="bank-extoggle" data-m="${m}" data-tip="${exo ? 'Recolher' : 'Abrir'} o extrato do mês (todos os lançamentos)"><button class="btn sm ghost gg-tg" data-act="bank-extoggle" data-m="${m}" aria-expanded="${exo}" data-tip="${exo ? 'Recolher' : 'Abrir'} o extrato do mês">${icon(exo ? 'chevD' : 'chevR')}</button><span class="ex-t">Extrato do mês</span><span data-tip="Lançamentos do mês, sem as transferências internas">(${real.length})</span></div>${exo ? `<div class="bank-rows bank-head"><span></span><span>Data</span><span>Descrição</span><span>Valor</span><span>Meio</span><span>Conta</span><span>Categoria</span><span>Onde foi</span></div>${items.map((t, i) => (i === 0 || items[i - 1].posted_on !== t.posted_on ? bankDiaHTML(t.posted_on) : '') + rowHTML(t)).join('')}` : ''}`; })() : ''}
     </div>`;
   }).join('');
   const sum = (arr, fn) => arr.reduce((acc, x) => { const k = fn(x); acc[k] = (acc[k] || 0) + Math.abs(Number(x.amount)); return acc; }, {});
@@ -784,7 +805,6 @@ function bankSummaryHTML(entity) {
   const repSet = new Set(repMesesU), repDiv = repMedia ? repMesesU.length : 1;
   const monthOuts = poolOut.filter(t => repSet.has((t.posted_on || '').slice(0, 7))).filter(passes);
   // Terapia reembolsável fica separada e sempre no fim da lista, mesmo sendo o maior valor
-  const catKey = (t) => (isTher(t) ? THER_LABEL : (catOf(t) || 'Sem categoria'));
   const catSums = sum(monthOuts, catKey);
   // Estorno "Estorno→Categoria" abate essa categoria
   (BANK.all[entity] || []).filter(t => t.flow === 'in' && abatesCat(t.category) && repSet.has((t.posted_on || '').slice(0, 7))).forEach(t => { const tg = t.category.split('→')[1]; catSums[tg] = (catSums[tg] || 0) - Math.abs(Number(t.amount)); });
@@ -795,7 +815,7 @@ function bankSummaryHTML(entity) {
   const bars = (arr) => (arr.length ? stdBarsHTML(arr.map(([k, v]) => ({ key: k, label: k, v })), fmtMoney0) : '<div class="empty small">Sem saídas neste mês.</div>');
   const byAcc = Object.entries(sum(monthOuts, t => (t.biz_entity || t.entity).toUpperCase())).sort((a, b) => b[1] - a[1]);
   if (repDiv > 1) [byCat, byMeth, byCp, byAcc].forEach(l => l.forEach(x => { x[1] = x[1] / repDiv; }));
-  const views = { cat: ['Categoria', () => donutHTML(byCat, 'Por categoria', chartCat, true)], meio: ['Meio', () => donutHTML(byMeth, 'Por meio')], conta: ['PF / PJ', () => donutHTML(byAcc, 'PF e PJ', (k) => exColor(k === 'PJ' ? 'EMPRESA' : 'PESSOAL'))], onde: ['Onde foi', () => bars(byCp)] };
+  const views = { cat: ['Categoria', () => donutHTML(byCat, 'Por categoria', chartCat, true, 'cat')], meio: ['Meio', () => donutHTML(byMeth, 'Por meio', undefined, false, 'meio')], conta: ['PF / PJ', () => donutHTML(byAcc, 'PF e PJ', (k) => exColor(k === 'PJ' ? 'EMPRESA' : 'PESSOAL'), false, 'conta')], onde: ['Onde foi', () => bars(byCp)] };
   const cur = views[BANK.rep] ? BANK.rep : 'cat';
   const tabs = `<div style="margin-bottom:12px">${perTx(Object.entries(views).map(([k, [l]]) => [k, l, k]), cur, 'bank-rep', 'Ver o relatório por')}</div>`;
   const report = `<div class="panel bank-report"><div class="panel-h"><h3 class="row" style="gap:6px;align-items:center;flex-wrap:wrap">Relatório de <select data-on="bank-rmonth" class="input" style="width:auto;font:inherit;font-weight:600;padding:4px 8px">${[...new Set([ym, ...(BANK.all[entity] || []).filter(t => t.posted_on).map(t => t.posted_on.slice(0, 7))])].sort().reverse().map(m => `<option value="${m}" ${m === ym ? 'selected' : ''}>${rbLabel(m)}</option>`).join('')}</select></h3></div><div class="panel-b"><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">${perTx([['m1', 'Mês', 'mes'], ['m3', '3 meses', 'm3'], ['m6', '6 meses', 'm6'], ['ano', '1 ano', 'ano'], ['tudo', 'Sempre', 'sempre']], repP, 'bank-repp', 'Período do relatório', 'Período do relatório, terminando no mês escolhido ao lado. Sempre = desde janeiro de 2026')}${repP !== 'm1' ? `<div class="seg" data-tip="Total: soma de todos os meses do período. Média: o total dividido pelo número de meses">${[[false, 'Total'], [true, 'Média por mês']].map(([k, l]) => `<button class="${repMedia === k ? 'on' : ''}" data-act="bank-repm" data-v="${k}">${l}</button>`).join('')}</div>` : ''}</div>${repP !== 'm1' ? `<div class="small muted" style="margin-bottom:8px">${repMesesU.length === 1 ? rbLabel(repMesesU[0]) : `${pfMonthLabel(repMesesU[repMesesU.length - 1])} a ${pfMonthLabel(repMesesU[0])}`} · ${repMesesU.length} ${repMesesU.length === 1 ? 'mês' : 'meses'}${repP === 'tudo' ? ' · a partir de janeiro de 2026' : ''}${repMedia ? ` · média por mês${repMesesU.length < repMesesBase.length ? ' (sem o mês atual, que ainda está incompleto)' : ''}` : ' · total'}</div>` : ''}${tabs}<label class="row" style="gap:6px;margin:-4px 0 10px;align-items:center"><input type="checkbox" data-on="bank-reemb" ${BANK.reemb === true ? 'checked' : ''}> Mostrar reembolsos no relatório</label>${views[cur][1]()}</div></div>`;
@@ -823,7 +843,7 @@ function bankSummaryHTML(entity) {
   <div class="bank-layout">
     <div class="panel bank-list"><div class="panel-h"><h3>Saídas</h3><span class="small muted">${entity === 'pf' ? 'PF e PJ' : 'só PJ'} · por mês</span><span class="grow"></span><span class="row" style="gap:4px;align-items:center"><button class="btn sm ghost" data-act="bank-mprev" data-tip="Mês anterior">‹</button><button class="btn sm" data-act="bank-mnow" style="min-width:150px">${rbLabel(ym)}</button><button class="btn sm ghost" data-act="bank-mnext" data-tip="Próximo mês">›</button></span>${celRes && !BANK.cmp ? '' : `<button class="btn sm ${BANK.cmp ? 'on' : ''}" data-act="bank-cmp" style="margin-left:6px">${BANK.cmp ? 'Voltar ao mês' : 'Comparar meses'}</button>`}<button class="btn sm ${fOn ? 'on' : ''}" data-act="bank-f-toggle" style="margin-left:6px">${icon('search')} Filtrar${bankFilterOn() ? ' · ativo' : ''}</button></div>
       ${fOn ? bankFilterHTML(catBy) : ''}${celRes && (fOn || origin !== 'all' || Object.values(BANK.tipos).some(v => v === false)) ? `<div class="panel-b bank-f-segs" style="padding-bottom:0">${segsHTML}</div>` : ''}
-      <div class="panel-b">${celRes ? '' : segsHTML}<div class="pf-meses-rol" style="max-height:65vh;overflow:auto">${groups || '<div class="empty small">Nenhum lançamento.</div>'}</div></div></div>
+      <div class="panel-b">${celRes ? '' : segsHTML}${bankRepChips()}<div class="pf-meses-rol" style="max-height:65vh;overflow:auto">${groups || '<div class="empty small">Nenhum lançamento.</div>'}</div></div></div>
     ${report}
   </div>
   <div class="bank-layout bank-below">${inRep}${bankTrendChartHTML(entity, ym)}</div>${closeRow}`;
@@ -908,7 +928,7 @@ function bankGgModal(m) {
 }
 ACTIONS['bank-ggtoggle'] = (el) => { if (window.matchMedia && window.matchMedia('(max-width: 760px)').matches) return bankGgModal(el.dataset.m); BANK.ggOpen = BANK.ggOpen || {}; BANK.ggOpen[el.dataset.m] = BANK.ggOpen[el.dataset.m] !== true; bankUiSave(); render(); };
 ACTIONS['bank-restoggle'] = () => { BANK.resOpen = BANK.resOpen !== true; render(); };
-ACTIONS['bank-extoggle'] = (el) => { BANK.exOpen = BANK.exOpen || {}; BANK.exOpen[el.dataset.m] = BANK.exOpen[el.dataset.m] !== true; bankUiSave(); render(); };
+ACTIONS['bank-extoggle'] = (el) => { if (bankRepOn()) { BANK.exRep = { ...(BANK.exRep || {}), [el.dataset.m]: !bankExAberto(el.dataset.m) }; return render(); } BANK.exOpen = BANK.exOpen || {}; BANK.exOpen[el.dataset.m] = BANK.exOpen[el.dataset.m] !== true; bankUiSave(); render(); };
 CHANGES['bank-mnota'] = (el) => { const box = el.closest('.mn-edit'); const h = box.querySelector('.mn-hi').value.trim(), sb = box.querySelector('.mn-si').value.trim(); const all = { ...(db.setting('monthNotes', {}) || {}) }; const v = [h, sb].filter(Boolean).join('\n'); if (v) all[el.dataset.m] = v; else delete all[el.dataset.m]; db.setSetting('monthNotes', all); };
 ACTIONS['bank-medit'] = (el) => { BANK.mnEdit = BANK.mnEdit || {}; BANK.mnEdit[el.dataset.m] = !BANK.mnEdit[el.dataset.m]; render(); };
 ACTIONS['bank-mercado'] = (el) => { const cp = el.dataset.cp; if (!cp) return; db.setSetting('grandesMercado', [...new Set([...grandesMercado(), cp])]); toast('“' + cp + '” saiu dos grandes gastos.'); render(); };
@@ -1000,32 +1020,40 @@ const palColor = (name) => { if (bankCats().includes(String(name))) return exCol
 const dotHTML = (c, title = '') => `<span data-tip="${esc(title)}" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};margin-right:6px;vertical-align:middle;flex:none"></span>`;
 // Rosca centralizada com chips claros na legenda (mesmas cores das categorias)
 const chipHTML = (c, label, val, pct, hex) => `<span class="tag tg" style="${cssTb(hex)}">${esc(label)} <span class="mono">${fmtMoney0(val)}</span>${pct !== undefined ? ` <span style="opacity:.7">${pct}%</span>` : ''}</span>`;
-function donutHTML(arr, centerLabel = 'Total', colorFn = (k) => palColor(k), legendBelow = false) {
+function donutHTML(arr, centerLabel = 'Total', colorFn = (k) => palColor(k), legendBelow = false, dim = '') {
   const tot = arr.reduce((a, x) => a + x[1], 0);
   if (!tot) return '<div class="empty small">Sem saídas neste mês.</div>';
   const R = 70, C = 2 * Math.PI * R; let acc = 0; const gap = arr.length > 1 ? 2 : 0;
   const colorOf = (k) => (k === THER_LABEL ? GRAF_CINZA : corGraf(colorFn(k)));
-  const segs = arr.map(([k, v]) => { const f = v / tot; const len = Math.max(0, f * C - gap); const seg = `<circle data-seg="${esc(k)}" r="${R}" cx="110" cy="110" fill="none" stroke="${colorOf(k)}" stroke-width="26" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-acc * C}" transform="rotate(-90 110 110)" style="transition:opacity .15s"><title>${esc(k)}: ${fmtMoney0(v)} (${Math.round(f * 100)}%)</title></circle>`; acc += f; return seg; }).join('');
-  const legend = arr.map(([k, v]) => { const pct = Math.round(v / tot * 100); return `<div data-seg="${esc(k)}" data-val="${esc(fmtMoney0(v) + ' · ' + pct + '%')}" style="transition:opacity .15s">${chipHTML(colorOf(k), k, v, pct, colorOf(k))}</div>`; }).join('');
+  // dim = gráfico que filtra a lista (bank-repf): os escolhidos ficam cheios, o resto esmaece e o centro mostra a soma
+  const sel = dim ? bankRepSel(dim).filter(k => arr.some(x => x[0] === k)) : [];
+  const soma = arr.reduce((a, x) => a + (sel.includes(x[0]) ? x[1] : 0), 0), pctDe = (v) => Math.round(v / tot * 100) + '%';
+  const d1 = !sel.length ? centerLabel : sel.length === 1 ? sel[0] : `${sel.length} escolhidos`, d2 = fmtMoney0(sel.length ? soma : tot), d3 = sel.length ? pctDe(soma) : '';
+  const at = (k) => `data-seg="${esc(k)}" class="dn-seg${sel.length && !sel.includes(k) ? ' fora' : ''}"${dim ? ` data-act="bank-repf" data-dim="${dim}"` : ''}`;
+  const atLeg = (k) => (dim ? ` role="button" tabindex="0" aria-pressed="${sel.includes(k)}" data-tip="${sel.includes(k) ? 'Tirar o filtro da lista' : 'Filtrar a lista ao lado'}"` : '');
+  const segs = arr.map(([k, v]) => { const f = v / tot; const len = Math.max(0, f * C - gap); const seg = `<circle ${at(k)} r="${R}" cx="110" cy="110" fill="none" stroke="${colorOf(k)}" stroke-width="26" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-acc * C}" transform="rotate(-90 110 110)"><title>${esc(k)}: ${fmtMoney0(v)} (${Math.round(f * 100)}%)</title></circle>`; acc += f; return seg; }).join('');
+  const legend = arr.map(([k, v]) => { const pct = Math.round(v / tot * 100); return `<div ${at(k)}${atLeg(k)} data-val="${esc(fmtMoney0(v))}" data-pct="${pct}%">${chipHTML(colorOf(k), k, v, pct, colorOf(k))}</div>`; }).join('');
   const svg = `<svg viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="${esc(centerLabel)}">${segs}
-      <text class="dc1" x="110" y="104" text-anchor="middle" font-size="12" fill="var(--fg-3)">${esc(centerLabel)}</text>
-      <text class="dc2" x="110" y="126" text-anchor="middle" font-size="17" font-weight="600" fill="currentColor">${fmtMoney0(tot)}</text></svg>`;
-  if (legendBelow) return `<div data-donut data-d1="${esc(centerLabel)}" data-d2="${esc(fmtMoney0(tot))}" style="display:flex;flex-direction:column;align-items:center;gap:18px">
+      <text class="dc1" x="110" y="95" text-anchor="middle" font-size="12" fill="var(--fg-3)">${esc(d1)}</text>
+      <text class="dc2" x="110" y="115" text-anchor="middle" font-size="15" font-weight="600" fill="currentColor">${d2}</text>
+      <text class="dc3" x="110" y="133" text-anchor="middle" font-size="12" fill="var(--fg-3)">${d3}</text></svg>`;
+  if (legendBelow) return `<div data-donut data-d1="${esc(d1)}" data-d2="${esc(d2)}" data-d3="${d3}" style="display:flex;flex-direction:column;align-items:center;gap:18px">
     ${svg}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;width:100%;max-width:680px">${legend}</div>
   </div>`;
-  return `<div data-donut data-d1="${esc(centerLabel)}" data-d2="${esc(fmtMoney0(tot))}" style="display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap">
+  return `<div data-donut data-d1="${esc(d1)}" data-d2="${esc(d2)}" data-d3="${d3}" style="display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap">
     <div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:300px">${legend}</div>
     ${svg}
   </div>`;
 }
 // Ao passar o mouse numa categoria (no gráfico ou na legenda), destaca só ela.
 const donutFocus = (box, key) => {
-  box.querySelectorAll('[data-seg]').forEach(x => { x.style.opacity = !key || x.dataset.seg === key ? '' : '0.25'; });
+  box.querySelectorAll('[data-seg]').forEach(x => { x.style.opacity = !key ? '' : x.dataset.seg === key ? '1' : '0.25'; });
   const leg = key ? Array.from(box.querySelectorAll('[data-val]')).find(x => x.dataset.seg === key) : null;
-  const c1 = box.querySelector('.dc1'), c2 = box.querySelector('.dc2');
+  const c1 = box.querySelector('.dc1'), c2 = box.querySelector('.dc2'), c3 = box.querySelector('.dc3');
   if (c1) c1.textContent = key || box.dataset.d1;
   if (c2) c2.textContent = key ? (leg ? leg.dataset.val : '') : box.dataset.d2;
+  if (c3) c3.textContent = key ? (leg ? leg.dataset.pct : '') : (box.dataset.d3 || '');
 };
 document.addEventListener('mouseover', (e) => { const el = e.target.closest && e.target.closest('[data-seg]'); const box = el && el.closest('[data-donut]'); if (box) donutFocus(box, el.dataset.seg); });
 document.addEventListener('mouseout', (e) => { const el = e.target.closest && e.target.closest('[data-seg]'); const box = el && el.closest('[data-donut]'); if (box) donutFocus(box, null); });

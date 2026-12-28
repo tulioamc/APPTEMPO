@@ -593,8 +593,6 @@ tr:hover .open-btn, .open-btn:focus-visible { opacity: 1; }
 .rb-month { margin-top: 18px; }
 .rb-month > summary { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; cursor: pointer; list-style: none; }
 .rb-month > summary::-webkit-details-marker { display: none; }
-.rb-month > summary::before { content: '▾'; color: var(--fg-3); }
-.rb-month:not([open]) > summary::before { content: '▸'; }
 .rb-mt { font-weight: 600; font-size: 1.05em; }
 .rb-mtot { color: var(--fg-2); font-weight: 600; }
 
@@ -4719,7 +4717,7 @@ html.v3 .project-drawer-tags { position:absolute; left:0; top:0; min-height:42px
 html.v3 .project-drawer-head h2 { position:absolute; left:0; top:41px; width:741px; max-width:100%; margin:0; font:800 70px/1.257 Sora, var(--font-ui), sans-serif; letter-spacing:-.025em; color:var(--pd-head-fg, #121212); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 html.v3 .project-drawer-tags > .btn-plain { display:inline-flex; align-items:center; text-decoration:none; }
 html.v3 .project-drawer-tags .tag { min-height:42px; box-sizing:border-box; display:inline-flex; align-items:center; padding:0 18px; font:500 18px/1 Sora, var(--font-ui), sans-serif; }
-html.v3 .project-drawer .project-client-chip .tag { background:#fff !important; color:#358844 !important; }
+html.v3 .project-drawer .project-client-chip .tag { background:#fff !important; color:#121212 !important; }
 html.v3 .project-drawer-head > .btn { height:70px; min-height:70px; margin-top:-2px; padding:0 28px; font:500 24px/1 Sora, var(--font-ui), sans-serif; background:#fff; color:#121212; }
 html.v3 .project-drawer .project-drawer-head > .btn[data-x="track"] { width:308px; min-width:308px; justify-content:flex-start; gap:17px; padding:0 24px 0 33px; }
 html.v3 .project-drawer .project-drawer-head > .btn[data-x="track"] svg { width:22px; height:22px; }
@@ -4995,7 +4993,7 @@ html.v3 .project-drawer .project-drawer-head > .btn.icon[data-act="close-layer"]
   html.v3 .pd-h-chips.project-drawer-tags { position:static; left:auto; top:auto; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; flex-wrap:nowrap; min-height:70px; height:70px; gap:0 !important; }
   html.v3 .pd-h-chips .btn-plain { display:inline-flex; align-items:center; text-decoration:none; padding:0; }
   html.v3 .pd-h-chips .tag { height:30px; min-height:30px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; padding:0 15.5px; border-radius:999px; font:500 21.495px/1 Sora, var(--font-ui), sans-serif; white-space:nowrap; }
-  html.v3 .pd-h-chips .project-client-chip .tag { min-width:178px; padding:0 22.5px; background:#fff !important; color:#358844 !important; }
+  html.v3 .pd-h-chips .project-client-chip .tag { min-width:178px; padding:0 22.5px; background:#fff !important; color:#121212 !important; }
   html.v3 .pd-h-dir > .btn.icon { position:relative; width:70px; min-width:70px; height:70px; min-height:70px; margin:0; padding:0; border:0; border-radius:50%; background:#fff; color:#000; }
   html.v3 .pd-h-dir > .btn.icon:hover { background:#121212; color:#fff; }
   html.v3 .pd-h-dir > .btn.icon svg { width:70px; height:70px; }
@@ -7242,5 +7240,15 @@ html.v3 .nav-sub > div > :first-child { margin-top: 4px; }
 
 /* V3.05.80 — todo chevron com animação (js/chevrons.js); aqui só o que o CSS desenha */
 html.v3 .pty-chev svg { transition: none; }
-.rb-month > summary::before, .rb-month:not([open]) > summary::before { content: '▾'; display: inline-block; transition: transform .24s cubic-bezier(.3, .7, .2, 1); }
-.rb-month:not([open]) > summary::before, .rb-month.fechando > summary::before { transform: rotate(-90deg); }
+.rb-month > summary { align-items: center; }
+.rb-month > summary > .rb-chev svg { transition: transform .24s cubic-bezier(.3, .7, .2, 1); }
+.rb-month:not([open]) > summary > .rb-chev svg, .rb-month.fechando > summary > .rb-chev svg { transform: rotate(-90deg); }
+.rb-month > summary:hover > .rb-chev { background: var(--surface-3) !important; }
+
+/* V3.05.82 — data com ano sem ficar embaixo do ícone; filtro da lista do Financeiro pelo gráfico do relatório */
+.dcurta.ano:not(.tk-nova-c) { width: 9.2em; min-width: 9.2em; max-width: 9.2em; }
+.dn-seg { transition: opacity .15s; }
+.dn-seg.fora { opacity: .3; }
+.dn-seg[data-act] { cursor: pointer; }
+html.v3 .bank-repf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+html.v3 .bank-repf .btn svg { width: 14px; height: 14px; }

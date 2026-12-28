@@ -805,6 +805,15 @@ ACTIONS['todo-save'] = (el) => {
   db.emit(); todoAlarmSync();
 };
 
+/* V3.05.82 (Tulio): ao pôr o Começo, o Fim vai sozinho para 1h depois (ou para a Duração, se ela já foi escrita).
+   Fim que ele já tinha colocado fica; só muda para 1h depois se não for depois do começo. Devolve o Fim em 00:00. */
+function todoFimPeloComeco(ini, fim, { fimMeu = false, dur = 0 } = {}) {
+  const h0 = todoHoraMin(ini), f0 = todoHoraMin(fim); if (h0 === null) return fim || '';
+  if (fimMeu && f0 !== null && f0 > h0) return fim;
+  const f = h0 + (!fimMeu && dur > 0 ? dur : 60);
+  return f < 24 * 60 ? `${pad(Math.floor(f / 60))}:${pad(f % 60)}` : '';   // passaria da meia-noite: fica sem fim
+}
+
 /* Janela de edição do to-do: tarefa, dia, hora, fim, prazo, projeto ou cliente, estimativa, alarme e anotação.
    A ligação escolhida aqui vale e não é refeita pelo texto (link_manual). */
 function openTodoModal(id, opts = {}) {
@@ -851,21 +860,33 @@ function openTodoModal(id, opts = {}) {
         const i = ev.target; if (!i.matches?.('.td-hora, .td-dur')) return;
         const dg = i.value.replace(/\D/g, '').slice(0, 4);
         if (dg.length >= 3) i.value = dg.length === 3 ? `${dg[0]}:${dg.slice(1)}` : `${dg.slice(0, 2)}:${dg.slice(2)}`; else i.value = dg;
+        if (i.id === 'td-f') fimMeu = !!i.value; else if (i.id === 'td-e') durMinha = !!i.value;
       });
+      const q = (s) => ly.box.querySelector(s);
+      // compromisso novo já vem com fim e duração de sugestão (sem começo): não contam como colocados por ele
+      let iniAntes = q('#td-h').value, fimMeu = !!d.end && !(opts.novo && todoSemHora(d)), durMinha = false;
+      const comecoMudou = () => {
+        const h = todoHoraNorm(q('#td-h').value); if (h === iniAntes) return; iniAntes = h;
+        if (!h || q('#td-prazo').checked) return;   // prazo é um limite, não tem fim
+        const f = todoFimPeloComeco(h, todoHoraNorm(q('#td-f').value), { fimMeu, dur: durMinha ? todoDurParse(q('#td-e').value) : 0 });
+        q('#td-f').value = f; if (f) q('#td-e').value = todoDurFmt(todoHoraMin(f) - todoHoraMin(h));
+      };
+      ly.box.addEventListener('change', (ev) => { if (ev.target.id === 'td-prazo' && ev.target.checked && !fimMeu) q('#td-f').value = ''; });
       ly.box.addEventListener('focusout', (ev) => {
-        const i = ev.target; const q = (s) => ly.box.querySelector(s);
+        const i = ev.target;
         if (i.matches?.('.td-hora') && i.value) { const h = todoHoraNorm(i.value); i.value = h; }
         if (i.matches?.('.td-dur')) i.value = i.value ? todoDurFmt(todoDurParse(i.value)) : '';
         // duração e fim andam juntos quando há começo
         const h0 = todoHoraMin(todoHoraNorm(q('#td-h').value));
-        if (h0 !== null && (i.id === 'td-e' || i.id === 'td-h')) { const d0 = todoDurParse(q('#td-e').value); if (d0 > 0) { const f = h0 + d0; q('#td-f').value = f < 24 * 60 ? `${pad(Math.floor(f / 60))}:${pad(f % 60)}` : ''; } }
+        if (i.id === 'td-h') comecoMudou();
+        else if (h0 !== null && i.id === 'td-e') { const d0 = todoDurParse(q('#td-e').value); if (d0 > 0) { const f = h0 + d0; q('#td-f').value = f < 24 * 60 ? `${pad(Math.floor(f / 60))}:${pad(f % 60)}` : ''; } }
         else if (h0 !== null && i.id === 'td-f') { const f0 = todoHoraMin(todoHoraNorm(i.value)); if (f0 !== null && f0 > h0) q('#td-e').value = todoDurFmt(f0 - h0); }
       });
       ly.box.addEventListener('click', (ev) => {
         if (ev.target.closest('[data-x="ok"]')) { salvou = true; salvar(ly.box); ly.close(); }
         else if (ev.target.closest('[data-x="del"]')) { ly.close(); ACTIONS['todo-del']({ dataset: { id: n.id } }); }
       });
-      ly.box.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { ev.preventDefault(); if (ev.target.matches('[data-dias-n]')) emDiasApply(ev.target); salvou = true; salvar(ly.box); ly.close(); } });
+      ly.box.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { ev.preventDefault(); if (ev.target.matches('[data-dias-n]')) emDiasApply(ev.target); comecoMudou(); salvou = true; salvar(ly.box); ly.close(); } });
     },
     onClose: () => { if (opts.novo && !salvou && db.get('tempo_notices', id)) { db.remove('tempo_notices', id, true); db.emit(); } },
   });

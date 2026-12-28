@@ -411,19 +411,21 @@ function dcurtaParse(s) {
   return ymd(dt);
 }
 /* attrs = atributos do input de data (id, data-on, aria-label…); sm = versão pequena. */
+/* Data de outro ano (21/01/27) é mais comprida: o campo alarga (.ano) para o texto não ficar embaixo do ícone do calendário. */
+const dcurtaLarga = (t) => { const w = t && t.closest('.dcurta'); if (w) w.classList.toggle('ano', t.value.length > 5); };
 function dataCurtaHTML(value, attrs = '', { sm = false, label = 'Data' } = {}) {
-  return `<span class="dcurta${sm ? ' sm' : ''}"><input type="text" class="input${sm ? ' sm' : ''} dcurta-t" inputmode="numeric" maxlength="8" placeholder="dd/mm" autocomplete="off" value="${dcurtaTxt(value)}" aria-label="${esc(label)}" data-tip="Digite só os números: 2412 vira 24/12. Outro ano: 241227"><input type="date" class="dcurta-n" tabindex="-1" aria-hidden="true" value="${esc(value || '')}" ${attrs}><button type="button" class="dcurta-cal" tabindex="-1" aria-label="Abrir calendário" data-tip="Abrir calendário">${icon('calendar')}</button></span>`;
+  return `<span class="dcurta${sm ? ' sm' : ''}${dcurtaTxt(value).length > 5 ? ' ano' : ''}"><input type="text" class="input${sm ? ' sm' : ''} dcurta-t" inputmode="numeric" maxlength="8" placeholder="dd/mm" autocomplete="off" value="${dcurtaTxt(value)}" aria-label="${esc(label)}" data-tip="Digite só os números: 2412 vira 24/12. Outro ano: 241227"><input type="date" class="dcurta-n" tabindex="-1" aria-hidden="true" value="${esc(value || '')}" ${attrs}><button type="button" class="dcurta-cal" tabindex="-1" aria-label="Abrir calendário" data-tip="Abrir calendário">${icon('calendar')}</button></span>`;
 }
 function dcurtaCommit(t) {
   const w = t.closest('.dcurta'); const n = w && w.querySelector('.dcurta-n'); if (!n) return;
   const v = dcurtaParse(t.value);
-  if (v === null) { t.value = dcurtaTxt(n.value); toast('Data inválida: use dd/mm, por exemplo 24/12.'); return; }
-  t.value = dcurtaTxt(v);
+  if (v === null) { t.value = dcurtaTxt(n.value); dcurtaLarga(t); toast('Data inválida: use dd/mm, por exemplo 24/12.'); return; }
+  t.value = dcurtaTxt(v); dcurtaLarga(t);
   if (n.value === v) return;
   n.value = v; n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true }));
 }
 if (typeof document !== 'undefined') {
-  const dcSync = (n) => { const x = n.closest('.dcurta')?.querySelector('.dcurta-t'); if (x && document.activeElement !== x) x.value = dcurtaTxt(n.value); };
+  const dcSync = (n) => { const x = n.closest('.dcurta')?.querySelector('.dcurta-t'); if (x && document.activeElement !== x) { x.value = dcurtaTxt(n.value); dcurtaLarga(x); } };
   document.addEventListener('input', (e) => {
     const t = e.target; if (!t.matches) return;
     if (t.matches('.dcurta-n')) { dcSync(t); return; }
@@ -432,6 +434,7 @@ if (typeof document !== 'undefined') {
     if (t.value.includes('/') && !/^\d{2}\/\d{0,2}(\/\d{0,2})?$/.test(t.value)) return;
     const g = t.value.replace(/\D/g, '').slice(0, 6);
     t.value = g.length > 4 ? `${g.slice(0, 2)}/${g.slice(2, 4)}/${g.slice(4)}` : g.length > 2 ? `${g.slice(0, 2)}/${g.slice(2)}` : g;
+    dcurtaLarga(t);
   }, true);
   document.addEventListener('change', (e) => {
     const t = e.target; if (!t.matches) return;
