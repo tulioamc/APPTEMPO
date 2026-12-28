@@ -82,6 +82,10 @@ function novaLinhaEnter(el) {
   return false;
 }
 if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('focusin', (e) => {   // passou para Data ou Hora sem nome: já aparece "Entrega 01"
+    const f = e.target.matches?.('.dcurta-t, input[name="hora"]') && e.target.closest('form.tk-nova[data-form="add-ent"]');
+    if (f && !f.elements.name.value.trim()) f.elements.name.value = entregaNomePadrao(f.dataset.pid);
+  });
   document.addEventListener('focusin', (e) => {
     const t = e.target; if (t.matches?.('[data-mcal]')) mcalAbre(t); else if (MCAL.pop && !MCAL.pop.contains(t)) mcalFecha();
   });

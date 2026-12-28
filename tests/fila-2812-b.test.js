@@ -25,3 +25,12 @@ test('anotação de reembolso: parágrafos na leitura, uma linha ao guardar', ()
   assert.equal(t.notaParagrafos(n).split('\n\n').length, 3);
   assert.equal(t.notaLinha(t.notaParagrafos(n)), n);
 });
+test('deadline sem nome: Entrega 01, 02… segue o maior número usado', () => {
+  const d = load(['js/store.js', 'js/domain.js'], ['db', 'entregaNomePadrao', 'projEntregasSalvar'], { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: {} });
+  d.db.data = d.db.empty();
+  assert.equal(d.entregaNomePadrao('p'), 'Entrega 01');
+  d.projEntregasSalvar('p', [{ id: 'a', nome: 'ENTREGA 01' }, { id: 'b', nome: 'Envio V02' }]);
+  assert.equal(d.entregaNomePadrao('p'), 'Entrega 02');
+  d.projEntregasSalvar('p', [{ id: 'c', nome: 'Entrega 03' }]);
+  assert.equal(d.entregaNomePadrao('p'), 'Entrega 04');
+});

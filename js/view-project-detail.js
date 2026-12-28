@@ -410,7 +410,7 @@ ${fmtDur(sugMs)} para as subtarefas. Abra para aceitar.`)}"` : ''}>${aberto ? PD
   return `${barraAcoes.trim() ? `<div class="row pd-task-actions">${barraAcoes}</div>` : ''}
   <div class="panel tk-lista"><div class="panel-b tight">${tks.length ? seq.map(x => x.tipo === 'entrega' ? entHTML(x.e) : row(x.t) + (tkSubFechada(x.t.id) ? '' : subtasksOf(x.t.id).map(s => row(s, true)).join(''))).join('') : `<div class="empty small">Nenhuma tarefa. <button class="btn sm" data-x="video-flow" data-id="${p.id}">Criar fluxo de vídeo pré-montado</button></div>`}</div></div>
   <div class="panel tk-novas"><div class="panel-b tight"><form class="tk-nova" data-form="add-task"><button type="submit" class="tk-nova-i" aria-label="Adicionar tarefa" data-tip="Adicionar a tarefa">${PD_ICO.plus}</button><input class="tk-in grow" name="name" placeholder=" " aria-label="Nova tarefa" autocomplete="off"><span class="tk-nova-ph" aria-hidden="true"><span>Nova tarefa</span><span>(Enter para adicionar)</span></span>${novaTempoHTML(p.id)}</form>
-  <form class="tk-nova" data-form="add-ent"><button type="submit" class="tk-nova-i" aria-label="Adicionar deadline" data-tip="Adicionar o deadline">${PD_ICO.plus}</button><input class="tk-in grow" name="name" placeholder=" " aria-label="Nova entrega (deadline)" autocomplete="off"><span class="tk-nova-ph" aria-hidden="true"><span>Deadline</span><span>(Enter para adicionar)</span></span>${novaDataHoraHTML()}</form></div></div>`;
+  <form class="tk-nova" data-form="add-ent" data-pid="${p.id}"><button type="submit" class="tk-nova-i" aria-label="Adicionar deadline" data-tip="Adicionar o deadline">${PD_ICO.plus}</button><input class="tk-in grow" name="name" placeholder=" " aria-label="Nova entrega (deadline)" autocomplete="off"><span class="tk-nova-ph" aria-hidden="true"><span>Deadline</span><span>(Enter para adicionar)</span></span>${novaDataHoraHTML()}</form></div></div>`;
 }
 const TK_ABERTAS = new Set();
 /* V3.04.83 (Tulio): entrega dobrada (chevron na barra do deadline) esconde as tarefas dela; fica salvo. */
@@ -718,7 +718,7 @@ function bindProjectDrawer(ly, id, st) {
       const lista = projEntregas(id); const tk = tasksOf(id); const ult = tk[tk.length - 1];
       const ref = ult?.deadline || db.get('tempo_projects', id)?.deadline || null;
       const lido = entregaLer(f.name);   // V3.05.53: "Post fim do ano hoje 19h" → nome "Post fim do ano", hoje, 19:00
-      const nome = lido.nome || `ENTREGA ${String(lista.length + 1).padStart(2, '0')}`;
+      const nome = lido.nome || entregaNomePadrao(id);
       projEntregasSalvar(id, [...lista, { id: uid(), nome, dia: f.dia || lido.dia || ref, hora: horaNorm(f.hora) || lido.hora || ult?.deadline_time || '19:00', depois: ult?.id || null }]);
       db.emit(); setTimeout(() => ly.box.querySelector('[data-form="add-ent"] input')?.focus(), 30); return;
     }

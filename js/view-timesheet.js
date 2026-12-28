@@ -1232,16 +1232,19 @@ function groupedRowsHTML(entries, opts = {}) {
   }).join('');
 }
 
-/* Resumo da sessão: projetos em texto pequeno e, no espaço de baixo do cartão roxo, Pausa, Bruto e Líquido grandes
+/* Resumo da sessão: projetos em texto pequeno e, no espaço de baixo do cartão roxo, Bruto, Pausa, Líquido e os totais da tarefa e do projeto grandes
    numa caixa branca (V3.05.82, Tulio). Os números andam com o cronômetro (relógio em app.js), sem redesenhar a tela. */
 function sessTempos(a) {
   const gaps = pauseGapsOf([a]), pausa = gaps.reduce((t, g) => t + (new Date(g.e) - new Date(g.s)), 0), bruto = unionBrutoMs([a]), liq = entryMs(a);
-  return [['Pausa', pausa, `${gaps.length} pausa(s) na sessão. Pausa nunca é trabalho.`], ['Bruto', bruto, 'Do início da sessão até agora, com as pausas.'],
-    ['Líquido', liq, `${bruto ? Math.round(liq / bruto * 100) : 0}% do bruto. Só o tempo trabalhado.`]];
+  const t = a.task_id && db.get('tempo_tasks', a.task_id), p = a.project_id && db.get('tempo_projects', a.project_id);
+  return [['Bruto', bruto, 'Do início da sessão até agora, com as pausas.'], ['Pausa', pausa, `${gaps.length} pausa(s) na sessão. Pausa nunca é trabalho.`],
+    ['Líquido', liq, `${bruto ? Math.round(liq / bruto * 100) : 0}% do bruto. Só o tempo trabalhado.`],
+    ...(t ? [['Nesta tarefa', taskMs(t.id) + (t.parent_id && typeof sbSubMs === 'function' ? sbSubMs(t.id) : 0), `${t.name}\nTudo que já foi trabalhado nela, com esta sessão.`]] : []),
+    ...(p ? [['Neste projeto', projectMs(p.id), `${p.name}\nTudo que já foi trabalhado nele, com esta sessão.`]] : [])];
 }
 function sessTemposTick(el) {
   const a = db.get('tempo_time_entries', el.dataset.sess); if (!a) return;
-  const v = sessTempos(a); el.querySelectorAll('b').forEach((b, i) => { const t = fmtDur(v[i][1]); if (b.textContent !== t) b.textContent = t; });
+  const v = sessTempos(a); el.querySelectorAll('b').forEach((b, i) => { const t = v[i] ? fmtDur(v[i][1]) : b.textContent; if (b.textContent !== t) b.textContent = t; });
 }
 function sessionSumHTML(a) {
   const ids = [a.project_id, ...(a.segments || []).map(x => x.movedTo)].filter(Boolean);

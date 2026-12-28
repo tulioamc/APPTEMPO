@@ -330,6 +330,11 @@ const prazoParado = (x) => !!x && (statusParado(x.status_id) || (!!x.project_id 
    null = no topo) e vale para o bloco de tarefas acima dela, até a entrega anterior: essas tarefas não podem passar da
    data e hora da entrega. Guardado em projEntregas { pid: [{ id, nome, dia, hora, depois }] }. */
 const projEntregas = (pid) => ((db.setting('projEntregas', {}) || {})[pid] || []);
+/* Nome padrão do deadline (V3.05.82, Tulio): "Entrega 01", depois 02… segue o maior número já usado no projeto. */
+function entregaNomePadrao(pid) {
+  const n = projEntregas(pid).reduce((m, e) => Math.max(m, Number(/^\s*entrega\s+(\d+)\s*$/i.exec(e.nome || '')?.[1]) || 0), 0);
+  return `Entrega ${String(n + 1).padStart(2, '0')}`;
+}
 function projEntregasSalvar(pid, lista) { const m = { ...(db.setting('projEntregas', {}) || {}) }; m[pid] = lista; db.setSetting('projEntregas', m); }
 /* Lista na ordem da tela: [{ tipo: 'tarefa', t } | { tipo: 'entrega', e }] (só tarefas de topo). */
 function projSequencia(pid) {
