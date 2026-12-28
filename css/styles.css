@@ -7282,3 +7282,8 @@ html.v3 .rb-conf p { margin: 8px 0 0; }
 
 /* Reembolsos: etapa que ainda não chegou (falta pagar) */
 html.v3 .rb-apagado { opacity: .38; }
+
+/* V3.05.91 — Reembolsos: meses juntos (8px entre um e outro, descontando o espaço da página) */
+.rb-month { margin-top: 0; margin-bottom: 0; }
+.content > .rb-month + .rb-month { margin-top: -10px; }
+@media (max-width: 860px) { .content > .rb-month + .rb-month { margin-top: -4px; } }

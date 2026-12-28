@@ -35,7 +35,7 @@ function rbReqNegado(reqId) {
 /* Refazer que já foi pedido de novo: guarda em qual vez está. */
 function rbReqRefeito(reqId) {
   const n = rbVez(rbName('reimb_req', reqId));
-  return rbReqOpcao(n > 1 ? `Refeito (${n}ª vez)` : 'Refeito (Negado da primeira vez)', 'purple');
+  return rbReqOpcao(n > 1 ? `Refeito (${n}ª vez)` : 'Refeito (Negado)', 'purple');
 }
 const rbRefundAberto = (refundId) => ['Requisitar', 'a Pagar'].includes(rbName('reimb_refund', refundId));
 const rbRefundPara = (refundId, reqId) => (rbRefundAberto(refundId) ? rbStatusId('reimb_refund', rbReqPendente(reqId) ? 'Requisitar' : 'a Pagar') || refundId : refundId);
@@ -58,7 +58,7 @@ function rbMudaRefund(r, v) {
   const nome = rbName('reimb_refund', v), pend = rbReqPendente(r.req_id);
   if (nome === 'Negado') return { refund_id: v, req_id: rbReqNegado(r.req_id) };
   if (nome === 'a Pagar' && pend) return { ...rbMudaReq(r, rbStatusId('reimb_req', 'Feito')), refund_id: v };
-  if (nome === RB_REFEITO && !/^Refeito/.test(rbName('reimb_req', r.req_id))) return { refund_id: v, req_id: rbRefazer(r.req_id) ? rbReqRefeito(r.req_id) : rbStatusId('reimb_req', 'Refeito - Pagaram Menos na primeira'), req_on: ymd(new Date()) };
+  if (nome === RB_REFEITO && !/^Refeito/.test(rbName('reimb_req', r.req_id))) return { refund_id: v, req_id: rbRefazer(r.req_id) ? rbReqRefeito(r.req_id) : rbStatusId('reimb_req', 'Refeito (Pagaram menos)'), req_on: ymd(new Date()) };
   if (nome === 'Requisitar' && !pend) return { refund_id: v, req_id: rbStatusId('reimb_req', 'a Fazer') };
   return { refund_id: v, ...(nome === 'Feito!' && !r.refunded_on ? { refunded_on: ymd(new Date()) } : {}) };
 }
@@ -75,7 +75,18 @@ function rbAcertaRefund() {
 }
 
 /* Garante que os status de reembolso existam (dados antigos). */
+const RB_REQ_NOMES = { 'Refeito - Pagaram Menos na primeira': 'Refeito (Pagaram menos)', 'Refeito (Negado da primeira vez)': 'Refeito (Negado)' };
+/* V3.05.91: nomes mais curtos. Troca o nome no lugar; se um app ainda aberto na versão antiga recriar o velho, junta as linhas no novo e apaga o repetido. */
+function rbRenomeiaReq() {
+  db.all('tempo_status_options').filter(s => s.kind === 'reimb_req' && RB_REQ_NOMES[s.name]).forEach(s => {
+    const novo = rbStatusId('reimb_req', RB_REQ_NOMES[s.name]);
+    if (!novo) return db.update('tempo_status_options', s.id, { name: RB_REQ_NOMES[s.name] }, true);
+    db.all('tempo_reimb_rows').filter(r => r.req_id === s.id).forEach(r => db.update('tempo_reimb_rows', r.id, { req_id: novo }, true));
+    db.remove('tempo_status_options', s.id, true);
+  });
+}
 function ensureStatusKinds() {
+  rbRenomeiaReq();
   Object.entries(DEFAULT_STATUS).forEach(([kind, list]) => list.forEach(([name, color, category], i) => {
     if (!db.all('tempo_status_options').some(s => s.kind === kind && s.name === name)) db.insert('tempo_status_options', { kind, name, color, category, order: i }, true);
   }));
@@ -163,9 +174,15 @@ function rbEsperaTxt(rs) {
   const tip = 'Esperando o reembolso do plano\n' + ds.slice(0, 12).map(x => `${x.r.name || 'sem nome'} (${x.r.month}): há ${x.d} dias`).join('\n') + (ds.length > 12 ? `\n+ ${ds.length - 12}` : '');
   return ` · <span class="rb-espera" data-tip="${esc(tip)}">o mais antigo espera há ${ds[0].d} dias</span>`;
 }
-/* Mês que ainda não começou nasce fechado e abre sozinho quando chega. O que você abrir ou fechar vale até recarregar; com filtro, tudo aberto. */
+/* Mês que já passou e está resolvido: tudo pago por você e tudo reembolsado (ou "Não se aplica"). Linha sem valor não conta. */
+function rbMesOk(ym) {
+  if (ym >= ymd(new Date()).slice(0, 7)) return false;
+  const rs = rbRows(ym).filter(r => Number(r.amount) > 0);
+  return !!rs.length && rs.every(r => rbName('reimb_pay', r.pay_id) === 'Pago' && ('Feito!' === rbName('reimb_refund', r.refund_id) || rbName('reimb_refund', r.refund_id) === 'Não se aplica' || rbName('reimb_req', r.req_id) === 'Não se aplica'));
+}
+/* Mês que ainda não começou nasce fechado e abre sozinho quando chega; mês antigo resolvido também nasce fechado, com "Tudo ok". O que você abrir ou fechar vale até recarregar; com filtro, tudo aberto. */
 const RB_MES_ABERTO = {};
-const rbMesAberto = (ym, filtro) => (filtro !== 'all' || (RB_MES_ABERTO[ym] ?? (ym <= ymd(new Date()).slice(0, 7) || S.rbMonth === ym)));
+const rbMesAberto = (ym, filtro) => (filtro !== 'all' || (RB_MES_ABERTO[ym] ?? (S.rbMonth === ym || (ym <= ymd(new Date()).slice(0, 7) && !rbMesOk(ym)))));
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('toggle', (e) => {
   const d = e.target; if (d.matches?.('details.rb-month[data-ym]') && (S.rbFilter || 'all') === 'all') RB_MES_ABERTO[d.dataset.ym] = d.open;
 }, true);
@@ -244,7 +261,7 @@ VIEWS.reimb = () => {
     const total = rbSum(all_rows), p = rbSum(all_rows.filter(r => payOf(r) === 'Pago')), rf = rbSum(all_rows.filter(r => refOf(r) === 'Feito!'));
     const pend = rbSum(all_rows.filter(r => payOf(r) === 'Pago' && !isNA(r) && !['Feito!', 'Negado'].includes(refOf(r))));
     return `<details class="rb-month" data-ym="${ym}"${rbMesAberto(ym, f) ? ' open' : ''}>
-      <summary><span class="btn sm icon gg-tg rb-chev" aria-hidden="true">${icon('chevD')}</span><span class="rb-mt">${rbLabel(ym)}</span><span class="rb-mtot">${money(total)}</span><span class="small muted">pago ${money(p)} · reembolsado ${money(rf)} · pendente ${money(pend)}</span></summary>
+      <summary><span class="btn sm icon gg-tg rb-chev" aria-hidden="true">${icon('chevD')}</span><span class="rb-mt">${rbLabel(ym)}</span><span class="rb-mtot">${money(total)}</span>${rbMesOk(ym) ? tag('Tudo ok', 'green', { pill: true }) : ''}<span class="small muted">pago ${money(p)} · reembolsado ${money(rf)} · pendente ${money(pend)}</span></summary>
       <div class="panel-b tight">${rows.length ? gridTable({ id: resumo ? 'reimbR' : 'reimb', group: resumo ? 'reimbR' : 'reimb', widthRows: all, cols: resumo ? rbColsResumo() : RB_COLS, rowAfter: resumo ? rbDetalhe : null, fixedW: resumo && window.innerWidth <= 860, rows, rowById: (rid) => db.get('tempo_reimb_rows', rid) }) : '<div class="faint small" style="padding:10px">Sem linhas neste mês.</div>'}</div>
       <div class="row" style="padding:8px 2px"><button class="btn sm ghost" data-act="rb-add" data-m="${ym}">${icon('plus')} Linha</button></div>
     </details>`;

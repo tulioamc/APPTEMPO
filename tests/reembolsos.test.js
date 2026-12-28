@@ -260,7 +260,7 @@ test('Negado vira "Refazer" e conta as vezes', () => {
   const r = () => db.get('tempo_reimb_rows', id), ver = () => [m.rbName('reimb_req', r().req_id), m.rbName('reimb_refund', r().refund_id)];
   const muda = (p) => db.update('tempo_reimb_rows', id, p, true);
   assert.equal(m.rbAcertaRefund(), 1); assert.equal(m.rbAcertaRefund(), 0); assert.deepEqual(ver(), ['Refazer', 'Negado'], 'linha antiga negada');
-  muda(m.rbMudaReq(r(), rq('Feito'))); assert.deepEqual(ver(), ['Refeito (Negado da primeira vez)', 'a Pagar']); assert.notEqual(r().req_on, '2026-11-16');
+  muda(m.rbMudaReq(r(), rq('Feito'))); assert.deepEqual(ver(), ['Refeito (Negado)', 'a Pagar']); assert.notEqual(r().req_on, '2026-11-16');
   muda(m.rbMudaRefund(r(), rf('Negado'))); assert.deepEqual(ver(), ['Refazer (pela 2ª vez)', 'Negado']);
   muda(m.rbMudaRefund(r(), rf('a Pagar'))); assert.deepEqual(ver(), ['Refeito (2ª vez)', 'a Pagar']);
   muda(m.rbMudaRefund(r(), rf('Negado'))); assert.deepEqual(ver(), ['Refazer (pela 3ª vez)', 'Negado']);

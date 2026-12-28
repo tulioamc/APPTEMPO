@@ -42,7 +42,7 @@ test('mesmo valor negado no mês anterior: requerimento vira Refeito', () => {
   t.db.insert('tempo_reimb_rows', { month: '2026-11', name: 'Patrícia', amount: 1050, note: '3176540136 - NEGADO: prestador sem CNES', refunded_on: null }, true);
   const r = t.db.insert('tempo_reimb_rows', { month: '2026-12', name: 'Patrícia', amount: 1050, note: '', req_id: t.rbStatusId('reimb_req', 'a Fazer') }, true);
   t.tempoLigar({ sr: '3178000001', valor: 1050, protocolo: null }, '2026-12', null, '2026-12-01');
-  assert.equal(t.rbName('reimb_req', t.db.get('tempo_reimb_rows', r.id).req_id), 'Refeito (Negado da primeira vez)');
+  assert.equal(t.rbName('reimb_req', t.db.get('tempo_reimb_rows', r.id).req_id), 'Refeito (Negado)');
 });
 
 test('sem linha com o valor: avisa em vez de chutar', () => {

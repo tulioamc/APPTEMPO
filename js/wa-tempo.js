@@ -78,12 +78,12 @@ function tempoLigar(p, ym, arquivo, dia) {
   const prev = db.all('tempo_reimb_rows').find(r => r.month === rbAddMonth(ym, -1) && r.name === row.name);
   let status = 'Feito';
   if (prev && !prev.refunded_on && nfseIgual(prev.amount, row.amount ?? p.valor)) {
-    if (/negad/i.test(prev.note || '')) status = 'Refeito (Negado da primeira vez)';
-    else if (/parcial|pagaram menos|autorizou só/i.test(prev.note || '')) status = 'Refeito - Pagaram Menos na primeira';
+    if (/negad/i.test(prev.note || '')) status = 'Refeito (Negado)';
+    else if (/parcial|pagaram menos|autorizou só/i.test(prev.note || '')) status = 'Refeito (Pagaram menos)';
   }
   // a própria linha foi negada ou paga a menos: este é o pedido refeito dela
   const linha = rbName('reimb_refund', row.refund_id) === 'Negado' ? { ...row, req_id: rbReqNegado(row.req_id) } : row;
-  if (rbName('reimb_refund', row.refund_id) === 'Parcial (Errado)') status = 'Refeito - Pagaram Menos na primeira';
+  if (rbName('reimb_refund', row.refund_id) === 'Parcial (Errado)') status = 'Refeito (Pagaram menos)';
   const atual = rbName('reimb_req', linha.req_id);
   const upd = {};
   const rotulo = tempoNotaPadrao(p, dia);

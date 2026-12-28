@@ -5,7 +5,7 @@ const { load } = require('./helpers');
 function setup() {
   const ref = {}, avisos = [], perguntas = [];
   const m = load(['js/config.js', 'js/store.js', 'js/domain.js', 'js/view-expenses.js', 'js/view-reimb.js', 'js/reemb-confere.js', 'js/wa-nfse.js', 'js/wa-tempo.js', 'js/finance-links.js', 'js/finance-bank.js'],
-    ['BANK', 'db', 'bankAutoReimb', 'bankCombina', 'rbStatusId', 'rbName', 'ensureStatusKinds', 'tempoLigar', 'tempoReport', 'rbConferir', 'rbConfirmaPedido', 'rbMudaReq'],
+    ['BANK', 'db', 'bankAutoReimb', 'bankCombina', 'rbStatusId', 'rbName', 'ensureStatusKinds', 'tempoLigar', 'tempoReport', 'rbConferir', 'rbConfirmaPedido', 'rbMudaReq', 'rbMesOk'],
     { ymd: (d) => d.toISOString().slice(0, 10), fmtMoney: (v) => 'R$ ' + v, fmtMoney0: (v) => 'R$ ' + v, fmtDate: (x) => x, esc: (s) => String(s), ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, TABLE_DEFS: {}, toast() {}, render() {}, icon: () => '',
       addNotice(o) { if (!avisos.some(a => a.key === o.key)) avisos.push(o); }, confirmBox: async (o) => { perguntas.push(o); return ref.resposta; } });
   m.db.data = m.db.empty(); m.db.loaded = true; m.ensureStatusKinds();
@@ -91,11 +91,26 @@ test('pago a menos e refeito: "a Pagar (refeito)" espera só o resto, sem virar 
   const p = (m) => t.add(m, 'Y', 1000, { req: 'Feito', ref: 'Parcial (Errado)', note: '3000000010', files: arq('nota') }), a = p('2026-10'), b = p('2026-11');
   const junto = () => t.rbConferir('2026-12-28').some(x => /3000000010/.test(x.txt));
   assert.ok(junto());
-  [a, b].forEach(r => t.db.update('tempo_reimb_rows', r.id, t.rbMudaReq(t.ler(r), rq('Refeito - Pagaram Menos na primeira')), true));
+  [a, b].forEach(r => t.db.update('tempo_reimb_rows', r.id, t.rbMudaReq(t.ler(r), rq('Refeito (Pagaram menos)')), true));
   assert.equal(ref(a), 'a Pagar (refeito)'); assert.ok(!junto(), 'um pedido só para os dois meses não é erro');
   t.db.setSetting('rbParcial', { [b.id]: 95.48 }); t.BANK.links = [{ txn_id: 'velho', reimb_row_id: b.id }];
   const hoje = new Date().toISOString().slice(0, 10), velho = { id: 'velho', flow: 'in', category: 'Reembolso Terapias', posted_on: hoje, amount: 95.48 };
   t.BANK.every = [velho]; await t.bankAutoReimb(); assert.equal(ref(b), 'a Pagar (refeito)');
   t.db.update('tempo_reimb_rows', b.id, { month: hoje.slice(0, 7) }, true); t.db.update('tempo_reimb_rows', a.id, { month: '2020-01' }, true);
   t.BANK.every = [velho, { ...velho, id: 'novo', amount: 904.52 }]; await t.bankAutoReimb(); assert.equal(ref(b), 'Feito!');
+});
+test('nomes curtos de "Refeito": renomeia no lugar e, se o antigo voltar, junta as linhas no novo', () => {
+  const t = setup(), nomes = () => t.db.all('tempo_status_options').filter(s => s.kind === 'reimb_req' && /^Refeito/.test(s.name)).map(s => s.name).sort();
+  const novo = t.db.get('tempo_status_options', t.rbStatusId('reimb_req', 'Refeito (Negado)')), r = t.add('2026-11', 'Z', 10, { req: 'Refeito (Negado)' });
+  t.db.update('tempo_status_options', novo.id, { name: 'Refeito (Negado da primeira vez)' }, true); t.ensureStatusKinds();
+  assert.equal(t.ler(r).req_id, novo.id); assert.deepEqual(nomes(), ['Refeito (Negado)', 'Refeito (Pagaram menos)']);
+  const velho = t.db.insert('tempo_status_options', { kind: 'reimb_req', name: 'Refeito (Negado da primeira vez)', color: 'purple', category: 'open', order: 9 }, true);
+  t.db.update('tempo_reimb_rows', r.id, { req_id: velho.id }, true); t.ensureStatusKinds();
+  assert.equal(t.ler(r).req_id, novo.id); assert.equal(nomes().length, 2);
+});
+test('"Tudo ok": só mês que já passou, todo pago e todo reembolsado', () => {
+  const t = setup(), a = t.add('2020-01', 'A', 100, { req: 'Feito', ref: 'Feito!' }); t.add('2020-01', 'B', null);
+  assert.equal(t.rbMesOk('2020-01'), true); assert.equal(t.rbMesOk('2020-02'), false, 'mês vazio');
+  t.db.update('tempo_reimb_rows', a.id, { refund_id: t.rbStatusId('reimb_refund', 'Negado') }, true); assert.equal(t.rbMesOk('2020-01'), false);
+  t.add('2999-01', 'A', 100, { req: 'Feito', ref: 'Feito!' }); assert.equal(t.rbMesOk('2999-01'), false, 'mês que não passou');
 });
