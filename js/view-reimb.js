@@ -325,7 +325,7 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   document.addEventListener('scroll', (e) => { if (RB_ARQ_POP && !RB_ARQ_POP.contains(e.target)) rbArqsPosiciona(); }, true);
 }
 const rbTagOf = (kind, id) => { const st = statuses(kind).find(x => x.id === id); return st ? tag(st.name, st.color, { pill: true }) : '<span class="faint">—</span>'; };
-/* Previsão do reembolso (1/12): data do requerimento + 10 dias úteis (15 se for Sarah, antes "AT", ou acima de R$ 8 mil). Cinza claro; passou do prazo, vermelho claro.
+/* Previsão do reembolso: média da terapia (rbTempoMedio); sem medida ainda, 10 dias úteis (15 se for Sarah ou acima de R$ 8 mil). Cinza claro; passou do prazo, vermelho claro.
    Some quando o reembolso é pago (automático ou à mão) ou negado. Conta só fim de semana e feriados nacionais/PE. */
 function rbDiasUteisDepois(iso, n) {
   const d = new Date(iso + 'T12:00:00'); let falta = n;
@@ -336,20 +336,40 @@ function rbDiasUteisDepois(iso, n) {
   }
   return ymd(d);
 }
+/* V3.05.92 (Tulio 28/12): a previsão usa o tempo que o plano tem levado com cada terapia, do pedido ao reembolso, em dias corridos.
+   Só pedidos registrados no app (de novembro de 2026 em diante) e aceitos de primeira: negado, refeito e pago a menos não contam. */
+const RB_MEDE_DESDE = '2026-11-01';
+const rbTerapia = (nome) => { const k = rbNomeKey(nome); return k === 'at' ? 'sarah' : k; };
+const rbSomaDias = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
+function rbTempoMedio(nome) {
+  const k = rbTerapia(nome); if (!k) return null;
+  const ds = db.all('tempo_reimb_rows').filter(r => rbTerapia(r.name) === k && r.refunded_on && String(r.req_on || '') >= RB_MEDE_DESDE && rbName('reimb_refund', r.refund_id) === 'Feito!' && rbName('reimb_req', r.req_id) === 'Feito')
+    .map(r => Math.round((new Date(String(r.refunded_on).slice(0, 10) + 'T12:00:00') - new Date(String(r.req_on).slice(0, 10) + 'T12:00:00')) / 864e5)).filter(d => d > 0);
+  return ds.length ? { dias: Math.round(ds.reduce((t, d) => t + d, 0) / ds.length), n: ds.length } : null;
+}
 function rbPrevisao(r) {
   if (!r.req_on || r.refunded_on) return null;
   const st = rbName('reimb_refund', r.refund_id);
   if (st === 'Requisitar' || st === 'Feito!' || st === 'Negado' || st === 'Não se aplica') return null;
   if (rbName('reimb_req', r.req_id) === 'Não se aplica') return null;
-  const dias = (/^(at|sarah)$/i.test(String(r.name || '').trim()) || Number(r.amount) >= 8000) ? 15 : 10;
-  return { data: rbDiasUteisDepois(String(r.req_on).slice(0, 10), dias), dias };
+  const req = String(r.req_on).slice(0, 10);
+  // o plano já disse o dia ("previsto para dd/mm" na anotação): vale mais que a média. Data anterior ao pedido é de um pedido antigo.
+  const dito = [...String(r.note || '').matchAll(/previsto para (\d{2})\/(\d{2})/gi)].pop();
+  if (dito) {
+    const md = `${dito[2]}-${dito[1]}`, ano = Number(req.slice(0, 4)) + (md < '03' && req.slice(5) > '10' ? 1 : 0);
+    if (`${ano}-${md}` >= req) return { data: `${ano}-${md}`, como: 'data informada pelo plano' };
+  }
+  const t = rbTempoMedio(r.name);
+  if (t) return { data: rbDiasUteisDepois(rbSomaDias(req, t.dias - 1), 1), como: `${t.dias} dias, a média ${t.n === 1 ? 'do último pedido' : `dos ${t.n} pedidos já pagos`} desta terapia` };
+  const dias = (rbTerapia(r.name) === 'sarah' || Number(r.amount) >= 8000) ? 15 : 10;
+  return { data: rbDiasUteisDepois(req, dias), como: `${dias} dias úteis (ainda sem pedido pago desta terapia para medir)` };
 }
 /* V3.05.86 (Tulio): nas colunas de Reembolsos o ano sai com 2 dígitos (10/12/26). */
 const rbDt = (s) => fmtDate(s).replace(/\/\d\d(\d\d)$/, '/$1');
 function rbPrevisaoHTML(r) {
   const p = rbPrevisao(r); if (!p) return '';
   const atraso = p.data < ymd(new Date());
-  return `<span class="rb-prev${atraso ? ' late' : ''}" data-tip="${esc(`Previsão do plano: ${p.dias} dias úteis depois do requerimento (${fmtDate(String(r.req_on).slice(0, 10))}).${atraso ? ' O prazo passou.' : ''}\nSome quando o reembolso for pago.`)}">Previsão ${rbDt(p.data)}</span>`;
+  return `<span class="rb-prev${atraso ? ' late' : ''}" data-tip="${esc(`Previsão: ${p.como}. Pedido em ${fmtDate(String(r.req_on).slice(0, 10))}.${atraso ? ' O prazo passou.' : ''}\nSome quando o reembolso for pago.`)}">Previsão ${rbDt(p.data)}</span>`;
 }
 /* Ainda não paguei: "a Fazer"/"Falta Nota" e "Requisitar" ficam apagados, porque o pedido ao plano só vem depois do pagamento. */
 function rbEspera(r, id, kind) {

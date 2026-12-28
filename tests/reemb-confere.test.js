@@ -5,7 +5,7 @@ const { load } = require('./helpers');
 function setup() {
   const ref = {}, avisos = [], perguntas = [];
   const m = load(['js/config.js', 'js/store.js', 'js/domain.js', 'js/view-expenses.js', 'js/view-reimb.js', 'js/reemb-confere.js', 'js/wa-nfse.js', 'js/wa-tempo.js', 'js/finance-links.js', 'js/finance-bank.js'],
-    ['BANK', 'db', 'bankAutoReimb', 'bankCombina', 'rbStatusId', 'rbName', 'ensureStatusKinds', 'tempoLigar', 'tempoReport', 'rbConferir', 'rbConfirmaPedido', 'rbMudaReq', 'rbMesOk'],
+    ['BANK', 'db', 'bankAutoReimb', 'bankCombina', 'rbStatusId', 'rbName', 'ensureStatusKinds', 'tempoLigar', 'tempoReport', 'rbConferir', 'rbConfirmaPedido', 'rbMudaReq', 'rbMesOk', 'rbPrevisao', 'rbTempoMedio'],
     { ymd: (d) => d.toISOString().slice(0, 10), fmtMoney: (v) => 'R$ ' + v, fmtMoney0: (v) => 'R$ ' + v, fmtDate: (x) => x, esc: (s) => String(s), ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, TABLE_DEFS: {}, toast() {}, render() {}, icon: () => '',
       addNotice(o) { if (!avisos.some(a => a.key === o.key)) avisos.push(o); }, confirmBox: async (o) => { perguntas.push(o); return ref.resposta; } });
   m.db.data = m.db.empty(); m.db.loaded = true; m.ensureStatusKinds();
@@ -114,4 +114,13 @@ test('"Tudo ok": só mês que já passou, todo pago e todo reembolsado', () => {
   assert.equal(t.rbMesOk('2020-01'), true); assert.equal(t.rbMesOk('2020-02'), false, 'mês vazio');
   t.db.update('tempo_reimb_rows', a.id, { refund_id: t.rbStatusId('reimb_refund', 'Negado') }, true); assert.equal(t.rbMesOk('2020-01'), false);
   t.add('2999-01', 'A', 100, { req: 'Feito', ref: 'Feito!' }); assert.equal(t.rbMesOk('2999-01'), false, 'mês que não passou');
+});
+test('previsão: média dos pedidos aceitos de primeira de cada terapia; negado e refeito não contam', () => {
+  const t = setup(), pago = (nome, req_on, refunded_on, req = 'Feito') => t.add('2026-11', nome, 100, { req, ref: 'Feito!', req_on, refunded_on });
+  pago('Claú', '2026-11-16', '2026-11-26'); pago('Clau', '2026-11-17', '2026-12-01'); pago('Clau', '2026-11-16', '2027-02-26', 'Refeito (Negado)'); pago('Clau', '2026-08-01', '2026-10-30');
+  assert.deepEqual({ ...t.rbTempoMedio('clau') }, { dias: 12, n: 2 }); assert.equal(t.rbTempoMedio('Nova'), null);
+  const nova = (nome, o) => t.rbPrevisao(t.add('2026-12', nome, 100, { req: 'Feito', ref: 'a Pagar', req_on: '2026-12-01', ...o }));
+  assert.equal(nova('Clau').data, '2026-12-14', '13/12 é domingo: vai para a segunda');
+  assert.equal(nova('Nova').data, '2026-12-15', 'sem medida: 10 dias úteis');
+  assert.equal(nova('Clau', { note: 'Pgto previsto para 29/12' }).data, '2026-12-29'); assert.equal(nova('Clau', { req_on: '2026-12-28', note: 'previsto para 05/01' }).data, '2027-01-05');
 });
