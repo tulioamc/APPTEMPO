@@ -1013,3 +1013,4 @@ Estado ao fim da conversa V2.04 (site em V2.04.16). Detalhes de cada versão nas
 - V3.05.77 — Clientes: colunas na ordem Cliente, Sigla, Projetos, Ativos (nova: projetos a fazer ou em andamento), Orçado, Pago, Horas, Em aberto, Contato e WhatsApp. Despesas: cada mês num cartão branco, chevron em círculo, totais com rótulo em cima do valor e Filtrar na mesma linha do período.
 - V3.05.78 — Menu lateral: abrir e fechar grupo com animação (o chevron gira e os itens deslizam, 240 ms).
 - V3.05.79 — Comprovantes das terapias do Rafa (e Dentista): só contam para o mês seguinte se o anterior já estiver pago. Com o anterior em aberto, o valor decide (primeiro o anterior, depois o seguinte); se não bater em nenhum, o aviso pergunta com o mês anterior.
+- V3.05.80 — Todo chevron de abrir e fechar tem animação (To-do, Tarefas, Despesas, Financeiro, Reembolsos, Rafa, Exames, gavetas de projeto e cliente, sessão): js/chevrons.js, uma linha por botão.

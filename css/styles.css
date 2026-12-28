@@ -7239,3 +7239,8 @@ html.v3 .nav-sub { display: grid; flex: none; margin-top: -4px; grid-template-ro
 html.v3 .nav-sub.aberto { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; }
 html.v3 .nav-sub > div { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: hidden; }
 html.v3 .nav-sub > div > :first-child { margin-top: 4px; }
+
+/* V3.05.80 — todo chevron com animação (js/chevrons.js); aqui só o que o CSS desenha */
+html.v3 .pty-chev svg { transition: none; }
+.rb-month > summary::before, .rb-month:not([open]) > summary::before { content: '▾'; display: inline-block; transition: transform .24s cubic-bezier(.3, .7, .2, 1); }
+.rb-month:not([open]) > summary::before, .rb-month.fechando > summary::before { transform: rotate(-90deg); }
