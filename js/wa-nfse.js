@@ -81,6 +81,18 @@ function nfseLinha(nome, ym, criar) {
 }
 const nfseIgual = (a, b) => a !== null && a !== undefined && b !== null && b !== undefined && Math.abs(Number(a) - Number(b)) < 0.005;
 
+/* Mês do comprovante (regra do Tulio, 28/12): só vai para o mês da janela se o mês anterior já estiver pago (ou não tiver linha).
+   Anterior em aberto: fica no mês em que o valor bate, começando pelo anterior. Se não bater em nenhum, propõe o anterior e o aviso pergunta. */
+function nfseMesComprovante(nome, janela, valor) {
+  const [y, m] = janela.split('-').map(Number);
+  const antes = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+  const aberta = (ym) => { const r = nfseLinha(nome, ym, false); return r && rbName('reimb_pay', r.pay_id) !== 'Pago' ? r : null; };
+  const bate = (r) => !!r && nfseIgual(r.amount || r.suggested_amount, valor);
+  const anterior = aberta(antes);
+  if (!anterior || bate(anterior)) return anterior ? antes : janela;
+  return bate(aberta(janela)) ? janela : antes;
+}
+
 /* Aplica o que o aviso propõe (botão "Usar" do aviso, ou direto quando o valor já bate). */
 function nfseAplicar(d) {
   const row = nfseLinha(d.nome, d.ym, true); if (!row) return false;
@@ -167,7 +179,7 @@ function nfseReport(itens) {
       const ent = nfseEntradaDoContato(it.contato);
       if (ent) { nfseEntradaReport(it, ent); recebidos.push(it.id); return; }
       const nome = nfseLinhaDoContato(it.contato);
-      const ym = nfseJanelaMes(it.data);
+      const janela = nfseJanelaMes(it.data), ym = janela;
       if (!nome || !ym) { recebidos.push(it.id); return; }
       const visto = (chave) => db.all('tempo_notices').some(x => x.key === chave);
       // já lançado antes (ex.: "Reler notas" no Mac): não avisa de novo, só põe o link do arquivo na linha que existir
@@ -176,10 +188,12 @@ function nfseReport(itens) {
 
       if (it.tipo === 'comprovante') {
         const chave = 'comp:' + it.id;
-        if (visto(chave)) soLink('LINK PAGAMENTO');
+        const ja = db.all('tempo_notices').find(x => x.key === chave);
+        if (ja) { const r = nfseLinha(nome, ja.data?.ym || janela, false); if (r) nfseNota(r.id, 'LINK PAGAMENTO', it.arquivo); }   // já lançado: o link vai para o mês em que ele entrou
         else {
           const valor = nfseValorBR(it.texto);
-          const d = { ...base, valor, pagoEm: nfseIsoBR(it.texto) || it.data };
+          const ym = nfseMesComprovante(nome, janela, valor);
+          const d = { ...base, ym, valor, pagoEm: nfseIsoBR(it.texto) || it.data };
           const row = nfseLinha(nome, ym, false);
           const jaPago = row && rbName('reimb_pay', row.pay_id) === 'Pago';
           // bate com o valor da linha OU com o valor que a nota já deixou como sugestão (nota e comprovante iguais = confirmado)

@@ -203,3 +203,28 @@ test('versão resumida: liga/desliga e a lista fica sem datas, na ordem nome-val
   win.innerWidth = 1400;
   assert.deepEqual(Object.keys(m.rbColsResumo()), ['name', 'amount', 'pay', 'req', 'refund', 'files', 'note', 'del'], 'computador: colunas completas, só sem datas');
 });
+
+test('comprovante depois do dia 20: só vai para o mês seguinte se o anterior estiver pago ou o valor não bater', () => {
+  const cenario = (dez, jan, valor = '255,00', data = '2026-12-21') => {
+    const t = setup();
+    const linha = (month, o) => o && t.db.insert('tempo_reimb_rows', { month, name: 'Dentista', order: 0, amount: null, pay_id: t.st('reimb_pay', o.pago ? 'Pago' : 'a Pagar'), refund_id: t.st('reimb_refund', 'Não se aplica'), req_id: t.st('reimb_req', 'Não se aplica'), ...o.v }, true);
+    linha('2026-12', dez); linha('2027-01', jan);
+    const item = { id: 'dz', contato: 'CrescerOdonto Dentista', tipo: 'comprovante', texto: `Comprovante Pix R$ ${valor}`, data, arquivo: '/a/x.jpg' };
+    t.nfseReport([item]); t.nfseReport([item]);
+    const avisos = t.db.all('tempo_notices'); assert.equal(avisos.length, 1);
+    return { t, aviso: avisos[0], ym: avisos[0].data.ym };
+  };
+  const sug = (n) => ({ v: { suggested_amount: n } }), pago = { pago: true, v: { amount: 255 } };
+  // caso real: dezembro em aberto com 255 em cinza, sem linha em janeiro → paga dezembro sozinho
+  const a = cenario(sug(255), null);
+  assert.equal(a.ym, '2026-12'); assert.equal(a.aviso.kind, 'reembolso');
+  const [dez] = a.t.rows('2026-12');
+  assert.equal(a.t.rbName('reimb_pay', dez.pay_id), 'Pago'); assert.equal(Number(dez.amount), 255); assert.equal(dez.files.length, 1);
+  assert.equal(a.t.rows('2027-01').length, 0);
+  assert.equal(cenario(sug(255), sug(255)).ym, '2026-12', 'os dois batem: fica no anterior');
+  assert.equal(cenario(pago, sug(255)).ym, '2027-01', 'anterior pago: vai para o seguinte');
+  assert.equal(cenario(null, sug(255)).ym, '2027-01', 'sem linha no anterior: vai para o seguinte');
+  assert.equal(cenario(sug(300), sug(255)).ym, '2027-01', 'só o seguinte bate');
+  const n = cenario(sug(300), sug(400)); assert.equal(n.ym, '2026-12'); assert.equal(n.aviso.kind, 'nfse', 'não bate em nenhum: pergunta');
+  assert.equal(cenario(sug(255), sug(255), '255,00', '2027-01-05').ym, '2026-12', 'pago atrasado no começo do mês seguinte');
+});
