@@ -2,7 +2,7 @@
    Regras tiradas dos erros que já aconteceram. Aparecem no topo de Reembolsos e somem sozinhas quando a linha é acertada:
    1. contradições: pedido ou reembolso sem pagamento antes, número de solicitação em duas linhas, "a Fazer" com número já anotado;
    2. antes de pedir: falta nota, comprovante ou ata, ou o último pedido da mesma terapia foi negado ou pago a menos;
-   3. guarda: terapia dos últimos 3 meses sem a nota ligada.
+   3. guarda: terapia dos últimos 3 meses sem a nota ligada (de janeiro de 2027 em diante).
    Os vínculos automáticos têm a sua própria conferência: tempoAcharLinha (js/wa-tempo.js) e bankPodeSerDoPix/bankCombina (js/finance-bank.js). */
 
 const rbTemArq = (r, tipo) => (Array.isArray(r.files) ? r.files : []).some(f => f.tipo === tipo);
@@ -36,9 +36,11 @@ function rbContradicoes(r) {
   if (pend && !rbRefazer(r.req_id) && /\bSR \d{10}\b/.test(String(r.note || ''))) out.push('tem número de solicitação na anotação, mas o requerimento está a fazer');
   return out;
 }
+/* Tulio 28/12: "Falta arquivo" só de janeiro de 2027 em diante; antes disso está tudo resolvido. */
+const RB_GUARDA_DESDE = '2027-01';
 /* [{ tipo: 'erro' | 'pedir' | 'pronta' | 'guarda', onde, txt, ym }] */
 function rbConferir(hoje = ymd(new Date())) {
-  const out = [], desde = rbAddMonth(hoje.slice(0, 7), -2);
+  const out = [], tres = rbAddMonth(hoje.slice(0, 7), -2), desde = tres > RB_GUARDA_DESDE ? tres : RB_GUARDA_DESDE;
   const todas = db.all('tempo_reimb_rows').filter(r => r.month).sort((a, b) => b.month.localeCompare(a.month) || (a.order ?? 0) - (b.order ?? 0));
   const onde = (r) => `${r.name || 'sem nome'} · ${rbLabel(r.month)}`;
   todas.forEach(r => rbContradicoes(r).forEach(txt => out.push({ tipo: 'erro', onde: onde(r), txt, ym: r.month })));

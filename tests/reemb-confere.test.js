@@ -69,7 +69,8 @@ test('conferência: aponta contradições e o que falta antes de pedir; linha ce
   assert.equal(tipos().length, 1); assert.match(tipos()[0].txt, /antes do pagamento/);
   t.add('2026-11', 'AT', 900, { req: 'Feito', ref: 'Negado', files: arq('nota', 'ata') }); t.add('2026-12', 'AT', 800, { files: arq('nota', 'comprovante') });
   const at = tipos().find(x => x.tipo === 'pedir'); assert.match(at.txt, /falta a ata/); assert.match(at.txt, /negado/);
-  t.add('2026-10', 'Sem', 100, { req: 'Feito', ref: 'Feito!' }); assert.ok(tipos().some(x => x.tipo === 'guarda' && /Sem/.test(x.txt)));
+  t.add('2026-10', 'Sem', 100, { req: 'Feito', ref: 'Feito!' }); t.add('2027-01', 'Falta', 100, { req: 'Feito', ref: 'Feito!' });
+  assert.ok(!tipos().some(x => x.tipo === 'guarda' && /Sem/.test(x.txt)), 'antes de 2027 não cobra arquivo'); assert.ok(tipos().some(x => x.tipo === 'guarda' && /Falta/.test(x.txt)));
   t.add('2026-12', 'X', 1, { req: 'Feito', ref: 'Negado', note: '3000000009', files: arq('nota') }); t.add('2026-09', 'X', 1, { req: 'Feito', ref: 'Feito!', note: '3000000009' });
   assert.ok(tipos().some(x => x.tipo === 'erro' && /3000000009/.test(x.txt)));
 });
