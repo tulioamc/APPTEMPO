@@ -7056,3 +7056,29 @@ html.v3 .aj-mot-outro .input { flex: 1; min-width: 0; }
 html.v3 .aj-mot > .small.muted { font-size: 12px !important; }
 .rep-leg { flex-wrap: wrap; row-gap: 4px; }
 .rep-leg > span { white-space: nowrap; }
+
+/* V3.05.72 (Tulio, fila de 28/12) */
+/* gaveta do projeto: na faixa do deadline, o botão que fecha as tarefas vai para a coluna do status (vazia no deadline);
+   com três botões juntos à direita, eles cobriam a hora do prazo */
+@media (min-width:861px) {
+  html.v3 .project-drawer:not(.pd-embed) .tk-entrega:has(.tk-ent-dobra) .tk-ent-bt { left:calc(100% - 114px); }
+  html.v3 .project-drawer:not(.pd-embed) .tk-entrega .tk-ent-bt .tk-ent-dobra { position:absolute; top:0; left:-698px; }
+  html.v3 .project-drawer:not(.pd-embed) .tk-entrega:has(.tk-ent-dobra) .tk-ent-nome { width:calc(100% - 910px) !important; }
+}
+/* Projetos ativos: status, prazo e cliente sempre numa linha; o que não couber termina em "…" (nome inteiro na dica) */
+html.v3 .pjc-l2 { flex-wrap:nowrap; }
+html.v3 .pjc-l2 > .pjc-meta { flex:none; }
+html.v3 .pjc-l2 > .pjc-st { flex:0 1 auto; min-width:44px; }
+html.v3 .pjc-l2 > .pjc-st > svg { flex:none; }
+html.v3 .pjc-l2 > .pjc-st > span { overflow:hidden; text-overflow:ellipsis; }
+html.v3 .pjc-l2 > .grow { flex:1 0 0; }
+html.v3 .pjc-l2 > .pjc-cli { flex:0 1000 auto; min-width:96px; display:flex; }
+html.v3 .pjc-l2 > .pjc-cli > .ctag { display:flex; flex-wrap:nowrap; min-width:0; max-width:100%; }
+html.v3 .pjc-l2 > .pjc-cli .tag { flex:0 1 auto; min-width:0; display:block; height:24px; padding-block:0; line-height:24px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html.v3 .pjc-l2 > .pjc-cli .tag.abbr { flex:none; }
+/* Relatório do Time Sheet: tipos de gráfico alinhados pela direita */
+html.v3 .report-panel .seg.per-seg.per-ico { margin-left:auto; }
+/* Calendário: to-dos do dia sem hora, às 7h dentro da grade; sem o esfumado do canto, que comia o nome na coluna estreita */
+html.v3 .pl-grade > .pl-evento.todo.grupo.sem-hora::after { content:none !important; }
+html.v3 .pl-grade > .pl-evento.todo.grupo.sem-hora { padding-right:6px !important; }
+html.v3 .pl-grade > .pl-evento.todo.grupo.sem-hora .pl-tg-li b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

@@ -13,8 +13,8 @@ const setup = () => {
 
 test('card: prazo vencido em Aprovação ou Enviado mostra só a data; em andamento continua atrasado', () => {
   const m = setup();
-  ['apr', 'env'].forEach(s => { const h = m.pjcPrazoHTML({ status_id: s, deadline: '2026-01-18' }); assert.ok(!/atrasado|late/.test(h), h); assert.ok(h.includes('18/01')); });
-  assert.match(m.pjcPrazoHTML({ status_id: 'and', deadline: '2026-01-18' }), /late.*atrasado/);
+  ['apr', 'env'].forEach(s => { const h = m.pjcPrazoHTML({ status_id: s, deadline: '2026-01-18' }); assert.ok(!/atrsd|late/.test(h), h); assert.ok(h.includes('18/01')); });
+  assert.match(m.pjcPrazoHTML({ status_id: 'and', deadline: '2026-01-18' }), /late[\s\S]*atrsd/);
 });
 
 test('tarefa aberta de projeto em Aprovação também não atrasa', () => {

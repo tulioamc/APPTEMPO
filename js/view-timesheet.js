@@ -524,7 +524,9 @@ function activeProjectsHTML(cur) {
   const base = db.where('tempo_projects', p => !p.archived && statusCat(p.status_id) === 'active').map(p => ({ p, st: apStats(p), fixo: fixados.includes(p.id) }));
   if (!base.length) return '';
   const fechado = !!db.setting('apFechado', false);
-  base.sort((x, y) => (y.fixo - x.fixo) || (y.st.last - x.st.last) || String(x.p.name).localeCompare(String(y.p.name), 'pt-BR'));
+  /* fixados, depois atrasados e prazos dos próximos 7 dias (o mais urgente antes), depois os usados por último */
+  const hojeAp = ymd(new Date()), urg = (p) => { if (!p.deadline || prazoParado(p)) return 99; const n = daysBetween(hojeAp, p.deadline); return n <= 7 ? n : 99; };
+  base.sort((x, y) => (y.fixo - x.fixo) || (urg(x.p) - urg(y.p)) || (y.st.last - x.st.last) || String(x.p.name).localeCompare(String(y.p.name), 'pt-BR'));
   const cards = base.map(({ p, st, fixo }) => {
     const c = clientOf(p);
     let acao;

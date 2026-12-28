@@ -13,8 +13,9 @@ function pjcPrazoHTML(p) {
   if (!p.deadline) return '';
   const d = daysBetween(ymd(new Date()), p.deadline);
   if (statusCat(p.status_id) === 'done' || prazoParado(p)) return `<span class="pjc-meta">${icon('flag')}${fmtDate(p.deadline).slice(0, 5)}</span>`;   // concluído ou parado (Aprovação, Enviado...) não fica "atrasado"
-  const txt = d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : d < 0 ? `${-d}d atrasado` : fmtDate(p.deadline).slice(0, 5);
-  return `<span class="pjc-meta${d < 0 ? ' late' : d <= 1 ? ' perto' : ''}">${icon('flag')}${txt}</span>`;
+  const txt = d === 0 ? 'Hoje' : d === 1 ? 'Amanhã' : d < 0 ? `${-d}d atrsd` : fmtDate(p.deadline).slice(0, 5);
+  const dica = d < 0 ? `${-d} dia${d < -1 ? 's' : ''} de atraso\nPrazo: ${fmtDate(p.deadline)}` : `Prazo: ${fmtDate(p.deadline)}`;
+  return `<span class="pjc-meta${d < 0 ? ' late' : d <= 1 ? ' perto' : ''}" data-tip="${esc(dica)}">${icon('flag')}${txt}</span>`;
 }
 function pjcHTML(p, { extra = '' } = {}) {
   const { tks, feitas, pct } = pjcDados(p); const c = clientOf(p); const aberto = PJC_ABERTOS.has(p.id);
@@ -22,7 +23,7 @@ function pjcHTML(p, { extra = '' } = {}) {
   const barra = `<span class="pjc-bar"><i style="width:${pct}%"></i></span><span class="pjc-pct mono">${tks.length ? pct + '%' : '—'}</span>`;
   if (!aberto) return `<div class="pjc" data-act="pjc" data-id="${p.id}" data-tip="Clique para ver as tarefas">
     <div class="pjc-l1"><span class="pjc-nome">${esc(p.name)}</span>${barra}</div>
-    <div class="pjc-l2">${st ? `<span class="pjc-meta">${icon('clock')}${esc(st.name)}</span>` : ''}${pjcPrazoHTML(p)}<span class="grow"></span>${c ? clientTag(c) : ''}</div>${extra}</div>`;
+    <div class="pjc-l2">${st ? `<span class="pjc-meta pjc-st" data-tip="${esc('Status: ' + st.name)}">${icon('clock')}<span>${esc(st.name)}</span></span>` : ''}${pjcPrazoHTML(p)}<span class="grow"></span>${c ? `<span class="pjc-cli" data-tip="${esc('Cliente: ' + c.name)}">${clientTag(c)}</span>` : ''}</div>${extra}</div>`;
   const lista = tks.map(t => { const ok = statusCat(t.status_id) === 'done';
     return `<div class="pjc-tk${ok ? ' ok' : ''}"><button class="pjc-ck" data-act="pjc-tk" data-id="${t.id}" aria-label="${ok ? 'Reabrir' : 'Concluir'}">${ok ? icon('ok') : ''}</button><span>${esc(t.name)}</span>${t.deadline ? `<span class="faint small mono">${fmtDate(t.deadline).slice(0, 5)}</span>` : ''}</div>`; }).join('');
   return `<div class="pjc aberto">

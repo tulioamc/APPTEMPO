@@ -262,7 +262,7 @@ function reportPanelHTML(day) {
   const perOutro = !TS_PERIODS.some(x => x[0] === p);   // 3 meses, 6 meses ou de um dia a outro: quem fica aceso é o botão Período
   const perDica = p === 'custom' ? `${fmtDate(ymd(a))} a ${fmtDate(ymd(b))}. Clique para trocar` : 'Escolher outro período: 3 meses, 6 meses ou de um dia a outro';
   const perBarra = perSeg([...TS_PERIODS.map(([k, nome]) => ({ k, nome, on: p === k, attrs: `data-tsp="${k}"` })),
-    { k: 'custom', nome: (TS_PERIODS_MAIS.find(x => x[0] === p) || [0, 'Período'])[1], on: perOutro, attrs: `data-act="ts-periodo-mais" data-tip="${esc(perDica)}"` }], 'Período do relatório', 'per-ts');
+    { k: 'custom', nome: (perOutro && TS_PERIODS_MAIS.find(x => x[0] === p) || [0, 'Período'])[1], on: perOutro, attrs: `data-act="ts-periodo-mais" data-tip="${esc(perDica)}"` }], 'Período do relatório', 'per-ts');
   const tipos = gtTipos(p, days.length, bucket), tipo = gtAtual(p, tipos), classico = tipo === 'rosca';   // graficos-tempo.js
   const stripHTML = !classico ? '' : p === 'dia' ? (['tudo', 'projetos', 'tipos'].includes(v) ? dayStrip(es, day) : reportStrip(es, day, v)) : '';
 

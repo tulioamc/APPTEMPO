@@ -31,7 +31,9 @@ function abreFecha({ bloco, seta, aberto, troca, giro }) {
   const para = aberto ? afAlturaFechado(bloco) : afAltura(bloco);
   const op = { duration: AF_MS, easing: AF_CURVA, fill: 'forwards' };
   const [a0, a1] = aberto ? [giro[1], giro[0]] : giro;
-  const anims = [bloco.animate([{ height: de + 'px' }, { height: para + 'px' }], op)];
+  /* o corte vai dentro da animação: ao abrir, o redesenho tira o overflow do style e o conteúdo aparecia inteiro de uma vez */
+  const corta = `inset(0 round ${getComputedStyle(bloco).borderTopLeftRadius || '0px'})`;
+  const anims = [bloco.animate([{ height: de + 'px', clipPath: corta }, { height: para + 'px', clipPath: corta }], op)];
   afConteudo(bloco).forEach(x => anims.push(x.animate([{ opacity: aberto ? 1 : 0 }, { opacity: aberto ? 0 : 1 }], op)));
   const s = seta(); if (s) anims.push(s.animate([{ transform: `rotate(${a0}deg)` }, { transform: `rotate(${a1}deg)` }], op));
   const corte = bloco.style.overflow; bloco.style.overflow = 'hidden';
