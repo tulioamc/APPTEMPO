@@ -245,6 +245,7 @@ function noticeGoto(n) {
   }
   if (n.entity === 'project' && n.entity_id) return openProject(n.entity_id);
   if (n.entity === 'quote') return go('quotes');
+  if (/^rb-pix:/.test(n.key || '')) return go('reportspf');
   if (n.entity === 'reimb') { if (n.data?.month || n.data?.ym) S.rbMonth = n.data.month || n.data.ym; return go('reimb'); }
   if (n.entity === 'expense') {
     const r = db.get('tempo_expenses', n.entity_id);
@@ -635,6 +636,8 @@ function avisoDesatualizado(n, d, today, temSessoes) {
   if ((d.info || NOTICE_SAIDA[n.kind] === 'info') && n.created_at && Date.now() - new Date(n.created_at).getTime() > NOTICE_INFO_DIAS * 864e5) return 'era só um aviso do que já foi feito';
   /* plano da Alice que chegou antes da despesa existir: sai quando a despesa do mês aparece */
   if (n.kind === 'reembolso' && /^plano-alice:/.test(k) && d.ym && d.despesa && (db.all('tempo_expenses') || []).some(x => x.month === d.ym && x.name === d.despesa)) return 'a despesa do mês já existe';
+  /* Pix do plano que faltava ligar às terapias (js/finance-bank.js) */
+  if (/^rb-pix:/.test(k) && typeof bankLinksOf === 'function' && d.txn && bankLinksOf(d.txn).length) return 'o reembolso já foi ligado às terapias';
   /* pasta do job que tinha sumido (js/job-pasta.js) */
   if (n.kind === 'pasta' && typeof jobPastaAvisoResolvido === 'function') { const r = jobPastaAvisoResolvido(d.pasta_pid); if (r) return r; }
   if (n.kind === 'linksjob' && typeof lcAvisoResolvido === 'function') { const r = lcAvisoResolvido(d.links_pid); if (r) return r; }

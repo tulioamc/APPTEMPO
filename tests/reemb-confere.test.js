@@ -1,0 +1,88 @@
+// Conferência dos reembolsos (28/12): cada teste é um erro que já aconteceu, com nomes e valores inventados.
+const test = require('node:test'), assert = require('node:assert');
+const { load } = require('./helpers');
+
+function setup() {
+  const ref = {}, avisos = [], perguntas = [];
+  const m = load(['js/config.js', 'js/store.js', 'js/domain.js', 'js/view-expenses.js', 'js/view-reimb.js', 'js/reemb-confere.js', 'js/wa-nfse.js', 'js/wa-tempo.js', 'js/finance-links.js', 'js/finance-bank.js'],
+    ['BANK', 'db', 'bankAutoReimb', 'bankCombina', 'rbStatusId', 'rbName', 'ensureStatusKinds', 'tempoLigar', 'tempoReport', 'rbConferir', 'rbConfirmaPedido', 'rbMudaReq'],
+    { ymd: (d) => d.toISOString().slice(0, 10), fmtMoney: (v) => 'R$ ' + v, fmtMoney0: (v) => 'R$ ' + v, fmtDate: (x) => x, esc: (s) => String(s), ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, TABLE_DEFS: {}, toast() {}, render() {}, icon: () => '',
+      addNotice(o) { if (!avisos.some(a => a.key === o.key)) avisos.push(o); }, confirmBox: async (o) => { perguntas.push(o); return ref.resposta; } });
+  m.db.data = m.db.empty(); m.db.loaded = true; m.ensureStatusKinds();
+  const inserts = []; m.db.adapter.client = { from: () => ({ insert: async (rows) => { inserts.push(...rows); return {}; } }) }; m.BANK.links = [];
+  const add = (month, name, amount, { pay = 'Pago', req = 'a Fazer', ref: rf = 'Requisitar', ...o } = {}) => m.db.insert('tempo_reimb_rows', { month, name, amount, note: '', files: [], pay_id: m.rbStatusId('reimb_pay', pay), req_id: m.rbStatusId('reimb_req', req), refund_id: m.rbStatusId('reimb_refund', rf), ...o }, true);
+  const ler = (r) => m.db.get('tempo_reimb_rows', r.id);
+  const pix = (amount, posted_on = new Date().toISOString().slice(0, 10)) => { m.BANK.every = [{ id: 'pix', flow: 'in', category: 'Reembolso Terapias', posted_on, amount }]; };
+  return { ...m, ref, avisos, perguntas, inserts, add, ler, pix };
+}
+const arq = (...t) => t.map(tipo => ({ tipo, path: '/p/' + tipo }));
+
+test('protocolo não liga a terapia que ainda não estava paga, só porque o valor bate', () => {
+  const t = setup(); const r = t.add('2026-12', 'A', 600, { pay: 'a Pagar' });
+  const x = t.tempoLigar({ sr: '3000000001', valor: 600 }, '2026-12', null, '2026-12-13');
+  assert.equal(x.ok, false); assert.match(x.motivo, /não estava paga/);
+  assert.equal(t.ler(r).note, ''); assert.equal(t.rbName('reimb_req', t.ler(r).req_id), 'a Fazer');
+});
+test('vale a data do pedido que está no print, não o dia em que ele chegou', () => {
+  const t = setup(); const r = t.add('2026-12', 'A', 600, { paid_on: '2026-12-10' });
+  t.tempoReport({ id: 'x', contato: 'tempo', texto: 'Histórico\nSR 3000000001\nData da solicitação: 15/09/2026\nValor apresentado: R$ 600,00\nNegado', data: '2026-12-13' });
+  assert.equal(t.ler(r).note, ''); assert.match(t.avisos[0].title, /não consegui ligar/);
+});
+test('protocolo mandado depois do dia 20 liga à terapia paga do mês, não à do mês seguinte', () => {
+  const t = setup(); const dez = t.add('2026-12', 'A', 600, { paid_on: '2026-12-28' }), jan = t.add('2027-01', 'A', null, { pay: 'a Pagar', suggested_amount: 600 });
+  assert.equal(t.tempoLigar({ sr: '3000000001', valor: 600 }, '2027-01', '/p/x.jpg', '2026-12-28').ym, '2026-12');
+  assert.equal(t.ler(dez).req_on, '2026-12-28'); assert.equal(t.ler(jan).note, '');
+});
+test('duas terapias possíveis, ou um pedido com dois meses: avisa quais são e não escolhe', () => {
+  const t = setup(); t.add('2026-12', 'A', 600); t.add('2026-12', 'B', 600);
+  assert.match(t.tempoLigar({ sr: '3000000001', valor: 600 }, '2026-12', null, '2026-12-13').motivo, /mais de uma/);
+  const u = setup(); u.add('2026-11', 'A', 600); u.add('2026-10', 'A', 500);
+  assert.match(u.tempoLigar({ sr: '3000000001', valor: 1100 }, '2026-12', null, '2026-12-13').motivo, /a soma bate/);
+});
+test('número já anotado: volta para a mesma linha, sem reescrever a anotação', () => {
+  const t = setup(); const nota = 'pago · Completado pelo pedido refeito 3000000001';
+  const velha = t.add('2026-09', 'A', 600, { req: 'Feito', ref: 'Feito!', note: nota }), nova = t.add('2026-12', 'A', 600);
+  assert.equal(t.tempoLigar({ sr: '3000000001', valor: 600 }, '2026-12', '/p/x.jpg', '2026-12-13').ym, '2026-09');
+  assert.equal(t.ler(velha).note, nota); assert.equal(t.ler(velha).files.length, 1); assert.equal(t.ler(nova).note, '');
+});
+test('Pix: liga sozinho só quando uma única combinação de terapias pagas e pedidas fecha', async () => {
+  const t = setup(), f = { req: 'Feito', ref: 'a Pagar' }, ym = new Date().toISOString().slice(0, 7);
+  const a = t.add(ym, 'A', 1000, f); t.add(ym, 'B', 1000); t.add(ym, 'C', 1000, { pay: 'a Pagar', ref: 'a Pagar' }); t.add(ym, 'D', 1000, { req: 'Feito', ref: 'Negado' });
+  t.pix(1000); assert.equal(await t.bankAutoReimb(), true);
+  assert.equal(t.inserts.length, 1); assert.equal(t.inserts[0].reimb_row_id, a.id); assert.equal(t.avisos.length, 0);
+  const u = setup(); u.add(ym, 'A', 1000, f); u.add(ym, 'B', 400, f); u.add(ym, 'C', 600, f);
+  u.pix(1000); await u.bankAutoReimb(); await u.bankAutoReimb();
+  assert.equal(u.inserts.length, 0); assert.equal(u.avisos.length, 1); assert.match(u.avisos[0].body, /Mais de uma/);
+  const v = setup(); v.add(ym, 'A', 1000, f); v.pix(95.48); await v.bankAutoReimb();
+  assert.equal(v.inserts.length, 0); assert.match(v.avisos[0].body, /pago a menos/);
+});
+test('Pix antigo sem par não gera aviso; pedido feito depois do Pix não conta', async () => {
+  const t = setup(); t.add('2026-01', 'A', 1000, { req: 'Feito', ref: 'a Pagar', req_on: '2026-01-20' });
+  t.pix(1000, '2026-01-10'); assert.equal(await t.bankAutoReimb(), false); assert.equal(t.avisos.length, 0);
+});
+test('conferência: aponta contradições e o que falta antes de pedir; linha certa não aparece', () => {
+  const t = setup(), tipos = () => t.rbConferir('2026-12-28');
+  t.add('2026-12', 'Certa', 100, { req: 'Feito', ref: 'a Pagar', paid_on: '2026-12-01', req_on: '2026-12-01', files: arq('nota', 'comprovante') });
+  t.add('2027-01', 'Futura', null, { pay: 'a Pagar' });
+  assert.equal(tipos().length, 0);
+  t.add('2026-12', 'Cedo', 100, { req: 'Feito', ref: 'Negado', paid_on: '2026-12-28', req_on: '2026-12-11', files: arq('nota') });
+  assert.equal(tipos().length, 1); assert.match(tipos()[0].txt, /antes do pagamento/);
+  t.add('2026-11', 'AT', 900, { req: 'Feito', ref: 'Negado', files: arq('nota', 'ata') }); t.add('2026-12', 'AT', 800, { files: arq('nota', 'comprovante') });
+  const at = tipos().find(x => x.tipo === 'pedir'); assert.match(at.txt, /falta a ata/); assert.match(at.txt, /negado/);
+  t.add('2026-10', 'Sem', 100, { req: 'Feito', ref: 'Feito!' }); assert.ok(tipos().some(x => x.tipo === 'guarda' && /Sem/.test(x.txt)));
+  t.add('2026-12', 'X', 1, { req: 'Feito', ref: 'Negado', note: '3000000009', files: arq('nota') }); t.add('2026-09', 'X', 1, { req: 'Feito', ref: 'Feito!', note: '3000000009' });
+  assert.ok(tipos().some(x => x.tipo === 'erro' && /3000000009/.test(x.txt)));
+});
+test('marcar como pedido com algo faltando pergunta antes', async () => {
+  const t = setup(), r = t.add('2026-12', 'A', 100), feito = t.rbStatusId('reimb_req', 'Feito');
+  t.ref.resposta = false; await t.rbConfirmaPedido(t.ler(r), t.rbMudaReq(r, feito)); assert.equal(t.rbName('reimb_req', t.ler(r).req_id), 'a Fazer');
+  t.ref.resposta = true; await t.rbConfirmaPedido(t.ler(r), t.rbMudaReq(r, feito)); assert.equal(t.ler(r).req_id, feito); assert.equal(t.perguntas.length, 2);
+});
+test('Refazer: conta como pedido por fazer, pergunta ao virar Refeito e não casa com Pix', async () => {
+  const t = setup(), ym = new Date().toISOString().slice(0, 7), r = t.add(ym, 'A', 100, { req: 'Refazer', ref: 'Negado', note: 'SR 3000000001 · Pedido 16/11 · NEGADO' });
+  const l = t.rbConferir(); assert.equal(l.length, 1); assert.equal(l[0].tipo, 'pedir'); assert.match(l[0].txt, /refazer/);
+  t.pix(100); assert.equal(await t.bankAutoReimb(), false);
+  t.ref.resposta = false; await t.rbConfirmaPedido(t.ler(r), t.rbMudaReq(t.ler(r), t.rbStatusId('reimb_req', 'Feito'))); assert.equal(t.perguntas.length, 1); assert.equal(t.rbName('reimb_req', t.ler(r).req_id), 'Refazer');
+  t.tempoLigar({ sr: '3000000001', valor: 100 }, ym, null, ym + '-28'); assert.equal(t.ler(r).note, 'SR 3000000001 · Pedido 16/11 · NEGADO');
+  const x = t.tempoLigar({ sr: '3000000002', valor: 100 }, ym, null, ym + '-28'); assert.match(x.status, /^Refeito/); assert.equal(t.rbName('reimb_refund', t.ler(r).refund_id), 'a Pagar');
+});

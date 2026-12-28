@@ -13,7 +13,9 @@ function tempoProtocolos(texto) {
   t.split(/(?=\bSR\s*\d{10})/i).forEach(bloco => {
     const sr = (bloco.match(/^SR\s*(\d{10})/i) || [])[1]; if (!sr) return;
     const v = (bloco.match(/Valor apresentado:?\s*R\$\s*([\d.]+,\d{2}|\d+[.,]\d{2})/i) || [])[1];
-    if (v) out.push({ sr, valor: tempoBR(v), protocolo: null });
+    // a data do pedido é a do print, não a do dia em que ele chegou no grupo
+    const d = bloco.match(/Data da solicita[çc][aã]o:?\s*(\d{2})\/(\d{2})\/(\d{4})/i);
+    if (v) out.push({ sr, valor: tempoBR(v), protocolo: null, ...(d ? { dia: `${d[3]}-${d[2]}-${d[1]}` } : {}) });
   });
   if (out.length) return out;
   const sr = (t.match(/Solicita[çc][aã]o\D{0,15}(\d{10})/i) || [])[1];
@@ -25,7 +27,7 @@ function tempoProtocolos(texto) {
 
 /* A API entende o que o leitor de texto não entendeu. Devolve { protocolos: [...] } ou { outro: 'resumo' }. */
 async function tempoPelaAPI(texto) {
-  const sistema = 'Você lê o texto (OCR) de um print que um pai mandou no grupo "tempo" do WhatsApp para o app Tempo. Se for protocolo/solicitação de reembolso de plano de saúde, responda SÓ JSON: {"protocolos":[{"sr":"número da solicitação (10 dígitos)","protocolo":"número do protocolo ou null","valor":número,"beneficiario":"nome ou null"}]}. Se for outra coisa, responda SÓ {"outro":"o que é, em uma frase"}.';
+  const sistema = 'Você lê o texto (OCR) de um print que um pai mandou no grupo "tempo" do WhatsApp para o app Tempo. Se for protocolo/solicitação de reembolso de plano de saúde, responda SÓ JSON: {"protocolos":[{"sr":"número da solicitação (10 dígitos)","protocolo":"número do protocolo ou null","valor":número,"data":"data da solicitação AAAA-MM-DD ou null","beneficiario":"nome ou null"}]}. Se for outra coisa, responda SÓ {"outro":"o que é, em uma frase"}.';
   const txt = await iaTexto({ system: sistema, texto: String(texto || '').slice(0, 6000), max: 600, origem: 'whatsapp', q: 'Print do grupo tempo (WhatsApp)' });
   const m = txt.match(/\{[\s\S]*\}/); if (!m) throw new Error('resposta sem JSON');
   return JSON.parse(m[0]);
@@ -33,14 +35,45 @@ async function tempoPelaAPI(texto) {
 
 /* Texto padrão que o app escreve na Anotação (sempre o mesmo formato; ninguém escreve à mão): "SR 3178119956 · Protocolo 0062… · Pedido 01/12". */
 const tempoNotaPadrao = (p, dia) => `SR ${p.sr}${p.protocolo ? ` · Protocolo ${p.protocolo}` : ''}${dia ? ` · Pedido ${String(dia).slice(8, 10)}/${String(dia).slice(5, 7)}` : ''}`;
-/* Liga um protocolo à linha do mês. Devolve { ok, nome } ou { ok: false, motivo }. */
+/* Terapia a que o protocolo pertence (28/12). O valor bater não basta: ela precisa estar paga até o dia do pedido, porque não se pede o que ainda não foi pago.
+   Procura no mês da janela e nos 3 anteriores: primeiro as que esperam pedido, depois as pedidas sem número anotado e as negadas ou parciais (pedido refeito).
+   Duas possíveis = não escolhe, avisa. */
+function tempoAcharLinha(p, ym, dia) {
+  const sr = String(p.sr), todas = db.all('tempo_reimb_rows');
+  const jaTem = todas.filter(r => String(r.note || '').includes(sr));
+  if (jaTem.length) return { row: jaTem.find(r => r.month === ym) || jaTem[0], jaTem: true };
+  const meses = [0, -1, -2, -3].map(n => rbAddMonth(ym, n));
+  const valor = (r) => r.amount ?? r.suggested_amount;
+  const paga = (r) => rbName('reimb_pay', r.pay_id) !== 'a Pagar' && !(r.paid_on && dia && String(r.paid_on).slice(0, 10) > dia);
+  const doPeriodo = todas.filter(r => meses.includes(r.month) && rbName('reimb_req', r.req_id) !== 'Não se aplica');
+  const iguais = doPeriodo.filter(r => nfseIgual(valor(r), p.valor));
+  const temNumero = (r) => /\b\d{10}\b/.test(String(r.note || '')), ref = (r) => rbName('reimb_refund', r.refund_id);
+  const pagas = iguais.filter(paga);
+  const grupos = [pagas.filter(r => rbReqPendente(r.req_id) && !temNumero(r)), pagas.filter(r => ref(r) !== 'Feito!' && !temNumero(r)), pagas.filter(r => ['Negado', 'Parcial (Errado)'].includes(ref(r)))];
+  const g = grupos.find(x => x.length) || [];
+  if (g.length === 1) return { row: g[0] };
+  const nome = (r) => `${r.name} de ${rbLabel(r.month)}`, v = p.valor ? fmtMoney(p.valor) : 'esse valor';
+  if (g.length) return { motivo: `há mais de uma terapia de ${v} que pode ser: ${g.map(nome).join(', ')}` };
+  // um pedido só com dois meses da mesma terapia
+  const pares = p.valor ? doPeriodo.flatMap((a, i) => doPeriodo.slice(i + 1).filter(b => b.name === a.name && paga(a) && paga(b) && a.amount && b.amount && nfseIgual(Number(a.amount) + Number(b.amount), p.valor)).map(b => `${nome(a)} + ${nome(b)}`)) : [];
+  if (pares.length) return { motivo: `nenhuma terapia tem ${v} sozinha, mas a soma bate com ${pares.join(' ou ')}` };
+  const naoPagas = iguais.filter(r => !paga(r));
+  if (naoPagas.length) return { motivo: `${naoPagas.map(nome).join(', ')} tem ${v}, mas não estava paga no dia do pedido${dia ? ` (${fmtDate(dia)})` : ''}. O pedido deve ser de outro mês` };
+  return { motivo: `não achei terapia paga com ${v} de ${rbLabel(meses[3])} a ${rbLabel(ym)}` };
+}
+const tempoGuardaPrint = (row, arquivo) => {
+  if (!arquivo) return;
+  const fs = Array.isArray(row.files) ? row.files : [], nfc = (x) => String(x || '').normalize('NFC');
+  if (!fs.some(f => nfc(f.path) === nfc(arquivo))) db.update('tempo_reimb_rows', row.id, { files: [...fs, { tipo: 'protocolo', path: nfc(arquivo) }] }, true);
+};
+/* Liga um protocolo à linha. Devolve { ok, nome, ym } ou { ok: false, motivo }. */
 function tempoLigar(p, ym, arquivo, dia) {
-  const sr = String(p.sr);
-  const doMes = db.all('tempo_reimb_rows').filter(r => r.month === ym);
-  const jaTem = doMes.find(r => String(r.note || '').includes(sr));
-  const iguais = doMes.filter(r => nfseIgual(r.amount ?? r.suggested_amount, p.valor));
-  const row = jaTem || (iguais.length === 1 ? iguais[0] : iguais.find(r => !/\b\d{10}\b/.test(String(r.note || ''))) || null);
-  if (!row) return { ok: false, motivo: iguais.length > 1 ? `há mais de uma linha com ${fmtMoney(p.valor)} em ${rbLabel(ym)}` : `não achei linha de ${rbLabel(ym)} com ${p.valor ? fmtMoney(p.valor) : 'esse valor'}` };
+  const sr = String(p.sr); dia = p.dia || dia;
+  const { row, jaTem, motivo } = tempoAcharLinha(p, ym, dia);
+  if (!row) return { ok: false, motivo };
+  ym = row.month;
+  // número já anotado numa linha já pedida: só guarda o print, sem reescrever a anotação
+  if (jaTem && (!rbReqPendente(row.req_id) || rbRefazer(row.req_id))) { tempoGuardaPrint(row, arquivo); return { ok: true, nome: row.name, ym, status: rbName('reimb_req', row.req_id) }; }
   // Refeito: o mês anterior do mesmo nome foi negado/pago a menos, sem reembolso, e é o mesmo valor
   const prev = db.all('tempo_reimb_rows').find(r => r.month === rbAddMonth(ym, -1) && r.name === row.name);
   let status = 'Feito';
@@ -48,7 +81,10 @@ function tempoLigar(p, ym, arquivo, dia) {
     if (/negad/i.test(prev.note || '')) status = 'Refeito (Negado da primeira vez)';
     else if (/parcial|pagaram menos|autorizou só/i.test(prev.note || '')) status = 'Refeito - Pagaram Menos na primeira';
   }
-  const atual = rbName('reimb_req', row.req_id);
+  // a própria linha foi negada ou paga a menos: este é o pedido refeito dela
+  const linha = rbName('reimb_refund', row.refund_id) === 'Negado' ? { ...row, req_id: rbReqNegado(row.req_id) } : row;
+  if (rbName('reimb_refund', row.refund_id) === 'Parcial (Errado)') status = 'Refeito - Pagaram Menos na primeira';
+  const atual = rbName('reimb_req', linha.req_id);
   const upd = {};
   const rotulo = tempoNotaPadrao(p, dia);
   const nota = String(row.note || '').trim();
@@ -56,16 +92,13 @@ function tempoLigar(p, ym, arquivo, dia) {
   const resto = nota.split(' · ').filter(x => x && !x.includes(sr) && !/^Protocolo \d|^protocolo \d|^Pedido \d|em análise|solicitada em/i.test(x)).join(' · ');
   const novaNota = [resto, rotulo].filter(Boolean).join(' · ');
   if (novaNota !== nota) upd.note = novaNota;
-  if (/^Refazer/.test(atual)) { if (!nota.includes(sr)) Object.assign(upd, rbMudaReq(row, rbStatusId('reimb_req', 'Feito')), dia ? { req_on: dia } : {}); }   // protocolo novo = pedido refeito; o antigo, relido, não muda nada
+  if (/^Refazer/.test(atual)) { if (!nota.includes(sr)) { Object.assign(upd, rbMudaReq(linha, rbStatusId('reimb_req', 'Feito')), dia ? { req_on: dia } : {}); status = rbName('reimb_req', upd.req_id); } }   // protocolo novo = pedido refeito; o antigo, relido, não muda nada
   else if (!/^Refeito/.test(atual)) { const id = rbStatusId('reimb_req', status); if (id) { upd.req_id = id; upd.refund_id = rbRefundPara(row.refund_id, id); } }
   if (!row.req_on) upd.req_on = dia;
   if (!row.amount && p.valor) { upd.amount = p.valor; upd.suggested_amount = null; }
   if (Object.keys(upd).length) db.update('tempo_reimb_rows', row.id, upd, true);
-  if (arquivo) {
-    const fs = Array.isArray(row.files) ? row.files : []; const nfc = (x) => String(x || '').normalize('NFC');
-    if (!fs.some(f => nfc(f.path) === nfc(arquivo))) db.update('tempo_reimb_rows', row.id, { files: [...fs, { tipo: 'protocolo', path: nfc(arquivo) }] }, true);
-  }
-  return { ok: true, nome: row.name, status };
+  tempoGuardaPrint(db.get('tempo_reimb_rows', row.id), arquivo);
+  return { ok: true, nome: row.name, ym, status };
 }
 
 
@@ -145,13 +178,13 @@ function tempoReport(it) {
   const aplicar = (ps) => ps.forEach(p => {
     const key = 'proto:' + p.sr;
     const r = tempoLigar(p, ym, it.arquivo, it.data);
-    if (r.ok) aviso(key, `Protocolo SR ${p.sr} ligado a ${r.nome} (${p.valor ? fmtMoney(p.valor) : 'valor?'})`, `Requerimento: ${r.status}.${p.protocolo ? ` Protocolo ${p.protocolo}.` : ''} Os números estão na Anotação e o print foi guardado na pasta "protocolo".`, true);
+    if (r.ok) aviso(key, `Protocolo SR ${p.sr} ligado a ${r.nome} de ${rbLabel(r.ym)} (${p.valor ? fmtMoney(p.valor) : 'valor?'})`, `Requerimento: ${r.status}.${p.protocolo ? ` Protocolo ${p.protocolo}.` : ''} Os números estão na Anotação e o print foi guardado na pasta "protocolo".`, true);
     else aviso(key, `Protocolo SR ${p.sr}: não consegui ligar`, `${r.motivo[0].toUpperCase() + r.motivo.slice(1)}. Confira em Reembolsos.`);
   });
   if (lista.length) { aplicar(lista); return; }
   // o leitor não entendeu: pergunta à API
   tempoPelaAPI(it.texto).then(res => {
-    if (Array.isArray(res.protocolos) && res.protocolos.length) { aplicar(res.protocolos.map(p => ({ sr: String(p.sr).replace(/\D/g, ''), valor: Number(p.valor) || null, protocolo: p.protocolo ? String(p.protocolo).replace(/\D/g, '') : null })).filter(p => p.sr.length === 10)); db.emit(); }
+    if (Array.isArray(res.protocolos) && res.protocolos.length) { aplicar(res.protocolos.map(p => ({ sr: String(p.sr).replace(/\D/g, ''), valor: Number(p.valor) || null, protocolo: p.protocolo ? String(p.protocolo).replace(/\D/g, '') : null, ...(/^\d{4}-\d{2}-\d{2}$/.test(p.data || '') ? { dia: p.data } : {}) })).filter(p => p.sr.length === 10)); db.emit(); }
     else aviso('tempo:' + it.id, 'Grupo "tempo": não sei o que fazer com isto', `${res.outro || 'Conteúdo não reconhecido'}. Ainda não tenho rotina para esse tipo de coisa.`);
   }).catch(e => { aviso('tempo:' + it.id, 'Grupo "tempo": não consegui ler o que chegou', e.message === 'sem chave' ? 'Não é um protocolo que eu conheça e não há chave da API nos Ajustes para eu tentar entender.' : `A API não respondeu (${e.message}).`); db.emit(); });
 }

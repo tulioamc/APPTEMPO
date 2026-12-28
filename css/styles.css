@@ -7268,3 +7268,14 @@ html.v3 .rb-arqs .rb-file .ico { display: none; }
 html.v3 .rb-arqs .rb-arq-mais { flex: none; }
 html.v3 .rb-arq-pop { position: fixed; z-index: 900; display: flex; flex-direction: column; min-width: 236px; padding: 6px; border-radius: 20px; background: var(--surface); box-shadow: 0 24px 48px -20px rgba(15,15,16,.38), 0 2px 8px rgba(15,15,16,.08); max-width: min(420px, calc(100vw - 16px)); }
 html.v3 .rb-arq-pop .ctxi > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* V3.05.87 — Conferência no topo de Reembolsos (js/reemb-confere.js) */
+html.v3 .rb-conf { margin-top: 12px; padding: 18px 20px; }
+html.v3 .rb-conf h3 { margin: 0 0 6px; font-size: 1.05em; font-weight: 600; }
+html.v3 .rb-conf ul { list-style: none; margin: 0; padding: 0; }
+html.v3 .rb-conf li { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 0; }
+html.v3 .rb-conf li + li { border-top: 1px solid var(--line); }
+html.v3 .rb-conf li > .tag { justify-self: start; }
+html.v3 .rb-conf li b { display: block; font-weight: 600; }
+html.v3 .rb-conf li span:not(.tag) { color: var(--fg-2); }
+html.v3 .rb-conf p { margin: 8px 0 0; }
+@media (max-width: 860px) { html.v3 .rb-conf { padding: 14px; } html.v3 .rb-conf li { grid-template-columns: 1fr; gap: 6px; } }

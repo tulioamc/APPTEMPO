@@ -160,6 +160,36 @@ function bankSubsetFor(cands, target) {
   }
   return reach.get(target) || null;
 }
+/* Conferência (28/12): a soma bater não basta. A terapia só pode ser deste Pix se já estava paga e pedida ao plano nesse dia.
+   Negada só entra se o pedido foi refeito. Campo vazio em linha antiga não elimina. */
+function bankPodeSerDoPix(r, t) {
+  const dia = String(t.posted_on || '').slice(0, 10), req = rbName('reimb_req', r.req_id), ref = rbName('reimb_refund', r.refund_id);
+  if (rbName('reimb_pay', r.pay_id) === 'a Pagar' || ['a Fazer', 'Falta Nota', 'Não se aplica'].includes(req) || /^Refazer/.test(req) || ref === 'Não se aplica') return false;
+  if (ref === 'Negado' && !/^Refeito/.test(req)) return false;
+  return ![r.paid_on, r.req_on].some(d => d && String(d).slice(0, 10) > dia);
+}
+/* Quantas combinações fecham o valor (para de contar em 2). Só há certeza quando é uma só. */
+function bankCombina(rows, alvo) {
+  let ways = new Map([[0, { n: 1, ids: [] }]]);
+  rows.slice().sort((a, b) => Number(b.amount) - Number(a.amount)).slice(0, 30).forEach(r => {
+    const prox = new Map(ways);
+    for (const [soma, w] of ways) for (const c of bankCandsDe(r)) {
+      const s = soma + c.c; if (s > alvo || c.c <= 0) continue;
+      const ja = prox.get(s);
+      prox.set(s, { n: Math.min(2, (ja ? ja.n : 0) + w.n), ids: ja ? ja.ids : [...w.ids, c.v ? { id: r.id, v: c.v } : r.id] });
+    }
+    ways = prox;
+  });
+  const w = alvo > 0 && ways.get(alvo);
+  return w ? { n: w.n, ids: w.n === 1 ? w.ids : null } : { n: 0, ids: null };
+}
+/* Pix do plano que o app não consegue ligar com certeza: avisa uma vez, em vez de chutar ou ficar calado. Só os dos últimos 45 dias. */
+function bankAvisaPixSemPar(t, n) {
+  if (typeof addNotice !== 'function' || !t.posted_on || Date.now() - new Date(String(t.posted_on).slice(0, 10) + 'T12:00').getTime() > 45 * 864e5) return;
+  addNotice({ kind: 'reembolso', key: 'rb-pix:' + t.id, title: `Reembolso de ${fmtMoney(Math.abs(Number(t.amount)))}: diga quais terapias ele pagou`,
+    body: `Pix de ${fmtDate(t.posted_on)}. ${n > 1 ? 'Mais de uma combinação de terapias fecha esse valor' : 'Nenhuma combinação das terapias já pedidas fecha esse valor (o plano pode ter pago a menos)'}. Confira no demonstrativo do plano e use Vincular nesse lançamento, em PF › Financeiro.`,
+    entity: 'reimb', data: { txn: t.id } }, true);
+}
 const bankSkipKey = 'bankReimbSkip';
 // Lançamento de reembolso de terapia liga sozinho às linhas cuja soma é exatamente o valor recebido.
 async function bankAutoReimb() {
@@ -171,17 +201,19 @@ async function bankAutoReimb() {
     if (t.flow !== 'in' || !isReembTer(t.category) || skip[t.id] || bankLinksOf(t.id).length) return;
     const months = bankReimbMonths(t);
     const alvo = Math.round(Math.abs(Number(t.amount)) * 100);
-    const doPeriodo = rows.filter(r => months.includes(r.month) && Number(r.amount) > 0);
-    const cands = doPeriodo.filter(r => !taken.has(r.id))
-      .sort((a, b) => (b.month === months[0] ? 1 : 0) - (a.month === months[0] ? 1 : 0) || Number(b.amount) - Number(a.amount)).slice(0, 30).flatMap(bankCandsDe);
-    let ids = bankSubsetFor(cands, alvo);
+    const doPeriodo = rows.filter(r => months.includes(r.month) && Number(r.amount) > 0 && bankPodeSerDoPix(r, t));
+    // Primeiro só o que ainda espera reembolso; se nada fechar, entram também as já marcadas Feito! que estão sem Pix.
+    const livres = doPeriodo.filter(r => !taken.has(r.id)), abertas = livres.filter(r => rbName('reimb_refund', r.refund_id) !== 'Feito!');
+    let comb = bankCombina(abertas, alvo);
+    if (!comb.n) comb = bankCombina(livres, alvo);
     // Parcial que já tem um reembolso segue à procura, mas só liga sozinha se o Pix for exatamente dela.
     // Somada com outras terapias é palpite: aí você escolhe em Vincular.
-    if (!ids || !ids.length) {
+    if (!comb.n) {
       const so = doPeriodo.filter(r => taken.has(r.id) && rbEhParcial(r)).flatMap(bankCandsDe).filter(c => c.c === alvo);
-      ids = so.length === 1 ? so : null;
+      comb = { n: so.length, ids: so.length === 1 ? so : null };
     }
-    if (!ids || !ids.length) return;
+    const ids = comb.n === 1 ? comb.ids : null;
+    if (!ids || !ids.length) { bankAvisaPixSemPar(t, comb.n); return; }
     ids.forEach(x => taken.add(x.id || x));
     todo.push({ txn: t.id, ids });
   });
