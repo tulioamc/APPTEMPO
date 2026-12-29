@@ -423,6 +423,7 @@ ACTIONS['todo-play'] = (el) => {
 };
 ACTIONS['todo-toggle'] = (el) => {
   const n = db.get('tempo_notices', el.dataset.id); if (!n) return;
+  if (typeof tdnTroca === 'function' && tdnTroca(el, n)) return;   // computador: anima e grava (js/todo-novo.js)
   const done = n.status !== 'done';
   db.update('tempo_notices', n.id, { status: done ? 'done' : 'open', decided_at: done ? nowISO() : null }, true); db.emit();
 };
@@ -948,6 +949,7 @@ ACTIONS['todo-modal'] = (el) => openTodoModal(el.dataset.id);
 
 /* To-do: item (um só modelo para o painel e para a aba). */
 function todoItemHTML(t) {
+  if (typeof todoNovo === 'function' && todoNovo()) return tdnItemHTML(t);
   const est = t.data?.est;
   const real = t.data?.taskId ? db.where('tempo_time_entries', e => e.task_id === t.data.taskId).reduce((s, e) => s + entryMs(e), 0) : 0;
   const estTxt = est ? `<span class="todo-due">${real ? todoDurFmt(real / 60000) + ' / ' : 'est. '}${todoDurFmt(est)}</span>` : '';
@@ -1076,6 +1078,7 @@ ACTIONS['todo-tab'] = (el) => { S.todoTab = el.dataset.v; render(); };
 /* Aba To-do: resumo do dia, filtros, sugestões, fixos e a lista por dia. */
 VIEWS.todo = () => {
   todoCarry(); todoFixedApply(); todoSyncLinked();
+  if (typeof todoNovo === 'function' && todoNovo()) return { title: 'To-do', html: tdnPaginaHTML() };
   const all = db.all('tempo_notices').filter(n => n.kind === 'todo');
   const today = todoToday();
   const dayOf = (iso) => ymd(new Date(iso || 0));
@@ -1141,6 +1144,7 @@ function sidePanelHTML() {
   todoCarry(); todoFixedApply(); todoSyncLinked();
   const todos = db.all('tempo_notices').filter(n => n.kind === 'todo').sort((a, b) => (a.status === 'done') - (b.status === 'done') || (a.data?.due || '\uffff').localeCompare(b.data?.due || '\uffff') || (a.created_at || '').localeCompare(b.created_at || ''));
   const pend = avisosPendentes();
+  if (typeof todoNovo === 'function' && todoNovo()) return `<aside class="side-panel">${pixSideHTML()}${avisosLateralHTML(pend)}${tdnCasaHTML()}</aside>`;
   return `<aside class="side-panel">
     ${pixSideHTML()}
     ${avisosLateralHTML(pend)}
