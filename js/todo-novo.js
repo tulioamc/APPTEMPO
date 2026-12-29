@@ -1,11 +1,12 @@
 /* =====================================================================
-   TO-DO NOVO NO COMPUTADOR (V3.05.95, desenho do Tulio no Figma: TO-DO NOVO)
-   Time Sheet: cartão amarelo. Página To-do: bloco preto, com Hoje e Atrasados
-   lado a lado. As ações da linha só aparecem com o mouse em cima.
-   No celular (até 860px) continua o desenho de antes, em notices.js.
+   TO-DO NOVO (V3.05.95 no computador, V3.05.96 no celular; desenho do Tulio no Figma: TO-DO NOVO)
+   Time Sheet: cartão preto. Página To-do: bloco preto com Hoje e Atrasados (lado a lado no computador).
+   Computador: as ações da linha aparecem com o mouse em cima.
+   Celular (até 860px): tocar na linha ou puxar para o lado abre os botões em sanfona.
    ===================================================================== */
 const TDN_LARGO = '(min-width: 861px)';
-const todoNovo = () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(TDN_LARGO).matches;
+const todoNovo = () => typeof window !== 'undefined' && !!window.matchMedia;   // sem navegador (testes) vale o desenho antigo
+const tdnCel = () => todoNovo() && !window.matchMedia(TDN_LARGO).matches;
 if (typeof window !== 'undefined' && window.matchMedia) { try { window.matchMedia(TDN_LARGO).addEventListener('change', () => render()); } catch (e) { /* navegador antigo: muda ao reabrir */ } }
 
 /* Blocos abertos e fechados, guardados por tela (casa = Time Sheet, pag = página To-do). */
@@ -43,6 +44,10 @@ function tdnMeta(t, comDia) {
 function tdnItemHTML(t, comDia) {
   const feito = t.status === 'done', sel = !feito && (S.todoSel || []).includes(t.id), id = esc(t.id);
   const bt = (act, ic, cor, dica) => `<button type="button" class="tdn-b ${cor}" data-act="${act}" data-id="${id}" aria-label="${dica}" data-tip="${dica}">${icon(ic)}</button>`;
+  if (tdnCel()) {
+    const x = tdnPux && tdnPux.id === t.id ? tdnPux.x : 0;
+    return `<div class="todo tdn-r${feito ? ' done' : ''}${sel ? ' sel' : ''}" data-tid="${id}"${feito || todoSortMode() === 'alpha' ? '' : ' draggable="true"'}${x ? ` style="--dx:${x}px"` : ''}><input type="checkbox" data-act="todo-toggle" data-id="${id}" aria-label="${feito ? 'Reabrir' : 'Concluir'}: ${esc(t.title)}"${feito ? ' checked' : ''}><span class="tdn-tx" data-act="tdn-abre" role="button" tabindex="0" aria-expanded="${!!x}"><span class="tdn-nm">${esc(t.title)}</span>${tdnMeta(t, comDia)}</span>${x ? tdnSanfHTML(t.id, feito, x) : ''}</div>`;
+  }
   const dica = [t.title, t.body, feito ? '' : 'Clique para editar. Shift+clique seleciona vários'].filter(Boolean).join('\n');
   return `<div class="todo tdn-r${feito ? ' done' : ''}${sel ? ' sel' : ''}" data-tid="${id}"${feito || todoSortMode() === 'alpha' ? '' : ' draggable="true"'}><input type="checkbox" data-act="todo-toggle" data-id="${id}" aria-label="${feito ? 'Reabrir' : 'Concluir'}: ${esc(t.title)}"${feito ? ' checked' : ''}><span class="tdn-tx" data-act="todo-modal" data-id="${id}" data-tip="${esc(dica)}"><span class="tdn-nm">${esc(t.title)}</span>${tdnMeta(t, comDia)}</span><span class="tdn-ac">${feito ? '' : bt('todo-play', 'play', 'preto', 'Começar registro') + bt('todo-modal', 'edit', 'roxo', 'Editar') + bt('todo-adiar', 'clock', 'ambar', 'Adiar um dia')}${bt('todo-apagar', 'trash', 'verm', 'Apagar')}</span></div>`;
 }
@@ -53,16 +58,25 @@ function tdnCaixa(k, nome, itens, { feitas = [], comDia, vazio = '' } = {}) {
   const ab = tdnAberto(k);
   return `<div class="tdn-box" data-cx="${k}"><div class="tdn-h"><b>${nome}</b><span class="tdn-q" data-tip="Abertos">${itens.length}</span>${feitas.length ? `<span class="tdn-q ok" data-tip="Concluídos hoje">${feitas.length}</span>` : ''}<span class="grow"></span>${tdnChev(k, nome)}</div>${ab ? `<div class="tdn-l">${itens.map(t => tdnItemHTML(t, comDia)).join('')}${!itens.length && vazio ? `<div class="tdn-vz">${vazio}</div>` : ''}${feitas.map(t => tdnItemHTML(t)).join('')}</div>` : ''}</div>`;
 }
-/* Atrasados: bloco vermelho, um quadro branco por dia (mais recente primeiro). */
-function tdnAtrasHTML(k, itens) {
+/* Blocos coloridos com um quadro branco por dia: Atrasados (vermelho, do mais recente ao mais antigo) e, no celular, Próximos (âmbar, do mais perto ao mais longe). */
+const tdnDiaNome = (d) => { const t = (n) => ymd(new Date(Date.now() + n * 864e5)); return d === t(0) ? 'Hoje' : d === t(-1) ? 'Ontem' : d === t(1) ? 'Amanhã' : `${WEEKDAYS[parseYmd(d).getDay()]}, ${fmtDateShort(d)}`; };
+function tdnDiasHTML(k, nome, cor, itens, sobe, botao = '') {
   if (!itens.length) return '';
-  const by = {}; itens.forEach(t => { const d = todoDueDay(t); (by[d] = by[d] || []).push(t); });
-  const fech = db.setting('todoFoldOpen', []) || [];
-  const dias = Object.keys(by).sort().reverse().map(d => {
-    const fe = fech.includes(d);
-    return `<div class="todo-day tdn-dia"><button type="button" class="tdn-dh" data-act="todo-fold" data-set="todoFoldOpen" data-day="${d}" aria-expanded="${!fe}" data-tip="${fe ? 'Abrir' : 'Fechar'} este dia">${WEEKDAYS[parseYmd(d).getDay()]}, ${fmtDateShort(d)}${fe ? ` · ${by[d].length}` : ''}<span class="tdn-dcv">${icon(fe ? 'chevR' : 'chevD')}</span></button>${fe ? '' : todoManualSort(by[d]).map(t => tdnItemHTML(t)).join('')}</div>`;
+  const cel = tdnCel(), by = {}; itens.forEach(t => { const d = todoDueDay(t); (by[d] = by[d] || []).push(t); });
+  const fech = cel ? [] : db.setting('todoFoldOpen', []) || [], chaves = Object.keys(by).sort(); if (!sobe) chaves.reverse();
+  const dias = chaves.map(d => {
+    const fe = fech.includes(d), nm = tdnDiaNome(d);
+    const cab = cel ? `<div class="tdn-dh">${nm}</div>` : `<button type="button" class="tdn-dh" data-act="todo-fold" data-set="todoFoldOpen" data-day="${d}" aria-expanded="${!fe}" data-tip="${fe ? 'Abrir' : 'Fechar'} este dia">${nm}${fe ? ` · ${by[d].length}` : ''}<span class="tdn-dcv">${icon(fe ? 'chevR' : 'chevD')}</span></button>`;
+    return `<div class="todo-day tdn-dia">${cab}${fe ? '' : todoManualSort(by[d]).map(t => tdnItemHTML(t)).join('')}</div>`;
   }).join('');
-  return `<div class="tdn-box tdn-atras" data-cx="${k}"><div class="tdn-h"><b>Atrasados</b><span class="tdn-q">${itens.length}</span><span class="grow"></span><button type="button" class="tdn-tz" data-act="tdn-trazer" data-tip="Escolher quais passam para hoje">Trazer para hoje</button>${tdnChev(k, 'Atrasados')}</div>${tdnAberto(k) ? `<div class="tdn-dias">${dias}</div>` : ''}</div>`;
+  return `<div class="tdn-box tdn-dd ${cor}" data-cx="${k}"><div class="tdn-h"><b>${nome}</b><span class="tdn-q">${itens.length}</span><span class="grow"></span>${botao}${tdnChev(k, nome)}</div>${tdnAberto(k) ? `<div class="tdn-dias">${dias}</div>` : ''}</div>`;
+}
+const tdnAtrasHTML = (k, itens) => tdnDiasHTML(k, 'Atrasados', 'tdn-atras', itens, false, '<button type="button" class="tdn-tz" data-act="tdn-trazer" data-tip="Escolher quais passam para hoje">Trazer para hoje</button>');
+/* Celular, aba Concluídas: um cartão por dia. */
+function tdnFeitasHTML(all) {
+  const by = {}, fech = db.setting('todoFold', []) || [];
+  all.filter(n => n.status === 'done' && n.decision !== 'Dispensado').forEach(n => { const d = ymd(new Date(n.decided_at || n.created_at || Date.now())); (by[d] = by[d] || []).push(n); });
+  return Object.keys(by).sort().reverse().map(d => { const ab = !fech.includes(d), nm = tdnDiaNome(d); return `<div class="tdn-box"><div class="tdn-h"><b>${nm}</b><span class="tdn-q ok">${by[d].length}</span><span class="grow"></span><button type="button" class="tdn-cv" data-act="tdn-feitos" data-set="todoFold" data-day="${d}" aria-expanded="${ab}" aria-label="${ab ? 'Fechar' : 'Abrir'} ${nm}">${icon(ab ? 'chevU' : 'chevD')}</button></div>${ab ? `<div class="tdn-l">${by[d].map(t => tdnItemHTML(t)).join('')}</div>` : ''}</div>`; }).join('') || '<div class="tdn-box"><div class="tdn-vz">Nada concluído ainda.</div></div>';
 }
 /* Barra do dia: um pedaço por to-do; acima de 20, barra contínua. */
 function tdnProgHTML(b) {
@@ -85,23 +99,105 @@ function tdnCasaHTML() {
 
 /* Página To-do. */
 function tdnPaginaHTML() {
-  const b = tdnBlocos(), tab = ['hoje', 'open', 'feitas', 'todas'].includes(S.todoTab) ? S.todoTab : 'hoje';
-  const TABS = [['hoje', 'Hoje', b.hoje.length + b.atras.length], ['open', 'Abertas', b.abertas.length], ['feitas', 'Concluídas'], ['todas', 'Todas']];
+  const cel = tdnCel(), b = tdnBlocos(), tab = (cel ? ['hoje', 'open', 'feitas'] : ['hoje', 'open', 'feitas', 'todas']).includes(S.todoTab) ? S.todoTab : 'hoje';
+  const TABS = [['hoje', 'Hoje', b.hoje.length + b.atras.length], ['open', 'Abertas', b.abertas.length], ['feitas', 'Concluídas'], ['todas', 'Todas']].slice(0, cel ? 3 : 4);
   const alfa = todoSortMode() === 'alpha';
   const sug = tab === 'hoje' || tab === 'open' ? todoSuggestions() : [], fixos = tab === 'open' ? db.setting('todoFixed', []) || [] : [];
   const cx = (nome, corpo) => `<div class="tdn-box"><div class="tdn-h"><b>${nome}</b></div>${corpo}</div>`;
   const sugHTML = sug.length ? cx('Sugestões', sug.map(x => `<div class="tdn-r tdn-sg"><span class="tdn-tx">${esc(x.title)}${x.deadline ? `<span class="tdn-meta"><span class="${x.deadline === todoToday() ? 'late' : ''}">${x.deadline === todoToday() ? 'entrega hoje' : 'prazo ' + fmtDate(x.deadline)}</span></span>` : ''}</span><button type="button" class="tdn-p" data-act="todo-suggest" data-title="${esc(x.title)}" data-deadline="${x.deadline || ''}" data-task="${x.taskId || ''}">Criar to-do</button></div>`).join('')) : '';
   const fixHTML = fixos.length ? cx('Fixos', fixos.map(f => `<div class="tdn-r tdn-sg"><span class="tdn-tx">${esc(f.title)}<span class="tdn-meta">${f.days.length === 7 ? 'todo dia' : f.days.map(d => TODO_DAY_NAMES[d]).join(', ')}</span></span><button type="button" class="tdn-b verm" data-act="todo-fixed-del" data-id="${esc(f.id)}" aria-label="Remover fixo" data-tip="Remover fixo">${icon('trash')}</button></div>`).join('')) : '';
   let corpo;
-  if (tab === 'feitas' || tab === 'todas') corpo = `<div class="tdn-hist">${tab === 'todas' ? todoTodasHTML(b.all) : todoGroupsHTML(b.all.filter(n => n.status === 'done' && n.decision !== 'Dispensado'))}</div>`;
+  if (cel && tab === 'feitas') corpo = tdnFeitasHTML(b.all);
+  else if (tab === 'feitas' || tab === 'todas') corpo = `<div class="tdn-hist">${tab === 'todas' ? todoTodasHTML(b.all) : todoGroupsHTML(b.all.filter(n => n.status === 'done' && n.decision !== 'Dispensado'))}</div>`;
   else {
     const hoje = tdnCaixa('pag:hoje', 'Hoje', b.hoje, { feitas: b.feitas, vazio: 'Nada aberto para hoje.' }), atras = tdnAtrasHTML('pag:atras', b.atras);
-    const am = tab === 'open' ? tdnCaixa('pag:amanha', 'Amanhã', b.amanha) : '', px = tab === 'open' ? tdnCaixa('pag:prox', 'Próximos', b.prox, { comDia: true }) : '', sd = tab === 'open' ? tdnCaixa('pag:sem', 'Sem data', b.sem) : '';
+    const am = tab === 'open' && !cel ? tdnCaixa('pag:amanha', 'Amanhã', b.amanha) : '', px = tab !== 'open' ? '' : cel ? tdnDiasHTML('pag:prox', 'Próximos', 'tdn-ambar', [...b.amanha, ...b.prox], true) : tdnCaixa('pag:prox', 'Próximos', b.prox, { comDia: true }), sd = tab === 'open' ? tdnCaixa('pag:sem', 'Sem data', b.sem) : '';
     const esq = hoje + am + fixHTML, dir = atras + px + sd + sugHTML;
     corpo = `<div class="tdn-cols${dir ? '' : ' uma'}"><div>${esq}</div>${dir ? `<div>${dir}</div>` : ''}</div>`;
   }
-  return `<div class="tdn-pag"><div class="tdn pag"><div class="tdn-topo"><div class="tdn-tabs">${TABS.map(([v, l, n]) => `<button type="button" class="${tab === v ? 'on' : ''}" data-act="todo-tab" data-v="${v}" aria-pressed="${tab === v}">${l}${n ? ' ' + n : ''}</button>`).join('')}</div>${tdnFormHTML('Ex.: Pegar Rafa às 16h · fixo: Pagar Rafa !seg,qua')}<button type="button" class="tdn-p" data-act="todo-sort" data-v="${alfa ? 'manual' : 'alpha'}" data-tip="${alfa ? 'Em ordem alfabética. Clique para voltar à sua ordem' : 'Na sua ordem (arraste para mudar). Clique para ver de A a Z'}">${alfa ? 'Minha ordem' : 'A–Z'}</button></div>
+  const tabs = `<div class="tdn-tabs">${TABS.map(([v, l, n]) => `<button type="button" class="${tab === v ? 'on' : ''}" data-act="todo-tab" data-v="${v}" aria-pressed="${tab === v}">${l}${n ? ' ' + n : ''}</button>`).join('')}</div>`;
+  const dica = cel && tab !== 'feitas' && b.abertas.length && (S.todoDicaFica || !db.setting('todoDicaPuxar', false)) ? '<div class="tdn-dica"><span>Toque na linha ou puxe para o lado para editar, adiar ou apagar.</span><button type="button" data-act="tdn-dica-ok">Ok</button></div>' : '';
+  if (cel) return `<div class="tdn-pag tdn-cel"><div class="tdn pag">${tabs}<div class="tdn-prog">${tdnProgHTML(b)}</div>${dica}${todoSelBarHTML()}${corpo}</div>${todoRelatorioHTML(b.all)}<div class="tdn-pe">${tdnFormHTML('Ex.: Pegar Rafa às 16h')}</div></div>`;
+  return `<div class="tdn-pag"><div class="tdn pag"><div class="tdn-topo">${tabs}${tdnFormHTML('Ex.: Pegar Rafa às 16h · fixo: Pagar Rafa !seg,qua')}<button type="button" class="tdn-p" data-act="todo-sort" data-v="${alfa ? 'manual' : 'alpha'}" data-tip="${alfa ? 'Em ordem alfabética. Clique para voltar à sua ordem' : 'Na sua ordem (arraste para mudar). Clique para ver de A a Z'}">${alfa ? 'Minha ordem' : 'A–Z'}</button></div>
     <div class="tdn-prog">${tdnProgHTML(b)}</div>${todoSelBarHTML()}${corpo}</div>${todoRelatorioHTML(b.all)}</div>`;
+}
+
+/* Botões do topo (celular): a ordem A–Z fica ao lado do ✱. */
+const tdnTopoHTML = () => { if (!tdnCel()) return ''; const alfa = todoSortMode() === 'alpha'; return `<button type="button" class="btn tdn-az${alfa ? ' on' : ''}" data-act="todo-sort" data-v="${alfa ? 'manual' : 'alpha'}" aria-pressed="${alfa}" aria-label="${alfa ? 'Voltar à minha ordem' : 'Ordenar de A a Z'}">A–Z</button>`; };
+ACTIONS['tdn-feitos'] = (el) => ACTIONS['todo-fold'](el);
+ACTIONS['tdn-dica-ok'] = () => { S.todoDicaFica = false; db.setSetting('todoDicaPuxar', true); render(); };
+
+/* ---- Celular: puxar a linha abre os botões em sanfona (escolha do Tulio, 29/12) ----
+   A dobra fica na divisão entre os botões: Editar entra, Adiar sai, Apagar entra. O fundo da sanfona é preto.
+   tdnPux guarda a linha aberta e quanto; o HTML da linha sai daí, então um redesenho no meio não fecha nada. */
+let tdnPux = null;
+const TDN_W = 66, tdnBts = (feito) => (feito ? [] : [['todo-modal', 'edit', 'roxo', 'Editar'], ['todo-adiar', 'clock', 'ambar', 'Adiar']]).concat([['todo-apagar', 'trash', 'verm', 'Apagar']]);
+function tdnDobra(n, i, x) {
+  const c = Math.min(1, Math.max(0, -x / (n * TDN_W))), a = Math.acos(c), k = Math.max(1, -x / (n * TDN_W)), z = -TDN_W * Math.sin(a), f = (v) => +v.toFixed(3);
+  return `transform:translate3d(${f(-(n - i) * TDN_W * c * k)}px,0,${i % 2 ? f(z) : 0}px) rotateY(${f(i % 2 ? -a : a)}rad) scaleX(${f(k)});--s:${f(Math.sin(a))}${c < .02 ? ';visibility:hidden' : ''}`;
+}
+function tdnSanfHTML(id, feito, x) {
+  const l = tdnBts(feito);
+  return `<span class="tdn-sf" style="width:${Math.max(0, -x)}px">${l.map(([act, ic, cor, nm], i) => `<button type="button" class="${cor}" data-act="${act}" data-id="${esc(id)}" style="${tdnDobra(l.length, i, x)}">${icon(ic)}<b>${nm}</b></button>`).join('')}</span>`;
+}
+const tdnLinha = (id) => id ? document.querySelector(`.tdn .tdn-r[data-tid="${CSS.escape(id)}"]`) : null;
+/* Põe a linha aberta em x pixels (0 = fechada). */
+function tdnPoe(id, x) {
+  const r = tdnLinha(id); x = Math.round(x * 10) / 10; tdnPux = x ? { id, x } : null; if (!r) return;
+  let sf = r.querySelector('.tdn-sf'); const tx = r.querySelector('.tdn-tx');
+  if (!x) { r.removeAttribute('style'); if (sf) sf.remove(); if (tx) tx.setAttribute('aria-expanded', 'false'); return; }
+  r.setAttribute('style', `--dx:${x}px`); if (tx) tx.setAttribute('aria-expanded', 'true');
+  if (!sf) { r.insertAdjacentHTML('beforeend', tdnSanfHTML(id, r.classList.contains('done'), x)); return; }
+  sf.setAttribute('style', `width:${Math.max(0, -x)}px`); const b = [...sf.children]; b.forEach((e, i) => e.setAttribute('style', tdnDobra(b.length, i, x)));
+}
+let tdnQuadro = 0;
+function tdnVai(id, alvo) {
+  cancelAnimationFrame(tdnQuadro); const de = tdnPux && tdnPux.id === id ? tdnPux.x : 0;
+  if (afSemMovimento()) return tdnPoe(id, alvo);
+  const t0 = performance.now(), f = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / 260)); tdnPoe(id, k < 1 ? de + (alvo - de) * (1 - (1 - k) ** 3) : alvo); if (k < 1) tdnQuadro = requestAnimationFrame(f); };
+  tdnQuadro = requestAnimationFrame(f);
+}
+const tdnFecha = () => { if (tdnPux) { cancelAnimationFrame(tdnQuadro); const id = tdnPux.id; tdnLinha(id) ? tdnVai(id, 0) : tdnPoe(id, 0); } };
+const tdnAbreEm = (r) => -TDN_W * tdnBts(r.classList.contains('done')).length;
+ACTIONS['tdn-abre'] = (el) => {
+  const r = el.closest('.tdn-r'), id = r.dataset.tid, aberta = !!tdnPux && tdnPux.id === id;
+  if (tdnPux && !aberta) tdnPoe(tdnPux.id, 0);
+  tdnVai(id, aberta ? 0 : tdnAbreEm(r)); tdnAprendeu();
+};
+/* Já usou: a dica não aparece na próxima vez que o app abrir; agora ela fica, para a lista não pular debaixo do dedo. */
+const tdnAprendeu = () => { if (!db.setting('todoDicaPuxar', false)) { S.todoDicaFica = true; db.setSetting('todoDicaPuxar', true); } };
+if (typeof window !== 'undefined' && window.matchMedia && typeof document !== 'undefined') {
+  let d = null, puxou = 0;
+  document.addEventListener('pointerdown', (e) => {
+    if (!tdnCel() || !e.target.closest) return;
+    const r = e.target.closest('.tdn .tdn-r[data-tid]');
+    if (tdnPux && (!r || r.dataset.tid !== tdnPux.id)) tdnFecha();   // tocou fora: fecha a que estava aberta
+    d = r && e.isPrimary ? { r, id: r.dataset.tid, x: e.clientX, y: e.clientY, t: Date.now(), base: tdnPux && tdnPux.id === r.dataset.tid ? tdnPux.x : 0, vai: false } : null;
+  }, true);
+  document.addEventListener('pointermove', (e) => {
+    if (!d || !e.isPrimary) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.vai) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { d = null; return; }
+      if (Math.abs(dx) < 8 || (dx > 0 && !d.base)) return;
+      d.vai = true; cancelAnimationFrame(tdnQuadro); try { d.r.setPointerCapture(e.pointerId); } catch (x) { /* o ponteiro já saiu */ }
+    }
+    const max = tdnAbreEm(d.r); let x = d.base + dx; if (x > 0) x = 0; if (x < max) x = max + (x - max) * .25;
+    tdnPoe(d.id, x);
+  }, { passive: true });
+  const solta = (e) => {
+    if (!d || !d.vai) { d = null; return; }
+    const max = tdnAbreEm(d.r), x = tdnPux ? tdnPux.x : 0, rapido = Date.now() - d.t < 260 && Math.abs(e.clientX - d.x) > 30, abre = e.type !== 'pointercancel' && (rapido ? e.clientX < d.x : x < max * (d.base ? .75 : .45));
+    puxou = Date.now(); tdnVai(d.id, abre ? max : 0); if (abre) tdnAprendeu(); d = null;
+  };
+  document.addEventListener('pointerup', solta); document.addEventListener('pointercancel', solta);
+  document.addEventListener('dragstart', (e) => { if (d && d.vai) e.preventDefault(); }, true);
+  document.addEventListener('click', (e) => {
+    if (!tdnCel() || !e.target.closest) return;
+    if (Date.now() - puxou < 350) { puxou = 0; if (e.target.closest('.tdn-r')) { e.preventDefault(); e.stopPropagation(); } return; }   // o clique que sobra depois de puxar
+    if (e.target.closest('.tdn-sf button')) { setTimeout(tdnFecha, 0); return; }
+    if (e.target.matches('.tdn .tdn-r[data-tid]')) e.target.querySelector(e.clientX - e.target.getBoundingClientRect().left < 48 ? 'input' : '.tdn-tx').click();   // folga em volta da bolinha e do nome
+  }, true);
 }
 
 /* ---- Ações novas ---- */
@@ -137,6 +233,7 @@ ACTIONS['tdn-trazer'] = () => {
 /* ---- Animação de concluir e reabrir ("Varrida", escolhida em 29/12) ----
    O verde corre da bolinha até o fim da linha e o texto é riscado; antes de terminar, a linha já começa a andar, sem parada.
    Quando a linha continua na mesma lista, a tela vai logo para o estado final e a animação só mostra o caminho. */
+const tdnDesenha = () => { if (typeof _rolouEm !== 'undefined') _rolouEm = 0; render({ soSeMudou: true }); };   // no celular o redesenho espera a rolagem parar; aqui precisa ser já
 const TDN_CURVA = 'cubic-bezier(.45, 0, .15, 1)';
 function tdnPinta(r, feito, fill) {
   const ms = feito ? 340 : 240, ck = r.querySelector('input[type=checkbox]'), nm = r.querySelector('.tdn-nm');
@@ -149,6 +246,7 @@ function tdnTroca(el, n) {
   const r = el.closest ? el.closest('.tdn .tdn-r') : null;
   if (!r || !r.animate || !todoNovo() || afSemMovimento()) return false;
   if (r._indo) return true;
+  if (tdnPux) { cancelAnimationFrame(tdnQuadro); tdnPoe(tdnPux.id, 0); }
   const feito = n.status !== 'done', id = n.id, lista = r.closest('.tdn-l');
   const grava = () => db.update('tempo_notices', id, { status: feito ? 'done' : 'open', decided_at: feito ? nowISO() : null }, true);
   const fica = !!(lista && r.closest('[data-cx="pag:hoje"]') && todoDueDay(n) === todoToday());
@@ -157,7 +255,7 @@ function tdnTroca(el, n) {
   requestAnimationFrame(() => {   // depois do clique: o navegador ainda ia devolver a caixinha ao estado antigo
     if (fica && lista.isConnected) {
       const linhas = () => [...lista.querySelectorAll(':scope > .tdn-r')], y0 = new Map(linhas().map(x => [x.dataset.tid, x.getBoundingClientRect().top - lista.getBoundingClientRect().top]));
-      grava(); render({ soSeMudou: true }); db.emit(); r._indo = false;
+      grava(); tdnDesenha(); db.emit(); r._indo = false;
       linhas().forEach(x => {
         x.getAnimations({ subtree: true }).forEach(a => a.cancel());
         const meu = x.dataset.tid === id; if (meu) { x._indo = false; tdnPinta(x, feito, 'backwards'); }
@@ -181,7 +279,7 @@ function tdnTroca(el, n) {
     }
     const zero = { height: '0px', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', opacity: pe ? 1 : 0 };
     alvo.animate([{ height: c.height, minHeight: '0px', paddingTop: c.paddingTop, paddingBottom: c.paddingBottom, borderTopWidth: c.borderTopWidth, opacity: 1 }, zero], op);
-    setTimeout(() => { if (copia) copia.remove(); render({ soSeMudou: true }); db.emit(); r._indo = false; if (r.isConnected) { r.getAnimations({ subtree: true }).forEach(a => a.cancel()); r.classList.remove('vai', 'volta'); r.style.visibility = ''; } }, espera + anda);
+    setTimeout(() => { if (copia) copia.remove(); tdnDesenha(); db.emit(); r._indo = false; if (r.isConnected) { r.getAnimations({ subtree: true }).forEach(a => a.cancel()); r.classList.remove('vai', 'volta'); r.style.visibility = ''; } }, espera + anda);
   });
   return true;
 }

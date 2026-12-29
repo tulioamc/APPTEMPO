@@ -18,7 +18,7 @@ const chevPai = (sel) => (el) => el.closest(sel);
 const CHEVRONS = {
   '[data-act="ex-toggle"]': { bloco: chevPai('.ex-month') },
   '[data-act="todo-dia"], [data-act="todo-fold"]': { bloco: chevPai('.todo-day') },
-  '[data-act="tdn-fold"]': { bloco: (el) => el.closest('.tdn-fe') || el.closest('.tdn-box'), giro: [180, 0], conteudo: (el) => el.closest('.tdn-fe') ? chevDepois(el) : [...el.closest('.tdn-box').querySelectorAll(':scope > .tdn-l, :scope > .tdn-dias')] },
+  '[data-act="tdn-fold"], [data-act="tdn-feitos"]': { bloco: (el) => el.closest('.tdn-fe') || el.closest('.tdn-box'), giro: [180, 0], conteudo: (el) => el.closest('.tdn-fe') ? chevDepois(el) : [...el.closest('.tdn-box').querySelectorAll(':scope > .tdn-l, :scope > .tdn-dias')] },
   '[data-act="bank-mtoggle"]': { bloco: chevPai('.bank-group') },
   '[data-act="bank-extoggle"]': { bloco: chevPai('.bank-group'), conteudo: (el) => chevDepois(el.closest('.gg-head')) },
   '[data-act="bank-ggtoggle"]': { bloco: chevPai('.bank-notas'), conteudo: (el) => chevDepois(el.closest('.gg-head')), pula: () => window.matchMedia('(max-width: 760px)').matches },   // no celular abre uma janela

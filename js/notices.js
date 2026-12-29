@@ -1078,7 +1078,7 @@ ACTIONS['todo-tab'] = (el) => { S.todoTab = el.dataset.v; render(); };
 /* Aba To-do: resumo do dia, filtros, sugestões, fixos e a lista por dia. */
 VIEWS.todo = () => {
   todoCarry(); todoFixedApply(); todoSyncLinked();
-  if (typeof todoNovo === 'function' && todoNovo()) return { title: 'To-do', html: tdnPaginaHTML() };
+  if (typeof todoNovo === 'function' && todoNovo()) return { title: 'To-do', actions: tdnTopoHTML(), html: tdnPaginaHTML() };
   const all = db.all('tempo_notices').filter(n => n.kind === 'todo');
   const today = todoToday();
   const dayOf = (iso) => ymd(new Date(iso || 0));
