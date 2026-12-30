@@ -24,7 +24,7 @@ test('entrada parcelada (acordo): o mês seguinte traz a próxima parcela, ainda
   m.exCopyMonth('2027-01', '2026-12');
   const jan = m.db.all('tempo_expenses').filter(x => x.month === '2027-01');
   assert.equal(jan.length, 1, 'só a parcela repete');
-  assert.equal(jan[0].inst_no, 5); assert.equal(jan[0].project_id, 'p1'); assert.equal(jan[0].amount_sug, 1500); assert.equal(jan[0].due_date, '2027-01-10');
+  assert.equal(jan[0].inst_no, 5); assert.equal(jan[0].project_id, 'p1'); assert.equal(jan[0].amount, 1500); assert.equal(jan[0].due_date, '2027-01-10');
   m.db.update('tempo_expenses', jan[0].id, { inst_no: 9 }, true);
   m.exCopyMonth('2027-02', '2027-01');
   assert.equal(m.db.all('tempo_expenses').filter(x => x.month === '2027-02').length, 0, 'depois da 9/9 não vem mais');

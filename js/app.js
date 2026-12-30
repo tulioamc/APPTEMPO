@@ -616,7 +616,7 @@ db.subscribe(() => {
 setInterval(() => { try { logSweep(); logPurge(); } catch (e) { console.warn('log', e); } }, 3600000);
 setTimeout(() => { try { logSweep(); logPurge(); } catch (e) { console.warn('log', e); } }, 8000);
 setInterval(() => scanAlerts(), 300000);
-setInterval(() => ensureMonthSheets(), 3600000);
+setInterval(() => { ensureMonthSheets(); try { exEnsureMonths(); } catch (e) { console.warn('mês seguinte', e); } }, 3600000);
 // ao abrir o app, busca extratos e avisos de Pix novos (também acontece ao abrir PJ/PF)
 setTimeout(() => { checkEntries(); }, 4000);
 /* extrato do banco: só depois que a tela inicial já está pronta (15 s) e com o app visível, para não competir com a abertura */

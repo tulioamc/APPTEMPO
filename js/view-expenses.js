@@ -2,9 +2,7 @@
    DESPESAS (custos pessoais e da empresa)
    Uma tabela por mês, com entradas em cima (+) e saídas embaixo (−).
    O valor é sempre positivo; o sinal vem do tipo da linha.
-   Ao começar um mês novo, copia o anterior: mesmo dia de vencimento,
-   status "Não pago" / "Não recebido", "Paga em" vazio, anotação vazia. Linhas "Não teve"
-   não são copiadas; parcelas que terminaram também não.
+   A partir do dia 20, o mês seguinte é criado sozinho com os recorrentes e parcelados (exMesSeguinte).
    ===================================================================== */
 
 const EX_CATS = {
@@ -36,34 +34,110 @@ const exInstLabel = (r) => r.inst_total ? `${r.inst_no || 1}/${r.inst_total}` : 
 const exIsSug = (r) => r.amount == null && r.amount_sug != null;
 /* Entrada que se repete todo mês: só renda (salário, Amanda…). Freela e entrada ligada a projeto não se repetem. */
 const exInRepete = (r) => !r.project_id && ((/renda|sal[aá]rio|fee/i.test(r.cat || '') && !/freela/i.test(r.cat || '')) || /pedro.*nuvem/i.test(r.name || ''));   // Pedro (Nuvem Shop) é Freela PJ, mas se repete todo mês
-/* Copia um mês para outro. Não copia linhas "Não teve", parcelas já encerradas nem entradas que não são renda.
-   Os valores vão como sugestão (amount_sug); só contam depois de confirmados. */
-function exCopyMonth(target, src) {
-  if (exRows(target).length || !src) return false;
+/* ---------- Mês seguinte automático (V3.05.110, regra do Tulio) ----------
+   Do dia EX_ABRE_DIA em diante, uma vez por dia, cada lançamento recorrente ou parcelado do mês atual que ainda não tem
+   correspondente no mês seguinte é criado lá. Antes do dia 20 a mesma conferência completa o mês atual (app fechado na virada).
+   - parcelado: parcela + 1, até a última; recorrente: nome, categoria, valor e anotação (sem links nem comprovantes);
+   - valor que muda de um mês para o outro entra como sugestão (amount_sug, cinza); valor fixo e parcela entram confirmados;
+   - não entram: "Não teve", avulsos e o que já existe lá (mesmo nome e categoria);
+   - o que já foi tratado fica em exMes_AAAA-MM: linha apagada ou renomeada por ele não volta. */
+const exMesesAntes = (ym, n) => Array.from({ length: n }, (_, i) => rbAddMonth(ym, -(i + 1)));
+const exChaveRep = (r) => `${r.kind}|${exNomeKey(r.name)}`;
+const exMesmoNome = (r, meses) => db.all('tempo_expenses').filter(x => x.id !== r.id && x.kind === r.kind && meses.includes(x.month) && exNomeKey(x.name) === exNomeKey(r.name));
+/* Repete todo mês? Vale o que ele marcou na linha (exRepete); sem marca: entrada = renda; saída = já apareceu num dos 3 meses anteriores. */
+function exRecorrente(r) {
+  const marca = (db.setting('exRepete', {}) || {})[exChaveRep(r)];
+  if (typeof marca === 'boolean') return marca;
+  if (r.kind === 'in') return exInRepete(r);
+  if (exPorDiaGeral(r)) return true;
+  if (r.project_id) return false;
+  const antes = exMesesAntes(r.month, 3);
+  return !db.all('tempo_expenses').some(x => antes.includes(x.month)) || exMesmoNome(r, antes).length > 0;   // sem histórico nenhum: repete
+}
+/* Valor fixo: parcela, ou igual ao do mês anterior. */
+const exValorFixo = (r) => r.amount != null && !exPorDiaGeral(r) && (!!r.inst_total || exMesmoNome(r, exMesesAntes(r.month, 1)).some(x => x.amount != null && Math.abs(Number(x.amount) - Number(r.amount)) < 0.005));
+/* Anotação que serve para o mês novo: sai o que é link, arquivo, comprovante ou tem data daquele mês. */
+const exNotaCopia = (nota) => String(nota || '').split(/\s+·\s+/).map(x => x.trim())
+  .filter(x => x && !/LINK\s+\w+:|https?:\/\/|^[~/]|CloudDocs|comprovante|Valor (?:estimado pelo Tempo|da declaração|soma os pagamentos|é o pagamento)|\d{1,2}\/\d{2,4}|^NF\d+/i.test(x)).join(' · ');
+/* Mesmo dia no mês novo; dia 31 que virou 28 em fevereiro volta a ser 31 em março. */
+function exVenceNovo(r, target) {
+  if (!r.due_date) return null;
+  let dia = exDayOf(r.due_date); const ym = r.due_date.slice(0, 7);
+  if (r.due_date === exDateIn(ym, 31)) dia = Math.max(dia, ...exMesmoNome(r, exMesesAntes(r.month, 3)).filter(x => x.due_date).map(x => exDayOf(x.due_date)));
+  let alvo = target; if (ym !== r.month) { const [y, m] = ym.split('-').map(Number), [y0, m0] = r.month.split('-').map(Number); const dif = (y - y0) * 12 + m - m0; if (Math.abs(dif) <= 2) alvo = rbAddMonth(target, dif); }   // data digitada errada (ano 0020) não leva o vencimento para longe
+  return exDateIn(alvo, dia);
+}
+/* Id sempre igual para a mesma linha no mesmo mês: Mac e celular abertos juntos criam uma linha só. */
+function exIdFixo(txt) {
+  let out = '';
+  for (let k = 0; k < 4; k++) { let h = (2166136261 ^ Math.imul(k + 1, 0x9E3779B1)) >>> 0; for (let i = 0; i < txt.length; i++) { h = Math.imul(h ^ txt.charCodeAt(i), 16777619) >>> 0; h = (h ^ (h >>> 13)) >>> 0; } out += h.toString(16).padStart(8, '0'); }
+  return `${out.slice(0, 8)}-${out.slice(8, 12)}-4${out.slice(13, 16)}-8${out.slice(17, 20)}-${out.slice(20, 32)}`;
+}
+/* Copia o que falta de src em target. Devolve o que criou, as séries que terminaram, os avulsos que ficaram de fora e as linhas tratadas. */
+function exCopiaLinhas(target, src, feitos = []) {
+  const criadas = [], fim = [], avulsos = [], tratadas = [], grupos = new Map();
+  const ncat = (r) => `${r.kind}|${exNomeKey(r.name)}|${r.cat || ''}`;
   exRows(src).forEach(r => {
-    if (r.status === EX_OFF) return;
-    if (r.kind === 'in' && !exInRepete(r) && !r.inst_total) return;   // entrada parcelada (acordo) segue até a última parcela
-    if (r.inst_total && (r.inst_no || 1) >= r.inst_total) return;
-    db.insert('tempo_expenses', {
-      month: target, kind: r.kind, name: r.name || '', cat: r.cat || '', note: '', amount: null, amount_sug: exPorDiaValor(r, target) ?? r.amount ?? r.amount_sug ?? null,
-      due_date: r.due_date ? exDateIn(target, exDayOf(r.due_date)) : null, paid_on: null, status: EX_OPEN[r.kind],
+    if (r.status === EX_OFF || !exNomeKey(r.name)) return;
+    const k = `${ncat(r)}|${r.inst_total || ''}`; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(r);
+  });
+  grupos.forEach(g => {
+    if (g.some(r => feitos.includes(r.id))) return;
+    const r = g.find(x => x.due_date) || g[0];   // a mesma conta lançada duas vezes no mês vira uma só
+    if (r.inst_total) { if ((r.inst_no || 1) >= r.inst_total) { if (r.inst_total > 1) fim.push(r); return; } }
+    else if (!exRecorrente(r)) { avulsos.push(r); return; }
+    tratadas.push(...g.map(x => x.id));
+    if (exRows(target).some(x => ncat(x) === ncat(r) && (!r.inst_total || !x.inst_total || x.inst_total === r.inst_total))) return;
+    const fixo = exValorFixo(r);
+    criadas.push(db.insert('tempo_expenses', {
+      id: exIdFixo(`${r.id}|${target}`), month: target, kind: r.kind, name: r.name || '', cat: r.cat || '', note: exNotaCopia(r.note),
+      amount: fixo ? Number(r.amount) : null, amount_sug: fixo ? null : exPorDiaValor(r, target) ?? r.amount ?? r.amount_sug ?? null,
+      due_date: exVenceNovo(r, target), paid_on: null, status: EX_OPEN[r.kind],
       inst_no: r.inst_total ? (r.inst_no || 1) + 1 : null, inst_total: r.inst_total || null, order: r.order ?? 0,
       ...(r.kind === 'in' && r.inst_total && r.project_id ? { project_id: r.project_id } : {})   // a parcela seguinte continua ligada ao projeto
-    }, true);
+    }, true));
   });
+  return { criadas, fim, avulsos, tratadas };
+}
+/* Mês inteiro de uma vez (botão Criar e meses que ficaram para trás). */
+function exCopyMonth(target, src) {
+  if (exRows(target).length || !src) return false;
+  exCopiaLinhas(target, src);
   return true;
 }
-/* Chamado ao abrir o app: cria os meses que faltam até o atual, copiando o último existente. */
+/* A conferência do dia. forcar = roda mesmo já tendo rodado hoje (ex.: acabou de marcar "Repete todo mês"). */
+function exMesSeguinte(hoje = ymd(new Date()), forcar = false) {
+  const ym = hoje.slice(0, 7), target = Number(hoje.slice(8, 10)) >= EX_ABRE_DIA ? rbAddMonth(ym, 1) : ym, src = rbAddMonth(target, -1);
+  if (!exRows(src).length) return false;
+  const chave = `exMes_${target}`, reg = db.setting(chave, null) || {};
+  if (reg.dia === hoje && !forcar) return false;
+  const r = exCopiaLinhas(target, src, reg.feitos || []);
+  db.setSetting(chave, { dia: hoje, feitos: [...new Set([...(reg.feitos || []), ...r.tratadas])] });
+  if (typeof addNotice === 'function') {
+    const nome = (x) => `${x.name}${x.inst_total ? ` ${exInstLabel(x)}` : ''}`;
+    const n = r.criadas.length, ins = r.criadas.filter(x => x.kind === 'in'), outs = r.criadas.filter(x => x.kind === 'out');
+    if (n) addNotice({ id: exIdFixo(`mesnovo|${target}|${r.criadas[0].id}`), kind: 'mesnovo', key: `mesnovo:${target}:${r.criadas[0].id}`, title: `${rbLabel(target)} em Despesas: criei ${n} ${n === 1 ? 'lançamento' : 'lançamentos'}`,
+      body: [ins.length ? `Entradas: ${ins.map(nome).join(', ')}.` : '', outs.length ? `Saídas: ${outs.map(nome).join(', ')}.` : '', r.criadas.some(exIsSug) ? 'Valor em cinza é sugestão do mês anterior.' : '', r.avulsos.length ? `Não repeti (avulso): ${r.avulsos.map(nome).join(', ')}.` : ''].filter(Boolean).join(' '),
+      entity: 'expense', entity_id: r.criadas[0].id, data: { info: true, ym: target } }, true);
+    r.fim.forEach(x => addNotice({ id: exIdFixo(`serie|${x.id}`), kind: 'mesnovo', key: `serie:${x.id}`, title: `Última parcela: ${nome(x)}`, body: `A série termina em ${rbLabel(src)} e não foi repetida em ${rbLabel(target)}.`, entity: 'expense', entity_id: x.id, data: { info: true, ym: src } }, true));
+  }
+  return r.criadas.length > 0 || r.fim.length > 0;
+}
+/* Chamado ao abrir o app e a cada hora: cria os meses que ficaram para trás e faz a conferência do dia. */
 function exEnsureMonths() {
-  const now = exNow();
-  const months = exMonths().filter(m => m <= now); if (!months.length) return;
+  if (!db.loaded) return;
+  const real = exMesReal(), months = exMonths().filter(m => m <= real); if (!months.length) return;
   let cur = months[0], guard = 0, changed = false;
-  while (cur < now && guard++ < 24) { const t = rbAddMonth(cur, 1); if (exCopyMonth(t, cur)) changed = true; cur = t; }
+  const antes = undoing; undoing = true;   // criação automática não entra no desfazer (⌘Z apagaria uma conta por engano)
+  try {
+    while (cur < real && guard++ < 24) { const t = rbAddMonth(cur, 1); if (exCopyMonth(t, cur)) changed = true; cur = t; }
+    if (exMesSeguinte()) changed = true;
+  } finally { undoing = antes; }
   if (changed) db.emit();
 }
 
-/* Mês "atual" das despesas: a partir do dia 25, o mês seguinte já abre (criado e mostrado), para lançar as contas antes da virada. */
-const EX_ABRE_DIA = 25;
+/* Mês "atual" das despesas: a partir do dia 20, o mês seguinte já abre (criado e mostrado), para lançar as contas antes da virada. */
+const EX_ABRE_DIA = 20;
 const exMesReal = () => ymd(new Date()).slice(0, 7);
 const exNow = () => { const d = new Date(); const ym = ymd(d).slice(0, 7); return d.getDate() >= EX_ABRE_DIA ? rbAddMonth(ym, 1) : ym; };
 /* intervalo mostrado: de (mês inicial) até (mês final), o mais recente em cima */
@@ -360,7 +434,7 @@ VIEWS.expenses = () => {
     </div>`;
 
   // mês atual (ou o mais recente) aberto; os outros fechados, com o resumo na mesma linha, alinhado em colunas
-  const aberto = (ym) => (S.exOpenM && ym in S.exOpenM) ? S.exOpenM[ym] : ym === (existing.includes(exMesReal()) ? exMesReal() : existing.find(m => m <= exMesReal()) || existing[0]);   // abre o mês em vigência; o seguinte (aberto a partir do dia 25) fica fechado até virar o mês
+  const aberto = (ym) => (S.exOpenM && ym in S.exOpenM) ? S.exOpenM[ym] : ym === (existing.includes(exMesReal()) ? exMesReal() : existing.find(m => m <= exMesReal()) || existing[0]);   // abre o mês em vigência; o seguinte (aberto a partir do dia 20) fica fechado até virar o mês
   const cel = (lab, val, cls = '', tip = '') => `<span class="ex-mc ${cls}" ${tip ? `data-tip="${esc(tip)}"` : ''}><span class="ex-ml">${lab}</span><span class="ex-mv">${val}</span></span>`;
   const block = (ym) => {
     const t = exMonthTotals(ym), op = aberto(ym);
@@ -449,6 +523,7 @@ function exPorDiaEditar(id) {
       <div class="field"><label for="ed-c">Categoria</label><select id="ed-c" class="input"><option value="">Sem categoria</option>${cats}</select></div></div>
       <div class="field"><label for="ed-o">Anotação (só deste mês)</label><input id="ed-o" class="input" value="${esc(r.note || '')}"></div>
       ${exVinculoHTML(r)}
+      ${r.inst_total ? '' : `<label class="check" data-tip="A partir do dia 20, entra sozinha no mês seguinte"><input type="checkbox" id="ed-r" ${exRecorrente(r) ? 'checked' : ''}> Repete todo mês</label>`}
       ${r.kind === 'out' ? `<label class="check"><input type="checkbox" id="ed-s" ${q ? 'checked' : ''}> Cobrança por sessão (ex.: diarista, psicóloga)</label>
       <div id="ed-sess" ${q ? '' : 'hidden'} class="stack" style="gap:10px">
         <div class="grid2"><div class="field"><label for="ed-d">Dia da semana</label><select id="ed-d" class="input">${EX_DIAS.map((d, k) => `<option value="${k}" ${k === base.dow ? 'selected' : ''}>${d}</option>`).join('')}</select></div>
@@ -479,6 +554,7 @@ function exPorDiaEditar(id) {
     if (b.dataset.x === 'esc-todos' || b.dataset.x === 'esc-mes') { soMes = b.dataset.x === 'esc-mes'; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); return dica(); }
     if (b.dataset.x !== 'ok') return;
     const nome = $l('#ed-n').value.trim();
+    const rep = $l('#ed-r') ? $l('#ed-r').checked : null, eraRep = exRecorrente(r), chaveAntes = exChaveRep(r);
     db.update('tempo_expenses', r.id, { name: nome, cat: $l('#ed-c').value || null, note: $l('#ed-o').value.trim() });
     if (r.kind === 'out') {
       const geral = { ...(db.setting('exPorDia', {}) || {}) }, mes = { ...(db.setting('exSessaoMes', {}) || {}) };
@@ -496,6 +572,11 @@ function exPorDiaEditar(id) {
       // valor das sessões fica cinza (sugestão) até ser confirmado ou pago
       if ($l('#ed-s').checked) db.update('tempo_expenses', r.id, atual.status === EX_DONE.out ? { amount: exPorDiaValor(atual), amount_sug: null } : { amount: null, amount_sug: exPorDiaValor(atual) }, true);
       exPorDiaSync();
+    }
+    if (rep !== null) {
+      const marcas = { ...(db.setting('exRepete', {}) || {}) }, k = exChaveRep(db.get('tempo_expenses', r.id));
+      if (rep !== eraRep || chaveAntes in marcas) { delete marcas[chaveAntes]; marcas[k] = rep; db.setSetting('exRepete', marcas); }
+      if (rep && !eraRep && exMesSeguinte(undefined, true)) { db.emit(); toast('Repete todo mês: já entrou no mês seguinte.'); }
     }
     l.close(); render();
   });
