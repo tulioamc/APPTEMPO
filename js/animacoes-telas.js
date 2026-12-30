@@ -141,8 +141,8 @@ function anSalvou(layer) {
     anima(v.firstChild, [{ opacity: 0 }, { opacity: 1 }], 160, { delay: 270 }); anDesenha(v, 300);
   };
   troca();
-  const box = ov.firstElementChild, sai = () => { const a = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'both' }); if (box) box.animate([{ transform: 'none' }, { transform: layer.box.classList.contains('drawer') ? 'translateX(40px)' : 'translateY(12px) scale(.98)' }], { duration: 200, easing: AN_SAI, fill: 'both' }); a.onfinish = a.oncancel = () => ov.remove(); };
-  setTimeout(sai, 860); setTimeout(() => ov.remove(), 1500);
+  const box = ov.firstElementChild, sai = () => { if (layer._anSobe && box) return anCortinaFecha(ov, box, layer._anCort); const a = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'both' }); if (box) box.animate([{ transform: 'none' }, { transform: layer.box.classList.contains('drawer') ? 'translateX(40px)' : 'translateY(12px) scale(.98)' }], { duration: 200, easing: AN_SAI, fill: 'both' }); a.onfinish = a.oncancel = () => ov.remove(); };
+  setTimeout(sai, 860); setTimeout(() => ov.remove(), layer._anSobe ? 1310 : 1500);
   return true;
 }
 
@@ -339,28 +339,38 @@ function anGavetaFecha(ly) {
   f.onfinish = sai; setTimeout(sai, 1100); return true;
 }
 
-/* ---------- V3.05.102/103: janela que sobe e se monta (escolhida pelo Tulio em 29/12: A1 no computador, A5 no celular) ----------
-   Computador: a janela vem de baixo e as partes (título, cada bloco, cada botão do pé) entram uma a uma.
-   Celular (folha presa embaixo): a folha sobe da borda de baixo e as partes entram uma a uma.
-   Ao fechar (Cancelar, Esc, clique fora ou o botão principal), faz o caminho ao contrário, mais rápido.
+/* ---------- V3.05.116: janela Cortina (escolhida pelo Tulio em 30/12; antes, desde a V3.05.103, a janela inteira subia) ----------
+   Só o cabeçalho sobe; depois a janela desenrola para baixo e os blocos aparecem um a um. No celular é igual.
+   Ao fechar (Cancelar, Esc, clique fora ou o botão principal), enrola até o cabeçalho e ele desce, mais rápido.
    Vale para toda janela central (openLayer com kind 'modal'); a gaveta e a janela flutuante da IA têm as suas.
-   Só transform e opacidade: o navegador faz o trabalho, e o desfoque do fundo não é animado. */
-const anPecasJanela = (box) => [...box.querySelectorAll(':scope > .dh > *, :scope > .db > *, :scope > .df > *')].filter(x => x.offsetHeight).slice(0, 14);
-const anFolha = () => typeof matchMedia === 'function' && matchMedia('(max-width: 560px)').matches;
+   Só recorte, transform e opacidade; o desfoque do fundo não é animado. */
+const anPecasJanela = (box) => [...box.querySelectorAll(':scope > .db > *, :scope > .df > *')].filter(x => x.offsetHeight).slice(0, 14);
+/* os dois recortes da janela: enrolada (só o cabeçalho) e aberta, com os cantos que ela tem de verdade */
+function anCortina(box) {
+  const dh = box.firstElementChild, H = box.offsetHeight, h = Math.min(H, dh && dh.classList.contains('dh') ? dh.offsetHeight : 72), cs = getComputedStyle(box), r = cs.borderTopLeftRadius, rb = cs.borderBottomLeftRadius;
+  return { enrolada: `inset(0px 0px ${H - h}px 0px round ${r} ${r} ${r} ${r})`, aberta: `inset(0px 0px 0px 0px round ${r} ${r} ${rb} ${rb})`, sombra: cs.boxShadow, ms: Math.round(Math.min(820, 560 + Math.max(0, H - h) * .7)) };
+}
 function anJanelaSobe(ly) {
   if (!ly || !ly.box || ly._anSobe || !anPode() || ly.ov.classList.contains('ia-flutua')) return;
-  const box = ly.box, folha = anFolha(), d = Math.min(240, innerHeight * .32); ly._anSobe = true; box.style.animation = 'none';
-  if (folha) anima(box, [{ transform: 'translateY(100%)' }, { transform: 'none' }], 460, { easing: AN_ENTRA });
-  else anima(box, [{ transform: `translateY(${d}px) scale(.96)`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], 540, { easing: AN_ENTRA });
-  anPecasJanela(box).forEach((x, i) => anima(x, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], 400, { delay: (folha ? 200 : 170) + i * 45, easing: AN_ENTRA }));
+  const box = ly.box; ly._anSobe = true; box.style.animation = 'none';
+  const c = anCortina(box), p = anPecasJanela(box), passo = Math.min(60, 420 / (p.length || 1));
+  ly._anCort = [anima(box, [{ opacity: 0, transform: 'translateY(120px)', clipPath: c.enrolada, easing: AN_ENTRA }, { opacity: 1, transform: 'none', clipPath: c.enrolada, offset: .45, easing: AN_VAIVEM }, { opacity: 1, transform: 'none', clipPath: c.aberta }], c.ms, { easing: 'linear' })];
+  /* o recorte esconde a sombra: ela volta aos poucos quando a cortina termina */
+  if (c.sombra && c.sombra !== 'none') ly._anCort.push(anima(box, [{ boxShadow: 'none' }, { boxShadow: c.sombra }], 200, { delay: c.ms - 20, easing: 'ease' }));
+  p.forEach((x, i) => anima(x, [{ opacity: 0, transform: 'translateY(-18px)' }, { opacity: 1, transform: 'none' }], 340, { delay: c.ms * .57 + i * passo, easing: AN_ENTRA }));
+}
+/* enrola e desce a partir de onde a janela estiver (dá para fechar no meio da abertura); leva 440 ms */
+function anCortinaFecha(ov, box, as) {
+  const c = anCortina(box), cs = getComputedStyle(box), de = { clipPath: cs.clipPath && cs.clipPath !== 'none' ? cs.clipPath : c.aberta, transform: cs.transform, opacity: cs.opacity };
+  (as || []).forEach(a => a && a.cancel());
+  anima(box, [{ ...de, easing: AN_VAIVEM }, { clipPath: c.enrolada, transform: 'none', opacity: de.opacity, offset: .55, easing: AN_ACELERA }, { clipPath: c.enrolada, transform: 'translateY(90px)', opacity: 0 }], 440, { easing: 'linear', fill: 'both' });
+  anima(ov, [{ opacity: 1 }, { opacity: 0 }], 200, { delay: 240, easing: 'ease-in', fill: 'both' });
 }
 /* closeLayer chama aqui; devolve quanto tempo a janela leva para sair (0 = some já) */
 function anJanelaDesce(ly) {
   if (!ly._anSobe || !anPode() || !ly.ov.isConnected) return 0;
-  const { ov, box } = ly, p = anPecasJanela(box).reverse(), folha = anFolha(), d = Math.min(200, innerHeight * .26), ms = 420;
+  const { ov, box } = ly, ms = 450;
   ov.inert = true; ov.classList.add('an-fecha'); setTimeout(() => ov.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')), 0);
-  p.forEach((x, i) => anima(x, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(12px)' }], 150, { delay: i * 18, easing: AN_ACELERA, fill: 'both' }));
-  anima(box, folha ? [{ transform: 'none' }, { transform: 'translateY(100%)' }] : [{ transform: 'none', opacity: 1 }, { transform: `translateY(${d}px) scale(.97)`, opacity: 0 }], 300, { delay: 90, easing: AN_ACELERA, fill: 'both' });
-  anima(ov, [{ opacity: 1 }, { opacity: 0 }], 240, { delay: 160, easing: 'ease-in', fill: 'both' });
+  anCortinaFecha(ov, box, ly._anCort);
   setTimeout(() => ov.remove(), ms); ly._anSai = ms; return ms;
 }
