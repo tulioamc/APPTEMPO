@@ -7787,3 +7787,11 @@ html.v3 .project-drawer > .an-sai-aba { position: absolute; z-index: 2; box-sizi
 html.v3 .project-drawer > .an-entra-aba { overflow-x: hidden; }
 .an-barra { position: fixed; z-index: 239; background: #77DB89; mix-blend-mode: multiply; pointer-events: none; }
 .an-feito.clara { background: #fff; }
+
+/* V3.05.115 — Voltar da pausa, buscar e fechar o dia (js/animacoes-7.js) */
+html.v3 .timer-card > .an-acorda { position: absolute; z-index: -2; inset: 0; margin: 0; border-radius: inherit; pointer-events: none; }
+mark.an-ac { position: relative; display: inline-block; isolation: isolate; white-space: pre; background: none; color: inherit; font: inherit; }
+mark.an-ac > i { position: absolute; z-index: -1; inset: -1px 0; border-radius: 5px; background: #FBE7A6; transform-origin: 0 50%; }
+.an-some7 { position: fixed; z-index: 5; overflow: hidden; background: var(--surface); pointer-events: none; }
+html.v3 .bd-noite.an-dia7 { position: fixed; z-index: 60; box-sizing: border-box; margin: 0; pointer-events: none; }
+.an-dia7 .a7-tot { font-variant-numeric: tabular-nums; }
