@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert');
 const { load } = require('./helpers');
 const abre = () => {
   const S = { tsDay: '2026-11-30' };
-  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/activity.js', 'js/view-tasks-quotes.js', 'js/view-timesheet.js', 'js/period.js', 'js/graficos-tempo.js'],
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/activity.js', 'js/view-tasks-quotes.js', 'js/view-timesheet.js', 'js/barra-dia.js', 'js/period.js', 'js/graficos-tempo.js'],
     ['db', 'reportPanelHTML', 'ACTIONS', 'S', 'gtItens', 'gtTipos', 'gtAtual', 'gtGrupos', 'perIcon'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S, toast() {}, render() {}, go() {}, isMacApp: () => false, hkPct: (v, t) => Math.round(v / t * 100) + '%' });
   m.db.data = m.db.empty(); m.db.loaded = true;

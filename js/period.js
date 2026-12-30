@@ -26,38 +26,6 @@ function tsPeriodRange(day, p) {
   return [d0, d0];
 }
 
-/* Faixa do dia nos modos pausas, programas ou arquivos (a visão "tudo" é a faixa de sessões, em dayStrip).
-   Tem o mesmo formato e o mesmo arrastar para zoom da faixa principal. */
-function reportStrip(entries, day, mode) {
-  const [h0, h1] = stripWindow(entries, day); const span = (h1 - h0) * 3600000;
-  const base = new Date(day); base.setHours(h0, 0, 0, 0);
-  const clip = (t) => Math.min(span, Math.max(0, t - base));
-  let bars = '';
-  if (mode === 'pausas') {
-    entries.forEach(e => {
-      const lista = [
-        ...pauseGapsOf([e]).map(g => ({ s: new Date(g.s).getTime(), e: new Date(g.e).getTime(), why: g.why })),
-        ...db.all('tempo_notices').filter(n => n.kind === 'pause' && n.status === 'accepted' && n.data?.source === 'app' && n.data?.entry_id === e.id)
-          .map(n => ({ s: new Date(n.data.from).getTime(), e: new Date(n.data.to).getTime(), why: n.data.app || 'app' })),
-      ];
-      lista.forEach(p => {
-        const st = clip(p.s), en = clip(p.e); if (en <= st) return;
-        bars += `<span class="seg-b pausa" style="--ph:${pauseHatch(p.why)};--pg:${pauseGapOf(pauseHatch(p.why))};left:${st / span * 100}%;width:${Math.max(.3, (en - st) / span * 100)}%" data-tip="${esc(`Pausa ${fmtTime(new Date(p.s).toISOString())}–${fmtTime(new Date(p.e).toISOString())} · ${fmtDur(p.e - p.s)}\n${pauseWhy(p.why)}`)}"></span>`;
-      });
-    });
-  } else {
-    entries.forEach(e => {
-      const A = actAnalyze(e.id, mode === "programas" ? "program" : "both");
-      A.records.forEach(r => {
-        const g = A.groups.find(x => x.id === r.gid); if (!g) return;
-        const st = clip(new Date(r.from).getTime()), en = clip(new Date(r.to).getTime()); if (en <= st) return;
-        bars += `<span class="seg-b fill act-b" style="--tb:${g.color};left:${st / span * 100}%;width:${Math.max(.3, (en - st) / span * 100)}%" data-tip="${esc(actTip(g))}"></span>`;
-      });
-    });
-  }
-  return `<div class="day-strip" data-report="1" data-t0="${base.getTime()}" data-span="${span}" data-ents="${entries.map(e => e.id).join(',')}" aria-label="Linha do tempo do dia">${bars}${nowNeedleHTML(base, span)}</div>${dayAxisHTML(h0, h1)}`;
-}
-
 /* Faixa agregada de um dia: cada projeto soma o seu tempo (cor do cliente/agência), pausas pela cor da categoria. */
 function dayAggHTML(d) {
   const ds = entriesOn(d);

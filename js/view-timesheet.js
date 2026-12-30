@@ -111,7 +111,6 @@ VIEWS.timesheet = () => {
     </div>`;
   }
 
-  const strip = dayStrip(entries, day);
   const html = `
   <div class="ts-hero">
     ${timer}
@@ -148,45 +147,19 @@ function stripWindow(entries, day) {
   while (h1 - h0 < 4) { if (h1 < 24) h1++; if (h1 - h0 < 4 && h0 > 0) h0--; }
   return [h0, h1];
 }
-/* Eixo de horas da linha do dia: um rótulo a cada 1, 2, 3, 4 ou 6 h (no máximo 8 intervalos), na posição certa. */
-function dayAxisHTML(h0, h1) {
-  const n = h1 - h0, step = [1, 2, 3, 4, 6].find(s => n / s <= 8) || 6;
-  let out = '';
-  for (let h = h0; h <= h1; h += step) out += `<span style="left:${(h - h0) / n * 100}%">${pad(h)}h</span>`;
-  return `<div class="day-axis horas">${out}</div>`;
-}
-function dayStrip(entries, day) {
-  const [h0, h1] = stripWindow(entries, day); const span = (h1 - h0) * 3600000;
-  const base = new Date(day); base.setHours(h0, 0, 0, 0);
-  let bars = '';
-  entries.forEach(e => {
-    const w = db.get('tempo_work_types', e.work_type_id);
-    const path = entryPath(e); const col = path.project?.color || path.client?.color || w?.color;
-    e.segments.forEach((s, i) => {
-      const st = Math.max(0, new Date(s.s) - base), en = Math.min(span, (s.e ? new Date(s.e) : Date.now()) - base);
-      if (en <= 0 || st >= span) return;
-      bars += `<span class="seg-b fill" ${!s.e ? `data-strip-live="${base.getTime()}"` : ''} data-st="${st}" style="--tb:${hexOf(col)};left:${st / span * 100}%;width:${Math.max(.3, (en - st) / span * 100)}%" data-tip="${esc(`${entryTitle(e)}\n${fmtTime(s.s)} – ${s.e ? fmtTime(s.e) : 'agora'} · ${fmtDur((s.e ? new Date(s.e) : Date.now()) - new Date(s.s))}`)}"></span>`;
-    });
-    db.all('tempo_notices').filter(n => n.kind === 'pause' && n.status === 'accepted' && n.data?.source === 'app' && n.data?.entry_id === e.id).forEach(n => {
-      const st = Math.max(0, new Date(n.data.from) - base), en = Math.min(span, new Date(n.data.to) - base);
-      if (en <= 0 || st >= span) return;
-      bars += `<span class="seg-b pausa" style="--ph:${pauseHatch(n.data.app || 'app')};--pg:${pauseGapOf(pauseHatch(n.data.app || 'app'))};left:${st / span * 100}%;width:${Math.max(.3, (en - st) / span * 100)}%" data-tip="${esc(`Marcada como pausa${n.data.app ? ' (' + n.data.app + ')' : ''}\n${fmtTime(n.data.from)} – ${fmtTime(n.data.to)} · ${fmtDur(new Date(n.data.to) - new Date(n.data.from))}`)}"></span>`;
-    });
-    pauseGapsOf([e]).forEach(g => {
-      const st = Math.max(0, new Date(g.s) - base), en = Math.min(span, new Date(g.e) - base);
-      if (en <= 0 || st >= span) return;
-      bars += `<span class="seg-b pausa" style="--ph:${pauseHatch(g.why)};--pg:${pauseGapOf(pauseHatch(g.why))};left:${st / span * 100}%;width:${Math.max(.3, (en - st) / span * 100)}%" data-tip="${esc(`Pausa${g.why ? ' (' + g.why + ')' : ''}\n${fmtTime(g.s)} – ${fmtTime(g.e)} · ${fmtDur(new Date(g.e) - new Date(g.s))}`)}"></span>`;
-    });
-  });
-  return `<div class="day-strip" data-report="1" data-t0="${base.getTime()}" data-span="${span}" data-ents="${entries.map(e => e.id).join(',')}" aria-label="Linha do tempo do dia">${bars}${nowNeedleHTML(base, span)}</div>${dayAxisHTML(h0, h1)}`;
-}
 /* Agulha: onde estamos no dia (só no dia de hoje, entre 7h e 24h). */
 function nowNeedleHTML(base, span) {
   const t = Date.now() - base.getTime();
   if (t < 0 || t > span) return '';
   return `<span class="now-needle" data-now-needle="${base.getTime()}" data-span="${span}" style="left:${t / span * 100}%" data-tip="Agora"></span>`;
 }
-function updateNowNeedle(el) { const t = Date.now() - Number(el.dataset.nowNeedle), span = Number(el.dataset.span); if (t < 0 || t > span) { el.style.display = 'none'; return; } el.style.left = (t / span * 100) + '%'; }
+function updateNowNeedle(el) {
+  const t = Date.now() - Number(el.dataset.nowNeedle), span = Number(el.dataset.span); if (t < 0 || t > span) { el.style.display = 'none'; return; }
+  const p = t / span * 100;
+  if (!el.classList.contains('bd-agora')) { el.style.left = p + '%'; return; }
+  el.style.left = bdPilula(p) + '%'; const h = bdHora(Date.now()); if (el.textContent !== h) el.textContent = h;   // barra-dia.js: a pílula da hora esconde o rótulo que ficar embaixo dela
+  el.parentElement.querySelectorAll('[data-p]').forEach(x => { x.style.visibility = Math.abs(x.dataset.p - p) < 10 ? 'hidden' : ''; });
+}
 function updateLiveStrip(el) { const span = Number(el.closest('.day-strip').dataset.span); const st = Number(el.dataset.st); const en = Math.min(span, Date.now() - Number(el.dataset.stripLive)); el.style.width = Math.max(.3, (en - st) / span * 100) + '%'; }
 
 /* Continuar de onde parou: uma linha por tarefa (ou projeto), da mais recente para a mais antiga. O CSS mostra só as linhas
