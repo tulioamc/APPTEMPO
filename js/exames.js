@@ -259,7 +259,7 @@ function exmCards() {
 const exmView = () => {
   if (EXM.lista === null) exmCarregar();
   const quem = exmPessoa(), l = (EXM.lista || []).filter(e => (e.paciente || 'Rafael') === quem), tipos = [...new Set(l.map(e => e.tipo).filter(Boolean))].sort(), anos = [...new Set(l.map(exmAno).filter(Boolean))].sort().reverse();
-  const corpo = EXM.lista === null ? '<div class="muted small">Carregando…</div>' : EXM.erro ? `<div class="card muted">${esc(EXM.erro)}</div>` : `
+  const corpo = EXM.lista === null ? '<div class="an-sk" role="status" aria-label="Carregando"><i></i><i></i><i></i><i></i></div>' : EXM.erro ? `<div class="card muted">${esc(EXM.erro)}</div>` : `
     <div class="exm-barra"><input class="input exm-q" data-exm-q type="search" placeholder="Buscar em tudo: título, resultado, laudo, resumo…" value="${esc(EXM.q)}" aria-label="Buscar exames">
       <select class="input exm-f" data-exm-tipo aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>${tipos.map(t => `<option ${t === EXM.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
       <select class="input exm-f" data-exm-ano aria-label="Filtrar por ano"><option value="">Todos os anos</option>${anos.map(a => `<option ${a === EXM.ano ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
