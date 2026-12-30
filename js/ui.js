@@ -234,7 +234,7 @@ function openLayer({ kind = 'modal', wide = false, html, onMount, onClose, rende
 }
 function closeLayer(layer) {
   const i = layers.indexOf(layer); if (i < 0) return;
-  layers.splice(i, 1); if (!(typeof anSalvou === 'function' && anSalvou(layer)) && !(typeof anGavetaFecha === 'function' && anGavetaFecha(layer))) layer.ov.remove(); layer.onClose && layer.onClose();
+  layers.splice(i, 1); if (!(typeof anSalvou === 'function' && anSalvou(layer)) && !(typeof anGavetaFecha === 'function' && anGavetaFecha(layer)) && !(typeof anJanelaDesce === 'function' && anJanelaDesce(layer))) layer.ov.remove(); layer.onClose && layer.onClose();
 }
 const topLayer = () => layers[layers.length - 1];
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layers.length) { topLayer().close(); } });

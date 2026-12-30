@@ -231,18 +231,35 @@ ACTIONS['tdn-trazer'] = () => {
   ok.addEventListener('click', () => { const ids = cks().filter(c => c.checked).map(c => c.dataset.tz); ids.forEach(id => todoMoverDia(id, todoToday())); ly.close(); db.emit(); todoAlarmSync(); toast(`${ids.length} ${ids.length === 1 ? 'to-do' : 'to-dos'} para hoje`); });
 };
 
-/* ---- Animação de concluir e reabrir ("Varrida", escolhida em 29/12) ----
-   O verde corre da bolinha até o fim da linha e o texto é riscado; antes de terminar, a linha já começa a andar, sem parada.
+/* ---- Animação de concluir e reabrir ("Varrida", escolhida em 29/12; refeita em V3.05.102) ----
+   Concluir: a bolinha abre em "Feito" e, dessa pílula, a barra verde cresce até cobrir a linha inteira; só depois a linha anda.
+   Reabrir é o caminho de volta, um pouco mais rápido: a barra encolhe até a pílula "Feito", que fecha na bolinha branca.
    Quando a linha continua na mesma lista, a tela vai logo para o estado final e a animação só mostra o caminho. */
 const tdnDesenha = () => { if (typeof _rolouEm !== 'undefined') _rolouEm = 0; render({ soSeMudou: true }); };   // no celular o redesenho espera a rolagem parar; aqui precisa ser já
-const TDN_CURVA = 'cubic-bezier(.45, 0, .15, 1)';
+const TDN_CURVA = 'cubic-bezier(.45, 0, .15, 1)', TDN_BARRA = 440, TDN_RECOLHE = 300, TDN_FECHA = 290, TDN_PAUSA = 70;
+/* quanto a linha espera antes de viajar: a barra termina inteira antes */
+const tdnEspera = (feito) => (feito ? (typeof AN_FEITO !== 'undefined' ? AN_FEITO : 0) + TDN_BARRA : TDN_RECOLHE + TDN_FECHA) + TDN_PAUSA;
+/* o recorte da barra: do tamanho da pílula "Feito" em volta da bolinha até a linha toda */
+function tdnPilulaRecorte(r, ck) {
+  const w = r.offsetWidth, H = r.offsetHeight, h = Math.max(22, Math.round(ck.offsetHeight) + 2), W = typeof AN_FEITO_W !== 'undefined' ? AN_FEITO_W : 70;
+  const x = ck.offsetLeft + ck.offsetWidth / 2 - h / 2, y = ck.offsetTop + ck.offsetHeight / 2 - h / 2;
+  return { pil: `inset(${y}px ${Math.max(0, w - x - W)}px ${Math.max(0, H - y - h)}px ${x}px round ${h / 2}px)`, todo: 'inset(0px 0px 0px 0px round 0px)' };
+}
 function tdnPinta(r, feito, fill) {
-  const adia = feito && typeof anFeito === 'function' ? anFeito(r.querySelector('input[type=checkbox]'), true) : 0;   // a bolinha abre em "Feito" e o verde segue dela pela linha
-  const ms = feito ? 340 : 240, ck = r.querySelector('input[type=checkbox]'), nm = r.querySelector('.tdn-nm');
-  const cheio = 'circle(110% at 24px 50%)', nada = 'circle(0px at 24px 50%)', op = { duration: ms, delay: adia, easing: 'cubic-bezier(.4, 0, .6, 1)', fill };
-  if (ck && !adia) ck.animate([{ transform: 'scale(1)' }, { transform: 'scale(.72)', offset: .3 }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
-  if (nm) nm.animate([{ backgroundSize: feito ? '0 1px' : '100% 1px' }, { backgroundSize: feito ? '100% 1px' : '0 1px' }], op);
-  return r.animate([{ opacity: 1, clipPath: feito ? nada : cheio }, { opacity: 1, clipPath: feito ? cheio : nada }], { ...op, pseudoElement: '::before' });
+  const ck = r.querySelector('input[type=checkbox]'), nm = r.querySelector('.tdn-nm'), rc = ck && tdnPilulaRecorte(r, ck);
+  const adia = feito && typeof anFeito === 'function' ? anFeito(ck, true) : 0;   // a bolinha abre em "Feito" e a barra cresce dela
+  if (feito) {
+    const op = { duration: TDN_BARRA, delay: adia, easing: 'cubic-bezier(.5, 0, .2, 1)', fill };
+    if (ck && !adia) ck.animate([{ transform: 'scale(1)' }, { transform: 'scale(.72)', offset: .3 }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+    if (nm) nm.animate([{ backgroundSize: '0 1px' }, { backgroundSize: '100% 1px' }], { ...op, delay: adia + 80, duration: TDN_BARRA - 80 });
+    return r.animate([{ opacity: 1, clipPath: rc ? rc.pil : 'inset(0px 100% 0px 0px)' }, { opacity: 1, clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { ...op, pseudoElement: '::before' });
+  }
+  /* reabrir: o check fica preto enquanto a barra recolhe; a pílula "Feito" fecha na bolinha, que fica branca */
+  const op = { duration: TDN_RECOLHE, easing: 'cubic-bezier(.6, 0, .4, 1)', fill };
+  r.classList.add('recolhe'); setTimeout(() => { r.classList.remove('recolhe'); if (ck && r._indo) ck.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.12)', offset: .55 }, { transform: 'scale(1)' }], { duration: 150, easing: 'ease-out' }); }, TDN_RECOLHE + 200);
+  if (nm) nm.animate([{ backgroundSize: '100% 1px' }, { backgroundSize: '0 1px' }], { ...op, duration: TDN_RECOLHE - 40 });
+  if (typeof anDesfeito === 'function' && ck) anDesfeito(ck, true, TDN_RECOLHE - 30);
+  return r.animate([{ opacity: 1, clipPath: 'inset(0px 0px 0px 0px round 0px)' }, { opacity: 1, clipPath: rc ? rc.pil : 'inset(0px 100% 0px 0px)', offset: .999 }, { opacity: 0, clipPath: rc ? rc.pil : 'inset(0px 100% 0px 0px)' }], { ...op, pseudoElement: '::before' });
 }
 /* ---- Concluir e reabrir (V3.05.101) ----
    1. A linha é pintada onde está. O bloco inteiro fica travado (_trava, js/morph.js): nenhum redesenho, nem o da sincronização, corta a animação no meio.
@@ -265,7 +282,7 @@ function tdnTroca(el, n) {
   const feito = n.status !== 'done';
   const m = tdnMov = tdnMov || { raiz, fase: 1, ids: new Map(), extras: [], anims: [], esconde: [], fim: () => tdnAcaba(m) };
   r._indo = true; raiz._trava = true; m.ids.set(id, { r, feito }); clearTimeout(m.t);
-  const espera = (feito ? 230 : 130) + (feito && typeof anPode === 'function' && anPode() && typeof AN_FEITO !== 'undefined' ? AN_FEITO : 0);
+  const espera = tdnEspera(feito);
   db.update('tempo_notices', id, { status: feito ? 'done' : 'open', decided_at: feito ? nowISO() : null }, true);
   requestAnimationFrame(() => {   // depois do clique: o navegador ainda ia devolver a caixinha ao estado antigo
     if (tdnMov !== m || !r.isConnected) return;
@@ -275,7 +292,7 @@ function tdnTroca(el, n) {
   m.t = setTimeout(() => { try { tdnViaja(m); } catch (e) { console.warn('[Tempo] to-do', e); m.fim(); } }, espera);
   return true;
 }
-function tdnLimpa(m) { m.ids.forEach(({ r }) => { r._indo = false; r.getAnimations({ subtree: true }).forEach(a => a.cancel()); r.classList.remove('vai', 'volta'); r.querySelectorAll(':scope > .an-feito').forEach(x => x.remove()); }); }
+function tdnLimpa(m) { m.ids.forEach(({ r }) => { r._indo = false; r.getAnimations({ subtree: true }).forEach(a => a.cancel()); r.classList.remove('vai', 'volta', 'recolhe'); r.querySelectorAll(':scope > .an-feito').forEach(x => x.remove()); }); }
 function tdnAcaba(m) {
   if (tdnMov !== m) return; tdnMov = null; clearTimeout(m.t); tdnLimpa(m);
   m.extras.forEach(x => x.remove()); m.anims.forEach(a => a.cancel()); m.esconde.forEach(x => { x.style.visibility = ''; });

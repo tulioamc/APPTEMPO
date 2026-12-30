@@ -226,13 +226,13 @@ function anAvisoPago(msg) { const t = toast(`<span class="an-recebi">${AN_TIQUE}
 if (typeof ACTIONS !== 'undefined' && ACTIONS['pix-do']) { const f = ACTIONS['pix-do']; ACTIONS['pix-do'] = (el, e) => { anPagamento(); return f(el, e); }; }
 
 /* ---------- check de conclusão que vira pílula ---------- */
-const AN_FEITO = 380;
+const AN_FEITO = 380, AN_FEITO_W = 70;
 /* ck: o check já marcado. segue: a linha do to-do ainda vai ser varrida de verde, então a pílula se funde nela. Devolve quanto a varrida espera. */
 function anFeito(ck, segue) {
   if (!ck || !anPode() || !ck.parentElement) return 0;
   const pai = segue ? ck.parentElement : document.body, bruto = segue ? null : (typeof rectNaTela === 'function' ? rectNaTela(ck) : ck.getBoundingClientRect()), g = segue ? anCaixa(pai, ck) : { x: bruto.left, y: bruto.top, w: bruto.width, h: bruto.height }; if (g.w < 8) return 0;
   /* solta por cima da tela quando não é o to-do: a lista pode se redesenhar no meio, e a célula da tabela cortaria a pílula */
-  const pos = segue && getComputedStyle(pai).position === 'static', h = Math.max(22, Math.round(g.h) + 2), v = document.createElement('span'), W = 70, vai = segue ? AN_FEITO + 300 : 1150;
+  const pos = segue && getComputedStyle(pai).position === 'static', h = Math.max(22, Math.round(g.h) + 2), v = document.createElement('span'), W = AN_FEITO_W, vai = segue ? AN_FEITO + 300 : 1150;
   if (pos) pai.style.position = 'relative'; pai.querySelectorAll(':scope > .an-feito').forEach(x => x.remove());
   v.className = 'an-feito' + (segue ? '' : ' solta'); v.setAttribute('aria-hidden', 'true'); v.style.cssText = `left:${g.x + g.w / 2 - h / 2}px;top:${g.y + g.h / 2 - h / 2}px;width:${h}px;height:${h}px`; v.innerHTML = `${AN_TIQUE}<em>Feito</em>`; pai.append(v);
   const abre = 230 / vai, some = segue ? AN_FEITO / vai : .72;
@@ -246,6 +246,29 @@ function anFeito(ck, segue) {
   if (!segue) addEventListener('scroll', fim, true); a.onfinish = a.oncancel = fim;
   return AN_FEITO;
 }
+/* V3.05.102 — desmarcar: o caminho de volta do "Feito". A pílula aparece aberta, o texto some e ela fecha na bolinha.
+   ck: o check já desmarcado. segue: no to-do, a barra verde encolhe até a pílula e ela aparece no fim (atraso em ms). */
+function anDesfeito(ck, segue, atraso = 0) {
+  if (!ck || !anPode() || !ck.parentElement) return 0;
+  const pai = segue ? ck.parentElement : document.body, bruto = segue ? null : (typeof rectNaTela === 'function' ? rectNaTela(ck) : ck.getBoundingClientRect()), g = segue ? anCaixa(pai, ck) : { x: bruto.left, y: bruto.top, w: bruto.width, h: bruto.height }; if (g.w < 8) return 0;
+  const pos = segue && getComputedStyle(pai).position === 'static', h = Math.max(22, Math.round(g.h) + 2), v = document.createElement('span'), W = AN_FEITO_W, D = segue ? 320 : 380;
+  if (pos) pai.style.position = 'relative'; pai.querySelectorAll(':scope > .an-feito').forEach(x => x.remove());
+  v.className = 'an-feito' + (segue ? '' : ' solta'); v.setAttribute('aria-hidden', 'true'); v.style.cssText = `left:${g.x + g.w / 2 - h / 2}px;top:${g.y + g.h / 2 - h / 2}px;width:${W}px;height:${h}px`; v.innerHTML = `${AN_TIQUE}<em>Feito</em>`; pai.append(v);
+  /* sem a barra (fora do to-do) a pílula surge aberta; no to-do ela já nasce do recorte da barra */
+  const a = anima(v, [{ width: W + 'px', opacity: segue ? 1 : 0, scale: segue ? 1 : .9 }, { width: W + 'px', opacity: 1, scale: 1, offset: segue ? .1 : .28, easing: AN_VAIVEM }, { width: h + 'px', opacity: 1, scale: 1, offset: .72, easing: AN_ACELERA }, { width: h + 'px', opacity: 0, scale: .5 }], D, { delay: atraso, easing: 'linear', fill: 'both' });
+  anima(v.lastChild, [{ opacity: 1, transform: 'none' }, { opacity: 1, offset: segue ? .1 : .3 }, { opacity: 0, transform: 'translateX(-8px)', offset: .5 }, { opacity: 0 }], D, { delay: atraso, easing: 'linear', fill: 'both' });
+  anima(v.firstChild, [{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 }], D, { delay: atraso, easing: 'linear', fill: 'both' });
+  /* o texto ao lado volta para perto da bolinha */
+  const dx = W - h + 2, td = ck.closest('td'), lado = []; if (td && td.nextElementSibling && !segue) lado.push(...[...td.nextElementSibling.children].filter(x => !x.matches('.open-btn'))); else if (!segue) for (let x = ck.nextElementSibling; x; x = x.nextElementSibling) lado.push(x);
+  for (const x of lado) if (x !== v && !/absolute|fixed/.test(getComputedStyle(x).position)) anima(x, [{ transform: `translateX(${dx}px)` }, { transform: `translateX(${dx}px)`, offset: .28, easing: AN_VAIVEM }, { transform: 'none', offset: .72 }, { transform: 'none' }], D, { easing: 'linear' });
+  const fim = () => { v.remove(); clearInterval(olho); if (pos) pai.style.position = ''; removeEventListener('scroll', fim, true); }, olho = segue ? 0 : setInterval(() => { if (!ck.isConnected) fim(); }, 80);
+  if (!segue) addEventListener('scroll', fim, true); a.onfinish = a.oncancel = fim;
+  return D;
+}
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('change', (e) => {
+  const c = e.target; if (!c.matches || c.checked || !c.matches('input.ck-ok, input[data-act="resumo-chk"], .pl-evento.todo input[type=checkbox]')) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (c.isConnected && !c.checked && !c.closest('.tdn-r')) anDesfeito(c, false); }));
+}, true);
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('change', (e) => {
   const c = e.target; if (!c.matches || !c.checked || !c.matches('input.ck-ok, input[data-act="resumo-chk"], .pl-evento.todo input[type=checkbox]')) return;
   requestAnimationFrame(() => requestAnimationFrame(() => { if (c.isConnected && c.checked && !c.closest('.tdn-r')) anFeito(c, false); }));
@@ -303,4 +326,26 @@ function anGavetaFecha(ly) {
   anima(ov, [{ backgroundColor: getComputedStyle(ov).backgroundColor, backdropFilter: getComputedStyle(ov).backdropFilter }, { backgroundColor: 'transparent', backdropFilter: 'blur(0px)' }], 380, { fill: 'both', delay: 420, easing: 'ease' });
   const f = anima(m.cor, [{ clipPath: c, easing: AN_VAIVEM }, { clipPath: b, offset: .5, easing: AN_VAIVEM }, { clipPath: a }], 640, { fill: 'both', delay: 250, easing: 'linear' }), sai = () => { ov.remove(); volta(); };
   f.onfinish = sai; setTimeout(sai, 1100); return true;
+}
+
+/* ---------- V3.05.102: janela que sobe e se monta ----------
+   A janela vem de baixo e as partes (título, cada bloco, cada botão do pé) entram uma a uma.
+   Ao fechar (Cancelar, Esc, clique fora ou Iniciar), faz o caminho ao contrário, mais rápido.
+   Só transform e opacidade: o navegador faz o trabalho, e o desfoque do fundo não é animado. */
+const anPecasJanela = (box) => [...box.querySelectorAll(':scope > .dh > *, :scope > .db > *, :scope > .df > *')].filter(x => x.offsetHeight).slice(0, 14);
+function anJanelaSobe(ly) {
+  if (!ly || !ly.box || !anPode()) return;
+  const box = ly.box, d = Math.min(240, innerHeight * .32); ly._anSobe = true; box.style.animation = 'none';
+  anima(box, [{ transform: `translateY(${d}px) scale(.96)`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], 540, { easing: AN_ENTRA });
+  anPecasJanela(box).forEach((x, i) => anima(x, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], 400, { delay: 170 + i * 45, easing: AN_ENTRA }));
+}
+/* closeLayer chama aqui; devolve quanto tempo a janela leva para sair (0 = some já) */
+function anJanelaDesce(ly) {
+  if (!ly._anSobe || !anPode()) return 0;
+  const { ov, box } = ly, p = anPecasJanela(box).reverse(), d = Math.min(200, innerHeight * .26), ms = 420;
+  ov.inert = true; ov.classList.add('an-fecha'); setTimeout(() => ov.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')), 0);
+  p.forEach((x, i) => anima(x, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(12px)' }], 150, { delay: i * 18, easing: AN_ACELERA, fill: 'both' }));
+  anima(box, [{ transform: 'none', opacity: 1 }, { transform: `translateY(${d}px) scale(.97)`, opacity: 0 }], 300, { delay: 90, easing: AN_ACELERA, fill: 'both' });
+  anima(ov, [{ opacity: 1 }, { opacity: 0 }], 240, { delay: 160, easing: 'ease-in', fill: 'both' });
+  setTimeout(() => ov.remove(), ms); ly._anSai = ms; return ms;
 }

@@ -219,7 +219,14 @@ CHANGES['ts-notes'] = (el) => { const a = activeEntry(); if (a) db.update('tempo
 CHANGES['ts-date'] = (el) => { if (el.value) { S.tsDay = el.value; render(); } };
 ACTIONS['ts-shift'] = (el) => { const d = parseYmd(S.tsDay); d.setDate(d.getDate() + Number(el.dataset.d)); S.tsDay = ymd(d); render(); };
 ACTIONS['ts-day'] = (el) => { S.tsDay = el.dataset.day; if (S.route !== 'timesheet') go('timesheet'); else render(); };
-ACTIONS['ts-start'] = () => openStartModal();
+/* V3.05.102: o botão termina de quicar e só então a janela sobe (antes ela abria por cima da animação) */
+let _tsAbrindo = 0;
+ACTIONS['ts-start'] = (el) => {
+  if (_tsAbrindo) return;
+  const anima = typeof anPode === 'function' && anPode() && el && el.closest && el.closest('.btn');
+  if (!anima) return openStartModal();
+  _tsAbrindo = setTimeout(() => { _tsAbrindo = 0; openStartModal(); }, 300);
+};
 ACTIONS['ts-quick'] = async (el) => {
   const r = recentSelections(REC_MAX).find(x => x.key === el.dataset.k); if (!r) return;
   if (activeEntry() && !await encerrarParaIniciar(selToEntry(r.sel))) return;
@@ -906,16 +913,22 @@ async function openStartModal(preset, startMs = null) {
   const showLast = () => { const el = $('#st-last', l.box); if (el) el.textContent = lastSessionText(sel); };
   bindPicker(l, sel, () => { const w = $('#st-wt', l.box); const d = defaultWorkType(sel); if (d && w) w.value = d; showLast(); });
   showLast();
+  if (typeof anJanelaSobe === 'function') anJanelaSobe(l);   // V3.05.102: sobe de baixo e as partes se montam
   l.box.addEventListener('click', (e) => {
     if (!e.target.closest('[data-x="go"]')) return;
     const f = formData(l.box);
     const ini = parseStartField(f.started_at);
     if (ini === false) return toast('Use a hora no formato 00:00.');
     if (ini && ini > Date.now()) return toast('O início não pode ser no futuro.');
-    const ent = startEntry({ ...selToEntry(sel), work_type_id: f.work_type_id || null, notes: f.notes || '', revision_id: null }, ini);
+    /* V3.05.102: a janela desce primeiro e só depois o cronômetro começa, para a animação do Iniciar aparecer na frente (a hora conta do clique) */
+    const clique = Date.now(); l.close(); const sai = l._anSai || 0;
+    const comeca = () => {
+    const ent = startEntry({ ...selToEntry(sel), work_type_id: f.work_type_id || null, notes: f.notes || '', revision_id: null }, ini || (sai ? clique : null));
     if (ent && ini && Math.abs(new Date(entryStart(ent)).getTime() - ini) > 60e3) toast(`Começa às ${fmtTime(entryStart(ent))}: antes disso o tempo já está em outra sessão.`);
     if (f.hourly) db.insert('tempo_reminders', { name: 'De hora em hora (sessão atual)', kind: 'stop', active: true, days: 'date', date: ymd(new Date()), customDays: [], freq: 'interval', time: '00:00', intervalHours: 1, nightWeekendOnly: false, done: false, lastFired: new Date().toISOString(), entry_id: ent?.id }, true);
-    l.close(); toast(ini ? `Registro iniciado desde ${fmtTime(entryStart(ent))}` : 'Registro iniciado'); if (S.route !== 'timesheet') render();
+    toast(ini ? `Registro iniciado desde ${fmtTime(entryStart(ent))}` : 'Registro iniciado'); if (S.route !== 'timesheet') render();
+    };
+    if (sai) setTimeout(comeca, sai - 60); else comeca();
   });
 }
 
