@@ -231,37 +231,48 @@ ACTIONS['tdn-trazer'] = () => {
   ok.addEventListener('click', () => { const ids = cks().filter(c => c.checked).map(c => c.dataset.tz); ids.forEach(id => todoMoverDia(id, todoToday())); ly.close(); db.emit(); todoAlarmSync(); toast(`${ids.length} ${ids.length === 1 ? 'to-do' : 'to-dos'} para hoje`); });
 };
 
-/* ---- Animação de concluir e reabrir ("Varrida", escolhida em 29/12; refeita em V3.05.102) ----
-   Concluir: a bolinha abre em "Feito" e, dessa pílula, a barra verde cresce até cobrir a linha inteira; só depois a linha anda.
-   Reabrir é o caminho de volta, um pouco mais rápido: a barra encolhe até a pílula "Feito", que fecha na bolinha branca.
-   Quando a linha continua na mesma lista, a tela vai logo para o estado final e a animação só mostra o caminho. */
 const tdnDesenha = () => { if (typeof _rolouEm !== 'undefined') _rolouEm = 0; render({ soSeMudou: true }); };   // no celular o redesenho espera a rolagem parar; aqui precisa ser já
-const TDN_CURVA = 'cubic-bezier(.45, 0, .15, 1)', TDN_BARRA = 440, TDN_RECOLHE = 300, TDN_FECHA = 290, TDN_PAUSA = 70;
-/* quanto a linha espera antes de viajar: a barra termina inteira antes */
-const tdnEspera = (feito) => (feito ? (typeof AN_FEITO !== 'undefined' ? AN_FEITO : 0) + TDN_BARRA : TDN_RECOLHE + TDN_FECHA) + TDN_PAUSA;
-/* o recorte da barra: do tamanho da pílula "Feito" em volta da bolinha até a linha toda */
-function tdnPilulaRecorte(r, ck) {
-  const w = r.offsetWidth, H = r.offsetHeight, h = Math.max(22, Math.round(ck.offsetHeight) + 2), W = typeof AN_FEITO_W !== 'undefined' ? AN_FEITO_W : 70;
-  const x = ck.offsetLeft + ck.offsetWidth / 2 - h / 2, y = ck.offsetTop + ck.offsetHeight / 2 - h / 2;
-  return { pil: `inset(${y}px ${Math.max(0, w - x - W)}px ${Math.max(0, H - y - h)}px ${x}px round ${h / 2}px)`, todo: 'inset(0px 0px 0px 0px round 0px)' };
+const TDN_CURVA = 'cubic-bezier(.45, 0, .15, 1)';
+/* ---- V3.05.105 "Feito que viaja" (ideia do Tulio, 29/12, a partir do B3 da página de teste) ----
+   Concluir: o verde sai do check e toma a linha, cobrindo o texto, e aparece "Feito". A linha inteira viaja até os concluídos;
+   ao chegar, uma máscara corre pela barra, "Feito" some e o texto volta, riscado.
+   Reabrir: o contrário com "Reaberto". A máscara cobre a linha, ela volta para o bloco do dia e lá o verde recolhe para dentro do check.
+   A capa é um elemento de verdade por cima da linha (o WebKit do app do Mac nem sempre anima pseudoelementos). */
+const TDN_CAPA_IN = 560, TDN_CAPA_REABRE = 400, TDN_SAI = 460, TDN_RECOLHE_DIA = 520;
+const tdnEspera = (feito) => feito ? TDN_CAPA_IN + 160 : TDN_CAPA_REABRE + 120;
+const TDN_TIQUE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function tdnCapa(r, txt, aberto) { r.querySelectorAll(':scope > .tdn-capa').forEach(x => x.remove()); const c = document.createElement('span'); c.className = 'tdn-capa' + (aberto ? ' aberto' : ''); c.setAttribute('aria-hidden', 'true'); c.innerHTML = `<span class="tdn-capa-ck">${TDN_TIQUE}</span><span class="tdn-capa-t">${txt}</span>`; r.append(c);
+  /* a bolinha da capa fica exatamente em cima do check, e a palavra onde começa o texto */
+  const ck = r.querySelector('input[type=checkbox], .tdn-ok'), nm = r.querySelector('.tdn-tx, .tdn-nm');
+  if (ck) { c.firstChild.style.left = ck.offsetLeft + ck.offsetWidth / 2 - 10 + 'px'; c.firstChild.style.top = ck.offsetTop + ck.offsetHeight / 2 - 10 + 'px'; }
+  c.lastChild.style.left = (nm ? nm.offsetLeft : ck ? ck.offsetLeft + ck.offsetWidth + 10 : 44) + 'px';
+  return c; }
+/* recortes da capa medidos na própria linha: a bolinha do check, um pouco depois dela, a linha toda e nada (a máscara saiu pela direita) */
+function tdnCortes(r) {
+  const ck = r.querySelector('input[type=checkbox], .tdn-ok') || r.firstElementChild, w = r.offsetWidth, h = r.offsetHeight, k = 11;
+  const x = ck ? ck.offsetLeft + ck.offsetWidth / 2 : 24, y = ck ? ck.offsetTop + ck.offsetHeight / 2 : h / 2;
+  return { bola: `inset(${y - k}px ${w - x - k}px ${h - y - k}px ${x - k}px round ${k}px)`, meio: `inset(0px ${Math.max(0, w - x - 60)}px 0px 0px round ${k}px)`, cheia: 'inset(0px 0px 0px 0px round 0px)', fora: 'inset(0px 0px 0px 100% round 0px)' };
 }
-/* a barra verde é um elemento de verdade (não o ::before), porque o WebKit do app do Mac nem sempre anima pseudoelementos */
-function tdnBarra(r) { r.querySelectorAll(':scope > .tdn-verde').forEach(x => x.remove()); const v = document.createElement('i'); v.className = 'tdn-verde'; v.setAttribute('aria-hidden', 'true'); r.prepend(v); return v; }
-function tdnPinta(r, feito, fill) {
-  const ck = r.querySelector('input[type=checkbox]'), nm = r.querySelector('.tdn-nm'), rc = ck && tdnPilulaRecorte(r, ck), barra = tdnBarra(r);
-  const adia = feito && typeof anFeito === 'function' ? anFeito(ck, true) : 0;   // a bolinha abre em "Feito" e a barra cresce dela
+function tdnPinta(r, feito) {
+  const c = tdnCapa(r, feito ? 'Feito' : 'Reaberto', !feito), k = tdnCortes(r), t = c.lastChild, ck = r.querySelector('input[type=checkbox]');
+  if (ck) ck.animate([{ transform: 'scale(1)' }, { transform: 'scale(.82)', offset: .35 }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
   if (feito) {
-    const op = { duration: TDN_BARRA, delay: adia, easing: 'cubic-bezier(.5, 0, .2, 1)', fill };
-    if (ck && !adia) ck.animate([{ transform: 'scale(1)' }, { transform: 'scale(.72)', offset: .3 }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
-    if (nm) nm.animate([{ backgroundSize: '0 1px' }, { backgroundSize: '100% 1px' }], { ...op, delay: adia + 80, duration: TDN_BARRA - 80 });
-    return barra.animate([{ clipPath: rc ? rc.pil : 'inset(0px 100% 0px 0px)' }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], op);
+    c.animate([{ clipPath: k.bola }, { clipPath: k.meio, offset: .28, easing: 'cubic-bezier(.22, 1, .36, 1)' }, { clipPath: k.cheia }], { duration: TDN_CAPA_IN, easing: 'cubic-bezier(.3, .7, .3, 1)', fill: 'both' });
+    t.animate([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 200, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' });
+    const p = c.querySelector('path'); if (p) p.animate([{ strokeDashoffset: '24px' }, { strokeDashoffset: '0px' }], { duration: 300, delay: 60, easing: 'cubic-bezier(.33, 1, .68, 1)', fill: 'both' });
+  } else {
+    c.animate([{ clipPath: k.fora }, { clipPath: k.cheia }], { duration: TDN_CAPA_REABRE, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'both' });
+    t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 120, fill: 'both' });
   }
-  /* reabrir: o verde do ::before sai e a barra de verdade recolhe até a pílula "Feito", que fecha na bolinha branca; o check fica preto enquanto isso */
-  const op = { duration: TDN_RECOLHE, easing: 'cubic-bezier(.6, 0, .4, 1)', fill };
-  r.classList.add('recolhe', 'tira'); setTimeout(() => { r.classList.remove('recolhe'); if (ck && r._indo) ck.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.12)', offset: .55 }, { transform: 'scale(1)' }], { duration: 150, easing: 'ease-out' }); }, TDN_RECOLHE + 200);
-  if (nm) nm.animate([{ backgroundSize: '100% 1px' }, { backgroundSize: '0 1px' }], { ...op, duration: TDN_RECOLHE - 40 });
-  if (typeof anDesfeito === 'function' && ck) anDesfeito(ck, true, TDN_RECOLHE - 30);
-  return barra.animate([{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }, { clipPath: rc ? rc.pil : 'inset(0px 100% 0px 0px)', offset: .999 }, { opacity: 0, clipPath: rc ? rc.pil : 'inset(0px 100% 0px 0px)' }], op);
+  return c;
+}
+/* depois de pousar: a capa sai de cima da linha, que já está no lugar certo (a cópia que voou fica parada por cima até acabar) */
+function tdnPousa(v, feito) {
+  const l = v.querySelector('.tdn-r'), c = l && l.querySelector('.tdn-capa'); if (!c) return v.remove();
+  const k = tdnCortes(l); let a;
+  if (feito) a = c.animate([{ clipPath: k.cheia }, { clipPath: k.fora }], { duration: TDN_SAI, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'both' });
+  else { c.lastChild.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'cubic-bezier(.6, 0, .9, .35)', fill: 'both' }); a = c.animate([{ clipPath: k.cheia }, { clipPath: k.meio, offset: .7, easing: 'cubic-bezier(.55, 0, .45, 1)' }, { clipPath: k.bola, opacity: 1, offset: .92 }, { clipPath: k.bola, opacity: 0 }], { duration: TDN_RECOLHE_DIA, easing: 'cubic-bezier(.55, 0, .45, 1)', fill: 'both' }); }
+  a.onfinish = a.oncancel = () => v.remove(); setTimeout(() => v.remove(), (feito ? TDN_SAI : TDN_RECOLHE_DIA) + 300);
 }
 /* ---- Concluir e reabrir (V3.05.101) ----
    1. A linha é pintada onde está. O bloco inteiro fica travado (_trava, js/morph.js): nenhum redesenho, nem o da sincronização, corta a animação no meio.
@@ -288,16 +299,17 @@ function tdnTroca(el, n) {
   db.update('tempo_notices', id, { status: feito ? 'done' : 'open', decided_at: feito ? nowISO() : null }, true);
   requestAnimationFrame(() => {   // depois do clique: o navegador ainda ia devolver a caixinha ao estado antigo
     if (tdnMov !== m || !r.isConnected) return;
-    ck.checked = feito; r.classList.add(feito ? 'vai' : 'volta'); tdnPinta(r, feito, 'both');
+    ck.checked = feito; r.classList.add(feito ? 'vai' : 'volta'); tdnPinta(r, feito);
     const prog = raiz.querySelector('.tdn-prog'); if (prog) morphInto(prog, tdnProgHTML(tdnBlocos()));
   });
   m.t = setTimeout(() => { try { tdnViaja(m); } catch (e) { console.warn('[Tempo] to-do', e); m.fim(); } }, espera);
   return true;
 }
-function tdnLimpa(m) { m.ids.forEach(({ r }) => { r._indo = false; r.getAnimations({ subtree: true }).forEach(a => a.cancel()); r.classList.remove('vai', 'volta', 'recolhe', 'tira'); r.querySelectorAll(':scope > .an-feito, :scope > .tdn-verde').forEach(x => x.remove()); }); }
+function tdnLimpa(m) { m.ids.forEach(({ r }) => { r._indo = false; r.getAnimations({ subtree: true }).forEach(a => a.cancel()); r.classList.remove('vai', 'volta', 'recolhe', 'tira'); r.querySelectorAll(':scope > .an-feito, :scope > .tdn-verde, :scope > .tdn-capa').forEach(x => x.remove()); }); }
 function tdnAcaba(m) {
   if (tdnMov !== m) return; tdnMov = null; clearTimeout(m.t); tdnLimpa(m);
   m.extras.forEach(x => x.remove()); m.anims.forEach(a => a.cancel()); m.esconde.forEach(x => { x.style.visibility = ''; });
+  (m.voos || []).forEach(({ v, feito, pousa, t }) => { if (!pousa || performance.now() - t < 420) v.remove(); else tdnPousa(v, feito); });   // chegou: a capa sai de cima; interrompido no meio: some já
   m.raiz._trava = false; const c = m.raiz.closest('.content'); if (c) c._tempoHtml = null;
   if (m.raiz.isConnected) morphInto(m.raiz, tdnRaizHTML(m.raiz));
   db.emit();
@@ -370,14 +382,15 @@ function tdnViaja(m) {
     const v = document.createElement('div'), dx = i.para.left - i.de.left, dy = i.para.top - i.de.top, longe = Math.abs(dx) > 40, cxA = i.alvo.closest('[data-cx]'), pe = cxA && !cxA.matches('.tdn-dd') && cxA.getBoundingClientRect().bottom - i.para.top - i.para.height < 12;
     v.className = 'tdn tdn-voo'; v.setAttribute('aria-hidden', 'true'); v.style.cssText = `left:${i.de.left}px;top:${i.de.top}px;width:${i.de.width}px`;
     v.innerHTML = `<div class="tdn-box${cxA && cxA.classList.contains('tdn-dd') ? ' tdn-dd' : ''}">${tdnItemHTML(i.n)}</div>`; if (cxA) v.firstChild.dataset.cx = cxA.dataset.cx;
-    const l = v.querySelector('.tdn-r'); l.removeAttribute('data-tid'); l.querySelectorAll('.tdn-ac').forEach(x => x.remove()); document.body.append(v); m.extras.push(v);
+    const l = v.querySelector('.tdn-r'); l.removeAttribute('data-tid'); l.querySelectorAll('.tdn-ac').forEach(x => x.remove()); document.body.append(v); (m.voos = m.voos || []).push({ v, feito: i.feito, pousa: !!i.el, t: performance.now() });
     v.firstChild.removeAttribute('data-act'); l.style.minHeight = i.de.height + 'px'; const cs = getComputedStyle(l), z = v.offsetWidth ? v.getBoundingClientRect().width / v.offsetWidth : 1;
-    if (!i.feito) anda(l, [{ backgroundColor: i.cor[0], color: i.cor[1] }, { backgroundColor: cs.backgroundColor, color: cs.color }]);
+    tdnCapa(l, i.feito ? 'Feito' : 'Reaberto', !i.feito).style.clipPath = 'inset(0px 0px 0px 0px round 0px)';   // a linha voa coberta pela capa, como estava ao sair
     const y = longe ? { delay: D * .4, duration: D * .6 } : {}, x = longe ? { duration: D * .6 } : {};
-    anda(v, [{ translate: '0px', width: i.de.width / z + 'px' }, { translate: dx / z + 'px', width: i.para.width / z + 'px' }], x);
-    anda(v.firstChild, [{ translate: '0px 0px' }, { translate: `0px ${dy / z}px` }], y);
-    anda(v.firstChild, [{ borderRadius: '0px', boxShadow: '0 0 0 rgba(0,0,0,0)' }, { borderRadius: '10px', boxShadow: '0 8px 22px rgba(0,0,0,.22)', offset: .25 }, { borderRadius: '10px', boxShadow: '0 8px 22px rgba(0,0,0,.22)', offset: .7 }, { borderRadius: pe ? '0px 0px 20px 20px' : '0px', boxShadow: '0 0 0 rgba(0,0,0,0)' }]);
-    if (!i.el) anda(v, [{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }]);   // some dentro da faixa verde ou do bloco fechado
+    const voa = (e, q, o) => e.animate(q, { ...op, ...o });
+    voa(v, [{ translate: '0px', width: i.de.width / z + 'px' }, { translate: dx / z + 'px', width: i.para.width / z + 'px' }], x);
+    voa(v.firstChild, [{ translate: '0px 0px' }, { translate: `0px ${dy / z}px` }], y);
+    voa(v.firstChild, [{ borderRadius: '0px', boxShadow: '0 0 0 rgba(0,0,0,0)' }, { borderRadius: '10px', boxShadow: '0 8px 22px rgba(0,0,0,.22)', offset: .25 }, { borderRadius: '10px', boxShadow: '0 8px 22px rgba(0,0,0,.22)', offset: .7 }, { borderRadius: pe ? '0px 0px 20px 20px' : '0px', boxShadow: '0 0 0 rgba(0,0,0,0)' }]);
+    if (!i.el) voa(v, [{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }]);   // some dentro da faixa verde ou do bloco fechado
   });
   m.t = setTimeout(m.fim, D);
 }
