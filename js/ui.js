@@ -125,6 +125,7 @@ const perIcon = (k) => { const T = (t, x, y, z) => `<text x="${x}" y="${y + z * 
     ese: '<path d="M12 20v-6M12 14C12 9 5 11 5 4M12 14c0-5 7-3 7-10M2.500 6.500L5 4l2.500 2.500M16.500 6.500L19 4l2.500 2.500"/>',
     horarios: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
     // tipos de gráfico do relatório (graficos-tempo.js)
+    'rb-atual': '<rect x="3" y="8" width="18" height="8" rx="4"/><path d="M9 8v8M14 8v8"/>', 'rb-luz': '<rect x="3" y="8.500" width="8" height="7" rx="3.500" fill="currentColor"/><path d="M11 12h4"/><rect x="15" y="8.500" width="6" height="7" rx="3" fill="currentColor"/>',
     'g-rosca': '<path d="M21 12a1 1 0 0 0 1-1 10 10 0 0 0-9-9 1 1 0 0 0-1 1v8a1 1 0 0 0 1 1z"/><path d="M21.200 15.900A10 10 0 1 1 8 2.800"/>',
     'g-linhas': '<path d="M3 6h9M8 12h11M5 18h7M16.500 18H21"/>', 'g-colunas': '<path d="M5 20v-7M12 20V4M19 20V9"/>',
     'g-calendario': [4, 10, 16].flatMap(y => [4, 10, 16].map(x => `<rect x="${x}" y="${y}" width="4" height="4" rx="1.2" fill="currentColor" stroke="none"/>`)).join(''),
@@ -136,7 +137,7 @@ const perIcon = (k) => { const T = (t, x, y, z) => `<text x="${x}" y="${y + z * 
   }[k] || (/^m\d+$/.test(k) ? varios(k.slice(1)) : '');   // m3, m6… = folha com outra atrás e o número de meses
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`; };
 /* Nomes das telas da V3.05.66: a mesma chave de ícone aparece com nomes diferentes ("Ano" e "1 ano"), então a largura vai pelo nome. */
-const PER_NW = { 'Mês passado': 82, '3 meses': 52, '6 meses': 53, 'Últimos 3 meses': 103, 'Últimos 6 meses': 104, '1 ano': 33, '90 dias': 48, 'Meses escolhidos': 112, 'Tudo': 33, 'Sempre': 50, 
+const PER_NW = { 'Atual': 36, 'Trilhas': 44, 'Luz': 24, 'Colunas': 53, 'Mês passado': 82, '3 meses': 52, '6 meses': 53, 'Últimos 3 meses': 103, 'Últimos 6 meses': 104, '1 ano': 33, '90 dias': 48, 'Meses escolhidos': 112, 'Tudo': 33, 'Sempre': 50, 
   'Categoria': 64, 'Meio': 33, 'PF / PJ': 42, 'Onde foi': 55, 'Normal': 48, 'Saldo': 38, 'Saldo detalhado': 103, 'Tabela': 43, 'Quadro': 49, 'Lista': 32, 'Calendário': 70, 
   'Agência': 53, 'Cliente': 47, 'Projeto': 48, 'Tarefa': 40, 'Tipo de trabalho': 102, 'E se…': 36, 'Seus horários': 86, 'Retrospectiva': 89, 'Espera do cliente': 113, 'Todos': 40, 'Mac': 28, 'Celular': 46, 'Navegador': 70 };
 const perW = (i) => { const n = (i.nome.match(/^Últimos (\d+) meses$/) || [])[1]; return n ? PER_NW['Últimos 6 meses'] + 8 * (n.length - 1) : PER_NW[i.nome] || PER_W[i.k]; };   // "Últimos X meses" tem X livre

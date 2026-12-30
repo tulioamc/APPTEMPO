@@ -123,10 +123,17 @@ function openResumo(title, ids) {
 /* Cliques do timesheet (Resumo ou embutido): modos, programas, arquivos, trechos e nomes de projeto/tarefa.
    Nome de projeto ou tarefa sempre abre a mesma janela do projeto. */
 function bindResumoClicks(box, getIds, { refresh, reabrir, close, selfProject = null }) {
+  rbVigia(box);
   const menuPrograma = (gid, label, seg) => openProgChoice(getIds(), gid, label, { seg, redraw: refresh, done: reabrir });
   box.addEventListener('click', (ev) => {
     const modo = ev.target.closest('[data-rmode]');
-    if (modo) { db.setSetting('resMode', modo.dataset.rmode); ACT_SEL = null; refresh(); return; }
+    if (modo) { rbTroca(box, () => { db.setSetting('resMode', modo.dataset.rmode); ACT_SEL = null; }, refresh); return; }
+    // V3.05.113: desenho da barra (Atual, Trilhas, Luz, Colunas) e o que ela mostra (Programas ou Arquivos)
+    const des = ev.target.closest('[data-rbarra], [data-rbde]');
+    if (des) {
+      const [k, v, cur] = des.dataset.rbarra ? ['resBarra', des.dataset.rbarra, rbTipo()] : ['resBarraDe', des.dataset.rbde, rbDe()];
+      if (v !== cur) rbTroca(box, () => { db.setSetting(k, v); ACT_SEL = null; }, refresh); return;
+    }
     const grp = ev.target.closest('[data-rgrupo]');
     if (grp) { db.setSetting('resGrupo', grp.dataset.rgrupo); refresh(); return; }
     const tg = ev.target.closest('[data-x^="act-"][data-x$="-toggle"]'); if (tg && actToggleClick(tg.dataset.x)) return refresh();
@@ -279,14 +286,27 @@ function resumoBodyHTML(es, opts = {}) {
   };
   const fileChips = fileAn.groups.filter(g => !g.hidden).map(g => `<button type="button" class="act-chip" data-x="res-file" data-g="${esc(g.id)}" style="--tb:${g.color}"${g.id === 'outros' ? fileMembers(g) : ` data-tip="${esc(actTip(g) + '\nClique para separar, agrupar, mudar a cor ou mover')}"`}><i></i>${esc(g.label)} <span class="faint">${fmtDur(g.ms)}</span></button>`).join('');
   const legendHTML = `<div class="lbl" style="margin-top:14px">Programas</div><div class="act-chips">${legendChips || '<span class="muted small">Sem registros de programa.</span>'}</div><div class="lbl" style="margin-top:8px">Arquivo / site</div>${mode === 'cron' ? fileCron() : ''}<div class="act-chips">${fileChips || '<span class="muted small">Sem arquivos ou sites registrados.</span>'}</div><div class="lbl" style="margin-top:8px">Pausas</div><div class="act-chips">${pauseChips || `<span class="muted small">${actHidePausas() ? 'Pausas escondidas.' : 'Sem pausas.'}</span>`}</div>`;
+  /* V3.05.113: os outros desenhos da barra (js/barra-resumo.js) */
+  const tipoB = rbTipo(), deB = rbDe();
+  if (tipoB !== 'atual') {
+    const agl = mode !== 'cron', unMs = actUnspecMs(es);
+    bar = rbBarraHTML({ tipo: tipoB, de: deB, key, sess, totalSpan, an: deB === 'prog' ? an : fileAn, agl, unMs, nSess: es.length,
+      tot: Math.max(1, actHidePausas() ? totalBruto - totalPausa - unMs : totalBruto),
+      pausas: pauseBucketsOf(Object.entries(pauseByWhy).map(([k, ms]) => ({ key: k, label: pauseLabel(k), ms }))).map(b => b.kind === 'whatsapp' ? { ...b, detail: waDistracaoTop(es) } : b),
+      chips: (deB === 'prog' ? legendChips : fileChips) || '<span class="muted small">Sem registros.</span>', chipsPausa: pauseChips });
+    note = agl ? 'Tudo junto: cada programa ou arquivo soma o tempo de todas as sessões.' : tipoB === 'colunas' ? 'As sessões ficam em sequência e cada coluna é um pedaço do tempo. Arraste para marcar um trecho e transferir, alterar o tipo ou excluir.' : 'As sessões ficam em sequência, na ordem em que aconteceram. Arraste para marcar um trecho e transferir, alterar o tipo ou excluir.';
+  }
   const sessions = resumoSessionsHTML(es, mode);
+  const fora = foraMs > 60000 ? `<br>Fora desta conta: ${fmtDur(foraMs)} de arquivos de outro projeto (${esc([...foraNomes].slice(0, 4).join(', '))}).` : '';
+  const cena = (h) => `<div class="rb-cena" data-tipo="${tipoB}" data-de="${deB}" data-ent="${esc(key)}">${h}</div>`, nota = `<div class="muted" style="font-size:.78em;line-height:1.5;margin-top:8px">${note}${fora}</div>`;
+  const miolo = tipoB === 'atual' ? cena(bar + nota + legendHTML) : cena(bar) + nota;
   const top = opts.embed ? `<div class="row between" style="gap:8px"><span class="lbl">Timesheet</span>${toggles}</div>` : '';
   return `${top}
     <div class="small muted"><span data-tip="${esc(`Bruto ${fmtDur(totalBruto)}\nDo início ao fim de cada sessão, sem contar duas vezes o mesmo horário. Inclui as pausas.`)}">Bruto ${fmtDur(totalBruto)}</span> · <span data-tip="${esc(`Trabalho ${fmtDur(totalTrab)}\nSó o tempo trabalhado (bruto menos pausas).\nCom registro de programa: ${fmtDur(Math.max(0, totalTrab - actUnspecMs(es)))}\nNão especificado: ${fmtDur(actUnspecMs(es))}`)}">trabalho ${fmtDur(totalTrab)}</span> · <span data-tip="${esc(`Pausas ${fmtDur(totalPausa)}\n${Object.entries(pauseByWhy).map(([k, ms]) => pauseLabel(k) + ': ' + fmtDur(ms)).join('\n')}`)}">pausas ${fmtDur(totalPausa)}</span> · ${es.length} sessão(ões)</div>
     ${prodMiniHTML(es)}
     ${actForaToggleHTML(es)}
     ${actSelBarHTML(key)}
-    <div class="act-sec">${bar}<div class="muted" style="font-size:.78em;line-height:1.5;margin-top:6px">${note}${foraMs > 60000 ? `<br>Fora desta conta: ${fmtDur(foraMs)} de arquivos de outro projeto (${esc([...foraNomes].slice(0, 4).join(', '))}).` : ''}</div>${legendHTML}</div>
+    <div>${rbSeletorHTML()}<div class="act-sec">${miolo}</div></div>
     ${taskBar}
     <details class="res-sess"><summary class="lbl" style="cursor:pointer">Sessões <span class="faint">(${es.length} · ${fmtDur(es.reduce((t, e) => t + entryMs(e), 0))})</span></summary>${sessions}</details>`;
 }
