@@ -7559,8 +7559,7 @@ html.v3 .cell-name > .open-btn > span { max-width: 0; overflow: hidden; opacity:
 }
 @media (prefers-reduced-motion: reduce) { html.v3 table.grid .cell-name, html.v3 table.grid .cell-name::before, html.v3 .cell-name > .open-btn, html.v3 .cell-name > .open-btn > span { transition: none !important; scale: none !important; } }
 /* V3.05.99 — Animações de interação, parte 2 (js/animacoes-telas.js) */
-html.v3 .an-corre { position: relative; }
-html.v3 .sidebar.an-corre { position: sticky; }
+html.v3 .an-corre:not(.sidebar) { position: relative; }
 html.v3 .an-corre > :is(.on, .primary), html.v3 .sidebar.an-corre .nav-btn.active:not(.an-cp *) { background: transparent !important; color: var(--an-apaga) !important; box-shadow: none !important; }
 html.v3 .an-corre > .an-cp { position: absolute !important; left: 0; top: 0; z-index: 3; display: block !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; overflow: hidden !important; background: var(--an-fundo) !important; box-shadow: none !important; pointer-events: none; }
 html.v3 .pl-alvo { position: absolute; left: 2px; right: 2px; z-index: 7; border-radius: 12px; background: #DEDEDA; mix-blend-mode: multiply; pointer-events: none; transition: top .16s cubic-bezier(.16, .9, .3, 1), height .16s cubic-bezier(.16, .9, .3, 1); }
@@ -7644,3 +7643,7 @@ html.v3 .an-palavra { display: inline-block; }
 html.v3 .pm-bar > span { transition: width .8s cubic-bezier(.65, 0, .35, 1); }
 .an-meta-mais { position: fixed; z-index: 60; pointer-events: none; height: 24px; padding: 0 10px; border-radius: 999px; background: var(--ok); color: var(--ok-on); font: 600 12px/24px var(--font-ui); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { html.v3 .an-sk i { animation: none; } html.v3 .pm-bar > span { transition: none; } }
+
+/* V3.05.107 — Menu lateral: quando a pílula corre, o nome dos grupos também inverte por baixo dela */
+html.v3 .sidebar .an-cp .nav-fold, html.v3 .sidebar .an-cp .nav-fold :is(svg, .count) { color: #121212 !important; transition: none !important; }
+html.v3 .sidebar .an-cp .nav-fold .count { background: none !important; }

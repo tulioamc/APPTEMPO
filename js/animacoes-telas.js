@@ -28,19 +28,27 @@ function anCaixa(cx, b) {
   const c = cx.getBoundingClientRect(), r = b.getBoundingClientRect(), z = c.width / (cx.offsetWidth || 1) || 1;
   return { x: (r.left - c.left) / z + cx.scrollLeft - cx.clientLeft, y: (r.top - c.top) / z + cx.scrollTop - cx.clientTop, w: r.width / z, h: r.height / z };
 }
+/* Menu lateral: os itens dos grupos fechados continuam na página, no tamanho normal, só recortados pelo grupo com altura zero.
+   Aqui sai quanto de cada um está à vista: [corte em cima, corte embaixo], ou null quando não aparece nada. */
+function anVisivel(cx, b, g) {
+  const s = b.closest('.nav-sub > div'); if (!s) return [0, 0];
+  const j = anCaixa(cx, s), t = Math.max(0, j.y - g.y), d = Math.max(0, g.y + g.h - j.y - j.h);
+  return g.h - t - d > 1 ? [t, d] : null;
+}
 function anFoto(cx) {
   const bs = anBotoes(cx), on = bs.filter(anLigado); if (on.length !== 1) return null;
-  const g = anCaixa(cx, on[0]); if (g.w < 4 || g.h < 4) return null;
+  let g = anCaixa(cx, on[0]); if (g.w < 4 || g.h < 4) return null;
+  if (!anVisivel(cx, on[0], g)) { const nome = on[0].closest('.nav-sub').previousElementSibling; if (!nome) return null; g = anCaixa(cx, nome); }   // grupo fechado: a pílula sai do nome do grupo
   return { cx, n: bs.length, i: bs.indexOf(on[0]), rota: on[0].dataset.route, g };
 }
 function anCorre(f, cx) {
   const bs = anBotoes(cx), lado = cx.classList.contains('sidebar'), on = bs.filter(anLigado); if (on.length !== 1 || (!lado && bs.length !== f.n)) return;
   const alvo = on[0], i = bs.indexOf(alvo); if (lado ? alvo.dataset.route === f.rota : i === f.i) return;
-  const fim = anCaixa(cx, alvo); if (fim.w < 4 || fim.h < 4) return;
+  const fim = anCaixa(cx, alvo); if (fim.w < 4 || fim.h < 4 || !anVisivel(cx, alvo, fim)) return;
   if (cx._anPara) cx._anPara();
   const marca = ['on', 'active', 'primary'].find(c => alvo.classList.contains(c)), est = getComputedStyle(alvo), outro = bs.find(b => b !== alvo), cp = document.createElement('div');
   cp.className = (lado ? '' : cx.className + ' ') + 'an-cp'; cp.setAttribute('aria-hidden', 'true'); cp.inert = true; cp.style.setProperty('--an-fundo', est.backgroundColor);
-  const quais = lado ? bs.filter(b => anCaixa(cx, b).h > 4) : bs;
+  const quais = lado ? [...cx.querySelectorAll('.nav-btn, .nav-fold')].filter(b => { const g = anCaixa(cx, b); return g.h > 4 && !b.closest('.an-cp') && anVisivel(cx, b, g); }) : bs;   // com os nomes dos grupos, para a pílula não passar em branco por cima deles
   const cs = quais.map(b => { const c = b.cloneNode(true); if (!anLigado(c)) c.classList.add(marca); [c, ...c.querySelectorAll('*')].forEach(x => ['data-act', 'data-x', 'data-tip', 'id', 'data-v', 'aria-pressed', 'aria-current'].forEach(a => x.removeAttribute(a))); cp.append(c); return c; });
   const apaga = outro ? getComputedStyle(outro).color : '', D = lado ? 440 : 460, t0 = performance.now(), frente = lado ? fim.y > f.g.y : fim.x > f.g.x; let q = 0;
   const para = () => { cancelAnimationFrame(q); cp.remove(); cx.classList.remove('an-corre'); cx.style.removeProperty('--an-apaga'); cx._anPara = null; };
@@ -55,6 +63,7 @@ function anCorre(f, cx) {
     cp.style.width = W + 'px'; cp.style.height = H + 'px';
     cp.style.clipPath = `inset(${p.y}px ${W - p.d}px ${H - p.b}px ${p.x}px round ${Math.min(a.w, a.h) / 2}px)`;
     cs.forEach((c, j) => { const s = g[j]; c.style.cssText = `position:absolute!important;margin:0!important;left:${s.x}px;top:${s.y}px;width:${s.w}px!important;height:${s.h}px!important;background:none!important;transition:none!important`;
+      const v = lado ? anVisivel(cx, quais[j], s) : [0, 0]; if (!v) c.style.visibility = 'hidden'; else if (v[0] || v[1]) c.style.clipPath = `inset(${v[0]}px 0 ${v[1]}px 0)`;
       const n = nm[j] && c.querySelector('.pl-fn'); if (n) n.style.cssText = `width:${nm[j][0]}px!important;opacity:${nm[j][1]}!important;transition:none!important`; });
     q = requestAnimationFrame(passo);
   };
