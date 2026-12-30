@@ -7472,3 +7472,18 @@ html.v3 .rb-nota-pdf { border: 0; font: inherit; font-size: 11.5px; cursor: poin
   .tdn-pe .tdn-f { box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
   body:has(.tdn-cel) .toasts { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* V3.05.97 — Animações de interação (js/animacoes.js): cronômetro com luz que se move devagar, pausado sem cor, algarismos que rolam */
+html.v3 .timer-card { isolation: isolate; transition: background-color .9s ease; }
+html.v3 .timer-card::before { content: ""; position: absolute; inset: -30%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .9s ease; transform: translate(-34%, -34%) scale(.8); background: radial-gradient(closest-side, rgba(255, 246, 255, 1) 0, rgba(255, 246, 255, .86) 18%, rgba(255, 246, 255, .62) 38%, rgba(255, 246, 255, .34) 58%, rgba(255, 246, 255, .12) 80%, rgba(255, 246, 255, 0) 100%); }
+html.v3 .timer-card.running::before { opacity: .9; animation: tcLuz 6s ease-in-out infinite alternate; }
+html.v3 .an-quieto .timer-card.running::before { animation-play-state: paused; }
+@keyframes tcLuz { from { transform: translate(-34%, -34%) scale(.8); } to { transform: translate(-4%, -14%) scale(1.06); } }
+html.v3 .timer-card.pausada { background: color-mix(in oklab, var(--v3-lilas) 32%, #E3E1E5); }
+html.v3 .timer-card .timer-digits, html.v3 .timer-card .timer-digits .sec { transition: color .7s ease; }
+html.v3 .timer-card.pausada .timer-digits { color: color-mix(in srgb, var(--fg) 58%, #E3E1E5); }
+html.v3 .timer-card.pausada .timer-digits .sec { color: color-mix(in srgb, var(--fg) 40%, #E3E1E5); }
+.timer-digits .dg { position: relative; display: inline-block; clip-path: inset(-.02em -.06em); height: 1.12em; margin-block: -.06em; line-height: 1.12em; }
+.timer-digits .dg > b { display: block; font-weight: inherit; }
+.timer-digits .dg > .dg-sai { position: absolute; inset: 0; }
+@media (prefers-reduced-motion: reduce) { html.v3 .timer-card::before { display: none; } }

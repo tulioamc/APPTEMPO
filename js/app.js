@@ -204,7 +204,8 @@ const _tocando = () => typeof window !== 'undefined' && window.matchMedia && win
 function pintaSeMudou(el, html, fresh, so) {
   if (!el) return false;
   if (so && !fresh && el._tempoHtml === html) return false;
-  paint(el, html, fresh); el._tempoHtml = html; return true;
+  const depois = typeof anAntes === 'function' && el.classList && el.classList.contains('content') ? anAntes(el, !!fresh) : null;   // V3.05.97: animações de interação
+  paint(el, html, fresh); el._tempoHtml = html; if (depois) try { depois(); } catch (e) { console.warn('[Tempo] animação', e); } return true;
 }
 function render(opts) {
   const so = !!(opts && opts.soSeMudou);
@@ -259,13 +260,13 @@ ACTIONS['demo-clear'] = async () => {
 /* ---------- relógio: atualiza só os números, sem redesenhar a tela ---------- */
 setInterval(() => {
   const a = activeEntry();
-  $$('[data-tick]').forEach(el => { const e = db.get('tempo_time_entries', el.dataset.tick); if (e) el.innerHTML = el.dataset.fmt === 'big' ? bigClock(entryMs(e)) : fmtClock(entryMs(e)); });
+  $$('[data-tick]').forEach(el => { const e = db.get('tempo_time_entries', el.dataset.tick); if (!e) return; if (el.dataset.fmt === 'big') { const ms = entryMs(e); if (!(typeof anRola === 'function' && anRola(el, fmtClock(ms)))) el.innerHTML = bigClock(ms); } else el.innerHTML = fmtClock(entryMs(e)); });
   $$('[data-tick-day]').forEach(el => { el.textContent = fmtDur(entriesOn(parseYmd(el.dataset.tickDay)).reduce((s, e) => s + entryMs(e), 0)); });
   $$('[data-sess]').forEach(sessTemposTick);
   if (a && a.state === 'running' && S.route === 'timesheet') $$('[data-strip-live]').forEach(el => updateLiveStrip(el, a));
   $$('[data-now-needle]').forEach(updateNowNeedle);
 }, 1000);
-function bigClock(ms) { const c = fmtClock(ms); return `${c.slice(0, 5)}<span class="sec">${c.slice(5)}</span>`; }
+function bigClock(ms) { const c = fmtClock(ms), d = typeof anDigitos === 'function' ? anDigitos : (x) => x; return `${d(c.slice(0, 5))}<span class="sec">${d(c.slice(5))}</span>`; }
 
 /* ---------- inatividade: pausas ----------
    Fontes: (1) app de Mac (mouse/teclado de verdade, e sono do computador) via window.TempoBridge.reportIdle;

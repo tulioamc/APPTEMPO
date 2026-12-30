@@ -81,7 +81,7 @@ VIEWS.timesheet = () => {
   let timer;
   if (a) {
     const sel = entrySel(a);
-    timer = `<div class="timer-card ${a.state === 'running' ? 'running' : ''}">
+    timer = `<div class="timer-card ${a.state === 'running' ? 'running' : 'pausada'}">
       <div class="row between"><span class="timer-state"><span class="dot ${a.state === 'running' ? 'live' : 'paused'}"></span>${a.state === 'running' ? 'Registrando' : 'Pausado'} · desde ${fmtTime(entryStart(a))}</span>${wtTag(a.work_type_id)}</div>
       <div class="timer-digits" data-tick="${a.id}" data-fmt="big">${bigClock(entryMs(a))}</div>
       <div class="timer-path">${timerPathHTML(sel)}</div>${timerTarefaHTML(sel)}${hjProximaLinha(a)}
