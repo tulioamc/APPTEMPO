@@ -14,7 +14,7 @@ const projEdit = {
   est: { type: 'number', get: p => p.estimated_hours, set: (p, v) => db.update('tempo_projects', p.id, { estimated_hours: v }) },
   notes: { type: 'text', get: p => p.notes, set: (p, v) => db.update('tempo_projects', p.id, { notes: v }) }
 };
-const openBtn = (act, id, extra = '') => `<button class="open-btn" data-act="${act}" data-id="${id}" ${extra} data-tip="Abrir">${icon('arrowR')}<span>Abrir</span></button>`;
+const openBtn = (act, id, extra = '') => `<button class="open-btn" data-act="${act}" data-id="${id}" ${extra} aria-label="Abrir">${icon('arrowR')}<span aria-hidden="true">Abrir</span></button>`;
 const PCOLS = {
   agency:   { label: 'Agência', ico: 'spin', w: 150, sort: p => agencyOf(p)?.name || '~', cell: p => agencyTag(agencyOf(p)) },
   client:   { label: 'Cliente', ico: 'users', w: 210, sort: p => clientOf(p)?.name || '', cell: p => clientTag(clientOf(p)), edit: projEdit.client },
