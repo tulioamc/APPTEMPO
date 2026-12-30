@@ -157,7 +157,7 @@ function anGraficos(raiz, antes, novaTela) {
     const colunas = new Map();
     raiz.querySelectorAll(sel).forEach(b => {
       if (n > 160) return; const r = b.getBoundingClientRect(); if (!anNaTela(r)) return;
-      /* pedaços empilhados crescem juntos a partir do pé da coluna, sem abrir vão entre eles */
+      /* pedaços empilhados: quando mudam de tamanho, crescem juntos a partir do pé da coluna, sem abrir vão entre eles */
       const pilha = b.nodeName === 'U' && eixo === 'scaleY', pe = pilha ? b.parentNode.getBoundingClientRect().bottom : 0;
       const era = antes.tam.get(b), base = { transformOrigin: pilha ? `50% ${pe - r.top}px` : origem };
       if (era) {
@@ -166,7 +166,11 @@ function anGraficos(raiz, antes, novaTela) {
       }
       n++; const caixa = b.closest('.gt-plot, .gt-cols, .bars, .panel, .card') || raiz, dono = b.parentNode, fila = colunas.get(caixa) || new Map(); colunas.set(caixa, fila);
       if (!fila.has(dono)) fila.set(dono, fila.size);
-      anima(b, [{ ...base, transform: `${eixo}(0)` }, { ...base, transform: 'none' }], 520, { delay: Math.min(420, fila.get(dono) * 45), easing: AN_SOBE });
+      const col = Math.min(420, fila.get(dono) * 45);
+      /* V3.05.109: pedaço da pilha cai no lugar, de baixo para cima (Colunas B); coluna simples sobe, passa um pouco e assenta (Colunas A, Onda) */
+      if (pilha) { const irm = [...dono.children].filter(x => x.nodeName === 'U'), k = irm.length - 1 - irm.indexOf(b); return void anima(b, [{ transform: 'translateY(-18px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 380, { delay: col + Math.max(0, k) * 70, easing: AN_SOBE }); }
+      if (eixo === 'scaleY') return void anima(b, [{ ...base, transform: 'scaleY(0)' }, { ...base, transform: 'scaleY(1.07)', offset: .68 }, { ...base, transform: 'none' }], 620, { delay: col, easing: 'cubic-bezier(.3, .6, .3, 1)' });
+      anima(b, [{ ...base, transform: `${eixo}(0)` }, { ...base, transform: 'none' }], 520, { delay: col, easing: AN_SOBE });
     });
   });
   raiz.querySelectorAll('.rep-ring circle[data-ri]').forEach((c, i) => {

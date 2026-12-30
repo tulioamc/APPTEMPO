@@ -186,3 +186,51 @@ if (typeof anAntes === 'function') {
     };
   };
 }
+
+/* ---------- V3.05.109: gráficos escolhidos na página "Janelas e gráficos" ----------
+   Rosca vira colunas: ao trocar o tipo do gráfico no Time Sheet, o gráfico antigo recolhe para o centro e o novo se desenha
+   (no app as colunas são por dia ou hora, não por cliente, então cada fatia não tem uma coluna só dela para virar).
+   Linha que se desenha (Análises): a linha corre da esquerda para a direita, os pontos estouram e a área sobe por baixo.
+   Destaque na rosca: com o mouse numa fatia ou na legenda, o centro mostra o nome e o tempo dela. */
+if (typeof ACTIONS !== 'undefined' && ACTIONS['ts-grafico']) {
+  const troca = ACTIONS['ts-grafico'];
+  ACTIONS['ts-grafico'] = (el, e) => {
+    const raiz = document.querySelector('.content'), velho = raiz && raiz.querySelector('.rep-ring, .gt-cols, .gt-plot, .gt-dias, .gt-cal');
+    const r = velho && velho.getBoundingClientRect(), copia = velho && anPode() && anNaTela(r) ? velho.cloneNode(true) : null;
+    const res = troca(el, e);
+    if (!copia || !raiz) return res;
+    [copia, ...copia.querySelectorAll('[id]')].forEach(x => x.removeAttribute('id')); copia.setAttribute('aria-hidden', 'true'); copia.inert = true;
+    copia.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:30;pointer-events:none`;
+    document.body.append(copia);
+    const a = anima(copia, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.7)' }], 280, { easing: AN_ACELERA, fill: 'both' });
+    a.onfinish = a.oncancel = () => copia.remove(); setTimeout(() => copia.remove(), 800);
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (typeof anGraficos === 'function') try { anGraficos(raiz, { tam: new Map(), arcos: new Map(), totais: [] }, false); } catch (x) { /* gráfico sem animação */ } }));
+    return res;
+  };
+}
+function an4Linhas2(raiz) {
+  raiz.querySelectorAll('.an-chart svg').forEach(svg => {
+    if (svg._an4l) return; const linhas = svg.querySelectorAll('path[fill="none"]'); if (!linhas.length) return;
+    if (!anNaTela(svg.getBoundingClientRect())) return; svg._an4l = 1;
+    linhas.forEach((p, k) => { let L = 0; try { L = p.getTotalLength(); } catch (e) { return; } if (!L) return;
+      anima(p, [{ strokeDasharray: `${L}px ${L}px`, strokeDashoffset: `${L}px` }, { strokeDasharray: `${L}px ${L}px`, strokeDashoffset: '0px' }], 900, { delay: k * 120, easing: AN_DOIS, fill: 'both' }).onfinish = function () { this.cancel(); }; });
+    svg.querySelectorAll('path[opacity]').forEach(p => anima(p, [{ transformBox: 'fill-box', transformOrigin: '50% 100%', transform: 'scaleY(0)' }, { transformBox: 'fill-box', transformOrigin: '50% 100%', transform: 'none' }], 700, { delay: 300, easing: AN_SOBE }));
+    const pts = [...svg.querySelectorAll('circle')], n = pts.length || 1;
+    pts.forEach((c, i) => anima(c, [{ transformBox: 'fill-box', transformOrigin: '50% 50%', transform: 'scale(0)' }, { transformBox: 'fill-box', transformOrigin: '50% 50%', transform: 'scale(1.35)', offset: .6 }, { transformBox: 'fill-box', transformOrigin: '50% 50%', transform: 'none' }], 360, { delay: 120 + i / n * 800, easing: 'ease-out' }));
+    svg.querySelectorAll('text').forEach(t => { if (!t.getAttribute('font-weight')) return; anima(t, [{ opacity: 0 }, { opacity: 1 }], 300, { delay: 900 }); });
+  });
+}
+if (typeof anAntes === 'function') {
+  const antes = anAntes;
+  anAntes = function (raiz, novaTela) { const g = antes(raiz, novaTela); if (!raiz || !anPode()) return g; return () => { if (g) g(); try { an4Linhas2(raiz); } catch (e) { /* sem animação */ } }; };
+}
+/* Destaque na rosca: o centro mostra a fatia com o mouse */
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('mouseover', (ev) => {
+  const aba = ev.target.closest && ev.target.closest('.rep-aba'), it = aba && ev.target.closest('[data-ri]');
+  document.querySelectorAll('.rep-ring-c[data-an4]').forEach(c => { if (it && c.closest('.rep-aba') === aba && c.dataset.an4 === it.dataset.ri) return; c.innerHTML = c._an4; delete c.dataset.an4; });
+  if (!it) return; const c = aba.querySelector('.rep-ring-c'), li = aba.querySelector(`.rep-li[data-ri="${it.dataset.ri}"]`); if (!c || !li || c.dataset.an4 === it.dataset.ri) return;
+  const ch = li.querySelector('.act-chip') || li.firstElementChild || li, nome = [...ch.childNodes].filter(x => !(x.classList && (x.classList.contains('act-sig') || x.classList.contains('act-more')))).map(x => x.textContent).join('').trim(), tempo = (li.querySelector('b.mono') || {}).textContent || '', pct = (li.querySelector('.faint.mono') || {}).textContent || '';
+  if (!c.dataset.an4) c._an4 = c.innerHTML; c.dataset.an4 = it.dataset.ri;
+  c.innerHTML = `<span class="rep-hl">${esc(nome.length > 22 ? nome.slice(0, 21) + '…' : nome)}</span><b class="mono">${esc(tempo)}</b>${pct ? `<small>${esc(pct)}</small>` : ''}`;
+  if (anPode()) [...c.children].forEach((x, i) => x.animate([{ opacity: 0, translate: '0 4px' }, { opacity: 1, translate: '0 0' }], { duration: 200, delay: i * 30, easing: 'ease-out', fill: 'backwards' }));
+});
