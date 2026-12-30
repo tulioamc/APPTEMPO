@@ -328,24 +328,28 @@ function anGavetaFecha(ly) {
   f.onfinish = sai; setTimeout(sai, 1100); return true;
 }
 
-/* ---------- V3.05.102: janela que sobe e se monta ----------
-   A janela vem de baixo e as partes (título, cada bloco, cada botão do pé) entram uma a uma.
-   Ao fechar (Cancelar, Esc, clique fora ou Iniciar), faz o caminho ao contrário, mais rápido.
+/* ---------- V3.05.102/103: janela que sobe e se monta (escolhida pelo Tulio em 29/12: A1 no computador, A5 no celular) ----------
+   Computador: a janela vem de baixo e as partes (título, cada bloco, cada botão do pé) entram uma a uma.
+   Celular (folha presa embaixo): a folha sobe da borda de baixo e as partes entram uma a uma.
+   Ao fechar (Cancelar, Esc, clique fora ou o botão principal), faz o caminho ao contrário, mais rápido.
+   Vale para toda janela central (openLayer com kind 'modal'); a gaveta e a janela flutuante da IA têm as suas.
    Só transform e opacidade: o navegador faz o trabalho, e o desfoque do fundo não é animado. */
 const anPecasJanela = (box) => [...box.querySelectorAll(':scope > .dh > *, :scope > .db > *, :scope > .df > *')].filter(x => x.offsetHeight).slice(0, 14);
+const anFolha = () => typeof matchMedia === 'function' && matchMedia('(max-width: 560px)').matches;
 function anJanelaSobe(ly) {
-  if (!ly || !ly.box || !anPode()) return;
-  const box = ly.box, d = Math.min(240, innerHeight * .32); ly._anSobe = true; box.style.animation = 'none';
-  anima(box, [{ transform: `translateY(${d}px) scale(.96)`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], 540, { easing: AN_ENTRA });
-  anPecasJanela(box).forEach((x, i) => anima(x, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], 400, { delay: 170 + i * 45, easing: AN_ENTRA }));
+  if (!ly || !ly.box || ly._anSobe || !anPode() || ly.ov.classList.contains('ia-flutua')) return;
+  const box = ly.box, folha = anFolha(), d = Math.min(240, innerHeight * .32); ly._anSobe = true; box.style.animation = 'none';
+  if (folha) anima(box, [{ transform: 'translateY(100%)' }, { transform: 'none' }], 460, { easing: AN_ENTRA });
+  else anima(box, [{ transform: `translateY(${d}px) scale(.96)`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }], 540, { easing: AN_ENTRA });
+  anPecasJanela(box).forEach((x, i) => anima(x, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], 400, { delay: (folha ? 200 : 170) + i * 45, easing: AN_ENTRA }));
 }
 /* closeLayer chama aqui; devolve quanto tempo a janela leva para sair (0 = some já) */
 function anJanelaDesce(ly) {
-  if (!ly._anSobe || !anPode()) return 0;
-  const { ov, box } = ly, p = anPecasJanela(box).reverse(), d = Math.min(200, innerHeight * .26), ms = 420;
+  if (!ly._anSobe || !anPode() || !ly.ov.isConnected) return 0;
+  const { ov, box } = ly, p = anPecasJanela(box).reverse(), folha = anFolha(), d = Math.min(200, innerHeight * .26), ms = 420;
   ov.inert = true; ov.classList.add('an-fecha'); setTimeout(() => ov.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')), 0);
   p.forEach((x, i) => anima(x, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(12px)' }], 150, { delay: i * 18, easing: AN_ACELERA, fill: 'both' }));
-  anima(box, [{ transform: 'none', opacity: 1 }, { transform: `translateY(${d}px) scale(.97)`, opacity: 0 }], 300, { delay: 90, easing: AN_ACELERA, fill: 'both' });
+  anima(box, folha ? [{ transform: 'none' }, { transform: 'translateY(100%)' }] : [{ transform: 'none', opacity: 1 }, { transform: `translateY(${d}px) scale(.97)`, opacity: 0 }], 300, { delay: 90, easing: AN_ACELERA, fill: 'both' });
   anima(ov, [{ opacity: 1 }, { opacity: 0 }], 240, { delay: 160, easing: 'ease-in', fill: 'both' });
   setTimeout(() => ov.remove(), ms); ly._anSai = ms; return ms;
 }

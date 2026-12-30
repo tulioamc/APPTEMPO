@@ -913,7 +913,6 @@ async function openStartModal(preset, startMs = null) {
   const showLast = () => { const el = $('#st-last', l.box); if (el) el.textContent = lastSessionText(sel); };
   bindPicker(l, sel, () => { const w = $('#st-wt', l.box); const d = defaultWorkType(sel); if (d && w) w.value = d; showLast(); });
   showLast();
-  if (typeof anJanelaSobe === 'function') anJanelaSobe(l);   // V3.05.102: sobe de baixo e as partes se montam
   l.box.addEventListener('click', (e) => {
     if (!e.target.closest('[data-x="go"]')) return;
     const f = formData(l.box);

@@ -229,6 +229,8 @@ function openLayer({ kind = 'modal', wide = false, html, onMount, onClose, rende
   box.innerHTML = box._tempoHtml = html || (render ? render(layer) : '');
   ov.addEventListener('mousedown', (e) => { if (e.target === ov) layer.close(); });
   onMount && onMount(layer);
+  // V3.05.103: toda janela central sobe e se monta (no celular, a folha sobe da borda); o microtask espera quem a abriu terminar de montá-la
+  if (kind === 'modal' && typeof anJanelaSobe === 'function') queueMicrotask(() => { if (layer.ov.isConnected) anJanelaSobe(layer); });
   setTimeout(() => { const toque = window.matchMedia && window.matchMedia('(pointer: coarse)').matches; const f = box.querySelector('[autofocus]') || (toque ? null : box.querySelector('input:not([type=hidden]),select,textarea')); if (f && kind === 'modal') f.focus(); }, 30);
   return layer;
 }
