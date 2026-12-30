@@ -402,7 +402,7 @@ ${x.n} consulta(s) aos dados` : ''}`)}"><span class="ia-uso-d mono">${fmtTime(x.
 }
 
 /* ---------- botão Perguntar no topo de todas as telas ---------- */
-const iaTopHTML = () => S.route === 'intel' ? '' : `<button class="btn icon ia-top" data-act="ia-modal" aria-label="Perguntar ao Intelligence" data-tip="Perguntar sobre esta tela${typeof isMacApp === 'function' && isMacApp() ? ' (⌃⌥I)' : ''}">${icon('faisca')}</button>`;
+const iaTopHTML = () => S.route === 'intel' ? '' : `<button class="btn icon ia-top bt-luz" data-act="ia-modal" aria-label="Perguntar ao Intelligence" data-tip="Perguntar sobre esta tela${typeof isMacApp === 'function' && isMacApp() ? ' (⌃⌥I)' : ''}"><luz-ia></luz-ia>${icon('faisca')}</button>`;
 /* O que está na tela agora (título, janelas abertas e texto visível), para a IA entender a pergunta. */
 function iaContextoTela() {
   const pdT = document.querySelector('.project-drawer .project-drawer-head h2');   // V3.04.53: com a gaveta aberta, a conversa é sobre o projeto

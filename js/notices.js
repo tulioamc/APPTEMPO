@@ -58,7 +58,7 @@ const noticeBtnsTexto = (n) => {
   // V3.04.93 (Tulio): todo aviso tem um "Ok" que só tira o aviso da lista, salvo os que já têm Ok ou Ignorar
   if (base && !NOTICE_SEM_OK.includes(n.kind) && !base.includes('data-act="notice-ack"') && !base.includes('data-act="notice-ignore"')) base = base.replace('</button>', `</button><button class="btn sm" data-act="notice-ack" data-id="${n.id}" data-tip="Só tira o aviso da lista, sem fazer nada">Ok</button>`);
   // V3.04.43: a IA explica o aviso e sugere o que fazer (faísca ao lado do texto, regra do Tulio)
-  if (base && typeof iaPerguntarAviso === 'function' && n.kind !== 'activity') base = base.replace(/<\/div>$/, `<button class="btn sm ghost ia-aviso-btn" data-act="notice-ia" data-id="${n.id}" data-tip="A IA explica este aviso e sugere o que fazer">Perguntar ${icon('faisca')}</button></div>`);
+  if (base && typeof iaPerguntarAviso === 'function' && n.kind !== 'activity') base = base.replace(/<\/div>$/, `<button class="btn sm ghost ia-aviso-btn bt-luz" data-act="notice-ia" data-id="${n.id}" data-tip="A IA explica este aviso e sugere o que fazer">Perguntar ${icon('faisca')}</button></div>`);
   if (!base || !n.data?.project_id) return base;
   return base.replace(/<\/div>$/, `<button class="btn sm icon ghost" data-act="notice-play" data-id="${n.id}" data-tip="Começar registro" aria-label="Começar registro">${icon('play')}</button></div>`);
 };
@@ -84,7 +84,7 @@ function noticeIcones(html) {
   return String(html || '').replace(/<button class="([^"]*)" data-act="([^"]*)"((?:\s[\w-]+="[^"]*")*)>(.*?)<\/button>/g, (tudo, cls, act, attrs, dentro) => {
     const ic = NOTICE_ICONE[act]; const nome = dentro.replace(/<svg.*?<\/svg>/g, '').replace(/…$/, '').trim(); if (!ic || !nome) return tudo;
     const dica = (/ data-tip="([^"]*)"/.exec(attrs) || [])[1];
-    return `<button class="${cls} nt-ic" data-act="${act}"${attrs.replace(/ data-tip="[^"]*"/, '')} aria-label="${nome}" data-tip="${nome}${dica ? '\n' + dica : ''}">${icon(ic, 'nt-i')}<span class="nt-l">${dentro}</span></button>`;
+    return `<button class="${cls} nt-ic" data-act="${act}"${attrs.replace(/ data-tip="[^"]*"/, '')} aria-label="${nome}" data-tip="${nome}${dica ? '\n' + dica : ''}">${act === 'notice-ia' ? '<luz-ia></luz-ia>' : ''}${icon(ic, 'nt-i')}<span class="nt-l">${dentro}</span></button>`;
   });
 }
 ACTIONS['notice-play'] = (el) => {

@@ -7487,3 +7487,12 @@ html.v3 .timer-card.pausada .timer-digits .sec { color: color-mix(in srgb, var(-
 .timer-digits .dg > b { display: block; font-weight: inherit; }
 .timer-digits .dg > .dg-sai { position: absolute; inset: 0; }
 @media (prefers-reduced-motion: reduce) { html.v3 .timer-card::before { display: none; } }
+
+/* V3.05.98 — Botão com luz da Tempo Intelligence (js/botao-luz.js): ✱ do topo e Perguntar dos avisos */
+html.v3 .btn.bt-luz.bt-luz.bt-luz.bt-luz.bt-luz { position: relative; isolation: isolate; border-color: transparent !important; background: linear-gradient(120deg, #5A9DFC, #72BCFF 42%, #A9C1FF 70%, #FFC896) #72BCFF !important; color: #0D1117 !important; }
+html.v3 .btn.bt-luz.bt-luz.bt-luz:active * { color: #0D1117 !important; }
+html.v3 .btn.bt-luz.bt-luz.bt-luz.bt-luz > luz-ia { display: block; position: absolute; inset: -1px; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+html.v3 .btn.pd-ia.bt-luz.bt-luz.bt-luz.bt-luz > luz-ia { inset: 0; }
+html.v3 .btn.pd-ia.bt-luz > svg { stroke-width: 2.4; }
+html.v3 .btn.bt-luz:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+@media (max-width: 760px) { html.v3 .topbar .top-actions .btn.icon.ia-top.bt-luz { width: 36px; min-width: 36px; } }   /* estava 38x36: círculo nunca é oval */
