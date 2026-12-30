@@ -7,7 +7,7 @@
    E7 carregando: blocos cinza com um brilho que passa; quando os dados chegam, a tela monta por cima.
    E8 meta do mês: a barra anda até o valor novo, o número conta junto e aparece "+N%" por um instante.
    E9 lista do "+N": os itens descem em cascata (arquivos do reembolso).
-   O E2 (pílula de status) ainda está em estudo.
+   E2d pílula de status (V3.05.108): ao trocar, fecha numa bolinha, muda de cor com um pulinho e abre com o texto novo.
    Leve: só transform, opacidade e filtro. Sem movimento no sistema, nada anima.
    ===================================================================== */
 
@@ -142,3 +142,47 @@ if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' &
     [...n.children].slice(0, 12).forEach((x, i) => anima(x, [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], 300, { delay: 60 + i * 50, easing: AN_SOBE }));
   });
 }).observe(document.body, { childList: true });
+
+/* ---------- E2d: pílula de status fecha na bolinha e abre ---------- */
+const AN4_ST = '.tag.st-pil';
+function an4StChave(el) {
+  const tr = el.closest('tr[data-rid]'), td = tr && el.closest('td');
+  return tr && td ? `r|${tr.dataset.rid}|${[...tr.children].indexOf(td)}` : el;
+}
+function an4StFoto(raiz) {
+  const l = raiz.querySelectorAll(AN4_ST); if (!l.length || l.length > 400) return null;
+  const m = new Map(); l.forEach(el => m.set(an4StChave(el), { t: el.textContent, s: el.getAttribute('style') || '' })); return m;
+}
+function an4StTroca(el, de) {
+  const novo = { t: el.textContent, s: el.getAttribute('style') || '' }, w1 = el.offsetWidth, h = el.offsetHeight; if (!w1 || !h) return;
+  el._trava = true;   // o redesenho não mexe nela enquanto anima
+  el.textContent = de.t; el.setAttribute('style', de.s);
+  const w0 = el.offsetWidth, base = { overflow: 'hidden', whiteSpace: 'nowrap', boxSizing: 'border-box', justifyContent: 'center' };
+  const fim = () => { el.getAnimations().forEach(a => a.cancel()); el.textContent = novo.t; el.setAttribute('style', novo.s); el._trava = false; };
+  const so = (f) => (q) => { if (!el.isConnected) return; try { f(q); } catch (e) { fim(); } };
+  Object.assign(el.style, base);
+  const cor0 = getComputedStyle(el).color;
+  const fecha = el.animate([{ width: w0 + 'px', color: cor0 }, { width: h + 'px', color: 'transparent' }], { duration: 260, easing: 'cubic-bezier(.6, 0, .4, 1)', fill: 'forwards' });
+  fecha.onfinish = so(() => {
+    el.textContent = novo.t; el.setAttribute('style', novo.s); Object.assign(el.style, base); el.style.width = h + 'px'; el.style.color = 'transparent'; fecha.cancel();
+    el.animate([{ scale: 1 }, { scale: 1.18, offset: .45 }, { scale: 1 }], { duration: 240 });
+    setTimeout(so(() => {
+      const abre = el.animate([{ width: h + 'px' }, { width: w1 + 'px' }], { duration: 360, easing: AN_SOBE, fill: 'forwards' });
+      el.style.color = ''; el.animate([{ color: 'transparent', translate: '-6px 0' }, { color: getComputedStyle(el).color, translate: '0 0' }], { duration: 260, delay: 120, easing: AN_SOBE, fill: 'backwards' });
+      abre.onfinish = so(fim); setTimeout(() => { if (el._trava) fim(); }, 900);
+    }), 140);
+  });
+  setTimeout(() => { if (el._trava) fim(); }, 1600);
+}
+if (typeof anAntes === 'function') {
+  const antes = anAntes;
+  anAntes = function (raiz, novaTela) {
+    const g = antes(raiz, novaTela);
+    if (novaTela || !raiz || !anPode() || typeof RENDER_USER === 'undefined' || !RENDER_USER) return g;
+    const foto = an4StFoto(raiz);
+    return () => {
+      if (g) g(); if (!foto) return;
+      let n = 0; raiz.querySelectorAll(AN4_ST).forEach(el => { if (n > 20) return; const de = foto.get(an4StChave(el)); if (de && de.t !== el.textContent && anNaTela(el.getBoundingClientRect())) { n++; an4StTroca(el, de); } });
+    };
+  };
+}

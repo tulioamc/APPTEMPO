@@ -181,9 +181,9 @@ function statusLive(ent) {
 }
 function statusLiveTag(id, ent, pill = true) {
   const s = db.get('tempo_status_options', id); if (!s || s.kind !== 'work' || ['done', 'cancelled'].includes(s.category)) return '';
-  return statusLive(ent) ? tag('Em andamento', s.color, { pill, cls: 'st-and' }) : '';
+  return statusLive(ent) ? tag('Em andamento', s.color, { pill, cls: 'st-and st-pil' }) : '';
 }
-function statusTag(id, pill = true, ent = null) { const live = ent ? statusLiveTag(id, ent, pill) : ''; if (live) return live; const s = db.get('tempo_status_options', id); return s ? tag(s.name, s.color, { pill }) : '<span class="faint">—</span>'; }
+function statusTag(id, pill = true, ent = null) { const live = ent ? statusLiveTag(id, ent, pill) : ''; if (live) return live; const s = db.get('tempo_status_options', id); return s ? tag(s.name, s.color, { pill, cls: 'st-pil' }) : '<span class="faint">—</span>'; }   // st-pil: a troca de status anima (js/animacoes-4.js, E2d)
 function wtTag(id) { const w = db.get('tempo_work_types', id); return w ? tag(w.name, w.color) : ''; }
 function clientTag(c, opts = {}) {
   if (!c) return '<span class="faint">—</span>';
