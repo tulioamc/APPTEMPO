@@ -174,7 +174,9 @@ function anGraficos(raiz, antes, novaTela) {
     if (!anNaTela(c.ownerSVGElement.getBoundingClientRect())) return;
     const C = agora.split(/[ ,]+/).reduce((s, x) => s + +x, 0);
     const px = (d) => d.split(/[ ,]+/).map(x => x + 'px').join(' ');
-    anima(c, [{ strokeDasharray: era ? px(era[0]) : `0px ${C}px`, strokeDashoffset: (era ? era[1] : 0) + 'px' }, { strokeDasharray: px(agora), strokeDashoffset: des + 'px' }], era ? 460 : 640, { easing: AN_SUAVE });
+    /* V3.05.104 (C1): na primeira vez, as fatias se desenham uma depois da outra, no sentido do relógio */
+    const irm = [...c.parentNode.querySelectorAll('circle[data-ri]')], n = irm.length || 1, passo = Math.min(260, 900 / n), k = Math.max(0, irm.indexOf(c));
+    anima(c, [{ strokeDasharray: era ? px(era[0]) : `0px ${C}px`, strokeDashoffset: (era ? era[1] : des) + 'px' }, { strokeDasharray: px(agora), strokeDashoffset: des + 'px' }], era ? 460 : 520, { easing: era ? AN_SUAVE : AN_DOIS, delay: era ? 0 : k * passo });
   });
   if (novaTela) raiz.querySelectorAll('.day-strip').forEach(f => anNaTela(f.getBoundingClientRect()) && f.querySelectorAll('.seg-b').forEach((b, i) => i < 80 && anima(b, [{ transformOrigin: '0 50%', transform: 'scaleX(0)' }, { transformOrigin: '0 50%', transform: 'none' }], 420, { delay: Math.min(360, i * 18) })));
   raiz.querySelectorAll('.rep-big').forEach((el, i) => {

@@ -245,21 +245,23 @@ function tdnPilulaRecorte(r, ck) {
   const x = ck.offsetLeft + ck.offsetWidth / 2 - h / 2, y = ck.offsetTop + ck.offsetHeight / 2 - h / 2;
   return { pil: `inset(${y}px ${Math.max(0, w - x - W)}px ${Math.max(0, H - y - h)}px ${x}px round ${h / 2}px)`, todo: 'inset(0px 0px 0px 0px round 0px)' };
 }
+/* a barra verde é um elemento de verdade (não o ::before), porque o WebKit do app do Mac nem sempre anima pseudoelementos */
+function tdnBarra(r) { r.querySelectorAll(':scope > .tdn-verde').forEach(x => x.remove()); const v = document.createElement('i'); v.className = 'tdn-verde'; v.setAttribute('aria-hidden', 'true'); r.prepend(v); return v; }
 function tdnPinta(r, feito, fill) {
-  const ck = r.querySelector('input[type=checkbox]'), nm = r.querySelector('.tdn-nm'), rc = ck && tdnPilulaRecorte(r, ck);
+  const ck = r.querySelector('input[type=checkbox]'), nm = r.querySelector('.tdn-nm'), rc = ck && tdnPilulaRecorte(r, ck), barra = tdnBarra(r);
   const adia = feito && typeof anFeito === 'function' ? anFeito(ck, true) : 0;   // a bolinha abre em "Feito" e a barra cresce dela
   if (feito) {
     const op = { duration: TDN_BARRA, delay: adia, easing: 'cubic-bezier(.5, 0, .2, 1)', fill };
     if (ck && !adia) ck.animate([{ transform: 'scale(1)' }, { transform: 'scale(.72)', offset: .3 }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
     if (nm) nm.animate([{ backgroundSize: '0 1px' }, { backgroundSize: '100% 1px' }], { ...op, delay: adia + 80, duration: TDN_BARRA - 80 });
-    return r.animate([{ opacity: 1, clipPath: rc ? rc.pil : 'inset(0px 100% 0px 0px)' }, { opacity: 1, clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { ...op, pseudoElement: '::before' });
+    return barra.animate([{ clipPath: rc ? rc.pil : 'inset(0px 100% 0px 0px)' }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], op);
   }
-  /* reabrir: o check fica preto enquanto a barra recolhe; a pílula "Feito" fecha na bolinha, que fica branca */
+  /* reabrir: o verde do ::before sai e a barra de verdade recolhe até a pílula "Feito", que fecha na bolinha branca; o check fica preto enquanto isso */
   const op = { duration: TDN_RECOLHE, easing: 'cubic-bezier(.6, 0, .4, 1)', fill };
-  r.classList.add('recolhe'); setTimeout(() => { r.classList.remove('recolhe'); if (ck && r._indo) ck.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.12)', offset: .55 }, { transform: 'scale(1)' }], { duration: 150, easing: 'ease-out' }); }, TDN_RECOLHE + 200);
+  r.classList.add('recolhe', 'tira'); setTimeout(() => { r.classList.remove('recolhe'); if (ck && r._indo) ck.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.12)', offset: .55 }, { transform: 'scale(1)' }], { duration: 150, easing: 'ease-out' }); }, TDN_RECOLHE + 200);
   if (nm) nm.animate([{ backgroundSize: '100% 1px' }, { backgroundSize: '0 1px' }], { ...op, duration: TDN_RECOLHE - 40 });
   if (typeof anDesfeito === 'function' && ck) anDesfeito(ck, true, TDN_RECOLHE - 30);
-  return r.animate([{ opacity: 1, clipPath: 'inset(0px 0px 0px 0px round 0px)' }, { opacity: 1, clipPath: rc ? rc.pil : 'inset(0px 100% 0px 0px)', offset: .999 }, { opacity: 0, clipPath: rc ? rc.pil : 'inset(0px 100% 0px 0px)' }], { ...op, pseudoElement: '::before' });
+  return barra.animate([{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }, { clipPath: rc ? rc.pil : 'inset(0px 100% 0px 0px)', offset: .999 }, { opacity: 0, clipPath: rc ? rc.pil : 'inset(0px 100% 0px 0px)' }], op);
 }
 /* ---- Concluir e reabrir (V3.05.101) ----
    1. A linha é pintada onde está. O bloco inteiro fica travado (_trava, js/morph.js): nenhum redesenho, nem o da sincronização, corta a animação no meio.
@@ -292,7 +294,7 @@ function tdnTroca(el, n) {
   m.t = setTimeout(() => { try { tdnViaja(m); } catch (e) { console.warn('[Tempo] to-do', e); m.fim(); } }, espera);
   return true;
 }
-function tdnLimpa(m) { m.ids.forEach(({ r }) => { r._indo = false; r.getAnimations({ subtree: true }).forEach(a => a.cancel()); r.classList.remove('vai', 'volta', 'recolhe'); r.querySelectorAll(':scope > .an-feito').forEach(x => x.remove()); }); }
+function tdnLimpa(m) { m.ids.forEach(({ r }) => { r._indo = false; r.getAnimations({ subtree: true }).forEach(a => a.cancel()); r.classList.remove('vai', 'volta', 'recolhe', 'tira'); r.querySelectorAll(':scope > .an-feito, :scope > .tdn-verde').forEach(x => x.remove()); }); }
 function tdnAcaba(m) {
   if (tdnMov !== m) return; tdnMov = null; clearTimeout(m.t); tdnLimpa(m);
   m.extras.forEach(x => x.remove()); m.anims.forEach(a => a.cancel()); m.esconde.forEach(x => { x.style.visibility = ''; });
