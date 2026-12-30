@@ -313,11 +313,18 @@ function reportPanelHTML(day) {
           <div data-tip="${esc(`Pausas ${fmtDur(pausaMs)} · ${bruto > 0 ? Math.round(pausaMs / bruto * 100) : 0}% do bruto\nParado, tela bloqueada, Mac dormindo, WhatsApp e pausas manuais. Pausa nunca é trabalho.`)}"><div class="rep-hl">Pausas</div><b class="mono">${fmtDur(pausaMs)}</b></div>
         </div>
       </div>
-      ${p === 'dia' ? weekHTML : classico ? chartHTML() : ''}
+      ${p === 'dia' && S.tsDay === ymd(new Date()) ? metaDiaHTML(net, metaH) : ''}${p === 'dia' ? weekHTML : classico ? chartHTML() : ''}
       ${stripHTML}
       <div class="stack" style="gap:12px">${perSeg(TS_VIEWS.map(([k, nome]) => ({ k, nome, on: v === k, attrs: `data-tsv="${k}" data-tip="${esc(TS_VIEW_TIP[k])}"` })), 'O que o gráfico mostra', 'per-ts')}${abaHTML}</div>
     </div>
   </div>`;
+}
+
+/* V3.05.111: meta do dia de hoje, embaixo do trabalho. Anda sozinha e comemora uma vez por dia (js/animacoes-5.js). */
+function metaDiaHTML(net, metaH) {
+  const k = Math.min(1, net / (metaH * 36e5)), hoje = ymd(new Date()); let foi = ''; try { foi = localStorage.getItem('metaDiaFesta') || ''; } catch (e) { /* sem guarda */ }
+  const ok = k >= 1 && foi === hoje, h = fmtDur(metaH * 36e5);
+  return `<div class="rep-meta${ok ? ' ok' : ''}" data-meta-dia="${hoje}" data-tip="${esc(`Meta do dia: ${h}\nTrabalhado: ${fmtDur(net)} · ${Math.round(net / (metaH * 36e5) * 100)}%`)}"><div class="rep-meta-b"><i style="transform:scaleX(${k.toFixed(4)})"></i></div><span class="rep-meta-p">${ok && typeof A5_TIQUE === 'string' ? A5_TIQUE + 'Meta do dia' : 'Meta ' + h}</span></div>`;
 }
 
 /* Rosca + lista de uma aba do relatório. A rosca mostra a parte de cada item; no centro, o total da aba. */

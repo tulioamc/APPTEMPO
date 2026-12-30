@@ -87,12 +87,14 @@ function tdnProgHTML(b) {
 }
 const tdnFormHTML = (ph) => `<form class="tdn-f" onsubmit="event.preventDefault();ACTIONS['todo-add']()"><input id="todo-new" placeholder="${ph}" aria-label="Novo to-do" autocomplete="off" oninput="todoAlarmPeek(this)"><label id="todo-alarm-wrap" class="row gap-s small" style="display:none;align-items:center;white-space:nowrap"><input type="checkbox" id="todo-alarm"> Alarme</label><button class="tdn-mais" data-act="todo-add" aria-label="Adicionar" data-tip="Adicionar">${icon('plus')}</button></form>`;
 
+/* V3.05.111: sem nada aberto e com algo já feito hoje, a frase vira a comemoração (js/animacoes-5.js). */
+const tdnVazioHoje = (b) => b.feitas.length && !b.atras.length && typeof a5TudoHTML === 'function' ? a5TudoHTML() : 'Nada aberto para hoje.';
 /* Cartão da lateral do Time Sheet. */
 function tdnCasaHTML() {
   const b = tdnBlocos(), n = b.feitas.length, k = 'casa:feitos', ab = tdnAberto(k);
   const hojeAb = tdnAberto('casa:hoje');
   const pe = n ? `<div class="tdn-fe"><button type="button" class="tdn-fh" data-act="tdn-fold" data-k="${k}" aria-expanded="${ab}" data-tip="${ab ? 'Fechar' : 'Ver os concluídos de hoje'}"><i class="tdn-ok"></i><b>${n} concluído${n === 1 ? '' : 's'} hoje</b><span class="grow"></span><span class="tdn-cv">${icon(ab ? 'chevU' : 'chevD')}</span></button>${ab ? b.feitas.map(t => tdnItemHTML(t)).join('') : ''}</div>` : '';
-  const hoje = `<div class="tdn-box" data-cx="casa:hoje"><div class="tdn-h"><b>Hoje</b><span class="tdn-q" data-tip="Abertos">${b.hoje.length}</span><span class="grow"></span>${tdnChev('casa:hoje', 'Hoje')}</div>${hojeAb ? `<div class="tdn-l">${b.hoje.map(t => tdnItemHTML(t)).join('') || '<div class="tdn-vz">Nada aberto para hoje.</div>'}</div>` : ''}${pe}</div>`;
+  const hoje = `<div class="tdn-box" data-cx="casa:hoje"><div class="tdn-h"><b>Hoje</b><span class="tdn-q" data-tip="Abertos">${b.hoje.length}</span><span class="grow"></span>${tdnChev('casa:hoje', 'Hoje')}</div>${hojeAb ? `<div class="tdn-l">${b.hoje.map(t => tdnItemHTML(t)).join('') || `<div class="tdn-vz">${tdnVazioHoje(b)}</div>`}</div>` : ''}${pe}</div>`;
   return `<div class="card tdn casa"><div class="tdn-t"><b>To-do</b><button type="button" class="tdn-p" data-act="go" data-route="todo" data-tip="Abre a página To-do">Ver todos</button></div>
     ${tdnFormHTML('Ex.: Pegar Rafa às 16h')}<div class="tdn-prog">${tdnProgHTML(b)}</div>${todoSelBarHTML()}
     ${hoje}${tdnAtrasHTML('casa:atras', b.atras)}${tdnCaixa('casa:prox', 'Próximos', [...b.amanha, ...b.prox, ...b.sem], { comDia: true })}</div>`;
@@ -111,7 +113,7 @@ function tdnPaginaHTML() {
   if (cel && tab === 'feitas') corpo = tdnFeitasHTML(b.all);
   else if (tab === 'feitas' || tab === 'todas') corpo = `<div class="tdn-hist">${tab === 'todas' ? todoTodasHTML(b.all) : todoGroupsHTML(b.all.filter(n => n.status === 'done' && n.decision !== 'Dispensado'))}</div>`;
   else {
-    const hoje = tdnCaixa('pag:hoje', 'Hoje', b.hoje, { feitas: b.feitas, vazio: 'Nada aberto para hoje.' }), atras = tdnAtrasHTML('pag:atras', b.atras);
+    const hoje = tdnCaixa('pag:hoje', 'Hoje', b.hoje, { feitas: b.feitas, vazio: tdnVazioHoje(b) }), atras = tdnAtrasHTML('pag:atras', b.atras);
     const am = tab === 'open' && !cel ? tdnCaixa('pag:amanha', 'Amanhã', b.amanha) : '', px = tab !== 'open' ? '' : cel ? tdnDiasHTML('pag:prox', 'Próximos', 'tdn-ambar', [...b.amanha, ...b.prox], true) : tdnCaixa('pag:prox', 'Próximos', b.prox, { comDia: true }), sd = tab === 'open' ? tdnCaixa('pag:sem', 'Sem data', b.sem) : '';
     const esq = hoje + am + fixHTML, dir = atras + px + sd + sugHTML;
     corpo = `<div class="tdn-cols${dir ? '' : ' uma'}"><div>${esq}</div>${dir ? `<div>${dir}</div>` : ''}</div>`;

@@ -261,7 +261,7 @@ ACTIONS['demo-clear'] = async () => {
 setInterval(() => {
   const a = activeEntry();
   $$('[data-tick]').forEach(el => { const e = db.get('tempo_time_entries', el.dataset.tick); if (!e) return; if (el.dataset.fmt === 'big') { const ms = entryMs(e); if (!(typeof anRola === 'function' && anRola(el, fmtClock(ms)))) el.innerHTML = bigClock(ms); } else el.innerHTML = fmtClock(entryMs(e)); });
-  $$('[data-tick-day]').forEach(el => { el.textContent = fmtDur(entriesOn(parseYmd(el.dataset.tickDay)).reduce((s, e) => s + entryMs(e), 0)); });
+  $$('[data-tick-day]').forEach(el => { const t = fmtDur(entriesOn(parseYmd(el.dataset.tickDay)).reduce((s, e) => s + entryMs(e), 0)); if (el.textContent !== t) el.textContent = t; });
   $$('[data-sess]').forEach(sessTemposTick);
   if (a && a.state === 'running' && S.route === 'timesheet') $$('[data-strip-live]').forEach(el => updateLiveStrip(el, a));
   $$('[data-now-needle]').forEach(updateNowNeedle);

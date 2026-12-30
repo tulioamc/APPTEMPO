@@ -21,6 +21,10 @@
 <style id="accent-style"></style>
 </head>
 <body>
+<div class="an-abre" id="an-abre" aria-hidden="true"><div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5"/><path d="M12 12l3 2"/></svg></div></div>
+<script>/* V3.05.111: a abertura toca uma vez por vez que o app é aberto; recarregar sozinho não repete (js/animacoes-5.js) */
+(function(){var c=document.getElementById("an-abre"),foi=false;try{foi=!!sessionStorage.getItem("abriu");sessionStorage.setItem("abriu","1")}catch(e){}
+if(foi||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches)c.remove()})()</script>
 <div class="app">
   <luz-menu aria-hidden="true"></luz-menu>
   <aside class="sidebar" aria-label="Navegação"></aside>
@@ -137,6 +141,7 @@
 <script src="/js/animacoes-telas.js"></script>
 <script src="/js/animacoes-3.js"></script>
 <script src="/js/animacoes-4.js"></script>
+<script src="/js/animacoes-5.js"></script>
 <script>
 boot();
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
