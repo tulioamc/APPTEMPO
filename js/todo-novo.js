@@ -1,6 +1,7 @@
 /* =====================================================================
    TO-DO NOVO (V3.05.95 no computador, V3.05.96 no celular; desenho do Tulio no Figma: TO-DO NOVO)
-   Time Sheet: cartão preto. Página To-do: bloco preto com Hoje e Atrasados (lado a lado no computador).
+   Time Sheet: cartão na lateral. Página To-do: Hoje e Atrasados (lado a lado no computador).
+   Computador (V3.05.101): fundo branco, Hoje preto, outros blocos cinza. Celular: tudo preto.
    Computador: as ações da linha aparecem com o mouse em cima.
    Celular (até 860px): tocar na linha ou puxar para o lado abre os botões em sanfona.
    ===================================================================== */
@@ -22,7 +23,7 @@ function tdnBlocos() {
   const ab = all.filter(n => n.status !== 'done').sort(tdnPor()), dia = (n) => todoDueDay(n);
   const alfa = todoSortMode() === 'alpha', ord = (l) => todoManualSort(l);
   const futuro = ab.filter(n => dia(n) && dia(n) > am);
-  return { all, abertas: ab, feitas: todoFeitasHoje(all), hoje: ord(ab.filter(n => dia(n) === hoje)), atras: ab.filter(n => dia(n) && dia(n) < hoje), amanha: ord(ab.filter(n => dia(n) === am)), prox: alfa ? ord(futuro) : futuro, sem: ord(ab.filter(n => !dia(n))) };
+  return { all, abertas: ab, feitas: todoFeitasHoje(all), hoje: ord(ab.filter(n => dia(n) === hoje)), atras: ab.filter(n => dia(n) && dia(n) < hoje), amanha: ord(ab.filter(n => dia(n) === am)), prox: alfa ? ord(futuro) : ord(futuro).sort((a, b) => dia(a).localeCompare(dia(b))), sem: ord(ab.filter(n => !dia(n))) };
 }
 
 /* Segunda linha do item: hora (só quando tem), ligação, duração, adiado e compromisso. */
@@ -46,10 +47,10 @@ function tdnItemHTML(t, comDia) {
   const bt = (act, ic, cor, dica) => `<button type="button" class="tdn-b ${cor}" data-act="${act}" data-id="${id}" aria-label="${dica}" data-tip="${dica}">${icon(ic)}</button>`;
   if (tdnCel()) {
     const x = tdnPux && tdnPux.id === t.id ? tdnPux.x : 0;
-    return `<div class="todo tdn-r${feito ? ' done' : ''}${sel ? ' sel' : ''}" data-tid="${id}"${feito || todoSortMode() === 'alpha' ? '' : ' draggable="true"'}${x ? ` style="--dx:${x}px"` : ''}><input type="checkbox" data-act="todo-toggle" data-id="${id}" aria-label="${feito ? 'Reabrir' : 'Concluir'}: ${esc(t.title)}"${feito ? ' checked' : ''}><span class="tdn-tx" data-act="tdn-abre" role="button" tabindex="0" aria-expanded="${!!x}"><span class="tdn-nm">${esc(t.title)}</span>${tdnMeta(t, comDia)}</span>${x ? tdnSanfHTML(t.id, feito, x) : ''}</div>`;
+    return `<div class="todo tdn-r${feito ? ' done' : ''}${sel ? ' sel' : ''}" data-tid="${id}"${feito || todoSortMode() === 'alpha' ? '' : ` draggable="true" data-dia="${todoDueDay(t) || ''}"`}${x ? ` style="--dx:${x}px"` : ''}><input type="checkbox" data-act="todo-toggle" data-id="${id}" aria-label="${feito ? 'Reabrir' : 'Concluir'}: ${esc(t.title)}"${feito ? ' checked' : ''}><span class="tdn-tx" data-act="tdn-abre" role="button" tabindex="0" aria-expanded="${!!x}"><span class="tdn-nm">${esc(t.title)}</span>${tdnMeta(t, comDia)}</span>${x ? tdnSanfHTML(t.id, feito, x) : ''}</div>`;
   }
   const dica = [t.title, t.body, feito ? '' : 'Clique para editar. Shift+clique seleciona vários'].filter(Boolean).join('\n');
-  return `<div class="todo tdn-r${feito ? ' done' : ''}${sel ? ' sel' : ''}" data-tid="${id}"${feito || todoSortMode() === 'alpha' ? '' : ' draggable="true"'}><input type="checkbox" data-act="todo-toggle" data-id="${id}" aria-label="${feito ? 'Reabrir' : 'Concluir'}: ${esc(t.title)}"${feito ? ' checked' : ''}><span class="tdn-tx" data-act="todo-modal" data-id="${id}" data-tip="${esc(dica)}"><span class="tdn-nm">${esc(t.title)}</span>${tdnMeta(t, comDia)}</span><span class="tdn-ac">${feito ? '' : bt('todo-play', 'play', 'preto', 'Começar registro') + bt('todo-modal', 'edit', 'roxo', 'Editar') + bt('todo-adiar', 'clock', 'ambar', 'Adiar um dia')}${bt('todo-apagar', 'trash', 'verm', 'Apagar')}</span></div>`;
+  return `<div class="todo tdn-r${feito ? ' done' : ''}${sel ? ' sel' : ''}" data-tid="${id}"${feito || todoSortMode() === 'alpha' ? '' : ` draggable="true" data-dia="${todoDueDay(t) || ''}"`}><input type="checkbox" data-act="todo-toggle" data-id="${id}" aria-label="${feito ? 'Reabrir' : 'Concluir'}: ${esc(t.title)}"${feito ? ' checked' : ''}><span class="tdn-tx" data-act="todo-modal" data-id="${id}" data-tip="${esc(dica)}"><span class="tdn-nm">${esc(t.title)}</span>${tdnMeta(t, comDia)}</span><span class="tdn-ac">${feito ? '' : bt('todo-play', 'play', 'preto', 'Começar registro') + bt('todo-modal', 'edit', 'roxo', 'Editar') + bt('todo-adiar', 'clock', 'ambar', 'Adiar um dia')}${bt('todo-apagar', 'trash', 'verm', 'Apagar')}</span></div>`;
 }
 
 const tdnChev = (k, nome) => { const ab = tdnAberto(k); return `<button type="button" class="tdn-cv" data-act="tdn-fold" data-k="${k}" aria-expanded="${ab}" aria-label="${ab ? 'Fechar' : 'Abrir'} ${nome}" data-tip="${ab ? 'Fechar' : 'Abrir'}">${icon(ab ? 'chevU' : 'chevD')}</button>`; };
@@ -76,7 +77,7 @@ const tdnAtrasHTML = (k, itens) => tdnDiasHTML(k, 'Atrasados', 'tdn-atras', iten
 function tdnFeitasHTML(all) {
   const by = {}, fech = db.setting('todoFold', []) || [];
   all.filter(n => n.status === 'done' && n.decision !== 'Dispensado').forEach(n => { const d = ymd(new Date(n.decided_at || n.created_at || Date.now())); (by[d] = by[d] || []).push(n); });
-  return Object.keys(by).sort().reverse().map(d => { const ab = !fech.includes(d), nm = tdnDiaNome(d); return `<div class="tdn-box"><div class="tdn-h"><b>${nm}</b><span class="tdn-q ok">${by[d].length}</span><span class="grow"></span><button type="button" class="tdn-cv" data-act="tdn-feitos" data-set="todoFold" data-day="${d}" aria-expanded="${ab}" aria-label="${ab ? 'Fechar' : 'Abrir'} ${nm}">${icon(ab ? 'chevU' : 'chevD')}</button></div>${ab ? `<div class="tdn-l">${by[d].map(t => tdnItemHTML(t)).join('')}</div>` : ''}</div>`; }).join('') || '<div class="tdn-box"><div class="tdn-vz">Nada concluído ainda.</div></div>';
+  return Object.keys(by).sort().reverse().map(d => { const ab = !fech.includes(d), nm = tdnDiaNome(d); return `<div class="tdn-box" data-cx="feitas:${d}"><div class="tdn-h"><b>${nm}</b><span class="tdn-q ok">${by[d].length}</span><span class="grow"></span><button type="button" class="tdn-cv" data-act="tdn-feitos" data-set="todoFold" data-day="${d}" aria-expanded="${ab}" aria-label="${ab ? 'Fechar' : 'Abrir'} ${nm}">${icon(ab ? 'chevU' : 'chevD')}</button></div>${ab ? `<div class="tdn-l">${by[d].map(t => tdnItemHTML(t)).join('')}</div>` : ''}</div>`; }).join('') || '<div class="tdn-box"><div class="tdn-vz">Nada concluído ainda.</div></div>';
 }
 /* Barra do dia: um pedaço por to-do; acima de 20, barra contínua. */
 function tdnProgHTML(b) {
@@ -175,7 +176,7 @@ if (typeof window !== 'undefined' && window.matchMedia && typeof document !== 'u
     d = r && e.isPrimary ? { r, id: r.dataset.tid, x: e.clientX, y: e.clientY, t: Date.now(), base: tdnPux && tdnPux.id === r.dataset.tid ? tdnPux.x : 0, vai: false } : null;
   }, true);
   document.addEventListener('pointermove', (e) => {
-    if (!d || !e.isPrimary) return;
+    if (!d || !e.isPrimary) return; if (tdnArr) { d = null; return; }   // segurou e está mudando a ordem
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     if (!d.vai) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { d = null; return; }
@@ -243,44 +244,182 @@ function tdnPinta(r, feito, fill) {
   if (nm) nm.animate([{ backgroundSize: feito ? '0 1px' : '100% 1px' }, { backgroundSize: feito ? '100% 1px' : '0 1px' }], op);
   return r.animate([{ opacity: 1, clipPath: feito ? nada : cheio }, { opacity: 1, clipPath: feito ? cheio : nada }], { ...op, pseudoElement: '::before' });
 }
+/* ---- Concluir e reabrir (V3.05.101) ----
+   1. A linha é pintada onde está. O bloco inteiro fica travado (_trava, js/morph.js): nenhum redesenho, nem o da sincronização, corta a animação no meio.
+   2. A tela final é montada de uma vez e a linha viaja do lugar antigo ao novo (primeiro na horizontal, depois na vertical),
+      enquanto o lugar antigo fecha e o novo abre. Marcou vários em seguida: viajam juntos.
+   No fim destrava e redesenha; como a tela já é a final, nada pula. */
+let tdnMov = null;
+const tdnTexto = (e) => e ? e.dataset.day || e.textContent : '';
+const tdnChaveCx = (e) => e ? e.dataset.cx || '' : '';
+const tdnChave = (c) => [tdnChaveCx(c.closest('[data-cx]')), c.classList[0], tdnTexto(c.querySelector(':scope > [data-day], :scope > .tdn-dh'))].join('|');
+const tdnConts = (raiz) => [...raiz.querySelectorAll('.tdn-l, .tdn-dia, .tdn-fe, .todo-day')].filter(c => !c.closest('.tdn-ex'));
+const tdnRaizHTML = (raiz) => { const t = document.createElement('template'); t.innerHTML = raiz.classList.contains('casa') ? tdnCasaHTML() : tdnPaginaHTML(); return t.content.querySelector('.tdn').innerHTML; };
 function tdnTroca(el, n) {
   const r = el.closest ? el.closest('.tdn .tdn-r') : null;
   if (!r || !r.animate || !todoNovo() || afSemMovimento()) return false;
-  if (r._indo) return true;
+  const raiz = r.closest('.tdn'), id = n.id, ck = r.querySelector('input[type=checkbox]');
+  if (r._indo) { requestAnimationFrame(() => { ck.checked = db.get('tempo_notices', id)?.status === 'done'; }); return true; }
   if (tdnPux) { cancelAnimationFrame(tdnQuadro); tdnPoe(tdnPux.id, 0); }
-  const feito = n.status !== 'done', id = n.id, lista = r.closest('.tdn-l');
-  const grava = () => db.update('tempo_notices', id, { status: feito ? 'done' : 'open', decided_at: feito ? nowISO() : null }, true);
-  const fica = !!(lista && r.closest('[data-cx="pag:hoje"]') && todoDueDay(n) === todoToday());
-  r._indo = true;
-  const espera = (feito ? 230 : 130) + (feito && typeof anPode === 'function' && anPode() && typeof AN_FEITO !== 'undefined' ? AN_FEITO : 0), anda = feito ? 440 : 360;
+  if (tdnMov && (tdnMov.fase === 2 || tdnMov.raiz !== raiz)) tdnMov.fim();
+  const feito = n.status !== 'done';
+  const m = tdnMov = tdnMov || { raiz, fase: 1, ids: new Map(), extras: [], anims: [], esconde: [], fim: () => tdnAcaba(m) };
+  r._indo = true; raiz._trava = true; m.ids.set(id, { r, feito }); clearTimeout(m.t);
+  const espera = (feito ? 230 : 130) + (feito && typeof anPode === 'function' && anPode() && typeof AN_FEITO !== 'undefined' ? AN_FEITO : 0);
+  db.update('tempo_notices', id, { status: feito ? 'done' : 'open', decided_at: feito ? nowISO() : null }, true);
   requestAnimationFrame(() => {   // depois do clique: o navegador ainda ia devolver a caixinha ao estado antigo
-    if (fica && lista.isConnected) {
-      const linhas = () => [...lista.querySelectorAll(':scope > .tdn-r')], y0 = new Map(linhas().map(x => [x.dataset.tid, x.getBoundingClientRect().top - lista.getBoundingClientRect().top]));
-      grava(); tdnDesenha(); db.emit(); r._indo = false;
-      linhas().forEach(x => {
-        x.getAnimations({ subtree: true }).forEach(a => a.cancel());
-        const meu = x.dataset.tid === id; if (meu) { x._indo = false; tdnPinta(x, feito, 'backwards'); }
-        const de = y0.get(x.dataset.tid), dy = de === undefined ? 0 : de - (x.getBoundingClientRect().top - lista.getBoundingClientRect().top); if (!dy) return;
-        if (meu) x.style.zIndex = 2;
-        const solta = () => { x.style.zIndex = ''; };
-        x.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: anda, delay: espera, easing: TDN_CURVA, fill: 'backwards' }).finished.then(solta, solta);
-      });
-      return;
-    }
-    /* A linha sai daqui (Time Sheet, Atrasados, outro dia): grava já, anda e só então redesenha. */
-    grava(); r.classList.add(feito ? 'vai' : 'volta'); tdnPinta(r, feito, 'both');
-    const prog = r.closest('.tdn').querySelector('.tdn-prog'); if (prog) morphInto(prog, tdnProgHTML(tdnBlocos()));
-    const cx = r.closest('.tdn-box'), pe = feito && cx && cx.querySelector(':scope > .tdn-fe'), op = { duration: anda, delay: espera, easing: TDN_CURVA, fill: 'both' }, c = getComputedStyle(r);
-    let alvo = r, copia = null;
-    if (pe) {   // desce até a faixa verde de concluídos e some atrás dela
-      copia = r.cloneNode(true); copia.removeAttribute('data-tid'); copia.classList.add('tdn-copia'); copia.setAttribute('aria-hidden', 'true');
-      const t = r.getBoundingClientRect(), b = cx.getBoundingClientRect(); copia.style.top = t.top - b.top + 'px'; copia.style.height = t.height + 'px'; cx.appendChild(copia); tdnPinta(copia, true, 'both');
-      copia.animate([{ transform: 'none' }, { transform: `translateY(${pe.getBoundingClientRect().top - t.top - t.height}px)` }], op);
-      r.style.visibility = 'hidden';
-    }
-    const zero = { height: '0px', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', opacity: pe ? 1 : 0 };
-    alvo.animate([{ height: c.height, minHeight: '0px', paddingTop: c.paddingTop, paddingBottom: c.paddingBottom, borderTopWidth: c.borderTopWidth, opacity: 1 }, zero], op);
-    setTimeout(() => { if (copia) copia.remove(); tdnDesenha(); db.emit(); r._indo = false; if (r.isConnected) { r.getAnimations({ subtree: true }).forEach(a => a.cancel()); r.classList.remove('vai', 'volta'); r.style.visibility = ''; } }, espera + anda);
+    if (tdnMov !== m || !r.isConnected) return;
+    ck.checked = feito; r.classList.add(feito ? 'vai' : 'volta'); tdnPinta(r, feito, 'both');
+    const prog = raiz.querySelector('.tdn-prog'); if (prog) morphInto(prog, tdnProgHTML(tdnBlocos()));
   });
+  m.t = setTimeout(() => { try { tdnViaja(m); } catch (e) { console.warn('[Tempo] to-do', e); m.fim(); } }, espera);
   return true;
+}
+function tdnLimpa(m) { m.ids.forEach(({ r }) => { r._indo = false; r.getAnimations({ subtree: true }).forEach(a => a.cancel()); r.classList.remove('vai', 'volta'); r.querySelectorAll(':scope > .an-feito').forEach(x => x.remove()); }); }
+function tdnAcaba(m) {
+  if (tdnMov !== m) return; tdnMov = null; clearTimeout(m.t); tdnLimpa(m);
+  m.extras.forEach(x => x.remove()); m.anims.forEach(a => a.cancel()); m.esconde.forEach(x => { x.style.visibility = ''; });
+  m.raiz._trava = false; const c = m.raiz.closest('.content'); if (c) c._tempoHtml = null;
+  if (m.raiz.isConnected) morphInto(m.raiz, tdnRaizHTML(m.raiz));
+  db.emit();
+}
+/* Para onde vai quando o lugar exato não está à vista (bloco fechado): o bloco do dia dele. */
+function tdnDestino(raiz, n) {
+  const casa = raiz.classList.contains('casa'), cx = (k) => raiz.querySelector(`[data-cx="${casa ? 'casa' : 'pag'}:${k}"]`), d = todoDueDay(n), hoje = todoToday();
+  if (n.status === 'done') return casa ? raiz.querySelector('.tdn-fe') : cx('hoje');
+  if (d === hoje) return cx('hoje'); if (d && d < hoje) return cx('atras');
+  return casa ? cx('prox') : !d ? cx('sem') : d === ymd(new Date(Date.now() + 864e5)) ? cx('amanha') || cx('prox') : cx('prox');
+}
+function tdnViaja(m) {
+  const raiz = m.raiz; if (!raiz.isConnected) return m.fim();
+  m.fase = 2;
+  /* como estava */
+  const sc = []; for (let x = raiz.parentElement; x; x = x.parentElement) if (x.scrollTop) sc.push([x, x.scrollTop]);
+  const cxAntes = new Set([...raiz.querySelectorAll('[data-cx]')].map(tdnChaveCx)), ctAntes = new Map(tdnConts(raiz).map(c => [tdnChave(c), c])), cols = raiz.querySelector('.tdn-cols'), duas = cols && cols.children.length;
+  const vz = new Map([...raiz.querySelectorAll('.tdn-l > .tdn-vz')].map(v => [tdnChave(v.parentElement), v.cloneNode(true)]));
+  const fixa = (e) => { const c = e.cloneNode(true); [c, ...c.querySelectorAll('[id],[data-tid],[data-cx]')].forEach(x => { x.removeAttribute('id'); x.removeAttribute('data-tid'); }); c.classList.add('tdn-ex'); c.setAttribute('aria-hidden', 'true'); return c; };
+  const some = (e) => { e.querySelectorAll('.tdn-r:is(.vai, .volta)').forEach(x => { x.style.visibility = 'hidden'; }); if (e.matches('.tdn-r')) e.style.visibility = 'hidden'; return e; };
+  const itens = [...m.ids].map(([id, { r, feito }]) => {
+    const c = r.parentElement, b = r.closest('.tdn-box'), k = tdnChave(c), depois = []; for (let x = r.nextElementSibling; x; x = x.nextElementSibling) if (x.dataset.tid && !m.ids.has(x.dataset.tid)) depois.push(x.dataset.tid);
+    const irm = (e, f) => { const l = []; for (let x = e.nextElementSibling; x; x = x.nextElementSibling) l.push(f(x)); return l; }, cs = getComputedStyle(r);
+    return { id, feito, k, cx: tdnChaveCx(b), de: r.getBoundingClientRect(), cor: [cs.backgroundColor, cs.color], depois, col: cols && b ? [...cols.children].indexOf(b.parentElement) : -1, linha: some(fixa(r)), cont: some(fixa(c)), contDepois: irm(c, x => x.matches('.tdn-dia, .todo-day') ? tdnChave(x) : ''), caixa: b ? some(fixa(b)) : null, caixaDepois: b ? irm(b, tdnChaveCx) : [] };
+  });
+  /* como fica */
+  tdnLimpa(m); morphInto(raiz, tdnRaizHTML(raiz));
+  const cts = new Map(tdnConts(raiz).map(c => [tdnChave(c), c])), cx = (k) => k ? raiz.querySelector(`[data-cx="${k}"]:not(.tdn-ex)`) : null, cols2 = raiz.querySelector('.tdn-cols');
+  itens.forEach(i => {
+    i.n = db.get('tempo_notices', i.id); i.el = i.n ? raiz.querySelector(`.tdn-r[data-tid="${CSS.escape(i.id)}"]`) : null; const a = i.el || (i.n && tdnDestino(raiz, i.n)); if (!a) return;
+    const q = a.getBoundingClientRect(), faixa = a.matches('.tdn-fe'); i.para = i.el ? q : { left: q.left, width: q.width, top: faixa ? q.bottom - i.de.height : q.top, height: i.de.height }; i.alvo = a;
+  });
+  const D = 460, op = { duration: D, easing: TDN_CURVA, fill: 'both' }, anda = (e, q, o) => { const a = e.animate(q, { ...op, ...o }); m.anims.push(a); return a; };
+  const dobra = (e, abre) => {   // abre ou fecha o espaço de uma linha, de um dia ou de um bloco inteiro
+    const c = getComputedStyle(e), g = getComputedStyle(e.parentElement), h = e.offsetHeight, vao = g.display.includes('flex') ? parseFloat(g.rowGap) || 0 : 0;
+    const q = [{ height: h + 'px', minHeight: '0px', paddingTop: c.paddingTop, paddingBottom: c.paddingBottom, borderTopWidth: c.borderTopWidth, marginTop: c.marginTop, overflow: 'hidden', flexShrink: 0 }, { height: '0px', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', marginTop: -vao + 'px', overflow: 'hidden', flexShrink: 0 }];
+    anda(e, abre ? q.reverse() : q);
+  };
+  const novos = new Set(), fora = new Set(), poe = (pai, e, ref) => { pai.insertBefore(e, ref || null); m.extras.push(e); fora.add(e); };
+  /* o lugar novo abre */
+  if (cols2 && cols && cols2.children.length > duas) { const w = cols2.clientWidth, v = (w - 12) / 2; if (getComputedStyle(cols2).gridTemplateColumns.split(' ').length > 1) anda(cols2, [{ gridTemplateColumns: `${w}px 0px`, columnGap: '0px' }, { gridTemplateColumns: `${v}px ${v}px`, columnGap: '12px' }]); }
+  itens.forEach(i => {
+    if (!i.el) { if (i.alvo && i.alvo.matches('.tdn-fe') && !ctAntes.has(tdnChave(i.alvo))) novos.add(i.alvo); else if (i.alvo && i.alvo.dataset.cx && !cxAntes.has(i.alvo.dataset.cx)) novos.add(i.alvo); return; }
+    const c = i.el.parentElement, b = i.el.closest('[data-cx]'); novos.add(b && !cxAntes.has(b.dataset.cx) ? b : !ctAntes.has(tdnChave(c)) ? c : i.el);
+    (i.feito ? [...i.el.children] : [i.el]).forEach(x => { x.style.visibility = 'hidden'; m.esconde.push(x); });   // concluído: o lugar abre já verde
+  });
+  raiz.querySelectorAll('.tdn-l > .tdn-vz').forEach(v => { if (!vz.has(tdnChave(v.parentElement)) && cxAntes.has(tdnChaveCx(v.closest('[data-cx]')))) novos.add(v); });
+  /* o lugar antigo fecha */
+  const feitos = new Set();
+  itens.forEach(i => {
+    const c = cts.get(i.k);
+    if (c) return poe(c, i.linha, i.depois.map(t => c.querySelector(`:scope > .tdn-r[data-tid="${CSS.escape(t)}"]`)).find(Boolean) || (i.el && i.el.parentElement === c && i.feito ? [...c.children].find(x => x.matches('.tdn-r.done')) : null));
+    const b = cx(i.cx);
+    if (b) {
+      if (feitos.has(i.k)) return; feitos.add(i.k);
+      const pai = i.cont.matches('.tdn-dia') ? b.querySelector('.tdn-dias') : b; if (pai) poe(pai, i.cont, i.contDepois.map(k => cts.get(k)).find(x => x && x.parentElement === pai)); return;
+    }
+    if (!i.caixa || feitos.has(i.cx)) return; feitos.add(i.cx);
+    if (!cols2 || i.col < 0) return poe(raiz, i.caixa, i.caixaDepois.map(cx).find(Boolean));
+    if (cols2.children[i.col]) return poe(cols2.children[i.col], i.caixa, i.caixaDepois.map(cx).find(Boolean));
+    const w = cols2.clientWidth, v = (w - 12) / 2, k = document.createElement('div'), lado = w > 640; k.style.cssText = 'overflow:hidden;min-width:0'; k.className = 'tdn-ex'; k.append(i.caixa); if (lado) i.caixa.style.width = v + 'px'; cols2.append(k); m.extras.push(k);
+    if (lado) { anda(cols2, [{ gridTemplateColumns: `${v}px ${v}px`, columnGap: '12px' }, { gridTemplateColumns: `${w}px 0px`, columnGap: '0px' }]); } else fora.add(k);
+  });
+  vz.forEach((v, k) => { const c = cts.get(k); if (c && !c.querySelector(':scope > .tdn-vz:not(.tdn-ex)')) { v.classList.add('tdn-ex'); poe(c, v, c.firstChild); } });
+  novos.forEach(e => dobra(e, true)); fora.forEach(e => dobra(e, false));
+  sc.forEach(([x, y]) => { x.scrollTop = y; });
+  /* a linha viaja por cima da tela */
+  itens.forEach(i => {
+    if (!i.para) return;
+    const v = document.createElement('div'), dx = i.para.left - i.de.left, dy = i.para.top - i.de.top, longe = Math.abs(dx) > 40, cxA = i.alvo.closest('[data-cx]'), pe = cxA && !cxA.matches('.tdn-dd') && cxA.getBoundingClientRect().bottom - i.para.top - i.para.height < 12;
+    v.className = 'tdn tdn-voo'; v.setAttribute('aria-hidden', 'true'); v.style.cssText = `left:${i.de.left}px;top:${i.de.top}px;width:${i.de.width}px`;
+    v.innerHTML = `<div class="tdn-box${cxA && cxA.classList.contains('tdn-dd') ? ' tdn-dd' : ''}">${tdnItemHTML(i.n)}</div>`; if (cxA) v.firstChild.dataset.cx = cxA.dataset.cx;
+    const l = v.querySelector('.tdn-r'); l.removeAttribute('data-tid'); l.querySelectorAll('.tdn-ac').forEach(x => x.remove()); document.body.append(v); m.extras.push(v);
+    v.firstChild.removeAttribute('data-act'); l.style.minHeight = i.de.height + 'px'; const cs = getComputedStyle(l), z = v.offsetWidth ? v.getBoundingClientRect().width / v.offsetWidth : 1;
+    if (!i.feito) anda(l, [{ backgroundColor: i.cor[0], color: i.cor[1] }, { backgroundColor: cs.backgroundColor, color: cs.color }]);
+    const y = longe ? { delay: D * .4, duration: D * .6 } : {}, x = longe ? { duration: D * .6 } : {};
+    anda(v, [{ translate: '0px', width: i.de.width / z + 'px' }, { translate: dx / z + 'px', width: i.para.width / z + 'px' }], x);
+    anda(v.firstChild, [{ translate: '0px 0px' }, { translate: `0px ${dy / z}px` }], y);
+    anda(v.firstChild, [{ borderRadius: '0px', boxShadow: '0 0 0 rgba(0,0,0,0)' }, { borderRadius: '10px', boxShadow: '0 8px 22px rgba(0,0,0,.22)', offset: .25 }, { borderRadius: '10px', boxShadow: '0 8px 22px rgba(0,0,0,.22)', offset: .7 }, { borderRadius: pe ? '0px 0px 20px 20px' : '0px', boxShadow: '0 0 0 rgba(0,0,0,0)' }]);
+    if (!i.el) anda(v, [{ opacity: 1 }, { opacity: 1, offset: .55 }, { opacity: 0 }]);   // some dentro da faixa verde ou do bloco fechado
+  });
+  m.t = setTimeout(m.fim, D);
+}
+if (typeof window !== 'undefined' && window.matchMedia && typeof document !== 'undefined') document.addEventListener('click', (e) => { if (tdnMov && !(e.target.matches && e.target.matches('.tdn .tdn-r input[type=checkbox]'))) tdnMov.fim(); }, true);   // clicou em outra coisa no meio: termina já
+
+/* ---- Mudar a ordem (V3.05.101): a linha segue o ponteiro, as vizinhas abrem espaço e ela pousa com mola, como nas tarefas do projeto ----
+   Computador: arrastar. Celular: segurar um instante e arrastar. Só entre itens do mesmo dia. */
+let tdnArr = null;
+if (typeof window !== 'undefined' && window.matchMedia && typeof document !== 'undefined') {
+  const pega = (e) => { const r = e.target.closest ? e.target.closest('.tdn .tdn-r[draggable="true"]') : null; return r && !e.target.closest('input, button, .tdn-sf') ? r : null; };
+  document.addEventListener('dragstart', (e) => { if (e.target.closest && e.target.closest('.tdn .tdn-r')) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('pointerdown', (e) => {
+    const r = pega(e); if (!r || tdnArr || !e.isPrimary || e.button !== 0 || e.shiftKey || e.metaKey || e.ctrlKey) return;
+    const toque = e.pointerType !== 'mouse', id = r.dataset.tid, y0 = e.clientY, x0 = e.clientX;
+    let vivo = false, segura = 0, el = r, outros = [], hs = [], h = 0, base = 0, grab = 0, k0 = -1, fimRef = null, lista = null, z = 1, y = y0, quadro = 0, rola = 0, sc = null;
+    const topo = () => lista.getBoundingClientRect().top + base;
+    const posicao = () => {
+      const t0 = topo(), total = hs.reduce((s, x) => s + x, 0), top = Math.max(t0 - 8, Math.min(t0 + total + 8, y - grab)), meio = top + h / 2;
+      let acc = t0, k = 0; for (let i = 0; i < outros.length; i++) { if (acc + hs[i] / 2 < meio) k = i + 1; acc += hs[i]; }
+      if (k !== k0) {
+        const antes = outros.map(x => x.getBoundingClientRect().top);
+        outros.forEach(x => { x.style.transition = 'none'; x.style.transform = ''; });
+        lista.insertBefore(el, outros[k] || fimRef);
+        outros.forEach((x, i) => { const dy = (antes[i] - x.getBoundingClientRect().top) / z; if (Math.abs(dy) > .5) x.style.transform = `translateY(${dy}px)`; });
+        void lista.offsetHeight; outros.forEach(x => { x.style.transition = 'transform .26s cubic-bezier(.3, .7, .2, 1)'; x.style.transform = ''; }); k0 = k;
+      }
+      let nat = t0; for (let i = 0; i < k; i++) nat += hs[i];
+      el.style.transform = `translateY(${(top - nat) / z}px)`;
+    };
+    const comeca = () => {
+      if (tdnMov) tdnMov.fim(); el = document.querySelector(`.tdn .tdn-r[draggable="true"][data-tid="${CSS.escape(id)}"]`); if (!el) return larga();
+      if (tdnPux) { cancelAnimationFrame(tdnQuadro); tdnPoe(tdnPux.id, 0); }
+      lista = el.parentElement; const todas = [...lista.children].filter(x => x.matches('.tdn-r[draggable="true"]') && x.dataset.dia === el.dataset.dia);
+      if (todas.length < 2) return larga();
+      vivo = true; tdnArr = id; document.body.classList.add('pl-arrastando'); getSelection()?.removeAllRanges?.();
+      const q = el.getBoundingClientRect(); z = el.offsetHeight ? q.height / el.offsetHeight : 1; h = q.height; grab = y0 - q.top; outros = todas.filter(x => x !== el); hs = outros.map(x => x.getBoundingClientRect().height);
+      base = todas[0].getBoundingClientRect().top - lista.getBoundingClientRect().top; fimRef = todas[todas.length - 1].nextElementSibling; k0 = todas.indexOf(el); el.classList.add('voa');
+      for (sc = lista; sc && sc !== document.body; sc = sc.parentElement) { if (/auto|scroll/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight) break; } if (!sc || sc === document.body) sc = document.scrollingElement;
+      rola = setInterval(() => { const a = sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top, b = sc === document.scrollingElement ? innerHeight : sc.getBoundingClientRect().bottom, d = y < a + 50 ? y - a - 50 : y > b - 50 ? y - b + 50 : 0; if (d) { sc.scrollTop += Math.max(-18, Math.min(18, d / 3)); posicao(); } }, 16);
+      if (toque && navigator.vibrate) navigator.vibrate(12);
+    };
+    const move = (ev) => {
+      if (ev.pointerId !== e.pointerId) return; y = ev.clientY;
+      if (!vivo) { const d = Math.hypot(ev.clientX - x0, y - y0); if (toque) { if (d > 8) larga(); return; } if (d < 5) return; comeca(); if (!vivo) return; }
+      if (!quadro) quadro = requestAnimationFrame(() => { quadro = 0; if (vivo) posicao(); });
+    };
+    const larga = () => { clearTimeout(segura); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', solta); window.removeEventListener('pointercancel', solta); };
+    const solta = (ev) => {
+      if (ev.pointerId !== e.pointerId) return; larga(); if (!vivo) return;
+      if (quadro) { cancelAnimationFrame(quadro); quadro = 0; posicao(); } vivo = false; clearInterval(rola);
+      const mata = (c) => { c.stopPropagation(); c.preventDefault(); }; window.addEventListener('click', mata, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', mata, true), 60);
+      const calmo = afSemMovimento(); el.classList.add('pousa'); el.style.transition = calmo ? 'none' : 'transform .42s cubic-bezier(.25, 1.45, .45, 1)'; el.style.transform = '';
+      setTimeout(() => {
+        const ids = [...lista.children].filter(x => x.matches('.tdn-r[draggable="true"]')).map(x => x.dataset.tid), tem = new Set(ids);
+        [el, ...outros].forEach(x => { x.removeAttribute('style'); x.classList.remove('voa', 'pousa'); });
+        tdnArr = null; document.body.classList.remove('pl-arrastando');
+        db.setSetting('todoOrder', [...ids, ...(db.setting('todoOrder', []) || []).filter(x => !tem.has(x))]); render();
+      }, calmo ? 0 : 430);
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', solta); window.addEventListener('pointercancel', solta);
+    if (toque) segura = setTimeout(comeca, 350);
+  });
+  if (typeof toqueAtivo === 'function') toqueAtivo('.tdn .tdn-r', (e) => { if (tdnArr) e.preventDefault(); });
 }

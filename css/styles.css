@@ -7345,7 +7345,7 @@ html.v3 .rb-nota-pdf { border: 0; font: inherit; font-size: 11.5px; cursor: poin
   .tdn-n b { font-size: 18px; } .tdn-n span { font-size: 11px; font-weight: 600; }
   .tdn-n { color: #fff; } .tdn.pag .tdn-n b { font-size: 22px; }
   .tdn-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-  .tdn-cols > div { display: grid; gap: 12px; min-width: 0; }
+  .tdn-cols > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .tdn-cols.uma { grid-template-columns: minmax(0, 1fr); }
   @container (max-width: 640px) { .tdn-cols { grid-template-columns: minmax(0, 1fr); } }
   .tdn-box { position: relative; background: #fff; border-radius: 20px; overflow: hidden; min-width: 0; }
@@ -7389,7 +7389,7 @@ html.v3 .rb-nota-pdf { border: 0; font: inherit; font-size: 11.5px; cursor: poin
   .tdn-atras > .tdn-h > .tdn-q { background: #fff; color: #000; }
   .tdn .tdn-tz { height: 26px; padding: 0 12px; border-radius: 999px; background: #121212; color: #fff; font-size: 11px; font-weight: 500; white-space: nowrap; }
   @container (max-width: 290px) { .tdn-atras > .tdn-h { padding: 0 2px 0 6px; gap: 5px; } .tdn-atras > .tdn-h > b { font-size: 13px; } .tdn .tdn-tz { padding: 0 9px; font-size: 10.5px; } }
-  .tdn-dias { display: grid; gap: 8px; padding-top: 8px; }
+  .tdn-dias { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
   .tdn .tdn-dia { margin: 0; background: #fff; border-radius: 12px; overflow: hidden; }
   .tdn .tdn-dh { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 32px; padding: 0 8px 0 14px; background: none; color: #5D5D5D; font-size: 11px; font-weight: 600; }
   .tdn .tdn-dh:hover { color: #121212; }
@@ -7397,7 +7397,13 @@ html.v3 .rb-nota-pdf { border: 0; font: inherit; font-size: 11.5px; cursor: poin
   .tdn .tdn-dcv svg { width: 12px; height: 12px; }
   .tdn-fe { position: relative; z-index: 3; background: var(--ok); }
   .tdn .tdn-fh { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 12px 0 14px; background: none; color: #121212; text-align: left; }
-  html.v3 body .tdn .tdn-r.tdn-copia { position: absolute; left: 0; right: 0; z-index: 2; pointer-events: none; }
+  html.v3 body .tdn.tdn-voo { position: fixed; z-index: 230; display: block; padding: 0; border-radius: 0; pointer-events: none; container-type: normal; }
+  .tdn-voo > .tdn-box { padding: 0; border-radius: 0; background: none !important; }
+  html.v3 body .tdn-voo .tdn-r { border-top-color: transparent; }
+  .tdn-ex { pointer-events: none; }
+  html.v3 body .tdn .tdn-r.voa { z-index: 6; border-radius: 12px; border-top-color: transparent; scale: 1.02; box-shadow: 0 8px 22px rgba(0, 0, 0, .28); transition: scale .16s; }
+  html.v3 body .tdn .tdn-r.voa.pousa { scale: 1; }
+  body.pl-arrastando .tdn .tdn-ac { opacity: 0 !important; }
   .tdn .todo-selbar { margin: 0; }
   html.v3 body .tdn .todo-selbar { background: #2A2A2A; }
   .tdn-hist { display: grid; gap: 12px; }
@@ -7415,6 +7421,42 @@ html.v3 .rb-nota-pdf { border: 0; font: inherit; font-size: 11.5px; cursor: poin
 }
 .tdn-esc { gap: 4px !important; }
 .tdn-esc .check { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+
+/* V3.05.101 — To-do no computador: fundo branco, Hoje preto, outros blocos e campo cinza. No celular continua tudo preto. */
+@media (min-width: 861px) {
+  html.v3 body .side-panel .card.tdn.casa, html.v3 body .tdn.pag { background: #fff; }
+  .tdn-t, .tdn-n { color: #121212; }
+  .tdn-bar i { background: #E6E6E3; }
+  .tdn-f, .tdn-tabs, .tdn .tdn-t .tdn-p, .tdn .tdn-topo .tdn-p { background: #EFEFEC; }
+  .tdn .tdn-t .tdn-p:hover, .tdn .tdn-topo .tdn-p:hover { background: #121212; color: #fff; }
+  .tdn .tdn-tabs button:not(.on):hover { background: #DEDEDA; }
+  .tdn-f:focus-within { background: #fff; box-shadow: inset 0 0 0 1px #121212, 0 0 0 3px #E6E6E3; }
+  .tdn-box:not(.tdn-dd), html.v3 .tdn-hist > .todo-day { background: #EFEFEC; }
+  html.v3 .tdn-hist .todo-dayh:hover { background: #E6E6E3; }
+  html.v3 .tdn-hist > .faint { color: #5D5D5D; }
+  .tdn-box:not(.tdn-dd) .tdn-vz { border-top-color: #DEDEDA; }
+  html.v3 body .tdn :is(.tdn-box:not(.tdn-dd), .tdn-hist) .tdn-r:not(.done) { background: #EFEFEC; border-top-color: #DEDEDA; }
+  html.v3 body .tdn :is(.tdn-box:not(.tdn-dd), .tdn-hist) .tdn-r:not(.done):is(:hover, :focus-within) { background: #E3E3DF; }
+  html.v3 body .tdn :is(.tdn-box:not(.tdn-dd), .tdn-hist) .tdn-r:not(.done) .tdn-ac { background: linear-gradient(90deg, rgba(227, 227, 223, 0), #E3E3DF 22px); }
+  html.v3 body .tdn :is(.tdn-box:not(.tdn-dd), .tdn-hist) .tdn-r.sel { background: #D8D8D3; }
+  .tdn .tdn-sg .tdn-p { background: #fff; }
+  html.v3 body .tdn .todo-selbar { background: #121212; }
+
+  .tdn .tdn-box[data-cx$=":hoje"] { background: #000; color: #fff; }
+  .tdn .tdn-box[data-cx$=":hoje"] > .tdn-h > .tdn-q:not(.ok), .tdn .tdn-box[data-cx$=":hoje"] > .tdn-h > .tdn-cv { background: #fff; color: #121212; }
+  .tdn .tdn-box[data-cx$=":hoje"] > .tdn-h > .tdn-cv:hover { background: #D8D8D3; }
+  .tdn .tdn-box[data-cx$=":hoje"] .tdn-vz { color: #A9A9A4; border-top-color: #2C2C2C; }
+  html.v3 body .tdn .tdn-box[data-cx$=":hoje"] .tdn-r:not(.done) { background: #000; color: #fff; border-top-color: #2C2C2C; }
+  html.v3 body .tdn .tdn-box[data-cx$=":hoje"] .tdn-r:not(.done):is(:hover, :focus-within, .voa) { background: #232323; }
+  html.v3 body .tdn .tdn-box[data-cx$=":hoje"] .tdn-r:not(.done) .tdn-ac { background: linear-gradient(90deg, rgba(35, 35, 35, 0), #232323 22px); }
+  html.v3 body .tdn .tdn-box[data-cx$=":hoje"] .tdn-r.sel { background: #383838; box-shadow: inset 3px 0 0 #fff; }
+  .tdn .tdn-box[data-cx$=":hoje"] .tdn-r:not(.done) .tdn-meta { color: #A9A9A4; }
+  .tdn .tdn-box[data-cx$=":hoje"] .tdn-r:not(.done) .tdn-meta .late { color: #FF7B7F; }
+  html.v3 body .tdn .tdn-box[data-cx$=":hoje"] .tdn-r:not(.done):not(.vai) input[type=checkbox] { background: #000 !important; border-color: #8A8A86 !important; }
+  html.v3 body .tdn .tdn-box[data-cx$=":hoje"] .tdn-r:not(.done):not(.vai) input[type=checkbox]:hover { border-color: #fff !important; }
+  .tdn .tdn-box[data-cx$=":hoje"] .tdn-r:not(.done) .tdn-b.preto { background: #fff; color: #121212; }
+  .tdn .tdn-box[data-cx$=":hoje"] .tdn-r:not(.done) .tdn-b.preto:hover { background: #D8D8D3; }
+}
 
 @media (max-width: 860px) {
   html.v3 body .tdn { font-size: 15px; gap: 8px; padding: 14px; }

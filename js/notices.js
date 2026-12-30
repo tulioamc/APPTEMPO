@@ -1221,7 +1221,7 @@ let tTimer = null, tId = null, tActive = false, tStart = null;
 const clearTouchDrag = () => { clearTimeout(tTimer); tTimer = null; tStart = null; };
 document.addEventListener('pointerdown', (e) => {
   if (e.pointerType !== 'touch') return;
-  const el = todoRowOf(e); if (!el || el.getAttribute('draggable') !== 'true') return;
+  const el = todoRowOf(e); if (!el || el.getAttribute('draggable') !== 'true' || el.closest('.tdn')) return;   // no to-do novo quem cuida é js/todo-novo.js
   tStart = { x: e.clientX, y: e.clientY }; tId = el.dataset.tid;
   tTimer = setTimeout(() => { tActive = true; el.classList.add('dragging'); if (navigator.vibrate) navigator.vibrate(12); }, 350);
 });

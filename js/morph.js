@@ -44,6 +44,7 @@ const morphSelIdx = (sel) => { const os = sel.options || []; for (let i = 0; i <
 function morphNode(o, n, keep) {
   if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
   if (keep && keep === o) return;
+  if (o._trava) return;   // animação em andamento: quem travou redesenha ao terminar (js/todo-novo.js)
   const tag = o.nodeName;
   const focused = o === document.activeElement;
   // em segundo plano o que foi digitado fica; por ação sua, só o campo em foco com id fica (como antes)
