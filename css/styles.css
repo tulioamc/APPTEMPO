@@ -7496,3 +7496,45 @@ html.v3 .btn.pd-ia.bt-luz.bt-luz.bt-luz.bt-luz > luz-ia { inset: 0; }
 html.v3 .btn.pd-ia.bt-luz > svg { stroke-width: 2.4; }
 html.v3 .btn.bt-luz:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 @media (max-width: 760px) { html.v3 .topbar .top-actions .btn.icon.ia-top.bt-luz { width: 36px; min-width: 36px; } }   /* estava 38x36: círculo nunca é oval */
+/* V3.05.99 — Animações de interação, parte 2 (js/animacoes-telas.js) */
+html.v3 .an-corre { position: relative; }
+html.v3 .sidebar.an-corre { position: sticky; }
+html.v3 .an-corre > :is(.on, .primary), html.v3 .sidebar.an-corre .nav-btn.active:not(.an-cp *) { background: transparent !important; color: var(--an-apaga) !important; box-shadow: none !important; }
+html.v3 .an-corre > .an-cp { position: absolute !important; left: 0; top: 0; z-index: 3; display: block !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; overflow: hidden !important; background: var(--an-fundo) !important; box-shadow: none !important; pointer-events: none; }
+html.v3 .pl-alvo { position: absolute; left: 2px; right: 2px; z-index: 7; border-radius: 12px; background: #DEDEDA; mix-blend-mode: multiply; pointer-events: none; transition: top .16s cubic-bezier(.16, .9, .3, 1), height .16s cubic-bezier(.16, .9, .3, 1); }
+html.v3 [data-dg].arrastando.pl-dg-orig { opacity: 1 !important; outline: 0 !important; border: 0 !important; box-shadow: none !important; background: #E9E9E5 !important; mix-blend-mode: multiply; color: transparent !important; }
+html.v3 [data-dg].arrastando.pl-dg-orig > * { visibility: hidden; }
+.an-tique { width: 18px; height: 18px; flex: none; }
+.an-tique path { stroke-dasharray: 24; }
+.an-lugar { display: inline-flex; justify-content: flex-end; flex: none; }
+html.v3 .an-salvo { display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; overflow: hidden; border: 0; border-radius: 999px; background: #77DB89; color: #121212; font: inherit; font-weight: 500; }
+.an-salvo > span { display: inline-flex; align-items: center; gap: 6px; flex: none; white-space: nowrap; }
+.overlay.an-fecha { pointer-events: none; }
+.toast.an-desfaz { position: relative; overflow: hidden; animation: none; }
+.an-resta { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: currentColor; opacity: .45; transform-origin: 0 50%; }
+.an-recebi { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; aspect-ratio: 1; border-radius: 50%; background: #77DB89; color: #121212; }
+html.v3 .nt-card { overflow-x: hidden; }
+html.v3 .nt-card .side-notice { position: relative; }
+/* Iniciar em "Broto", caixa branca única, check em pílula, gaveta que nasce da pílula e chevrons em cascata */
+.an-broto { position: absolute; z-index: 4; pointer-events: none; font-size: 14px; font-weight: 600; }
+.an-broto > svg { position: absolute; inset: 0; overflow: visible; }
+.an-broto > span { position: absolute; top: 50%; translate: -50% -50%; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: #fff; }
+.an-broto > span > svg { width: 18px; height: 18px; flex: none; }
+html.v3 .timer-card > .an-fundo { position: absolute; z-index: 0; background: var(--surface); border-radius: 20px; pointer-events: none; }
+html.v3 .timer-card > :is(.rec-cx, .sess-tp) { position: relative; z-index: 1; }
+html.v3 .timer-card > .an-fantasma { position: absolute; z-index: 1; margin: 0; flex: none; min-height: 0; box-sizing: border-box; pointer-events: none; }
+.an-feito { position: absolute; z-index: 5; display: flex; align-items: center; box-sizing: border-box; padding-left: 3px; gap: 4px; overflow: hidden; border-radius: 999px; background: #77DB89; color: #121212; pointer-events: none; }
+.an-feito > .an-tique { width: 16px; height: 16px; stroke-width: 3; }
+.an-feito > em { font-style: normal; font-size: 11.5px; font-weight: 600; line-height: 1; }
+.an-feito.solta { position: fixed; z-index: 240; }
+html.v3 body .tdn .tdn-r > .an-feito { position: absolute; }
+.an-gaveta { position: fixed; inset: 0; pointer-events: none; }
+html.v3 .project-overlay > .drawer { position: relative; }
+html.v3 .nav-sub { transition: grid-template-rows .34s cubic-bezier(.65, 0, .35, 1), opacity .34s ease, visibility 0s .34s; }
+html.v3 .nav-sub.aberto { transition: grid-template-rows .46s cubic-bezier(.16, .9, .3, 1), opacity .3s ease; }
+html.v3 .nav-fold svg { transition: transform .52s cubic-bezier(.3, 1.7, .45, 1); }
+html.v3 .nav-sub .nav-btn { translate: 0 -14px; transition: translate .2s cubic-bezier(.6, 0, .9, .35); }
+html.v3 .nav-sub.aberto .nav-btn { translate: none; transition: translate .42s cubic-bezier(.16, .9, .3, 1) calc(var(--i, 0) * 45ms); }
+.nav-sub .nav-btn:nth-child(2) { --i: 1; } .nav-sub .nav-btn:nth-child(3) { --i: 2; } .nav-sub .nav-btn:nth-child(4) { --i: 3; } .nav-sub .nav-btn:nth-child(5) { --i: 4; } .nav-sub .nav-btn:nth-child(n+6) { --i: 5; }
+.rb-month > summary > .rb-chev svg { transition: transform .52s cubic-bezier(.3, 1.7, .45, 1); }
+@media (prefers-reduced-motion: reduce) { html.v3 .nav-sub, html.v3 .nav-sub.aberto, html.v3 .nav-fold svg, html.v3 .nav-sub .nav-btn, html.v3 .nav-sub.aberto .nav-btn, .rb-month > summary > .rb-chev svg { transition: none; } }

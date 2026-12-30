@@ -236,9 +236,10 @@ ACTIONS['tdn-trazer'] = () => {
 const tdnDesenha = () => { if (typeof _rolouEm !== 'undefined') _rolouEm = 0; render({ soSeMudou: true }); };   // no celular o redesenho espera a rolagem parar; aqui precisa ser já
 const TDN_CURVA = 'cubic-bezier(.45, 0, .15, 1)';
 function tdnPinta(r, feito, fill) {
+  const adia = feito && typeof anFeito === 'function' ? anFeito(r.querySelector('input[type=checkbox]'), true) : 0;   // a bolinha abre em "Feito" e o verde segue dela pela linha
   const ms = feito ? 340 : 240, ck = r.querySelector('input[type=checkbox]'), nm = r.querySelector('.tdn-nm');
-  const cheio = 'circle(110% at 24px 50%)', nada = 'circle(0px at 24px 50%)', op = { duration: ms, easing: 'cubic-bezier(.4, 0, .6, 1)', fill };
-  if (ck) ck.animate([{ transform: 'scale(1)' }, { transform: 'scale(.72)', offset: .3 }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+  const cheio = 'circle(110% at 24px 50%)', nada = 'circle(0px at 24px 50%)', op = { duration: ms, delay: adia, easing: 'cubic-bezier(.4, 0, .6, 1)', fill };
+  if (ck && !adia) ck.animate([{ transform: 'scale(1)' }, { transform: 'scale(.72)', offset: .3 }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
   if (nm) nm.animate([{ backgroundSize: feito ? '0 1px' : '100% 1px' }, { backgroundSize: feito ? '100% 1px' : '0 1px' }], op);
   return r.animate([{ opacity: 1, clipPath: feito ? nada : cheio }, { opacity: 1, clipPath: feito ? cheio : nada }], { ...op, pseudoElement: '::before' });
 }
@@ -251,7 +252,7 @@ function tdnTroca(el, n) {
   const grava = () => db.update('tempo_notices', id, { status: feito ? 'done' : 'open', decided_at: feito ? nowISO() : null }, true);
   const fica = !!(lista && r.closest('[data-cx="pag:hoje"]') && todoDueDay(n) === todoToday());
   r._indo = true;
-  const espera = feito ? 230 : 130, anda = feito ? 440 : 360;
+  const espera = (feito ? 230 : 130) + (feito && typeof anPode === 'function' && anPode() && typeof AN_FEITO !== 'undefined' ? AN_FEITO : 0), anda = feito ? 440 : 360;
   requestAnimationFrame(() => {   // depois do clique: o navegador ainda ia devolver a caixinha ao estado antigo
     if (fica && lista.isConnected) {
       const linhas = () => [...lista.querySelectorAll(':scope > .tdn-r')], y0 = new Map(linhas().map(x => [x.dataset.tid, x.getBoundingClientRect().top - lista.getBoundingClientRect().top]));

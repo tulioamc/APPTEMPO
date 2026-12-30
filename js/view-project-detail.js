@@ -52,6 +52,7 @@ function openProject(id, tab = 'time') {
     window.__projectDrawerScaleListener = true;
   }
   l.ov.classList.add('project-overlay');
+  if (typeof anGaveta === 'function') anGaveta(l);   // nasce da pílula do cliente (js/animacoes-telas.js, 7)
   l.live = true;
   return l;
 }
@@ -739,7 +740,8 @@ function bindProjectDrawer(ly, id, st) {
         if (target) setPaymentStatus(pr, target.id);
         if (full && !pr.paid_at) db.update('tempo_projects', id, { paid_at: nowISO() }, true);
       }
-      db.emit(); toast('Pagamento registrado');
+      if (typeof anPagamento === 'function') anPagamento();
+      db.emit(); if (typeof anAvisoPago === 'function') anAvisoPago('Pagamento registrado'); else toast('Pagamento registrado');
     }
   });
   ly.box.addEventListener('click', (e) => {
@@ -787,7 +789,7 @@ function bindProjectDrawer(ly, id, st) {
         const ref = outros[k] ? outros[k][0] : null; bloco.forEach(x => lista.insertBefore(x, ref));
         outros.forEach((u, i) => { const dy = (antes[i] - u[0].getBoundingClientRect().top) / z; if (Math.abs(dy) > .5) u.forEach(x => { x.style.transform = `translateY(${dy}px)`; }); });
         void lista.offsetHeight;
-        outros.forEach(u => u.forEach(x => { x.style.transition = 'transform .18s ease'; x.style.transform = ''; }));
+        outros.forEach(u => u.forEach(x => { x.style.transition = 'transform .26s cubic-bezier(.3, .7, .2, 1)'; x.style.transform = ''; }));
         k0 = k;
       }
       let nat = base; for (let i = 0; i < k; i++) nat += hOut[i];
@@ -815,7 +817,8 @@ function bindProjectDrawer(ly, id, st) {
       if (!vivo) return;
       clearInterval(timer); document.body.classList.remove('pl-arrastando');
       window.addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault(); }, { capture: true, once: true }); setTimeout(() => {}, 0);
-      bloco.forEach(x => { x.style.transition = 'transform .16s ease'; x.style.transform = ''; });
+      const mola = typeof anPode === 'function' && anPode();   // pousa com mola (V. animacoes-telas.js, 15)
+      bloco.forEach(x => { x.style.transition = mola ? 'transform .36s cubic-bezier(.25, 1.45, .45, 1)' : 'transform .16s ease'; x.style.transform = ''; });
       setTimeout(() => {
         [...bloco, ...outros.flat()].forEach(x => { x.style.transition = ''; x.style.transform = ''; x.classList.remove('tk-voa'); });
         // ordem das tarefas (as escondidas, como canceladas, vão para o fim) e lugar de cada deadline (depois de qual tarefa de topo)
@@ -825,7 +828,7 @@ function bindProjectDrawer(ly, id, st) {
         const depoisDe = {}; for (const en of lista.querySelectorAll('.tk-entrega')) { let ant = en.previousElementSibling; while (ant && !(ant.classList.contains('tk') && !ant.classList.contains('sub'))) ant = ant.previousElementSibling; depoisDe[en.dataset.ent] = ant ? ant.querySelector('[data-pd="tname"]')?.dataset.id || null : null; }
         const ents = projEntregas(id); if (ents.some(x => (x.depois ?? null) !== (depoisDe[x.id] ?? null))) projEntregasSalvar(id, ents.map(x => x.id in depoisDe ? { ...x, depois: depoisDe[x.id] } : x));
         db.emit(); ly.refresh();
-      }, 180);
+      }, mola ? 370 : 180);
     };
     window.addEventListener('pointermove', mover); window.addEventListener('pointerup', soltar); window.addEventListener('pointercancel', soltar);
   });
