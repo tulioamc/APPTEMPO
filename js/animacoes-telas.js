@@ -20,7 +20,7 @@ const anEaseVV = (k) => { k = Math.min(1, Math.max(0, k)); return k < .5 ? 4 * k
 
 /* ---------- 10 e 11: a marca do escolhido corre de um botão ao outro ----------
    Uma camada por cima repete os botões já "ligados" e é recortada no formato da marca: por isso a letra só inverte onde ela passa. */
-const AN_GRUPO = '.seg:not(.pl-filtros):not(.dia-nav), .tdn-tabs';
+const AN_GRUPO = '.seg:not(.pl-filtros):not(.dia-nav), .tdn-tabs, .project-drawer > .tabs';
 const anSegs = (raiz) => [...raiz.querySelectorAll(AN_GRUPO)].filter(s => !s.classList.contains('an-cp'));
 const anBotoes = (cx) => cx.classList.contains('sidebar') ? [...cx.querySelectorAll('.nav-btn')].filter(b => !b.closest('.an-cp')) : [...cx.children].filter(b => b.nodeName === 'BUTTON');
 const anLigado = (b) => ['on', 'active', 'primary'].some(c => b.classList.contains(c));
@@ -49,7 +49,7 @@ function anCorre(f, cx) {
   const marca = ['on', 'active', 'primary'].find(c => alvo.classList.contains(c)), est = getComputedStyle(alvo), outro = bs.find(b => b !== alvo), cp = document.createElement('div');
   cp.className = (lado ? '' : cx.className + ' ') + 'an-cp'; cp.setAttribute('aria-hidden', 'true'); cp.inert = true; cp.style.setProperty('--an-fundo', est.backgroundColor);
   const quais = lado ? [...cx.querySelectorAll('.nav-btn, .nav-fold')].filter(b => { const g = anCaixa(cx, b); return g.h > 4 && !b.closest('.an-cp') && anVisivel(cx, b, g); }) : bs;   // com os nomes dos grupos, para a pílula não passar em branco por cima deles
-  const cs = quais.map(b => { const c = b.cloneNode(true); if (!anLigado(c)) c.classList.add(marca); [c, ...c.querySelectorAll('*')].forEach(x => ['data-act', 'data-x', 'data-tip', 'id', 'data-v', 'aria-pressed', 'aria-current'].forEach(a => x.removeAttribute(a))); cp.append(c); return c; });
+  const cs = quais.map(b => { const c = b.cloneNode(true); if (!anLigado(c)) c.classList.add(marca); [c, ...c.querySelectorAll('*')].forEach(x => ['data-act', 'data-x', 'data-tab', 'role', 'data-tip', 'id', 'data-v', 'aria-pressed', 'aria-current'].forEach(a => x.removeAttribute(a))); cp.append(c); return c; });
   const apaga = outro ? getComputedStyle(outro).color : '', D = lado ? 440 : 460, t0 = performance.now(), frente = lado ? fim.y > f.g.y : fim.x > f.g.x; let q = 0;
   const para = () => { cancelAnimationFrame(q); cp.remove(); cx.classList.remove('an-corre'); cx.style.removeProperty('--an-apaga'); cx._anPara = null; };
   const passo = (t) => {
@@ -60,7 +60,7 @@ function anCorre(f, cx) {
     const p = lado ? { x: a.x, d: a.x + a.w, y: mix(f.g.y, a.y, true), b: mix(f.g.y + f.g.h, a.y + a.h, false) } : { x: mix(f.g.x, a.x, true), d: mix(f.g.x + f.g.w, a.x + a.w, false), y: a.y, b: a.y + a.h };
     if (!cp.isConnected) cx.append(cp);
     if (!cx.classList.contains('an-corre')) cx.classList.add('an-corre'); cx.style.setProperty('--an-apaga', apaga);
-    cp.style.width = W + 'px'; cp.style.height = H + 'px';
+    cp.style.setProperty('width', W + 'px', 'important'); cp.style.setProperty('height', H + 'px', 'important');
     cp.style.clipPath = `inset(${p.y}px ${W - p.d}px ${H - p.b}px ${p.x}px round ${Math.min(a.w, a.h) / 2}px)`;
     cs.forEach((c, j) => { const s = g[j]; c.style.cssText = `position:absolute!important;margin:0!important;left:${s.x}px;top:${s.y}px;width:${s.w}px!important;height:${s.h}px!important;background:none!important;transition:none!important`;
       const v = lado ? anVisivel(cx, quais[j], s) : [0, 0]; if (!v) c.style.visibility = 'hidden'; else if (v[0] || v[1]) c.style.clipPath = `inset(${v[0]}px 0 ${v[1]}px 0)`;
@@ -237,22 +237,23 @@ if (typeof ACTIONS !== 'undefined' && ACTIONS['pix-do']) { const f = ACTIONS['pi
 /* ---------- check de conclusão que vira pílula ---------- */
 const AN_FEITO = 380, AN_FEITO_W = 70;
 /* ck: o check já marcado. segue: a linha do to-do ainda vai ser varrida de verde, então a pílula se funde nela. Devolve quanto a varrida espera. */
-function anFeito(ck, segue) {
+function anFeito(ck, segue, acha, curto = segue) {
   if (!ck || !anPode() || !ck.parentElement) return 0;
   const pai = segue ? ck.parentElement : document.body, bruto = segue ? null : (typeof rectNaTela === 'function' ? rectNaTela(ck) : ck.getBoundingClientRect()), g = segue ? anCaixa(pai, ck) : { x: bruto.left, y: bruto.top, w: bruto.width, h: bruto.height }; if (g.w < 8) return 0;
   /* solta por cima da tela quando não é o to-do: a lista pode se redesenhar no meio, e a célula da tabela cortaria a pílula */
-  const pos = segue && getComputedStyle(pai).position === 'static', h = Math.max(22, Math.round(g.h) + 2), v = document.createElement('span'), W = AN_FEITO_W, vai = segue ? AN_FEITO + 300 : 1150;
+  const pos = segue && getComputedStyle(pai).position === 'static', h = Math.max(22, Math.round(g.h) + 2), v = document.createElement('span'), W = AN_FEITO_W, vai = curto ? AN_FEITO + 300 : 1150;
   if (pos) pai.style.position = 'relative'; pai.querySelectorAll(':scope > .an-feito').forEach(x => x.remove());
-  v.className = 'an-feito' + (segue ? '' : ' solta'); v.setAttribute('aria-hidden', 'true'); v.style.cssText = `left:${g.x + g.w / 2 - h / 2}px;top:${g.y + g.h / 2 - h / 2}px;width:${h}px;height:${h}px`; v.innerHTML = `${AN_TIQUE}<em>Feito</em>`; pai.append(v);
-  const abre = 230 / vai, some = segue ? AN_FEITO / vai : .72;
-  const a = anima(v, [{ width: h + 'px', scale: .4, easing: 'cubic-bezier(.3, 1.35, .45, 1)' }, { width: h + 'px', scale: 1, offset: abre * .4, easing: 'cubic-bezier(.3, 1.35, .45, 1)' }, { width: W + 'px', scale: 1, offset: abre + (segue ? .12 : .1) }, { width: W + 'px', scale: 1, offset: some, easing: AN_VAIVEM }, { width: h + 'px', scale: 1 }], vai, { easing: 'linear', fill: 'both' });
+  v.className = 'an-feito' + (segue ? '' : ' solta') + (!segue && anNoVerde(ck) ? ' clara' : ''); v.setAttribute('aria-hidden', 'true'); v.style.cssText = `left:${g.x + g.w / 2 - h / 2}px;top:${g.y + g.h / 2 - h / 2}px;width:${h}px;height:${h}px`; v.innerHTML = `${AN_TIQUE}<em>Feito</em>`; pai.append(v);
+  const abre = 230 / vai, some = curto ? AN_FEITO / vai : .72;
+  const a = anima(v, [{ width: h + 'px', scale: .4, easing: 'cubic-bezier(.3, 1.35, .45, 1)' }, { width: h + 'px', scale: 1, offset: abre * .4, easing: 'cubic-bezier(.3, 1.35, .45, 1)' }, { width: W + 'px', scale: 1, offset: abre + (curto ? .12 : .1) }, { width: W + 'px', scale: 1, offset: some, easing: AN_VAIVEM }, { width: h + 'px', scale: 1 }], vai, { easing: 'linear', fill: 'both' });
   anDesenha(v, 110);
   anima(v.lastChild, [{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none', offset: abre + .12 }, { opacity: 1, offset: some }, { opacity: 0, transform: 'translateX(-6px)', offset: Math.min(.97, some + .16) }, { opacity: 0 }], vai, { easing: 'linear', fill: 'both' });
   /* o texto ao lado abre espaço para a pílula */
-  const dx = W - h + 2; const td = ck.closest('td'), lado = []; if (td && td.nextElementSibling && !segue) lado.push(...[...td.nextElementSibling.children].filter(x => !x.matches('.open-btn'))); else for (let x = ck.nextElementSibling; x; x = x.nextElementSibling) lado.push(x);
-  for (const x of lado) if (x !== v && !/absolute|fixed/.test(getComputedStyle(x).position)) anima(x, [{ transform: 'none', easing: 'cubic-bezier(.3, 1.35, .45, 1)' }, { transform: 'none', offset: abre * .4, easing: 'cubic-bezier(.3, 1.35, .45, 1)' }, { transform: `translateX(${dx}px)`, offset: abre + (segue ? .12 : .1) }, { transform: `translateX(${dx}px)`, offset: some, easing: AN_VAIVEM }, { transform: 'none' }], vai, { easing: 'linear' });
-  const fim = () => { v.remove(); clearInterval(olho); if (pos) pai.style.position = ''; removeEventListener('scroll', fim, true); }, olho = segue ? 0 : setInterval(() => { if (!ck.isConnected) fim(); }, 80);
-  if (!segue) addEventListener('scroll', fim, true); a.onfinish = a.oncancel = fim;
+  const dx = W - h + 2; const td = ck.closest('td'), lado = []; if (td && td.nextElementSibling && !segue) lado.push(...[...td.nextElementSibling.children].filter(x => !x.matches('.open-btn'))); else for (let x = ck.nextElementSibling; x; x = x.nextElementSibling) { if (acha && (x.offsetWidth < 12 || /absolute|fixed/.test(getComputedStyle(x).position))) continue; lado.push((acha && x.querySelector('.tk-in.n')) || x); if (acha && lado.length > (ck.matches('.hj-ck') ? 1 : 0)) break; }
+  const zl = acha && lado[0] ? (rectNaTela(lado[0]).width / lado[0].offsetWidth) || 1 : 1, dl = dx / zl;
+  for (const x of lado) if (x !== v && !/absolute|fixed/.test(getComputedStyle(x).position)) anima(x, [{ transform: 'none', easing: 'cubic-bezier(.3, 1.35, .45, 1)' }, { transform: 'none', offset: abre * .4, easing: 'cubic-bezier(.3, 1.35, .45, 1)' }, { transform: `translateX(${dl}px)`, offset: abre + (curto ? .12 : .1) }, { transform: `translateX(${dl}px)`, offset: some, easing: AN_VAIVEM }, { transform: 'none' }], vai, { easing: 'linear' });
+  const fim = () => { v.remove(); clearInterval(olho); if (pos) pai.style.position = ''; removeEventListener('scroll', rola, true); }, rola = () => { const n = ck.isConnected ? rectNaTela(ck) : null; if (!n || Math.abs(n.top - bruto.top) > 3) fim(); }, olho = segue ? 0 : setInterval(() => { if (!ck.isConnected && !(acha && (ck = acha()))) fim(); }, 80);
+  if (!segue) addEventListener('scroll', rola, true); a.onfinish = a.oncancel = fim;
   return AN_FEITO;
 }
 /* V3.05.102 — desmarcar: o caminho de volta do "Feito". A pílula aparece aberta, o texto some e ela fecha na bolinha.
@@ -308,6 +309,7 @@ function anGaveta(ly) {
   const box = ly.box, cor = document.createElement('i'), as = []; box.style.animation = 'none';
   cor.className = 'an-gaveta'; cor.style.background = anCorHead(box); ly.ov.insertBefore(cor, box); ly._an = { pil, as, cor };
   const g = (e, q, ms, op) => as.push(anima(e, q, ms, op)), p = anBlocosGav(box), fundo = getComputedStyle(ly.ov), h = innerHeight / (box.getBoundingClientRect().height / (box.offsetHeight || 1) || 1);
+  const folha = an6Folha(box); p.corpo.push(folha); ly._an.folha = folha;
   if (pil) ly._an.some = pil.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: 'forwards' });
   g(ly.ov, [{ backgroundColor: 'transparent' }, { backgroundColor: fundo.backgroundColor }], 420, { easing: 'ease' });
   const [a, b, c] = anCortes(de, box), corre = anima(cor, [{ clipPath: a, easing: AN_VAIVEM }, { clipPath: b, offset: .5, easing: AN_VAIVEM }, { clipPath: c }], 820, { easing: 'linear', fill: 'both' }); as.push(corre);
@@ -317,17 +319,17 @@ function anGaveta(ly) {
   p.topo.forEach((x, i) => g(x, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], 420, { delay: 720 + i * 60, easing: AN_ENTRA }));
   p.corpo.forEach(x => g(x, [{ transform: `translateY(${h}px)` }, { transform: 'none' }], 560, { delay: 620, easing: AN_ENTRA }));
   p.dentro.forEach((x, i) => g(x, [{ opacity: 0, transform: `translateY(${120 + i * 60}px)` }, { opacity: 1, transform: 'none' }], 520, { delay: 720 + i * 70, easing: AN_ENTRA }));
-  setTimeout(() => { if (ly._an && ly._an.cor === cor) cor.remove(); }, 1320);
+  setTimeout(() => { if (ly._an && ly._an.cor === cor) { cor.remove(); folha.remove(); } }, 1320);
 }
 /* closeLayer chama aqui: true quando a gaveta ainda vai se desmontar até a pílula */
 function anGavetaFecha(ly) {
   const m = ly._an; if (!m) return false; ly._an = null;
-  const volta = () => { if (m.some) m.some.cancel(); }; m.as.forEach(a => a.cancel()); m.cor.remove();
+  const volta = () => { if (m.some) m.some.cancel(); }; m.as.forEach(a => a.cancel()); m.cor.remove(); if (m.folha) m.folha.remove();
   const pil = m.pil && m.pil.isConnected ? m.pil : null, de = pil && anRect(pil);
   if (!anPode() || !pil || de.b < 0 || de.t > innerHeight || de.r - de.l < 4) { volta(); return false; }
   const ov = ly.ov, box = ly.box, p = anBlocosGav(box), h = innerHeight / (box.getBoundingClientRect().height / (box.offsetHeight || 1) || 1); ov.inert = true; ov.classList.add('an-fecha');
   setTimeout(() => ov.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')), 0);
-  ov.insertBefore(m.cor, box); const [a, b, c] = anCortes(de, box), fim = { fill: 'both', easing: AN_ACELERA }, nada = [{ backgroundColor: 'transparent', boxShadow: 'none' }, { backgroundColor: 'transparent', boxShadow: 'none' }];
+  p.corpo.push(an6Folha(box)); ov.insertBefore(m.cor, box); const [a, b, c] = anCortes(de, box), fim = { fill: 'both', easing: AN_ACELERA }, nada = [{ backgroundColor: 'transparent', boxShadow: 'none' }, { backgroundColor: 'transparent', boxShadow: 'none' }];
   anima(box, nada, 1200, { fill: 'both' }); const topo = box.querySelector('.project-drawer-head'); if (topo) anima(topo, [{ backgroundColor: 'transparent' }, { backgroundColor: 'transparent' }], 1200, { fill: 'both' });
   p.dentro.forEach((x, i) => anima(x, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(110px)', opacity: 0 }], 220, { ...fim, delay: Math.max(0, p.dentro.length - 1 - i) * 24 }));
   p.corpo.forEach(x => anima(x, [{ transform: 'none' }, { transform: `translateY(${h}px)` }], 260, { ...fim, delay: 90 }));

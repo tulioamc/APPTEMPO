@@ -569,7 +569,7 @@ function bindProjectDrawer(ly, id, st) {
     e.preventDefault();
   });
   ly.box.addEventListener('click', async (e) => {
-    const tb = e.target.closest('[data-tab]'); if (tb) { st.tab = tb.dataset.tab; ly.refresh(); return; }
+    const tb = e.target.closest('[data-tab]'); if (tb) { if (tb.dataset.tab === st.tab) return; const abas = [...tb.parentNode.querySelectorAll('[data-tab]')].map(x => x.dataset.tab), frente = abas.indexOf(tb.dataset.tab) > abas.indexOf(st.tab), troca = () => { st.tab = tb.dataset.tab; ly.refresh(); }; if (typeof anTrocaAba === 'function') anTrocaAba(ly.box, frente, troca); else troca(); return; }
     const b = e.target.closest('[data-x]'); if (!b) return;
     const x = b.dataset.x, bid = b.dataset.id;
     if (x === 'tk-toggle-done') {

@@ -7779,3 +7779,11 @@ html.v3 .rb-noite .act-chip.act-chip.on { box-shadow: 0 0 0 2px #fff; }
   html.v3 .project-drawer .db.db .rb-topo .seg.per-seg.per-seg > .per-b.per-b { font-size: 13px !important; height: var(--b); min-height: var(--b) !important; padding: 0 6.5px; }
 }
 @media (max-width: 560px) { .rb-tr { column-gap: 8px; } .rb-tr > :first-child { max-width: 116px; } html.v3 .act-chip.act-chip.rb-nm.rb-nm, .rb-tot { font-size: 12px; } }
+/* V3.05.114 — Gaveta do projeto (js/animacoes-6.js): só a aba escolhida tem pílula, como nos outros menus; a marca corre e o conteúdo sai e entra */
+html.v3 body .project-drawer > .tabs > button:not(.on) { background: none; color: #5D5D5D; }
+html.v3 body .project-drawer > .tabs > button:not(.on):hover { background: #EFEFEC; color: #121212; }
+html.v3 .project-drawer > .an-folha { position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; pointer-events: none; }
+html.v3 .project-drawer > .an-sai-aba { position: absolute; z-index: 2; box-sizing: border-box; flex: none; overflow: hidden; background: none; pointer-events: none; }
+html.v3 .project-drawer > .an-entra-aba { overflow-x: hidden; }
+.an-barra { position: fixed; z-index: 239; background: #77DB89; mix-blend-mode: multiply; pointer-events: none; }
+.an-feito.clara { background: #fff; }
