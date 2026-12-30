@@ -7496,6 +7496,7 @@ html.v3 .btn.bt-luz:focus-visible { outline: 2px solid var(--fg); outline-offset
    o ::after do botão é a área de clique (cobre a célula, que corta a sobra), para um clique na caixa nunca cair em renomear. */
 html.v3 .cell-name > .open-btn { box-sizing: border-box; height: 24px; min-width: 24px; padding: 0 5px; gap: 0; justify-content: center; border: 0; border-radius: 999px; background: var(--surface); color: var(--fg); font-size: 12px; font-weight: 600; line-height: 1; letter-spacing: 0; text-transform: none; white-space: nowrap; }
 html.v3 .cell-name > .open-btn svg { flex: none; width: 14px; height: 14px; }
+html.v3 .cell-name > .open-btn:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--fg); }
 html.v3 .cell-name > .open-btn > span { max-width: 0; overflow: hidden; opacity: 0; }
 @media (hover: none) { html.v3 .cell-name > .open-btn { background: var(--surface-2); } }
 @media (hover: hover) {
@@ -7503,13 +7504,13 @@ html.v3 .cell-name > .open-btn > span { max-width: 0; overflow: hidden; opacity:
   html.v3 table.grid .cell-name > .open-btn { position: absolute; right: 0; top: 0; bottom: 0; margin: auto 0; transform: none; transition: opacity .16s, height .24s cubic-bezier(.3, .7, .2, 1), padding .24s cubic-bezier(.3, .7, .2, 1); }
   html.v3 .cell-name > .open-btn > span { transition: max-width .24s cubic-bezier(.3, .7, .2, 1), margin .24s cubic-bezier(.3, .7, .2, 1), opacity .16s; }
   html.v3 table.grid .cell-name::before { content: ""; position: absolute; z-index: -1; left: -7px; right: -3px; top: calc(50% - 13px); height: 26px; background: var(--fg); opacity: 0; clip-path: inset(1px 3px 1px calc(100% - 27px) round 13px); pointer-events: none; transition: clip-path .28s cubic-bezier(.3, .7, .2, 1), opacity .1s .14s; }
-  html.v3 table.grid .cell-name:has(> .open-btn:is(:hover, :focus-visible))::before { opacity: 1; clip-path: inset(0 0 0 0 round 13px); transition: clip-path .28s cubic-bezier(.3, .7, .2, 1), opacity .06s; }
+  html.v3 table.grid .cell-name:has(> .open-btn:hover)::before { opacity: 1; clip-path: inset(0 0 0 0 round 13px); transition: clip-path .28s cubic-bezier(.3, .7, .2, 1), opacity .06s; }
   html.v3 table.grid .cell-name:not(:has(.tag))::before { top: calc(50% - 12px); height: 24px; }
   html.v3 table.grid .cell-name > .ct { transition: color .1s .05s; }
-  html.v3 table.grid .cell-name:has(> .open-btn:is(:hover, :focus-visible)) > :not(.open-btn) { color: var(--surface); }
-  html.v3 table.grid .cell-name:has(> .open-btn:is(:hover, :focus-visible)) > .ct { padding-right: 78px; }
-  html.v3 .cell-name > .open-btn:is(:hover, :focus-visible) { height: 20px; padding: 0 9px 0 7px; outline: 0; }
-  html.v3 .cell-name > .open-btn:is(:hover, :focus-visible) > span { max-width: 48px; margin-left: 5px; opacity: 1; }
+  html.v3 table.grid .cell-name:has(> .open-btn:hover) > :not(.open-btn) { color: var(--surface); }
+  html.v3 table.grid .cell-name:has(> .open-btn:hover) > .ct { padding-right: 78px; }
+  html.v3 .cell-name > .open-btn:hover { height: 20px; padding: 0 9px 0 7px; }
+  html.v3 .cell-name > .open-btn:hover > span { max-width: 48px; margin-left: 5px; opacity: 1; }
   html.v3 .cell-name > .open-btn:hover::after { content: ""; position: absolute; inset: -20px -20px -20px -2000px; }
   html.v3 table.grid .cell-name:has(> .open-btn:active) { scale: .95; transition: scale .09s ease-out; }
   html.v3 table.grid td:has(> .cell-name > .open-btn:hover) { box-shadow: none; cursor: pointer; }
