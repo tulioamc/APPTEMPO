@@ -7558,3 +7558,16 @@ html.v3 .nav-sub.aberto .nav-btn { translate: none; transition: translate .42s c
 .nav-sub .nav-btn:nth-child(2) { --i: 1; } .nav-sub .nav-btn:nth-child(3) { --i: 2; } .nav-sub .nav-btn:nth-child(4) { --i: 3; } .nav-sub .nav-btn:nth-child(5) { --i: 4; } .nav-sub .nav-btn:nth-child(n+6) { --i: 5; }
 .rb-month > summary > .rb-chev svg { transition: transform .52s cubic-bezier(.3, 1.7, .45, 1); }
 @media (prefers-reduced-motion: reduce) { html.v3 .nav-sub, html.v3 .nav-sub.aberto, html.v3 .nav-fold svg, html.v3 .nav-sub .nav-btn, html.v3 .nav-sub.aberto .nav-btn, .rb-month > summary > .rb-chev svg { transition: none; } }
+
+/* V3.05.100 — Manchas roxas por baixo do menu (js/luz-menu.js): <luz-menu> é o fundo do menu; o próprio menu fica transparente */
+luz-menu { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+html.v3 .app > .sidebar { background: transparent; scrollbar-color: rgba(255,255,255,.22) transparent; }
+html.v3 .app > .sidebar::-webkit-scrollbar, html.v3 .app > .sidebar::-webkit-scrollbar-track, html.v3 .app > .sidebar::-webkit-scrollbar-corner { background: transparent; }
+@media (max-width: 860px) {
+  luz-menu { inset: 0 auto 0 0; z-index: 89; width: 270px; background: var(--v3-shell); border-radius: 0 24px 24px 0; transform: translateX(-102%); transition: transform .2s ease; }
+  .app.nav-open luz-menu { transform: none; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  luz-menu { inset: 0 auto 0 0; z-index: 89; width: 270px; background: var(--v3-shell); border-radius: 0 24px 24px 0; transform: translateX(-102%); transition: transform .2s ease; }
+  .app.nav-open luz-menu { transform: none; }
+}
