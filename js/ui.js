@@ -234,7 +234,7 @@ function openLayer({ kind = 'modal', wide = false, html, onMount, onClose, rende
 }
 function closeLayer(layer) {
   const i = layers.indexOf(layer); if (i < 0) return;
-  layers.splice(i, 1); layer.ov.remove(); layer.onClose && layer.onClose();
+  layers.splice(i, 1); if (!(typeof anSalvou === 'function' && anSalvou(layer)) && !(typeof anGavetaFecha === 'function' && anGavetaFecha(layer))) layer.ov.remove(); layer.onClose && layer.onClose();
 }
 const topLayer = () => layers[layers.length - 1];
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && layers.length) { topLayer().close(); } });
@@ -318,7 +318,7 @@ function toast(msg, opts = {}) {
     opts.actions.forEach(a => { const b = document.createElement('button'); b.className = 'btn sm ' + (a.primary ? 'primary' : ''); b.textContent = a.label; b.onclick = () => { a.run(); t.remove(); }; row.appendChild(b); });
     t.appendChild(row);
   }
-  host.appendChild(t);
+  host.appendChild(t); if (typeof anToast === 'function') anToast(t, opts);
   const plain = [...host.children].filter(x => !x.classList.contains('rem')); if (plain.length > 2) plain[0].remove();
   if (!opts.sticky) setTimeout(() => t.remove(), opts.ms || 2600);
   return t;

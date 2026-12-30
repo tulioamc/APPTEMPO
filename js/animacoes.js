@@ -1,6 +1,6 @@
 /* =====================================================================
    ANIMAÇÕES DE INTERAÇÃO (V3.05.97, escolhidas pelo Tulio em 29/12)
-   1. Iniciar: o botão preto se divide em Pausar e Encerrar e o resto entra no mesmo compasso.
+   1. Iniciar: o Encerrar brota do botão preto e se desprende; o resto monta no mesmo compasso. Encerrar faz o caminho de volta.
    2. Rodando e pausado: só o algarismo que mudou rola; a luz do cartão fica no CSS.
    4. Botões: encolhem a 88% enquanto apertados e, ao soltar, quicam 108, 97, 104, 99 e 100%.
    9. Gráficos: crescem ao abrir a tela; ao trocar o período vão de um tamanho direto ao outro.
@@ -56,25 +56,89 @@ if (typeof document !== 'undefined' && document.addEventListener) {
   if (typeof window !== 'undefined' && window.addEventListener) { ['focus', 'blur'].forEach(ev => window.addEventListener(ev, foco)); document.addEventListener('visibilitychange', foco); }
 }
 
-/* ---------- iniciar ---------- */
-function anIniciar(card, de) {
-  const p = card.querySelector('[data-act="ts-pause"]'), e = card.querySelector('.tc-g[data-act="ts-stop"]'); if (!p || !e) return;
-  const c = card.getBoundingClientRect(), rp = p.getBoundingClientRect(), re = e.getBoundingClientRect(), ms = 850;
-  const dy = (de.y - de.cy) - (rp.top - c.top), total = re.right - rp.left, w0 = Math.min(de.w, total - 8), vao = re.left - rp.right;
-  const o = { easing: AN_SUAVE };
-  anima(p, [{ width: w0 + 'px', height: de.h + 'px', transform: `translateY(${dy}px)` }, { width: rp.width + 'px', height: rp.height + 'px', transform: 'none' }], ms, o);
-  anima(e, [{ width: Math.max(0, total - w0 - vao) + 'px', transform: `translate(${w0 - rp.width}px, ${dy}px)` }, { width: re.width + 'px', transform: 'none' }], ms, o);
-  anima(e, [{ opacity: 0 }, { opacity: 1 }], 420, { delay: 160, easing: 'ease' });
-  const dig = card.querySelector('.timer-digits'), dd = dig ? de.dig - (dig.getBoundingClientRect().top - c.top) : 0;
-  if (Math.abs(dd) > 1) anima(dig, [{ transform: `translateY(${dd}px)` }, { transform: 'none' }], ms, o);
-  const acoes = p.closest('.timer-actions'), itens = [...card.children]; let k = 0;
-  itens.forEach(x => {
-    if (x === acoes || x.classList.contains('timer-digits')) return;
-    const acima = itens.indexOf(x) < itens.indexOf(acoes);
-    if (acima && x === itens[0]) return void anima(x, [{ opacity: .3 }, { opacity: 1 }], 300, { easing: 'ease' });
-    anima(x, [{ opacity: 0, transform: `translateY(${acima ? 10 : 28}px)` }, { opacity: 1, transform: 'none' }], acima ? 420 : 560, { delay: acima ? 500 : 260 + k++ * 60, easing: AN_SOBE });
-  });
-  const linha = acoes.querySelector('.tc-linha'); if (linha) anima(linha, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], 560, { delay: 240, easing: AN_SOBE });
+/* ---------- iniciar e encerrar ("Broto", escolhida em 29/12) ----------
+   O Encerrar nasce da ponta do botão preto, cresce e se desprende; ao encerrar, o mesmo caminho volta e os dois viram um só.
+   O bloco do projeto monta por partes e a caixa branca de baixo é uma só: muda de tamanho enquanto as linhas trocam. */
+const anLp = (a, b, k) => a + (b - a) * k, anCl = (k) => Math.min(1, Math.max(0, k)), anIO = (k) => { k = anCl(k); return k < .5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2; }, anFreia = (k) => 1 - (1 - anCl(k)) ** 3;
+const AN_ENTRA = 'cubic-bezier(.16, .9, .3, 1)', AN_ACELERA = 'cubic-bezier(.6, 0, .9, .35)', AN_DOIS = 'cubic-bezier(.65, 0, .35, 1)';
+const anPil = (x, w, h, A) => { const e = Math.min(h / 2, w / 2), y = (A - h) / 2; return `M${x + e} ${y}L${x + w - e} ${y}A${e} ${h / 2} 0 0 1 ${x + w - e} ${y + h}L${x + e} ${y + h}A${e} ${h / 2} 0 0 1 ${x + e} ${y}Z`; };
+/* k de 0 (um botão de largura W0) a 1 (dois botões iguais com vão g dentro de W) */
+function anBroto(k, W, W0, A, g) {
+  const m = W / 2, R = A / 2, h = anLp(12, A, anFreia((k - .04) / .6)), xe = anLp(W0, m - g / 2, anIO((k - .06) / .74)), solta = anCl((k - .4) / .24);
+  const vao = anLp(-14, g, anIO((k - .02) / .6)) + (k > .64 ? 5 * Math.sin(anCl((k - .64) / .36) * Math.PI * 2.4) * (1 - anCl((k - .64) / .36)) : 0), xs = xe + vao, xr = anLp(W0, W, anIO((k - .02) / .62)), w = Math.max(h * .9, xr - xs);
+  let br = '';
+  if (solta < 1 && k > .03) { const rx = h / 2, c1 = xe - R, c2 = xs + Math.min(rx, w / 2), t = 1.05, x1 = c1 + R * Math.cos(t), y1 = R * Math.sin(t), x2 = c2 - rx * Math.cos(t), y2 = rx * Math.sin(t), mx = (xe + xs) / 2, n = Math.min(y1, y2) * (1 - solta) * .92;
+    br = `M${x1} ${R - y1}Q${mx} ${R - n} ${x2} ${R - y2}L${x2} ${R + y2}Q${mx} ${R + n} ${x1} ${R + y1}Z`; }
+  return { e: anPil(0, xe, A, A) + br, d: k > .03 ? anPil(xs, w, h, A) : '', cor: anCl((k - .6) / .24) };
+}
+/* um = botão único { x, y, w, h, html }; dois = [esquerda, direita] no mesmo formato; tudo medido dentro do cartão */
+function anDivide(card, vai, um, dois, esconde, vivos) {
+  const [p, e] = dois, W = e.x + e.w - p.x, g = e.x - p.x - p.w, D = vai ? 1050 : 760, t0 = performance.now(), cx = document.createElement('div');
+  const rgb = (e.cor.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number), alvo = /^rgb/.test(e.cor) && rgb.length === 3 ? rgb : [255, 255, 255];
+  cx.className = 'an-broto'; cx.setAttribute('aria-hidden', 'true'); cx.style.cssText = `left:${p.x}px;width:${W}px;height:${p.h}px`;
+  cx.innerHTML = `<svg width="${W}" height="${p.h}"><path/><path fill="#121212"/></svg><span>${um.html}</span><span>${p.html}</span><span style="color:${e.tinta}">${e.html}</span>`;
+  const [pd, pe] = cx.firstChild.children, [r0, r1, r2] = [...cx.children].slice(1), some = esconde.map(b => b.animate([{ opacity: 0 }, { opacity: 0 }], { duration: D + 400 }));
+  card.append(cx);
+  const passo = (t) => {
+    const u = anCl((t - t0) / D), k = vai ? u : 1 - u; if (u >= 1 || !card.isConnected) { cx.remove(); some.forEach(a => a.cancel()); return; }
+    if (!cx.isConnected) card.append(cx);   // um redesenho no meio tira as camadas da animação: elas voltam no mesmo quadro
+    vivos.forEach(x => { if (!x.isConnected && !x._fim) card.append(x); });
+    const o = anBroto(k, W, um.w, p.h, g), f = anCl(1 - k / .22), dx = 16 * (1 - anIO((k - .25) / .5));
+    cx.style.top = anLp(um.y + (um.h - p.h) / 2, p.y, anIO(k / .8)) + 'px';
+    pe.setAttribute('d', o.e); pd.setAttribute('d', o.d); pd.setAttribute('fill', `rgb(${alvo.map(v => Math.round(anLp(18, v, o.cor))).join()})`);
+    r0.style.cssText = `left:${um.w / 2}px;opacity:${f}`; r1.style.cssText = `left:${p.w / 2 + dx}px;opacity:${anCl((k - .24) / .25)}`; r2.style.left = p.w + g + e.w / 2 - dx + 'px'; r2.style.opacity = anCl((k - .62) / .22);
+    requestAnimationFrame(passo);
+  };
+  passo(t0);
+}
+const anMede = (b, c) => { const r = b.getBoundingClientRect(), s = getComputedStyle(b); return { x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height, html: b.innerHTML, cor: s.backgroundColor, tinta: s.color }; };
+/* anota o cartão antes de a tela mudar */
+function anCartao(card) {
+  const c = card.getBoundingClientRect(), q = (s) => card.querySelector(s), ini = q('.linha1 [data-act="ts-start"]'), p = q('.tc-g:is([data-act="ts-pause"], [data-act="ts-resume"])'), e = q('.tc-g[data-act="ts-stop"]'), dig = q('.timer-digits'), cx = q('.rec-cx, .sess-tp'), pt = q('.timer-path');
+  if (!c.width || (!ini && !(p && e))) return null;
+  return { roda: !ini, um: ini && anMede(ini, c), dois: p && e && [anMede(p, c), anMede(e, c)], dig: dig ? dig.getBoundingClientRect().top - c.top : 0, caixa: cx && { ...anMede(cx, c), no: cx.cloneNode(true) }, path: pt && { ...anMede(pt, c), no: pt.cloneNode(true) } };
+}
+/* o bloco do projeto: a caixa abre no X e depois no Y; as etiquetas e o nome entram na sua vez. Ao sair, a ordem é a inversa. */
+function anMonta(pt, entra) {
+  const pecas = [...pt.querySelectorAll('.tag'), ...[...pt.children].filter(x => !x.matches('.ctag, .tag') && !x.querySelector('.tag'))], h = pt.offsetHeight, alt = Math.min(40, h), r = getComputedStyle(pt).borderTopLeftRadius;
+  const f = `inset(0px calc(100% - 46px) ${h - alt}px 0px round ${r})`, x = `inset(0px 0% ${h - alt}px 0px round ${r})`, c = `inset(0px 0% 0px 0px round ${r})`;
+  if (entra) {
+    anima(pt, [{ clipPath: f, opacity: 0, easing: AN_ENTRA }, { clipPath: f, opacity: 1, offset: .12, easing: AN_DOIS }, { clipPath: x, opacity: 1, offset: .58, easing: AN_DOIS }, { clipPath: c, opacity: 1 }], 640, { delay: 240, easing: 'linear' });
+    pecas.forEach((e, i) => anima(e, [{ opacity: 0, transform: 'scale(.4)', transformOrigin: '0 50%' }, { opacity: 1, offset: .4 }, { opacity: 1, transform: 'none', transformOrigin: '0 50%' }], 420, { delay: 600 + i * 90, easing: 'cubic-bezier(.3, 1.6, .45, 1)' }));
+  } else {
+    pecas.reverse().forEach((e, i) => anima(e, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.5)', transformOrigin: '0 50%' }], 150, { delay: i * 45, easing: AN_ACELERA, fill: 'both' }));
+    return anima(pt, [{ clipPath: c, easing: AN_DOIS }, { clipPath: x, offset: .5, easing: AN_DOIS }, { clipPath: f }], 360, { delay: 170, easing: 'linear', fill: 'both' });
+  }
+}
+const anLinhasDe = (cx) => [...cx.firstElementChild.children].filter(x => x.nodeType === 1);
+function anFantasma(card, m) {
+  const g = m.no; g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); g.removeAttribute('data-sess'); g.inert = true; g.setAttribute('aria-hidden', 'true'); g.classList.add('an-fantasma');
+  g.style.cssText = `left:${m.x}px;top:${m.y}px;width:${m.w}px;height:${m.h}px`; card.append(g); return g;
+}
+function anSessao(card, de) {
+  const agora = anCartao(card); if (!agora || agora.roda === de.roda) return;
+  const c = card.getBoundingClientRect(), q = (s) => card.querySelector(s), dig = q('.timer-digits'), dd = dig ? de.dig - agora.dig : 0, entra = agora.roda, vivos = [], limpa = (a, x) => { vivos.push(x); if (a) a.onfinish = a.oncancel = () => { x._fim = true; x.remove(); }; };
+  if (Math.abs(dd) > 1) anima(dig, [{ transform: `translateY(${dd}px)` }, { transform: 'none' }], entra ? 850 : 600, { easing: AN_SUAVE });
+  const ini = q('.linha1 [data-act="ts-start"]'), bs = entra ? [...card.querySelectorAll('.tc-g')] : [ini];
+  anDivide(card, entra, entra ? de.um : agora.um, entra ? agora.dois : de.dois, bs, vivos);
+  /* a caixa branca: o fundo vai de um tamanho ao outro; as linhas velhas descem e as novas sobem, uma a uma */
+  const cx = q('.rec-cx, .sess-tp'), feitos = new Set([dig, cx, q('.timer-path')]);
+  if (cx && de.caixa && agora.caixa) {
+    const A = de.caixa, Z = agora.caixa, fundo = document.createElement('i'), lado = (m) => ({ left: m.x + 'px', top: m.y + 'px', width: m.w + 'px', height: m.h + 'px' });
+    fundo.className = 'an-fundo'; Object.assign(fundo.style, lado(Z)); card.append(fundo); vivos.push(fundo); const g = anFantasma(card, A); g.style.background = 'none';
+    const mo = anima(fundo, [lado(A), lado(Z)], 520, { delay: 170, easing: AN_DOIS, fill: 'both' });
+    const ve = anLinhasDe(g).slice(0, 8), nv = anLinhasDe(cx).slice(0, 8);
+    ve.reverse().forEach((x, i) => anima(x, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(12px)' }], 190, { delay: i * 35, easing: AN_ACELERA, fill: 'both' }));
+    nv.forEach((x, i) => anima(x, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], 420, { delay: 430 + i * 60, easing: AN_ENTRA }));
+    limpa(anima(g, [{ opacity: 1 }, { opacity: 1 }], 500), g); const acaba = () => { fundo._fim = g._fim = true; fundo.remove(); g.remove(); some.cancel(); }, some = anima(cx, [{ backgroundColor: 'transparent' }, { backgroundColor: 'transparent' }], 5000); mo.onfinish = acaba; setTimeout(acaba, 1100);
+  } else if (cx) anima(cx, [{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], 560, { delay: 260, easing: AN_SOBE });
+  const pt = q('.timer-path'); if (entra && pt) anMonta(pt, true);
+  if (!entra && de.path) { const g = anFantasma(card, de.path); limpa(anMonta(g, false), g); setTimeout(() => { g._fim = true; g.remove(); }, 700); }
+  /* o resto do cartão chega no mesmo compasso */
+  const itens = [...card.children].filter(x => !feitos.has(x) && !x.matches('.an-broto, .an-fundo, .an-fantasma, .timer-actions')), acoes = q('.timer-actions'); let k = 0;
+  itens.forEach((x, i) => { if (!i) return void anima(x, [{ opacity: .3 }, { opacity: 1 }], 300, { easing: 'ease' }); const cima = x.compareDocumentPosition(acoes) & 4; anima(x, [{ opacity: 0, transform: `translateY(${cima ? 10 : 24}px)` }, { opacity: 1, transform: 'none' }], 420, { delay: cima ? 860 : 320 + k++ * 60, easing: AN_SOBE }); });
+  const soltos = entra ? [q('.tc-linha')] : [...acoes.children].filter(x => x !== ini);
+  soltos.forEach((x, i) => x && anima(x, [{ opacity: 0, transform: entra ? 'translateY(20px)' : 'scale(.4)' }, { opacity: 1, transform: 'none' }], entra ? 560 : 360, { delay: entra ? 240 : 420 + i * 60, easing: AN_SOBE }));
 }
 
 /* ---------- gráficos ---------- */
@@ -123,8 +187,7 @@ function anGraficos(raiz, antes, novaTela) {
 function anAntes(raiz, novaTela) {
   raiz.querySelectorAll('.rep-big').forEach(el => { if (el._anF) { cancelAnimationFrame(el._anF); el._anF = 0; } });
   if (!anPode()) return null;
-  const card = raiz.querySelector('.timer-card'), ini = card && card.querySelector('.linha1 [data-act="ts-start"]');
-  let de = null; if (ini && !novaTela) { const r = ini.getBoundingClientRect(), t = card.getBoundingClientRect().top, d = card.querySelector('.timer-digits'); de = { y: r.top, w: r.width, h: r.height, cy: t, dig: d ? d.getBoundingClientRect().top - t : 0 }; }
+  const card = raiz.querySelector('.timer-card'), de = card && !novaTela ? anCartao(card) : null;
   const graf = novaTela || (typeof RENDER_USER !== 'undefined' && RENDER_USER);
   const antes = { tam: new Map(), arcos: new Map(), totais: [] };
   if (graf && !novaTela) {
@@ -135,7 +198,9 @@ function anAntes(raiz, novaTela) {
   }
   return () => {
     const agora = raiz.querySelector('.timer-card');
-    if (de && agora && agora.classList.contains('running')) anIniciar(agora, de);
+    if (de && agora) anSessao(agora, de);
     if (graf) anGraficos(raiz, antes, novaTela);
+    if (typeof anPousa === 'function') anPousa(raiz);
+    if (novaTela && typeof anBlocos === 'function' && typeof RENDER_USER !== 'undefined' && RENDER_USER) anBlocos(raiz);
   };
 }

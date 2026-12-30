@@ -1307,6 +1307,7 @@ ACTIONS['pl-encaixar'] = (el) => {
   // solta sem gravar nada (Esc, mouse solto fora da janela, app perdeu o foco): o bloco volta para onde estava
   const cancela = () => {
     if (!d) return; const x = d; d = null; pend = null; if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (typeof anAlvoFim === 'function') anAlvoFim();
     clearTimeout(x.tGira); if (tip) { tip.remove(); tip = null; } if (x.fly) { (x.flyW || x.fly).remove(); x.fly = null; x.flyW = null; }
     [x.el, ...x.grupo].forEach(o => { o.classList.remove('arrastando', 'pl-gira', 'pl-dg-orig'); o.style.transform = ''; o.style.pointerEvents = ''; });
     x.el.style.cssText = x.css0;
@@ -1343,6 +1344,7 @@ ACTIONS['pl-encaixar'] = (el) => {
       if (d.fly) { (d.flyW || d.fly).remove(); d.fly = null; d.flyW = null; d.el.classList.remove('pl-dg-orig'); }
       if (d.modo === 'move') d.el.style.transform = `translateX(${dx}px)`;
     }
+    if (d.modo === 'move' && typeof anAlvo === 'function') anAlvo(['plano', 'bloq', 'todo', 'todos', 'prazo'].includes(d.kind) && d.colAlvo || d.col0, a * PL_ALT, (b - a) * PL_ALT - 2);   // área cinza onde ele vai cair
     d.grupo.forEach(o => { o.style.transform = `translate(${dx}px, ${(a - d.ini) * PL_ALT}px)`; o.classList.add('arrastando'); });
     const hh = (h) => planoHora(h);
     tip.textContent = d.kind === 'prazo' ? `Entrega: ${hh(a)}` : d.modo === 'top' ? `Novo início: ${hh(a)}` : d.modo === 'bot' ? `Novo fim: ${hh(b)}` : `Novo horário: ${hh(a)}–${hh(b)}`;
@@ -1357,10 +1359,13 @@ ACTIONS['pl-encaixar'] = (el) => {
   };
   document.addEventListener('pointerup', async (e) => {
     if (!d) return; if (raf) { cancelAnimationFrame(raf); raf = 0; } pend = null; const x = d; d = null; clearTimeout(x.tGira); x.el.classList.remove('pl-gira'); if (tip) { tip.remove(); tip = null; }
+    x.rSolta = (x.fly || x.el).getBoundingClientRect();   // de onde o bloco parte para pousar
     if (x.fly) { (x.flyW || x.fly).remove(); x.fly = null; x.flyW = null; } x.el.classList.remove('pl-dg-orig'); document.body.classList.remove('pl-arrastando');
     if (typeof planoPreviaFim === 'function') planoPreviaFim();
     x.alt = e.altKey; x.meta = e.metaKey;
+    if (typeof anAlvoFim === 'function') anAlvoFim();
     if (!mexeu) return;
+    if (x.modo === 'move' && typeof anGuardaPouso === 'function') anGuardaPouso(x.el, x.rSolta);
     x.el.style.pointerEvents = 'none';
     let [a, b] = calc(x, e.clientY - x.y0);
     let dia = x.dia; let faixa = null;
