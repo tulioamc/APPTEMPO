@@ -4,7 +4,7 @@ const { load } = require('./helpers');
 
 function setup() {
   const ref = {};
-  const m = load(['js/store.js', 'js/domain.js', 'js/view-reimb.js', 'js/wa-nfse.js', 'js/wa-tempo.js'],
+  const m = load(['js/store.js', 'js/domain.js', 'js/view-reimb.js', 'js/wa-nfse.js', 'js/despesa-parcelas.js', 'js/wa-tempo.js'],
     ['db', 'rbStatusId', 'rbName', 'tempoProtocolos', 'tempoLigar', 'tempoReport', 'DEFAULT_STATUS'],
     { ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, TABLE_DEFS: {}, toast() {}, render() {}, icon: () => '', esc: (s) => String(s), fmtMoney: (v) => 'R$ ' + v,
       addNotice(o) { return ref.db.insert('tempo_notices', { status: 'pending', data: {}, ...o }, true); }, decideNotice() {} });

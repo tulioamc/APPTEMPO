@@ -4,7 +4,7 @@ const { load } = require('./helpers');
 
 function setup() {
   const ref = {}, avisos = [], perguntas = [];
-  const m = load(['js/config.js', 'js/store.js', 'js/domain.js', 'js/view-expenses.js', 'js/view-reimb.js', 'js/reemb-confere.js', 'js/wa-nfse.js', 'js/wa-tempo.js', 'js/finance-links.js', 'js/finance-bank.js'],
+  const m = load(['js/config.js', 'js/store.js', 'js/domain.js', 'js/view-expenses.js', 'js/view-reimb.js', 'js/reemb-confere.js', 'js/wa-nfse.js', 'js/despesa-parcelas.js', 'js/wa-tempo.js', 'js/finance-links.js', 'js/finance-bank.js'],
     ['BANK', 'db', 'bankAutoReimb', 'bankCombina', 'rbStatusId', 'rbName', 'ensureStatusKinds', 'tempoLigar', 'tempoReport', 'rbConferir', 'rbConfirmaPedido', 'rbMudaReq', 'rbMesOk', 'rbPrevisao', 'rbTempoMedio', 'rbNotaPedido', 'rbNotaResposta', 'rbNotaTexto', 'rbNotaHTML', 'rbMudaRefund'],
     { ymd: (d) => d.toISOString().slice(0, 10), fmtMoney: (v) => 'R$ ' + v, fmtMoney0: (v) => 'R$ ' + v, fmtDate: (x) => x, esc: (s) => String(s), ACTIONS: {}, CHANGES: {}, VIEWS: {}, S: {}, TABLE_DEFS: {}, toast() {}, render() {}, icon: () => '',
       addNotice(o) { if (!avisos.some(a => a.key === o.key)) avisos.push(o); }, confirmBox: async (o) => { perguntas.push(o); return ref.resposta; } });

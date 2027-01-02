@@ -113,6 +113,9 @@ const tempoEhComprovante = (t) => /pix|comprovante|transfer[êe]ncia/i.test(Stri
 function tempoPagamentoDe(texto) {
   const conhecido = TEMPO_PAGAMENTOS.find(x => x.quem.test(String(texto || '')));
   if (conhecido) return conhecido;
+  // o leitor quebra o nome em duas linhas ("ASSISTENCIA DOS / FUNCIONARIOS"): só vale enquanto houver parcelas somadas em aberto
+  const cassi = TEMPO_PAGAMENTOS.find(x => x.rotulo === 'Plano Saúde Alice');
+  if (/caixa\s+de\s+assist/i.test(String(texto || '')) && exJuntaLinha(n => cassi.linha.test(n))) return cassi;
   // destinatário sem rotina própria (ex.: Claro tem duas faturas): liga pelo valor, se só uma despesa do mês bate
   const v = nfseValorBR(texto); if (!v) return null;
   const ym = String(nfseIsoBR(texto) || '').slice(0, 7);
@@ -124,6 +127,7 @@ function tempoPagamentoDe(texto) {
   return { linha: new RegExp('^' + nomes[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i'), rotulo: nomes[0] };
 }
 function tempoLinhaDespesa(cfg, ym) {
+  const junta = exJuntaLinha(n => cfg.linha.test(n)); if (junta && (!ym || ym >= junta.month)) return junta;   // parcelas atrasadas vêm antes
   const rows = db.all('tempo_expenses').filter(r => r.kind === 'out' && cfg.linha.test(String(r.name || '').trim()));
   const abertas = rows.filter(r => r.status !== 'Pago').sort((a, b) => String(a.month).localeCompare(String(b.month)));
   return abertas.find(r => r.month === ym) || abertas[0] || rows.find(r => r.month === ym) || null;
@@ -132,6 +136,7 @@ function tempoPagamentoAplicar(d) {
   const r = db.get('tempo_expenses', d.linha); if (!r) return false;
   const link = d.arquivo ? `LINK COMPROVANTE: ${String(d.arquivo).normalize('NFC')}` : '';
   const nota = link && !String(r.note || '').includes(link) ? [String(r.note || '').trim(), link].filter(Boolean).join(' · ') : r.note;
+  if (exJuntaAberta(r)) return !!exParcelaPaga(r, { valor: d.valor, dia: d.pagoEm, arquivo: d.arquivo, link });
   const antes = { ...r };
   const upd = { note: nota };
   if (r.status !== 'Pago') Object.assign(upd, { status: 'Pago', paid_on: d.pagoEm || ymd(new Date()), amount: d.valor ?? r.amount });
@@ -148,6 +153,11 @@ function tempoComprovanteReport(it, cfg) {
   const d = { saida: true, tipo: 'comprovante', nome: cfg.rotulo, valor, pagoEm, arquivo: it.arquivo || null, linha: row ? row.id : null };
   const aviso = (kind, title, body) => addNotice({ kind, key: chave, title, body, entity: 'expense', data: kind === 'reembolso' ? { ...d, info: true } : d });   // reembolso aqui = já foi feito, só informa
   if (!row) return aviso('nfse', `Comprovante de ${cfg.rotulo}: ${fmtMoney(valor) || 'valor não lido'}`, 'Não achei a despesa para ligar. Lance na mão em Despesas.');
+  if (exJuntaAberta(row)) {
+    if (/agendamento|agendado/i.test(it.texto)) return aviso('reembolso', `Agendamento de ${cfg.rotulo}: ${fmtMoney(valor) || 'valor não lido'}`, `A despesa "${row.name}" de ${row.month} continua em aberto até o pagamento sair.`);
+    const p = exParcelaPaga(row, { valor, dia: pagoEm, arquivo: d.arquivo, link: d.arquivo ? `LINK COMPROVANTE: ${String(d.arquivo).normalize('NFC')}` : '' });
+    return aviso('reembolso', `Comprovante de ${cfg.rotulo}: ${fmtMoney(valor) || 'valor não lido'}`, !p ? `O valor não é de nenhuma parcela em aberto de "${row.name}". Não mudei a despesa.` : p.faltam.length ? `Parcela de ${p.nome} paga. A despesa continua em aberto: falta ${p.faltam.join(' e ')}.` : `Parcela de ${p.nome} paga. Era a última: "${row.name}" de ${row.month} está como Pago.`);
+  }
   const igual = valor && nfseIgual(row.amount, valor);
   if (row.status === 'Pago') { tempoPagamentoAplicar(d); return aviso('reembolso', `Comprovante de ${cfg.rotulo}: link guardado`, `A despesa "${row.name}" de ${row.month} já estava como Pago; só guardei o link do comprovante na Anotação.`); }
   if (igual || (!row.amount && valor)) {

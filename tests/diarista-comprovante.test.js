@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert');
 const { load } = require('./helpers');
 const novo = (linhas) => {
-  const m = load(['js/store.js', 'js/domain.js', 'js/wa-nfse.js', 'js/wa-tempo.js'], ['db', 'tempoComprovanteReport', 'tempoPagamentoDe'], { ACTIONS: {}, CHANGES: {}, addNotice: (n) => { (novo.avisos = novo.avisos || []).push(n); }, fmtMoney: (v) => 'R$ ' + v, fmtDate: (d) => d });
+  const m = load(['js/store.js', 'js/domain.js', 'js/wa-nfse.js', 'js/despesa-parcelas.js', 'js/wa-tempo.js'], ['db', 'tempoComprovanteReport', 'tempoPagamentoDe'], { ACTIONS: {}, CHANGES: {}, addNotice: (n) => { (novo.avisos = novo.avisos || []).push(n); }, fmtMoney: (v) => 'R$ ' + v, fmtDate: (d) => d });
   m.db.data = m.db.empty(); m.db.data.tempo_expenses = linhas; m.db.data.tempo_notices = [];
   return m;
 };

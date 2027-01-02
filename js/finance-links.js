@@ -274,6 +274,7 @@ ACTIONS['bank-unlink-any'] = async (el) => {
   if (t.category === 'Fee' || (t.reimb_row_id && t.category === 'Terapia')) patch.category = null;
   const { error } = await cl.from('tempo_bank_txns').update(patch).eq('id', t.id);
   if (error) return toast('Erro: ' + error.message);
+  if (t.expense_id) exParcelaSolta(db.get('tempo_expenses', t.expense_id), t.id);
   await cl.from('tempo_bank_payment_links').delete().eq('txn_id', t.id);
   if (t.payment_id) {
     const p = db.get('tempo_payments', t.payment_id);
@@ -311,7 +312,7 @@ async function linkBankTxn(t, kind, id) {
   }
   const patch = { updated_at: new Date().toISOString() };
   if (kind === 'reimb') { patch.reimb_row_id = id; patch.category = 'Terapia'; }
-  else { patch.expense_id = id; db.update('tempo_expenses', id, { amount: Math.abs(Number(t.amount)), amount_sug: null, status: 'Pago', paid_on: t.posted_on }); }
+  else { patch.expense_id = id; exPagaPeloBanco(db.get('tempo_expenses', id) || { id, kind: 'out' }, t); }
   const { error } = await db.adapter.client.from('tempo_bank_txns').update(patch).eq('id', t.id);
   if (error) return toast('Erro: ' + error.message);
   await bankLoadTxns(); toast('Vinculado'); render();
@@ -322,7 +323,7 @@ ACTIONS['bank-link'] = async (el) => {
   const { error } = await db.adapter.client.from('tempo_bank_txns').update({ expense_id: e.id, updated_at: new Date().toISOString() }).eq('id', t.id);
   if (error) return toast('Erro: ' + error.message);
   // o documento (extrato) vence: valor e data pagos vêm do banco
-  db.update('tempo_expenses', e.id, { amount: Math.abs(Number(t.amount)), status: 'Pago', paid_on: t.posted_on });
+  if (exJunta(e)) exPagaPeloBanco(e, t); else db.update('tempo_expenses', e.id, { amount: Math.abs(Number(t.amount)), status: 'Pago', paid_on: t.posted_on });
   t.expense_id = e.id; toast('Vinculado a ' + e.name); render();
 };
 ACTIONS['bank-reimb'] = async (el) => {

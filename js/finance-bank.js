@@ -448,6 +448,7 @@ async function bankAutoFixed() {
     const ym = (t.posted_on || '').slice(0, 7), amt = Math.abs(Number(t.amount));
     const kind = t.flow === 'in' ? 'in' : 'out';
     const meses = bankMonthsFor(ym, (t.posted_on || '').slice(8, 10));
+    const junta = exJuntaDoBanco(names, t); if (junta) { taken.add(junta.id); todo.push({ t, e: junta }); return; }   // despesa com parcelas somadas
     // Mês do lançamento ou o seguinte: se o deste mês já está ligado (ex.: salário de outubro pago em 30/09), vai para o próximo.
     let e = bankPickExp(expenses.filter(x => x.kind === kind && meses.includes(x.month) && !taken.has(x.id) && (x.amount ?? x.amount_sug) != null
       && names.has(x.name) && Math.abs(Number(x.amount ?? x.amount_sug) - amt) <= Math.max(5, Number(x.amount ?? x.amount_sug) * 0.06)), ym);
@@ -467,7 +468,7 @@ async function bankAutoFixed() {
     const { t, e } = todo[i];
     const { error } = await db.adapter.client.from('tempo_bank_txns').update({ expense_id: e.id, updated_at: new Date().toISOString() }).eq('id', t.id);
     if (error) { toast('Erro: ' + error.message); todo.slice(i).forEach(y => { if (y.created) db.remove('tempo_expenses', y.e.id, true); }); break; }
-    db.update('tempo_expenses', e.id, { amount: Math.abs(Number(t.amount)), amount_sug: null, status: e.kind === 'in' ? 'Recebido' : 'Pago', paid_on: t.posted_on });
+    exPagaPeloBanco(e, t);
   }
   return true;
 }
