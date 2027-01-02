@@ -7799,3 +7799,9 @@ html.v3 .bd-noite.an-dia7 { position: fixed; z-index: 60; box-sizing: border-box
 /* V3.05.117 — Ícones do menu lateral com gesto (js/icones-menu.js): as partes giram pelo desenho e nada é cortado na borda */
 html.v3 .sidebar .nav-btn svg { overflow: visible; }
 html.v3 .sidebar .nav-btn svg * { transform-box: view-box; }
+
+/* V3.05.118 — Celular: ao tocar num item, o menu espera o gesto do ícone antes de sair (js/icones-menu.js) */
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .app.nav-espera :is(.sidebar, luz-menu) { transform: none !important; }
+  .app.nav-espera .scrim { position: fixed; inset: 0; background: var(--overlay); z-index: 85; display: block; pointer-events: none; }
+}

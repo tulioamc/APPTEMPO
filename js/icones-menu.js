@@ -1,5 +1,7 @@
 /* V3.05.117 — Um ícone para cada item do menu lateral, escolhidos pelo Tulio em 30/12 (desenhos do Lucide), cada um com um gesto curto.
    O gesto acontece uma vez, ao passar o mouse e ao escolher o item (depois que a pílula chega). Nunca em repetição.
+   Celular (V3.05.118): sem mouse, os ícones à vista fazem o gesto em cascata quando o menu ou um grupo abre; ao tocar num item, o gesto
+   acontece na hora e o menu espera meio segundo para sair. A tela escolhida já está pronta por baixo.
    Ícone novo: desenho em MENU_ICONES, gesto em MENU_GESTOS e `icon: 'menu-<rota>'` no NAV (app.js). */
 const MENU_ICONES = {
   timesheet: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
@@ -114,6 +116,23 @@ function menuGesto(b) {
     anima(el, m.q.map(q => ({ ...q, ...origem })), m.ms, { delay, easing: m.e || AN_DOIS, fill: 'none' });
   });
 }
+/* no celular o menu é uma gaveta por cima da tela */
+const menuGaveta = () => { const s = document.querySelector('.sidebar'); return !!s && getComputedStyle(s).position === 'fixed'; };
+function menuCascata(quais) {
+  if (!anPode() || !document.querySelector('.app.nav-open')) return;
+  [...document.querySelectorAll(quais)].filter(b => !b.closest('.an-cp') && anNaTela(b.getBoundingClientRect())).slice(0, 16).forEach((b, i) => setTimeout(() => menuGesto(b), i * 45));
+}
+function menuToque(rota) {
+  const app = document.querySelector('.app'); if (!app || !app.classList.contains('nav-open') && !app.classList.contains('nav-espera') || !anPode()) return;
+  clearTimeout(menuToque.c); clearTimeout(menuToque.t); app.classList.add('nav-espera'); menuToque.t = setTimeout(() => app.classList.remove('nav-espera'), 560);
+  /* a pílula anda numa cópia do menu por cima: o gesto toca no item e na cópia, juntos */
+  const ja = new Set(); let vez = 0;
+  const toca = () => {
+    document.querySelectorAll(`.sidebar .nav-btn[data-route="${rota}"]`).forEach(b => { const v = b.querySelector('svg'); if (!v || ja.has(v)) return; ja.add(v); v._mg = 0; menuGesto(b); });
+    if (++vez < 4) menuToque.c = setTimeout(toca, 40);   // a cópia aparece um ou dois quadros depois
+  };
+  menuToque.c = setTimeout(toca, 20);
+}
 if (typeof window !== 'undefined' && window.addEventListener && typeof document !== 'undefined' && document.addEventListener) {
   let em = null, t = 0;
   const item = (e) => { const b = e.target.closest && e.target.closest('.sidebar .nav-btn'); return b && !b.closest('.an-cp') ? b : null; };
@@ -124,6 +143,19 @@ if (typeof window !== 'undefined' && window.addEventListener && typeof document 
   document.documentElement.addEventListener('pointerleave', () => { em = null; clearTimeout(t); });
   document.addEventListener('click', (e) => {
     const b = item(e); if (!b || (e.target.closest('[data-act]') !== b)) return; const rota = b.dataset.route; clearTimeout(t);
+    if (menuGaveta()) return menuToque(rota);
     setTimeout(() => { const n = document.querySelector(`.sidebar .nav-btn.active[data-route="${rota}"]`); if (n) menuGesto(n); }, b.classList.contains('active') ? 0 : 460);   // depois que a pílula chega (anCorre, 440 ms)
   }, true);
+  /* celular: menu ou grupo que acabou de abrir */
+  window.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('[data-act="toggle-nav"], .sidebar [data-act="nav-fold"]'); if (!a || !menuGaveta()) return;
+    clearTimeout(menuToque.c);
+    if (a.dataset.act === 'toggle-nav') { if (document.querySelector('.app.nav-open')) menuToque.c = setTimeout(() => menuCascata('.sidebar > .nav-btn, .sidebar .nav-sub.aberto .nav-btn'), 170); }
+    else {   // o grupo abre logo depois do clique, quando o menu é redesenhado: confere até ele abrir
+      const g = a.dataset.g; let vez = 0;
+      const ve = () => { const n = [...document.querySelectorAll('.sidebar > .nav-fold')].find(x => x.dataset.g === g), s = n && n.nextElementSibling;
+        if (s && s.classList.contains('aberto')) menuToque.c = setTimeout(() => menuCascata(`#${s.id} .nav-btn`), 160); else if (++vez < 8) menuToque.c = setTimeout(ve, 60); };
+      ve();
+    }
+  });
 }
