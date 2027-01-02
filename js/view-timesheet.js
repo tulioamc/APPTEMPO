@@ -437,17 +437,17 @@ function hjFimDoDiaHTML(hoje) {
   const h0 = new Date(hoje + 'T00:00:00').getTime(); const feitos = {};
   db.all('tempo_time_entries').forEach(e => (e.segments || []).forEach(sg => { if (!sg.s) return; const a = Math.max(h0, new Date(sg.s).getTime()), b = Math.min(h0 + 864e5, sg.e ? new Date(sg.e).getTime() : Date.now()); if (b <= a) return;
     const k = (e.project_id || '_') + '|' + (e.task_id || ''); const f = feitos[k] ||= { pid: e.project_id, tid: e.task_id, ms: 0 }; f.ms += b - a; }));
-  /* V3.05.119 (Tulio): mesmo desenho do resto do app: números em cartões e um bloco cinza por parte, com uma linha branca por item */
+  /* V3.05.120 (Tulio): o desenho do To-do e do Relatório: número grande, blocos com título e contador, linhas com fio e a feita toda verde */
   const linha = ({ ini, nome, chip, dur, ok }) => `<div class="hf-l${ini ? ini.includes('hj-ck') ? ' ck' : '' : ' so'}${ok ? ' feita' : ''}">${ini || ''}${nome}${chip ? `<span class="hf-c">${clientTag(chip)}</span>` : '<span></span>'}<span class="mono hj-dur">${dur || ''}</span></div>`;
   const nomeL = (b, sub, attrs) => `<${attrs ? 'button' : 'span'} class="hj-n"${attrs || ''}><b>${esc(b)}</b>${sub ? `<span class="hj-sub">${esc(sub)}</span>` : ''}</${attrs ? 'button' : 'span'}>`;
   const check = (t, ok) => `<button class="hj-ck${ok ? ' ok' : ''}" data-act="${ok ? 'hj-reabrir' : 'hj-feita'}" data-tid="${t.id}" aria-label="${ok ? 'Reabrir tarefa' : 'Concluir tarefa'}" data-tip="${ok ? 'Reabrir tarefa' : 'Concluir tarefa'}">${ok ? icon('ok') : ''}</button>`;
   const lf = Object.values(feitos).sort((a, b) => b.ms - a.ms).map(f => { const p = db.get('tempo_projects', f.pid); const t = f.tid ? db.get('tempo_tasks', f.tid) : null; const ok = !!t && statusCat(t.status_id) === 'done';
-    return linha({ ini: t ? check(t, ok) : '', ok, nome: nomeL(t ? t.name : p?.name || 'Sem projeto', t && p ? p.name : ''), chip: p && clientOf(p), dur: fmtH(f.ms) }); });
+    return { ok, h: linha({ ini: t ? check(t, ok) : '', ok, nome: nomeL(t ? t.name : p?.name || 'Sem projeto', t && p ? p.name : ''), chip: p && clientOf(p), dur: fmtH(f.ms) }) }; }).sort((a, b) => a.ok - b.ok).map(x => x.h);   // as concluídas ficam embaixo, como no To-do
   const pr = typeof planoVsReal === 'function' ? planoVsReal(hoje) : null;
   const nao = (pr?.blocos || []).filter(b => !b.ok); const porP = {}; nao.forEach(b => { porP[b.pid] = (porP[b.pid] || 0) + (b.fim - b.ini); });
   const pend = db.all('tempo_tasks').filter(t => t.deadline && t.deadline <= hoje && !prazoParado(t) && !['done', 'cancelled'].includes(statusCat(t.status_id)) && db.get('tempo_projects', t.project_id) && ['todo', 'active'].includes(statusCat(db.get('tempo_projects', t.project_id).status_id)));
   const ln = [...Object.entries(porP).map(([pid, h]) => { const p = db.get('tempo_projects', pid); return linha({ nome: nomeL(p?.name || '', 'planejado, ainda não aconteceu'), chip: p && clientOf(p), dur: fmtH(h * 36e5) }); }),
-    ...pend.map(t => { const p = db.get('tempo_projects', t.project_id); return linha({ nome: nomeL(t.name, `${p.name} · prazo ${t.deadline === hoje ? 'hoje' : fmtDate(t.deadline)}`, ` data-act="proj-open" data-id="${p.id}" data-tab="tasks" data-tk="${t.id}"`), chip: clientOf(p) }); })];
+    ...pend.map(t => { const p = db.get('tempo_projects', t.project_id); return linha({ nome: nomeL(t.name, `${p.name} · prazo ${t.deadline === hoje ? (hoje < ymd(new Date()) ? 'ontem' : 'hoje') : fmtDate(t.deadline)}`, ` data-act="proj-open" data-id="${p.id}" data-tab="tasks" data-tk="${t.id}"`), chip: clientOf(p) }); })];
   /* V3.04.45: fechamento do dia completo: horas do dia, o que ficou pronto e o que fica para amanhã */
   const totMs = Object.values(feitos).reduce((t, f) => t + f.ms, 0);
   const doneIds = new Set(statuses('work').filter(x => x.category === 'done').map(x => x.id));
@@ -457,15 +457,16 @@ function hjFimDoDiaHTML(hoje) {
   const am = hjAmanha(hoje);
   const passado = hoje < ymd(new Date());   // fechamento de um dia que já acabou (mostrado na manhã seguinte)
   const nomeDia = passado ? 'no dia' : 'hoje', nomeProx = passado ? 'Hoje' : 'Amanhã';
-  const num = (tom, rot, v, dica) => `<div class="todo-kpi tom-${tom}" data-tip="${esc(dica)}"><span class="small muted">${rot}</span><b class="mono">${v}</b></div>`;
-  const fech = `<div class="todo-kpis">${num('neu', 'Horas', fmtH(totMs), `Tempo registrado ${nomeDia}, sem as pausas`)}${num('pos', 'Prontas', prontas.size, `Tarefas concluídas ${nomeDia}`)}${num('warn', nomeProx, fmtH(am.h * 36e5), `O que o Calendário pôs para ${nomeProx.toLowerCase()}`)}</div>`;
+  const num = (rot, v, dica) => `<div data-tip="${esc(dica)}"><span class="small muted">${rot}</span><b class="mono">${v}</b></div>`;
+  const fech = `<div class="hf-nums">${num('Trabalho', fmtH(totMs), `Tempo registrado ${nomeDia}, sem as pausas`)}${num(prontas.size === 1 ? 'Concluída' : 'Concluídas', prontas.size, `Tarefas concluídas ${nomeDia}`)}${pr ? num('Do plano', pr.pct + '%', 'Quanto do planejado no Calendário aconteceu') : ''}</div>`;
   const prontasSoHist = [...prontas].filter(id => !Object.values(feitos).some(f => f.tid === id)).map(id => { const t = db.get('tempo_tasks', id); const p = db.get('tempo_projects', t.project_id);
     return linha({ ini: check(t, true), ok: true, nome: nomeL(t.name, p?.name), chip: p && clientOf(p), dur: '—' }); });
   const proxL = am.itens.map(x => linha({ ini: `<span class="hj-h mono">${planoHora(x.ini)}</span>`, nome: nomeL(x.nome, x.sub, x.attrs), chip: x.cli, dur: x.h ? fmtH(x.h * 36e5) : '' }));
-  const cx = (nome, l, vazio, resumo = '', dica = '') => `<div class="hf-cx"><div class="hf-h"${dica ? ` data-tip="${esc(dica)}"` : ''}><b>${nome}</b><span class="grow"></span>${resumo ? `<span class="small muted">${resumo}</span>` : ''}</div>${l.join('') || `<div class="hf-vz">${vazio}</div>`}</div>`;
-  return `<div class="hf">${fech}${cx(`Feito ${nomeDia}`, [...lf, ...prontasSoHist], `Nada registrado ${nomeDia}.`, pr ? `${pr.pct}% do plano` : '')}
-    ${cx(passado ? 'Não rolou' : 'Falta fazer', ln, 'Tudo o que estava planejado aconteceu.', '', passado ? 'O planejado que não aconteceu já foi replanejado no Calendário' : 'O dia só fecha na virada: até lá, o que não aconteceu ainda pode acontecer. O “Não rolou” definitivo aparece no Calendário a partir de amanhã.')}
-    ${cx(nomeProx, proxL, `Nada planejado para ${nomeProx.toLowerCase()} ainda.`)}
+  const cx = (nome, l, vazio, dica = '') => `<div class="hf-cx"><div class="hf-h"${dica ? ` data-tip="${esc(dica)}"` : ''}><b>${nome}</b>${l.length ? `<span class="hf-q">${l.length}</span>` : ''}</div>${l.join('') || `<div class="hf-vz">${vazio}</div>`}</div>`;
+  /* na manhã seguinte, "Hoje" não entra: é o painel Tarefas de hoje, logo abaixo; "Não rolou" só aparece quando tem algo */
+  return `<div class="hf">${fech}${cx('Feito', [...lf, ...prontasSoHist], `Nada registrado ${nomeDia}.`)}
+    ${ln.length ? cx(passado ? 'Não rolou' : 'Falta fazer', ln, '', passado ? 'O planejado que não aconteceu já foi replanejado no Calendário' : 'O dia só fecha na virada: até lá, o que não aconteceu ainda pode acontecer. O “Não rolou” definitivo aparece no Calendário a partir de amanhã.') : ''}
+    ${passado ? '' : cx(nomeProx, proxL, `Nada planejado para ${nomeProx.toLowerCase()} ainda.`)}
     ${passado ? '' : `<div class="hf-pe"><button class="btn sm primary" data-act="pl-empurrar" data-dia="${hoje}" data-tip="Leva para amanhã o que estava planejado para hoje e não aconteceu">Empurrar para amanhã</button></div>`}</div>`;
 }
 /* V3.04.46 (Tulio 09/12): o dia fecha depois da meia-noite, sem sessão rodando e com a última parada há 1 h ou mais.
