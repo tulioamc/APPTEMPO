@@ -49,7 +49,7 @@ test('total das etapas se espalha na proporção (6/18/6 → 8/24/8)', () => {
 });
 
 test('proposta abre com a calculadora; proposta antiga abre no simplificado', () => {
-  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/table.js', 'js/view-projects.js', 'js/orcamento.js', 'js/view-tasks-quotes.js', 'js/proposta.js'], ['db', 'openQuote', 'propNome'],
+  const m = load(['js/store.js', 'js/colors.js', 'js/domain.js', 'js/ui.js', 'js/table.js', 'js/tipo-novo.js', 'js/view-projects.js', 'js/orcamento.js', 'js/view-tasks-quotes.js', 'js/proposta.js'], ['db', 'openQuote', 'propNome'],
     { VIEWS: {}, ACTIONS: {}, CHANGES: {}, S: { quote: { q: '', status: '' } }, openBtn: () => '' });
   m.db.data = m.db.empty(); m.db.loaded = true;
   let render = null;

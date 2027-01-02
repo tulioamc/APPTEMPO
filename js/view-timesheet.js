@@ -437,13 +437,17 @@ function hjFimDoDiaHTML(hoje) {
   const h0 = new Date(hoje + 'T00:00:00').getTime(); const feitos = {};
   db.all('tempo_time_entries').forEach(e => (e.segments || []).forEach(sg => { if (!sg.s) return; const a = Math.max(h0, new Date(sg.s).getTime()), b = Math.min(h0 + 864e5, sg.e ? new Date(sg.e).getTime() : Date.now()); if (b <= a) return;
     const k = (e.project_id || '_') + '|' + (e.task_id || ''); const f = feitos[k] ||= { pid: e.project_id, tid: e.task_id, ms: 0 }; f.ms += b - a; }));
-  const lf = Object.values(feitos).sort((a, b) => b.ms - a.ms).map(f => { const p = db.get('tempo_projects', f.pid); const t = f.tid ? db.get('tempo_tasks', f.tid) : null; const ok = t && statusCat(t.status_id) === 'done';
-    return `<div class="hj-l${ok ? ' feita' : ''}">${t ? `<button class="hj-ck${ok ? ' ok' : ''}" data-act="${ok ? 'hj-reabrir' : 'hj-feita'}" data-tid="${t.id}" aria-label="${ok ? 'Reabrir tarefa' : 'Concluir tarefa'}" data-tip="${ok ? 'Reabrir tarefa' : 'Concluir tarefa'}">${ok ? icon('ok') : ''}</button>` : '<span class="hj-ck" data-tip="Registro sem tarefa: não há o que concluir"></span>'}<span></span><span class="hj-n"><b>${esc(t ? t.name : p?.name || 'Sem projeto')}</b>${t && p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</span><span></span>${p && clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span class="mono small hj-dur">${fmtH(f.ms)}</span></div>`; }).join('');
+  /* V3.05.119 (Tulio): mesmo desenho do resto do app: números em cartões e um bloco cinza por parte, com uma linha branca por item */
+  const linha = ({ ini, nome, chip, dur, ok }) => `<div class="hf-l${ini ? ini.includes('hj-ck') ? ' ck' : '' : ' so'}${ok ? ' feita' : ''}">${ini || ''}${nome}${chip ? `<span class="hf-c">${clientTag(chip)}</span>` : '<span></span>'}<span class="mono hj-dur">${dur || ''}</span></div>`;
+  const nomeL = (b, sub, attrs) => `<${attrs ? 'button' : 'span'} class="hj-n"${attrs || ''}><b>${esc(b)}</b>${sub ? `<span class="hj-sub">${esc(sub)}</span>` : ''}</${attrs ? 'button' : 'span'}>`;
+  const check = (t, ok) => `<button class="hj-ck${ok ? ' ok' : ''}" data-act="${ok ? 'hj-reabrir' : 'hj-feita'}" data-tid="${t.id}" aria-label="${ok ? 'Reabrir tarefa' : 'Concluir tarefa'}" data-tip="${ok ? 'Reabrir tarefa' : 'Concluir tarefa'}">${ok ? icon('ok') : ''}</button>`;
+  const lf = Object.values(feitos).sort((a, b) => b.ms - a.ms).map(f => { const p = db.get('tempo_projects', f.pid); const t = f.tid ? db.get('tempo_tasks', f.tid) : null; const ok = !!t && statusCat(t.status_id) === 'done';
+    return linha({ ini: t ? check(t, ok) : '', ok, nome: nomeL(t ? t.name : p?.name || 'Sem projeto', t && p ? p.name : ''), chip: p && clientOf(p), dur: fmtH(f.ms) }); });
   const pr = typeof planoVsReal === 'function' ? planoVsReal(hoje) : null;
   const nao = (pr?.blocos || []).filter(b => !b.ok); const porP = {}; nao.forEach(b => { porP[b.pid] = (porP[b.pid] || 0) + (b.fim - b.ini); });
   const pend = db.all('tempo_tasks').filter(t => t.deadline && t.deadline <= hoje && !prazoParado(t) && !['done', 'cancelled'].includes(statusCat(t.status_id)) && db.get('tempo_projects', t.project_id) && ['todo', 'active'].includes(statusCat(db.get('tempo_projects', t.project_id).status_id)));
-  const ln = [...Object.entries(porP).map(([pid, h]) => { const p = db.get('tempo_projects', pid); return `<div class="hj-l"><span></span><span></span><span class="hj-n"><b>${esc(p?.name || '')}</b><span class="small hj-sub">planejado, ainda não aconteceu</span></span><span></span>${p && clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span class="mono small hj-dur">${fmtH(h * 36e5)}</span></div>`; }),
-    ...pend.map(t => { const p = db.get('tempo_projects', t.project_id); return `<div class="hj-l"><span></span><span></span><button class="hj-n" data-act="proj-open" data-id="${p.id}" data-tab="tasks" data-tk="${t.id}"><b>${esc(t.name)}</b><span class="small hj-sub">${esc(p.name)} · prazo ${t.deadline === hoje ? 'hoje' : fmtDate(t.deadline)}</span></button><span></span>${clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span></span></div>`; })].join('');
+  const ln = [...Object.entries(porP).map(([pid, h]) => { const p = db.get('tempo_projects', pid); return linha({ nome: nomeL(p?.name || '', 'planejado, ainda não aconteceu'), chip: p && clientOf(p), dur: fmtH(h * 36e5) }); }),
+    ...pend.map(t => { const p = db.get('tempo_projects', t.project_id); return linha({ nome: nomeL(t.name, `${p.name} · prazo ${t.deadline === hoje ? 'hoje' : fmtDate(t.deadline)}`, ` data-act="proj-open" data-id="${p.id}" data-tab="tasks" data-tk="${t.id}"`), chip: clientOf(p) }); })];
   /* V3.04.45: fechamento do dia completo: horas do dia, o que ficou pronto e o que fica para amanhã */
   const totMs = Object.values(feitos).reduce((t, f) => t + f.ms, 0);
   const doneIds = new Set(statuses('work').filter(x => x.category === 'done').map(x => x.id));
@@ -453,13 +457,16 @@ function hjFimDoDiaHTML(hoje) {
   const am = hjAmanha(hoje);
   const passado = hoje < ymd(new Date());   // fechamento de um dia que já acabou (mostrado na manhã seguinte)
   const nomeDia = passado ? 'no dia' : 'hoje', nomeProx = passado ? 'Hoje' : 'Amanhã';
-  const fech = `<div class="hj-fech"><div data-tip="Tempo registrado ${nomeDia}, sem as pausas"><span class="lbl">Horas ${nomeDia}</span><b class="mono">${fmtH(totMs)}</b></div><div data-tip="Tarefas concluídas ${nomeDia}"><span class="lbl">Prontas</span><b class="mono">${prontas.size}</b></div><div data-tip="O que o Calendário pôs para ${nomeProx.toLowerCase()}"><span class="lbl">${nomeProx}</span><b class="mono">${fmtH(am.h * 36e5)}</b></div></div>`;
+  const num = (tom, rot, v, dica) => `<div class="todo-kpi tom-${tom}" data-tip="${esc(dica)}"><span class="small muted">${rot}</span><b class="mono">${v}</b></div>`;
+  const fech = `<div class="todo-kpis">${num('neu', 'Horas', fmtH(totMs), `Tempo registrado ${nomeDia}, sem as pausas`)}${num('pos', 'Prontas', prontas.size, `Tarefas concluídas ${nomeDia}`)}${num('warn', nomeProx, fmtH(am.h * 36e5), `O que o Calendário pôs para ${nomeProx.toLowerCase()}`)}</div>`;
   const prontasSoHist = [...prontas].filter(id => !Object.values(feitos).some(f => f.tid === id)).map(id => { const t = db.get('tempo_tasks', id); const p = db.get('tempo_projects', t.project_id);
-    return `<div class="hj-l feita"><button class="hj-ck ok" data-act="hj-reabrir" data-tid="${t.id}" aria-label="Reabrir tarefa" data-tip="Reabrir tarefa">${icon('ok')}</button><span></span><span class="hj-n"><b>${esc(t.name)}</b>${p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</span><span></span>${p && clientOf(p) ? clientTag(clientOf(p)) : '<span></span>'}<span class="mono small hj-dur">—</span></div>`; }).join('');
-  return `${fech}<div class="hj-sec">Feito ${nomeDia}${pr ? ` · ${pr.pct}% do plano` : ''}</div>${lf || prontasSoHist ? lf + prontasSoHist : `<div class="empty small">Nada registrado ${nomeDia}.</div>`}
-    <div class="hj-sec"${passado ? ' data-tip="O planejado que não aconteceu já foi replanejado no Calendário"' : ' data-tip="O dia só fecha na virada: até lá, o que não aconteceu ainda pode acontecer. O “Não rolou” definitivo aparece no Calendário a partir de amanhã."'}>${passado ? 'Não rolou' : 'Falta fazer'}</div>${ln || '<div class="empty small">Tudo o que estava planejado aconteceu.</div>'}
-    <div class="hj-sec">${nomeProx}</div>${am.html || `<div class="empty small">Nada planejado para ${nomeProx.toLowerCase()} ainda.</div>`}
-    ${passado ? '' : `<div class="row" style="justify-content:flex-end;padding:10px 14px"><button class="btn sm primary" data-act="pl-empurrar" data-dia="${hoje}" data-tip="Leva para amanhã o que estava planejado para hoje e não aconteceu">Empurrar para amanhã</button></div>`}`;
+    return linha({ ini: check(t, true), ok: true, nome: nomeL(t.name, p?.name), chip: p && clientOf(p), dur: '—' }); });
+  const proxL = am.itens.map(x => linha({ ini: `<span class="hj-h mono">${planoHora(x.ini)}</span>`, nome: nomeL(x.nome, x.sub, x.attrs), chip: x.cli, dur: x.h ? fmtH(x.h * 36e5) : '' }));
+  const cx = (nome, l, vazio, resumo = '', dica = '') => `<div class="hf-cx"><div class="hf-h"${dica ? ` data-tip="${esc(dica)}"` : ''}><b>${nome}</b><span class="grow"></span>${resumo ? `<span class="small muted">${resumo}</span>` : ''}</div>${l.join('') || `<div class="hf-vz">${vazio}</div>`}</div>`;
+  return `<div class="hf">${fech}${cx(`Feito ${nomeDia}`, [...lf, ...prontasSoHist], `Nada registrado ${nomeDia}.`, pr ? `${pr.pct}% do plano` : '')}
+    ${cx(passado ? 'Não rolou' : 'Falta fazer', ln, 'Tudo o que estava planejado aconteceu.', '', passado ? 'O planejado que não aconteceu já foi replanejado no Calendário' : 'O dia só fecha na virada: até lá, o que não aconteceu ainda pode acontecer. O “Não rolou” definitivo aparece no Calendário a partir de amanhã.')}
+    ${cx(nomeProx, proxL, `Nada planejado para ${nomeProx.toLowerCase()} ainda.`)}
+    ${passado ? '' : `<div class="hf-pe"><button class="btn sm primary" data-act="pl-empurrar" data-dia="${hoje}" data-tip="Leva para amanhã o que estava planejado para hoje e não aconteceu">Empurrar para amanhã</button></div>`}</div>`;
 }
 /* V3.04.46 (Tulio 09/12): o dia fecha depois da meia-noite, sem sessão rodando e com a última parada há 1 h ou mais.
    Aí a tela inicial mostra o fechamento de ontem (horas, prontas, o que ficou e o plano de hoje) até o "Ok, visto". */
@@ -475,8 +482,10 @@ function diaParaFechar(agora = Date.now()) {
 }
 function fechamentoHTML() {
   let dia = null; try { dia = diaParaFechar(); } catch (e) { return ''; } if (!dia) return '';
-  return `<div class="panel hj-panel hj-fechamento"><div class="panel-h"><h3>Fechamento de ontem</h3><span class="small muted">${fmtDate(dia)}</span><span class="grow"></span><button class="btn sm" data-act="fech-visto" data-dia="${dia}" data-tip="Tira o fechamento da tela inicial">Ok, visto</button></div><div class="panel-b tight">${hjFimDoDiaHTML(dia)}</div></div>`;
+  const ab = db.setting('fechAberto', '') === dia;   // V3.05.119 (Tulio): aparece fechado; cada dia começa fechado
+  return `<div class="panel hj-fechamento${ab ? '' : ' fechado'}"><div class="panel-h"><button class="btn sm icon ghost" data-act="fech-abre" data-dia="${dia}" aria-expanded="${ab}" aria-label="${ab ? 'Fechar' : 'Abrir'} o fechamento de ontem" data-tip="${ab ? 'Esconder' : 'Mostrar'}">${icon(ab ? 'chevD' : 'chevR')}</button><h3 onclick="this.previousElementSibling.click()">Fechamento de ontem</h3><span class="small muted">${fmtDateShort(dia)}</span><span class="grow"></span><button class="btn sm" data-act="fech-visto" data-dia="${dia}" data-tip="Tira o fechamento da tela inicial">Ok, visto</button></div>${ab ? `<div class="panel-b tight">${hjFimDoDiaHTML(dia)}</div>` : ''}</div>`;
 }
+ACTIONS['fech-abre'] = (el) => { db.setSetting('fechAberto', db.setting('fechAberto', '') === el.dataset.dia ? '' : el.dataset.dia); render(); };
 ACTIONS['fech-visto'] = (el) => { db.setSetting('fechVisto', el.dataset.dia); db.emit(); };
 /* Amanhã no fechamento do dia: blocos que o plano pôs (juntos por tarefa) e to-dos com hora. */
 function hjAmanha(hoje) {
@@ -485,11 +494,10 @@ function hjAmanha(hoje) {
   const gs = []; bl.slice().sort((x, y) => x.ini - y.ini).forEach(b => { const k = b.tid || 'p:' + b.pid; const g = gs.find(x => x.k === k); if (g) g.h += b.fim - b.ini; else gs.push({ k, tid: b.tid, pid: b.pid, ini: b.ini, h: b.fim - b.ini }); });
   const tds = typeof planoEventos === 'function' ? planoEventos(am).filter(e => e.origem === 'todo' && !e.diaTodo) : [];
   const h = gs.reduce((t, g) => t + g.h, 0);
-  const html = [...gs.map(g => { const p = db.get('tempo_projects', g.pid); const t = g.tid ? db.get('tempo_tasks', g.tid) : null; const c = p && clientOf(p);
-      return { ini: g.ini, h: `<div class="hj-l"><span></span><span class="hj-h mono">${planoHora(g.ini)}</span><button class="hj-n" data-act="proj-open" data-id="${g.pid}" data-tab="tasks"${g.tid ? ` data-tk="${g.tid}"` : ''}><b>${esc(t ? t.name : p?.name || 'Projeto')}</b>${t && p ? `<span class="small hj-sub">${esc(p.name)}</span>` : ''}</button><span></span>${c ? clientTag(c) : '<span></span>'}<span class="mono small hj-dur">${fmtH(g.h * 36e5)}</span></div>` }; }),
-    ...tds.map(e => ({ ini: e.ini, h: `<div class="hj-l"><span></span><span class="hj-h mono">${planoHora(e.ini)}</span><button class="hj-n" data-act="todo-modal" data-id="${e.id}"><b>${esc(e.titulo)}</b><span class="small hj-sub">to-do</span></button><span></span><span></span><span></span></div>` }))]
-    .sort((a, b) => a.ini - b.ini).map(x => x.h).join('');
-  return { h, html };
+  const itens = [...gs.map(g => { const p = db.get('tempo_projects', g.pid); const t = g.tid ? db.get('tempo_tasks', g.tid) : null;
+      return { ini: g.ini, h: g.h, nome: t ? t.name : p?.name || 'Projeto', sub: t && p ? p.name : '', cli: p && clientOf(p), attrs: ` data-act="proj-open" data-id="${g.pid}" data-tab="tasks"${g.tid ? ` data-tk="${g.tid}"` : ''}` }; }),
+    ...tds.map(e => ({ ini: e.ini, nome: e.titulo, sub: 'to-do', attrs: ` data-act="todo-modal" data-id="${e.id}"` }))].sort((a, b) => a.ini - b.ini);
+  return { h, itens };
 }
 let HJ_ORDEM = [];
 /* Concluir na lista de hoje: marca a tarefa como feita; se a sessão estava nela, a sessão passa para a próxima tarefa da lista. */
@@ -874,7 +882,7 @@ async function openStartModal(preset, startMs = null) {
       <div data-picker></div>
       <div id="st-last" class="small muted"></div>
       <div class="grid2">
-        <div class="field"><label for="st-wt">Tipo de trabalho</label><select id="st-wt" class="input" name="work_type_id">${options(workTypes(), defaultWorkType(sel), { empty: true, emptyLabel: 'Sem tipo' })}</select></div>
+        <div class="field"><label for="st-wt">Tipo de trabalho</label><select id="st-wt" class="input" name="work_type_id">${wtOptions(defaultWorkType(sel), 'Sem tipo')}</select></div>
         <div class="field"><label for="st-notes">Notas</label><input id="st-notes" class="input" name="notes" placeholder="Opcional"></div>
       </div>
       ${startFieldHTML(startMs)}
@@ -981,7 +989,7 @@ function openEntryModal(id, startIso = null, endIso = null) {
     <div class="db">
       ${showPicker ? `${sugTxt && sel.project_id ? `<div class="banner info small" style="margin-bottom:8px">${icon('bell')} Sugestão já marcada ${esc(sugTxt)}. Se estiver certo, é só salvar; senão, escolha outro.</div>` : ''}<div data-picker></div>` : `<div class="row subtle-box"><div class="timer-path grow">${selPathLinksHTML(sel)}</div><button class="btn sm" data-x="pick">Alterar</button></div>`}
       <div class="grid2">
-        <div class="field"><label for="em-wt">Tipo de trabalho</label><select id="em-wt" class="input" name="work_type_id">${options(workTypes(), e?.work_type_id || defaultWorkType(sel), { empty: true, emptyLabel: 'Sem tipo' })}</select></div>
+        <div class="field"><label for="em-wt">Tipo de trabalho</label><select id="em-wt" class="input" name="work_type_id">${wtOptions(e?.work_type_id || defaultWorkType(sel), 'Sem tipo')}</select></div>
         <div class="field"><label for="em-rev">Ajuste</label><select id="em-rev" class="input" name="revision_id" ${revs.length ? '' : 'disabled'}>${options(revs, e?.revision_id, { empty: true, emptyLabel: revs.length ? 'Não é ajuste' : 'Projeto sem ajustes', label: r => `Ajuste ${r.number} — ${r.description.slice(0, 40)}` })}</select></div>
       </div>
       ${e ? `<div class="act-sec"><div class="lbl">Produtividade</div>${prodMiniHTML([e])}</div>` : ''}

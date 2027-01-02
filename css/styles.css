@@ -3651,7 +3651,7 @@ html.v3 .panel-b:has(> .pl-rot-cab) { overflow-x: auto; }
   html.v3 .home-grid { display: flex; flex-direction: column; align-items: stretch; }
   html.v3 .home-main { display: contents; }
   html.v3 .home-main > * { order: 5; }
-  html.v3 .home-main > .hj-panel { order: 1; }
+  html.v3 .home-main > :is(.hj-panel, .hj-fechamento) { order: 1; }
   html.v3 .home-main > .rf-hoje { order: 2; }
   html.v3 .home-grid > .side-panel { order: 3; }
   html.v3 .home-main > .ts-hero { order: 4; }
@@ -5907,10 +5907,6 @@ html.v3 .ia-cad-t p { margin: 4px 0; }
 html.v3 .ia-aviso-btn svg { width: 15px; height: 15px; }
 
 /* V3.04.45 — fechamento do dia: três números no topo do "Fim do dia" */
-html.v3 .hj-fech { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px 14px 4px; }
-html.v3 .hj-fech > div { background: var(--surface-2); border-radius: 20px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-html.v3 .hj-fech .lbl { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--fg-3); }
-html.v3 .hj-fech b { font-size: 1.3em; font-weight: 600; }
 
 /* V3.04.45 — Trajetos (saídas de casa pelo iPhone) */
 html.v3 .loc-l { display: grid; grid-template-columns: 96px minmax(0, 1fr) 60px; gap: 10px; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--line); }
@@ -7600,19 +7596,6 @@ html.v3 .nav-sub.aberto .nav-btn { translate: none; transition: translate .42s c
 .rb-month > summary > .rb-chev svg { transition: transform .52s cubic-bezier(.3, 1.7, .45, 1); }
 @media (prefers-reduced-motion: reduce) { html.v3 .nav-sub, html.v3 .nav-sub.aberto, html.v3 .nav-fold svg, html.v3 .nav-sub .nav-btn, html.v3 .nav-sub.aberto .nav-btn, .rb-month > summary > .rb-chev svg { transition: none; } }
 
-/* V3.05.100 — Manchas roxas por baixo do menu (js/luz-menu.js): <luz-menu> é o fundo do menu; o próprio menu fica transparente */
-luz-menu { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-html.v3 .app > .sidebar { background: transparent; scrollbar-color: rgba(255,255,255,.22) transparent; }
-html.v3 .app > .sidebar::-webkit-scrollbar, html.v3 .app > .sidebar::-webkit-scrollbar-track, html.v3 .app > .sidebar::-webkit-scrollbar-corner { background: transparent; }
-@media (max-width: 860px) {
-  luz-menu { inset: 0 auto 0 0; z-index: 89; width: 270px; background: var(--v3-shell); border-radius: 0 24px 24px 0; transform: translateX(-102%); transition: transform .2s ease; }
-  .app.nav-open luz-menu { transform: none; }
-}
-@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  luz-menu { inset: 0 auto 0 0; z-index: 89; width: 270px; background: var(--v3-shell); border-radius: 0 24px 24px 0; transform: translateX(-102%); transition: transform .2s ease; }
-  .app.nav-open luz-menu { transform: none; }
-}
-
 /* V3.05.102 — To-do: a barra verde de concluir cobre a linha inteira e reabrir tem o caminho de volta (js/todo-novo.js) */
 html.v3 body .tdn .tdn-r.volta.recolhe input[type=checkbox] { background: #000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat !important; border-color: #000 !important; }
 html.v3 body .tdn .tdn-box[data-cx$=":hoje"] .tdn-r.vai:not(.done) { color: #121212; transition: color .22s ease .52s; }
@@ -7802,6 +7785,51 @@ html.v3 .sidebar .nav-btn svg * { transform-box: view-box; }
 
 /* V3.05.118 — Celular: ao tocar num item, o menu espera o gesto do ícone antes de sair (js/icones-menu.js) */
 @media (max-width: 860px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  .app.nav-espera :is(.sidebar, luz-menu) { transform: none !important; }
+  .app.nav-espera .sidebar { transform: none !important; }
   .app.nav-espera .scrim { position: fixed; inset: 0; background: var(--overlay); z-index: 85; display: block; pointer-events: none; }
+}
+
+/* V3.05.119 — fila de 28/12 a 01/01 */
+html.v3 .brand-mark { border-radius: 50%; flex: none; }   /* relógio do app: círculo de verdade */
+html.v3 table.grid.fixed td > .tag.st-and { display: inline-flex; }   /* "Em andamento" na tabela: a bolinha fica ao lado, não em cima */
+/* o app do Mac (WebKit) só entende com prefixo: arrastar no Calendário não seleciona o texto */
+.pl-grade, [data-dg], .pl-bloco, .pl-fixo, .pl-pop, .plg-bar, .fnode, .rc-bl[data-rcf], .pty-grip, .cr-band, .log-bar, .res-strip, .res-fstrip, .foco-chip { -webkit-user-select: none; user-select: none; }
+.pl-grade [draggable="true"] { -webkit-user-drag: element; }
+:is(.pl-grade, .pl-pop, .fnode) :is(input, textarea) { -webkit-user-select: text; user-select: text; }
+html.v3 .tk-gavs > .tk-gav-rec:last-child { border-bottom: 0; }
+/* Reembolsos: Dados totais */
+html.v3 .rb-totais-l { margin-top: 8px; padding: 10px 18px; }
+html.v3 .rb-totais-l .rb-mini { padding: 3px 0; }
+@media (max-width: 860px) { .rb-totais { display: none; } }
+/* tipo de trabalho novo, no lugar do próprio campo */
+.wt-novo { display: flex; gap: 8px; align-items: center; }
+.wt-novo .input { flex: 1; min-width: 0; }
+/* To-do no celular: a tela corre até as abertas */
+.tdn-cel [data-abertas] { scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px)); }
+/* Fechamento de ontem */
+html.v3 .hj-fechamento .panel-h h3 { cursor: pointer; white-space: nowrap; }
+.hf { display: grid; gap: 12px; padding: 16px; }
+.hf .todo-kpis { margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hf-cx { background: var(--surface-2); border-radius: 20px; padding: 6px; display: grid; gap: 4px; }
+.hf-h { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; }
+.hf-h b { font-weight: 600; }
+.hf-l { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 48px; align-items: center; gap: 4px 12px; min-height: 48px; padding: 7px 14px; border-radius: 14px; background: var(--surface); }
+.hf-l.ck { grid-template-columns: 20px minmax(0, 1fr) auto 48px; }
+.hf-l.so { grid-template-columns: minmax(0, 1fr) auto 48px; }
+.hf-l .hj-n, .hf-l .hj-n b { font-size: inherit; }
+.hf-l .hj-n .hj-sub { font-size: .86em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hf-l .hj-h { font-size: .9em; }
+.hf-l .hj-dur { text-align: right; font-size: .93em; }
+.hf-vz { padding: 12px 14px; border-radius: 14px; background: var(--surface); color: var(--fg-3); font-size: .93em; }
+.hf-pe { display: flex; justify-content: flex-end; }
+@media (max-width: 860px) {
+  html.v3 .hj-fechamento .panel-h { flex-wrap: nowrap; }
+  html.v3 .hj-fechamento .panel-h > .muted { display: none; }
+  .hf { padding: 12px; }
+  .hf-l { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .hf-l.ck { grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .hf-l.so { grid-template-columns: minmax(0, 1fr) auto; }
+  .hf-l > .hf-c { grid-row: 2; grid-column: 2 / -1; justify-self: start; }
+  .hf-l.so > .hf-c { grid-column: 1 / -1; }
+  .hf-l > .hj-dur { grid-row: 1; grid-column: -2; }
 }

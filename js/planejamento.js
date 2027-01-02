@@ -342,15 +342,25 @@ function planoItensDoDia(dia, porDia) {
   const evs = todosDia.filter(e => !e.diaTodo);
   // 3 ou mais to-dos no mesmo horário viram um bloco só ("7 to-dos"), com a lista no hover
   // to-dos que estão juntos (mesmo horário, sobrepostos ou colados, até 30 min de folga) grudam num bloco só
-  const gruposTodo = []; const grupoDe = new Map();
+  const limGrupo = db.setting('planoModo', 'semana') === 'dia' ? 3 : 2;   /* na semana a coluna é estreita: 2 to-dos no mesmo horário já viram um bloco só */
+  let gruposTodo = []; const grupoDe = new Map();
   evs.filter(e => e.origem === 'todo').sort((x, y) => x.ini - y.ini || x.fim - y.fim).forEach(e => { const c = gruposTodo[gruposTodo.length - 1];
     if (c && e.ini <= c.b + 0.5) { c.l.push(e); c.b = Math.max(c.b, e.fim); } else gruposTodo.push({ a: e.ini, b: e.fim, l: [e] }); });
+  /* V3.05.119 (Tulio: "pq n tá juntando?"): os sem hora, que ficam às 7h, também grudam nos que têm hora por perto */
+  const comSolto = { a: PL_SEM_HORA, b: fimSolto, l: [] };
+  if (semHora.length) gruposTodo = gruposTodo.filter(c => {
+    if (c.a > comSolto.b + 0.5 || c.b < comSolto.a - 0.5 || semHora.length + comSolto.l.length + c.l.length < limGrupo) return true;
+    comSolto.l.push(...c.l); comSolto.a = Math.min(comSolto.a, c.a); comSolto.b = Math.max(comSolto.b, c.b, comSolto.a + ((semHora.length + comSolto.l.length) * 22 + 8) / PL_ALT); return false;
+  });
+  const grudados = new Set(comSolto.l);
   gruposTodo.forEach(c => c.l.forEach(e => grupoDe.set(e, c)));
   evs.forEach(e => {
-    if (e.origem === 'todo') { const gc = grupoDe.get(e); const g = gc.l; if (g.length >= (db.setting('planoModo', 'semana') === 'dia' ? 3 : 2)) { /* na semana a coluna é estreita: 2 to-dos no mesmo horário já viram um bloco só */ if (g[0] === e) it.push({ k: 'todos', a: gc.a, b: gc.b, lista: g }); return; } }
+    if (grudados.has(e)) return;
+    if (e.origem === 'todo') { const gc = grupoDe.get(e); const g = gc.l; if (g.length >= limGrupo) { if (g[0] === e) it.push({ k: 'todos', a: gc.a, b: gc.b, lista: g }); return; } }
     it.push({ k: e.origem === 'todo' ? 'todo' : 'evento', a: e.ini, b: e.fim, e });
   });
-  if (semHora.length > 1) it.push({ k: 'todos', a: PL_SEM_HORA, b: fimSolto, lista: semHora, semHora: true });
+  if (comSolto.l.length) it.push({ k: 'todos', a: comSolto.a, b: comSolto.b, lista: [...semHora, ...comSolto.l], semHora: true, misto: true });
+  else if (semHora.length > 1) it.push({ k: 'todos', a: PL_SEM_HORA, b: fimSolto, lista: semHora, semHora: true });
   else if (semHora.length) it.push({ k: 'todo', a: PL_SEM_HORA, b: fimSolto, e: semHora[0] });
   planoFeitosDoDia(dia).forEach(f => it.push({ k: 'feito', a: f.ini, b: f.fim, f }));
   // Tarefa planejada que também foi registrada (ou está rodando agora): o registro "pinta" a parte já feita (do começo até agora)
@@ -621,7 +631,7 @@ function planoItemHTML(x, dia, { alt, unico, auto }) {
   if (x.k === 'todos') { const l = x.lista;
     // mesclados: cada to-do aparece escrito, com o seu check; o bloco cresce para mostrar todos
     const posG = pos.replace(/(^|;)\s*height:\s*([^;]+)/, '$1min-height:$2');
-    return `<div class="pl-evento todo grupo${x.semHora ? ' sem-hora' : ''}" data-dg="todos" data-dia="${dia}" data-ids="${l.map(e => e.id).join(',')}" data-ini="${x.a}" data-fim="${x.b}" style="${posG}" data-tip="${esc(`${l.length} to-dos ${x.semHora ? 'do dia, sem hora marcada' : 'às ' + planoHora(x.a)}\nArraste pelo título ou pela borda para levar todos; arraste uma linha para levar só aquele to-do`)}"><span class="pl-tx">${l.map(e => `<span class="pl-tg-li${e.feito ? ' feito' : ''}" draggable="true" data-tdrag="${e.id}" data-tip="${esc(`${e.titulo}\nArraste só este to-do para outro horário ou dia`)}"><button type="button" class="pl-todo-ck${e.feito ? ' on' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'}" data-tip="${e.feito ? 'Reabrir este to-do' : 'Concluir este to-do'}">${e.feito ? icon('ok') : ''}</button><b data-act="todo-modal" data-id="${e.id}">${esc(e.titulo)}</b></span>`).join('')}</span></div>`; }
+    return `<div class="pl-evento todo grupo${x.semHora ? ' sem-hora' : ''}" data-dg="todos" data-dia="${dia}" data-ids="${l.map(e => e.id).join(',')}" data-ini="${x.a}" data-fim="${x.b}" style="${posG}" data-tip="${esc(`${l.length} to-dos ${x.misto ? 'do dia, com e sem hora' : x.semHora ? 'do dia, sem hora marcada' : 'às ' + planoHora(x.a)}\nArraste pelo título ou pela borda para levar todos; arraste uma linha para levar só aquele to-do`)}"><span class="pl-tx">${l.map(e => `<span class="pl-tg-li${e.feito ? ' feito' : ''}" draggable="true" data-tdrag="${e.id}" data-tip="${esc(`${e.titulo}\n${e.semHora ? 'Sem hora marcada' : `${planoHora(e.ini)}–${planoHora(e.fim)}`}\nArraste só este to-do para outro horário ou dia`)}"><button type="button" class="pl-todo-ck${e.feito ? ' on' : ''}" data-act="todo-toggle" data-id="${e.id}" aria-label="${e.feito ? 'Reabrir' : 'Concluir'}" data-tip="${e.feito ? 'Reabrir este to-do' : 'Concluir este to-do'}">${e.feito ? icon('ok') : ''}</button><b data-act="todo-modal" data-id="${e.id}">${esc(e.titulo)}</b></span>`).join('')}</span></div>`; }
   if (x.k === 'feito') { const f = x.f; const pr = db.get('tempo_projects', f.pid); const tk = f.tid ? db.get('tempo_tasks', f.tid) : null; const cl = pr && clientOf(pr);
     // registrado no mesmo desenho do planejado (chip do cliente · tarefa / projeto · hora · duração), na cor do cliente
     const cc = cl ? hexOf(cl.color || 'gray') : planoCor(f.pid); const ct = typeof textOn === 'function' ? textOn(cc) : '#fff';
@@ -882,7 +892,7 @@ function planoPopHTML(dia) {
     return `<span class="pl-pop-b ${x.k}" style="top:${(a - ini) * alt}px;height:${Math.max(2, (b - a) * alt - 1)}px;left:${(x._left ?? 0).toFixed(2)}%;width:${(x._w ?? 100).toFixed(2)}%;--c:${cor}"></span>`; }).join('');
   const nome = (x) => x.k === 'todos' ? `${x.lista.length} to-dos` : x.k === 'fixo' ? x.n : x.k === 'evento' || x.k === 'todo' ? x.e.titulo : x.k === 'feito' ? (db.get('tempo_projects', x.f.pid)?.name || 'Sem projeto') : (db.get('tempo_projects', x.bl.pid)?.name || '');
   const rot = { fixo: 'rotina', evento: 'compromisso', todo: 'to-do', todos: 'to-dos', feito: 'registrado', plano: 'planejado' };
-  const lista = planoFaixas(planoItensDoDia(dia, porDia)).map(x => `<div class="pl-pop-l ${x.k}"><span class="mono">${x.semHora || x.e?.semHora ? 'sem hora' : `${planoHora(x.a)}–${planoHora(x.b)}`}</span><span>${esc(nome(x))}</span><em>${rot[x.k]}</em></div>`).join('');
+  const lista = planoFaixas(planoItensDoDia(dia, porDia)).map(x => `<div class="pl-pop-l ${x.k}"><span class="mono">${(x.semHora && !x.misto) || x.e?.semHora ? 'sem hora' : `${planoHora(x.a)}–${planoHora(x.b)}`}</span><span>${esc(nome(x))}</span><em>${rot[x.k]}</em></div>`).join('');
   const t = new Date(dia + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
   return `<div class="pl-pop-t">${esc(t.replace(/^./, c => c.toUpperCase()))} ${planoChipsHTML(dia)}</div>${planoNotasHTML(dia)}
     <div class="pl-pop-c"><div class="pl-pop-g" style="height:${(fim - ini) * alt}px">${Array.from({ length: fim - ini }, (_, i) => `<span class="pl-pop-h" style="top:${i * alt}px">${(i + ini) % 3 === 0 ? String(i + ini).padStart(2, '0') + 'h' : ''}</span>`).join('')}<div class="pl-pop-area">${mini}</div></div>

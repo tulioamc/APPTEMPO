@@ -10,10 +10,10 @@ const todo = (id, due, extra = {}) => ({ id, kind: 'todo', status: 'open', title
 
 test('to-dos sem hora viram um bloco só às 7h, separado dos que têm hora', () => {
   const m = setup();
-  m.db.data.tempo_notices = [todo('a', '2027-01-05T20:00', { semHora: true }), todo('b', '2027-01-05T20:00', { semHora: true }), todo('c', '2027-01-05T08:00')];
+  m.db.data.tempo_notices = [todo('a', '2027-01-05T20:00', { semHora: true }), todo('b', '2027-01-05T20:00', { semHora: true }), todo('c', '2027-01-05T15:00')];
   const it = m.planoItensDoDia('2027-01-05', {});
   const g = it.find(x => x.k === 'todos'); assert.equal(g.a, 7); assert.equal(g.lista.length, 2);
-  const c = it.find(x => x.k === 'todo'); assert.equal(c.e.id, 'c'); assert.equal(c.a, 8);
+  const c = it.find(x => x.k === 'todo'); assert.equal(c.e.id, 'c'); assert.equal(c.a, 15);
 });
 test('mudar só o dia mantém o to-do sem hora; mudar o horário dá a hora', () => {
   const m = setup(); const n = todo('a', '2027-01-05T20:00', { semHora: true });

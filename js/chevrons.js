@@ -25,6 +25,8 @@ const CHEVRONS = {
   '[data-act="bank-restoggle"]': { linhas: (el) => chevDepois(el.closest('.gg-head')).slice(0, 1).filter(x => x.matches('.kpis')) },
   '[data-act="tk-gav"]': { bloco: chevPai('.tk-gav'), outro: (el) => [...document.querySelectorAll('.tk-gav.aberta')].find(x => !x.contains(el)), pula: (el) => el.closest('.tk-gav').matches('.aberta') && !(db.setting('tkGavAbertas', []) || []).includes(el.dataset.id) },   // aberta pela busca ou pelo filtro
   '[data-act="tk-gav-rec"]': { bloco: chevPai('.tk-gav-rec') },
+  '[data-act="rb-totais"]': { bloco: chevPai('.rb-totais') },
+  '[data-act="fech-abre"]': { bloco: chevPai('.panel') },
   '[data-act="tk-fold"]': { linhas: (el) => { const r = []; for (let x = el.closest('tr')?.nextElementSibling; x && x.querySelector('td.name.sub'); x = x.nextElementSibling) r.push(x); return r; } },
   '[data-act="plg-tg"]': { linhas: () => [] },   // Gantt: as linhas têm lugar fixo, só o chevron gira
   '[data-act="rc-it-abre"]': { bloco: chevPai('.rc-rot-it'), outro: (el) => [...document.querySelectorAll('.rc-rot-it.aberto')].find(x => !x.contains(el)) },

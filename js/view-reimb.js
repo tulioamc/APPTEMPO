@@ -64,6 +64,7 @@ function rbMudaRefund(r, v) {
   const pago = r.refunded_on || ymd(new Date());
   return { refund_id: v, ...(nome === 'Feito!' ? { ...(r.refunded_on ? {} : { refunded_on: pago }), ...rbNotaUpd(r, 'Feito', pago, 'Reembolsado') } : {}) };
 }
+ACTIONS['rb-totais'] = () => { db.setSetting('rbTotais', !db.setting('rbTotais', false)); render(); };
 /* Na abertura e de hora em hora: acerta as linhas em aberto que não acompanharam o Requerimento. */
 function rbAcertaRefund() {
   let n = 0;
@@ -290,6 +291,7 @@ VIEWS.reimb = () => {
   const avgPaid = closed.length ? closed.reduce((t, m) => t + monthPaid(m), 0) / closed.length : 0;
   const avgNet = closed.length ? closed.reduce((t, m) => t + monthPaid(m) - monthRef(m), 0) / closed.length : 0;
 
+  const totAb = !!db.setting('rbTotais', false);   // V3.05.119 (Tulio): totais escondidos num chevron
   const summary = all.length ? `
     <div class="rb-top">
       <div class="rb-etapas">
@@ -300,11 +302,9 @@ VIEWS.reimb = () => {
         <b class="v">${money(avgPaid)}</b>
         <span class="small muted">pago por você · custo líquido ${money(avgNet)}/mês</span>
       </div>
-      <div class="rb-side">
-        <div class="card rb-mini"><span>Pago por você (total)</span><b>${money(rbSum(paid))}</b></div>
-        <div class="card rb-mini"><span>Já reembolsado</span><b>${money(rbSum(refunded))}</b></div>
-        <div class="card rb-mini"><span>Saldo líquido</span><b>${money(net)}</b></div>
-      </div>
+    </div>
+    <div class="rb-totais"><button type="button" class="tk-gav-rec-h" data-act="rb-totais" aria-expanded="${totAb}" data-tip="${totAb ? 'Esconder' : 'Mostrar'} o total pago, o reembolsado e o saldo"><span class="tk-gav-tg">${icon(totAb ? 'chevD' : 'chevR')}</span><b>Dados totais</b></button>
+      ${totAb ? `<div class="card rb-totais-l">${[['Pago por você (total)', rbSum(paid)], ['Já reembolsado', rbSum(refunded)], ['Saldo líquido', net]].map(([n, v]) => `<div class="rb-mini"><span>${n}</span><b>${money(v)}</b></div>`).join('')}</div>` : ''}
     </div>
     <div class="seg rb-filters" role="group" aria-label="Filtrar pendências">
       ${Object.keys(FILTERS).map(k => `<button class="${f === k ? 'on' : ''}" data-act="rb-filter" data-f="${k}">${FILTERS[k].label}${k === 'all' ? '' : ` <span class="faint">${countOf(k)}</span>`}</button>`).join('')}

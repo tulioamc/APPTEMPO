@@ -57,7 +57,10 @@ ACTIONS['tk-gav'] = (el) => {
   db.setSetting('tkGavAbertas', l.includes(id) ? [] : [id]); render();
   if (!l.includes(id)) setTimeout(() => document.querySelector(`.tk-gav[data-gav="${id}"] > .tk-gav-h`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30);
 };
-ACTIONS['tk-gav-rec'] = () => { db.setSetting('tkGavRec', db.setting('tkGavRec', true) === false); render(); };
+/* V3.05.119 (Tulio): três blocos com chevron, nesta ordem: Ativos, Concluídos recentemente, Concluídos (este começa fechado). */
+const TK_GAV_BLOCOS = { ativos: ['tkGavAtivos', true], rec: ['tkGavRec', true], feitos: ['tkGavFeitos', false] };
+const tkGavBlocoAberto = (k) => { const [chave, padrao] = TK_GAV_BLOCOS[k]; return db.setting(chave, padrao) !== false; };
+ACTIONS['tk-gav-rec'] = (el) => { const k = el.dataset.k; db.setSetting(TK_GAV_BLOCOS[k][0], !tkGavBlocoAberto(k)); render(); };
 function tkGavetasHTML(rows, f, q, modoSeg) {
   const porProj = new Map();
   rows.forEach(([t, sub, m]) => { if (!m) return; const k = t.project_id; if (!porProj.has(k)) porProj.set(k, []); porProj.get(k).push(t); });
@@ -70,12 +73,15 @@ function tkGavetasHTML(rows, f, q, modoSeg) {
   const vale = (p) => p && !p.archived && (!f.project || p.id === f.project) && (!f.status || p.status_id === f.status) && cli(p);
   // V3.05.53 (Tulio): em Ativas e Todas, projeto ativo aparece mesmo sem tarefa em aberto
   if (f.mine !== 'done') { const tem = new Set(lista.map(x => x.p.id)); projects().filter(p => !tem.has(p.id) && vale(p) && !['done', 'cancelled'].includes(statusCat(p.status_id))).forEach(p => lista.push({ p, tks: [] })); lista.sort(ordem); }
-  // V3.05.53 (Tulio): projetos concluídos há pouco (14 dias) em cima, para achar rápido os que voltam
+  // V3.05.53 (Tulio): projetos concluídos há pouco (14 dias) num bloco só deles, para achar rápido os que voltam
   const quando = (p) => p.completed_at || p.updated_at || '';
   const recentes = projects().filter(p => vale(p) && statusCat(p.status_id) === 'done' && quando(p) && Date.now() - new Date(quando(p)) < 14 * 864e5)
     .sort((a, b) => String(quando(b)).localeCompare(String(quando(a)))).slice(0, 8);
   const idsRec = new Set(recentes.map(p => p.id)); const resto = lista.filter(x => !idsRec.has(x.p.id));
-  const recAberto = db.setting('tkGavRec', true) !== false;
+  const acabou = (p) => ['done', 'cancelled'].includes(statusCat(p.status_id));
+  const ativos = resto.filter(x => !acabou(x.p)), feitos = resto.filter(x => acabou(x.p));
+  if (f.mine === 'open') { const tem = new Set(feitos.map(x => x.p.id)); projects().filter(p => vale(p) && statusCat(p.status_id) === 'done' && !idsRec.has(p.id) && !tem.has(p.id)).forEach(p => feitos.push({ p, tks: null })); }
+  feitos.sort((a, b) => String(quando(b.p)).localeCompare(String(quando(a.p))));
   const gaveta = ({ p, tks }) => {
     const aberta = abertas.has(p.id) || (q && lista.length <= 3) || !!f.project;
     const late = p.deadline && p.deadline < hoje && !prazoParado(p) && !['done', 'cancelled'].includes(statusCat(p.status_id));
@@ -93,6 +99,9 @@ function tkGavetasHTML(rows, f, q, modoSeg) {
       ${aberta ? `<div class="tk-gav-b"><div class="project-drawer pd-embed" data-pd-embed="${p.id}"><div class="db">${pdTasks(p)}</div></div></div>` : ''}
     </div>`;
   };
+  const bloco = (k, nome, conta, oque, itens) => { if (!itens.length) return ''; const ab = tkGavBlocoAberto(k);
+    return `<div class="tk-gav-rec"><button type="button" class="tk-gav-rec-h" data-act="tk-gav-rec" data-k="${k}" aria-expanded="${ab}" data-tip="${ab ? 'Esconder' : 'Mostrar'} ${oque}"><span class="tk-gav-tg">${icon(ab ? 'chevD' : 'chevR')}</span><b>${nome}</b><span class="small muted">${conta}</span></button>
+      ${ab ? `<div class="tk-gav-lista">${itens.map(x => gaveta({ p: x.p, tks: x.tks || tasksOf(x.p.id) })).join('')}</div>` : ''}</div>`; };
   return `<div class="panel tk-gavs">
     <div class="filters">
       ${modoSeg}
@@ -101,9 +110,10 @@ function tkGavetasHTML(rows, f, q, modoSeg) {
       <select id="tk-p" class="input" data-on="tk" data-k="project" aria-label="Projeto">${options(projects().sort((a, b) => a.name.localeCompare(b.name)), f.project, { empty: true, emptyLabel: 'Todos os projetos', label: p => `${clientOf(p)?.name || ''} · ${p.name}` })}</select>
       <select id="tk-s" class="input" data-on="tk" data-k="status" aria-label="Status">${options(statuses('work'), f.status, { empty: true, emptyLabel: 'Todos os status' })}</select>
     </div>
-    ${recentes.length ? `<div class="tk-gav-rec"><button type="button" class="tk-gav-rec-h" data-act="tk-gav-rec" aria-expanded="${recAberto}" data-tip="${recAberto ? 'Esconder' : 'Mostrar'} os projetos concluídos nos últimos 14 dias"><span class="tk-gav-tg">${icon(recAberto ? 'chevD' : 'chevR')}</span><b>Concluídos recentemente</b><span class="small muted">${recentes.length} nos últimos 14 dias</span></button>
-      ${recAberto ? `<div class="tk-gav-lista">${recentes.map(p => gaveta({ p, tks: tasksOf(p.id) })).join('')}</div>` : ''}</div>` : ''}
-    <div class="panel-b tk-gav-lista">${resto.length ? resto.map(gaveta).join('') : recentes.length ? '<div class="empty small">Nenhum outro projeto com esses filtros.</div>' : `<div class="empty">${icon('check')}<b>Nenhuma tarefa com esses filtros</b><span>Tarefas são criadas dentro de cada projeto.</span></div>`}</div>
+    ${bloco('ativos', 'Ativos', String(ativos.length), 'os projetos ativos', ativos)}
+    ${bloco('rec', 'Concluídos recentemente', `${recentes.length} nos últimos 14 dias`, 'os projetos concluídos nos últimos 14 dias', recentes.map(p => ({ p, tks: tasksOf(p.id) })))}
+    ${bloco('feitos', 'Concluídos', String(feitos.length), 'os outros projetos concluídos', feitos)}
+    ${ativos.length || recentes.length || feitos.length ? '' : `<div class="panel-b"><div class="empty">${icon('check')}<b>Nenhuma tarefa com esses filtros</b><span>Tarefas são criadas dentro de cada projeto.</span></div></div>`}
   </div>`;
 }
 /* Liga as gavetas abertas às mesmas ações da gaveta do projeto (bindProjectDrawer), com uma "camada" falsa:
@@ -199,7 +209,7 @@ ACTIONS['tk-new'] = (el) => {
       <div class="field"><label for="tkf-p">Projeto *</label><select id="tkf-p" class="input" name="project_id">${options(tkProjectsSorted(), S.task.project, { empty: true, emptyLabel: 'Selecione…', label: p => tkProjectLabel(p) })}</select></div>
       <div class="field"><label for="tkf-par">Subtarefa de (opcional)</label><select id="tkf-par" class="input" name="parent_id"><option value="">É uma tarefa principal</option></select></div>
       <div class="field"><label for="tkf-n">Nome *</label><input id="tkf-n" class="input" name="name"></div>
-      <div class="grid2"><div class="field"><label for="tkf-wt">Tipo de trabalho</label><select id="tkf-wt" class="input" name="work_type_id">${options(workTypes(), '', { empty: true, emptyLabel: 'Sem tipo' })}</select></div><div class="field" data-dias-wrap><label for="tkf-dl">Prazo</label><input id="tkf-dl" type="date" class="input" name="deadline">${emDiasHTML(false)}</div></div>
+      <div class="grid2"><div class="field"><label for="tkf-wt">Tipo de trabalho</label><select id="tkf-wt" class="input" name="work_type_id">${wtOptions('', 'Sem tipo')}</select></div><div class="field" data-dias-wrap><label for="tkf-dl">Prazo</label><input id="tkf-dl" type="date" class="input" name="deadline">${emDiasHTML(false)}</div></div>
     </form><div class="df"><button class="btn" data-act="close-layer">Cancelar</button><button class="btn primary" data-x="save">Criar tarefa</button></div>`
   });
   const fill = () => { const pid = $('#tkf-p', l.box).value; $('#tkf-par', l.box).innerHTML = '<option value="">É uma tarefa principal</option>' + (pid ? options(tasksOf(pid), '') : ''); };
@@ -329,7 +339,7 @@ function openQuote(id, preset = {}) {
       <div class="field"><label for="qf-v">Valor</label><input id="qf-v" class="input mono" data-q="value" ${moneyAttrs(q.value)}></div>
       <div class="field"><label for="qf-h">Horas estimadas</label><input id="qf-h" type="number" step="0.5" class="input" data-q="est_hours" value="${q.est_hours}"></div>
       <div class="field span2">${sugHorasHTML(q.name)}</div>
-      <div class="field"><label for="qf-wt">Tipo de trabalho</label><select id="qf-wt" class="input" data-q="work_type_id">${options(workTypes(), q.work_type_id, { empty: true, emptyLabel: 'Sem tipo' })}</select></div>
+      <div class="field"><label for="qf-wt">Tipo de trabalho</label><select id="qf-wt" class="input" data-q="work_type_id">${wtOptions(q.work_type_id, 'Sem tipo')}</select></div>
       <div class="field"><label for="qf-ri">Rodadas incluídas</label><input id="qf-ri" type="number" min="0" class="input" data-q="revisions_included" value="${q.revisions_included ?? ''}"></div>
       <div class="field"><label for="qf-xr">Preço por rodada extra</label><input id="qf-xr" class="input mono" data-q="extra_revision_price" ${moneyAttrs(q.extra_revision_price)}></div>
     </div>`;

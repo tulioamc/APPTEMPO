@@ -1,6 +1,6 @@
 /* =====================================================================
    ANIMAÇÕES, PARTE 5 (V3.05.111, as nove escolhidas pelo Tulio em 30/12 na página "Novas animações")
-   1 abrir o app: o relógio gira no centro, vai para o lugar dele no menu e a tela se monta.
+   1 abrir o app: o relógio gira no centro só enquanto carrega (V3.05.119, Tulio), vai para o lugar dele no menu e a tela se monta.
    2 meta do dia batida: a barra enche de verde, o número pula e a etiqueta vira "Meta do dia". Uma vez por dia.
    3 concluir projeto: o verde corre pelas tarefas uma a uma; na lista e nos cartões, cobre a linha com "Projeto concluído".
    4 tudo feito por hoje: o último to-do do dia faz surgir o tique grande e a frase.
@@ -38,21 +38,21 @@ function a5Abre(capa) {
     const la = lat.getBoundingClientRect(), cel = !alvo || la.right < 40 || la.width > W * .9, q = (cel ? menu : alvo).getBoundingClientRect(), m = marca.getBoundingClientRect(), z0 = m.width / 28, z1 = q.width / 28;
     const dx = q.left + q.width / 2 - W / 2, dy = q.top + q.height / 2 - H / 2, pos = (x, y, z) => `translate(${x}px, ${y}px) scale(${z})`;
     /* os ponteiros freiam do ponto em que estão até a hora do desenho */
-    marca.querySelectorAll('path').forEach((p, i) => { const t = new DOMMatrix(getComputedStyle(p).transform), g = (Math.atan2(t.b, t.a) * 180 / Math.PI + 360) % 360; p.style.animation = 'none'; anima(p, [{ transform: `rotate(${g - 360 * (i ? 1 : 2)}deg)` }, { transform: 'rotate(0deg)' }], 820, { easing: AN_ENTRA, fill: 'both' }); });
-    marca.style.animation = 'none';
-    anima(marca, [{ transform: pos(0, 0, z0), easing: AN_DOIS }, { transform: pos(dx, 0, (z0 + z1) / 2), offset: .55, easing: AN_DOIS }, { transform: pos(dx, dy, cel ? .5 : z1), opacity: 1 }], 720, { delay: 160, easing: 'linear', fill: 'both' });
+    marca.querySelectorAll('path').forEach((p, i) => { const t = new DOMMatrix(getComputedStyle(p).transform), g = (Math.atan2(t.b, t.a) * 180 / Math.PI + 360) % 360; p.style.animation = 'none'; anima(p, [{ transform: `rotate(${g - 360 * (i ? 1 : 2)}deg)` }, { transform: 'rotate(0deg)' }], 460, { easing: AN_ENTRA, fill: 'both' }); });
+    const op0 = getComputedStyle(marca).opacity; marca.style.animation = 'none';
+    anima(marca, [{ transform: pos(0, 0, z0), opacity: op0, easing: AN_DOIS }, { transform: pos(dx, 0, (z0 + z1) / 2), offset: .55, easing: AN_DOIS }, { transform: pos(dx, dy, cel ? .5 : z1), opacity: 1 }], 460, { easing: 'linear', fill: 'both' });
     const r = cel ? [`circle(150% at ${q.left + q.width / 2}px ${q.top + q.height / 2}px)`, `circle(0% at ${q.left + q.width / 2}px ${q.top + q.height / 2}px)`] : ['inset(0px 0px 0px 0px)', `inset(0px ${Math.max(0, W - la.right)}px 0px 0px)`];
-    anima(capa, [{ clipPath: r[0] }, { clipPath: r[1] }], cel ? 560 : 520, { delay: cel ? 620 : 380, easing: AN_DOIS, fill: 'both' });
-    if (!cel) { anima(capa, [{ opacity: 1 }, { opacity: 0 }], 180, { delay: 900, easing: 'ease', fill: 'both' }); }
+    anima(capa, [{ clipPath: r[0] }, { clipPath: r[1] }], cel ? 340 : 400, { delay: cel ? 320 : 160, easing: AN_DOIS, fill: 'both' });
+    if (!cel) { anima(capa, [{ opacity: 1 }, { opacity: 0 }], 140, { delay: 470, easing: 'ease', fill: 'both' }); }
     setTimeout(() => {
       const ct = document.querySelector('.content'); if (!anPode()) return;
       if (ct && typeof anBlocos === 'function') anBlocos(ct);
-      if (!cel) [...lat.querySelectorAll('.nav-btn, .nav-group')].filter(x => { const b = x.getBoundingClientRect(), s = x.closest('.nav-sub'); return anNaTela(b) && !(s && !s.classList.contains('aberto')); }).slice(0, 16).forEach((x, i) => anima(x, [{ opacity: 0, transform: 'translateX(-18px)' }, { opacity: 1, transform: 'none' }], 380, { delay: 330 + i * 28, easing: AN_ENTRA }));
-    }, cel ? 640 : 430);
-    setTimeout(() => capa.remove(), cel ? 1200 : 1100);
+      if (!cel) [...lat.querySelectorAll('.nav-btn, .nav-group')].filter(x => { const b = x.getBoundingClientRect(), s = x.closest('.nav-sub'); return anNaTela(b) && !(s && !s.classList.contains('aberto')); }).slice(0, 16).forEach((x, i) => anima(x, [{ opacity: 0, transform: 'translateX(-18px)' }, { opacity: 1, transform: 'none' }], 380, { delay: 130 + i * 24, easing: AN_ENTRA }));
+    }, cel ? 340 : 210);
+    setTimeout(() => capa.remove(), cel ? 680 : 630);
   };
-  const cheio = () => { const s = document.querySelector('.sidebar'); return s && s.childElementCount; }, desde = performance.now();
-  const olha = () => { if (document.getElementById('login')) { mo.disconnect(); return fora(240); } if (cheio()) { mo.disconnect(); setTimeout(comeca, Math.max(0, 420 - (performance.now() - desde))); } };
+  const cheio = () => { const s = document.querySelector('.sidebar'); return s && s.childElementCount; };
+  const olha = () => { if (document.getElementById('login')) { mo.disconnect(); return fora(240); } if (cheio()) { mo.disconnect(); comeca(); } };
   const mo = new MutationObserver(olha); mo.observe(document.body, { childList: true, subtree: true }); olha();
   setTimeout(() => { mo.disconnect(); fora(240); }, 6000);   // internet lenta: não prende a tela
 }

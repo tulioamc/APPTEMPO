@@ -113,10 +113,11 @@ function tdnPaginaHTML() {
   if (cel && tab === 'feitas') corpo = tdnFeitasHTML(b.all);
   else if (tab === 'feitas' || tab === 'todas') corpo = `<div class="tdn-hist">${tab === 'todas' ? todoTodasHTML(b.all) : todoGroupsHTML(b.all.filter(n => n.status === 'done' && n.decision !== 'Dispensado'))}</div>`;
   else {
+    /* V3.05.119 (Tulio): no celular, Hoje e Abertas são a mesma lista. As abertas ficam embaixo de Hoje; tocar em Abertas corre até elas e abre. */
     const hoje = tdnCaixa('pag:hoje', 'Hoje', b.hoje, { feitas: b.feitas, vazio: tdnVazioHoje(b) }), atras = tdnAtrasHTML('pag:atras', b.atras);
-    const am = tab === 'open' && !cel ? tdnCaixa('pag:amanha', 'Amanhã', b.amanha) : '', px = tab !== 'open' ? '' : cel ? tdnDiasHTML('pag:prox', 'Próximos', 'tdn-ambar', [...b.amanha, ...b.prox], true) : tdnCaixa('pag:prox', 'Próximos', b.prox, { comDia: true }), sd = tab === 'open' ? tdnCaixa('pag:sem', 'Sem data', b.sem) : '';
+    const am = tab === 'open' && !cel ? tdnCaixa('pag:amanha', 'Amanhã', b.amanha) : '', px = cel ? tdnDiasHTML('cel:prox', 'Próximos', 'tdn-ambar', [...b.amanha, ...b.prox], true) : tab !== 'open' ? '' : tdnCaixa('pag:prox', 'Próximos', b.prox, { comDia: true }), sd = cel || tab === 'open' ? tdnCaixa(cel ? 'cel:sem' : 'pag:sem', 'Sem data', b.sem) : '';
     const esq = hoje + am + fixHTML, dir = atras + px + sd + sugHTML;
-    corpo = `<div class="tdn-cols${dir ? '' : ' uma'}"><div>${esq}</div>${dir ? `<div>${dir}</div>` : ''}</div>`;
+    corpo = `<div class="tdn-cols${dir ? '' : ' uma'}"><div>${esq}</div>${dir ? `<div${cel ? ' data-abertas' : ''}>${dir}</div>` : ''}</div>`;
   }
   const tabs = `<div class="tdn-tabs">${TABS.map(([v, l, n]) => `<button type="button" class="${tab === v ? 'on' : ''}" data-act="todo-tab" data-v="${v}" aria-pressed="${tab === v}">${l}${n ? ' ' + n : ''}</button>`).join('')}</div>`;
   const dica = cel && tab !== 'feitas' && b.abertas.length && (S.todoDicaFica || !db.setting('todoDicaPuxar', false)) ? '<div class="tdn-dica"><span>Toque na linha ou puxe para o lado para editar, adiar ou apagar.</span><button type="button" data-act="tdn-dica-ok">Ok</button></div>' : '';
@@ -124,6 +125,17 @@ function tdnPaginaHTML() {
   return `<div class="tdn-pag"><div class="tdn pag"><div class="tdn-topo">${tabs}${tdnFormHTML('Ex.: Pegar Rafa às 16h · fixo: Pagar Rafa !seg,qua')}<button type="button" class="tdn-p" data-act="todo-sort" data-v="${alfa ? 'manual' : 'alpha'}" data-tip="${alfa ? 'Em ordem alfabética. Clique para voltar à sua ordem' : 'Na sua ordem (arraste para mudar). Clique para ver de A a Z'}">${alfa ? 'Minha ordem' : 'A–Z'}</button></div>
     <div class="tdn-prog">${tdnProgHTML(b)}</div>${todoSelBarHTML()}${corpo}</div>${todoRelatorioHTML(b.all)}</div>`;
 }
+
+/* Celular: Abertas abre os blocos dela (com a animação do chevron) e leva a tela até lá; Hoje volta ao topo. */
+const tdnAbaAntes = ACTIONS['todo-tab'];
+ACTIONS['todo-tab'] = (el) => {
+  const v = el.dataset.v, noCel = tdnCel(); tdnAbaAntes(el); if (!noCel || v === 'feitas') return;
+  if (typeof _rolouEm !== 'undefined') _rolouEm = 0; render();
+  const vai = (alvo) => { const s = { behavior: afSemMovimento() ? 'auto' : 'smooth' }; if (alvo) alvo.scrollIntoView({ ...s, block: 'start' }); else window.scrollTo({ ...s, top: 0 }); };
+  if (v !== 'open') return vai(null);
+  document.querySelectorAll('.tdn-cel [data-abertas] [data-act="tdn-fold"][aria-expanded="false"]').forEach(b => b.click());
+  setTimeout(() => { if (S.route === 'todo' && S.todoTab === 'open') vai(document.querySelector('.tdn-cel [data-abertas]')); }, 60);
+};
 
 /* Botões do topo (celular): a ordem A–Z fica ao lado do ✱. */
 const tdnTopoHTML = () => { if (!tdnCel()) return ''; const alfa = todoSortMode() === 'alpha'; return `<button type="button" class="btn tdn-az${alfa ? ' on' : ''}" data-act="todo-sort" data-v="${alfa ? 'manual' : 'alpha'}" aria-pressed="${alfa}" aria-label="${alfa ? 'Voltar à minha ordem' : 'Ordenar de A a Z'}">A–Z</button>`; };
